@@ -10,7 +10,19 @@ defmodule WardrikGateway.Settings do
             fallbacks: [
               type: {:custom, __MODULE__, :fallbacks, []},
               default: %{},
-              doc: "Models to call, in order, when a call to the key's model fails."
+              doc: """
+              Models to call, in order, when a call to the key's model fails or the model is
+              full.
+              """
+            ],
+            at_once: [
+              type: {:custom, __MODULE__, :at_once, []},
+              default: %{},
+              doc: """
+              The most calls each model has open at once, by model. A call to a full model goes
+              to the next model in `fallbacks` at once, and waits only while no model can take it.
+              Models not listed are unlimited.
+              """
             ],
             limits: [
               type: {:custom, __MODULE__, :limits, []},
@@ -57,6 +69,7 @@ defmodule WardrikGateway.Settings do
 
     %{
       fallbacks: opts[:fallbacks],
+      at_once: opts[:at_once],
       limits: opts[:limits],
       breaker: Map.new(opts[:breaker]),
       wait: opts[:wait]
@@ -81,6 +94,24 @@ defmodule WardrikGateway.Settings do
   def fallbacks(other), do: {:error, "fallbacks is a map of models, got: #{inspect(other)}"}
 
   @doc false
+  @spec at_once(term()) :: {:ok, %{String.t() => pos_integer()}} | {:error, String.t()}
+  def at_once(at_once) when is_map(at_once) do
+    Enum.reduce_while(at_once, {:ok, %{}}, fn
+      {model, most}, {:ok, done} when is_binary(model) and is_integer(most) and most > 0 ->
+        case specs([model]) do
+          {:ok, [model]} -> {:cont, {:ok, Map.put(done, model, most)}}
+          error -> {:halt, error}
+        end
+
+      {model, most}, _done ->
+        {:halt,
+         {:error, "#{inspect(model)} at once is a positive integer, got: #{inspect(most)}"}}
+    end)
+  end
+
+  def at_once(other), do: {:error, "at_once is a map of models, got: #{inspect(other)}"}
+
+  @doc false
   @spec limits(term()) :: {:ok, %{String.t() => keyword()}} | {:error, String.t()}
   def limits(limits) when is_map(limits) do
     Enum.reduce_while(limits, {:ok, %{}}, fn {provider, limit}, {:ok, done} ->
@@ -93,7 +124,8 @@ defmodule WardrikGateway.Settings do
 
   def limits(other), do: {:error, "limits is a map of providers, got: #{inspect(other)}"}
 
-  # The agent's model arrives as the catalog spells it, so fallbacks are keyed the same way.
+  # The agent's model arrives as the catalog spells it, so fallbacks and at_once are keyed the same
+  # way.
   defp specs(models) do
     found = Enum.map(models, &{&1, ReqLLM.model(&1)})
 

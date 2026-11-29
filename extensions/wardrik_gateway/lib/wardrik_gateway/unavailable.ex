@@ -1,7 +1,7 @@
 defmodule WardrikGateway.Unavailable do
   @moduledoc """
-  Returned when no model could take a call within the gateway's `:wait`: every breaker was open,
-  or every provider was at its limit. `WardrikCore.Retry` then applies.
+  Returned when no model could take a call within the gateway's `:wait`: each model's breaker was
+  open, its provider was at its limit, or it was full. `WardrikCore.Retry` then applies.
   """
 
   defexception [:models]

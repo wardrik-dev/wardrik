@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.3 (2026-11-28)
+
+- `at_once`: the most calls each model has open at once. A call to a full model goes to the next
+  model in `fallbacks` at once, and waits only while no model can take it. A freed slot goes to
+  the oldest waiting call it fits.
+- A call to a provider at its limit goes to the next model with room before it waits.
+- `[:wardrik_gateway, :overflow]` telemetry; `[:wardrik_gateway, :limited]` counts time waiting
+  for a slot.
+
 ## 0.1.0-rc.2 (2026-11-14)
 
 - Requires `wardrik_core` 0.1.0-rc.8, whose modules tools and middleware are written with are
