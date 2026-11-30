@@ -9,14 +9,16 @@ model = "anthropic:claude-haiku-4-5-20251001"
   WardrikGateway.start_link(
     name: :bench,
     fallbacks: %{model => ["openai:gpt-4o-mini"]},
+    max_concurrency: %{model => 1_000_000},
     limits: %{"anthropic" => [requests_per_minute: 100_000_000]}
   )
 
 # A try is what the middleware asks of the gateway around one model call.
 try = fn ->
-  GenServer.call(:bench, {:plan, model})
-  GenServer.call(:bench, {:admit, [model], 0})
-  GenServer.cast(:bench, {:report, model, {:ok, 100}})
+  {models, wait} = GenServer.call(:bench, {:plan, model})
+  deadline = System.monotonic_time(:millisecond) + wait
+  {:go, model, admission} = GenServer.call(:bench, {:admit, models, deadline})
+  GenServer.cast(:bench, {:report, admission.ref, model, {:ok, 100}})
 end
 
 for callers <- [100, 1_000, 5_000] do

@@ -86,7 +86,7 @@ defmodule WardrikDaemon.MixProject do
       sibling(:wardrik_slack, "~> 0.1.0-rc.9"),
       sibling(:wardrik_lua, "~> 0.1.0-rc.3"),
       sibling(:wardrik_brave, "~> 0.1.0-rc.5"),
-      sibling(:wardrik_gateway, "~> 0.1.0-rc.2"),
+      sibling(:wardrik_gateway, "~> 0.1.0-rc.3"),
       sibling(:wardrik_research, "~> 0.1.0-rc.3"),
       sibling(:wardrik_acp, "~> 0.1.0-rc.6"),
       sibling(:wardrik_rest, "~> 0.1.0-rc.4"),

@@ -9,6 +9,7 @@ defmodule WardrikGateway do
         {WardrikGateway,
          name: MyApp.Gateway,
          fallbacks: %{"anthropic:claude-sonnet-4-5" => ["openai:gpt-5", "zai:glm-5.1"]},
+         max_concurrency: %{"anthropic:claude-sonnet-4-5" => 20, "zai:glm-5.1" => 5},
          limits: %{"anthropic" => [requests_per_minute: 4000, tokens_per_minute: 400_000]}},
         {MyApp.AgentRuntime, middleware: [{WardrikGateway, MyApp.Gateway}]}
       ]
@@ -16,7 +17,10 @@ defmodule WardrikGateway do
   With `WardrikCore` alone, pass the same entry in an agent's `:middleware`.
 
     * A model with an open breaker is skipped. The call goes to the next model in `fallbacks`.
-    * A call to a provider at its limit is delayed until the provider has capacity.
+    * A call to a model at its `max_concurrency` goes to the next model in `fallbacks` at once.
+    * A call to a provider at its limit goes to the next model whose provider has room. With none,
+      it's delayed until the provider has capacity.
+    * A call that no model can take waits. A freed slot goes to the oldest waiting call it fits.
     * A 429 delays calls to that provider for its `Retry-After`, or one second.
     * A 5xx, a 529 or a timeout counts towards the model's breaker. The call goes to the next
       model.
@@ -31,8 +35,9 @@ defmodule WardrikGateway do
   ## Telemetry
 
     * `[:wardrik_gateway, :failover]` - `from`, `to`, `reason` and `agent_id`.
-    * `[:wardrik_gateway, :limited]` - measures `wait`, in milliseconds, with `model` and
-      `agent_id`.
+    * `[:wardrik_gateway, :overflow]` - `from`, a full model a call skipped, `to` and `agent_id`.
+    * `[:wardrik_gateway, :limited]` - measures `wait`, the milliseconds a call waited for a free
+      slot or for room at its provider, with `model` and `agent_id`.
     * `[:wardrik_gateway, :breaker_opened]` and `[:wardrik_gateway, :breaker_closed]` - `model`.
   """
 
@@ -56,7 +61,8 @@ defmodule WardrikGateway do
   def schema, do: Settings.schema()
 
   @doc """
-  Replaces the settings at runtime. Breaker and limit counts are kept.
+  Replaces the settings at runtime. Breaker and limit counts, and calls in flight and waiting, are
+  kept.
 
       WardrikGateway.configure(MyApp.Gateway, limits: %{"anthropic" => [requests_per_minute: 2000]})
   """
@@ -72,49 +78,58 @@ defmodule WardrikGateway do
   def call(context, next, _gateway), do: next.(context)
 
   defp handle_try(context, next, gateway, models, deadline, failed) do
-    remaining = max(deadline - now(), 0)
-
-    case GenServer.call(gateway, {:admit, models, remaining}) do
-      {:go, model, wait} ->
-        hold(context, model, wait)
+    case GenServer.call(gateway, {:admit, models, deadline}, :infinity) do
+      {:go, model, admission} ->
+        overflow(context, admission.full, model)
+        hold(context, model, admission)
         result = next.(%{context | model: model})
 
         answer(
           result,
-          %{context: context, next: next, gateway: gateway},
+          %{context: context, next: next, gateway: gateway, ref: admission.ref},
           models,
           deadline,
           model
         )
 
-      {:wait, wait} when is_integer(wait) and wait <= remaining ->
-        Process.sleep(wait)
-        handle_try(context, next, gateway, models, deadline, failed)
-
-      {:wait, _wait} ->
+      :unavailable ->
         {:error, failed || %WardrikGateway.Unavailable{models: models}}
     end
   end
 
-  defp hold(_context, _model, 0), do: :ok
+  defp overflow(context, full, model) do
+    for from <- full do
+      :telemetry.execute([:wardrik_gateway, :overflow], %{}, %{
+        from: from,
+        to: model,
+        agent_id: context.agent_id
+      })
+    end
+  end
 
-  defp hold(context, model, wait) do
-    :telemetry.execute([:wardrik_gateway, :limited], %{wait: wait}, %{
-      model: model,
-      agent_id: context.agent_id
-    })
+  defp hold(_context, _model, %{hold: 0, queued: 0}), do: :ok
 
-    Process.sleep(wait)
+  defp hold(context, model, admission) do
+    :telemetry.execute(
+      [:wardrik_gateway, :limited],
+      %{wait: admission.queued + admission.hold},
+      %{
+        model: model,
+        agent_id: context.agent_id
+      }
+    )
+
+    Process.sleep(admission.hold)
   end
 
   defp answer({:ok, context} = answer, call, _models, _deadline, model) do
-    report(call.gateway, model, {:ok, tokens(context.response)})
+    report(call, model, {:ok, tokens(context.response)})
     answer
   end
 
   defp answer({:error, reason} = error, call, models, deadline, model) do
     outcome = outcome(reason)
-    report(call.gateway, model, outcome)
+    report(call, model, outcome)
 
     case {outcome, after_model(models, model)} do
       {:hopeless, _rest} ->
@@ -128,7 +143,10 @@ defmodule WardrikGateway do
     end
   end
 
-  defp answer(parked, _call, _models, _deadline, _model), do: parked
+  defp answer(parked, call, _models, _deadline, model) do
+    report(call, model, :parked)
+    parked
+  end
 
   defp failover(call, rest, deadline, reason, model, next_model) do
     :telemetry.execute([:wardrik_gateway, :failover], %{}, %{
@@ -175,28 +193,83 @@ defmodule WardrikGateway do
 
   defp tokens(_response), do: 0
 
-  defp report(gateway, model, outcome), do: GenServer.cast(gateway, {:report, model, outcome})
+  # Frees the call's slot as well, before a failover asks for the next model's.
+  defp report(call, model, outcome),
+    do: GenServer.cast(call.gateway, {:report, call.ref, model, outcome})
 
   defp now, do: System.monotonic_time(:millisecond)
 
+  # The gateway's state, and the timer that wakes it for the queue.
   @impl GenServer
-  def init(settings), do: {:ok, State.new(settings)}
+  def init(settings), do: {:ok, {State.new(settings), nil}}
 
   @impl GenServer
-  def handle_call({:plan, model}, _from, state), do: {:reply, State.plan(state, model), state}
+  def handle_call({:plan, model}, _from, {state, _timer} = gateway),
+    do: {:reply, State.plan(state, model), gateway}
 
-  def handle_call({:admit, models, remaining}, _from, state) do
-    {reply, state} = State.admit(state, models, remaining, now())
-    {:reply, reply, state}
+  def handle_call({:admit, models, deadline}, {pid, _tag} = caller, {state, timer}) do
+    request = %{ref: Process.monitor(pid), caller: caller, models: models, deadline: deadline}
+
+    answered =
+      state
+      |> State.request(request, now())
+      |> send_answers(timer)
+
+    {:noreply, answered}
   end
 
-  def handle_call({:configure, settings}, _from, state),
-    do: {:reply, :ok, State.configure(state, settings)}
+  def handle_call({:configure, settings}, _from, {state, timer}) do
+    served =
+      state
+      |> State.configure(settings)
+      |> serve(timer)
+
+    {:reply, :ok, served}
+  end
 
   @impl GenServer
-  def handle_cast({:report, model, outcome}, state) do
-    {events, state} = State.report(state, model, outcome, now())
+  def handle_cast({:report, ref, model, outcome}, {state, timer}) do
+    Process.demonitor(ref, [:flush])
+    released = State.release(state, ref)
+    {events, state} = State.report(released, model, outcome, now())
     for {event, metadata} <- events, do: :telemetry.execute(event, %{}, metadata)
-    {:noreply, state}
+    {:noreply, serve(state, timer)}
   end
+
+  @impl GenServer
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, {state, timer}) do
+    served =
+      state
+      |> State.release(ref)
+      |> serve(timer)
+
+    {:noreply, served}
+  end
+
+  def handle_info(:wake, {state, timer}), do: {:noreply, serve(state, timer)}
+
+  defp serve(state, timer) do
+    state
+    |> State.serve(now())
+    |> send_answers(timer)
+  end
+
+  defp send_answers({answers, state}, timer) do
+    for {request, reply} <- answers do
+      if reply == :unavailable, do: Process.demonitor(request.ref, [:flush])
+      GenServer.reply(request.caller, reply)
+    end
+
+    {state, rearm(timer, State.wake(state, now()))}
+  end
+
+  defp rearm(nil, wake), do: arm(wake)
+
+  defp rearm(timer, wake) do
+    Process.cancel_timer(timer)
+    arm(wake)
+  end
+
+  defp arm(nil), do: nil
+  defp arm(wake), do: Process.send_after(self(), :wake, wake)
 end

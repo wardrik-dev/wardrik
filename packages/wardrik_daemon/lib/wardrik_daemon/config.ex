@@ -93,10 +93,11 @@ defmodule WardrikDaemon.Config do
                   type: {:map, :string, :any},
                   default: %{},
                   doc: """
-                  What every model call goes through: `fallbacks` by model, `limits` by provider
-                  (`requests_per_minute`, `tokens_per_minute`), `breaker` (`failures`, and
-                  `within` and `open_for` in seconds), and `wait`, the longest a call waits, in
-                  seconds. See `WardrikGateway`.
+                  What every model call goes through: `fallbacks` and `max_concurrency`, the most
+                  concurrent calls by model, `limits` by provider (`requests_per_minute`,
+                  `tokens_per_minute`), `breaker` (`failures`, and `within` and `open_for` in
+                  seconds), and `wait`, the longest a call waits, in seconds. See
+                  `WardrikGateway`.
                   """
                 ]
               ]

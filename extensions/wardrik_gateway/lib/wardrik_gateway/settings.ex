@@ -10,7 +10,19 @@ defmodule WardrikGateway.Settings do
             fallbacks: [
               type: {:custom, __MODULE__, :fallbacks, []},
               default: %{},
-              doc: "Models to call, in order, when a call to the key's model fails."
+              doc: """
+              Models to call, in order, when a call to the key's model fails or the model is
+              full.
+              """
+            ],
+            max_concurrency: [
+              type: {:custom, __MODULE__, :max_concurrency, []},
+              default: %{},
+              doc: """
+              The most concurrent calls to each model, by model. A call to a full model goes
+              to the next model in `fallbacks` at once, and waits only while no model can take it.
+              Models not listed are unlimited.
+              """
             ],
             limits: [
               type: {:custom, __MODULE__, :limits, []},
@@ -57,6 +69,7 @@ defmodule WardrikGateway.Settings do
 
     %{
       fallbacks: opts[:fallbacks],
+      max_concurrency: opts[:max_concurrency],
       limits: opts[:limits],
       breaker: Map.new(opts[:breaker]),
       wait: opts[:wait]
@@ -81,6 +94,26 @@ defmodule WardrikGateway.Settings do
   def fallbacks(other), do: {:error, "fallbacks is a map of models, got: #{inspect(other)}"}
 
   @doc false
+  @spec max_concurrency(term()) :: {:ok, %{String.t() => pos_integer()}} | {:error, String.t()}
+  def max_concurrency(max_concurrency) when is_map(max_concurrency) do
+    Enum.reduce_while(max_concurrency, {:ok, %{}}, fn
+      {model, most}, {:ok, done} when is_binary(model) and is_integer(most) and most > 0 ->
+        case specs([model]) do
+          {:ok, [model]} -> {:cont, {:ok, Map.put(done, model, most)}}
+          error -> {:halt, error}
+        end
+
+      {model, most}, _done ->
+        {:halt,
+         {:error,
+          "max_concurrency of #{inspect(model)} is a positive integer, got: #{inspect(most)}"}}
+    end)
+  end
+
+  def max_concurrency(other),
+    do: {:error, "max_concurrency is a map of models, got: #{inspect(other)}"}
+
+  @doc false
   @spec limits(term()) :: {:ok, %{String.t() => keyword()}} | {:error, String.t()}
   def limits(limits) when is_map(limits) do
     Enum.reduce_while(limits, {:ok, %{}}, fn {provider, limit}, {:ok, done} ->
@@ -93,7 +126,8 @@ defmodule WardrikGateway.Settings do
 
   def limits(other), do: {:error, "limits is a map of providers, got: #{inspect(other)}"}
 
-  # The agent's model arrives as the catalog spells it, so fallbacks are keyed the same way.
+  # The agent's model arrives as the catalog spells it, so fallbacks and max_concurrency are keyed
+  # the same way.
   defp specs(models) do
     found = Enum.map(models, &{&1, ReqLLM.model(&1)})
 

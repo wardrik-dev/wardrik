@@ -55,6 +55,7 @@ defmodule WardrikDaemon.ConfigTest do
         proxy: {model: zai:glm-5.1, base_url: "https://proxy.acme.test/v1", key: PROXY_KEY}
       gateway:
         fallbacks: {anthropic:claude-haiku-4-5: [zai:glm-5.1]}
+        max_concurrency: {anthropic:claude-haiku-4-5: 20}
         limits: {anthropic: {requests_per_minute: 4000}}
         breaker: {failures: 3, open_for: 60}
         wait: 900
@@ -134,6 +135,7 @@ defmodule WardrikDaemon.ConfigTest do
              breaker: [failures: 3, open_for: 60_000],
              fallbacks: %{"anthropic:claude-haiku-4-5" => ["zai:glm-5.1"]},
              limits: %{"anthropic" => [requests_per_minute: 4000]},
+             max_concurrency: %{"anthropic:claude-haiku-4-5" => 20},
              wait: 900_000
            ]
 
