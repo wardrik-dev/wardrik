@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.28 (2026-11-30)
+
+- `models.gateway.max_concurrency` caps the concurrent calls to each model. A call to a full model
+  goes to the next model in `fallbacks` at once, and waits only while no model can take it.
+- A call to a provider at its limit goes to the next fallback with room before it waits.
+- Requires `wardrik_gateway` 0.1.0-rc.3.
+
 ## 0.1.0-rc.27 (2026-11-25)
 
 - Slack threads show each step of a run while the agent works. Set `reasoning: false` on a
