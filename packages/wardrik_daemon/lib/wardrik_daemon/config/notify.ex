@@ -95,13 +95,6 @@ defmodule WardrikDaemon.Config.Notify do
     end
   end
 
-  defp build_agent_target(options, name, path) do
-    named = Map.put(options, "name", name)
-
-    with {:ok, opts} <- Options.validate(named, NotifyAgent.schema(), "#{path}.agent"),
-         do: {:ok, {NotifyAgent, opts}}
-  end
-
   defp build_target(%{"channel" => channel} = target, channels, path) do
     with {:ok, opts} <- Options.validate(target, Room.schema(), path) do
       if channel in channels,
@@ -112,4 +105,11 @@ defmodule WardrikDaemon.Config.Notify do
 
   defp build_target(_target, _channels, path),
     do: {:error, "#{path}: is a room, with channel and room, a webhook, with url, or an agent"}
+
+  defp build_agent_target(options, name, path) do
+    named = Map.put(options, "name", name)
+
+    with {:ok, opts} <- Options.validate(named, NotifyAgent.schema(), "#{path}.agent"),
+         do: {:ok, {NotifyAgent, opts}}
+  end
 end

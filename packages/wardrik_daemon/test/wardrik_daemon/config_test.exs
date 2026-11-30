@@ -132,10 +132,10 @@ defmodule WardrikDaemon.ConfigTest do
            ]
 
     assert Enum.sort(config.gateway) == [
-             max_concurrency: %{"anthropic:claude-haiku-4-5" => 20},
              breaker: [failures: 3, open_for: 60_000],
              fallbacks: %{"anthropic:claude-haiku-4-5" => ["zai:glm-5.1"]},
              limits: %{"anthropic" => [requests_per_minute: 4000]},
+             max_concurrency: %{"anthropic:claude-haiku-4-5" => 20},
              wait: 900_000
            ]
 
