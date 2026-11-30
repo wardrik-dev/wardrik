@@ -7,25 +7,24 @@ sidebar:
 
 The model gateway routes requests, enforces provider rate limits, and switches models after
 failures. By default, each model has a circuit breaker that temporarily skips it after repeated
-failures. Rate limits, calls at once and fallback models are opt-in.
+failures. Rate limits, concurrency limits and fallback models are opt-in.
 
 ```yaml title="~/.config/wardrik/config.yaml"
 models:
   gateway:
     fallbacks:
       anthropic:claude-sonnet-4-5: [openai:gpt-5, zai:glm-5.1]
-    at_once:
+    max_concurrency:
       anthropic:claude-sonnet-4-5: 20
       zai:glm-5.1: 5
     limits:
       anthropic: {requests_per_minute: 4000, tokens_per_minute: 400000}
 ```
 
-- `fallbacks` and `at_once` are keyed by model. `limits` is keyed by provider.
+- `fallbacks` and `max_concurrency` are keyed by model. `limits` is keyed by provider.
   An [endpoint](/reference/config/#models) is keyed by its name in both.
 - When a model’s circuit breaker is open, Wardrik skips it and tries the next configured fallback.
-- A model with as many calls open as its `at_once` is full. The call goes to the next fallback at
-  once.
+- A call to a model at its `max_concurrency` goes to the next fallback at once.
 - A call to a provider at its limit goes to the next fallback whose provider has room. With none,
   it's delayed until the provider has capacity.
 - A call that no model can take waits. A freed slot goes to the oldest waiting call it fits.
@@ -46,8 +45,8 @@ models:
 
 Gateway overhead per model call on a 32-thread AMD Ryzen AI Max+ 395.
 
-- Limits and `at_once` are counted per node. In a [cluster](/run/cluster/), divide each provider's
-  quota and each model's calls at once between the nodes.
+- Limits and `max_concurrency` are counted per node. In a [cluster](/run/cluster/), divide each
+  provider's quota and each model's `max_concurrency` between the nodes.
 - Each node uses only its allocated quota. If most busy agents run on one node, that node waits at its
   limit even when other nodes have unused quota. [Spread agents](/run/cluster/#spread-agents) to even it out.
 - When a node is lost, the cluster runs on the remaining nodes' shares until you raise them.
@@ -59,7 +58,7 @@ Gateway overhead per model call on a 32-thread AMD Ryzen AI Max+ 395.
 | Key | Default | Description |
 | --- | --- | --- |
 | `fallbacks` | `{}` | models to call, in order, by the model configured |
-| `at_once` | `{}` | most calls open at once, by model; models not listed are unlimited |
+| `max_concurrency` | `{}` | most concurrent calls, by model; models not listed are unlimited |
 | `limits` | `{}` | `requests_per_minute` and `tokens_per_minute`, by provider |
 | `breaker.failures` | `5` | failures that open a model's breaker |
 | `breaker.within` | `30` | seconds the failures are counted over |

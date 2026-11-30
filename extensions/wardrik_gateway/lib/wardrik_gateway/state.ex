@@ -174,7 +174,7 @@ defmodule WardrikGateway.State do
   end
 
   defp full?(state, model) do
-    case Map.fetch(state.settings.at_once, model) do
+    case Map.fetch(state.settings.max_concurrency, model) do
       {:ok, most} -> Map.get(state.in_flight, model, 0) >= most
       :error -> false
     end

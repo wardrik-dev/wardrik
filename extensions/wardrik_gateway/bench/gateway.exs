@@ -9,7 +9,7 @@ model = "anthropic:claude-haiku-4-5-20251001"
   WardrikGateway.start_link(
     name: :bench,
     fallbacks: %{model => ["openai:gpt-4o-mini"]},
-    at_once: %{model => 1_000_000},
+    max_concurrency: %{model => 1_000_000},
     limits: %{"anthropic" => [requests_per_minute: 100_000_000]}
   )
 

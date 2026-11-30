@@ -58,11 +58,17 @@ defmodule WardrikGateway.StateTest do
     assert {[@mini], 600_000} = State.plan(state, @mini)
   end
 
-  for at_once <- [%{}, %{@haiku => 10, @mini => 10}] do
-    @at_once at_once
+  for max_concurrency <- [%{}, %{@haiku => 10, @mini => 10}] do
+    @max_concurrency max_concurrency
 
-    test "opens a model's breaker after its failures, and skips to the next model, at_once #{inspect(at_once)}" do
-      state = fail(state(breaker: [failures: 2, open_for: 1_000], at_once: @at_once), @haiku, 1)
+    test "opens a model's breaker after its failures, and skips to the next model, with #{inspect(max_concurrency)} concurrency" do
+      state =
+        fail(
+          state(breaker: [failures: 2, open_for: 1_000], max_concurrency: @max_concurrency),
+          @haiku,
+          1
+        )
+
       assert {{:go, @haiku, %{hold: 0}}, _state} = admit(state, [@haiku, @mini], 0)
 
       assert {[{[:wardrik_gateway, :breaker_opened], %{model: @haiku}}], state} =
@@ -75,8 +81,13 @@ defmodule WardrikGateway.StateTest do
       assert {[{_request, {:go, @haiku, %{queued: 1_000}}}], _state} = State.serve(state, 1_000)
     end
 
-    test "lets one call try an open model again, and closes or reopens on its answer, at_once #{inspect(at_once)}" do
-      state = fail(state(breaker: [failures: 1, open_for: 1_000], at_once: @at_once), @haiku, 1)
+    test "lets one call try an open model again, and closes or reopens on its answer, with #{inspect(max_concurrency)} concurrency" do
+      state =
+        fail(
+          state(breaker: [failures: 1, open_for: 1_000], max_concurrency: @max_concurrency),
+          @haiku,
+          1
+        )
 
       assert {{:go, @haiku, _admission}, probing} = admit(state, [@haiku], 1_000)
       assert {:unavailable, _state} = admit(probing, [@haiku], 1_000)
@@ -92,8 +103,13 @@ defmodule WardrikGateway.StateTest do
       assert {:unavailable, _state} = admit(reopened, [@haiku], 1_000, 1_999)
     end
 
-    test "lets a minute's requests through, then spaces the rest, at_once #{inspect(at_once)}" do
-      state = state(limits: %{"anthropic" => [requests_per_minute: 2]}, at_once: @at_once)
+    test "lets a minute's requests through, then spaces the rest, with #{inspect(max_concurrency)} concurrency" do
+      state =
+        state(
+          limits: %{"anthropic" => [requests_per_minute: 2]},
+          max_concurrency: @max_concurrency
+        )
+
       {{:go, @haiku, %{hold: 0}}, state} = admit(state, [@haiku], 0)
       {{:go, @haiku, %{hold: 0}}, state} = admit(state, [@haiku], 0)
 
@@ -102,15 +118,20 @@ defmodule WardrikGateway.StateTest do
       assert {{:go, @mini, %{hold: 0}}, _state} = admit(state, [@haiku, @mini], 0, 60_000)
     end
 
-    test "holds a provider for the tokens spent past its limit, at_once #{inspect(at_once)}" do
-      state = state(limits: %{"anthropic" => [tokens_per_minute: 1_000]}, at_once: @at_once)
+    test "holds a provider for the tokens spent past its limit, with #{inspect(max_concurrency)} concurrency" do
+      state =
+        state(
+          limits: %{"anthropic" => [tokens_per_minute: 1_000]},
+          max_concurrency: @max_concurrency
+        )
+
       {[], state} = State.report(state, @haiku, {:ok, 2_000}, 0)
       assert {:unavailable, _state} = admit(state, [@haiku], 0, 59_999)
       assert {{:go, @haiku, %{hold: 60_000}}, _state} = admit(state, [@haiku], 0, 60_000)
     end
 
-    test "holds a provider that answered 429 for as long as it asked, at_once #{inspect(at_once)}" do
-      state = state(at_once: @at_once)
+    test "holds a provider that answered 429 for as long as it asked, with #{inspect(max_concurrency)} concurrency" do
+      state = state(max_concurrency: @max_concurrency)
       {[], state} = State.report(state, @haiku, {:limited, 5_000}, 0)
       assert {:unavailable, _state} = admit(state, [@haiku], 0, 4_999)
       assert {{:go, @haiku, %{hold: 5_000}}, _state} = admit(state, [@haiku], 0, 5_000)
@@ -133,7 +154,7 @@ defmodule WardrikGateway.StateTest do
   end
 
   test "sends a call past a full model to the next one at once" do
-    state = state(at_once: %{@turbo => 1, @glm => 30})
+    state = state(max_concurrency: %{@turbo => 1, @glm => 30})
 
     {{:go, @turbo, %{full: []}}, state} = admit(state, [@turbo, @glm, @flash], 0, 60_000)
 
@@ -142,7 +163,7 @@ defmodule WardrikGateway.StateTest do
   end
 
   test "queues a call while every model is full, and gives a freed slot to the oldest waiter" do
-    state = state(at_once: %{@turbo => 1, @glm => 1})
+    state = state(max_concurrency: %{@turbo => 1, @glm => 1})
 
     {{:go, @turbo, _admission}, turbo, state} = ask(state, [@turbo, @glm], 0, 60_000)
     {{:go, @glm, _admission}, glm, state} = ask(state, [@turbo, @glm], 0, 60_000)
@@ -160,7 +181,7 @@ defmodule WardrikGateway.StateTest do
   end
 
   test "gives a freed slot to the oldest waiter it fits" do
-    state = state(at_once: %{@turbo => 1, @glm => 1})
+    state = state(max_concurrency: %{@turbo => 1, @glm => 1})
 
     {{:go, @turbo, _admission}, _turbo, state} = ask(state, [@turbo], 0, 60_000)
     {{:go, @glm, _admission}, glm, state} = ask(state, [@glm], 0, 60_000)
@@ -172,7 +193,7 @@ defmodule WardrikGateway.StateTest do
   end
 
   test "answers a waiting call unavailable at its deadline, and one that can't wait at once" do
-    state = state(at_once: %{@turbo => 1})
+    state = state(max_concurrency: %{@turbo => 1})
     {{:go, @turbo, _admission}, state} = admit(state, [@turbo], 0, 60_000)
 
     assert {:unavailable, _state} = admit(state, [@turbo], 0)
@@ -185,7 +206,7 @@ defmodule WardrikGateway.StateTest do
   end
 
   test "frees a slot when its holder is released, and drops a waiter that's released" do
-    state = state(at_once: %{@turbo => 1})
+    state = state(max_concurrency: %{@turbo => 1})
     {{:go, @turbo, _admission}, holder, state} = ask(state, [@turbo], 0, 60_000)
     {:waiting, waiter, state} = ask(state, [@turbo], 0, 60_000)
 
@@ -195,8 +216,8 @@ defmodule WardrikGateway.StateTest do
     assert State.release(state, make_ref()) == state
   end
 
-  test "never limits a model at_once leaves out" do
-    state = state(at_once: %{@glm => 1})
+  test "never limits a model max_concurrency leaves out" do
+    state = state(max_concurrency: %{@glm => 1})
 
     state =
       Enum.reduce(1..100, state, fn _call, state ->
@@ -208,18 +229,18 @@ defmodule WardrikGateway.StateTest do
   end
 
   test "keeps calls in flight and waiting when the settings change" do
-    state = state(at_once: %{@turbo => 1})
+    state = state(max_concurrency: %{@turbo => 1})
     {{:go, @turbo, _admission}, state} = admit(state, [@turbo], 0, 60_000)
     {:waiting, waiter, state} = ask(state, [@turbo], 0, 60_000)
 
-    same = State.configure(state, Settings.new!(at_once: %{@turbo => 1}))
+    same = State.configure(state, Settings.new!(max_concurrency: %{@turbo => 1}))
     assert {[], _state} = State.serve(same, 0)
 
-    raised = State.configure(state, Settings.new!(at_once: %{@turbo => 2}))
+    raised = State.configure(state, Settings.new!(max_concurrency: %{@turbo => 2}))
     assert {[{%{ref: ^waiter}, {:go, @turbo, _admission}}], _state} = State.serve(raised, 0)
   end
 
-  test "refuses a model the catalog doesn't know, a bad limit and a bad at_once" do
+  test "refuses a model the catalog doesn't know, a bad limit and a bad max_concurrency" do
     for fallbacks <- [%{"nope:nope" => []}, %{@haiku => ["nope:nope"]}, %{@haiku => "x"}, []] do
       assert_raise NimbleOptions.ValidationError, fn -> Settings.new!(fallbacks: fallbacks) end
     end
@@ -230,13 +251,21 @@ defmodule WardrikGateway.StateTest do
       Settings.new!(limits: %{"anthropic" => [requests_per_minute: 0]})
     end
 
-    for at_once <- [%{"nope:nope" => 1}, %{@turbo => 0}, %{@turbo => "1"}, %{turbo: 1}, []] do
-      assert_raise NimbleOptions.ValidationError, fn -> Settings.new!(at_once: at_once) end
+    for max_concurrency <- [
+          %{"nope:nope" => 1},
+          %{@turbo => 0},
+          %{@turbo => "1"},
+          %{turbo: 1},
+          []
+        ] do
+      assert_raise NimbleOptions.ValidationError, fn ->
+        Settings.new!(max_concurrency: max_concurrency)
+      end
     end
   end
 
-  test "keys at_once by the model's spec in the catalog, as fallbacks are" do
-    assert %{at_once: %{@haiku => 2}} =
-             Settings.new!(at_once: %{"anthropic:claude-haiku-4-5" => 2})
+  test "keys max_concurrency by the model's spec in the catalog, as fallbacks are" do
+    assert %{max_concurrency: %{@haiku => 2}} =
+             Settings.new!(max_concurrency: %{"anthropic:claude-haiku-4-5" => 2})
   end
 end

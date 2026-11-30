@@ -22,7 +22,7 @@ children = [
   {WardrikGateway,
    name: MyApp.Gateway,
    fallbacks: %{"anthropic:claude-sonnet-4-5" => ["openai:gpt-5", "zai:glm-5.1"]},
-   at_once: %{"anthropic:claude-sonnet-4-5" => 20, "zai:glm-5.1" => 5},
+   max_concurrency: %{"anthropic:claude-sonnet-4-5" => 20, "zai:glm-5.1" => 5},
    limits: %{"anthropic" => [requests_per_minute: 4000, tokens_per_minute: 400_000]}},
   {WardrikCore.Backends.MemoryStore, name: :agents},
   {WardrikCore, backend: {WardrikCore.Backends.MemoryStore, name: :agents}}
@@ -43,8 +43,7 @@ Pass `middleware: [{WardrikGateway, MyApp.Gateway}]` to the runtime.
 See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime setup.
 
 - A model with an open breaker is skipped. The call goes to the next model in `fallbacks`.
-- A model with as many calls open as its `at_once` is full. The call goes to the next model in
-  `fallbacks` at once.
+- A call to a model at its `max_concurrency` goes to the next model in `fallbacks` at once.
 - A call to a provider at its limit goes to the next model whose provider has room. With none, it's
   delayed until the provider has capacity.
 - A call that no model can take waits. A freed slot goes to the oldest waiting call it fits.
@@ -64,8 +63,8 @@ See [benchmark results](https://github.com/wardrik-dev/wardrik/blob/main/extensi
 
 ## Limits
 
-- Limits and `at_once` are counted per node. On several nodes, divide each provider's quota and
-  each model's calls at once between them.
+- Limits and `max_concurrency` are counted per node. On several nodes, divide each provider's
+  quota and each model's `max_concurrency` between them.
 - Fallbacks use the deployment's API key for their provider. Agent definitions can't set them.
 
 ## Related

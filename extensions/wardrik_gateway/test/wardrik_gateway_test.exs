@@ -171,7 +171,10 @@ defmodule WardrikGatewayTest do
     assert {:ok, %Context{model: @glm}} = generate(gateway, [503, :ok])
   end
 
-  @tag gateway: [at_once: %{@turbo => 1, @plan => 30}, fallbacks: %{@turbo => [@plan, @flash]}]
+  @tag gateway: [
+         max_concurrency: %{@turbo => 1, @plan => 30},
+         fallbacks: %{@turbo => [@plan, @flash]}
+       ]
   test "sends a call past a full model to the next one, without waiting", %{gateway: gateway} do
     first = start_call(gateway)
     assert_receive {:calling, ^first, @turbo}
@@ -188,7 +191,7 @@ defmodule WardrikGatewayTest do
     assert {:ok, %Context{model: @turbo}} = finish(first, :ok)
   end
 
-  @tag gateway: [at_once: %{@turbo => 1, @plan => 1}, fallbacks: %{@turbo => [@plan]}]
+  @tag gateway: [max_concurrency: %{@turbo => 1, @plan => 1}, fallbacks: %{@turbo => [@plan]}]
   test "queues a call while every model is full, and gives a freed slot to the oldest waiter", %{
     gateway: gateway
   } do
@@ -215,7 +218,7 @@ defmodule WardrikGatewayTest do
     assert {:ok, %Context{model: @turbo}} = finish(younger, :ok)
   end
 
-  @tag gateway: [at_once: %{@turbo => 1}]
+  @tag gateway: [max_concurrency: %{@turbo => 1}]
   test "frees the slot of a call whose process is killed", %{gateway: gateway} do
     trace_admissions(gateway)
     holder = start_call(gateway)
@@ -228,7 +231,7 @@ defmodule WardrikGatewayTest do
     assert {:ok, _context} = finish(waiter, :ok)
   end
 
-  @tag gateway: [at_once: %{@turbo => 1}]
+  @tag gateway: [max_concurrency: %{@turbo => 1}]
   test "frees the slot of a call that parks", %{gateway: gateway} do
     trace_admissions(gateway)
     holder = start_call(gateway)
@@ -241,7 +244,7 @@ defmodule WardrikGatewayTest do
     assert {:ok, _context} = finish(waiter, :ok)
   end
 
-  @tag gateway: [at_once: %{@turbo => 1, @plan => 1}, fallbacks: %{@turbo => [@plan]}]
+  @tag gateway: [max_concurrency: %{@turbo => 1, @plan => 1}, fallbacks: %{@turbo => [@plan]}]
   test "frees the first model's slot when a call fails over", %{gateway: gateway} do
     first = start_call(gateway)
     assert_receive {:calling, ^first, @turbo}
@@ -255,26 +258,26 @@ defmodule WardrikGatewayTest do
     assert {:ok, %Context{model: @turbo}} = finish(second, :ok)
   end
 
-  @tag gateway: [at_once: %{@plan => 1}]
-  test "never limits a model at_once leaves out", %{gateway: gateway} do
+  @tag gateway: [max_concurrency: %{@plan => 1}]
+  test "never limits a model max_concurrency leaves out", %{gateway: gateway} do
     calls = for _call <- 1..3, do: start_call(gateway)
     for call <- calls, do: assert_receive({:calling, ^call, @turbo})
     for call <- calls, do: assert({:ok, _context} = finish(call, :ok))
   end
 
-  @tag gateway: [at_once: %{@turbo => 1}]
+  @tag gateway: [max_concurrency: %{@turbo => 1}]
   test "keeps calls in flight when its settings change, and lets waiters in when they allow more",
        %{gateway: gateway} do
     trace_admissions(gateway)
     holder = start_call(gateway)
     assert_receive {:calling, ^holder, @turbo}
 
-    :ok = WardrikGateway.configure(gateway, at_once: %{@turbo => 1})
+    :ok = WardrikGateway.configure(gateway, max_concurrency: %{@turbo => 1})
     waiter = start_call(gateway)
     await_request(gateway, waiter)
     refute_received {:calling, ^waiter, _model}
 
-    :ok = WardrikGateway.configure(gateway, at_once: %{@turbo => 2})
+    :ok = WardrikGateway.configure(gateway, max_concurrency: %{@turbo => 2})
     assert_receive {:calling, ^waiter, @turbo}
 
     assert {:ok, _context} = finish(holder, :ok)
