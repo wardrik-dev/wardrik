@@ -286,7 +286,7 @@ defmodule Wardrik.Policy.MiddlewareTest do
         {:ok, %{}, %{}}
       end)
 
-      assert {:park, %Ask{message: "The judge couldn't answer (:no_answer)" <> _rest}, _context} =
+      assert {:park, %Ask{message: "The judge couldn't answer (no answer)" <> _rest}, _context} =
                run(context, "web_search")
     end
   end

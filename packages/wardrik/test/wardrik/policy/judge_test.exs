@@ -82,12 +82,12 @@ defmodule Wardrik.Policy.JudgeTest do
   test "asks a person when it can't answer a question that could ask", %{judge: judge} do
     policy = Wardrik.Policy.new!(judge: judge)
 
-    assert {:ask, "The judge couldn't answer (:timeout), so a person decides."} =
+    assert {:ask, "The judge couldn't answer (timeout), so a person decides."} =
              Wardrik.Policy.decide(policy, "web_search",
                evaluate: fn _, _, _ -> {:error, :timeout} end
              )
 
-    assert {:ask, "The judge couldn't answer (:no_evaluate)" <> _rest} =
+    assert {:ask, "The judge couldn't answer (no evaluate)" <> _rest} =
              Wardrik.Policy.decide(policy, "web_search")
 
     assert {:ask, "The judge couldn't answer (out of credits), so a person decides."} =

@@ -47,6 +47,7 @@ defmodule Wardrik.Policy.Judge do
   alias Wardrik.Policy.Name
 
   alias Wardrik.Policy.Read
+  alias Wardrik.Reason
 
   @outside "outside"
 
@@ -223,13 +224,12 @@ defmodule Wardrik.Policy.Judge do
     do: {verdict(Enum.zip(asked, probabilities)), measurements}
 
   defp answer(asked, {:error, reason}) do
+    why = Reason.message(reason)
+
     if Enum.any?(asked, &(Map.has_key?(&1, :deny) or Map.has_key?(&1, :ask))),
-      do: {{:ask, "The judge couldn't answer (#{why(reason)}), so a person decides."}, %{}},
+      do: {{:ask, "The judge couldn't answer (#{why}), so a person decides."}, %{}},
       else: {:pass, %{}}
   end
-
-  defp why(%{__exception__: true} = error), do: Exception.message(error)
-  defp why(reason), do: inspect(reason)
 
   defp verdict(answers) do
     with nil <- cross(answers, :deny),

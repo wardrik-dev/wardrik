@@ -61,13 +61,19 @@ defmodule Wardrik.EventLog.Encoder.ValueTest do
 
   test "encodes failures by a short type" do
     assert %{"type" => "error", "message" => "Not found"} = Value.error("Not found")
-    assert %{"type" => "timeout"} = Value.error(:timeout)
-    assert %{"type" => "http", "message" => "{:http, 500}"} = Value.error({:http, 500})
-    assert %{"type" => "error", "message" => "{\"x\", 1}"} = Value.error({"x", 1})
-    assert %{"type" => "error", "message" => "[1]"} = Value.error([1])
+    assert %{"type" => "timeout", "message" => "timeout"} = Value.error(:timeout)
+    assert %{"type" => "http", "message" => "HTTP 500"} = Value.error({:http, 500})
 
     assert %{"type" => "ArgumentError", "message" => "bad"} =
              Value.error(%ArgumentError{message: "bad"})
+  end
+
+  @tag :capture_log
+  test "never prints a failure's reason as an Elixir term" do
+    for reason <- [{"x", 1}, [1], {:park, %URI{host: "x.test"}}] do
+      assert %{"message" => message} = Value.error(reason)
+      assert message =~ "no words"
+    end
   end
 
   test "encodes any term as JSON" do

@@ -152,6 +152,29 @@ defmodule Wardrik.EventLog.EncoderTest do
                )
     end
 
+    test "say plainly what a call waits on when its reason has no message", %{turn: turn} do
+      parked = [{%ToolCall{id: "c1", name: "echo"}, {:park, %URI{host: "x.test"}}}]
+
+      assert %{
+               "data" => %{
+                 "interrupts" => [
+                   %{
+                     "reason" => "tool_approval",
+                     "message" => "This call waits for a person to approve it."
+                   }
+                 ]
+               }
+             } =
+               one(
+                 core([:turn, :stop], %{
+                   kind: :run,
+                   span: turn,
+                   outcome: :park,
+                   reason: {:tool_calls, parked}
+                 })
+               )
+    end
+
     test "list what they wait on", %{turn: turn} do
       parked = [
         {%ToolCall{id: "c1", name: "books__pay", arguments: %{"amount" => 1200}},
@@ -542,6 +565,17 @@ defmodule Wardrik.EventLog.EncoderTest do
                one(core([:step, :start], %{step: {:tool_call, call}, span: step}))
 
       assert byte_size(arguments) == 64 * 1024
+    end
+
+    test "a named step that waits writes nothing, not a failure", %{step: step} do
+      assert [] =
+               encode(
+                 core(
+                   [:step, :stop],
+                   %{step: {:step, "notify"}, span: step, status: :park, reason: %URI{}},
+                   duration(2)
+                 )
+               )
     end
 
     test "a named step completes, or fails when it raises", %{step: step} do
