@@ -2,6 +2,7 @@ defmodule WardrikACP.Tool do
   @moduledoc false
 
   alias Wardrik.Context
+  alias Wardrik.Reason
   alias Wardrik.Resume
   alias Wardrik.ToolCall
   alias WardrikACP.Connection
@@ -190,7 +191,7 @@ defmodule WardrikACP.Tool do
         event(reader, event)
 
       {:DOWN, ^monitor, :process, ^pid, reason} ->
-        {:error, "#{reader.harness.name} stopped: #{reason(reason)}"}
+        {:error, "#{reader.harness.name} stopped: #{Reason.message(reason)}"}
     end
   end
 
@@ -298,9 +299,9 @@ defmodule WardrikACP.Tool do
 
     case Context.run(context, {:tool_call, call}, &{:ok, %{&1 | response: {:ok, :allowed}}}) do
       {:ok, %Context{response: {:ok, _allowed}}} -> {:allow, reader}
-      {:ok, %Context{response: {:error, reason}}} -> {:reject, reason(reason), reader}
+      {:ok, %Context{response: {:error, reason}}} -> {:reject, Reason.message(reason), reader}
       {:park, reason, _context} -> {:park, reason}
-      {:error, reason} -> {:reject, reason(reason), reader}
+      {:error, reason} -> {:reject, Reason.message(reason), reader}
     end
   end
 
@@ -349,8 +350,4 @@ defmodule WardrikACP.Tool do
   end
 
   defp title(request), do: get_in(request, ["toolCall", "title"]) || "a tool call"
-
-  defp reason(reason) when is_binary(reason), do: reason
-  defp reason({:shutdown, reason}) when is_binary(reason), do: reason
-  defp reason(reason), do: inspect(reason)
 end

@@ -122,6 +122,7 @@ defmodule Wardrik.MCP.Server do
   @behaviour Wardrik.Format
 
   alias Wardrik.Credentials.Endpoint
+  alias Wardrik.Reason
 
   @options @schema.schema
            |> Keyword.keys()
@@ -423,7 +424,7 @@ defmodule Wardrik.MCP.Server do
   defp secret(%__MODULE__{secret: secret, owner: owner}, name) do
     case secret.(owner, name) do
       {:ok, value} when is_binary(value) -> {:ok, value}
-      {:error, reason} -> {:error, inspect(reason)}
+      {:error, reason} -> {:error, Reason.message(reason)}
     end
   end
 

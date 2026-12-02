@@ -136,7 +136,7 @@ defmodule Wardrik.MCP.ServersTest do
                server
                | secret: fn _owner, _name -> {:error, :not_found} end
              }) ==
-               {:error, "the secret KEY can't be read: :not_found"}
+               {:error, "the secret KEY can't be read: not found"}
 
       log =
         ExUnit.CaptureLog.capture_log(fn ->
@@ -146,7 +146,7 @@ defmodule Wardrik.MCP.ServersTest do
         end)
 
       assert log =~
-               "globex's MCP server theirs is down: \"the secret KEY can't be read: :not_found\""
+               "globex's MCP server theirs is down: \"the secret KEY can't be read: not found\""
 
       assert Wardrik.MCP.tools(context(), name: Wardrik.MCPCase.Secrets, servers: "theirs") == []
     end

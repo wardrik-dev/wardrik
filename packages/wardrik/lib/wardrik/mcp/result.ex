@@ -3,6 +3,7 @@ defmodule Wardrik.MCP.Result do
 
   alias Anubis.MCP.Error
   alias Anubis.MCP.Response
+  alias Wardrik.Reason
 
   @spec answer({:ok, Response.t()} | {:error, term()}, pos_integer()) ::
           {:ok, term()} | {:error, String.t()}
@@ -17,8 +18,7 @@ defmodule Wardrik.MCP.Result do
 
   def answer({:error, %Error{} = error}, _limit), do: {:error, message(error)}
 
-  def answer({:error, reason}, _limit) when is_binary(reason), do: {:error, reason}
-  def answer({:error, reason}, _limit), do: {:error, inspect(reason)}
+  def answer({:error, reason}, _limit), do: {:error, Reason.message(reason)}
 
   @doc "Returns the error's message, with the server's answer for an HTTP error."
   @spec message(Error.t()) :: String.t()
@@ -41,7 +41,7 @@ defmodule Wardrik.MCP.Result do
     end
   end
 
-  defp say(body), do: inspect(body)
+  defp say(body), do: JSON.encode!(body)
 
   defp text(result, limit) do
     result

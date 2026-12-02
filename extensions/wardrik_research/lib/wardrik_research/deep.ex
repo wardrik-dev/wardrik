@@ -7,6 +7,7 @@ defmodule WardrikResearch.Deep do
   """
 
   alias Wardrik.Context
+  alias Wardrik.Reason
 
   @timeout :timer.minutes(8)
   @max_concurrency 5
@@ -164,8 +165,7 @@ defmodule WardrikResearch.Deep do
   defp say(:timeout), do: "it ran out of time"
   defp say({:exit, _reason}), do: "it crashed"
   defp say(:max_rounds), do: "it made as many model calls as it may"
-  defp say(reason) when is_binary(reason), do: reason
-  defp say(reason), do: inspect(reason)
+  defp say(reason), do: Reason.message(reason)
 
   defp measurements({_outcome, _answer, measured}), do: measured
 

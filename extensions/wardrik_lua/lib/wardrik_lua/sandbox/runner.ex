@@ -9,6 +9,7 @@ defmodule WardrikLua.Sandbox.Runner do
     * Off-heap binaries are polled every 50ms, so memory can overshoot by one interval's work.
   """
 
+  alias Wardrik.Reason
   alias WardrikLua.Sandbox.Limits
 
   @typedoc "The function's result, or why it was stopped."
@@ -55,7 +56,7 @@ defmodule WardrikLua.Sandbox.Runner do
       # Nothing else kills the task while its monitor is held, so a brutal
       # kill here is the BEAM enforcing the heap cap.
       {:exit, :killed} -> {:error, @out_of_memory}
-      {:exit, reason} -> {:error, "the code crashed: #{inspect(reason)}"}
+      {:exit, reason} -> {:error, "the code crashed: #{Reason.message(reason)}"}
       nil -> stop_or_wait(task, deadline, limits)
     end
   end

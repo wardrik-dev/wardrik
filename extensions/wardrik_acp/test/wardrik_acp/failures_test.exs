@@ -86,6 +86,6 @@ defmodule WardrikACP.FailuresTest do
     [{_id, pid, _type, _modules}] = DynamicSupervisor.which_children(supervisor)
     :ok = DynamicSupervisor.terminate_child(supervisor, pid)
 
-    assert {:error, "peer stopped: :shutdown"} = Task.await(task)
+    assert {:error, "peer stopped: shutdown"} = Task.await(task)
   end
 end
