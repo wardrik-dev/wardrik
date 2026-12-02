@@ -18,6 +18,7 @@
       "Wardrik.Keys.*",
       "Wardrik.Middleware",
       "Wardrik.Principal",
+      "Wardrik.Reason",
       "Wardrik.Resume",
       "Wardrik.Tool",
       "Wardrik.ToolCall"

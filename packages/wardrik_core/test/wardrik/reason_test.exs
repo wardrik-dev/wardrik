@@ -1,0 +1,46 @@
+defmodule Wardrik.ReasonTest do
+  use ExUnit.Case, async: true
+
+  import ExUnit.CaptureLog
+
+  alias Wardrik.Reason
+
+  doctest Wardrik.Reason
+
+  defmodule Waiting do
+    defstruct [:message]
+  end
+
+  test "a reason that carries its words is shown them" do
+    assert Reason.message(%Waiting{message: "Pay $1,200?"}) == "Pay $1,200?"
+    assert Reason.message(%{error: "No such file."}) == "No such file."
+    assert Reason.message({:shutdown, "The server closed."}) == "The server closed."
+  end
+
+  test "an exit or a crash is shown its exception's message" do
+    assert Reason.message({:exit, :econnrefused}) == "connection refused"
+    assert Reason.message({%RuntimeError{message: "boom"}, []}) == "boom"
+  end
+
+  test "an HTTP status is shown as one" do
+    assert Reason.message({:http, 503}) == "HTTP 503"
+
+    assert Reason.message({:http, 404, "https://x.test/a"}) ==
+             "https://x.test/a answered HTTP 404"
+  end
+
+  test "a reason with no words is never printed, and is logged" do
+    log =
+      capture_log(fn ->
+        for reason <- [%URI{host: "x.test"}, {"x", 1}, [1], nil, true, self()] do
+          message = Reason.message(reason)
+
+          assert message =~ "no words"
+          refute message =~ "%"
+          refute message =~ "{"
+        end
+      end)
+
+    assert log =~ "%URI{"
+  end
+end

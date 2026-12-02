@@ -3,6 +3,7 @@ defmodule Wardrik.EventLog.Encoder.Value do
 
   alias ReqLLM.Message.ContentPart
   alias Wardrik.Principal
+  alias Wardrik.Reason
 
   @limit 64 * 1024
 
@@ -17,12 +18,12 @@ defmodule Wardrik.EventLog.Encoder.Value do
   @doc "Encodes why something failed, as OpenTelemetry's `error.type` and a message."
   @spec error(term()) :: map()
   def error(%{__exception__: true} = exception),
-    do: %{"type" => short_name(exception.__struct__), "message" => Exception.message(exception)}
+    do: %{"type" => short_name(exception.__struct__), "message" => Reason.message(exception)}
 
   def error(reason) when is_binary(reason), do: %{"type" => "error", "message" => reason}
 
   def error(reason) when is_atom(reason),
-    do: %{"type" => Atom.to_string(reason), "message" => inspect(reason)}
+    do: %{"type" => Atom.to_string(reason), "message" => Reason.message(reason)}
 
   def error(reason) when is_tuple(reason) and tuple_size(reason) > 0,
     do: encode_tagged(elem(reason, 0), reason)
@@ -132,9 +133,9 @@ defmodule Wardrik.EventLog.Encoder.Value do
     do: Enum.map_join(content, fn part -> part.text || "" end)
 
   defp encode_tagged(tag, reason) when is_atom(tag) and not is_nil(tag),
-    do: %{"type" => Atom.to_string(tag), "message" => inspect(reason)}
+    do: %{"type" => Atom.to_string(tag), "message" => Reason.message(reason)}
 
-  defp encode_tagged(_tag, reason), do: %{"type" => "error", "message" => inspect(reason)}
+  defp encode_tagged(_tag, reason), do: %{"type" => "error", "message" => Reason.message(reason)}
 
   defp json_key(key) when is_atom(key), do: Atom.to_string(key)
   defp json_key(key), do: to_string(key)

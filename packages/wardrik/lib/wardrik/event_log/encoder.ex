@@ -236,6 +236,8 @@ defmodule Wardrik.EventLog.Encoder do
     [{"tool_call.completed", "tool_calls/" <> call.id, data}]
   end
 
+  defp step_stopped({:step, _name}, %{metadata: %{status: :park}}), do: []
+
   defp step_stopped({:step, _name}, %{metadata: metadata, measurements: measurements}),
     do: [
       {"step.completed", "steps/" <> metadata.span.id,
@@ -298,7 +300,7 @@ defmodule Wardrik.EventLog.Encoder do
       {"in_doubt",
        "This call may have run, but its answer was lost. Approve it to run it again, or deny it."}
 
-  defp interruption(reason), do: {"tool_approval", inspect(reason)}
+  defp interruption(_reason), do: {"tool_approval", "This call waits for a person to approve it."}
 
   defp answer(%{response: %ReqLLM.Response{message: %ReqLLM.Message{} = message}}, id),
     do: Value.message(message, id)

@@ -199,13 +199,9 @@ defmodule WardrikCore.ToolRunner do
   @doc "Returns the error the model is shown for `reason`."
   @spec message(term()) :: String.t()
 
-  def message(reason) when is_binary(reason), do: reason
   def message({:exit, :killed}), do: "The call was stopped before it finished."
 
   def message({:exit, :timeout}), do: "The call ran out of time, so it was stopped."
 
-  def message(%{__exception__: true} = error), do: Exception.message(error)
-  def message(%{error: error}) when is_binary(error), do: error
-
-  def message(reason), do: inspect(reason)
+  def message(reason), do: Wardrik.Reason.message(reason)
 end
