@@ -14,6 +14,7 @@ defmodule WardrikRest.Call do
   alias Wardrik.Context
   alias Wardrik.Credentials
   alias Wardrik.Keys
+  alias Wardrik.Reason
   alias WardrikRest.API
   alias WardrikRest.Operation
 
@@ -84,15 +85,20 @@ defmodule WardrikRest.Call do
         {:park, authorization}
 
       {:error, reason} ->
-        {:error, "#{api.name} can't sign in with #{name}: #{text(reason)}"}
+        {:error, "#{api.name} can't sign in with #{name}: #{Reason.message(reason)}"}
     end
   end
 
   defp fetch(%__MODULE__{api: api, context: context}, {:key, name}) do
     case Keys.fetch(context, name) do
-      {:ok, key} -> {:ok, key}
-      {:error, :not_found} -> {:error, "#{api.name} has no #{name} key yet."}
-      {:error, reason} -> {:error, "#{api.name} can't read its #{name} key: #{text(reason)}"}
+      {:ok, key} ->
+        {:ok, key}
+
+      {:error, :not_found} ->
+        {:error, "#{api.name} has no #{name} key yet."}
+
+      {:error, reason} ->
+        {:error, "#{api.name} can't read its #{name} key: #{Reason.message(reason)}"}
     end
   end
 
@@ -226,12 +232,9 @@ defmodule WardrikRest.Call do
 
   defp message(body) do
     body
-    |> inspect()
+    |> JSON.encode!()
     |> String.slice(0, @message_limit)
   end
-
-  defp text(reason) when is_binary(reason), do: reason
-  defp text(reason), do: inspect(reason)
 end
 
 defmodule WardrikRest.Unavailable do

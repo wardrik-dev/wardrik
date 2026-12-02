@@ -20,7 +20,7 @@ defmodule Wardrik.MCP.ResultTest do
     assert {:error, "Method not found"} =
              Result.answer({:error, %Error{code: -32_601, message: "Method not found"}}, 1024)
 
-    assert {:error, ":closed"} = Result.answer({:error, :closed}, 1024)
+    assert {:error, "closed"} = Result.answer({:error, :closed}, 1024)
   end
 
   test "answers a refused request with what the server said, and doesn't call it passing" do
@@ -33,6 +33,9 @@ defmodule Wardrik.MCP.ResultTest do
              Result.answer({:error, error}, 1024)
 
     refute Result.passing?(error)
+
+    decoded = Error.transport(:send_failure, %{original_reason: {:http_error, 502, %{"x" => 1}}})
+    assert {:error, ~s(Send Failure: HTTP 502: {"x":1})} = Result.answer({:error, decoded}, 1024)
 
     unavailable = Error.transport(:send_failure, %{original_reason: {:http_error, 503, ""}})
     assert Result.passing?(unavailable)

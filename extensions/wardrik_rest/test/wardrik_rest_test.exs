@@ -410,10 +410,10 @@ defmodule WardrikRestTest do
       Req.Test.stub(test, &Plug.Conn.send_resp(&1, 400, "bad request"))
       assert metadata.run.(%{"name" => "n"}, context) == {:error, "ga4 answered 400: bad request"}
 
-      Req.Test.stub(test, &Req.Test.json(Plug.Conn.put_status(&1, 404), ["nothing"]))
+      Req.Test.stub(test, &Req.Test.json(Plug.Conn.put_status(&1, 404), %{"detail" => "gone"}))
 
       assert metadata.run.(%{"name" => "n"}, context) ==
-               {:error, ~s(ga4 answered 404: ["nothing"])}
+               {:error, ~s(ga4 answered 404: {"detail":"gone"})}
     end
 
     test "raises so the runner retries a limit, a server error or no answer", %{
@@ -450,7 +450,7 @@ defmodule WardrikRestTest do
                {:error, "ga4 can't sign in with google: No credentials to give google."}
 
       no_key = %{context() | keys: {__MODULE__.BrokenKeys, []}}
-      assert metadata.run.(%{}, no_key) == {:error, "ga4 can't read its PROJECT key: :locked"}
+      assert metadata.run.(%{}, no_key) == {:error, "ga4 can't read its PROJECT key: locked"}
 
       endpoint = %Wardrik.Credentials.Endpoint{url: "https://tenant.test/mcp"}
       routed = context(tokens: [endpoint], keys: %{"PROJECT" => "p"})
