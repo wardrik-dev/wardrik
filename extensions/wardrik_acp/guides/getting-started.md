@@ -32,8 +32,8 @@ Start `iex`, then paste this with your key:
 
 ```elixir
 Mix.install([
-  {:wardrik_acp, "~> 0.1.0-rc.6"},
-  {:wardrik, "~> 0.1.0-rc.16"}
+  {:wardrik_acp, "~> 0.1.0-rc.7"},
+  {:wardrik, "~> 0.1.0-rc.24"}
 ])
 
 System.put_env("ANTHROPIC_API_KEY", "sk-ant-...")

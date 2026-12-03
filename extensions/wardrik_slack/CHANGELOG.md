@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.10 (2026-12-02)
+
+- When someone replies to a notice, in a channel or a direct message, the agent that sent the
+  notice answers. The reply needs no mention. Slack no longer reads the thread's first message
+  to find the notice.
+- Sign-in and installation errors are in plain words.
+- Requires `wardrik` 0.1.0-rc.24.
+
 ## 0.1.0-rc.9 (2026-11-25)
 
 - While an agent works, the thread streams each step of the run with Slack's agent streaming.

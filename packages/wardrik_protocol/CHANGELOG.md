@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.17 (2026-12-02)
+
+- `Wardrik.Notice.describe/1` describes a notice in plain words, such as
+  `"A turn failed: It timed out."`.
+
 ## 0.1.0-rc.16 (2026-11-25)
 
 - `wardrik.run.rated`: a person rated a run's reply `positive` or `negative`.
