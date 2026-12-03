@@ -1,6 +1,6 @@
 defmodule Wardrik.Chat.Rooms do
   @moduledoc """
-  Keeps which agent answers in each room, and the threads it has answered in.
+  Keeps which agent answers in each room, and which answers in each thread.
 
       # The bot was invited into the room
       Wardrik.Chat.Rooms.join(workspace, room, member)
@@ -27,6 +27,7 @@ defmodule Wardrik.Chat.Rooms do
   alias Wardrik.Chat.Member
   alias Wardrik.Chat.Offer
   alias Wardrik.Chat.Replies
+  alias Wardrik.Chat.Thread
   alias Wardrik.Chat.Workspace
 
   @typedoc "What a room shows once its bot joins: its agent, agents to pick from, or none."
@@ -120,27 +121,68 @@ defmodule Wardrik.Chat.Rooms do
   end
 
   @doc """
-  Returns whether `:room`'s agent has answered in `:thread`.
+  Returns whether an agent answers in `:thread` of `:room`.
 
       Wardrik.Chat.Rooms.started?(workspace, room: "C024BE91L", thread: "1696.1234")
   """
   @spec started?(Workspace.t(), room: String.t(), thread: String.t()) :: boolean()
-  def started?(workspace, opts) do
-    store = store(workspace)
-    Wardrik.Store.get(store, thread_key(workspace, opts)) != nil
-  end
+  def started?(workspace, opts), do: get_thread(workspace, opts) != nil
 
   @doc """
-  Marks `:thread` as one `:room`'s agent answers in.
+  Returns `:thread` of `:room`, or `nil` if no agent answers in it.
 
-      :ok = Wardrik.Chat.Rooms.start(workspace, room: "C024BE91L", thread: "1696.1234")
+      Wardrik.Chat.Rooms.get_thread(workspace, room: "C024BE91L", thread: "1696.1234")
+      #=> %Wardrik.Chat.Thread{agent: "agt_01JF8X5RQ2", notice: nil}
   """
-  @spec start(Workspace.t(), room: String.t(), thread: String.t()) :: :ok
-  def start(workspace, opts) do
+  @spec get_thread(Workspace.t(), room: String.t(), thread: String.t()) :: Thread.t() | nil
+  def get_thread(workspace, opts) do
     store = store(workspace)
-    {:ok, _vsn} = Wardrik.Store.put(store, thread_key(workspace, opts), true)
+
+    case Wardrik.Store.get(store, thread_key(workspace, opts)) do
+      nil -> nil
+      # Kept before threads named their agent.
+      true -> %Thread{}
+      %{"agent" => agent} = kept -> %Thread{agent: agent, notice: load_notice(kept["notice"])}
+    end
+  end
+
+  defp load_notice(nil), do: nil
+
+  defp load_notice(notice),
+    do: %{name: notice["name"], conversation: notice["conversation"], text: notice["text"]}
+
+  @doc """
+  Marks `:thread` of `:room` as one `:agent` answers in.
+
+      :ok = Wardrik.Chat.Rooms.start(workspace, room: "C024BE91L", thread: "1696.1234", agent: "agt_1")
+
+  An adapter that posts a `Wardrik.Notice` passes it as `:notice` in place of `:agent`, with the
+  room and message it posted, so replies under it go to its agent with the notice quoted.
+  """
+  @spec start(Workspace.t(),
+          room: String.t(),
+          thread: String.t(),
+          agent: String.t(),
+          notice: Wardrik.Notice.t()
+        ) :: :ok
+  def start(workspace, opts) do
+    kept =
+      case Keyword.fetch(opts, :notice) do
+        {:ok, notice} -> %{"agent" => notice.agent, "notice" => dump_notice(notice)}
+        :error -> %{"agent" => Keyword.fetch!(opts, :agent)}
+      end
+
+    store = store(workspace)
+    {:ok, _vsn} = Wardrik.Store.put(store, thread_key(workspace, opts), kept)
     :ok
   end
+
+  defp dump_notice(notice),
+    do: %{
+      "name" => notice.name,
+      "conversation" => notice.conversation,
+      "text" => Wardrik.Notice.describe(notice)
+    }
 
   defp bind(workspace, room, agent, answers, by) do
     bound = %{

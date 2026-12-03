@@ -54,6 +54,21 @@ defmodule Wardrik.Notice do
     }
   end
 
+  @doc """
+  Says in plain words what the notice reports.
+
+      Wardrik.Notice.describe(%Wardrik.Notice{kind: :failed, reason: "It timed out.", ...})
+      #=> "A turn of its failed: It timed out."
+  """
+  @spec describe(t()) :: String.t()
+  def describe(%__MODULE__{kind: :finished, text: text}),
+    do: "It finished a turn, and answered:\n#{text}"
+
+  def describe(%__MODULE__{kind: :failed, reason: reason}), do: "A turn of its failed: #{reason}"
+
+  def describe(%__MODULE__{kind: :parked, calls: calls}),
+    do: "It waits on a person to decide on #{Enum.map_join(calls, ", ", & &1.interrupt.name)}."
+
   @doc "Returns the notice's event name: `turn_parked`, `turn_failed` or `turn_finished`."
   @spec event(t()) :: String.t()
   def event(%__MODULE__{kind: kind}), do: name_event(kind)

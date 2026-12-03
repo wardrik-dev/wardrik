@@ -58,15 +58,8 @@ defmodule Wardrik.Notify.Agent do
   defp metadata([]), do: %{}
   defp metadata(labels), do: %{labels: labels}
 
-  defp message_text(notice), do: "From agent #{agent_label(notice)}:\n#{describe(notice)}"
-
-  defp describe(%Notice{kind: :finished, text: text}),
-    do: "It finished a turn, and answered:\n#{text}"
-
-  defp describe(%Notice{kind: :failed, reason: reason}), do: "A turn of its failed: #{reason}"
-
-  defp describe(%Notice{kind: :parked, calls: calls}),
-    do: "It waits on a person to decide on #{Enum.map_join(calls, ", ", & &1.interrupt.name)}."
+  defp message_text(notice),
+    do: "From agent #{agent_label(notice)}:\n#{Wardrik.Notice.describe(notice)}"
 
   defp agent_label(%Notice{name: nil, agent: agent}), do: agent
   defp agent_label(%Notice{name: name, agent: agent}), do: "#{name} (#{agent})"

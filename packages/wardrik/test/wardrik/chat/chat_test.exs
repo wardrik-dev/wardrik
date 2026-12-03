@@ -314,7 +314,73 @@ defmodule Wardrik.ChatTest do
       assert Wardrik.Chat.answer_inbound(context.workspace, %{mention("Hi", "1.1") | room: "C2"}) ==
                :ignored
     end
+
+    test "answer a reply under a notice with the agent that posted it, unmentioned", context do
+      :ok = Rooms.start(context.workspace, room: "C1", thread: "7.1", notice: digest_notice())
+      conversation = {"agt_digest", "#{context.channel.name}.T1.C1.7.1"}
+
+      assert {:asked, ^conversation} =
+               Wardrik.Chat.answer_inbound(context.workspace, reply("Why?", "7.1", "7.2"))
+
+      assert_receive {:asked, ^conversation,
+                      "This replies in the thread of your notice, from your conversation daily:\n" <>
+                        "> A turn of its failed: It timed out.\n\nWhy?", "ana"}
+
+      assert {:asked, ^conversation} =
+               Wardrik.Chat.answer_inbound(context.workspace, reply("And?", "7.1", "7.3"))
+
+      assert_receive {:asked, ^conversation, "And?", "ana"}
+    end
+
+    test "answer a reply under a notice in a room no agent is bound to", context do
+      :ok = Rooms.start(context.workspace, room: "C2", thread: "7.1", notice: digest_notice())
+
+      assert {:asked, {"agt_digest", _conversation}} =
+               Wardrik.Chat.answer_inbound(context.workspace, %{
+                 reply("Why?", "7.1", "7.2")
+                 | room: "C2"
+               })
+    end
+
+    test "answer with the room's agent a member can't read the notice's agent", context do
+      notice = %{digest_notice() | agent: "missing", name: nil, conversation: nil}
+      :ok = Rooms.start(context.workspace, room: "C1", thread: "7.1", notice: notice)
+      conversation = conversation(context, "7.1")
+
+      assert {:asked, ^conversation} =
+               Wardrik.Chat.answer_inbound(context.workspace, reply("Why?", "7.1", "7.2"))
+
+      assert_receive {:asked, ^conversation,
+                      "This replies in the thread of a notice about missing, from its main " <>
+                        "conversation:\n> A turn of its failed: It timed out.\n\nWhy?", "ana"}
+
+      :ok = Rooms.start(context.workspace, room: "C2", thread: "7.1", notice: notice)
+
+      assert Wardrik.Chat.answer_inbound(context.workspace, %{
+               reply("Why?", "7.1", "7.2")
+               | room: "C2"
+             }) == :ignored
+    end
+
+    test "answer in a thread kept before threads named their agent with the room's", context do
+      key = "threads/#{context.channel.name}/T1/C1/8.1"
+      {:ok, _vsn} = Wardrik.Store.put(context.channel.store, key, true)
+      conversation = conversation(context, "8.1")
+
+      assert {:asked, ^conversation} =
+               Wardrik.Chat.answer_inbound(context.workspace, reply("Hi", "8.1", "8.2"))
+    end
   end
+
+  defp digest_notice,
+    do: %Wardrik.Notice{
+      agent: "agt_digest",
+      name: "digest",
+      conversation: "daily",
+      kind: :failed,
+      at: DateTime.utc_now(),
+      reason: "It timed out."
+    }
 
   describe "deciding" do
     setup context do
@@ -572,8 +638,7 @@ defmodule Wardrik.ChatTest do
         sender: Keyword.get(opts, :sender, @ana),
         text: text,
         direct?: true,
-        parent: opts[:parent],
-        parent_notice: opts[:parent_notice]
+        parent: opts[:parent]
       }
     end
 
@@ -617,23 +682,31 @@ defmodule Wardrik.ChatTest do
                       "ana"}
     end
 
+    test "under a notice go to the agent that posted it, with no agent for direct messages",
+         context do
+      :ok = Rooms.start(context.workspace, room: "D1", thread: "6.1", notice: digest_notice())
+      inbound = build_direct_message("Why?", "6.2", thread: "6.1")
+
+      assert {:asked, {"agt_digest", _conversation}} =
+               Wardrik.Chat.answer_inbound(context.workspace, inbound)
+
+      assert_receive {:asked, {"agt_digest", _conversation},
+                      "This replies in the thread of your notice" <> _rest, "ana"}
+    end
+
     @tag direct: %{"ana" => "agt_triage"}
-    test "are told which agent and conversation a notice they reply to is about", context do
-      notice = %{"agent" => "agt_digest", "name" => "digest", "conversation" => "daily"}
+    test "under a notice whose agent the member can't read go to their own agent", context do
+      notice = %{digest_notice() | agent: "missing"}
+      :ok = Rooms.start(context.workspace, room: "D1", thread: "6.1", notice: notice)
+      inbound = build_direct_message("Why?", "6.2", thread: "6.1")
 
-      inbound =
-        build_direct_message("Why?", "6.2",
-          thread: "6.1",
-          parent: "digest stopped.",
-          parent_notice: notice
-        )
+      assert {:asked, {"agt_triage", _conversation}} =
+               Wardrik.Chat.answer_inbound(context.workspace, inbound)
 
-      assert {:asked, _conversation} = Wardrik.Chat.answer_inbound(context.workspace, inbound)
-
-      assert_receive {:asked, _conversation,
-                      "This replies in the thread of this message:\n> digest stopped.\n" <>
-                        "It's a notice about digest (agt_digest), from its conversation daily." <>
-                        "\n\nWhy?", "ana"}
+      assert_receive {:asked, {"agt_triage", _conversation},
+                      "This replies in the thread of a notice about digest (missing), from its " <>
+                        "conversation daily:\n> A turn of its failed: It timed out.\n\nWhy?",
+                      "ana"}
     end
 
     @tag direct: %{"ana" => "agt_triage", "jon" => "agt_elsewhere"}
