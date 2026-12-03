@@ -19,6 +19,16 @@ export default defineConfig({
 		starlight({
 			title: 'Wardrik',
 			description: 'A self-hosted runtime for persistent AI agents, with tool permissions, approvals, and crash recovery.',
+			head: [
+				{
+					tag: 'script',
+					attrs: {
+						async: true,
+						src: 'https://m.gotmode.net/ab6964/v2mq4b.js',
+						'data-key': 'mpk_Ecd7vH5-F5Y4SqdAWCWcQ2Ex',
+					},
+				},
+			],
 			components: {
 				SiteTitle: './src/components/SiteTitle.astro',
 				Hero: './src/components/HomeHero.astro',
