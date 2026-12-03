@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.5 (2026-12-02)
+
+- A failed call is reported in plain words, and an error body that isn't text is shown as JSON.
+- Requires `wardrik_core` 0.1.0-rc.15.
+
 ## 0.1.0-rc.4 (2026-11-17)
 
 - A credential that gives a URL to connect to is refused, with why: only MCP servers take one.

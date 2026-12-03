@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.29 (2026-12-02)
+
+- When someone replies to a notice in Slack, the agent that sent the notice answers, in a channel
+  or a direct message. The reply needs no mention, and this works even when `direct` isn't set.
+- The agent `direct` names no longer has to list the channel.
+- Errors from operations, sign-ins, REST and the tools are in plain words, without Elixir terms.
+- Requires `wardrik` 0.1.0-rc.24, `wardrik_slack` 0.1.0-rc.10, `wardrik_acp` 0.1.0-rc.7,
+  `wardrik_lua` 0.1.0-rc.4, `wardrik_research` 0.1.0-rc.4 and `wardrik_rest` 0.1.0-rc.5.
+
 ## 0.1.0-rc.28 (2026-11-30)
 
 - `models.gateway.max_concurrency` caps the concurrent calls to each model. A call to a full model

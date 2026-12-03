@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.15 (2026-12-02)
+
+- `Wardrik.Reason.message/1` puts a failure reason into plain words. Tool errors, event errors,
+  and the retry and judge questions use it, so models and people no longer see Elixir terms.
+- A pause reason must carry an `interrupt` and a `message`. A turn that pauses with a reason
+  missing either one fails instead. `Wardrik.Credentials.Authorization.new/3` takes both.
+- A paused step no longer also writes a failed `step.completed`.
+
 ## 0.1.0-rc.14 (2026-11-19)
 
 - A tool that answers a list that isn't content parts, as a REST endpoint returning an array, is

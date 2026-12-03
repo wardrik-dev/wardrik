@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.0-rc.24 (2026-12-02)
+
+- When someone replies to a notice in a chat thread, the agent that sent the notice answers. The
+  reply needs no mention, and the first reply is sent with the notice quoted. A member who can't
+  read that agent is answered by the room's agent.
+- Each chat thread keeps the agent that answers it. `Wardrik.Chat.Rooms.start/2` takes `agent:`,
+  or `notice:` for an adapter that posted a notice, and `Wardrik.Chat.Rooms.get_thread/2` returns
+  a `Wardrik.Chat.Thread`. Threads kept by an earlier release are answered by the room's agent.
+- A channel's `agents:` option, a `Wardrik.Chat.Agents`, chooses the agent for a room or for a
+  member's direct messages. The agent it names doesn't have to list the channel, so it isn't
+  offered when someone picks a room's agent.
+- Failure reasons in operation errors, MCP, OAuth apps, the resolver, chat installations and S3
+  are in plain words, through `Wardrik.Reason.message/1`.
+- **Upgrading:** rename a channel's `direct:` option to `agents:`, and `Wardrik.Chat.Direct` to
+  `Wardrik.Chat.Agents`. Its `find_agent/2` gets a `Wardrik.Chat.Agents.Request` with `room` and
+  `direct?`, and returns `:default` for a room whose bound agent should answer.
+  `Wardrik.Chat.Inbound` no longer has `parent_notice`.
+- Requires `wardrik_core` 0.1.0-rc.15 and `wardrik_protocol` 0.1.0-rc.17.
+
 ## 0.1.0-rc.23 (2026-11-25)
 
 - While an agent works, a chat thread shows each step of the run: each model call with the end of

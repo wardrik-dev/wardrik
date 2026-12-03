@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.7 (2026-12-02)
+
+- A harness failure is reported in plain words.
+- Requires `wardrik_core` 0.1.0-rc.15.
+
 ## 0.1.0-rc.6 (2026-11-16)
 
 - `checkout` is optional, and the tool only offers it when there are checkouts. Work without one
