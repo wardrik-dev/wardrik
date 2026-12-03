@@ -214,8 +214,8 @@ defmodule WardrikSlackTest do
                      1_000
 
       assert answered ==
-               "This replies in the thread of your notice, from your main conversation:\n" <>
-                 "> A turn of its failed: It timed out.\n\nwhy?"
+               "This message replies to a notice you sent from your main conversation. " <>
+                 "The notice said:\n> A turn failed: It timed out.\n\nwhy?"
 
       event(context, message("and?", "3.3", channel: "D1", channel_type: "im", thread_ts: "9.9"))
 

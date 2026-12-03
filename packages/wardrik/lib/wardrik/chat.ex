@@ -55,8 +55,8 @@ defmodule Wardrik.Chat do
       end
 
     * Pass each approve or deny button press to `decide/2`.
-    * When `deliver/2` posts a notice, pass `Wardrik.Chat.Rooms.start/2` the room and message it
-      posted in, with the notice, so replies under it go to its agent.
+    * When `deliver/2` posts a notice, call `Wardrik.Chat.Rooms.start/2` with the notice and the
+      room and message it posted in. Replies to the notice then go to the notice's agent.
     * `use Wardrik.Chat` defines `child_spec/1`, `c:children/1` and
       `c:Wardrik.Channel.notify/2`. Each can be overridden.
   """
@@ -161,18 +161,19 @@ defmodule Wardrik.Chat do
   def workspace(channel, id), do: Workspace.new(channel, id)
 
   @doc """
-  Asks `inbound` of the agent that answers it, and posts the reply in its thread.
+  Sends `inbound` to the agent that answers it, and posts the agent's reply in the thread.
 
-  A message is answered when it mentions the bot, when the room answers every message, when it
-  replies in a thread an agent answers in, or when it's a direct message. Each thread is a
-  conversation of its own.
+  An agent answers a message that mentions the bot, any message in a room that answers every
+  message, a reply in a thread an agent answers in, and every direct message. Each thread is its
+  own conversation.
 
-    * A reply in a thread goes to the thread's agent: the one that posted the notice it's under,
-      or that answered it last. A member who can't read that agent is answered by the room's.
-    * Otherwise the room's agent answers: the one bound to it, or for a direct message, the one
-      the channel's `:direct` names for its sender.
-    * A reply under a notice is asked with the notice quoted, and an `inbound` with a `:parent`
-      with the parent quoted.
+    * A reply in a thread goes to the agent that answers the thread. That's the agent that posted
+      the notice the thread starts with, or the agent that answered the thread last.
+    * The room's agent answers everything else, and replies from a member who can't read the
+      thread's agent. That's the agent bound to the room or, in a direct message, the agent the
+      channel's `:direct` names for the sender.
+    * The first reply to a notice is sent with the notice quoted. An `inbound` with a `:parent` is
+      sent with the parent quoted.
 
   Returns:
 
@@ -246,21 +247,23 @@ defmodule Wardrik.Chat do
   end
 
   defp prepend_quote(agent, %Thread{agent: from, notice: %{} = notice}, inbound) do
-    "This replies in the thread of #{describe_notice(agent, from, notice)}:\n" <>
+    "This message replies to #{describe_notice(agent, from, notice)}. The notice said:\n" <>
       quote_lines(notice.text) <> "\n\n" <> inbound.text
   end
 
   defp prepend_quote(_agent, _started, %Inbound{parent: nil, text: text}), do: text
 
   defp prepend_quote(_agent, _started, %Inbound{parent: parent, text: text}),
-    do: "This replies in the thread of this message:\n" <> quote_lines(parent) <> "\n\n" <> text
+    do:
+      "This message replies to an earlier message, which said:\n" <>
+        quote_lines(parent) <> "\n\n" <> text
 
   defp describe_notice(agent, agent, notice),
-    do: "your notice, from #{describe_conversation("your", notice.conversation)}"
+    do: "a notice you sent from #{describe_conversation("your", notice.conversation)}"
 
   defp describe_notice(_agent, from, notice),
     do:
-      "a notice about #{label_agent(notice.name, from)}, from " <>
+      "a notice that #{label_agent(notice.name, from)} sent from " <>
         describe_conversation("its", notice.conversation)
 
   defp label_agent(nil, agent), do: agent

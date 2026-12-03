@@ -9,8 +9,8 @@ defmodule WardrikSlack.Notices do
   | `:finished` | the answer, under the agent's name         |
 
   Each names the agent by its name, with its ID in small text under it, or by its ID when it has
-  no name. Each carries the notice's `Wardrik.Notice.json/1` payload as its message metadata, for
-  other apps in the workspace to read.
+  no name. Each message carries the notice's `Wardrik.Notice.json/1` payload as metadata, which
+  other apps in the workspace can read.
   """
 
   alias Wardrik.Chat.Waiting

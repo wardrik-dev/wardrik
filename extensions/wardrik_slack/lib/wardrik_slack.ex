@@ -228,7 +228,7 @@ defmodule WardrikSlack do
     post_message(workspace, outbound, %{text: ":warning: It stopped with an error: #{reason}"})
   end
 
-  # Replies under a notice go to its agent, with the notice quoted.
+  # Records the notice's thread, so replies to the notice go to the notice's agent.
   defp post_status(workspace, %Outbound{body: {:notice, notice}} = outbound) do
     with {:ok, %{"channel" => room, "ts" => ts}} <-
            message(workspace, outbound, WardrikSlack.Notices.message(notice)),

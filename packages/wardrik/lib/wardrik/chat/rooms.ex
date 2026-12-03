@@ -1,6 +1,6 @@
 defmodule Wardrik.Chat.Rooms do
   @moduledoc """
-  Keeps which agent answers in each room, and which answers in each thread.
+  Keeps the agent that answers in each room, and the agent that answers in each thread.
 
       # The bot was invited into the room
       Wardrik.Chat.Rooms.join(workspace, room, member)
@@ -121,7 +121,7 @@ defmodule Wardrik.Chat.Rooms do
   end
 
   @doc """
-  Returns whether an agent answers in `:thread` of `:room`.
+  Returns whether an agent answers replies in `:thread` of `:room`.
 
       Wardrik.Chat.Rooms.started?(workspace, room: "C024BE91L", thread: "1696.1234")
   """
@@ -129,7 +129,7 @@ defmodule Wardrik.Chat.Rooms do
   def started?(workspace, opts), do: get_thread(workspace, opts) != nil
 
   @doc """
-  Returns `:thread` of `:room`, or `nil` if no agent answers in it.
+  Returns `:thread` of `:room`, or `nil` when no agent answers replies in it.
 
       Wardrik.Chat.Rooms.get_thread(workspace, room: "C024BE91L", thread: "1696.1234")
       #=> %Wardrik.Chat.Thread{agent: "agt_01JF8X5RQ2", notice: nil}
@@ -140,7 +140,7 @@ defmodule Wardrik.Chat.Rooms do
 
     case Wardrik.Store.get(store, thread_key(workspace, opts)) do
       nil -> nil
-      # Kept before threads named their agent.
+      # An earlier release kept only `true`, without the agent.
       true -> %Thread{}
       %{"agent" => agent} = kept -> %Thread{agent: agent, notice: load_notice(kept["notice"])}
     end
@@ -152,12 +152,13 @@ defmodule Wardrik.Chat.Rooms do
     do: %{name: notice["name"], conversation: notice["conversation"], text: notice["text"]}
 
   @doc """
-  Marks `:thread` of `:room` as one `:agent` answers in.
+  Records that `:agent` answers replies in `:thread` of `:room`.
 
       :ok = Wardrik.Chat.Rooms.start(workspace, room: "C024BE91L", thread: "1696.1234", agent: "agt_1")
 
-  An adapter that posts a `Wardrik.Notice` passes it as `:notice` in place of `:agent`, with the
-  room and message it posted, so replies under it go to its agent with the notice quoted.
+  An adapter that posts a `Wardrik.Notice` calls this with `:notice` instead of `:agent`, and with
+  the room and message it posted in. Replies to the notice then go to the notice's agent, and the
+  first reply is sent with the notice quoted.
   """
   @spec start(Workspace.t(),
           room: String.t(),

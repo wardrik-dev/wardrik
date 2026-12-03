@@ -323,8 +323,8 @@ defmodule Wardrik.ChatTest do
                Wardrik.Chat.answer_inbound(context.workspace, reply("Why?", "7.1", "7.2"))
 
       assert_receive {:asked, ^conversation,
-                      "This replies in the thread of your notice, from your conversation daily:\n" <>
-                        "> A turn of its failed: It timed out.\n\nWhy?", "ana"}
+                      "This message replies to a notice you sent from your conversation daily. " <>
+                        "The notice said:\n> A turn failed: It timed out.\n\nWhy?", "ana"}
 
       assert {:asked, ^conversation} =
                Wardrik.Chat.answer_inbound(context.workspace, reply("And?", "7.1", "7.3"))
@@ -351,8 +351,9 @@ defmodule Wardrik.ChatTest do
                Wardrik.Chat.answer_inbound(context.workspace, reply("Why?", "7.1", "7.2"))
 
       assert_receive {:asked, ^conversation,
-                      "This replies in the thread of a notice about missing, from its main " <>
-                        "conversation:\n> A turn of its failed: It timed out.\n\nWhy?", "ana"}
+                      "This message replies to a notice that missing sent from its main " <>
+                        "conversation. The notice said:\n> A turn failed: It timed out.\n\nWhy?",
+                      "ana"}
 
       :ok = Rooms.start(context.workspace, room: "C2", thread: "7.1", notice: notice)
 
@@ -678,8 +679,8 @@ defmodule Wardrik.ChatTest do
       assert {:asked, _conversation} = Wardrik.Chat.answer_inbound(context.workspace, inbound)
 
       assert_receive {:asked, _conversation,
-                      "This replies in the thread of this message:\n> It failed.\n> Twice.\n\nWhy?",
-                      "ana"}
+                      "This message replies to an earlier message, which said:\n" <>
+                        "> It failed.\n> Twice.\n\nWhy?", "ana"}
     end
 
     test "under a notice go to the agent that posted it, with no agent for direct messages",
@@ -691,7 +692,7 @@ defmodule Wardrik.ChatTest do
                Wardrik.Chat.answer_inbound(context.workspace, inbound)
 
       assert_receive {:asked, {"agt_digest", _conversation},
-                      "This replies in the thread of your notice" <> _rest, "ana"}
+                      "This message replies to a notice you sent" <> _rest, "ana"}
     end
 
     @tag direct: %{"ana" => "agt_triage"}
@@ -704,9 +705,9 @@ defmodule Wardrik.ChatTest do
                Wardrik.Chat.answer_inbound(context.workspace, inbound)
 
       assert_receive {:asked, {"agt_triage", _conversation},
-                      "This replies in the thread of a notice about digest (missing), from its " <>
-                        "conversation daily:\n> A turn of its failed: It timed out.\n\nWhy?",
-                      "ana"}
+                      "This message replies to a notice that digest (missing) sent from its " <>
+                        "conversation daily. The notice said:\n> A turn failed: It timed out." <>
+                        "\n\nWhy?", "ana"}
     end
 
     @tag direct: %{"ana" => "agt_triage", "jon" => "agt_elsewhere"}

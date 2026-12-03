@@ -104,13 +104,13 @@ defmodule Wardrik.TypesTest do
              ]
            } = Wardrik.Notice.json(notice)
 
-    assert Wardrik.Notice.describe(notice) == "It waits on a person to decide on echo."
+    assert Wardrik.Notice.describe(notice) == "It is waiting for a person to decide on echo."
 
     assert Wardrik.Notice.describe(%{notice | kind: :failed, reason: "It timed out."}) ==
-             "A turn of its failed: It timed out."
+             "A turn failed: It timed out."
 
     assert Wardrik.Notice.describe(%{notice | kind: :finished, text: "Done."}) ==
-             "It finished a turn, and answered:\nDone."
+             "It finished a turn and answered:\nDone."
   end
 
   test "reads a reply's text from the assistant's messages" do
