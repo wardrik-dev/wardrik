@@ -11,7 +11,9 @@
   `Wardrik.Triggers.Webhook.outside/1` return the outside part on its own.
 - An MCP tool whose name has more than 64 characters, or contains `.`, now works. The model sees
   a shortened name, and approvals, policies and events show the full name.
-- Requires `wardrik_core` 0.1.0-rc.16.
+- Requires `wardrik_core` 0.1.0-rc.16, `durable_server` 0.1.8 and `group` 0.3.2.
+- **Upgrading:** nodes on this release can't share agents, workers or event subscribers with nodes
+  on an earlier release. Stop every node of a cluster, then start them all on this release.
 
 ## 0.1.0-rc.24 (2026-12-02)
 

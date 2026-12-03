@@ -85,7 +85,7 @@ defmodule WardrikCore.MixProject do
   defp deps do
     [
       {:req_llm, "~> 1.28"},
-      {:durable_server, "0.1.7"},
+      {:durable_server, "0.1.8"},
       {:telemetry, "~> 1.0"},
       {:ekv, "~> 0.4.8", optional: true},
       {:mimic, "~> 2.4", only: :test},

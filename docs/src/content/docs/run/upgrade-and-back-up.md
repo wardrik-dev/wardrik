@@ -34,6 +34,11 @@ A release reads everything an earlier one stored: each stored value carries its 
 and a later release upgrades it as it reads it. From 0.1.0-rc.14 on, upgrading never needs the
 store emptied.
 
+### A cluster, to 0.1.0-rc.30
+
+Nodes on 0.1.0-rc.30 can't share which agents run where with nodes on an earlier release. Stop
+every node, then start them all on 0.1.0-rc.30. A single daemon upgrades as usual.
+
 ### From 0.1.0-rc.13 or earlier
 
 0.1.0-rc.14 can't read what an earlier release stored. Empty the store before starting it:
