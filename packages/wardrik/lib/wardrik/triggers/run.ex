@@ -241,7 +241,7 @@ defmodule Wardrik.Triggers.Run do
   defp answer(:asked), do: :ok
   defp answer(status), do: {:error, status}
 
-  defp ask(%{target: {module, opts}}, agent_id, trigger, prompt, labels) do
+  defp ask(%{target: {module, opts}} = settings, agent_id, trigger, prompt, labels) do
     ask = %Target.Ask{
       agent: agent_id,
       prompt: prompt,
@@ -251,7 +251,13 @@ defmodule Wardrik.Triggers.Run do
       conversation: trigger.ask_in
     }
 
-    case module.ask(ask, opts) do
+    status =
+      case handoff(settings, ask) do
+        :pass -> module.ask(ask, opts)
+        status -> status
+      end
+
+    case status do
       {:error, reason} ->
         Logger.warning("#{agent_id}'s trigger #{trigger.name} failed: #{inspect(reason)}")
         :failed
@@ -260,6 +266,9 @@ defmodule Wardrik.Triggers.Run do
         status
     end
   end
+
+  defp handoff(%{handoff: {module, opts}}, ask), do: module.handoff(ask, opts)
+  defp handoff(_settings, _ask), do: :pass
 
   defp prompt(%Trigger{prompt: nil, prompt_file: file}), do: "Read #{file}, and do what it says."
   defp prompt(%Trigger{prompt: prompt}), do: prompt
