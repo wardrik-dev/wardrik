@@ -176,9 +176,9 @@ Use a separate app per daemon. Slack spreads events across all of an app's conne
 - Slack ends a streamed message after 10 minutes. A longer run, or one started by a trigger or
   notice, lists its steps in a message it edits instead.
 - To post notices in a channel, set `notify: "slack:#updates"`. See [Send notifications](/build/notices/).
-- A reply under a notice goes to the agent that posted it, without a mention, with the notice
-  quoted. The thread is a conversation of its own, as any thread is. A member who can't read that
-  agent is answered by the channel's agent, if it has one.
+- When someone replies to a notice, the agent that sent the notice answers in its thread. The
+  reply needs no mention, and the agent sees the notice quoted above it. If the person can't read
+  that agent, the channel's own agent answers instead.
 
 ## Direct messages
 
@@ -197,8 +197,9 @@ channels:
 - The agent must list the channel in its file, as `channels: [slack]`.
 - It answers every direct message in a thread of its own, without a mention. Replies in the
   thread continue that conversation.
-- A reply under a notice goes to the agent that posted it, as in a channel, even without
-  `direct`. A member who can't read that agent is answered by this one, with the notice quoted.
+- When someone replies to a notice in a direct message, the agent that sent the notice answers,
+  as in a channel. This works even when `direct` isn't set. If the person can't read that agent,
+  the `direct` agent answers instead.
 - It runs as the member who sent the message, and only they can approve its calls.
 - Each member's threads are their own conversations, but they share the agent's files and
   digests, as rooms do.
