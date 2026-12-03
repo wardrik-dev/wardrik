@@ -103,14 +103,11 @@ defmodule WardrikRestTest do
 
       long = [name: String.duplicate("a", 40), base_url: "https://a.test", auth: oauth]
 
-      assert {:error, "These tool names would be over 64 characters" <> _rest} =
-               API.load(@analytics, long ++ [only: ["properties_audienceExports_create"]])
-
-      # A glob leaves out what's too long for it, and keeps what fits.
+      # Wardrik.Tool.Name shortens a tool name over 64 characters for the model.
       assert {:ok, api} = API.load(@analytics, long)
       names = Enum.map(api.operations, & &1.name)
       assert "properties_runReport" in names
-      refute "properties_audienceExports_create" in names
+      assert "properties_audienceExports_create" in names
 
       assert load(auth: oauth, base_url: "http://analyticsdata.googleapis.com") ==
                {:error, "http://analyticsdata.googleapis.com isn't an https URL."}

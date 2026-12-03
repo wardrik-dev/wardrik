@@ -312,8 +312,7 @@ rest:
 
 Each API is a tool group of the same name: an agent file lists `tools: [ga4]` and gets one tool
 per operation, as `ga4__properties_runReport`. Each tool definition goes into every model call, so
-list only the operations agents need. An operation only a glob names is left out where its tool
-name would be over 64 characters.
+list only the operations agents need.
 
 - `{credential: NAME}` is the signed-in account of the person the agent acts for, from the
   [`oauth`](#oauth) provider `NAME` or an app added for it. Until they sign in, the call waits.
