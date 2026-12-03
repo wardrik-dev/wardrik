@@ -38,12 +38,13 @@ defmodule Wardrik.Chat.Channel do
       `{module, opts}`. A member it doesn't know can't ask or decide.
       """
     ],
-    direct: [
+    agents: [
       type: {:or, [:mod_arg, nil]},
       default: nil,
       doc: """
-      The `Wardrik.Chat.Direct` that says which agent answers each member's direct messages, as
-      `{module, opts}`. Without it, direct messages aren't answered.
+      The `Wardrik.Chat.Agents` that says which agent answers in a room or in a member's direct
+      messages, as `{module, opts}`. Without it, each room uses the agent it was bound to, and
+      direct messages aren't answered.
       """
     ],
     prompts: [
@@ -85,7 +86,7 @@ defmodule Wardrik.Chat.Channel do
     :prompts,
     :options
   ]
-  defstruct [vault: nil, direct: nil] ++ @enforce_keys
+  defstruct [vault: nil, agents: nil] ++ @enforce_keys
 
   @type t() :: %__MODULE__{
           name: String.t(),
@@ -97,7 +98,7 @@ defmodule Wardrik.Chat.Channel do
           store: Wardrik.Store.t(),
           installations: {module(), term()},
           identities: {module(), term()},
-          direct: {module(), term()} | nil,
+          agents: {module(), term()} | nil,
           offering: String.t(),
           deciding: String.t(),
           reasoning: boolean(),
@@ -131,7 +132,7 @@ defmodule Wardrik.Chat.Channel do
       store: store,
       installations: store(installations, vault, store),
       identities: own[:identities],
-      direct: own[:direct],
+      agents: own[:agents],
       offering: Keyword.get(own, :offering, offering(name)),
       deciding: Keyword.get(own, :deciding, deciding()),
       reasoning: own[:reasoning],

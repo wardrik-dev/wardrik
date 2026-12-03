@@ -26,7 +26,7 @@ defmodule WardrikDaemon.Config.Channels do
   alias WardrikDaemon.Config.Options
 
   @types %{"slack" => WardrikSlack}
-  @managed [:owner, :installations, :identities, :direct, :prompts]
+  @managed [:owner, :installations, :identities, :agents, :prompts]
 
   @members [
     members: [
@@ -110,7 +110,7 @@ defmodule WardrikDaemon.Config.Channels do
   defp place_prompts(prompts), do: [prompts: {Wardrik.Chat.Prompts.Fixed, prompts: prompts}]
 
   defp place_direct(nil), do: []
-  defp place_direct(direct), do: [direct: direct]
+  defp place_direct(direct), do: [agents: direct]
 
   defp build_installations(opts) do
     if is_binary(opts[:token]), do: [], else: [installations: :stored]

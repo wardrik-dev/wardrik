@@ -134,7 +134,7 @@ defmodule WardrikSlackTest do
   end
 
   describe "direct messages" do
-    @describetag slack: [direct: {WardrikSlack.Test.Assistant, agent: "agt_triage"}]
+    @describetag slack: [agents: {WardrikSlack.Test.Assistant, agent: "agt_triage"}]
 
     setup context do
       define(context.owner, "agt_triage", channels: ["slack"])
@@ -230,7 +230,7 @@ defmodule WardrikSlackTest do
       refute_received {:slack, "conversations.replies", _params}
     end
 
-    @tag slack: [direct: nil]
+    @tag slack: [agents: nil]
     test "says so where no agent answers them", context do
       event(context, message("hi", "2.2", channel: "D1", channel_type: "im"))
 

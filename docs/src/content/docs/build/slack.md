@@ -194,7 +194,6 @@ channels:
     direct: assistant
 ```
 
-- The agent must list the channel in its file, as `channels: [slack]`.
 - It answers every direct message in a thread of its own, without a mention. Replies in the
   thread continue that conversation.
 - When someone replies to a notice in a direct message, the agent that sent the notice answers,

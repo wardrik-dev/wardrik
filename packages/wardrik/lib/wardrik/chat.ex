@@ -170,8 +170,8 @@ defmodule Wardrik.Chat do
     * A reply in a thread goes to the agent that answers the thread. That's the agent that posted
       the notice the thread starts with, or the agent that answered the thread last.
     * The room's agent answers everything else, and replies from a member who can't read the
-      thread's agent. That's the agent bound to the room or, in a direct message, the agent the
-      channel's `:direct` names for the sender.
+      thread's agent. That's the agent the channel's `:agents` names for the room, or else the
+      agent the room is bound to. See `Wardrik.Chat.Agents`.
     * The first reply to a notice is sent with the notice quoted. An `inbound` with a `:parent` is
       sent with the parent quoted.
 
@@ -218,11 +218,25 @@ defmodule Wardrik.Chat do
   defp choose_agent(workspace, _scope, {binding, _started}, inbound),
     do: find_room_agent(workspace, binding, inbound)
 
-  defp find_room_agent(workspace, _binding, %Inbound{direct?: true, sender: sender}),
-    do: Workspace.find_direct_agent(workspace, sender)
+  defp find_room_agent(workspace, binding, %Inbound{} = inbound) do
+    found =
+      Workspace.find_agent(workspace,
+        room: inbound.room,
+        direct?: inbound.direct?,
+        member: inbound.sender
+      )
 
-  defp find_room_agent(_workspace, %Binding{agent: agent}, _inbound), do: {:ok, agent}
-  defp find_room_agent(_workspace, nil, _inbound), do: :ignored
+    case found do
+      :default -> find_bound_agent(binding, inbound)
+      found -> found
+    end
+  end
+
+  defp find_bound_agent(_binding, %Inbound{direct?: true}),
+    do: {:error, "No agent answers direct messages here."}
+
+  defp find_bound_agent(%Binding{agent: agent}, _inbound), do: {:ok, agent}
+  defp find_bound_agent(nil, _inbound), do: :ignored
 
   defp ask(workspace, scope, agent, %Inbound{room: room} = inbound, started) do
     thread = inbound.thread || inbound.id

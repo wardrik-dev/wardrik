@@ -4,7 +4,7 @@ defmodule WardrikDaemon.DirectTest do
   import ExUnit.CaptureLog
   import WardrikDaemon.Test
 
-  alias Wardrik.Chat.Direct.Request
+  alias Wardrik.Chat.Agents.Request
   alias WardrikDaemon.AgentRecords
   alias WardrikDaemon.Config
   alias WardrikDaemon.Direct
@@ -30,6 +30,8 @@ defmodule WardrikDaemon.DirectTest do
     do: %Request{
       channel: "slack",
       workspace: "T1",
+      room: "D1",
+      direct?: true,
       principal: %Wardrik.Principal{id: "acme/@ana"}
     }
 
@@ -57,16 +59,22 @@ defmodule WardrikDaemon.DirectTest do
       |> Map.new()
 
     assert {WardrikSlack, quiet} = channels["quiet"]
-    refute Keyword.has_key?(quiet, :direct)
+    refute Keyword.has_key?(quiet, :agents)
 
     agent = fn name ->
       {WardrikSlack, opts} = channels[name]
-      {module, direct} = Keyword.fetch!(opts, :direct)
+      {module, direct} = Keyword.fetch!(opts, :agents)
       module.find_agent(build_request(), direct)
     end
 
     assert agent.("slack") == {:ok, acme.id}
     assert agent.("team") == {:ok, growth.id}
+
+    {WardrikSlack, opts} = channels["slack"]
+    {module, direct} = Keyword.fetch!(opts, :agents)
+
+    assert module.find_agent(%{build_request() | room: "C1", direct?: false}, direct) ==
+             :default
   end
 
   test "says when the agent it names isn't there", context do
@@ -165,7 +173,7 @@ defmodule WardrikDaemon.DirectTest do
              )
 
     assert {WardrikSlack, opts} = Map.new(config.channels)["slack"]
-    assert opts[:direct] == {Direct.Members, name: "assistant"}
+    assert opts[:agents] == {Direct.Members, name: "assistant"}
 
     assert {:error, why} =
              read_config_with(

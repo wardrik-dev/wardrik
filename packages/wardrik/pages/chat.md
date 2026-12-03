@@ -57,6 +57,43 @@ Wardrik.Agent.define(scope, "agt_01JF8X5RQ2",
 - Reply in the thread. No mention needed.
 - Each thread is its own conversation, such as `"slack.T0123.C024BE91L.1696.1234"`.
 - Calls the agent waits on are posted in the thread to approve or deny.
+- When someone replies to a notice, the agent that sent the notice answers in its thread.
+
+## Choose the agent for a room
+
+Give the channel an `agents:` module to choose the agent for a room yourself, such as a project's
+agent for that project's channel. It also chooses the agent that answers each member's direct
+messages.
+
+```elixir
+slack: {WardrikSlack, ..., agents: {MyApp.ChatAgents, []}}
+```
+
+```elixir
+defmodule MyApp.ChatAgents do
+  @behaviour Wardrik.Chat.Agents
+
+  @impl true
+  def find_agent(%Wardrik.Chat.Agents.Request{direct?: true, principal: principal}, _opts) do
+    case MyApp.Assistants.for(principal.id) do
+      %MyApp.Assistant{agent_id: id} -> {:ok, id}
+      nil -> {:error, "You have no assistant yet."}
+    end
+  end
+
+  def find_agent(%Wardrik.Chat.Agents.Request{room: room}, _opts) do
+    case MyApp.Projects.for_room(room) do
+      %MyApp.Project{agent_id: id} -> {:ok, id}
+      nil -> :default
+    end
+  end
+end
+```
+
+- Return `:default` to let the room use the agent it was bound to when the bot joined.
+- The agent you return doesn't have to list the channel, so people don't see it when they pick a
+  room's agent. Your authorizer still decides each message.
+- Without `agents:`, direct messages aren't answered.
 
 ## Next steps
 

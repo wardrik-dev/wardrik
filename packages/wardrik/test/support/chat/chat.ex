@@ -55,18 +55,30 @@ defmodule Wardrik.Chat.Test.Members do
   def identify(_request, _opts), do: {:error, "Nobody here knows you yet."}
 end
 
-defmodule Wardrik.Chat.Test.Assistants do
-  @moduledoc "Answers each user's direct messages with the agent `:agents` names for them."
+defmodule Wardrik.Chat.Test.Agents do
+  @moduledoc """
+  Answers each user's direct messages with the agent `:direct` names for them, and each room with
+  the agent `:rooms` names for it.
+  """
 
-  @behaviour Wardrik.Chat.Direct
+  @behaviour Wardrik.Chat.Agents
 
-  @impl Wardrik.Chat.Direct
-  def find_agent(%Wardrik.Chat.Direct.Request{principal: %{id: id}}, opts) do
-    agents = Keyword.fetch!(opts, :agents)
+  @impl Wardrik.Chat.Agents
+  def find_agent(%Wardrik.Chat.Agents.Request{direct?: true, principal: %{id: id}}, opts) do
+    direct = Keyword.fetch!(opts, :direct)
 
-    case Map.fetch(agents, id) do
+    case Map.fetch(direct, id) do
       {:ok, agent} -> {:ok, agent}
       :error -> {:error, "You have no assistant yet."}
+    end
+  end
+
+  def find_agent(%Wardrik.Chat.Agents.Request{room: room}, opts) do
+    rooms = Keyword.fetch!(opts, :rooms)
+
+    case Map.fetch(rooms, room) do
+      {:ok, agent} -> {:ok, agent}
+      :error -> :default
     end
   end
 end
@@ -99,8 +111,14 @@ defmodule Wardrik.Chat.Test do
 
   def deciders(_test, _request), do: :ok
 
-  defp build_direct(%{direct: agents}), do: {Wardrik.Chat.Test.Assistants, agents: agents}
-  defp build_direct(_context), do: nil
+  defp build_agents(%{direct: _direct} = context), do: build_agents_from(context)
+  defp build_agents(%{rooms: _rooms} = context), do: build_agents_from(context)
+  defp build_agents(_context), do: nil
+
+  defp build_agents_from(context),
+    do:
+      {Wardrik.Chat.Test.Agents,
+       direct: Map.get(context, :direct, %{}), rooms: Map.get(context, :rooms, %{})}
 
   def start_channel(context) do
     n = System.unique_integer([:positive])
@@ -133,7 +151,7 @@ defmodule Wardrik.Chat.Test do
       token: "xoxb-test",
       owner: "acme",
       identities: {Wardrik.Chat.Test.Members, members: @members},
-      direct: build_direct(context),
+      agents: build_agents(context),
       test: self(),
       refusals: refusals
     ]

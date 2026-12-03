@@ -12,7 +12,7 @@ defmodule Wardrik.Chat.Inbound do
     * `:text` - the text, without any mention of the bot.
     * `:mentioned?` - whether it mentioned the bot. `false` unless set.
     * `:direct?` - whether it was sent to the bot directly, as a direct message. The channel's
-      `:direct` agent answers it. `false` unless set.
+      `:agents` chooses the agent that answers it. `false` unless set.
   """
 
   @enforce_keys [:room, :id, :sender, :text]
