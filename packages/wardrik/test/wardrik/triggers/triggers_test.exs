@@ -379,6 +379,93 @@ defmodule Wardrik.TriggersTest do
     end
   end
 
+  defmodule Handoff do
+    @moduledoc "Takes a request's ask from the outside, and passes on every other."
+    @behaviour Wardrik.Triggers.Handoff
+
+    @impl true
+    def handoff(%{labels: ["outside"]} = ask, test) do
+      send(test, {:handed, ask.agent, ask.trigger, ask.instructions, ask.outside})
+      :asked
+    end
+
+    def handoff(_ask, _test), do: :pass
+  end
+
+  describe "with a handoff" do
+    setup %{store: _store} = context do
+      store = Wardrik.Store.ETS.new(name: :"handoff store #{context.test}")
+      name = :"handoff #{context.test}"
+      start_supervised!({Wardrik.Store, store}, id: :handoff_store)
+
+      start_supervised!(
+        {Wardrik.Triggers,
+         name: name,
+         store: store,
+         target: {Wardrik.Triggers.Test.Target, %{test: self(), answer: :asked}},
+         handoff: {Handoff, self()},
+         reconcile: :infinity},
+        id: :handoff_triggers
+      )
+
+      :ok =
+        Wardrik.Triggers.put(name, @agent, [
+          %{
+            "name" => "issues",
+            "webhook" => %{"secret" => "${HOOK_SECRET}"},
+            "prompt" => "Triage it."
+          },
+          %{"name" => "soon", "at" => "2099-01-01T09:00:00Z", "prompt" => "Go."}
+        ])
+
+      %{handed: name, handed_store: Wardrik.Store.scope(store, "wardrik_triggers")}
+    end
+
+    test "hands a request's ask to the host, and remembers it was asked", %{handed: triggers} do
+      request = %{
+        body: "{\"id\":1}",
+        headers: %{"authorization" => "Bearer s3cret"},
+        path_secret: nil
+      }
+
+      assert :ok =
+               Wardrik.Triggers.deliver(triggers,
+                 agent_id: @agent,
+                 name: "issues",
+                 request: request
+               )
+
+      assert_receive {:handed, @agent, "issues", "Triage it.", "{\"id\":1}"}
+      assert_receive {:fired, @agent, "issues", :asked}
+      refute_received {:asked, _agent, _prompt, _opts}
+
+      assert :ok =
+               Wardrik.Triggers.deliver(triggers,
+                 agent_id: @agent,
+                 name: "issues",
+                 request: request
+               )
+
+      refute_receive {:handed, _agent, _trigger, _instructions, _outside}
+    end
+
+    test "lets a clock's ask through to the agent", %{handed: triggers, handed_store: store} do
+      key = "triggers/" <> URI.encode_www_form(@agent) <> "/soon"
+      {record, _vsn} = Wardrik.Store.lookup(store, key)
+
+      past =
+        DateTime.utc_now()
+        |> DateTime.add(-60)
+        |> DateTime.to_iso8601()
+
+      {:ok, _vsn} = Wardrik.Store.put(store, key, %{record | "next_at" => past})
+      :ok = Wardrik.Triggers.reconcile(triggers)
+
+      assert_receive {:asked, @agent, "Go.", _opts}, 2_000
+      refute_received {:handed, _agent, _trigger, _instructions, _outside}
+    end
+  end
+
   describe "receiving a webhook" do
     setup %{triggers: triggers} do
       :ok =

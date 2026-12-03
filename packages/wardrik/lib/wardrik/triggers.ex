@@ -44,6 +44,12 @@ defmodule Wardrik.Triggers do
                      required: true,
                      doc: "The Wardrik.Triggers.Target callback module and options."
                    ],
+                   handoff: [
+                     type: {:or, [:mod_arg, nil]},
+                     default: nil,
+                     doc:
+                       "A `Wardrik.Triggers.Handoff` asked before the agent, as `{module, opts}`."
+                   ],
                    req_options: [
                      type: :keyword_list,
                      default: [],
@@ -203,6 +209,7 @@ defmodule Wardrik.Triggers do
     settings = %{
       store: Wardrik.Store.scope(opts.store, "wardrik_triggers"),
       target: opts.target,
+      handoff: opts.handoff,
       req_options: opts.req_options,
       reconcile: opts.reconcile,
       tasks: Module.concat(opts.name, "Tasks"),

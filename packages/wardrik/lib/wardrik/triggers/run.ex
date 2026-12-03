@@ -10,8 +10,11 @@ defmodule Wardrik.Triggers.Run do
   require Logger
 
   @lateness 60
-  @outside ["outside"]
+  @outside_labels ["outside"]
   @remembered 500
+
+  @enforce_keys [:settings, :agent_id, :trigger]
+  defstruct @enforce_keys
 
   @doc """
   Runs `:agent_id`'s `:trigger`, which was due at `:due`, at `:now`.
@@ -32,13 +35,12 @@ defmodule Wardrik.Triggers.Run do
     now = Keyword.fetch!(args, :now)
     due = Keyword.fetch!(args, :due)
 
-    status = run(settings, agent_id, trigger, DateTime.diff(now, due) > @lateness)
+    run = %__MODULE__{settings: settings, agent_id: agent_id, trigger: trigger}
+    late? = DateTime.diff(now, due) > @lateness
 
-    fire(
-      settings,
-      %Target.Fired{agent: agent_id, trigger: trigger.name, status: status},
-      trigger
-    )
+    run
+    |> ask_unless_missed(late?)
+    |> report_fired(run)
   end
 
   @doc "Asks the agent about a webhook request. See `Wardrik.Triggers.deliver/2`."
@@ -51,7 +53,8 @@ defmodule Wardrik.Triggers.Run do
 
     with {:ok, record} <- record(settings, agent_id, name),
          %Trigger{webhook: %{} = webhook} = trigger <- Records.trigger(record),
-         :ok <- verify(settings, agent_id, trigger, webhook, request) do
+         run = %__MODULE__{settings: settings, agent_id: agent_id, trigger: trigger},
+         :ok <- verify(run, request) do
       id = Webhook.id(request)
 
       cond do
@@ -59,10 +62,11 @@ defmodule Wardrik.Triggers.Run do
           :ok
 
         Webhook.matches?(request, webhook.conditions) ->
-          deliver(settings, agent_id, trigger, id, request)
+          deliver(run, id, request)
 
         true ->
-          pass_over(settings, agent_id, trigger)
+          report_fired(:unmatched, run)
+          :ok
       end
     else
       %Trigger{} -> {:error, :not_found}
@@ -70,16 +74,15 @@ defmodule Wardrik.Triggers.Run do
     end
   end
 
-  defp run(_settings, _agent_id, %Trigger{missed: :skip}, true), do: :missed
+  defp ask_unless_missed(%__MODULE__{trigger: %Trigger{missed: :skip}}, true), do: :missed
 
-  defp run(settings, agent_id, %Trigger{feeds: [_ | _]} = trigger, _late),
-    do: read(settings, agent_id, trigger)
+  defp ask_unless_missed(%__MODULE__{trigger: %Trigger{feeds: [_ | _]}} = run, _late?),
+    do: ask_about_new_entries(run)
 
-  defp run(settings, agent_id, trigger, _late),
-    do: ask(settings, agent_id, trigger, prompt(trigger), [])
+  defp ask_unless_missed(run, _late?), do: ask_prompt(run)
 
-  defp read(settings, agent_id, trigger) do
-    record = Records.lookup(settings.store, agent_id: agent_id, name: trigger.name)
+  defp ask_about_new_entries(%__MODULE__{settings: settings, trigger: trigger} = run) do
+    record = Records.lookup(settings.store, record_key(run))
 
     kept =
       if record do
@@ -94,11 +97,7 @@ defmodule Wardrik.Triggers.Run do
     new = for {_url, {:ok, entries, _state}} <- read, entry <- entries, do: entry
 
     :ok =
-      Records.update(
-        settings.store,
-        [agent_id: agent_id, name: trigger.name],
-        &Map.put(&1, "feeds", feeds(kept, read))
-      )
+      Records.update(settings.store, record_key(run), &Map.put(&1, "feeds", feeds(kept, read)))
 
     cond do
       Enum.all?(read, &match?({_url, {:error, _why}}, &1)) ->
@@ -108,8 +107,9 @@ defmodule Wardrik.Triggers.Run do
         :nothing_new
 
       true ->
-        prompt = prompt(trigger)
-        ask(settings, agent_id, trigger, Feed.prompt(prompt, new), @outside)
+        new
+        |> Feed.outside()
+        |> ask_about(run)
     end
   end
 
@@ -183,8 +183,8 @@ defmodule Wardrik.Triggers.Run do
     end
   end
 
-  defp verify(settings, agent_id, trigger, webhook, request) do
-    with {:ok, secret} <- resolve_secret(settings, agent_id, webhook.secret),
+  defp verify(%__MODULE__{trigger: %Trigger{webhook: webhook} = trigger} = run, request) do
+    with {:ok, secret} <- resolve_secret(run, webhook.secret),
          :ok <-
            Webhook.verify(request,
              verify: webhook.verify,
@@ -194,13 +194,16 @@ defmodule Wardrik.Triggers.Run do
       :ok
     else
       {:error, why} ->
-        Logger.info("A request to #{agent_id}'s trigger #{trigger.name} didn't verify: #{why}")
+        Logger.info(
+          "A request to #{run.agent_id}'s trigger #{trigger.name} didn't verify: #{why}"
+        )
+
         {:error, :not_found}
     end
   end
 
-  defp resolve_secret(%{target: {module, opts}}, agent_id, "${" <> named) do
-    secret = %Target.Secret{agent: agent_id, name: String.trim_trailing(named, "}")}
+  defp resolve_secret(%__MODULE__{settings: %{target: {module, opts}}} = run, "${" <> named) do
+    secret = %Target.Secret{agent: run.agent_id, name: String.trim_trailing(named, "}")}
 
     case module.resolve_secret(secret, opts) do
       {:ok, secret} -> {:ok, secret}
@@ -208,64 +211,104 @@ defmodule Wardrik.Triggers.Run do
     end
   end
 
-  defp pass_over(settings, agent_id, trigger) do
-    fire(
-      settings,
-      %Target.Fired{agent: agent_id, trigger: trigger.name, status: :unmatched},
-      trigger
-    )
-
-    :ok
+  defp deliver(run, id, request) do
+    request
+    |> Webhook.outside()
+    |> ask_about(run)
+    |> report_fired(run)
+    |> remember_asked(run, id)
+    |> answer()
   end
 
-  defp deliver(settings, agent_id, trigger, id, request) do
-    prompt = prompt(trigger)
-    status = ask(settings, agent_id, trigger, Webhook.prompt(prompt, request), @outside)
+  defp remember_asked(:asked, run, id) do
+    remember =
+      &Map.update(&1, "delivered", [id], fn ids -> Enum.take([id | ids], @remembered) end)
 
-    fire(
-      settings,
-      %Target.Fired{agent: agent_id, trigger: trigger.name, status: status},
-      trigger
-    )
-
-    if status == :asked do
-      remember =
-        &Map.update(&1, "delivered", [id], fn ids -> Enum.take([id | ids], @remembered) end)
-
-      :ok = Records.update(settings.store, [agent_id: agent_id, name: trigger.name], remember)
-    end
-
-    answer(status)
+    :ok = Records.update(run.settings.store, record_key(run), remember)
+    :asked
   end
+
+  defp remember_asked(status, _run, _id), do: status
 
   defp answer(:asked), do: :ok
   defp answer(status), do: {:error, status}
 
-  defp ask(%{target: {module, opts}}, agent_id, trigger, prompt, labels) do
-    ask = %Target.Ask{
+  defp ask_prompt(run) do
+    run
+    |> build_ask()
+    |> send_ask(run)
+  end
+
+  defp ask_about(outside, run) do
+    run
+    |> build_ask()
+    |> add_outside(outside)
+    |> send_ask(run)
+  end
+
+  defp build_ask(%__MODULE__{agent_id: agent_id, trigger: trigger}) do
+    instructions = prompt(trigger)
+
+    %Target.Ask{
       agent: agent_id,
-      prompt: prompt,
+      prompt: instructions,
+      instructions: instructions,
       trigger: trigger.name,
       overlap: trigger.overlap,
-      labels: labels,
       conversation: trigger.ask_in
     }
+  end
 
-    case module.ask(ask, opts) do
-      {:error, reason} ->
-        Logger.warning("#{agent_id}'s trigger #{trigger.name} failed: #{inspect(reason)}")
-        :failed
+  defp add_outside(%Target.Ask{} = ask, outside),
+    do: %{
+      ask
+      | prompt: ask.prompt <> "\n\n" <> outside,
+        outside: outside,
+        labels: @outside_labels
+    }
 
-      status ->
-        status
+  defp send_ask(ask, run) do
+    ask
+    |> hand_off_or_ask(run.settings)
+    |> log_error_as_failed(run)
+  end
+
+  defp hand_off_or_ask(ask, settings) do
+    case hand_off(ask, settings) do
+      :pass -> ask_target(ask, settings)
+      status -> status
     end
   end
+
+  defp hand_off(ask, %{handoff: {module, opts}}), do: module.handoff(ask, opts)
+  defp hand_off(_ask, _settings), do: :pass
+
+  defp ask_target(ask, %{target: {module, opts}}), do: module.ask(ask, opts)
+
+  defp log_error_as_failed({:error, reason}, run) do
+    Logger.warning("#{run.agent_id}'s trigger #{run.trigger.name} failed: #{inspect(reason)}")
+    :failed
+  end
+
+  defp log_error_as_failed(status, _run), do: status
 
   defp prompt(%Trigger{prompt: nil, prompt_file: file}), do: "Read #{file}, and do what it says."
   defp prompt(%Trigger{prompt: prompt}), do: prompt
 
-  defp fire(%{target: {module, opts}}, %Target.Fired{} = fired, trigger) do
-    fired = %{fired | last: match?({:at, _at}, trigger.clock)}
+  defp record_key(%__MODULE__{agent_id: agent_id, trigger: trigger}),
+    do: [agent_id: agent_id, name: trigger.name]
+
+  defp report_fired(
+         status,
+         %__MODULE__{settings: %{target: {module, opts}}, trigger: trigger} = run
+       ) do
+    fired = %Target.Fired{
+      agent: run.agent_id,
+      trigger: trigger.name,
+      status: status,
+      last: match?({:at, _at}, trigger.clock)
+    }
+
     :ok = module.handle_fired(fired, opts)
 
     :telemetry.execute([:wardrik_triggers, :fired], %{}, %{

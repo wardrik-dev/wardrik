@@ -118,7 +118,11 @@ defmodule Wardrik.Triggers.Webhook do
 
   @doc "Appends the first #{@body} characters of the request's body to `prompt`."
   @spec prompt(String.t(), request()) :: String.t()
-  def prompt(prompt, %{body: body}), do: prompt <> "\n\n" <> String.slice(body, 0, @body)
+  def prompt(prompt, request), do: prompt <> "\n\n" <> outside(request)
+
+  @doc "The first #{@body} characters of the request's body."
+  @spec outside(request()) :: String.t()
+  def outside(%{body: body}), do: String.slice(body, 0, @body)
 
   defp bearer("Bearer " <> token), do: token
   defp bearer(_header), do: nil

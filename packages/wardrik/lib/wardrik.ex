@@ -181,6 +181,10 @@ defmodule Wardrik do
               default: [],
               doc: "Options for `Wardrik.Triggers`.",
               keys: [
+                handoff: [
+                  type: :mod_arg,
+                  doc: "A `Wardrik.Triggers.Handoff` asked before a trigger asks its agent."
+                ],
                 req_options: [type: :keyword_list, doc: "`Req` options for reading feeds."],
                 reconcile: [
                   type: @timeout,
