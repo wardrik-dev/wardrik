@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.16 (2026-12-03)
+
+- A tool's name can now have more than 64 characters, or characters other than letters, digits,
+  `_` and `-`. Model providers refuse such names, so Wardrik sends the model a shortened name from
+  `Wardrik.Tool.Name.for_model/1`. When the model calls the tool, Wardrik uses the tool's own name
+  again. Before, `Wardrik.Tool.new!/1` raised for such a name.
+
 ## 0.1.0-rc.15 (2026-12-02)
 
 - `Wardrik.Reason.message/1` puts a failure reason into plain words. Tool errors, event errors,

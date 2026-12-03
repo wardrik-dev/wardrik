@@ -2,13 +2,16 @@
 
 ## 0.1.0-rc.25 (2026-12-03)
 
-- A `Wardrik.Triggers.Handoff`, given as `triggers: [handoff: {module, opts}]`, is asked before a
-  trigger asks its agent. It answers `:asked` when the host took the ask, or `:pass` to ask the
-  agent as before.
-- `Wardrik.Triggers.Target.Ask` keeps the trigger's own prompt in `:instructions` and what came
-  from outside, a feed's new entries or a webhook request's body, in `:outside`. `:prompt` is
-  still both together. `Wardrik.Triggers.Feed.outside/1` and `Wardrik.Triggers.Webhook.outside/1`
-  return the outside part alone.
+- `Wardrik.Triggers.Handoff` lets the host take what a trigger would ask its agent. Set it with
+  `triggers: [handoff: {module, opts}]`. The handoff returns `:asked` when the host took the ask,
+  and the agent isn't asked. It returns `:pass` to let the trigger ask the agent as before.
+- `Wardrik.Triggers.Target.Ask` has two new fields. `:instructions` holds the trigger's own
+  prompt. `:outside` holds what came from outside: a feed's new entries or a webhook request's
+  body. `:prompt` still holds both. `Wardrik.Triggers.Feed.outside/1` and
+  `Wardrik.Triggers.Webhook.outside/1` return the outside part on its own.
+- An MCP tool whose name has more than 64 characters, or contains `.`, now works. The model sees
+  a shortened name, and approvals, policies and events show the full name.
+- Requires `wardrik_core` 0.1.0-rc.16.
 
 ## 0.1.0-rc.24 (2026-12-02)
 

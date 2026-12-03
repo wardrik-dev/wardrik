@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.6 (2026-12-03)
+
+- An operation whose tool name has more than 64 characters is now offered. Before, a glob in
+  `only` left it out, and naming it in `only` was an error. The model sees a shortened name.
+- Requires `wardrik_core` 0.1.0-rc.16.
+
 ## 0.1.0-rc.5 (2026-12-02)
 
 - A failed call is reported in plain words, and an error body that isn't text is shown as JSON.
