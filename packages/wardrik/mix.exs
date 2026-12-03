@@ -4,7 +4,7 @@ defmodule Wardrik.MixProject do
   def project do
     [
       app: :wardrik,
-      version: "0.1.0-rc.24",
+      version: "0.1.0-rc.25",
       elixir: "~> 1.20",
       description:
         "Agents, governed: rules the model can't rewrite, approvals, budgets, and a record of what they did.",
@@ -145,14 +145,14 @@ defmodule Wardrik.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      sibling(:wardrik_core, "~> 0.1.0-rc.15"),
+      sibling(:wardrik_core, "~> 0.1.0-rc.16"),
       sibling(:wardrik_protocol, "~> 0.1.0-rc.17"),
-      {:durable_server, "~> 0.1.7"},
+      {:durable_server, "~> 0.1.8"},
       {:req, "~> 0.7"},
       {:ekv, "~> 0.4.8"},
       {:jsv, "~> 0.26"},
       {:nimble_options, "~> 1.1"},
-      {:group, "~> 0.2"},
+      {:group, "~> 0.3.2"},
       {:telemetry, "~> 1.0"},
       {:tz, "~> 0.28"},
       {:crontab, "~> 1.1"},

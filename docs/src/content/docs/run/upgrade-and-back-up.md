@@ -24,15 +24,20 @@ wardrik version
 In Docker, start a new container with the same volumes:
 
 ```sh
-docker pull ghcr.io/wardrik-dev/wardrik:0.1.0-rc.29
+docker pull ghcr.io/wardrik-dev/wardrik:0.1.0-rc.30
 docker rm -f wardrik
 docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
-  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0-rc.29
+  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0-rc.30
 ```
 
 A release reads everything an earlier one stored: each stored value carries its format's version,
 and a later release upgrades it as it reads it. From 0.1.0-rc.14 on, upgrading never needs the
 store emptied.
+
+### A cluster, to 0.1.0-rc.30
+
+Nodes on 0.1.0-rc.30 can't share which agents run where with nodes on an earlier release. Stop
+every node, then start them all on 0.1.0-rc.30. A single daemon upgrades as usual.
 
 ### From 0.1.0-rc.13 or earlier
 

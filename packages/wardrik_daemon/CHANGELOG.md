@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.30 (2026-12-03)
+
+- An MCP or REST tool whose name has more than 64 characters, or contains `.`, now works. The
+  model sees a shortened name, and approvals, policies and events show the full name. A REST
+  operation with a long tool name is no longer left out.
+- Updates the locked dependencies, including `req_llm` 1.31, `finch` 0.25, `phoenix` 1.8.17,
+  `durable_server` 0.1.8 and `group` 0.3.2.
+- Requires `wardrik` 0.1.0-rc.25 and `wardrik_rest` 0.1.0-rc.6.
+- **Upgrading:** daemons on this release can't share which agents run where with daemons on an
+  earlier release. Stop every daemon of a cluster, then start them all on this release. See
+  [Upgrade and back up](https://docs.wardrik.dev/run/upgrade-and-back-up/).
+
 ## 0.1.0-rc.29 (2026-12-02)
 
 - When someone replies to a notice in Slack, the agent that sent the notice answers, in a channel
