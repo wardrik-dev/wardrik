@@ -385,7 +385,7 @@ defmodule Wardrik.TriggersTest do
 
     @impl true
     def handoff(%{labels: ["outside"]} = ask, test) do
-      send(test, {:handed, ask.agent, ask.trigger, ask.prompt})
+      send(test, {:handed, ask.agent, ask.trigger, ask.instructions, ask.outside})
       :asked
     end
 
@@ -435,7 +435,7 @@ defmodule Wardrik.TriggersTest do
                  request: request
                )
 
-      assert_receive {:handed, @agent, "issues", "Triage it.\n\n{\"id\":1}"}
+      assert_receive {:handed, @agent, "issues", "Triage it.", "{\"id\":1}"}
       assert_receive {:fired, @agent, "issues", :asked}
       refute_received {:asked, _agent, _prompt, _opts}
 
@@ -446,7 +446,7 @@ defmodule Wardrik.TriggersTest do
                  request: request
                )
 
-      refute_receive {:handed, _agent, _trigger, _prompt}
+      refute_receive {:handed, _agent, _trigger, _instructions, _outside}
     end
 
     test "lets a clock's ask through to the agent", %{handed: triggers, handed_store: store} do
@@ -462,7 +462,7 @@ defmodule Wardrik.TriggersTest do
       :ok = Wardrik.Triggers.reconcile(triggers)
 
       assert_receive {:asked, @agent, "Go.", _opts}, 2_000
-      refute_received {:handed, _agent, _trigger, _prompt}
+      refute_received {:handed, _agent, _trigger, _instructions, _outside}
     end
   end
 

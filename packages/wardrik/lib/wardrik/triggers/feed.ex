@@ -57,10 +57,14 @@ defmodule Wardrik.Triggers.Feed do
 
   @doc "Appends up to #{@shown} entries to `prompt`, and a count of the rest."
   @spec prompt(String.t(), [entry()]) :: String.t()
-  def prompt(prompt, entries) do
+  def prompt(prompt, entries), do: prompt <> "\n\n" <> outside(entries)
+
+  @doc "Up to #{@shown} of `entries`, as a prompt shows them, and a count of the rest."
+  @spec outside([entry()]) :: String.t()
+  def outside(entries) do
     {shown, rest} = Enum.split(entries, @shown)
     more = if rest == [], do: [], else: ["And #{length(rest)} more."]
-    Enum.join([prompt | Enum.map(shown, &describe/1)] ++ more, "\n\n")
+    Enum.join(Enum.map(shown, &describe/1) ++ more, "\n\n")
   end
 
   @impl Saxy.Handler

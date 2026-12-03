@@ -14,7 +14,10 @@ defmodule Wardrik.Triggers.Target.Ask do
   ## Fields
 
     * `:agent` - the agent's ID.
-    * `:prompt` - what to ask it.
+    * `:prompt` - what to ask it: `:instructions`, then `:outside` where there is any.
+    * `:instructions` - the trigger's own prompt.
+    * `:outside` - what came from outside, a feed's new entries or a webhook request's body, or
+      `nil`.
     * `:trigger` - the trigger's name.
     * `:overlap` - `:skip` to ask nothing, and answer `:busy`, while the agent is busy. `:queue`
       to ask anyway. `:settle` to cancel a turn waiting on an answer nobody gave, then ask, and
@@ -26,11 +29,22 @@ defmodule Wardrik.Triggers.Target.Ask do
   """
 
   @enforce_keys [:agent, :prompt, :trigger]
-  defstruct [:agent, :prompt, :trigger, :conversation, overlap: :settle, labels: []]
+  defstruct [
+    :agent,
+    :prompt,
+    :trigger,
+    :conversation,
+    :instructions,
+    :outside,
+    overlap: :settle,
+    labels: []
+  ]
 
   @type t() :: %__MODULE__{
           agent: String.t(),
           prompt: String.t(),
+          instructions: String.t() | nil,
+          outside: String.t() | nil,
           trigger: String.t(),
           overlap: :skip | :queue | :settle,
           labels: [String.t()],

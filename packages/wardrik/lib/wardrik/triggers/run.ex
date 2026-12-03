@@ -76,7 +76,7 @@ defmodule Wardrik.Triggers.Run do
     do: read(settings, agent_id, trigger)
 
   defp run(settings, agent_id, trigger, _late),
-    do: ask(settings, agent_id, trigger, prompt(trigger), [])
+    do: ask(settings, agent_id, trigger, nil)
 
   defp read(settings, agent_id, trigger) do
     record = Records.lookup(settings.store, agent_id: agent_id, name: trigger.name)
@@ -108,8 +108,7 @@ defmodule Wardrik.Triggers.Run do
         :nothing_new
 
       true ->
-        prompt = prompt(trigger)
-        ask(settings, agent_id, trigger, Feed.prompt(prompt, new), @outside)
+        ask(settings, agent_id, trigger, Feed.outside(new))
     end
   end
 
@@ -219,8 +218,7 @@ defmodule Wardrik.Triggers.Run do
   end
 
   defp deliver(settings, agent_id, trigger, id, request) do
-    prompt = prompt(trigger)
-    status = ask(settings, agent_id, trigger, Webhook.prompt(prompt, request), @outside)
+    status = ask(settings, agent_id, trigger, Webhook.outside(request))
 
     fire(
       settings,
@@ -241,13 +239,19 @@ defmodule Wardrik.Triggers.Run do
   defp answer(:asked), do: :ok
   defp answer(status), do: {:error, status}
 
-  defp ask(%{target: {module, opts}} = settings, agent_id, trigger, prompt, labels) do
+  # What came from outside, a feed's entries or a webhook's body, is written under the trigger's
+  # own prompt, and kept apart on the ask too.
+  defp ask(%{target: {module, opts}} = settings, agent_id, trigger, outside) do
+    instructions = prompt(trigger)
+
     ask = %Target.Ask{
       agent: agent_id,
-      prompt: prompt,
+      prompt: if(outside, do: instructions <> "\n\n" <> outside, else: instructions),
+      instructions: instructions,
+      outside: outside,
       trigger: trigger.name,
       overlap: trigger.overlap,
-      labels: labels,
+      labels: if(outside, do: @outside, else: []),
       conversation: trigger.ask_in
     }
 
