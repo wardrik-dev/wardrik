@@ -35,6 +35,12 @@ defmodule Wardrik.Tool do
 
   A `read_only` or `idempotent` call is retried, and repeated after a crash. Any other call lost in
   a crash parks as `:in_doubt`.
+
+  ## Names
+
+  A tool's name can have more than 64 characters, or characters other than letters, digits, `_`
+  and `-`. The model then sees a shortened name, and Wardrik uses the tool's own name everywhere
+  else. See `Wardrik.Tool.Name`.
   """
   use WardrikCore.Private
   alias Wardrik.Context
@@ -84,7 +90,7 @@ defmodule Wardrik.Tool do
 
     req_llm =
       ReqLLM.Tool.new!(
-        name: tool.name,
+        name: Wardrik.Tool.Name.for_model(tool.name),
         description: tool.description,
         parameter_schema: offer(tool.schema),
         callback: fn _args -> {:error, :run_by_wardrik_core} end

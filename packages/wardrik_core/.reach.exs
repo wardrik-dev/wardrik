@@ -21,6 +21,7 @@
       "Wardrik.Reason",
       "Wardrik.Resume",
       "Wardrik.Tool",
+      "Wardrik.Tool.Name",
       "Wardrik.ToolCall"
     ]
   ],

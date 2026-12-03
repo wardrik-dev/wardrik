@@ -56,6 +56,22 @@ Wardrik.Tool.annotation(tool, :idempotent)
 - Other packages read them too, such as a policy that allows every `read_only` tool.
 - See `Wardrik.Tool` for the full list.
 
+## Long names
+
+Model providers accept a tool name only when it has at most 64 characters, and only letters,
+digits, `_` and `-`. Your tools can have any name. When a name breaks these rules, Wardrik sends
+the model a shortened name and changes the name in each call back to the tool's own name:
+
+```elixir
+Wardrik.Tool.Name.for_model("billing__INVOICES_CREATE_INVOICE_LINE_ITEM_WITH_TAX_AND_DISCOUNT_DETAILS")
+#=> "billing__INVOICES_CREATE_INVOICE_LINE_ITEM_WITH_TAX_AND_3a18ccff"
+```
+
+- Policies, approvals, events and the conversation history show the tool's own name.
+- The model sees the same shortened name in every turn and on every node.
+- MCP tools often have long names, because each name starts with the server's prefix. See
+  `Wardrik.Tool.Name`.
+
 ## Reporting cost
 
 Return the context with a measurement added:

@@ -108,6 +108,11 @@ no tools yet as `missing`.
 ## Details
 
 - The model sees each tool as `server__tool`, such as `linear__search_issues`.
+- Models accept tool names of at most 64 characters. When a tool name is longer or contains `.`,
+  the model sees a shortened name that ends with a hash of the full name. Approvals, policies and
+  events show the full name.
+- Many servers already start each tool name with the service's name. Set a short `prefix` to keep
+  these names within 64 characters.
 - A command inherits the daemon's environment, plus its `env`. The systemd service has a minimal
   `PATH`, so use the program's full path.
 - In Docker, the program must be in the image. Build `FROM ghcr.io/wardrik-dev/wardrik:0.1.0-rc.29`.
