@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-rc.25 (2026-12-03)
+
+- A `Wardrik.Triggers.Handoff`, given as `triggers: [handoff: {module, opts}]`, is asked before a
+  trigger asks its agent. It answers `:asked` when the host took the ask, or `:pass` to ask the
+  agent as before.
+- `Wardrik.Triggers.Target.Ask` keeps the trigger's own prompt in `:instructions` and what came
+  from outside, a feed's new entries or a webhook request's body, in `:outside`. `:prompt` is
+  still both together. `Wardrik.Triggers.Feed.outside/1` and `Wardrik.Triggers.Webhook.outside/1`
+  return the outside part alone.
+
 ## 0.1.0-rc.24 (2026-12-02)
 
 - When someone replies to a notice in a chat thread, the agent that sent the notice answers. The
