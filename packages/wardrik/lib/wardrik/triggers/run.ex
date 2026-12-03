@@ -13,6 +13,10 @@ defmodule Wardrik.Triggers.Run do
   @outside ["outside"]
   @remembered 500
 
+  # What every step of one run reads: the triggers' settings, and whose trigger it is.
+  @enforce_keys [:settings, :agent_id, :trigger]
+  defstruct @enforce_keys
+
   @doc """
   Runs `:agent_id`'s `:trigger`, which was due at `:due`, at `:now`.
 
@@ -32,13 +36,8 @@ defmodule Wardrik.Triggers.Run do
     now = Keyword.fetch!(args, :now)
     due = Keyword.fetch!(args, :due)
 
-    status = run(settings, agent_id, trigger, DateTime.diff(now, due) > @lateness)
-
-    fire(
-      settings,
-      %Target.Fired{agent: agent_id, trigger: trigger.name, status: status},
-      trigger
-    )
+    run = %__MODULE__{settings: settings, agent_id: agent_id, trigger: trigger}
+    fire(run, run(run, DateTime.diff(now, due) > @lateness))
   end
 
   @doc "Asks the agent about a webhook request. See `Wardrik.Triggers.deliver/2`."
@@ -51,7 +50,8 @@ defmodule Wardrik.Triggers.Run do
 
     with {:ok, record} <- record(settings, agent_id, name),
          %Trigger{webhook: %{} = webhook} = trigger <- Records.trigger(record),
-         :ok <- verify(settings, agent_id, trigger, webhook, request) do
+         run = %__MODULE__{settings: settings, agent_id: agent_id, trigger: trigger},
+         :ok <- verify(run, request) do
       id = Webhook.id(request)
 
       cond do
@@ -59,10 +59,10 @@ defmodule Wardrik.Triggers.Run do
           :ok
 
         Webhook.matches?(request, webhook.conditions) ->
-          deliver(settings, agent_id, trigger, id, request)
+          deliver(run, id, request)
 
         true ->
-          pass_over(settings, agent_id, trigger)
+          pass_over(run)
       end
     else
       %Trigger{} -> {:error, :not_found}
@@ -70,16 +70,12 @@ defmodule Wardrik.Triggers.Run do
     end
   end
 
-  defp run(_settings, _agent_id, %Trigger{missed: :skip}, true), do: :missed
+  defp run(%__MODULE__{trigger: %Trigger{missed: :skip}}, true), do: :missed
+  defp run(%__MODULE__{trigger: %Trigger{feeds: [_ | _]}} = run, _late), do: read(run)
+  defp run(run, _late), do: ask(run)
 
-  defp run(settings, agent_id, %Trigger{feeds: [_ | _]} = trigger, _late),
-    do: read(settings, agent_id, trigger)
-
-  defp run(settings, agent_id, trigger, _late),
-    do: ask(settings, agent_id, trigger, nil)
-
-  defp read(settings, agent_id, trigger) do
-    record = Records.lookup(settings.store, agent_id: agent_id, name: trigger.name)
+  defp read(%__MODULE__{settings: settings, trigger: trigger} = run) do
+    record = Records.lookup(settings.store, key(run))
 
     kept =
       if record do
@@ -93,12 +89,7 @@ defmodule Wardrik.Triggers.Run do
     read = Map.new(trigger.feeds, &{&1, fetch(settings, &1, Map.get(kept, &1))})
     new = for {_url, {:ok, entries, _state}} <- read, entry <- entries, do: entry
 
-    :ok =
-      Records.update(
-        settings.store,
-        [agent_id: agent_id, name: trigger.name],
-        &Map.put(&1, "feeds", feeds(kept, read))
-      )
+    :ok = Records.update(settings.store, key(run), &Map.put(&1, "feeds", feeds(kept, read)))
 
     cond do
       Enum.all?(read, &match?({_url, {:error, _why}}, &1)) ->
@@ -108,7 +99,7 @@ defmodule Wardrik.Triggers.Run do
         :nothing_new
 
       true ->
-        ask(settings, agent_id, trigger, Feed.outside(new))
+        ask(run, Feed.outside(new))
     end
   end
 
@@ -182,8 +173,8 @@ defmodule Wardrik.Triggers.Run do
     end
   end
 
-  defp verify(settings, agent_id, trigger, webhook, request) do
-    with {:ok, secret} <- resolve_secret(settings, agent_id, webhook.secret),
+  defp verify(%__MODULE__{trigger: %Trigger{webhook: webhook} = trigger} = run, request) do
+    with {:ok, secret} <- resolve_secret(run, webhook.secret),
          :ok <-
            Webhook.verify(request,
              verify: webhook.verify,
@@ -193,13 +184,16 @@ defmodule Wardrik.Triggers.Run do
       :ok
     else
       {:error, why} ->
-        Logger.info("A request to #{agent_id}'s trigger #{trigger.name} didn't verify: #{why}")
+        Logger.info(
+          "A request to #{run.agent_id}'s trigger #{trigger.name} didn't verify: #{why}"
+        )
+
         {:error, :not_found}
     end
   end
 
-  defp resolve_secret(%{target: {module, opts}}, agent_id, "${" <> named) do
-    secret = %Target.Secret{agent: agent_id, name: String.trim_trailing(named, "}")}
+  defp resolve_secret(%__MODULE__{settings: %{target: {module, opts}}} = run, "${" <> named) do
+    secret = %Target.Secret{agent: run.agent_id, name: String.trim_trailing(named, "}")}
 
     case module.resolve_secret(secret, opts) do
       {:ok, secret} -> {:ok, secret}
@@ -207,30 +201,19 @@ defmodule Wardrik.Triggers.Run do
     end
   end
 
-  defp pass_over(settings, agent_id, trigger) do
-    fire(
-      settings,
-      %Target.Fired{agent: agent_id, trigger: trigger.name, status: :unmatched},
-      trigger
-    )
-
+  defp pass_over(run) do
+    fire(run, :unmatched)
     :ok
   end
 
-  defp deliver(settings, agent_id, trigger, id, request) do
-    status = ask(settings, agent_id, trigger, Webhook.outside(request))
-
-    fire(
-      settings,
-      %Target.Fired{agent: agent_id, trigger: trigger.name, status: status},
-      trigger
-    )
+  defp deliver(run, id, request) do
+    status = fire(run, ask(run, Webhook.outside(request)))
 
     if status == :asked do
       remember =
         &Map.update(&1, "delivered", [id], fn ids -> Enum.take([id | ids], @remembered) end)
 
-      :ok = Records.update(settings.store, [agent_id: agent_id, name: trigger.name], remember)
+      :ok = Records.update(run.settings.store, key(run), remember)
     end
 
     answer(status)
@@ -239,22 +222,31 @@ defmodule Wardrik.Triggers.Run do
   defp answer(:asked), do: :ok
   defp answer(status), do: {:error, status}
 
+  # A trigger on a clock asks its own prompt.
+  defp ask(run), do: put(run, asking(run))
+
   # What came from outside, a feed's entries or a webhook's body, is written under the trigger's
   # own prompt, and kept apart on the ask too.
-  defp ask(%{target: {module, opts}} = settings, agent_id, trigger, outside) do
+  defp ask(run, outside) do
+    ask = asking(run)
+    put(run, %{ask | prompt: ask.prompt <> "\n\n" <> outside, outside: outside, labels: @outside})
+  end
+
+  defp asking(%__MODULE__{agent_id: agent_id, trigger: trigger}) do
     instructions = prompt(trigger)
 
-    ask = %Target.Ask{
+    %Target.Ask{
       agent: agent_id,
-      prompt: if(outside, do: instructions <> "\n\n" <> outside, else: instructions),
+      prompt: instructions,
       instructions: instructions,
-      outside: outside,
       trigger: trigger.name,
       overlap: trigger.overlap,
-      labels: if(outside, do: @outside, else: []),
       conversation: trigger.ask_in
     }
+  end
 
+  # The host's handoff takes the ask first, where there is one.
+  defp put(%__MODULE__{settings: %{target: {module, opts}} = settings} = run, ask) do
     status =
       case handoff(settings, ask) do
         :pass -> module.ask(ask, opts)
@@ -263,7 +255,7 @@ defmodule Wardrik.Triggers.Run do
 
     case status do
       {:error, reason} ->
-        Logger.warning("#{agent_id}'s trigger #{trigger.name} failed: #{inspect(reason)}")
+        Logger.warning("#{run.agent_id}'s trigger #{run.trigger.name} failed: #{inspect(reason)}")
         :failed
 
       status ->
@@ -277,8 +269,17 @@ defmodule Wardrik.Triggers.Run do
   defp prompt(%Trigger{prompt: nil, prompt_file: file}), do: "Read #{file}, and do what it says."
   defp prompt(%Trigger{prompt: prompt}), do: prompt
 
-  defp fire(%{target: {module, opts}}, %Target.Fired{} = fired, trigger) do
-    fired = %{fired | last: match?({:at, _at}, trigger.clock)}
+  defp key(%__MODULE__{agent_id: agent_id, trigger: trigger}),
+    do: [agent_id: agent_id, name: trigger.name]
+
+  defp fire(%__MODULE__{settings: %{target: {module, opts}}, trigger: trigger} = run, status) do
+    fired = %Target.Fired{
+      agent: run.agent_id,
+      trigger: trigger.name,
+      status: status,
+      last: match?({:at, _at}, trigger.clock)
+    }
+
     :ok = module.handle_fired(fired, opts)
 
     :telemetry.execute([:wardrik_triggers, :fired], %{}, %{
