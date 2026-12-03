@@ -722,6 +722,50 @@ defmodule WardrikCore.AgentTest do
     assert WardrikCore.status(agent) == :idle
   end
 
+  defmodule Unsaid do
+    @moduledoc false
+    @behaviour Wardrik.Format
+
+    defstruct []
+
+    @impl true
+    def type, do: "test_unsaid"
+
+    @impl true
+    def version, do: 1
+
+    @impl true
+    def dump(%__MODULE__{}), do: %{}
+
+    @impl true
+    def load(1, %{}), do: {:ok, %__MODULE__{}}
+  end
+
+  defmodule Mute do
+    @behaviour Wardrik.Middleware
+
+    @impl true
+    def call(%Wardrik.Context{step: :generate} = context, _next, _opts),
+      do: {:park, %Unsaid{}, context}
+
+    def call(context, next, _opts), do: next.(context)
+
+    @impl true
+    def formats, do: [Unsaid]
+  end
+
+  test "a turn waiting on a reason with no message for a person fails" do
+    Process.register(self(), WardrikCore.AgentTest)
+    {id, agent} = start_agent(middleware: [Mute])
+
+    :ok = WardrikCore.ask(agent, "hi")
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :error, reason: reason}}
+
+    assert reason ==
+             "The turn can't wait: WardrikCore.AgentTest.Unsaid gives no interrupt and message " <>
+               "to show the person who decides."
+  end
+
   test "context/1 gives the next turn's context, and a step run through it leaves history alone" do
     ReqLLM
     |> expect(:stream_text, fn _, _, _ -> {:ok, answer("hello")} end)

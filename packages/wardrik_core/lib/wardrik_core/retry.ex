@@ -1,3 +1,4 @@
+# reach:disable-for-this-file behaviour_candidate -- park reasons share Wardrik.Format's callbacks
 defmodule WardrikCore.Retry do
   @moduledoc """
   Retries model calls and tool calls that a retry may fix.

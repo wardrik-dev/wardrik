@@ -1,7 +1,6 @@
 defmodule Wardrik.EventLog.Encoder do
   @moduledoc false
 
-  alias Wardrik.Credentials.Authorization
   alias Wardrik.EventLog.CloudEvent
   alias Wardrik.EventLog.Encoder.Value
   alias WardrikCore.Event
@@ -291,9 +290,6 @@ defmodule Wardrik.EventLog.Encoder do
   defp labels(_reason), do: nil
 
   defp interruption(%{interrupt: kind, message: message}), do: {kind, message}
-
-  defp interruption(%Authorization{credential: credential, url: url}),
-    do: {"authorization", "Sign in to #{credential} at #{url}."}
 
   defp interruption(:in_doubt),
     do:

@@ -16,7 +16,8 @@ defmodule Wardrik.Tool do
 
     * `{:ok, answer}` or `{:error, reason}`.
     * `{:ok, answer, context}` or `{:error, reason, context}`, such as with a cost measured.
-    * `{:park, reason}` - waits for a person.
+    * `{:park, reason}` - waits for a person. The reason is a struct as `Wardrik.Middleware`
+      describes, with an `interrupt` and a `message`.
 
   An answer can carry labels, such as `"outside"` for text from a stranger:
 

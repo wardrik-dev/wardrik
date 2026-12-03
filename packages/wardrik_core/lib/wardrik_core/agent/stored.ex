@@ -152,16 +152,28 @@ defmodule WardrikCore.Agent.Stored do
   defp unkept_reason({:tool_calls, results}, formats),
     do: Enum.find_value(results, fn {_call, outcome} -> unkept_outcome(outcome, formats) end)
 
-  defp unkept_reason(%format{}, formats) do
-    if typed?(format) and Map.get(formats, format.type()) == format,
-      do: nil,
-      else: "it can't keep #{inspect(format)}: none of its middleware or capabilities lists it"
+  defp unkept_reason(%format{} = reason, formats) do
+    cond do
+      not typed?(format) or Map.get(formats, format.type()) != format ->
+        "it can't keep #{inspect(format)}: none of its middleware or capabilities lists it"
+
+      not said?(reason) ->
+        "#{inspect(format)} gives no interrupt and message to show the person who decides"
+
+      true ->
+        nil
+    end
   end
 
   defp unkept_reason(reason, _formats) do
     Logger.warning("An agent can't wait on a reason with no format: #{inspect(reason)}")
     "a reason to wait on needs a format, and this one has none"
   end
+
+  defp said?(%{interrupt: interrupt, message: message}),
+    do: is_binary(interrupt) and is_binary(message)
+
+  defp said?(_reason), do: false
 
   defp unkept_outcome({:park, reason}, formats), do: unkept_reason(reason, formats)
   defp unkept_outcome(_outcome, _formats), do: nil

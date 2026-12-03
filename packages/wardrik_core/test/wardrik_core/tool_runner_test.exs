@@ -20,7 +20,7 @@ defmodule WardrikCore.ToolRunnerTest do
     @behaviour Wardrik.Middleware
 
     @impl true
-    def call(context, _next, _opts), do: {:park, :needs_approval, context}
+    def call(context, _next, _opts), do: {:park, %WardrikCore.Test.NeedsApproval{}, context}
   end
 
   defmodule Report do
@@ -215,7 +215,7 @@ defmodule WardrikCore.ToolRunnerTest do
     assert [{_, {:error, "not allowed"}}] =
              run(%{context | middleware: [Deny]}, calls)
 
-    assert [{_, {:park, :needs_approval}}] =
+    assert [{_, {:park, %WardrikCore.Test.NeedsApproval{}}}] =
              run(%{context | middleware: [Park]}, calls)
   end
 
@@ -223,7 +223,7 @@ defmodule WardrikCore.ToolRunnerTest do
     results = [
       {call("1", "echo"), {:ok, "a"}},
       {call("2", "echo"), {:error, "not allowed"}},
-      {call("3", "echo"), {:park, :needs_approval}}
+      {call("3", "echo"), {:park, %WardrikCore.Test.NeedsApproval{}}}
     ]
 
     assert [%{role: :tool, tool_call_id: "1"}, %{role: :tool, tool_call_id: "2"}] =

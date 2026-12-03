@@ -27,7 +27,7 @@ defmodule Wardrik.ContextTest do
     @behaviour Wardrik.Middleware
 
     @impl true
-    def call(context, _next, _opts), do: {:park, :needs_approval, context}
+    def call(context, _next, _opts), do: {:park, %WardrikCore.Test.NeedsApproval{}, context}
   end
 
   test "new/1 rejects options it doesn't know" do
@@ -54,7 +54,7 @@ defmodule Wardrik.ContextTest do
     test "a middleware can stop the pipeline without calling next" do
       context = Context.new(middleware: [Halt])
 
-      assert {:park, :needs_approval, ^context} =
+      assert {:park, %WardrikCore.Test.NeedsApproval{}, ^context} =
                Context.run(context, fn _ -> flunk("next should not run") end)
     end
   end

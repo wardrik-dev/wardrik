@@ -27,6 +27,9 @@ defmodule Wardrik.Middleware do
   A park reason, or a value kept with `Wardrik.Context.put_private/3`, survives a restart
   as JSON. Each one's module must be a `Wardrik.Format` with a `c:Wardrik.Format.type/0`,
   listed by `c:formats/0`. Use that module as the private key.
+
+  A park reason is a struct with an `interrupt`, the kind of wait such as `"tool_approval"`, and
+  a `message` for the person who decides, both strings. The turn fails on one without them.
   """
   alias Wardrik.Context
   @type context :: Context.t()
