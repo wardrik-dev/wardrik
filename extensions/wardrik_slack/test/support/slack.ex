@@ -201,10 +201,13 @@ end
 defmodule WardrikSlack.Test.Assistant do
   @moduledoc "Answers every member's direct messages with the agent `:agent`, as your app might."
 
-  @behaviour Wardrik.Chat.Direct
+  @behaviour Wardrik.Chat.Agents
 
-  @impl Wardrik.Chat.Direct
-  def find_agent(%Wardrik.Chat.Direct.Request{}, opts), do: {:ok, Keyword.fetch!(opts, :agent)}
+  @impl Wardrik.Chat.Agents
+  def find_agent(%Wardrik.Chat.Agents.Request{direct?: true}, opts),
+    do: {:ok, Keyword.fetch!(opts, :agent)}
+
+  def find_agent(%Wardrik.Chat.Agents.Request{}, _opts), do: :default
 end
 
 defmodule WardrikSlack.Test.Members do

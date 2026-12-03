@@ -12,9 +12,9 @@ defmodule Wardrik.Chat.Workspace do
   """
 
   alias Wardrik.Channel.Installation
+  alias Wardrik.Chat.Agents
   alias Wardrik.Chat.Answer
   alias Wardrik.Chat.Channel
-  alias Wardrik.Chat.Direct
   alias Wardrik.Chat.Member
   alias Wardrik.Chat.Offer
   alias Wardrik.Principal
@@ -63,27 +63,52 @@ defmodule Wardrik.Chat.Workspace do
     do: Channel.identify(channel, installation.workspace, member)
 
   @doc """
-  Returns the agent that answers `member`'s direct messages, as the channel's `:direct` says, or
-  what to tell them. The agent must be offered in the channel.
+  Returns the agent the channel's `:agents` names for `:room`. Returns `:default` when the room's
+  own agent answers, and `{:error, message}` to tell the member why no agent answers.
+
+      Wardrik.Chat.Workspace.find_agent(workspace, room: "C024BE91L", direct?: false, member: member)
+      #=> {:ok, "agt_01JF8X5RQ2"}
+
+  `:member` is the member who sent the message, or who invited the bot. It's `nil` when the chat
+  app doesn't say. A channel without `:agents` always returns `:default`.
   """
-  @spec find_direct_agent(t(), Member.t()) :: {:ok, String.t()} | {:error, String.t()}
-  def find_direct_agent(%__MODULE__{channel: %Channel{direct: nil}}, _member),
-    do: {:error, "No agent answers direct messages here."}
+  @spec find_agent(t(), room: String.t(), direct?: boolean(), member: Member.t() | nil) ::
+          {:ok, String.t()} | :default | {:error, String.t()}
+  def find_agent(%__MODULE__{channel: %Channel{agents: nil}}, _opts), do: :default
 
-  def find_direct_agent(%__MODULE__{channel: channel} = workspace, %Member{} = member) do
-    {module, opts} = channel.direct
+  def find_agent(%__MODULE__{channel: channel, installation: installation} = workspace, opts) do
+    {module, agents_opts} = channel.agents
 
-    with {:ok, principal} <- identify(workspace, member),
-         request = %Direct.Request{
-           channel: channel.name,
-           workspace: workspace.installation.workspace,
-           principal: principal
-         },
-         {:ok, agent} <- module.find_agent(request, opts) do
-      case offer(acting(workspace, principal, %{}), workspace, agent) do
-        [_offer] -> {:ok, agent}
-        [] -> {:error, "The agent that answers direct messages isn't offered in #{channel.name}."}
-      end
+    with {:ok, principal} <- identify_member(workspace, Keyword.get(opts, :member)) do
+      request = %Agents.Request{
+        channel: channel.name,
+        workspace: installation.workspace,
+        room: Keyword.fetch!(opts, :room),
+        direct?: Keyword.fetch!(opts, :direct?),
+        principal: principal
+      }
+
+      module.find_agent(request, agents_opts)
+    end
+  end
+
+  defp identify_member(_workspace, nil), do: {:ok, nil}
+  defp identify_member(workspace, member), do: identify(workspace, member)
+
+  @doc """
+  Returns an offer for `agent`, with its ID, name and description, as a room shows it. The agent
+  doesn't have to list the channel.
+  """
+  @spec describe_agent(t(), String.t()) :: Offer.t()
+  def describe_agent(workspace, agent) do
+    scope = scope(workspace)
+
+    case Wardrik.Agent.definition(scope, agent) do
+      {:ok, %Wardrik.Definition{} = definition, _missing} ->
+        %Offer{agent: agent, name: definition.display_name, description: definition.description}
+
+      _unreadable ->
+        %Offer{agent: agent}
     end
   end
 

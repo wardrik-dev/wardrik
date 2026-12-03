@@ -1,7 +1,7 @@
 defmodule WardrikDaemon.Direct do
   @moduledoc """
   Answers a channel's direct messages with the agent its `direct` names in `config.yaml`. It's the
-  daemon's `Wardrik.Chat.Direct`.
+  daemon's `Wardrik.Chat.Agents`. Every other room uses the agent it was bound to.
 
       channels:
         slack: {type: slack, ..., direct: assistant}
@@ -10,12 +10,13 @@ defmodule WardrikDaemon.Direct do
   channel every org shares.
   """
 
-  @behaviour Wardrik.Chat.Direct
+  @behaviour Wardrik.Chat.Agents
 
   alias WardrikDaemon.AgentRecords
 
-  @impl Wardrik.Chat.Direct
-  def find_agent(%Wardrik.Chat.Direct.Request{}, opts), do: fetch_agent(opts)
+  @impl Wardrik.Chat.Agents
+  def find_agent(%Wardrik.Chat.Agents.Request{direct?: true}, opts), do: fetch_agent(opts)
+  def find_agent(%Wardrik.Chat.Agents.Request{}, _opts), do: :default
 
   @doc "Returns the ID of the agent `opts` name, in the org they give."
   @spec fetch_agent(keyword()) :: {:ok, String.t()} | {:error, String.t()}
@@ -31,7 +32,7 @@ defmodule WardrikDaemon.Direct do
   end
 
   @doc """
-  Gives each channel's `direct` the daemon and the org it finds its agent in. `org` is the
+  Adds the daemon and an org to each channel's `agents` option, so it finds its agent in that org. `org` is the
   deployment's.
   """
   @spec place(keyword(), WardrikDaemon.CreateAgent.daemon(), String.t()) :: keyword()
@@ -39,7 +40,7 @@ defmodule WardrikDaemon.Direct do
     for {name, {adapter, opts}} <- channels do
       {name,
        {adapter,
-        Keyword.replace_lazy(opts, :direct, &locate(&1, daemon, resolve_owner(opts, org)))}}
+        Keyword.replace_lazy(opts, :agents, &locate(&1, daemon, resolve_owner(opts, org)))}}
     end
   end
 

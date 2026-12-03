@@ -53,9 +53,27 @@ defmodule Wardrik.Chat.Rooms do
     end
   end
 
-  @doc "Binds `room` to the one agent offered. With several, returns them to choose from."
+  @doc """
+  Binds `room` to an agent when the bot joins the room.
+
+  If the channel's `:agents` names an agent for the room, the room is bound to that agent.
+  Otherwise, if one agent is offered, the room is bound to it. If several agents are offered,
+  they're returned so someone can choose one.
+  """
   @spec join(Workspace.t(), String.t(), Member.t() | nil) :: shown()
   def join(workspace, room, by \\ nil) do
+    case Workspace.find_agent(workspace, room: room, direct?: false, member: by) do
+      {:ok, agent} ->
+        offer = Workspace.describe_agent(workspace, agent)
+        {:bound, bind(workspace, room, agent, :mentions, by), offer}
+
+      # The channel names no agent for this room.
+      _default ->
+        join_offered(workspace, room, by)
+    end
+  end
+
+  defp join_offered(workspace, room, by) do
     case Workspace.list_offered_agents(workspace, by) do
       [offer] -> {:bound, bind(workspace, room, offer.agent, :mentions, by), offer}
       [] -> :none
@@ -74,7 +92,7 @@ defmodule Wardrik.Chat.Rooms do
 
   @doc """
   Binds `:room` to `:agent`, answering when mentioned. Returns `{:error, :not_offered}` if `:by`
-  isn't offered it.
+  isn't offered it, or if the channel's `:agents` names the room's agent.
 
     * `:room` - the room. Required.
     * `:agent` - the agent's ID. Required.
@@ -87,12 +105,17 @@ defmodule Wardrik.Chat.Rooms do
     agent = Keyword.fetch!(opts, :agent)
     by = Keyword.get(opts, :by)
 
-    offered = Workspace.list_offered_agents(workspace, by)
-
-    case Enum.find(offered, &(&1.agent == agent)) do
-      %Offer{} = offer -> {:ok, bind(workspace, room, agent, :mentions, by), offer}
-      nil -> {:error, :not_offered}
+    with :default <- Workspace.find_agent(workspace, room: room, direct?: false, member: by),
+         %Offer{} = offer <- find_offer(workspace, by, agent) do
+      {:ok, bind(workspace, room, agent, :mentions, by), offer}
+    else
+      _named -> {:error, :not_offered}
     end
+  end
+
+  defp find_offer(workspace, by, agent) do
+    offered = Workspace.list_offered_agents(workspace, by)
+    Enum.find(offered, &(&1.agent == agent))
   end
 
   @doc "Sets whether `room`'s agent answers `:mentions` or `:everything`."

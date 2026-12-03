@@ -108,6 +108,38 @@ defmodule Wardrik.ChatTest do
     end
   end
 
+  describe "rooms the channel's agents name" do
+    @describetag rooms: %{"C7" => "agt_project"}
+
+    test "are bound to that agent when the bot joins, though it doesn't list the channel",
+         context do
+      assert {:bound, %Binding{room: "C7", agent: "agt_project"}, %Offer{agent: "agt_project"}} =
+               Rooms.join(context.workspace, "C7", @maria)
+
+      assert {:bound, %Binding{agent: "agt_triage"}, _offer} = Rooms.join(context.workspace, "C1")
+    end
+
+    test "are answered by that agent, bound or not", context do
+      assert {:asked, {"agt_project", _conversation}} =
+               Wardrik.Chat.answer_inbound(context.workspace, %{mention("Hi", "1.1") | room: "C7"})
+
+      Rooms.join(context.workspace, "C1")
+
+      assert {:asked, {"agt_triage", _conversation}} =
+               Wardrik.Chat.answer_inbound(context.workspace, mention("Hi", "1.2"))
+    end
+
+    test "can't be switched to another agent", context do
+      Rooms.join(context.workspace, "C7")
+
+      assert Rooms.chose(context.workspace, room: "C7", agent: "agt_triage") ==
+               {:error, :not_offered}
+
+      assert {:ok, %Binding{agent: "agt_triage"}, _offer} =
+               Rooms.chose(context.workspace, room: "C1", agent: "agt_triage")
+    end
+  end
+
   describe "threads" do
     setup context do
       Rooms.join(context.workspace, "C1")
@@ -720,14 +752,19 @@ defmodule Wardrik.ChatTest do
 
       assert answer.(@maria) == {:error, "You have no assistant yet."}
 
-      assert answer.(@jon) ==
-               {:error,
-                "The agent that answers direct messages isn't offered in #{context.channel.name}."}
-
       assert answer.(%Member{id: "U9", name: "stranger"}) ==
                {:error, "Nobody here knows you yet."}
 
       refute_received {:asked, _conversation, _text, _sender}
+    end
+
+    @tag direct: %{"jon" => "agt_elsewhere"}
+    test "are answered by an agent that doesn't list the channel", context do
+      assert {:asked, {"agt_elsewhere", _conversation}} =
+               Wardrik.Chat.answer_inbound(
+                 context.workspace,
+                 build_direct_message("Hi", "3.2", sender: @jon)
+               )
     end
 
     test "aren't answered where the channel names no agent for them", context do

@@ -1,7 +1,8 @@
 defmodule WardrikDaemon.Direct.Members do
   @moduledoc """
   Answers each member's direct messages with an agent of their own, made from the agent `direct`
-  names on their first one. It's the daemon's `Wardrik.Chat.Direct` for `per: member`.
+  names on their first one. It's the daemon's `Wardrik.Chat.Agents` for `per: member`. Every
+  other room uses the agent it was bound to.
 
       channels:
         slack: {type: slack, ..., direct: {agent: assistant, per: member}}
@@ -13,7 +14,7 @@ defmodule WardrikDaemon.Direct.Members do
     * A member who isn't a person, as `user:admin`, is answered by `assistant` itself.
   """
 
-  @behaviour Wardrik.Chat.Direct
+  @behaviour Wardrik.Chat.Agents
 
   alias Wardrik.Error
   alias WardrikDaemon.AgentRecords
@@ -25,8 +26,10 @@ defmodule WardrikDaemon.Direct.Members do
   # A member's agent runs when they write to it, and tells them, not the template's audience.
   @kept_back ["triggers", "notify"]
 
-  @impl Wardrik.Chat.Direct
-  def find_agent(%Wardrik.Chat.Direct.Request{principal: %{id: owner}} = request, opts) do
+  @impl Wardrik.Chat.Agents
+  def find_agent(%Wardrik.Chat.Agents.Request{direct?: false}, _opts), do: :default
+
+  def find_agent(%Wardrik.Chat.Agents.Request{principal: %{id: owner}} = request, opts) do
     case Owners.person(owner) do
       nil -> Direct.find_agent(request, opts)
       person -> find_or_create_agent(opts, owner, Keyword.fetch!(opts, :name) <> "." <> person)
