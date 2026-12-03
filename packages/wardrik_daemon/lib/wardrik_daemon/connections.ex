@@ -13,6 +13,7 @@ defmodule WardrikDaemon.Connections do
   alias Wardrik.Error
   alias Wardrik.Operations.Connections
   alias Wardrik.Principal
+  alias Wardrik.Reason
   alias WardrikDaemon.Pairings
 
   @doc """
@@ -95,7 +96,7 @@ defmodule WardrikDaemon.Connections do
         {:error,
          Error.new(
            :unavailable,
-           "#{provider} didn't finish signing you in: #{inspect(reason)}. Connect again."
+           "#{provider} didn't finish signing you in: #{Reason.message(reason)}. Connect again."
          )}
     end
   end

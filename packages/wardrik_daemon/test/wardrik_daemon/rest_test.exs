@@ -142,7 +142,9 @@ defmodule WardrikDaemon.RestTest do
         assert offer(context, capabilities, "growth") == []
       end)
 
-    assert log =~ "rest.notes isn't read: #{context.dir}/missing.json doesn't read: :enoent."
+    assert log =~
+             "rest.notes isn't read: #{context.dir}/missing.json doesn't read: no such file or directory."
+
     assert log =~ "rest.plain isn't read: http://notes.test/rest isn't an https URL."
   end
 

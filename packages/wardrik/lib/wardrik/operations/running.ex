@@ -5,6 +5,7 @@ defmodule Wardrik.Operations.Running do
 
   alias Wardrik.Definitions
   alias Wardrik.Error
+  alias Wardrik.Reason
   alias Wardrik.Setup
   alias Wardrik.Store.Durable
 
@@ -124,7 +125,8 @@ defmodule Wardrik.Operations.Running do
         unreadable(wardrik, key, reason)
 
       {:error, reason} ->
-        {:error, Error.new(:unavailable, "#{describe(key)} didn't start: #{inspect(reason)}")}
+        {:error,
+         Error.new(:unavailable, "#{describe(key)} didn't start: #{Reason.message(reason)}")}
     end
   end
 

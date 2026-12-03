@@ -19,6 +19,7 @@ defmodule Wardrik.Operations.Servers do
   alias Wardrik.Operations.Changes
   alias Wardrik.Owned
   alias Wardrik.Principal
+  alias Wardrik.Reason
   alias Wardrik.Scope
 
   @use {"mcp_server.use", :mcp_server}
@@ -284,7 +285,8 @@ defmodule Wardrik.Operations.Servers do
         {:ok, %{"server" => name, "connected" => false, "authorization" => authorization}}
 
       {:error, reason} ->
-        {:error, Error.new(:unavailable, "#{name} can't be signed in to now: #{inspect(reason)}")}
+        {:error,
+         Error.new(:unavailable, "#{name} can't be signed in to now: #{Reason.message(reason)}")}
     end
   end
 

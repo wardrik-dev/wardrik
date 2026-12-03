@@ -33,6 +33,7 @@ defmodule Wardrik.OAuth.Apps do
   alias Wardrik.Operations.Changes
   alias Wardrik.Owned
   alias Wardrik.Principal
+  alias Wardrik.Reason
 
   @use {"provider.use", :provider}
   @server "server:"
@@ -176,7 +177,7 @@ defmodule Wardrik.OAuth.Apps do
         {:error, error}
 
       {:error, reason} ->
-        {:error, Error.new(:unavailable, "#{name} wasn't kept: #{inspect(reason)}")}
+        {:error, Error.new(:unavailable, "#{name} wasn't kept: #{Reason.message(reason)}")}
     end
   end
 

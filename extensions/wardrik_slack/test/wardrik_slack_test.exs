@@ -40,7 +40,7 @@ defmodule WardrikSlackTest do
              {:ok, "posts as @wardrik in Acme"}
 
     assert WardrikSlack.check([token: "xoxb-test", app_token: "xapp-test"] ++ req_options) ==
-             {:error, ~s(Slack refused its app_token: "invalid_auth")}
+             {:error, "Slack refused its app_token: invalid_auth"}
 
     assert {:ok, "keeps a token for each workspace" <> _} = WardrikSlack.check(req_options)
   end

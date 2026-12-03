@@ -5,6 +5,7 @@ defmodule Wardrik.Operations.Triggers do
   alias Wardrik.Error
   alias Wardrik.Operations.Changes
   alias Wardrik.Operations.Running
+  alias Wardrik.Reason
   alias Wardrik.Scope
   alias Wardrik.Triggers.Trigger
 
@@ -155,7 +156,10 @@ defmodule Wardrik.Operations.Triggers do
   defp log_unsaved(id, reason),
     do:
       {:error,
-       Error.new(:unavailable, "#{id}'s triggers weren't saved: #{inspect(reason)}. Try again.")}
+       Error.new(
+         :unavailable,
+         "#{id}'s triggers weren't saved: #{Reason.message(reason)}. Try again."
+       )}
 
   defp keep(wardrik, id, name) do
     triggers = Wardrik.triggers(wardrik)
