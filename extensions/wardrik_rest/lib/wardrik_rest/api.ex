@@ -5,8 +5,6 @@ defmodule WardrikRest.API do
   alias WardrikRest.Schema
   alias WardrikRest.Spec
 
-  @name_limit 64
-
   @schema NimbleOptions.new!(
             name: [
               type: :string,
@@ -187,8 +185,7 @@ defmodule WardrikRest.API do
 
   Returns `{:error, reason}` if the description can't be read, `:base_url` fails `:egress`,
   `:auth` names a scheme neither the description nor `:schemes` has, or `:only` names an
-  operation it doesn't have, can't sign in to, or whose tool name would be over 64 characters. An
-  operation only a glob offers is left out where its tool name would be over 64 characters.
+  operation it doesn't have or can't sign in to.
   """
   @spec load(Reader.t(), keyword()) :: {:ok, t()} | {:error, String.t()}
   def load(source, opts) do
@@ -337,23 +334,9 @@ defmodule WardrikRest.API do
 
   defp offer(spec, opts) do
     signed = Enum.filter(spec.operations, &match?({:ok, _schemes}, sign(opts[:auth], &1)))
-    exact = Enum.reject(opts[:only], &String.contains?(&1, "*"))
+    offered = Enum.filter(signed, &listed?(opts[:only], &1.name))
 
-    # A glob leaves out what its names would be too long for; a name given exactly is an error.
-    offered =
-      Enum.filter(signed, fn operation ->
-        operation.name in exact or
-          (listed?(opts[:only], operation.name) and fits?(opts[:name], operation))
-      end)
-
-    with :ok <- pick_named(opts[:only], spec, signed),
-         :ok <- short(opts[:name], offered),
-         do: {:ok, offered}
-  end
-
-  defp fits?(prefix, operation) do
-    name = tool_name(prefix, operation)
-    String.length(name) <= @name_limit
+    with :ok <- pick_named(opts[:only], spec, signed), do: {:ok, offered}
   end
 
   defp pick_named(only, spec, signed) do
@@ -382,17 +365,6 @@ defmodule WardrikRest.API do
     |> case do
       [] -> "a scheme wardrik_rest can't send"
       needed -> Enum.map_join(needed, " or ", &Enum.join(&1, " and "))
-    end
-  end
-
-  defp short(prefix, operations) do
-    case Enum.reject(operations, &fits?(prefix, &1)) do
-      [] ->
-        :ok
-
-      long ->
-        {:error,
-         "These tool names would be over #{@name_limit} characters; use a shorter name: #{Enum.map_join(long, ", ", & &1.name)}."}
     end
   end
 
