@@ -39,6 +39,8 @@ notify: {to: ["slack:#updates"], on: [finished]}    # a room, without a target
 - Slack destinations use the workspace connected to the agent’s owner or organization.
 - A target is available to the deployment's org. List it under `orgs.<org>.notify` for others.
 - Notices are never sent to another org's room.
+- When someone replies to a notice in Slack, the agent that sent the notice answers. See
+  [Slack](/build/slack/).
 
 ## Report to an agent
 

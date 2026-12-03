@@ -46,14 +46,9 @@ defmodule WardrikSlack.Messages do
       |> String.replace(mention, "")
       |> String.trim()
 
-    thread = select_thread(event["thread_ts"], ts)
-    parent = fetch_thread_parent(workspace, event, thread)
-
     inbound = %Inbound{
       room: room,
-      thread: thread,
-      parent: parent["text"],
-      parent_notice: read_notice_payload(parent),
+      thread: select_thread(event["thread_ts"], ts),
       id: ts,
       sender: sender(workspace, event["user"]),
       text: said,
@@ -74,32 +69,6 @@ defmodule WardrikSlack.Messages do
         {:error, message}
     end
   end
-
-  # A direct message in a thread no agent answers in, such as one under a notice, is asked with
-  # the message that started the thread. A failed read asks without it.
-  defp fetch_thread_parent(workspace, %{"channel_type" => "im", "channel" => room}, thread)
-       when is_binary(thread) do
-    with false <- Wardrik.Chat.Rooms.started?(workspace, room: room, thread: thread),
-         {:ok, %{"messages" => [parent | _replies]}} <-
-           API.read_in(workspace, "conversations.replies", %{
-             channel: room,
-             ts: thread,
-             limit: 1,
-             include_all_metadata: true
-           }) do
-      parent
-    else
-      _none -> %{}
-    end
-  end
-
-  defp fetch_thread_parent(_workspace, _event, _thread), do: %{}
-
-  defp read_notice_payload(%{"metadata" => %{"event_type" => type, "event_payload" => payload}}) do
-    if type in Wardrik.Notice.list_events(), do: payload
-  end
-
-  defp read_notice_payload(_parent), do: nil
 
   defp select_thread(nil, _ts), do: nil
   defp select_thread(ts, ts), do: nil

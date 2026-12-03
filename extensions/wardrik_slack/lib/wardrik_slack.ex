@@ -229,8 +229,12 @@ defmodule WardrikSlack do
     post_message(workspace, outbound, %{text: ":warning: It stopped with an error: #{reason}"})
   end
 
-  defp post_status(workspace, %Outbound{body: {:notice, notice}} = outbound),
-    do: post_message(workspace, outbound, WardrikSlack.Notices.message(notice))
+  # Records the notice's thread, so replies to the notice go to the notice's agent.
+  defp post_status(workspace, %Outbound{body: {:notice, notice}} = outbound) do
+    with {:ok, %{"channel" => room, "ts" => ts}} <-
+           message(workspace, outbound, WardrikSlack.Notices.message(notice)),
+         do: Wardrik.Chat.Rooms.start(workspace, room: room, thread: ts, notice: notice)
+  end
 
   defp post_status(workspace, %Outbound{body: {:said, text}} = outbound),
     do: post_message(workspace, outbound, %{text: text, blocks: [Blocks.context(text)]})

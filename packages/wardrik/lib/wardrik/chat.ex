@@ -55,6 +55,8 @@ defmodule Wardrik.Chat do
       end
 
     * Pass each approve or deny button press to `decide/2`.
+    * When `deliver/2` posts a notice, call `Wardrik.Chat.Rooms.start/2` with the notice and the
+      room and message it posted in. Replies to the notice then go to the notice's agent.
     * `use Wardrik.Chat` defines `child_spec/1`, `c:children/1` and
       `c:Wardrik.Channel.notify/2`. Each can be overridden.
   """
@@ -68,11 +70,10 @@ defmodule Wardrik.Chat do
   alias Wardrik.Chat.Rating
   alias Wardrik.Chat.Replies
   alias Wardrik.Chat.Rooms
+  alias Wardrik.Chat.Thread
   alias Wardrik.Chat.Workspace
   alias Wardrik.Error
   alias Wardrik.EventLog.Encoder.Value
-
-  @quoted_parent_length 2_000
 
   @doc """
   Posts `outbound` in its thread. `{:ok, progress}` names the message a run's progress is shown
@@ -160,12 +161,21 @@ defmodule Wardrik.Chat do
   def workspace(channel, id), do: Workspace.new(channel, id)
 
   @doc """
-  Asks the room's agent `inbound`, and posts the reply in its thread.
+  Sends `inbound` to the agent that answers it, and posts the agent's reply in the thread.
 
-  The agent is asked when the message mentions the bot, when the room answers every message, or
-  when it replies in a thread the agent answers in. A direct message is answered by the agent the
-  channel's `:direct` names for its sender, in a thread of its own. An `inbound` with a `:parent`,
-  such as a reply under a notice, is asked with the parent quoted.
+  An agent answers a message that mentions the bot, any message in a room that answers every
+  message, a reply in a thread an agent answers in, and every direct message. Each thread is its
+  own conversation.
+
+    * A reply in a thread goes to the agent that answers the thread. That's the agent that posted
+      the notice the thread starts with, or the agent that answered the thread last.
+    * The room's agent answers everything else, and replies from a member who can't read the
+      thread's agent. That's the agent bound to the room or, in a direct message, the agent the
+      channel's `:direct` names for the sender.
+    * The first reply to a notice is sent with the notice quoted. An `inbound` with a `:parent` is
+      sent with the parent quoted.
+
+  Returns:
 
     * `{:asked, {agent, conversation}}` - asked.
     * `:ignored` - no agent answers it.
@@ -173,82 +183,100 @@ defmodule Wardrik.Chat do
   """
   @spec answer_inbound(Workspace.t(), Inbound.t()) ::
           {:asked, {String.t(), String.t()}} | :ignored | {:error, String.t()}
-  def answer_inbound(%Workspace{} = workspace, %Inbound{direct?: true} = inbound) do
-    thread = inbound.thread || inbound.id
-
-    with {:ok, agent} <- Workspace.find_direct_agent(workspace, inbound.sender) do
-      binding = %Binding{room: inbound.room, agent: agent, answers: :everything}
-      ask(workspace, binding, inbound, thread)
-    end
-  end
-
   def answer_inbound(%Workspace{} = workspace, %Inbound{} = inbound) do
-    thread = inbound.thread || inbound.id
+    started = get_thread(workspace, inbound)
+    binding = if inbound.direct?, do: nil, else: Rooms.get(workspace, inbound.room)
 
-    with %Binding{} = binding <- Rooms.get(workspace, inbound.room),
-         true <- answers?(workspace, binding, inbound, thread) do
-      ask(workspace, binding, inbound, thread)
+    if answers?(binding, started, inbound) do
+      with {:ok, scope} <- Workspace.member_scope(workspace, inbound.sender),
+           {:ok, agent} <- choose_agent(workspace, scope, {binding, started}, inbound) do
+        ask(workspace, scope, agent, inbound, started)
+      end
     else
-      _unanswered -> :ignored
+      :ignored
     end
   end
 
-  defp answers?(_workspace, _binding, %Inbound{mentioned?: true}, _thread), do: true
-  defp answers?(_workspace, %Binding{answers: :everything}, _inbound, _thread), do: true
-  defp answers?(_workspace, _binding, %Inbound{thread: nil}, _thread), do: false
+  defp get_thread(_workspace, %Inbound{thread: nil}), do: nil
 
-  defp answers?(workspace, binding, _inbound, thread),
-    do: Rooms.started?(workspace, room: binding.room, thread: thread)
+  defp get_thread(workspace, inbound),
+    do: Rooms.get_thread(workspace, room: inbound.room, thread: inbound.thread)
 
-  defp ask(workspace, %Binding{room: room, agent: agent}, inbound, thread) do
+  defp answers?(_binding, _started, %Inbound{direct?: true}), do: true
+  defp answers?(_binding, _started, %Inbound{mentioned?: true}), do: true
+  defp answers?(%Binding{answers: :everything}, _started, _inbound), do: true
+  defp answers?(_binding, started, _inbound), do: started != nil
+
+  defp choose_agent(workspace, scope, {binding, %Thread{agent: agent}}, inbound)
+       when is_binary(agent) do
+    case Wardrik.Agent.read(scope, agent) do
+      {:ok, _read} -> {:ok, agent}
+      {:error, _hidden} -> find_room_agent(workspace, binding, inbound)
+    end
+  end
+
+  defp choose_agent(workspace, _scope, {binding, _started}, inbound),
+    do: find_room_agent(workspace, binding, inbound)
+
+  defp find_room_agent(workspace, _binding, %Inbound{direct?: true, sender: sender}),
+    do: Workspace.find_direct_agent(workspace, sender)
+
+  defp find_room_agent(_workspace, %Binding{agent: agent}, _inbound), do: {:ok, agent}
+  defp find_room_agent(_workspace, nil, _inbound), do: :ignored
+
+  defp ask(workspace, scope, agent, %Inbound{room: room} = inbound, started) do
+    thread = inbound.thread || inbound.id
     conversation = Workspace.conversation(workspace, room: room, thread: thread)
     held = [room: room, agent: agent, conversation: conversation]
 
-    with {:ok, scope} <- Workspace.member_scope(workspace, inbound.sender),
-         :ok <- Rooms.start(workspace, room: room, thread: thread),
+    with :ok <- Rooms.start(workspace, room: room, thread: thread, agent: agent),
          :ok <- Replies.follow(workspace, held ++ [message: inbound.id, asker: inbound.sender.id]),
          waiting? = waiting?(scope, agent, conversation),
          {:ok, _message} <-
            Wardrik.Agent.ask(
              scope,
              agent,
-             [content: prepend_parent_quote(inbound), id: inbound.id],
+             [content: prepend_quote(agent, started, inbound), id: inbound.id],
              conversation: conversation
            ) do
       if waiting?, do: Replies.remind(workspace, held)
       {:asked, {agent, conversation}}
     else
       {:error, %Error{message: message}} -> {:error, message}
-      {:error, why} -> {:error, why}
     end
   end
 
-  defp prepend_parent_quote(%Inbound{parent: nil, text: text}), do: text
-
-  defp prepend_parent_quote(%Inbound{parent: parent, parent_notice: notice, text: text}) do
-    quoted =
-      parent
-      |> String.slice(0, @quoted_parent_length)
-      |> String.split("\n")
-      |> Enum.map_join("\n", &("> " <> &1))
-
-    "This replies in the thread of this message:\n" <>
-      quoted <> describe_notice_origin(notice) <> "\n\n" <> text
+  defp prepend_quote(agent, %Thread{agent: from, notice: %{} = notice}, inbound) do
+    "This message replies to #{describe_notice(agent, from, notice)}. The notice said:\n" <>
+      quote_lines(notice.text) <> "\n\n" <> inbound.text
   end
 
-  # A chat app may drop a payload's empty keys, so name and conversation may be missing.
-  defp describe_notice_origin(%{"agent" => agent} = notice),
+  defp prepend_quote(_agent, _started, %Inbound{parent: nil, text: text}), do: text
+
+  defp prepend_quote(_agent, _started, %Inbound{parent: parent, text: text}),
     do:
-      "\nIt's a notice about #{label_notice_agent(notice["name"], agent)}, from " <>
-        "#{describe_notice_conversation(notice["conversation"])}."
+      "This message replies to an earlier message, which said:\n" <>
+        quote_lines(parent) <> "\n\n" <> text
 
-  defp describe_notice_origin(nil), do: ""
+  defp describe_notice(agent, agent, notice),
+    do: "a notice you sent from #{describe_conversation("your", notice.conversation)}"
 
-  defp label_notice_agent(nil, agent), do: agent
-  defp label_notice_agent(name, agent), do: "#{name} (#{agent})"
+  defp describe_notice(_agent, from, notice),
+    do:
+      "a notice that #{label_agent(notice.name, from)} sent from " <>
+        describe_conversation("its", notice.conversation)
 
-  defp describe_notice_conversation(nil), do: "its main conversation"
-  defp describe_notice_conversation(conversation), do: "its conversation #{conversation}"
+  defp label_agent(nil, agent), do: agent
+  defp label_agent(name, agent), do: "#{name} (#{agent})"
+
+  defp describe_conversation(whose, nil), do: "#{whose} main conversation"
+  defp describe_conversation(whose, conversation), do: "#{whose} conversation #{conversation}"
+
+  defp quote_lines(text),
+    do:
+      text
+      |> String.split("\n")
+      |> Enum.map_join("\n", &("> " <> &1))
 
   defp waiting?(scope, agent, conversation),
     do:

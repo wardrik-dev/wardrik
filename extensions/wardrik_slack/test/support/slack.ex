@@ -9,6 +9,7 @@ defmodule WardrikSlack.Test do
   alias Wardrik.Testing.Server
 
   @people %{"U1" => "maria", "U2" => "jon", "U3" => "ana"}
+  @rooms %{"#news" => "C5", "#ops" => "C6", "U3" => "D1"}
 
   def start_slack(context) do
     n = System.unique_integer([:positive])
@@ -164,7 +165,9 @@ defmodule WardrikSlack.Test do
     }
   end
 
-  defp reply("chat.postMessage", _params), do: %{ok: true, ts: "9.9"}
+  # Slack names the room by its ID, where it was given a channel's name or a member's ID.
+  defp reply("chat.postMessage", %{"channel" => room}),
+    do: %{ok: true, channel: Map.get(@rooms, room, room), ts: "9.9"}
 
   defp reply("chat.getPermalink", %{"channel" => room, "message_ts" => ts}),
     do: %{ok: true, permalink: "https://acme.slack.com/archives/#{room}/p#{ts}"}
@@ -179,21 +182,6 @@ defmodule WardrikSlack.Test do
 
   defp reply("chat.stopStream", %{"ts" => "9.7"}),
     do: %{ok: false, error: "message_not_in_streaming_state"}
-
-  defp reply("conversations.replies", %{"ts" => ts}),
-    do: %{
-      ok: true,
-      messages: [
-        %{
-          ts: ts,
-          text: "*triage* stopped with an error: :crash",
-          metadata: %{
-            event_type: "turn_failed",
-            event_payload: %{agent: "agt_triage", name: "triage", reason: ":crash"}
-          }
-        }
-      ]
-    }
 
   defp reply("apps.connections.open", _params), do: %{ok: false, error: "invalid_auth"}
   defp reply("auth.test", _params), do: %{ok: true, user: "wardrik", team: "Acme"}

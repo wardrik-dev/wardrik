@@ -393,7 +393,7 @@ defmodule Wardrik.NotifyTest do
       assert %{"parts" => [%{"content" => content}]} = receive_message("acme/lead")
 
       assert content ==
-               "From agent acme/triage:\nIt finished a turn, and answered:\nThe site is down."
+               "From agent acme/triage:\nIt finished a turn and answered:\nThe site is down."
 
       until("wardrik.run.completed")
       until("wardrik.run.completed")

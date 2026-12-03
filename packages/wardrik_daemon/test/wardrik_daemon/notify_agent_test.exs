@@ -67,7 +67,7 @@ defmodule WardrikDaemon.NotifyAgentTest do
     assert [%{"content" => content}] = receive_message(id(context, "acme", "assistant"))
 
     assert content ==
-             "From agent watcher (#{watcher}):\nIt finished a turn, and answered:\nTwo new posts."
+             "From agent watcher (#{watcher}):\nIt finished a turn and answered:\nTwo new posts."
   end
 
   test "skips an org with no agent of the name", context do

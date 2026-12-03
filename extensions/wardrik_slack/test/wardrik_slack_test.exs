@@ -194,26 +194,33 @@ defmodule WardrikSlackTest do
                      1_000
     end
 
-    test "quote the message a reply answers, once, in a thread no agent answers in", context do
-      event(context, message("why?", "3.2", channel: "D1", channel_type: "im", thread_ts: "3.1"))
+    test "send a reply under a notice to the agent that posted it, quoted once", context do
+      notice = %Wardrik.Notice{
+        agent: "agt_digest",
+        name: "digest",
+        kind: :failed,
+        at: DateTime.utc_now(),
+        reason: "It timed out."
+      }
 
-      assert_receive {:slack, "conversations.replies",
-                      %{"channel" => "D1", "ts" => "3.1", "include_all_metadata" => "true"}},
-                     1_000
+      notification = %Wardrik.Channel.Notification{workspace: "T1", room: "U3", notice: notice}
+      assert WardrikSlack.notify(notification, context.options) == :ok
+      assert_receive {:slack, "chat.postMessage", %{"channel" => "U3"}}, 1_000
+
+      event(context, message("why?", "3.2", channel: "D1", channel_type: "im", thread_ts: "9.9"))
 
       assert_receive {:slack, "chat.postMessage",
-                      %{"thread_ts" => "3.1", "text" => "Answered: " <> answered}},
+                      %{"thread_ts" => "9.9", "text" => "Answered: " <> answered}},
                      1_000
 
       assert answered ==
-               "This replies in the thread of this message:\n" <>
-                 "> *triage* stopped with an error: :crash\n" <>
-                 "It's a notice about triage (agt_triage), from its main conversation.\n\nwhy?"
+               "This message replies to a notice you sent from your main conversation. " <>
+                 "The notice said:\n> A turn failed: It timed out.\n\nwhy?"
 
-      event(context, message("and?", "3.3", channel: "D1", channel_type: "im", thread_ts: "3.1"))
+      event(context, message("and?", "3.3", channel: "D1", channel_type: "im", thread_ts: "9.9"))
 
       assert_receive {:slack, "chat.postMessage",
-                      %{"thread_ts" => "3.1", "text" => "Answered: and?"}},
+                      %{"thread_ts" => "9.9", "text" => "Answered: and?"}},
                      1_000
 
       assert_receive {:slack, "reactions.add",
@@ -847,6 +854,30 @@ defmodule WardrikSlackTest do
                  "reason" => "It timed out."
                }
              }
+    end
+
+    test "sends a reply under it to the agent that posted it, with no mention", context do
+      notice = %Wardrik.Notice{
+        agent: "agt_digest",
+        kind: :finished,
+        at: DateTime.utc_now(),
+        text: "Three things happened."
+      }
+
+      notification = %Wardrik.Channel.Notification{workspace: "T1", room: "#news", notice: notice}
+      assert WardrikSlack.notify(notification, context.options) == :ok
+
+      event(context, message("Which?", "4.2", channel: "C5", thread_ts: "9.9"))
+
+      assert_receive {:slack, "chat.postMessage",
+                      %{"channel" => "C5", "thread_ts" => "9.9", "text" => "Answered: " <> text}},
+                     1_000
+
+      assert text =~ "> Three things happened.\n\nWhich?"
+
+      assert_receive {:slack, "reactions.add",
+                      %{"name" => "white_check_mark", "timestamp" => "4.2"}},
+                     1_000
     end
 
     test "posts no notice of a turn in one of its threads, which shows it", context do
