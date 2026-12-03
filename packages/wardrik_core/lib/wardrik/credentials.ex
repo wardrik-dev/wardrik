@@ -92,7 +92,7 @@ defmodule Wardrik.Credentials do
   defp find_call_id(_step), do: nil
 
   defp handle_fetch({:authorize, url}, %Request{name: name, principal: principal}),
-    do: {:park, %Authorization{url: url, credential: name, principal: principal}}
+    do: {:park, Authorization.new(name, url, principal)}
 
   defp handle_fetch(resolved, _request), do: resolved
 end

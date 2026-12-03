@@ -229,8 +229,7 @@ defmodule Wardrik.CorpusTest do
            {%ToolCall{id: "c1", name: "books__pay", arguments: %{"amount" => 1200}},
             {:park, %Ask{interrupt: "tool_approval", message: "Pay $1,200?", labels: ["outside"]}}},
            {%ToolCall{id: "c2", name: "github__list"},
-            {:park,
-             %Authorization{url: "https://x.test/1", credential: "github", principal: maria}}},
+            {:park, Authorization.new("github", "https://x.test/1", maria)}},
            {%ToolCall{id: "c3", name: "mail__send"}, {:park, :in_doubt}},
            {%ToolCall{id: "c4", name: "echo"}, {:ok, %{"said" => "done"}}},
            {%ToolCall{id: "c5", name: "fail"}, {:error, "It failed."}}

@@ -50,7 +50,7 @@ defmodule Wardrik.Test.Approval do
   defp answer(_context, _call), do: nil
 
   defp park(context, %{name: "inbox"}),
-    do: {:park, %Authorization{url: "https://example.com/sign-in", credential: "mail"}, context}
+    do: {:park, Authorization.new("mail", "https://example.com/sign-in"), context}
 
   defp park(context, _call),
     do: {:park, %Ask{interrupt: "tool_approval", message: "Run echo?"}, context}

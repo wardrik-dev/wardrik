@@ -20,7 +20,7 @@ defmodule WardrikCore.Test.NeedsApproval do
   @moduledoc false
   @behaviour Wardrik.Format
 
-  defstruct []
+  defstruct interrupt: "test_approval", message: "A person decides."
 
   @impl true
   def type, do: "test_needs_approval"
@@ -39,7 +39,7 @@ defmodule WardrikCore.Test.Spend do
   @moduledoc false
   @behaviour Wardrik.Format
 
-  defstruct []
+  defstruct interrupt: "test_spend", message: "A person decides."
 
   @impl true
   def type, do: "test_spend"
