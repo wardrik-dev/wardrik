@@ -15,6 +15,8 @@ defmodule WardrikCore.Agent.Stored do
   alias WardrikCore.Stored.Term
   alias WardrikCore.ToolRunner
 
+  require Logger
+
   @core [Wardrik.Credentials.Authorization, WardrikCore.Retry.Exhausted]
   @deferred ["private", "checkpoint", "parked"]
   @states %{"idle" => :idle, "due" => :due, "waiting" => :waiting}
@@ -156,8 +158,10 @@ defmodule WardrikCore.Agent.Stored do
       else: "it can't keep #{inspect(format)}: none of its middleware or capabilities lists it"
   end
 
-  defp unkept_reason(reason, _formats),
-    do: "it can't keep #{inspect(reason)}: a reason to wait on needs a format"
+  defp unkept_reason(reason, _formats) do
+    Logger.warning("An agent can't wait on a reason with no format: #{inspect(reason)}")
+    "a reason to wait on needs a format, and this one has none"
+  end
 
   defp unkept_outcome({:park, reason}, formats), do: unkept_reason(reason, formats)
   defp unkept_outcome(_outcome, _formats), do: nil

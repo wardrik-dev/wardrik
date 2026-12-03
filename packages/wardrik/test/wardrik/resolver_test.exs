@@ -142,7 +142,7 @@ defmodule Wardrik.ResolverTest do
     set(resolved, @scout, {:error, :down})
 
     assert {:error,
-            %Wardrik.Error{type: :unavailable, message: "acme/@maria/scout didn't resolve: :down"}} =
+            %Wardrik.Error{type: :unavailable, message: "acme/@maria/scout didn't resolve: down"}} =
              define(scope, %{})
 
     gone = Wardrik.Error.new(:not_found, "There's no scout here.")
@@ -197,7 +197,7 @@ defmodule Wardrik.ResolverTest do
     set(resolved, @scout, {:error, :down})
 
     assert Wardrik.refresh(wardrik) == [
-             "acme/@maria/scout: acme/@maria/scout didn't resolve: :down"
+             "acme/@maria/scout: acme/@maria/scout didn't resolve: down"
            ]
   end
 end

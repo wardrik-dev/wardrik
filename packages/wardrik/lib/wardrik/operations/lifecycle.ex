@@ -8,6 +8,7 @@ defmodule Wardrik.Operations.Lifecycle do
   alias Wardrik.Operations.Changes
   alias Wardrik.Operations.Running
   alias Wardrik.Operations.Snapshot
+  alias Wardrik.Reason
   alias Wardrik.Scope
   alias Wardrik.Sleeper
 
@@ -70,7 +71,10 @@ defmodule Wardrik.Operations.Lifecycle do
     else
       {:error, reason} ->
         {:error,
-         Error.new(:unavailable, "#{id} wasn't saved: #{inspect(reason)}. Define it again.")}
+         Error.new(
+           :unavailable,
+           "#{id} wasn't saved: #{Reason.message(reason)}. Define it again."
+         )}
     end
   end
 
@@ -202,7 +206,7 @@ defmodule Wardrik.Operations.Lifecycle do
       :ok
     else
       {:error, reason} ->
-        {:error, Error.new(:unavailable, "#{id} wasn't forgotten: #{inspect(reason)}")}
+        {:error, Error.new(:unavailable, "#{id} wasn't forgotten: #{Reason.message(reason)}")}
     end
   end
 

@@ -13,6 +13,7 @@ defmodule Wardrik.Chat.Installations.Stored do
   alias Wardrik.Channel.Installation
   alias Wardrik.Channel.Installations.Request
   alias Wardrik.Principal
+  alias Wardrik.Reason
   alias Wardrik.Vault.Secret
 
   @impl Wardrik.Channel.Installations
@@ -61,7 +62,8 @@ defmodule Wardrik.Chat.Installations.Stored do
          {:ok, _vsn} <- Wardrik.Store.put(store, key(channel, workspace), kept) do
       :ok
     else
-      {:error, reason} -> {:error, "#{channel} wasn't kept for #{workspace}: #{inspect(reason)}"}
+      {:error, reason} ->
+        {:error, "#{channel} wasn't kept for #{workspace}: #{Reason.message(reason)}"}
     end
   end
 

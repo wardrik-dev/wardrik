@@ -7,6 +7,7 @@ defmodule Wardrik.Operations.Secrets do
   alias Wardrik.Error
   alias Wardrik.Operations.Changes
   alias Wardrik.Principal
+  alias Wardrik.Reason
   alias Wardrik.Scope
   alias Wardrik.Vault.Secret
 
@@ -87,5 +88,5 @@ defmodule Wardrik.Operations.Secrets do
   defp sealing(_wardrik), do: :ok
 
   defp unkept(reason),
-    do: {:error, Error.new(:unavailable, "The vault didn't keep it: #{inspect(reason)}.")}
+    do: {:error, Error.new(:unavailable, "The vault didn't keep it: #{Reason.message(reason)}.")}
 end

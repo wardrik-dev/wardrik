@@ -82,6 +82,7 @@ defmodule WardrikSlack do
   alias Wardrik.Chat.Install
   alias Wardrik.Chat.Outbound
   alias Wardrik.Chat.Workspace
+  alias Wardrik.Reason
   alias WardrikSlack.API
   alias WardrikSlack.Blocks
   alias WardrikSlack.Messages
@@ -134,7 +135,7 @@ defmodule WardrikSlack do
   defp bot(token, req_options) do
     case API.post("auth.test", token: token, body: %{}, req_options: req_options) do
       {:ok, %{"user" => user, "team" => team}} -> {:ok, "posts as @#{user} in #{team}"}
-      {:error, why} -> {:error, "Slack refused its token: #{inspect(why)}"}
+      {:error, why} -> {:error, "Slack refused its token: #{Reason.message(why)}"}
     end
   end
 
@@ -143,7 +144,7 @@ defmodule WardrikSlack do
   defp app(token, req_options) do
     case API.post("apps.connections.open", token: token, body: %{}, req_options: req_options) do
       {:ok, _url} -> :ok
-      {:error, why} -> {:error, "Slack refused its app_token: #{inspect(why)}"}
+      {:error, why} -> {:error, "Slack refused its app_token: #{Reason.message(why)}"}
     end
   end
 

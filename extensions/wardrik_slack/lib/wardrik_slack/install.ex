@@ -40,6 +40,7 @@ defmodule WardrikSlack.Install do
 
   alias Wardrik.Channel.Installation
   alias Wardrik.Chat.Channel
+  alias Wardrik.Reason
   alias WardrikSlack.API
 
   @authorize "https://slack.com/oauth/v2/authorize"
@@ -141,7 +142,7 @@ defmodule WardrikSlack.Install do
 
       {:error, reason} ->
         {:error,
-         "Slack didn't give the app its token (#{inspect(reason)}). Start again to add it."}
+         "Slack didn't give the app its token (#{Reason.message(reason)}). Start again to add it."}
     end
   end
 

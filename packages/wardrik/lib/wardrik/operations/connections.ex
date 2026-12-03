@@ -9,6 +9,7 @@ defmodule Wardrik.Operations.Connections do
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.Secrets
   alias Wardrik.Principal
+  alias Wardrik.Reason
   alias Wardrik.Scope
 
   @doc "Lists the accounts the caller can connect, whether they hold each, and any sign-in under way."
@@ -111,7 +112,10 @@ defmodule Wardrik.Operations.Connections do
 
       {:error, reason} ->
         {:error,
-         Error.new(:unavailable, "#{provider} can't be signed in to now: #{inspect(reason)}")}
+         Error.new(
+           :unavailable,
+           "#{provider} can't be signed in to now: #{Reason.message(reason)}"
+         )}
     end
   end
 end

@@ -712,7 +712,9 @@ defmodule WardrikCore.AgentTest do
 
     :ok = WardrikCore.ask(agent, "hi")
     assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :error, reason: reason}}
-    assert reason =~ ":unkeepable"
+
+    assert reason ==
+             "The turn can't wait: a reason to wait on needs a format, and this one has none."
 
     :ok = WardrikCore.ask(agent, "again")
     assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :error}}

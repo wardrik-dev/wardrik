@@ -16,6 +16,7 @@ defmodule WardrikDaemon.Rest do
 
   use GenServer
 
+  alias Wardrik.Reason
   alias WardrikDaemon.Config
   alias WardrikDaemon.Config.Orgs
   alias WardrikDaemon.Config.Rest, as: Entry
@@ -125,7 +126,7 @@ defmodule WardrikDaemon.Rest do
          {:ok, document} <- JSON.decode(text) do
       {:ok, {module, document: document}}
     else
-      {:error, reason} -> {:error, "#{full} doesn't read: #{inspect(reason)}."}
+      {:error, reason} -> {:error, "#{full} doesn't read: #{Reason.message(reason)}."}
     end
   end
 end

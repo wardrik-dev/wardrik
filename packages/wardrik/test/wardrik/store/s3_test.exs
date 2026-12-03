@@ -213,7 +213,7 @@ defmodule Wardrik.Store.S3StartTest do
     assert S3.Error.exception(%Req.TransportError{reason: :econnrefused}).message =~
              "Couldn't reach the bucket"
 
-    assert S3.Error.exception(:closed).message == "Couldn't reach the bucket: :closed"
+    assert S3.Error.exception(:closed).message == "Couldn't reach the bucket: closed"
     assert %S3.Error{code: nil} = S3.Error.exception(%Req.Response{status: 500, body: nil})
   end
 

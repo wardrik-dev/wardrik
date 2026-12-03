@@ -24,11 +24,8 @@ if Code.ensure_loaded?(Req) do
       }
     end
 
-    def exception(%{__exception__: true} = reason),
-      do: %__MODULE__{message: "Couldn't reach the bucket: " <> Exception.message(reason)}
-
     def exception(reason),
-      do: %__MODULE__{message: "Couldn't reach the bucket: #{inspect(reason)}"}
+      do: %__MODULE__{message: "Couldn't reach the bucket: #{Wardrik.Reason.message(reason)}"}
 
     defp code(body) when is_binary(body) do
       case Regex.run(~r{<Code>([^<]+)</Code>}, body) do

@@ -347,7 +347,7 @@ defmodule WardrikDaemon.DoctorTest do
     assert [{:fail, "doesn't answer at 127.0.0.1:" <> _}] = find_check(checks, "mcp github")
     assert [{:fail, "takes nothing from Slack" <> _}] = find_check(checks, "channel quiet")
 
-    assert [{:fail, ~s(Slack refused its token: "invalid_auth")}] =
+    assert [{:fail, "Slack refused its token: invalid_auth"}] =
              find_check(checks, "channel open")
 
     assert [{:fail, "http://127.0.0.1:" <> _}] = find_check(checks, "oauth")

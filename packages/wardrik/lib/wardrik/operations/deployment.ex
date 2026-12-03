@@ -5,6 +5,7 @@ defmodule Wardrik.Operations.Deployment do
   alias Wardrik.Operations.Changes
   alias Wardrik.Operations.Running
   alias Wardrik.Operations.Snapshot
+  alias Wardrik.Reason
 
   @doc "Returns a page of the deployment's audit."
   @spec audit(Wardrik.Scope.t(), map()) :: {:ok, map()}
@@ -106,7 +107,7 @@ defmodule Wardrik.Operations.Deployment do
         {:error, Error.new(:invalid_request, "There's no node #{node} in the cluster.")}
 
       {:error, reason} ->
-        {:error, Error.new(:unavailable, "#{id} didn't move: #{inspect(reason)}")}
+        {:error, Error.new(:unavailable, "#{id} didn't move: #{Reason.message(reason)}")}
     end
   end
 end

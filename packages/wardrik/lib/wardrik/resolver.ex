@@ -27,6 +27,7 @@ defmodule Wardrik.Resolver do
 
   alias Wardrik.Error
   alias Wardrik.Principal
+  alias Wardrik.Reason
   alias Wardrik.Resolved
   alias Wardrik.Resolver.Request
 
@@ -80,7 +81,7 @@ defmodule Wardrik.Resolver do
   defp read({:error, %Error{} = error}, _wardrik, _id), do: {:error, error}
 
   defp read({:error, reason}, _wardrik, id),
-    do: {:error, Error.new(:unavailable, "#{id} didn't resolve: #{inspect(reason)}")}
+    do: {:error, Error.new(:unavailable, "#{id} didn't resolve: #{Reason.message(reason)}")}
 
   defp principal(nil, _unread), do: :ok
   defp principal(%Principal{}, _unread), do: :ok
