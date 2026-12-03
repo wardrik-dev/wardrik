@@ -3,6 +3,7 @@ defmodule WardrikCore.Turn do
   alias Wardrik.Context
   alias Wardrik.Reason
   alias Wardrik.Resume
+  alias Wardrik.Tool.Name
   alias WardrikCore.Event
   alias WardrikCore.InDoubt
   alias WardrikCore.Retry
@@ -280,8 +281,10 @@ defmodule WardrikCore.Turn do
     opts = [tools: tools] ++ Context.model_options(context, context.model)
     spec = Context.spec(context, context.model)
 
-    with {:ok, streamed} <- ReqLLM.stream_text(spec, prompt(context), opts),
+    with {:ok, streamed} <- ReqLLM.stream_text(spec, names_for_model(prompt(context)), opts),
          {:ok, response} <- ReqLLM.StreamResponse.process_stream(streamed, on_chunk: on_chunk) do
+      response = names_from_model(response, context.tools)
+
       context =
         Context.measure(
           %{context | response: response},
@@ -291,4 +294,38 @@ defmodule WardrikCore.Turn do
       {:ok, append_messages(context, [response.message])}
     end
   end
+
+  defp names_for_model(messages), do: Enum.map(messages, &message_names_for_model/1)
+
+  defp message_names_for_model(%ReqLLM.Message{role: :tool, name: name} = message)
+       when is_binary(name),
+       do: %{message | name: Name.for_model(name)}
+
+  defp message_names_for_model(%ReqLLM.Message{tool_calls: [_ | _] = calls} = message),
+    do: %{
+      message
+      | tool_calls: Enum.map(calls, &rename_call(&1, Name.for_model(ReqLLM.ToolCall.name(&1))))
+    }
+
+  defp message_names_for_model(message), do: message
+
+  defp names_from_model(
+         %ReqLLM.Response{message: %ReqLLM.Message{tool_calls: [_ | _]}} = response,
+         tools
+       ) do
+    names = Map.new(tools, &{Name.for_model(&1.name), &1.name})
+
+    calls =
+      Enum.map(response.message.tool_calls, fn call ->
+        sent = ReqLLM.ToolCall.name(call)
+        rename_call(call, Map.get(names, sent, sent))
+      end)
+
+    put_in(response.message.tool_calls, calls)
+  end
+
+  defp names_from_model(response, _tools), do: response
+
+  defp rename_call(%ReqLLM.ToolCall{function: function} = call, name),
+    do: %{call | function: Map.put(function, :name, name)}
 end

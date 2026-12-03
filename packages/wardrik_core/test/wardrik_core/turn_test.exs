@@ -148,6 +148,30 @@ defmodule WardrikCore.TurnTest do
     assert {:ok, _} = Turn.run(%{context | capabilities: [{Named, "lookup"}]})
   end
 
+  test "sends the model a shortened long tool name and runs its calls under the tool's own name",
+       %{context: context} do
+    name = "billing__INVOICES_CREATE_INVOICE_LINE_ITEM_WITH_TAX_AND_DISCOUNT_DETAILS"
+    for_model = Wardrik.Tool.Name.for_model(name)
+    context = %{context | capabilities: [{Named, name}], middleware: [Report]}
+
+    ReqLLM
+    |> expect(:stream_text, fn _, _, opts ->
+      assert [%ReqLLM.Tool{name: ^for_model}] = opts[:tools]
+      {:ok, calling([call("1", for_model)])}
+    end)
+    |> expect(:stream_text, fn _, messages, _ ->
+      assert [_user, assistant, result] = messages
+      assert [%ReqLLM.ToolCall{function: %{name: ^for_model}}] = assistant.tool_calls
+      assert %{role: :tool, name: ^for_model} = result
+      {:ok, answer("done")}
+    end)
+
+    assert {:ok, %Context{messages: [_user, assistant, result, _answer]}} = Turn.run(context)
+    assert_received {:step, {:tool_call, %Wardrik.ToolCall{name: ^name}}}
+    assert [%ReqLLM.ToolCall{function: %{name: ^name}}] = assistant.tool_calls
+    assert %{role: :tool, name: ^name} = result
+  end
+
   test "runs tool calls and hands their results back to the model", %{context: context} do
     ReqLLM
     |> expect(:stream_text, fn _, _, _ -> {:ok, calling([call("1", "echo", %{text: "a"})])} end)

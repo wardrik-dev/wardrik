@@ -113,6 +113,10 @@ mcp: [
 - A server that's down offers no tools. It's tried again, up to a minute apart.
 - The model sees `github__search_issues`, with the server's description and JSON Schema. A
   result over `max_result_bytes` is cut, and the model is told.
+- When a tool name has more than 64 characters or contains `.`, the model sees a shortened name.
+  Approvals, policies and events show the full name. See `Wardrik.Tool.Name`.
+- Many servers already start each tool name with the service's name, such as
+  `GITHUB_CREATE_ISSUE`. Set a short `prefix:` to keep these names within 64 characters.
 - Tools carry the server's hints as annotations: `read_only`, `destructive`, `idempotent`,
   `open_world`. A tool is gated unless it's read-only. Set `gated:` to change that.
 - With `credential_name:`, a server offers only `<prefix>__connect` until someone connects.
