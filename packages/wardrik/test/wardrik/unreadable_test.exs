@@ -65,7 +65,7 @@ defmodule Wardrik.UnreadableTest do
                  :conflict
       end)
 
-    assert [_once] = Regex.scan(~r/can't be read/, log)
+    assert [_once] = Regex.scan(~r/The saved state .* can't be read/, log)
   end
 
   test "lists the agent as unreadable, with why", context do

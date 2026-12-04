@@ -37,10 +37,26 @@ Delegation tools use the calling agent’s permissions. Grant them through a bin
 
 ```yaml title="~/.config/wardrik/config.yaml"
 roles:
-  delegate: {rules: [{verbs: [create, define, read, ask], kinds: [agent]}]}
+  delegate: {rules: [{verbs: [create, define, trigger_set, trigger_remove, instructions_set, context_set,
+            notify_set, describe, read, ask], kinds: [agent]}]}
 bindings:
   - {org: acme, role: delegate, subjects: [agent:dispatch]}
 ```
+
+`define` lets an agent replace a whole definition, including its tools and policy. Each of these
+verbs lets an agent change one part of a definition and leaves the rest as it is:
+
+| Verb | Changes | Operation |
+| --- | --- | --- |
+| `trigger_set`, `trigger_remove` | one trigger | `agent.trigger_set`, `agent.trigger_remove` |
+| `instructions_set` | the instructions | `agent.instructions_set` |
+| `context_set` | the context files | `agent.context_set` |
+| `notify_set` | where notifications go | `agent.notify_set` |
+| `describe` | the description and display name | `agent.describe` |
+
+Grant these verbs without `define` to let an agent change those parts and nothing else. The
+trigger tools need `trigger_set` and `trigger_remove`. An agent gets the other operations as
+tools through `ops/ID`, such as `ops/agent.instructions_set`.
 
 See [Organizations, roles, and tokens](/run/orgs/).
 

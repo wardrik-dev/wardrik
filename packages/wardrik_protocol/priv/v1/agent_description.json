@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:agent_description",
+  "title": "An agent's description",
+  "description": "The input of agent.describe. It holds the agent's new description, its new display name, or both.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "type": "string",
+      "description": "What the agent is for, in words a person reads."
+    },
+    "display_name": {
+      "type": "string",
+      "description": "The name shown to people. Defaults to the agent's name."
+    }
+  },
+  "required": [],
+  "anyOf": [
+    {
+      "required": [
+        "description"
+      ]
+    },
+    {
+      "required": [
+        "display_name"
+      ]
+    }
+  ]
+}

@@ -67,32 +67,7 @@
       "description": "Other agents' workspaces to mount. Only workspaces the resolver shares are mounted, and the agent's tools must include files."
     },
     "context": {
-      "oneOf": [
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "files": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "max_bytes": {
-              "type": "integer",
-              "minimum": 1024,
-              "maximum": 262144
-            }
-          }
-        }
-      ],
-      "description": "Files to add to each turn. The files can come from the agent's workspace or a shared workspace. You can list up to 20 files. Their total size is limited to 16 KB. Set max_bytes to change the limit. The agent's tools must include files."
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/context"
     },
     "policy": {
       "oneOf": [
@@ -252,28 +227,7 @@
       "description": "Triggers that run the agent. Each trigger has a prompt or a prompt_file. Defining the agent again replaces all its triggers. To change one trigger, use PUT or DELETE /v1/agents/{key}/triggers/{trigger}. A scheduled trigger has every and an optional timezone. A feed trigger has feed. A webhook trigger has webhook, with its secret and verification method. It receives requests at POST /v1/hooks/{key}/{trigger}."
     },
     "notify": {
-      "oneOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        {
-          "$ref": "urn:wardrik:schema:v1:defs#/$defs/notify_route"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "urn:wardrik:schema:v1:defs#/$defs/notify_route"
-          },
-          "minItems": 1
-        }
-      ],
-      "description": "Where to send a notification when the agent parks, fails or finishes. Use a target that the resolver defines, or a chat room like slack:#updates. You can also give a list of targets, a route with to, on and judge, or a list of routes, each sending its own events to its own targets. Chat rooms are in the workspace that the resolver sets for the channel."
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/notify"
     },
     "channels": {
       "type": "array",

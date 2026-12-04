@@ -34,7 +34,8 @@ notify:
 
 roles:
   app:
-    rules: [{verbs: [create, define, ask, read, events, serve], kinds: [agent]}]
+    rules: [{verbs: [create, define, trigger_set, trigger_remove, instructions_set, context_set,
+            notify_set, describe, ask, read, events, serve], kinds: [agent]}]
   support:
     rules: [{verbs: [read, events, decide], kinds: [agent]}]
 bindings:

@@ -5,11 +5,15 @@ import type { EventStream } from "./events.ts";
 import type { CallOptions, Runner, StreamOptions } from "./runner.ts";
 import type {
   AgentAnswer,
+  AgentContext,
   AgentDefinition,
+  AgentDescription,
   AgentFile,
   AgentFileContent,
   AgentFilePut,
   AgentFiles,
+  AgentInstructions,
+  AgentNotify,
   AgentResolved,
   AgentRuntime,
   AgentSnapshot,
@@ -214,6 +218,34 @@ export const operations = {
     path_params: ["agent"],
     query: [],
     body: false,
+  },
+  "agent.instructions_set": {
+    method: "PUT",
+    path: "/v1/agents/{agent}/instructions",
+    path_params: ["agent"],
+    query: [],
+    body: true,
+  },
+  "agent.context_set": {
+    method: "PUT",
+    path: "/v1/agents/{agent}/context",
+    path_params: ["agent"],
+    query: [],
+    body: true,
+  },
+  "agent.notify_set": {
+    method: "PUT",
+    path: "/v1/agents/{agent}/notify",
+    path_params: ["agent"],
+    query: [],
+    body: true,
+  },
+  "agent.describe": {
+    method: "PUT",
+    path: "/v1/agents/{agent}/description",
+    path_params: ["agent"],
+    query: [],
+    body: true,
   },
   "agent.spawn": {
     method: "POST",
@@ -601,6 +633,22 @@ export interface Inputs {
     /** The agent ID, URL-encoded as one path segment. */
     agent: string;
   };
+  "agent.instructions_set": {
+    /** The agent ID, URL-encoded as one path segment. */
+    agent: string;
+  } & AgentInstructions;
+  "agent.context_set": {
+    /** The agent ID, URL-encoded as one path segment. */
+    agent: string;
+  } & AgentContext;
+  "agent.notify_set": {
+    /** The agent ID, URL-encoded as one path segment. */
+    agent: string;
+  } & AgentNotify;
+  "agent.describe": {
+    /** The agent ID, URL-encoded as one path segment. */
+    agent: string;
+  } & AgentDescription;
   "agent.spawn": {
     /** The agent ID, URL-encoded as one path segment. */
     agent: string;
@@ -789,6 +837,10 @@ export interface Outputs {
   "agent.deny": DecidedBody["decisions"];
   "agents.cancel": Cancelled["cancelled"];
   "agent.definition": DefinitionRead;
+  "agent.instructions_set": AgentSnapshot;
+  "agent.context_set": AgentSnapshot;
+  "agent.notify_set": AgentSnapshot;
+  "agent.describe": AgentSnapshot;
   "agent.spawn": AgentAnswer["agent"];
   "agent.stop": AgentAnswer["agent"];
   "agent.clear": AgentSnapshot;
@@ -1031,6 +1083,56 @@ export class AgentOperations {
    */
   definition(options: CallOptions = {}): Promise<Outputs["agent.definition"]> {
     return this.#runner.call("agent.definition", { agent: this.agent }, options);
+  }
+
+  /**
+   * Set an agent's instructions.
+   *
+   * Replaces the instructions in the agent's definition and keeps the rest of the definition. Returns not_found if the agent has no definition.
+   *
+   * Acts on the agent, never a conversation.
+   */
+  instructionsSet(
+    input: AgentInstructions,
+    options: CallOptions = {},
+  ): Promise<Outputs["agent.instructions_set"]> {
+    return this.#runner.call("agent.instructions_set", { ...input, agent: this.agent }, options);
+  }
+
+  /**
+   * Set an agent's context files.
+   *
+   * Replaces the context files in the agent's definition and keeps the rest of the definition. Returns not_found if the agent has no definition.
+   *
+   * Acts on the agent, never a conversation.
+   */
+  contextSet(
+    input: AgentContext,
+    options: CallOptions = {},
+  ): Promise<Outputs["agent.context_set"]> {
+    return this.#runner.call("agent.context_set", { ...input, agent: this.agent }, options);
+  }
+
+  /**
+   * Set where an agent sends notifications.
+   *
+   * Replaces notify in the agent's definition and keeps the rest of the definition. Returns not_found if the agent has no definition.
+   *
+   * Acts on the agent, never a conversation.
+   */
+  notifySet(input: AgentNotify, options: CallOptions = {}): Promise<Outputs["agent.notify_set"]> {
+    return this.#runner.call("agent.notify_set", { ...input, agent: this.agent }, options);
+  }
+
+  /**
+   * Describe an agent.
+   *
+   * Sets the agent's description, its display name, or both, and keeps the rest of the definition. Returns not_found if the agent has no definition.
+   *
+   * Acts on the agent, never a conversation.
+   */
+  describe(input: AgentDescription, options: CallOptions = {}): Promise<Outputs["agent.describe"]> {
+    return this.#runner.call("agent.describe", { ...input, agent: this.agent }, options);
   }
 
   /**

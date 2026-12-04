@@ -341,6 +341,66 @@ defmodule Wardrik.DefinitionsTest do
     end
   end
 
+  describe "changing part of a definition" do
+    test "changes the fields it names, and keeps the rest of the definition", %{scope: scope} do
+      define(scope, "acme/triage", %{
+        "model" => @model,
+        "instructions" => "Be brief.",
+        "tools" => ["tools"],
+        "description" => "Triages."
+      })
+
+      run!(scope, "agent.instructions_set", %{
+        "agent" => "acme/triage",
+        "instructions" => "Be kind."
+      })
+
+      run!(scope, "agent.describe", %{"agent" => "acme/triage", "display_name" => "Triage"})
+
+      assert %{
+               "definition" => %{
+                 "model" => @model,
+                 "instructions" => "Be kind.",
+                 "tools" => ["tools"],
+                 "description" => "Triages.",
+                 "display_name" => "Triage"
+               }
+             } = run!(scope, "agent.definition", %{"agent" => "acme/triage"})
+    end
+
+    test "brings a running agent to its new instructions from its next turn", %{scope: scope} do
+      answers([answer("One.")])
+      define(scope, "acme/triage", %{"model" => @model, "instructions" => "Be brief."})
+
+      run!(scope, "agent.instructions_set", %{
+        "agent" => "acme/triage",
+        "instructions" => "Be kind."
+      })
+
+      run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Hi"})
+      assert_receive {:prompted, messages}
+      assert system(messages) == "Be kind."
+    end
+
+    test "refuses a field the definition can't take, and an agent with no definition", %{
+      scope: scope
+    } do
+      define(scope, "acme/triage", %{"model" => @model})
+
+      assert assert_refused(scope, "agent.notify_set", %{
+               "agent" => "acme/triage",
+               "notify" => "ops"
+             }) ==
+               :invalid_request
+
+      assert assert_refused(scope, "agent.describe", %{"agent" => "acme/triage"}) ==
+               :invalid_request
+
+      assert assert_refused(scope, "agent.context_set", %{"agent" => "acme/none", "context" => []}) ==
+               :not_found
+    end
+  end
+
   describe "listing" do
     test "pages the agents in order, after a cursor", %{scope: scope} do
       for name <- ~w(c a b), do: define(scope, "acme/" <> name, %{"model" => @model})

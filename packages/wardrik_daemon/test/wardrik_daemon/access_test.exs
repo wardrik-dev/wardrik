@@ -19,9 +19,11 @@ defmodule WardrikDaemon.AccessTest do
     defaults: {model: #{model()}}
     roles:
       reader: {rules: [{verbs: [read, events], kinds: [agent]}]}
+      editor: {rules: [{verbs: [trigger_set, trigger_remove, instructions_set], kinds: [agent]}]}
     bindings:
       - {org: payments, role: operator, subjects: [user:payments/@ana]}
       - {org: payments, role: reader, subjects: [agent:helper]}
+      - {org: payments, role: editor, subjects: [agent:helper]}
       - {org: growth, role: operator, subjects: [user:growth/@gus]}
     workspace: {shared: {"agent:notes": {read: ["agent:reader"]}}}
     """)
@@ -158,6 +160,30 @@ defmodule WardrikDaemon.AccessTest do
     assert {:ok, nil} = Client.run(admin, "agent.forget", %{"agent" => id})
     assert {:ok, %{"id" => again}} = Client.run(ana, "agents.create", made)
     assert again != id
+  end
+
+  test "a role may change an agent's triggers and instructions without defining it", context do
+    helper = client(context, "agent:" <> agent(context, "payments/@ana", "helper"))
+    notes = agent(context, "payments/@ana", "notes")
+    trigger = %{"agent" => notes, "trigger" => "daily", "every" => "1d", "prompt" => "Sum up."}
+
+    assert {:ok, %{"name" => "daily"}} = Client.run(helper, "agent.trigger_set", trigger)
+
+    assert {:ok, %{"name" => "daily"}} =
+             Client.run(helper, "agent.trigger_remove", %{"agent" => notes, "trigger" => "daily"})
+
+    assert {:ok, _agent} =
+             Client.run(helper, "agent.instructions_set", %{
+               "agent" => notes,
+               "instructions" => "Be brief."
+             })
+
+    for {action, input} <- [
+          {"agent.define", %{"agent" => notes, "model" => model()}},
+          {"agent.describe", %{"agent" => notes, "description" => "Notes."}}
+        ] do
+      assert {:error, "forbidden", _message} = Client.run(helper, action, input)
+    end
   end
 
   test "an agent gets its own role, not its owner's", context do

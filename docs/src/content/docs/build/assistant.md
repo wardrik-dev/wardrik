@@ -127,7 +127,8 @@ read the deployment, and list the deployment's secrets by name:
 roles:
   workers:
     rules:
-      - {verbs: [create, define, read, ask, events], kinds: [agent]}
+      - {verbs: [create, define, trigger_set, trigger_remove, instructions_set, context_set,
+            notify_set, describe, read, ask, events], kinds: [agent]}
       - {verbs: [read, add], kinds: [mcp_server, notify_target, provider]}
       - {verbs: [read], kinds: [secret]}
   observer:

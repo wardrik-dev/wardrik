@@ -66,7 +66,8 @@ defmodule Wardrik.Test.Wardrik do
     messenger: ~w(agent.ask agent.cancel agent.clear),
     approver: ~w(agent.decide),
     worker: ~w(agent.serve),
-    definer: ~w(agent.define agent.spawn agent.stop agent.forget mcp_server.add notify_target.add)
+    definer:
+      ~w(agent.define agent.trigger_set agent.trigger_remove agent.instructions_set agent.context_set agent.notify_set agent.describe agent.spawn agent.stop agent.forget mcp_server.add notify_target.add)
   }
 
   @doc """

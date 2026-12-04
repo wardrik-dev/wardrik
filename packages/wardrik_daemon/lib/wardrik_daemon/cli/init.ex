@@ -502,7 +502,8 @@ defmodule WardrikDaemon.CLI.Init do
     roles:
       workers:
         rules:
-          - {verbs: [create, define, read, ask, events], kinds: [agent]}
+          - {verbs: [create, define, trigger_set, trigger_remove, instructions_set, context_set,
+            notify_set, describe, read, ask, events], kinds: [agent]}
           - {verbs: [read, add], kinds: [mcp_server, notify_target, provider]}
           - {verbs: [read], kinds: [secret]}
       # It reads the deployment's nodes, resource use and audit, to say how things run, and lists
