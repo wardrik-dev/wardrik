@@ -816,7 +816,9 @@ defmodule Wardrik.DefinitionsTest do
 
   describe "triggers" do
     defp trigger_due(wardrik, id, name) do
-      store = Wardrik.Store.scope(wardrik.store, "wardrik_triggers")
+      store =
+        Wardrik.Store.scope(wardrik.store, "wardrik_triggers", format: Wardrik.Triggers.Records)
+
       key = "triggers/" <> URI.encode_www_form(id) <> "/" <> name
       {record, _vsn} = Wardrik.Store.lookup(store, key)
 

@@ -75,7 +75,7 @@ defmodule Wardrik.Resolution do
     servers = resolved.servers
 
     checked = [
-      triggers: triggers(definition),
+      triggers: triggers(wardrik, definition),
       model: model(wardrik, definition),
       capabilities: capabilities(wardrik, servers, definition),
       workspace:
@@ -151,12 +151,20 @@ defmodule Wardrik.Resolution do
 
   @doc "Returns `:ok` if the trigger in `fields` is valid for the agent `definition`."
   @spec trigger(Wardrik.t(), map(), map(), pos_integer()) :: :ok | {:error, Error.t()}
-  def trigger(wardrik, definition, fields, index),
-    do: trigger(fields, index, files?(Map.merge(wardrik.defaults, definition)))
+  def trigger(wardrik, definition, fields, index) do
+    files? =
+      wardrik.defaults
+      |> Map.merge(definition)
+      |> files?()
 
-  defp trigger(fields, index, files?) do
+    check_trigger(wardrik, fields, index, files?)
+  end
+
+  defp check_trigger(wardrik, fields, index, files?) do
+    triggers = Wardrik.triggers(wardrik)
+
     with :ok <- prompt(fields, files?) do
-      case Wardrik.Triggers.Trigger.decode(fields, index) do
+      case Wardrik.Triggers.decode(triggers, fields, index: index) do
         {:ok, _trigger} -> :ok
         {:error, why} -> {:error, Error.new(:invalid_request, "A trigger doesn't read: #{why}.")}
       end
@@ -206,13 +214,13 @@ defmodule Wardrik.Resolution do
     end
   end
 
-  defp triggers(definition) do
+  defp triggers(wardrik, definition) do
     files? = files?(definition)
 
     definition
     |> Map.get("triggers", [])
     |> Enum.with_index(1)
-    |> Enum.map(fn {fields, index} -> trigger(fields, index, files?) end)
+    |> Enum.map(fn {fields, index} -> check_trigger(wardrik, fields, index, files?) end)
     |> join()
   end
 

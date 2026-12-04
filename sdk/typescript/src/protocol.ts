@@ -1032,6 +1032,15 @@ export interface DefinitionRead {
   next_runs?: {
     [k: string]: string | null;
   };
+  /**
+   * When each of its triggers last ran and how the run went, by name. A trigger that hasn't run yet isn't listed. nothing_new is a run whose source found nothing new to ask about.
+   */
+  last_runs?: {
+    [k: string]: {
+      at: string;
+      status: "asked" | "nothing_new" | "unmatched" | "busy" | "no_agent" | "missed" | "failed";
+    };
+  };
 }
 /**
  * Rejects the call, with an optional reason sent to the agent instead of the tool's result.

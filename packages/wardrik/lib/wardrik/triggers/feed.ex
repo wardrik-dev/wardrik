@@ -1,7 +1,24 @@
 defmodule Wardrik.Triggers.Feed do
-  @moduledoc false
+  @moduledoc """
+  The source behind a trigger's `feed` key. The key holds one RSS or Atom feed URL, or a list of
+  them. See `Wardrik.Triggers.Source`.
+
+    * The first poll of a feed only notes what it holds. Later polls ask about entries not seen
+      before, oldest first.
+    * A feed that answers with an error is logged and polled again next run. A run fails only
+      when no feed reads.
+    * Requests send the feed's `ETag` and `Last-Modified` back, so an unchanged feed answers 304.
+
+  `Wardrik.Triggers` always includes this source. Its options are the `Req` options for its
+  requests.
+  """
 
   @behaviour Saxy.Handler
+  @behaviour Wardrik.Triggers.Source
+
+  alias Wardrik.Triggers.Source.Poll
+
+  require Logger
 
   @shown 20
   @remembered 500
@@ -28,6 +45,112 @@ defmodule Wardrik.Triggers.Feed do
     "summary" => :summary,
     "content" => :summary
   }
+
+  @impl Wardrik.Triggers.Source
+  def key(_opts), do: "feed"
+
+  @impl Wardrik.Triggers.Source
+  def decode(url, _opts) when is_binary(url), do: {:ok, [url]}
+
+  def decode(urls, _opts) when is_list(urls) and urls != [] do
+    if Enum.all?(urls, &is_binary/1),
+      do: {:ok, urls},
+      else: {:error, "a feed is a URL, or a list of them"}
+  end
+
+  def decode(_urls, _opts), do: {:error, "a feed is a URL, or a list of them"}
+
+  @impl Wardrik.Triggers.Source
+  def encode(urls, _opts), do: urls
+
+  @doc """
+  Reads each feed URL in the poll's settings and returns the entries it hasn't seen before. The
+  poll's `kept` is what the previous poll returned, keyed by URL. `req_options` are passed to
+  `Req`.
+  """
+  @impl Wardrik.Triggers.Source
+  def poll(%Poll{settings: urls, kept: kept}, req_options) do
+    kept = kept || %{}
+    read = Map.new(urls, fn url -> {url, fetch(req_options, url, kept[url])} end)
+    new = for {_url, {:ok, entries, _state}} <- read, entry <- entries, do: entry
+    kept = merge_states(kept, read)
+
+    cond do
+      Enum.all?(read, &match?({_url, {:error, _why}}, &1)) -> {:error, "no feed could be read"}
+      new == [] -> {:nothing_new, kept}
+      true -> {:new, outside(new), kept}
+    end
+  end
+
+  defp fetch(req_options, url, kept) do
+    options = [headers: conditional(kept), retry: :transient, max_retries: 3]
+
+    case Req.get(url, options ++ req_options) do
+      {:ok, %{status: 304}} ->
+        {:ok, [], kept}
+
+      {:ok, %{status: 200, body: body} = response} ->
+        fresh(url, body, response, kept)
+
+      {:ok, %{status: status}} ->
+        unread(url, "it answered #{status}")
+
+      {:error, error} ->
+        why = Exception.message(error)
+        unread(url, why)
+    end
+  end
+
+  defp fresh(url, body, response, kept) do
+    case parse(body) do
+      {:ok, entries} -> note(entries, response, kept)
+      {:error, why} -> unread(url, why)
+    end
+  end
+
+  # The first read of a feed only remembers what it holds, so the agent isn't asked about a
+  # feed's whole history.
+  defp note(entries, response, nil) do
+    seen =
+      entries
+      |> Enum.map(& &1.id)
+      |> Enum.take(@remembered)
+
+    {:ok, [], state(response, seen)}
+  end
+
+  defp note(entries, response, kept) do
+    {new, seen} = filter_unseen(entries, kept["seen"])
+    {:ok, new, state(response, seen)}
+  end
+
+  defp unread(url, why) do
+    Logger.warning("The feed #{url} wasn't read: #{why}")
+    {:error, why}
+  end
+
+  defp state(response, seen) do
+    etag = Req.Response.get_header(response, "etag")
+    modified = Req.Response.get_header(response, "last-modified")
+    %{"seen" => seen, "etag" => List.first(etag), "modified" => List.first(modified)}
+  end
+
+  defp conditional(nil), do: []
+
+  defp conditional(kept) do
+    headers = [{"if-none-match", kept["etag"]}, {"if-modified-since", kept["modified"]}]
+    Enum.reject(headers, fn {_name, value} -> is_nil(value) end)
+  end
+
+  defp merge_states(kept, read) do
+    states =
+      Map.new(read, fn
+        {url, {:ok, _entries, state}} -> {url, state}
+        {url, {:error, _why}} -> {url, Map.get(kept, url)}
+      end)
+
+    Map.reject(states, fn {_url, state} -> is_nil(state) end)
+  end
 
   @doc "Parses the entries of an RSS or Atom feed, in feed order."
   @spec parse(String.t()) :: {:ok, [entry()]} | {:error, String.t()}

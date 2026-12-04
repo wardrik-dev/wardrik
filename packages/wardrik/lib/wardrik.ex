@@ -186,6 +186,11 @@ defmodule Wardrik do
                   doc: "A `Wardrik.Triggers.Handoff` asked before a trigger asks its agent."
                 ],
                 req_options: [type: :keyword_list, doc: "`Req` options for reading feeds."],
+                sources: [
+                  type: {:list, :mod_arg},
+                  doc:
+                    "More `Wardrik.Triggers.Source`s that triggers may poll, each as `{module, opts}`. The feed source is always included."
+                ],
                 reconcile: [
                   type: @timeout,
                   doc: "Milliseconds between rereading every trigger, or `:infinity`."

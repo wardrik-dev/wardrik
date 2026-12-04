@@ -96,7 +96,8 @@ defmodule Wardrik.Operations.Lifecycle do
   end
 
   @doc """
-  Returns the agent's definition, tools it names that aren't there yet, and its next runs.
+  Returns the agent's definition, tools it names that aren't there yet, and when each of its
+  triggers runs next and last ran.
   """
   @spec definition(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def definition(%Scope{wardrik: wardrik}, %{"agent" => id}) do
@@ -105,7 +106,8 @@ defmodule Wardrik.Operations.Lifecycle do
        %{
          "definition" => definition,
          "missing" => Wardrik.Resolution.missing(wardrik, id, definition),
-         "next_runs" => Snapshot.next_runs(wardrik, id)
+         "next_runs" => Snapshot.next_runs(wardrik, id),
+         "last_runs" => Snapshot.last_runs(wardrik, id)
        }}
     end
   end

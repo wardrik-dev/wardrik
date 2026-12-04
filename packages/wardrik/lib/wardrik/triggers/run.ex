@@ -1,8 +1,9 @@
 defmodule Wardrik.Triggers.Run do
   @moduledoc false
 
-  alias Wardrik.Triggers.Feed
+  alias Wardrik.Triggers.Polled
   alias Wardrik.Triggers.Records
+  alias Wardrik.Triggers.Source.Poll
   alias Wardrik.Triggers.Target
   alias Wardrik.Triggers.Trigger
   alias Wardrik.Triggers.Webhook
@@ -52,7 +53,8 @@ defmodule Wardrik.Triggers.Run do
     request = Keyword.fetch!(args, :request)
 
     with {:ok, record} <- record(settings, agent_id, name),
-         %Trigger{webhook: %{} = webhook} = trigger <- Records.trigger(record),
+         {:ok, %Trigger{webhook: %{} = webhook} = trigger} <-
+           Records.trigger(record, settings.sources),
          run = %__MODULE__{settings: settings, agent_id: agent_id, trigger: trigger},
          :ok <- verify(run, request) do
       id = Webhook.id(request)
@@ -69,111 +71,57 @@ defmodule Wardrik.Triggers.Run do
           :ok
       end
     else
-      %Trigger{} -> {:error, :not_found}
-      {:error, :not_found} -> {:error, :not_found}
+      {:ok, %Trigger{}} -> {:error, :not_found}
+      {:error, _not_found_or_unread} -> {:error, :not_found}
     end
   end
 
   defp ask_unless_missed(%__MODULE__{trigger: %Trigger{missed: :skip}}, true), do: :missed
 
-  defp ask_unless_missed(%__MODULE__{trigger: %Trigger{feeds: [_ | _]}} = run, _late?),
-    do: ask_about_new_entries(run)
+  defp ask_unless_missed(%__MODULE__{trigger: %Trigger{polled: %Polled{}}} = run, _late?),
+    do: poll_and_ask(run)
 
   defp ask_unless_missed(run, _late?), do: ask_prompt(run)
 
-  defp ask_about_new_entries(%__MODULE__{settings: settings, trigger: trigger} = run) do
-    record = Records.lookup(settings.store, record_key(run))
+  defp poll_and_ask(%__MODULE__{trigger: %Trigger{polled: polled}} = run) do
+    %Polled{source: {module, opts}, settings: settings} = polled
+    kept = read_kept(run)
 
-    kept =
-      if record do
-        record
-        |> elem(0)
-        |> Map.get("feeds", %{})
-      else
-        %{}
-      end
+    %Poll{settings: settings, kept: kept}
+    |> module.poll(opts)
+    |> handle_poll(run)
+  end
 
-    read = Map.new(trigger.feeds, &{&1, fetch(settings, &1, Map.get(kept, &1))})
-    new = for {_url, {:ok, entries, _state}} <- read, entry <- entries, do: entry
+  defp handle_poll({:new, outside, kept}, run) do
+    save_kept(run, kept)
+    ask_about(outside, run)
+  end
 
-    :ok =
-      Records.update(settings.store, record_key(run), &Map.put(&1, "feeds", feeds(kept, read)))
+  defp handle_poll({:nothing_new, kept}, run) do
+    save_kept(run, kept)
+    :nothing_new
+  end
 
-    cond do
-      Enum.all?(read, &match?({_url, {:error, _why}}, &1)) ->
-        :failed
+  defp handle_poll({:error, why}, run) do
+    Logger.warning(
+      "#{run.agent_id}'s trigger #{run.trigger.name} couldn't poll its source: #{why}"
+    )
 
-      new == [] ->
-        :nothing_new
+    :failed
+  end
 
-      true ->
-        new
-        |> Feed.outside()
-        |> ask_about(run)
+  defp read_kept(run) do
+    key = record_key(run)
+
+    case Records.lookup(run.settings.store, key) do
+      {record, _vsn} -> record["polled"]
+      nil -> nil
     end
   end
 
-  defp fetch(settings, url, kept) do
-    headers = conditional(kept)
-
-    case Req.get(
-           url,
-           [headers: headers, retry: :transient, max_retries: 3] ++ settings.req_options
-         ) do
-      {:ok, %{status: 304}} -> {:ok, [], kept}
-      {:ok, %{status: 200, body: body} = response} -> fresh(url, body, response, kept)
-      {:ok, %{status: status}} -> unread(url, "it answered #{status}")
-      {:error, error} -> unread(url, Exception.message(error))
-    end
-  end
-
-  defp fresh(url, body, response, kept) do
-    case Feed.parse(body) do
-      {:ok, entries} -> note(entries, response, kept)
-      {:error, why} -> unread(url, why)
-    end
-  end
-
-  defp note(entries, response, nil) do
-    seen =
-      entries
-      |> Enum.map(& &1.id)
-      |> Enum.take(@remembered)
-
-    {:ok, [], state(response, seen)}
-  end
-
-  defp note(entries, response, kept) do
-    {new, seen} = Feed.filter_unseen(entries, kept["seen"])
-    {:ok, new, state(response, seen)}
-  end
-
-  defp unread(url, why) do
-    Logger.warning("The feed #{url} wasn't read: #{why}")
-    {:error, why}
-  end
-
-  defp state(response, seen) do
-    etag = Req.Response.get_header(response, "etag")
-    modified = Req.Response.get_header(response, "last-modified")
-    %{"seen" => seen, "etag" => List.first(etag), "modified" => List.first(modified)}
-  end
-
-  defp conditional(nil), do: []
-
-  defp conditional(kept) do
-    headers = [{"if-none-match", kept["etag"]}, {"if-modified-since", kept["modified"]}]
-    Enum.reject(headers, fn {_name, value} -> is_nil(value) end)
-  end
-
-  defp feeds(kept, read) do
-    states =
-      Map.new(read, fn
-        {url, {:ok, _entries, state}} -> {url, state}
-        {url, {:error, _why}} -> {url, Map.get(kept, url)}
-      end)
-
-    Map.reject(states, fn {_url, state} -> is_nil(state) end)
+  defp save_kept(run, kept) do
+    key = record_key(run)
+    :ok = Records.update(run.settings.store, key, &Map.put(&1, "polled", kept))
   end
 
   defp record(settings, agent_id, name) do
@@ -295,6 +243,16 @@ defmodule Wardrik.Triggers.Run do
   defp prompt(%Trigger{prompt: nil, prompt_file: file}), do: "Read #{file}, and do what it says."
   defp prompt(%Trigger{prompt: prompt}), do: prompt
 
+  defp record_last_run(run, status) do
+    key = record_key(run)
+    now = DateTime.utc_now()
+
+    case Records.update(run.settings.store, key, &Records.put_last_run(&1, now, status)) do
+      :ok -> :ok
+      {:error, :not_found} -> :ok
+    end
+  end
+
   defp record_key(%__MODULE__{agent_id: agent_id, trigger: trigger}),
     do: [agent_id: agent_id, name: trigger.name]
 
@@ -309,6 +267,7 @@ defmodule Wardrik.Triggers.Run do
       last: match?({:at, _at}, trigger.clock)
     }
 
+    record_last_run(run, status)
     :ok = module.handle_fired(fired, opts)
 
     :telemetry.execute([:wardrik_triggers, :fired], %{}, %{

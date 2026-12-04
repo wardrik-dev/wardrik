@@ -1,6 +1,8 @@
 defmodule Wardrik.Triggers.TriggerTest do
   use ExUnit.Case, async: true
 
+  alias Wardrik.Triggers.Feed
+  alias Wardrik.Triggers.Polled
   alias Wardrik.Triggers.Trigger
 
   test "reads a trigger on a clock, with what it leaves out" do
@@ -13,8 +15,8 @@ defmodule Wardrik.Triggers.TriggerTest do
               overlap: :settle,
               missed: :run_once,
               jitter: 0,
-              feeds: []
-            } = trigger} = Trigger.decode(%{"every" => "0 9 * * *", "prompt" => "Go."}, 2)
+              polled: nil
+            } = trigger} = Trigger.decode(%{"every" => "0 9 * * *", "prompt" => "Go."}, index: 2)
 
     assert Trigger.encode(trigger) == %{
              "name" => "trigger-2",
@@ -27,7 +29,11 @@ defmodule Wardrik.Triggers.TriggerTest do
 
   test "reads a feed, a webhook, and what each sets" do
     assert {:ok,
-            %Trigger{feeds: ["https://a.test/rss"], jitter: 30, timezone: "Europe/Berlin"} = feed} =
+            %Trigger{
+              polled: %Polled{source: {Feed, []}, settings: ["https://a.test/rss"]},
+              jitter: 30,
+              timezone: "Europe/Berlin"
+            } = feed} =
              Trigger.decode(%{
                "name" => "rivals",
                "every" => "6h",
@@ -162,5 +168,51 @@ defmodule Wardrik.Triggers.TriggerTest do
     fields = Map.put(base, "feed", 1)
     assert {:error, "a feed is a URL" <> _} = Trigger.decode(fields)
     assert {:error, "a trigger is a map" <> _} = Trigger.decode("daily")
+  end
+
+  defmodule Price do
+    @moduledoc "A source that reads a price's URL under `price`, for decoding alone."
+    @behaviour Wardrik.Triggers.Source
+
+    @impl true
+    def key(_opts), do: "price"
+
+    @impl true
+    def decode(url, _opts) when is_binary(url), do: {:ok, url}
+    def decode(_url, _opts), do: {:error, "price is a URL"}
+
+    @impl true
+    def encode(url, _opts), do: url
+
+    @impl true
+    def poll(%Wardrik.Triggers.Source.Poll{kept: kept}, _opts), do: {:nothing_new, kept}
+  end
+
+  test "reads the key of each source it's given, and polls one of them at most" do
+    sources = [{Feed, []}, {Price, []}]
+    fields = %{"every" => "1h", "price" => "https://shop.test/p.json", "prompt" => "Why?"}
+
+    assert {:ok,
+            %Trigger{polled: %Polled{source: {Price, []}, settings: "https://shop.test/p.json"}} =
+              trigger} =
+             Trigger.decode(fields, sources: sources)
+
+    assert %{"price" => "https://shop.test/p.json"} = Trigger.encode(trigger)
+
+    assert {:error, "price is not a setting of a trigger"} = Trigger.decode(fields)
+    assert {:error, "price is a URL"} = Trigger.decode(%{fields | "price" => 1}, sources: sources)
+
+    both = Map.put(fields, "feed", "https://a.test/rss")
+
+    assert {:error, "a trigger polls only one of feed and price"} =
+             Trigger.decode(both, sources: sources)
+
+    hook = %{
+      "webhook" => %{"secret" => "${HOOK}"},
+      "price" => "https://shop.test/p.json",
+      "prompt" => "Why?"
+    }
+
+    assert {:error, "a trigger with price needs every"} = Trigger.decode(hook, sources: sources)
   end
 end

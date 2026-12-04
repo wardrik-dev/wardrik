@@ -105,12 +105,31 @@ defmodule Wardrik.Operations.Snapshot do
   @doc "Returns each trigger's next run by name. Webhooks are `nil`."
   @spec next_runs(Wardrik.t(), String.t()) :: %{String.t() => String.t() | nil}
   def next_runs(wardrik, id) do
-    triggers = Wardrik.triggers(wardrik)
-
-    for {trigger, next_at} <- Wardrik.Triggers.list(triggers, id),
-        into: %{},
-        do: {trigger.name, next_at && DateTime.to_iso8601(next_at)}
+    wardrik
+    |> trigger_runs(id)
+    |> Map.new(&{&1.name, iso8601(&1.next_at)})
   end
+
+  @doc """
+  Returns when each of the agent `id`'s triggers last ran and how the run went, by name. A
+  trigger that hasn't run yet is left out.
+  """
+  @spec last_runs(Wardrik.t(), String.t()) :: %{String.t() => map()}
+  def last_runs(wardrik, id) do
+    wardrik
+    |> trigger_runs(id)
+    |> Enum.filter(& &1.last_at)
+    |> Map.new(&{&1.name, describe_last_run(&1)})
+  end
+
+  defp trigger_runs(wardrik, id) do
+    wardrik
+    |> Wardrik.triggers()
+    |> Wardrik.Triggers.runs(id)
+  end
+
+  defp describe_last_run(runs),
+    do: %{"at" => iso8601(runs.last_at), "status" => Atom.to_string(runs.last_status)}
 
   @doc "Returns when the agent `id`'s next scheduled trigger runs, or `nil`."
   @spec next_run(Wardrik.t(), String.t()) :: String.t() | nil
