@@ -23,6 +23,26 @@ export type AgentId = string;
  */
 export type ConversationId = string;
 /**
+ * Files to add to each turn. The files can come from the agent's workspace or a shared workspace. You can list up to 20 files. Their total size is limited to 16 KB. Set max_bytes to change the limit. The agent's tools must include files.
+ */
+export type Context =
+  | string[]
+  | {
+      files?: string[];
+      max_bytes?: number;
+    };
+/**
+ * Where to send a notification when the agent parks, fails or finishes. Use a target that the resolver defines, or a chat room like slack:#updates. You can also give a list of targets, a route with to, on and judge, or a list of routes, each sending its own events to its own targets. Chat rooms are in the workspace that the resolver sets for the channel.
+ */
+export type Notify = string | string[] | NotifyRoute | NotifyRoute[];
+/**
+ * The input of agent.describe. It holds the agent's new description, its new display name, or both.
+ */
+export type AgentDescription = AgentDescription1 & AgentDescription2;
+export type AgentDescription1 = {
+  [k: string]: unknown;
+};
+/**
  * The message, as content or as parts, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.
  */
 export type Ask = Ask1 & Ask2;
@@ -347,6 +367,12 @@ export interface AgentAnswer {
   agent: AgentSummary;
 }
 /**
+ * The input of agent.context_set. It holds the agent's new context files.
+ */
+export interface AgentContext {
+  context: Context;
+}
+/**
  * An agent's definition. It holds the agent's model, instructions, tools and other settings. agent.definition returns a definition in the same format.
  */
 export interface AgentDefinition {
@@ -386,15 +412,7 @@ export interface AgentDefinition {
           };
     };
   };
-  /**
-   * Files to add to each turn. The files can come from the agent's workspace or a shared workspace. You can list up to 20 files. Their total size is limited to 16 KB. Set max_bytes to change the limit. The agent's tools must include files.
-   */
-  context?:
-    | string[]
-    | {
-        files?: string[];
-        max_bytes?: number;
-      };
+  context?: Context;
   policy?: string | {};
   /**
    * The maximum length of a turn, in seconds.
@@ -476,10 +494,7 @@ export interface AgentDefinition {
    * Triggers that run the agent. Each trigger has a prompt or a prompt_file. Defining the agent again replaces all its triggers. To change one trigger, use PUT or DELETE /v1/agents/{key}/triggers/{trigger}. A scheduled trigger has every and an optional timezone. A feed trigger has feed. A webhook trigger has webhook, with its secret and verification method. It receives requests at POST /v1/hooks/{key}/{trigger}.
    */
   triggers?: TriggerDefinition[];
-  /**
-   * Where to send a notification when the agent parks, fails or finishes. Use a target that the resolver defines, or a chat room like slack:#updates. You can also give a list of targets, a route with to, on and judge, or a list of routes, each sending its own events to its own targets. Chat rooms are in the workspace that the resolver sets for the channel.
-   */
-  notify?: string | string[] | NotifyRoute | NotifyRoute[];
+  notify?: Notify;
   /**
    * Names of the chat channels the agent can reply in.
    */
@@ -556,6 +571,16 @@ export interface TriggerDefinition {
   };
   [k: string]: unknown;
 }
+export interface AgentDescription2 {
+  /**
+   * What the agent is for, in words a person reads.
+   */
+  description?: string;
+  /**
+   * The name shown to people. Defaults to the agent's name.
+   */
+  display_name?: string;
+}
 /**
  * A file in an agent's workspace, without its content.
  */
@@ -617,6 +642,21 @@ export interface AgentFilePut {
  */
 export interface AgentFiles {
   files: AgentFile[];
+}
+/**
+ * The input of agent.instructions_set. It holds the agent's new instructions.
+ */
+export interface AgentInstructions {
+  /**
+   * The system prompt.
+   */
+  instructions: string;
+}
+/**
+ * The input of agent.notify_set. It says where the agent sends notifications from now on.
+ */
+export interface AgentNotify {
+  notify: Notify;
 }
 /**
  * What an agent gets from the app that runs it: who it works for, its policies, MCP servers, notify targets, channels and workspaces. The app decides this each time the agent runs.

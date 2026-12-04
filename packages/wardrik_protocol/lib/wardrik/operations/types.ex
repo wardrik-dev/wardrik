@@ -30,7 +30,8 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.Trigger
   alias Wardrik.Type
 
-  @snapshots ~w(agent.read agent.define agent.clear)
+  @snapshots ~w(agent.read agent.define agent.clear agent.instructions_set agent.context_set
+                 agent.notify_set agent.describe)
   @decided ~w(agent.decide agent.approve agent.deny)
   @answered_nothing ~w(agent.cancel agent.forget agent.kill agent.file_delete hook.broker hook.deliver
                        hook.deliver_with_secret secrets.put secrets.delete

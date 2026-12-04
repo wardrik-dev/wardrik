@@ -16,7 +16,8 @@ defmodule WardrikDaemon.AssistantTest do
     #{context.models}
     defaults: {model: #{model()}}
     roles:
-      workers: {rules: [{verbs: [create, define, read, ask], kinds: [agent]}]}
+      workers: {rules: [{verbs: [create, define, trigger_set, trigger_remove, instructions_set, context_set,
+            notify_set, describe, read, ask], kinds: [agent]}]}
     bindings:
       - {org: acme, role: workers, subjects: [agent:assistant, agent:aide]}
     """)

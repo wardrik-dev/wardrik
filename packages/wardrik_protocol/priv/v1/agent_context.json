@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:agent_context",
+  "title": "An agent's context files",
+  "description": "The input of agent.context_set. It holds the agent's new context files.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "context": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/context"
+    }
+  },
+  "required": [
+    "context"
+  ]
+}

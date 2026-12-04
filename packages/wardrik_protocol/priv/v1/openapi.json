@@ -933,6 +933,226 @@
         }
       }
     },
+    "/v1/agents/{agent}/instructions": {
+      "put": {
+        "operationId": "agent.instructions_set",
+        "summary": "Set an agent's instructions",
+        "description": "Replaces the instructions in the agent's definition and keeps the rest of the definition. Returns not_found if the agent has no definition.",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.instructions_set",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "agent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:agent_instructions"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The agent, brought to its new definition from its next turn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:agent_snapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}/context": {
+      "put": {
+        "operationId": "agent.context_set",
+        "summary": "Set an agent's context files",
+        "description": "Replaces the context files in the agent's definition and keeps the rest of the definition. Returns not_found if the agent has no definition.",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.context_set",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "agent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:agent_context"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The agent, brought to its new definition from its next turn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:agent_snapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}/notify": {
+      "put": {
+        "operationId": "agent.notify_set",
+        "summary": "Set where an agent sends notifications",
+        "description": "Replaces notify in the agent's definition and keeps the rest of the definition. Returns not_found if the agent has no definition.",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.notify_set",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "agent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:agent_notify"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The agent, brought to its new definition from its next turn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:agent_snapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}/description": {
+      "put": {
+        "operationId": "agent.describe",
+        "summary": "Describe an agent",
+        "description": "Sets the agent's description, its display name, or both, and keeps the rest of the definition. Returns not_found if the agent has no definition.",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.describe",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "agent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:agent_description"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The agent, brought to its new definition from its next turn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:agent_snapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
     "/v1/agents/{agent}/spawn": {
       "post": {
         "operationId": "agent.spawn",
@@ -1461,7 +1681,7 @@
         "tags": [
           "Agents"
         ],
-        "x-wardrik-action": "agent.define",
+        "x-wardrik-action": "agent.trigger_set",
         "x-wardrik-effect": "change",
         "x-wardrik-subject": "agent",
         "parameters": [
@@ -1516,7 +1736,7 @@
         "tags": [
           "Agents"
         ],
-        "x-wardrik-action": "agent.define",
+        "x-wardrik-action": "agent.trigger_remove",
         "x-wardrik-effect": "destructive",
         "x-wardrik-subject": "agent",
         "parameters": [

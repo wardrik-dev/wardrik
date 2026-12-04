@@ -26,8 +26,25 @@ defmodule Wardrik.Operations.Lifecycle do
       |> Definition.name_triggers()
 
     with :ok <- put_boundary(wardrik, id, scope.policy),
-         :ok <- write_after(wardrik, id, definition["policy"]),
-         {:ok, opts} <- Wardrik.Resolution.resolve(wardrik, id, definition),
+         :ok <- write_after(wardrik, id, definition["policy"]) do
+      apply_definition(scope, id, definition)
+    end
+  end
+
+  @doc """
+  Changes the fields of the agent's definition that `input` gives, and keeps the other fields.
+  The agent's policy boundary doesn't change. Brings the agent to its new definition, as
+  `define/2` does.
+  """
+  @spec revise(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def revise(%Scope{wardrik: wardrik} = scope, %{"agent" => id} = input) do
+    with {:ok, definition} <- Running.definition(wardrik, id) do
+      apply_definition(scope, id, Map.merge(definition, Map.delete(input, "agent")))
+    end
+  end
+
+  defp apply_definition(%Scope{wardrik: wardrik} = scope, id, definition) do
+    with {:ok, opts} <- Wardrik.Resolution.resolve(wardrik, id, definition),
          reset = Running.reset_unreadable(wardrik, id),
          {:ok, reset} <- bring(wardrik, id, opts, reset),
          :ok <- save(wardrik, id, definition),

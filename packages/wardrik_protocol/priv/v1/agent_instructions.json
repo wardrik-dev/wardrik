@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:agent_instructions",
+  "title": "An agent's instructions",
+  "description": "The input of agent.instructions_set. It holds the agent's new instructions.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "instructions": {
+      "type": "string",
+      "description": "The system prompt."
+    }
+  },
+  "required": [
+    "instructions"
+  ]
+}
