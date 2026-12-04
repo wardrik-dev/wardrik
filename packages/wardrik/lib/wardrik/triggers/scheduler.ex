@@ -8,6 +8,8 @@ defmodule Wardrik.Triggers.Scheduler do
   alias Wardrik.Triggers.Run
   alias Wardrik.Triggers.Trigger
 
+  require Logger
+
   @longest :timer.hours(24)
 
   @doc "Starts the scheduler."
@@ -78,18 +80,21 @@ defmodule Wardrik.Triggers.Scheduler do
         with :ok <- Records.put(settings.store, record, nil), do: {:ok, record}
 
       {record, vsn} ->
-        record = change(record, trigger, now)
+        record = change(settings, record, trigger, now)
         with :ok <- Records.put(settings.store, record, vsn), do: {:ok, record}
     end
   end
 
-  defp change(record, trigger, now) do
-    kept = Records.trigger(record)
-
+  defp change(settings, record, trigger, now) do
     next_at =
-      if {kept.every, kept.at, kept.timezone} == {trigger.every, trigger.at, trigger.timezone},
-        do: record["next_at"],
-        else: upcoming(trigger, now)
+      case Records.trigger(record, settings.sources) do
+        {:ok, %Trigger{every: every, at: at, timezone: timezone}}
+        when {every, at, timezone} == {trigger.every, trigger.at, trigger.timezone} ->
+          record["next_at"]
+
+        _changed_or_unread ->
+          upcoming(trigger, now)
+      end
 
     %{record | "trigger" => Trigger.encode(trigger), "next_at" => next_at}
   end
@@ -120,9 +125,31 @@ defmodule Wardrik.Triggers.Scheduler do
       else: run(state, key, record, vsn, due, now)
   end
 
-  defp run(%{settings: settings} = state, {agent_id, _name} = key, record, vsn, due, now) do
-    trigger = Records.trigger(record)
+  defp run(%{settings: settings} = state, key, record, vsn, due, now) do
+    case Records.trigger(record, settings.sources) do
+      {:ok, trigger} ->
+        claim_run(state, key, trigger, record, vsn, due, now)
 
+      {:error, why} ->
+        {agent_id, name} = key
+
+        Logger.warning(
+          "#{agent_id}'s trigger #{name} didn't run, because it doesn't read: #{why}"
+        )
+
+        disarm(state, key)
+    end
+  end
+
+  defp claim_run(
+         %{settings: settings} = state,
+         {agent_id, _name} = key,
+         trigger,
+         record,
+         vsn,
+         due,
+         now
+       ) do
     claimed = %{
       record
       | "next_at" => following(trigger, now),

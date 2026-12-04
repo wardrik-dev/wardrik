@@ -10,7 +10,9 @@ defmodule Wardrik.Triggers.Trigger do
           "prompt" => "Write today's update."
         })
 
-  A trigger has one of `every`, `at` or `webhook`, and `prompt` or `prompt_file`.
+  A trigger has one of `every`, `at` or `webhook`, and `prompt` or `prompt_file`. A trigger with
+  `every` can also poll one source, named by the source's key. It then asks the agent only when
+  the source finds something new.
 
   ## Keys
 
@@ -31,10 +33,15 @@ defmodule Wardrik.Triggers.Trigger do
       otherwise. Defaults to `"settle"`, or `"queue"` for `at` or a webhook.
     * `missed` - `"run_once"` (default) runs once after missed runs. `"skip"` drops them.
     * `jitter` - up to this many seconds added to each run. Defaults to `0`.
-    * `feed` - an RSS or Atom feed URL, or a list of them. Asks only about new entries.
+    * `feed` - an RSS or Atom feed URL, or a list of them. Asks only about new entries. See
+      `Wardrik.Triggers.Feed`.
+
+  Every other source given to `decode/2` adds a key of its own. See `Wardrik.Triggers.Source`.
   """
 
   alias Wardrik.Triggers.Clock
+  alias Wardrik.Triggers.Feed
+  alias Wardrik.Triggers.Polled
 
   @enforce_keys [:name, :prompt]
   defstruct [
@@ -46,11 +53,11 @@ defmodule Wardrik.Triggers.Trigger do
     :prompt_file,
     :webhook,
     :ask_in,
+    :polled,
     timezone: "Etc/UTC",
     overlap: :settle,
     missed: :run_once,
-    jitter: 0,
-    feeds: []
+    jitter: 0
   ]
 
   @type t() :: %__MODULE__{
@@ -63,17 +70,17 @@ defmodule Wardrik.Triggers.Trigger do
           webhook:
             %{secret: String.t(), verify: :shared | :standard, conditions: [String.t()]} | nil,
           ask_in: String.t() | nil,
+          polled: Polled.t() | nil,
           timezone: String.t(),
           overlap: :skip | :queue | :settle,
           missed: :run_once | :skip,
-          jitter: non_neg_integer(),
-          feeds: [String.t()]
+          jitter: non_neg_integer()
         }
 
   @typedoc "How a run went. Matches the protocol's `trigger.fired` status."
   @type status() :: :asked | :nothing_new | :unmatched | :busy | :no_agent | :missed | :failed
 
-  @keys ~w(name every at timezone prompt prompt_file overlap missed jitter feed webhook ask_in)
+  @keys ~w(name every at timezone prompt prompt_file overlap missed jitter webhook ask_in)
   @overlaps %{"skip" => :skip, "queue" => :queue, "settle" => :settle}
   @missed %{"run_once" => :run_once, "skip" => :skip}
   @verifies %{"shared" => :shared, "standard" => :standard}
@@ -82,12 +89,22 @@ defmodule Wardrik.Triggers.Trigger do
   Decodes a trigger. Without a `"name"`, it's named `trigger-<index>`.
 
   Returns `{:error, message}` for an unknown key or invalid value.
-  """
-  @spec decode(map(), pos_integer()) :: {:ok, t()} | {:error, String.t()}
-  def decode(fields, index \\ 1)
 
-  def decode(fields, index) when is_map(fields) do
-    with :ok <- know(fields),
+  ## Options
+
+    * `:sources` - the `Wardrik.Triggers.Source`s a trigger may poll, each as `{module, opts}`
+      and read by its key. Defaults to `[{Wardrik.Triggers.Feed, []}]`.
+    * `:index` - the trigger's position, for its default name. Defaults to `1`.
+  """
+  @spec decode(map(), sources: [{module(), keyword()}], index: pos_integer()) ::
+          {:ok, t()} | {:error, String.t()}
+  def decode(fields, opts \\ [])
+
+  def decode(fields, opts) when is_map(fields) do
+    sources = Keyword.get(opts, :sources, [{Feed, []}])
+    index = Keyword.get(opts, :index, 1)
+
+    with :ok <- check_keys(fields, sources),
          {:ok, name} <- name(Map.get(fields, "name", "trigger-#{index}")),
          {:ok, webhook} <- webhook(fields["webhook"]),
          {:ok, clock} <- clock(fields["every"], fields["at"], webhook),
@@ -95,8 +112,7 @@ defmodule Wardrik.Triggers.Trigger do
          :ok <- prompt(fields),
          {:ok, overlap} <- choice(fields, "overlap", @overlaps, default_overlap(clock, webhook)),
          {:ok, missed} <- choice(fields, "missed", @missed, :run_once),
-         {:ok, feeds} <- feeds(Map.get(fields, "feed", [])),
-         :ok <- feed(feeds, clock),
+         {:ok, polled} <- read_source(fields, sources, clock),
          :ok <- ask_in(fields["ask_in"]) do
       {:ok,
        %__MODULE__{
@@ -112,12 +128,12 @@ defmodule Wardrik.Triggers.Trigger do
          overlap: overlap,
          missed: missed,
          jitter: Map.get(fields, "jitter", 0),
-         feeds: feeds
+         polled: polled
        }}
     end
   end
 
-  def decode(_fields, _index), do: {:error, "a trigger is a map of #{Enum.join(@keys, ", ")}"}
+  def decode(_fields, _opts), do: {:error, "a trigger is a map of #{Enum.join(@keys, ", ")}"}
 
   @doc "Encodes the trigger as a map with string keys, leaving out unset keys."
   @spec encode(t()) :: map()
@@ -132,19 +148,68 @@ defmodule Wardrik.Triggers.Trigger do
       "overlap" => Atom.to_string(trigger.overlap),
       "missed" => Atom.to_string(trigger.missed),
       "jitter" => if(trigger.jitter > 0, do: trigger.jitter),
-      "feed" => if(trigger.feeds != [], do: trigger.feeds),
       "webhook" => encode_webhook(trigger.webhook),
       "ask_in" => trigger.ask_in
     }
 
-    Map.reject(fields, fn {_key, value} -> is_nil(value) end)
+    source_fields = encode_source(trigger.polled)
+
+    fields
+    |> Map.merge(source_fields)
+    |> Map.reject(fn {_key, value} -> is_nil(value) end)
   end
 
-  defp know(fields) do
-    case Map.keys(fields) -- @keys do
+  defp check_keys(fields, sources) do
+    allowed = Enum.map(sources, &source_key/1) ++ @keys
+
+    case Map.keys(fields) -- allowed do
       [] -> :ok
       [key | _rest] -> {:error, "#{key} is not a setting of a trigger"}
     end
+  end
+
+  defp read_source(fields, sources, clock) do
+    named = Enum.filter(sources, &names_source?(fields, &1))
+
+    case named do
+      [] ->
+        {:ok, nil}
+
+      [source] ->
+        key = source_key(source)
+        value = Map.fetch!(fields, key)
+        decode_source(source, value, clock)
+
+      several ->
+        keys = Enum.map_join(several, " and ", &source_key/1)
+        {:error, "a trigger polls only one of #{keys}"}
+    end
+  end
+
+  defp decode_source(source, _value, {:at, _at}),
+    do: {:error, "a trigger with at has no #{source_key(source)}"}
+
+  defp decode_source(source, _value, nil),
+    do: {:error, "a trigger with #{source_key(source)} needs every"}
+
+  defp decode_source({module, opts} = source, value, _every) do
+    with {:ok, settings} <- module.decode(value, opts),
+         do: {:ok, %Polled{source: source, settings: settings}}
+  end
+
+  defp encode_source(nil), do: %{}
+
+  defp encode_source(%Polled{source: {module, opts} = source, settings: settings}) do
+    key = source_key(source)
+    value = module.encode(settings, opts)
+    %{key => value}
+  end
+
+  defp source_key({module, opts}), do: module.key(opts)
+
+  defp names_source?(fields, source) do
+    key = source_key(source)
+    Map.has_key?(fields, key)
   end
 
   defp name(name) when is_binary(name) do
@@ -235,19 +300,6 @@ defmodule Wardrik.Triggers.Trigger do
 
   defp choose(:error, key, choices),
     do: {:error, "#{key} is one of #{Enum.map_join(choices, ", ", fn {name, _atom} -> name end)}"}
-
-  defp feeds(url) when is_binary(url), do: {:ok, [url]}
-
-  defp feeds(urls) when is_list(urls) do
-    if Enum.all?(urls, &is_binary/1),
-      do: {:ok, urls},
-      else: {:error, "a feed is a URL, or a list of them"}
-  end
-
-  defp feeds(_urls), do: {:error, "a feed is a URL, or a list of them"}
-
-  defp feed([_ | _], {:at, _at}), do: {:error, "a trigger with at has no feed"}
-  defp feed(_feeds, _clock), do: :ok
 
   defp encode_webhook(nil), do: nil
 

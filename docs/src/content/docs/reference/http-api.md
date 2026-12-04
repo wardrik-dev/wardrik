@@ -172,6 +172,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/definition -H "Authorization: Bearer 
 | `definition` | object | the definition, as sent |
 | `missing` | array | configured tools that are unavailable, such as tools from a disconnected MCP server |
 | `next_runs` | object | when each trigger runs next, by name; `null` for a webhook |
+| `last_runs` | object | when each trigger's last run ended and its `status`, by name; a trigger that hasn't run yet isn't listed |
 
 ### Start an agent
 

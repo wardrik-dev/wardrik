@@ -1,13 +1,15 @@
 defmodule Wardrik.TriggersTest do
   use ExUnit.Case, async: false
 
+  alias Wardrik.Store.ETS
+  alias Wardrik.Triggers.Runs
   alias Wardrik.Triggers.Test.FailingStore
   alias Wardrik.Triggers.Trigger
 
   @agent "acme/digest"
 
   setup context do
-    store = Wardrik.Store.ETS.new(name: :"store #{context.test}")
+    store = ETS.new(name: :"store #{context.test}")
     name = :"triggers #{context.test}"
     answer = Map.get(context, :answer, :asked)
 
@@ -22,7 +24,10 @@ defmodule Wardrik.TriggersTest do
        reconcile: :infinity}
     )
 
-    %{triggers: name, store: Wardrik.Store.scope(store, "wardrik_triggers")}
+    %{
+      triggers: name,
+      store: Wardrik.Store.scope(store, "wardrik_triggers", format: Wardrik.Triggers.Records)
+    }
   end
 
   defp due(store, triggers, name, ago) do
@@ -379,6 +384,165 @@ defmodule Wardrik.TriggersTest do
     end
   end
 
+  defmodule Level do
+    @moduledoc "A source that reads a number from an `Agent` the test sets, under `level`."
+    @behaviour Wardrik.Triggers.Source
+
+    @impl true
+    def key(_opts), do: "level"
+
+    @impl true
+    def decode(name, _opts) when is_binary(name), do: {:ok, name}
+    def decode(_name, _opts), do: {:error, "level names a gauge"}
+
+    @impl true
+    def encode(name, _opts), do: name
+
+    @impl true
+    def poll(%Wardrik.Triggers.Source.Poll{kept: kept}, opts) do
+      gauge = Keyword.fetch!(opts, :gauge)
+
+      case Agent.get(gauge, & &1) do
+        :down -> {:error, "the gauge is down"}
+        level when level == kept -> {:nothing_new, kept}
+        level when is_nil(kept) -> {:nothing_new, level}
+        level -> {:new, "The level went from #{kept} to #{level}.", level}
+      end
+    end
+  end
+
+  describe "polling a source" do
+    setup context do
+      store = ETS.new(name: :"source store #{context.test}")
+      name = :"source #{context.test}"
+      gauge = start_supervised!({Agent, fn -> 1 end})
+      start_supervised!({Wardrik.Store, store}, id: :source_store)
+
+      start_supervised!(
+        {Wardrik.Triggers,
+         name: name,
+         store: store,
+         target: {Wardrik.Triggers.Test.Target, %{test: self(), answer: :asked}},
+         sources: [{Level, gauge: gauge}],
+         reconcile: :infinity},
+        id: :source_triggers
+      )
+
+      :ok =
+        Wardrik.Triggers.put(name, @agent, [
+          %{"name" => "tank", "every" => "1h", "level" => "tank", "prompt" => "Refill?"}
+        ])
+
+      %{
+        polling: name,
+        gauge: gauge,
+        polling_store:
+          Wardrik.Store.scope(store, "wardrik_triggers", format: Wardrik.Triggers.Records)
+      }
+    end
+
+    test "asks only when the source finds something new, with what it found as outside content",
+         %{polling: triggers, polling_store: store, gauge: gauge} do
+      assert [%Runs{name: "tank", last_at: nil}] = Wardrik.Triggers.runs(triggers, @agent)
+
+      due(store, triggers, "tank", 5)
+      assert_receive {:fired, @agent, "tank", :nothing_new}
+
+      due(store, triggers, "tank", 5)
+      assert_receive {:fired, @agent, "tank", :nothing_new}
+
+      Agent.update(gauge, fn _level -> 3 end)
+      due(store, triggers, "tank", 5)
+      assert_receive {:asked, @agent, "Refill?\n\nThe level went from 1 to 3.", opts}
+      assert opts[:labels] == ["outside"]
+      assert_receive {:fired, @agent, "tank", :asked}
+
+      Agent.update(gauge, fn _level -> :down end)
+      due(store, triggers, "tank", 5)
+      assert_receive {:fired, @agent, "tank", :failed}
+
+      assert [
+               %Runs{name: "tank", last_status: :failed, last_at: %DateTime{}} =
+                 runs
+             ] = Wardrik.Triggers.runs(triggers, @agent)
+
+      assert DateTime.after?(runs.next_at, DateTime.utc_now())
+
+      # A failed poll keeps what the last poll found.
+      Agent.update(gauge, fn _level -> 3 end)
+      due(store, triggers, "tank", 5)
+      assert_receive {:fired, @agent, "tank", :nothing_new}
+    end
+
+    @tag :capture_log
+    test "keeps a trigger whose source it's no longer given, and doesn't run it",
+         %{polling_store: store} = context do
+      raw = ETS.new(name: :"source store #{context.test}")
+      :ok = stop_supervised(:source_triggers)
+      name = :"without source #{context.test}"
+
+      start_supervised!(
+        {Wardrik.Triggers,
+         name: name,
+         store: raw,
+         target: {Wardrik.Triggers.Test.Target, %{test: self(), answer: :asked}},
+         reconcile: :infinity},
+        id: :without_source
+      )
+
+      assert Wardrik.Triggers.list(name, @agent) == []
+      assert [%Runs{name: "tank"}] = Wardrik.Triggers.runs(name, @agent)
+
+      due(store, name, "tank", 5)
+      refute_receive {:fired, @agent, "tank", _status}
+
+      assert name
+             |> Module.concat("Scheduler")
+             |> GenServer.whereis()
+             |> Process.alive?()
+
+      assert [_kept] = Wardrik.Triggers.runs(name, @agent)
+    end
+
+    test "refuses a trigger whose source key it wasn't given", %{triggers: triggers} do
+      assert {:error, "level is not a setting of a trigger"} =
+               Wardrik.Triggers.set(triggers, @agent, %{
+                 "every" => "1h",
+                 "level" => "tank",
+                 "prompt" => "Refill?"
+               })
+    end
+  end
+
+  describe "a record an earlier release kept" do
+    test "reads a feed's state, so the feed asks only about entries it hadn't seen",
+         %{triggers: triggers, store: store} do
+      :ok =
+        Wardrik.Triggers.put(triggers, @agent, [
+          %{
+            "name" => "rivals",
+            "every" => "6h",
+            "feed" => "https://r.test/rss",
+            "prompt" => "New?"
+          }
+        ])
+
+      key = "triggers/" <> URI.encode_www_form(@agent) <> "/rivals"
+      plain = %{store | format: Wardrik.Store.Format.JSON}
+      {record, _vsn} = Wardrik.Store.lookup(store, key)
+
+      seen = %{"https://r.test/rss" => %{"seen" => ["r-1"], "etag" => nil, "modified" => nil}}
+      {:ok, _vsn} = Wardrik.Store.put(plain, key, Map.put(record, "feeds", seen))
+
+      assert {%{"polled" => ^seen} = upcast, _vsn} = Wardrik.Store.lookup(store, key)
+      refute Map.has_key?(upcast, "feeds")
+
+      serve(feed(["r-2", "r-1"]))
+      due(store, triggers, "rivals", 5)
+      assert_receive {:asked, @agent, "New?\n\nr-2", _opts}
+    end
+  end
+
   defmodule Handoff do
     @moduledoc "Takes a request's ask from the outside, and passes on every other."
     @behaviour Wardrik.Triggers.Handoff
@@ -394,7 +558,7 @@ defmodule Wardrik.TriggersTest do
 
   describe "with a handoff" do
     setup %{store: _store} = context do
-      store = Wardrik.Store.ETS.new(name: :"handoff store #{context.test}")
+      store = ETS.new(name: :"handoff store #{context.test}")
       name = :"handoff #{context.test}"
       start_supervised!({Wardrik.Store, store}, id: :handoff_store)
 
@@ -418,7 +582,11 @@ defmodule Wardrik.TriggersTest do
           %{"name" => "soon", "at" => "2099-01-01T09:00:00Z", "prompt" => "Go."}
         ])
 
-      %{handed: name, handed_store: Wardrik.Store.scope(store, "wardrik_triggers")}
+      %{
+        handed: name,
+        handed_store:
+          Wardrik.Store.scope(store, "wardrik_triggers", format: Wardrik.Triggers.Records)
+      }
     end
 
     test "hands a request's ask to the host, and remembers it was asked", %{handed: triggers} do

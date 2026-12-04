@@ -1,7 +1,7 @@
 defmodule Wardrik.Triggers do
   @moduledoc """
-  Asks agents something on a clock, once at a set time, when a feed has new entries, or when a
-  service sends a webhook.
+  Asks agents something on a clock, once at a set time, when a polled source finds something new,
+  such as a feed's new entries, or when a service sends a webhook.
 
   Application integration fragment. Start the required processes before calling these functions.
   See the [package README](https://hexdocs.pm/wardrik) for complete setup.
@@ -18,11 +18,14 @@ defmodule Wardrik.Triggers do
     * Triggers are kept in a `Wardrik.Store`. Each run happens once in the cluster.
     * Agents are asked through the `Wardrik.Triggers.Target` given as `:target`.
     * Trigger keys are in `Wardrik.Triggers.Trigger`.
+    * A trigger can poll a `Wardrik.Triggers.Source` given as `:sources`, and asks the agent only
+      when the source finds something new.
   """
 
   use Supervisor
 
   alias Wardrik.Triggers.Clock
+  alias Wardrik.Triggers.Feed
   alias Wardrik.Triggers.Records
   alias Wardrik.Triggers.Run
   alias Wardrik.Triggers.Scheduler
@@ -54,6 +57,12 @@ defmodule Wardrik.Triggers do
                      type: :keyword_list,
                      default: [],
                      doc: "Req options for feed requests."
+                   ],
+                   sources: [
+                     type: {:list, :mod_arg},
+                     default: [],
+                     doc:
+                       "More `Wardrik.Triggers.Source`s that triggers may poll, each as `{module, opts}`. The feed source is always included."
                    ],
                    reconcile: [
                      type: {:or, [:pos_integer, {:in, [:infinity]}]},
@@ -99,7 +108,7 @@ defmodule Wardrik.Triggers do
   """
   @spec put(atom(), String.t(), [map()]) :: :ok | {:error, String.t() | term()}
   def put(triggers, agent_id, fields) do
-    with {:ok, decoded} <- decode_all(fields),
+    with {:ok, decoded} <- decode_all(triggers, fields),
          :ok <- set_all(triggers, agent_id, decoded),
          do: remove_others(triggers, agent_id, Enum.map(decoded, & &1.name))
   end
@@ -117,7 +126,7 @@ defmodule Wardrik.Triggers do
   """
   @spec set(atom(), String.t(), map()) :: {:ok, Trigger.t()} | {:error, String.t() | term()}
   def set(triggers, agent_id, fields) do
-    with {:ok, trigger} <- Trigger.decode(fields),
+    with {:ok, trigger} <- decode(triggers, fields),
          :ok <- ahead(trigger, DateTime.utc_now()) do
       triggers
       |> scheduler()
@@ -143,12 +152,57 @@ defmodule Wardrik.Triggers do
 
   @doc """
   Returns the triggers of `agent_id`, each with its next run. The next run of a webhook, or of an
-  `at` that has run, is `nil`.
+  `at` that has run, is `nil`. A trigger that polls a source `triggers` weren't started with is
+  left out.
   """
   @spec list(atom(), String.t()) :: [{Trigger.t(), DateTime.t() | nil}]
   def list(triggers, agent_id) do
-    for record <- Records.records(settings(triggers).store, agent_id),
-        do: {Records.trigger(record), Records.next_at(record)}
+    settings = settings(triggers)
+
+    for record <- Records.records(settings.store, agent_id),
+        {:ok, trigger} <- [Records.trigger(record, settings.sources)],
+        do: {trigger, Records.next_at(record)}
+  end
+
+  @doc """
+  Returns each trigger of `agent_id` with when it runs next, when its last run ended, and how that
+  run went, sorted by trigger name.
+
+      Wardrik.Triggers.runs(MyApp.Triggers, "agt_digest")
+      #=> [%Wardrik.Triggers.Runs{name: "daily", next_at: ~U[2026-11-04 09:00:00Z], ...}]
+  """
+  @spec runs(atom(), String.t()) :: [Wardrik.Triggers.Runs.t()]
+  def runs(triggers, agent_id) do
+    triggers
+    |> settings()
+    |> Map.fetch!(:store)
+    |> Records.records(agent_id)
+    |> Enum.map(fn record ->
+      {last_at, last_status} = Records.last_run(record) || {nil, nil}
+
+      %Wardrik.Triggers.Runs{
+        name: record["trigger"]["name"],
+        next_at: Records.next_at(record),
+        last_at: last_at,
+        last_status: last_status
+      }
+    end)
+    |> Enum.sort_by(& &1.name)
+  end
+
+  @doc """
+  Decodes a trigger as `Wardrik.Triggers.Trigger.decode/2` does, with the sources `triggers` were
+  started with.
+
+  ## Options
+
+    * `:index` - the trigger's position, for its default name. Defaults to `1`.
+  """
+  @spec decode(atom(), map(), index: pos_integer()) :: {:ok, Trigger.t()} | {:error, String.t()}
+  def decode(triggers, fields, opts \\ []) do
+    %{sources: sources} = settings(triggers)
+    index = Keyword.get(opts, :index, 1)
+    Trigger.decode(fields, sources: sources, index: index)
   end
 
   @doc """
@@ -207,10 +261,10 @@ defmodule Wardrik.Triggers do
   @impl Supervisor
   def init(opts) do
     settings = %{
-      store: Wardrik.Store.scope(opts.store, "wardrik_triggers"),
+      store: Wardrik.Store.scope(opts.store, "wardrik_triggers", format: Records),
       target: opts.target,
       handoff: opts.handoff,
-      req_options: opts.req_options,
+      sources: [{Feed, opts.req_options} | opts.sources],
       reconcile: opts.reconcile,
       tasks: Module.concat(opts.name, "Tasks"),
       scheduler: scheduler(opts.name)
@@ -249,10 +303,10 @@ defmodule Wardrik.Triggers do
   defp format_zone(%Trigger{clock: clock, timezone: timezone}),
     do: if(Clock.instant?(clock), do: "", else: " " <> timezone)
 
-  defp decode_all(fields) do
+  defp decode_all(triggers, fields) do
     fields
     |> Enum.with_index(1)
-    |> Enum.map(fn {trigger, index} -> Trigger.decode(trigger, index) end)
+    |> Enum.map(fn {trigger, index} -> decode(triggers, trigger, index: index) end)
     |> Enum.reduce({:ok, []}, &collect/2)
     |> reverse()
   end

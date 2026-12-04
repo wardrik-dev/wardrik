@@ -30,6 +30,36 @@
         "format": "date-time"
       },
       "description": "When each of its triggers runs next, by name; null for one a webhook asks."
+    },
+    "last_runs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "status"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "nothing_new",
+              "unmatched",
+              "busy",
+              "no_agent",
+              "missed",
+              "failed"
+            ]
+          }
+        }
+      },
+      "description": "When each of its triggers last ran and how the run went, by name. A trigger that hasn't run yet isn't listed. nothing_new is a run whose source found nothing new to ask about."
     }
   },
   "examples": [

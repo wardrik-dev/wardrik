@@ -4,6 +4,8 @@ defmodule Wardrik.SpendingTest do
   import Wardrik.Test.LLM
   import Wardrik.Test.Wardrik
 
+  alias Wardrik.Triggers.Records
+
   @model "anthropic:claude-haiku-4-5"
 
   setup context do
@@ -76,7 +78,8 @@ defmodule Wardrik.SpendingTest do
              run!(scope, "agent.read", %{"agent" => "acme/scout"})
   end
 
-  test "says when each trigger runs next, and the soonest", %{scope: scope} do
+  test "says when each trigger runs next, and the soonest, and how each last run went",
+       %{scope: scope} do
     triggers = [
       %{"name" => "hourly", "every" => "1h", "prompt" => "Look."},
       %{"name" => "daily", "every" => "1d", "prompt" => "Look again."}
@@ -88,8 +91,23 @@ defmodule Wardrik.SpendingTest do
       "triggers" => triggers
     })
 
-    assert %{"next_runs" => %{"hourly" => hourly, "daily" => daily}} =
+    assert %{"next_runs" => %{"hourly" => hourly, "daily" => daily}, "last_runs" => %{}} =
              run!(scope, "agent.definition", %{"agent" => "acme/scout"})
+
+    ran_at = ~U[2026-11-03 09:00:00Z]
+    wardrik = Wardrik.Instance.fetch!(scope.wardrik)
+    store = Wardrik.Store.scope(wardrik.store, "wardrik_triggers", format: Records)
+
+    :ok =
+      Records.update(store, [agent_id: "acme/scout", name: "hourly"], fn record ->
+        Records.put_last_run(record, ran_at, :nothing_new)
+      end)
+
+    assert %{"last_runs" => %{"hourly" => %{"at" => at, "status" => "nothing_new"}} = last_runs} =
+             run!(scope, "agent.definition", %{"agent" => "acme/scout"})
+
+    assert parse(at) == ran_at
+    refute Map.has_key?(last_runs, "daily")
 
     next_hourly = parse(hourly)
     assert DateTime.compare(next_hourly, parse(daily)) == :lt
