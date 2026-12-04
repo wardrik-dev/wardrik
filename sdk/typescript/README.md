@@ -159,6 +159,8 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
 * The context's `agent` is the calling agent's ID. Use it to scope data per agent.
 * A call cut off by a dropped socket runs again only if the tool is `idempotent` or `readOnly`.
   It gets the same `idempotencyKey`.
+* Wardrik waits 60 seconds for a call's answer. Set `timeout`, in milliseconds, on a tool that
+  takes longer. A call that takes longer is cancelled and counts as cut off.
 
 From a repository checkout, run the simulated refund example:
 

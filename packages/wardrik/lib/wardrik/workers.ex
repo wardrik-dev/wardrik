@@ -8,6 +8,9 @@ defmodule Wardrik.Workers do
     * The model sees each as `workers__<name>`.
     * A tool is gated unless every worker offering it marks it read-only.
     * Results are labelled `"outside"` unless Wardrik's `:trusted_workers` is `true`.
+    * Wardrik waits 60 seconds for a call's answer, unless the worker's `tools/list` gives the
+      tool `_meta.timeoutMs`, in milliseconds. A call that isn't answered in time is cancelled
+      and counts as lost.
     * A lost call is retried if the tool is read-only or idempotent. Otherwise it waits on a
       person as `:in_doubt`.
 
@@ -90,7 +93,8 @@ defmodule Wardrik.Workers do
           "name" => name,
           "description" => describe(tool["description"], tool["title"], name),
           "inputSchema" => schema,
-          "annotations" => hints(tool["annotations"])
+          "annotations" => hints(tool["annotations"]),
+          "timeout" => read_timeout(tool)
         }
       ]
     else
@@ -119,6 +123,9 @@ defmodule Wardrik.Workers do
     do: Map.filter(annotations, fn {hint, holds} -> hint in @hints and is_boolean(holds) end)
 
   defp hints(_annotations), do: %{}
+
+  defp read_timeout(%{"_meta" => %{"timeoutMs" => ms}}) when is_integer(ms) and ms > 0, do: ms
+  defp read_timeout(_tool), do: @timeout
 
   defp since(group) do
     members = Group.local_members(group, @group)
@@ -179,8 +186,14 @@ defmodule Wardrik.Workers do
       destructive: not read_only and not every?(offers, "destructiveHint", false),
       gated: not read_only,
       labels: labels(trusted),
-      timeout: @timeout + 5_000
+      timeout: longest_timeout(offers) + 5_000
     ]
+  end
+
+  defp longest_timeout(offers) do
+    offers
+    |> Enum.map(fn offer -> offer.tool["timeout"] end)
+    |> Enum.max()
   end
 
   defp labels(true), do: []
@@ -201,7 +214,6 @@ defmodule Wardrik.Workers do
       offers ->
         offers
         |> Enum.random()
-        |> Map.fetch!(:worker)
         |> ask(name, arguments, context)
         |> lose(repeatable)
     end
@@ -211,7 +223,7 @@ defmodule Wardrik.Workers do
   defp lose({:lost, _message}, false), do: {:park, :in_doubt}
   defp lose(answer, _repeatable), do: answer
 
-  defp ask(worker, name, arguments, context) do
+  defp ask(%{worker: worker, tool: %{"timeout" => timeout}}, name, arguments, context) do
     ref = Process.monitor(worker)
     send(worker, {__MODULE__, :call, {self(), ref}, name, arguments, meta(context)})
 
@@ -226,7 +238,7 @@ defmodule Wardrik.Workers do
       {:DOWN, ^ref, :process, _worker, _reason} ->
         {:lost, "The worker running #{name} went away before it answered. It may have run."}
     after
-      @timeout ->
+      timeout ->
         Process.demonitor(ref, [:flush])
         send(worker, {__MODULE__, :cancel, {self(), ref}})
         {:lost, "#{name} didn't answer in time. It may have run."}
