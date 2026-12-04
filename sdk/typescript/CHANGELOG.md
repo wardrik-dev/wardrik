@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.14 (2026-12-04)
+
+- `instructionsSet`, `contextSet`, `notifySet` and `describe` on an agent. Each changes one part
+  of its definition.
+
 ## 0.1.0-rc.13 (2026-11-25)
 
 - Types for the `wardrik.run.rated` and `wardrik.prompts.suggested` events.

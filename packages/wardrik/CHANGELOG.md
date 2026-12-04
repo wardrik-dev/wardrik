@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.26 (2026-12-04)
+
+- `Wardrik.Agent.instructions_set/3`, `context_set/3`, `notify_set/3` and `describe/3` change
+  one part of an agent's definition and keep the rest. The agent's policy boundary doesn't
+  change. Agents get them as `ops/agent.instructions_set` and so on.
+- **Breaking:** the authorizer is asked for `agent.trigger_set` and `agent.trigger_remove`, not
+  `agent.define`, when triggers change. Each new operation is asked for its own action, too.
+- Requires `wardrik_protocol` 0.1.0-rc.18.
+
 ## 0.1.0-rc.25 (2026-12-03)
 
 - `Wardrik.Triggers.Handoff` lets the host take what a trigger would ask its agent. Set it with
