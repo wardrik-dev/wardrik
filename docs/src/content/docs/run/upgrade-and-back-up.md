@@ -24,15 +24,29 @@ wardrik version
 In Docker, start a new container with the same volumes:
 
 ```sh
-docker pull ghcr.io/wardrik-dev/wardrik:0.1.0-rc.30
+docker pull ghcr.io/wardrik-dev/wardrik:0.1.0-rc.31
 docker rm -f wardrik
 docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
-  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0-rc.30
+  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0-rc.31
 ```
 
 A release reads everything an earlier one stored: each stored value carries its format's version,
 and a later release upgrades it as it reads it. From 0.1.0-rc.14 on, upgrading never needs the
 store emptied.
+
+### Roles, to 0.1.0-rc.31
+
+From 0.1.0-rc.31, `define` no longer covers setting or removing triggers. Add `trigger_set` and
+`trigger_remove` to each role that grants `define` and changes triggers:
+
+```yaml title="~/.config/wardrik/config.yaml"
+roles:
+  workers:
+    rules:
+      - {verbs: [create, define, trigger_set, trigger_remove, read, ask], kinds: [agent]}
+```
+
+See [Delegation](/build/delegation/#access) for the other verbs that change part of a definition.
 
 ### A cluster, to 0.1.0-rc.30
 

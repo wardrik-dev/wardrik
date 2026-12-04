@@ -10,7 +10,7 @@ no. Wardrik keeps no roles of its own.
 Maps stand in for your tables:
 
 ```elixir
-Mix.install([{:wardrik, "~> 0.1.0-rc.25"}])
+Mix.install([{:wardrik, "~> 0.1.0-rc.26"}])
 
 defmodule MyApp.Authorizer do
   @behaviour Wardrik.Authorizer

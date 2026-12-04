@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-rc.31 (2026-12-04)
+
+- `trigger_set`, `trigger_remove`, `instructions_set`, `context_set`, `notify_set` and `describe`
+  are verbs a role grants. Each lets a caller change one part of an agent's definition without
+  `define`. `wardrik init` grants them to the assistant.
+- Requires `wardrik` 0.1.0-rc.26.
+- **Upgrading:** `define` no longer lets a caller set or remove triggers. Add `trigger_set` and
+  `trigger_remove` to each role in `config.yaml` that grants `define` and changes triggers. See
+  [Upgrade and back up](https://docs.wardrik.dev/run/upgrade-and-back-up/).
+
 ## 0.1.0-rc.30 (2026-12-03)
 
 - An MCP or REST tool whose name has more than 64 characters, or contains `.`, now works. The

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.18 (2026-12-04)
+
+- New operations `agent.instructions_set`, `agent.context_set`, `agent.notify_set` and
+  `agent.describe`. Each changes one part of an agent's definition and keeps the rest. Their
+  inputs are `agent_instructions`, `agent_context`, `agent_notify` and `agent_description`.
+- `agent.trigger_set` and `agent.trigger_remove` have their own `x-wardrik-action`, named after
+  the operation. Before, both were `agent.define`.
+- A definition's `context` and `notify` refer to `defs#/$defs/context` and `defs#/$defs/notify`.
+
 ## 0.1.0-rc.17 (2026-12-02)
 
 - `Wardrik.Notice.describe/1` describes a notice in plain words, such as
