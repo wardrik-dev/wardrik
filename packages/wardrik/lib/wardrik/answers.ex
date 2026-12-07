@@ -43,7 +43,7 @@ defmodule Wardrik.Answers do
 
     case Wardrik.Agent.ask(scope, agent, input, conversation: conversation) do
       {:ok, message} ->
-        %{events: events, agent: log, message: message.id, run: nil, text: [], done: false}
+        %{events: events, agent: log, message: message.id, run: nil, done: false}
 
       {:error, error} ->
         :ok = Wardrik.EventLog.unsubscribe(events, [log])
@@ -77,10 +77,10 @@ defmodule Wardrik.Answers do
   defp see(_event, state), do: {[], state}
 
   defp ours(%{"type" => "wardrik.message.delta", "data" => %{"delta" => text}}, state),
-    do: {[{:text, text}], %{state | text: [state.text | text]}}
+    do: {[{:text, text}], state}
 
-  defp ours(%{"type" => "wardrik.run.completed"}, state) do
-    reply = %Reply{message: state.message, run: state.run, text: IO.iodata_to_binary(state.text)}
+  defp ours(%{"type" => "wardrik.run.completed", "data" => %{"messages" => messages}}, state) do
+    reply = %Reply{message: state.message, run: state.run, text: Reply.text(messages)}
     {[{:done, reply}], %{state | done: true}}
   end
 

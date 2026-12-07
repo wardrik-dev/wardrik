@@ -306,7 +306,8 @@ defmodule Wardrik.Chat.Replies.State do
 
   defp handle_take(state, conversation, "run.completed", %{data: %{"messages" => messages}}),
     do:
-      {{:reply, last_said(messages), answering(state, conversation)}, finish(state, conversation)}
+      {{:reply, Wardrik.Reply.text(messages), answering(state, conversation)},
+       finish(state, conversation)}
 
   defp handle_take(state, conversation, "run.interrupted", %{data: %{"interrupts" => interrupts}}),
        do:
@@ -439,24 +440,4 @@ defmodule Wardrik.Chat.Replies.State do
   defp decide("approved", name, note), do: "Approved by #{name}: #{note}"
   defp decide(_rejected, name, nil), do: "Denied by #{name}."
   defp decide(_rejected, name, reason), do: "Denied by #{name}: #{reason}"
-
-  defp last_said(messages) do
-    messages
-    |> Enum.reverse()
-    |> Enum.find_value("", &say/1)
-  end
-
-  defp say(%{"role" => "assistant", "parts" => parts}) do
-    case text(parts) do
-      "" -> nil
-      text -> text
-    end
-  end
-
-  defp say(_message), do: nil
-
-  defp text(parts), do: Enum.map_join(parts, &part_text/1)
-
-  defp part_text(%{"type" => "text", "content" => text}), do: text
-  defp part_text(_part), do: ""
 end

@@ -82,6 +82,8 @@ triggers:
 
 - The answer stays in the agent's history.
 - `NO_REPLY` must be the whole answer. Code or bold around it is ignored.
+- The answer is the text of the turn's last step. Text that the agent writes before a tool call
+  is not part of the answer.
 - It costs nothing more, and works with any model. Use a judge for answers that need weighing.
 
 ## Judge finished turns

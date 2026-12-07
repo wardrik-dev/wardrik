@@ -113,17 +113,26 @@ defmodule Wardrik.TypesTest do
              "It finished a turn and answered:\nDone."
   end
 
-  test "reads a reply's text from the assistant's messages" do
+  test "reads a reply's text from the last assistant message that has text" do
     messages = [
       %{"role" => "user", "parts" => [%{"type" => "text", "content" => "Hi"}]},
-      %{"role" => "assistant", "parts" => [%{"type" => "text", "content" => "Hello"}]},
       %{
         "role" => "assistant",
-        "parts" => [%{"type" => "tool_call"}, %{"type" => "text", "content" => "."}]
-      }
+        "parts" => [%{"type" => "text", "content" => "Checking:"}, %{"type" => "tool_call"}]
+      },
+      %{"role" => "tool", "parts" => [%{"type" => "text", "content" => "ok"}]},
+      %{
+        "role" => "assistant",
+        "parts" => [
+          %{"type" => "text", "content" => "All "},
+          %{"type" => "text", "content" => "green."}
+        ]
+      },
+      %{"role" => "assistant", "parts" => []}
     ]
 
-    assert Wardrik.Reply.text(messages) == "Hello."
+    assert Wardrik.Reply.text(messages) == "All green."
+    assert Wardrik.Reply.text([]) == ""
   end
 
   test "gives an error as the protocol's JSON body" do
