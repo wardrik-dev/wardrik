@@ -11,14 +11,19 @@ defmodule Wardrik.Reply do
 
   @type t() :: %__MODULE__{message: String.t(), run: String.t(), text: String.t()}
 
-  @doc "Returns the assistant's text from `messages`, as a `wardrik.run.completed` event's data holds them."
+  @doc """
+  Returns the answer in `messages`, as a `wardrik.run.completed` event's data holds them.
+
+  A run can write text in more than one step, such as a note before each tool call. The answer is
+  the text of the last assistant message that has text.
+  """
   @spec text([map()]) :: String.t()
   def text(messages) do
     messages
     |> Enum.filter(&(&1["role"] == "assistant"))
-    |> Enum.flat_map(&Map.get(&1, "parts", []))
-    |> Enum.filter(&(&1["type"] == "text"))
-    |> Enum.map_join(& &1["content"])
+    |> Enum.map(&read_text/1)
+    |> Enum.reject(&(&1 == ""))
+    |> List.last("")
   end
 
   @doc """
@@ -29,4 +34,11 @@ defmodule Wardrik.Reply do
   """
   @spec quiet?(String.t()) :: boolean()
   def quiet?(text), do: Regex.match?(~r/\A[\s`*.]*NO_REPLY[\s`*.]*\z/, text)
+
+  defp read_text(message) do
+    message
+    |> Map.get("parts", [])
+    |> Enum.filter(&(&1["type"] == "text"))
+    |> Enum.map_join(& &1["content"])
+  end
 end

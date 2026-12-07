@@ -293,6 +293,27 @@ defmodule Wardrik.NotifyTest do
       refute_received {:notified, _target, %Notice{kind: :finished}}
     end
 
+    test "notifies no one when a turn's last step answers NO_REPLY", %{scope: scope} do
+      judging(yes(0.9))
+
+      checking =
+        ReqLLM.Context.assistant("Checking the inbox:", tool_calls: [call("c1", "inbox", %{})])
+
+      expect(ReqLLM, :stream_text, fn _model, _messages, _opts ->
+        {:ok, %ReqLLM.Response{id: "resp", model: "test", context: nil, message: checking}}
+      end)
+
+      expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("NO_REPLY")} end)
+      {:ok, _agent} = define(scope, @judged)
+      trigger(scope)
+      until("wardrik.run.completed")
+      model({:ok, answer("The site is down.")})
+      trigger(scope)
+
+      assert_receive {:notified, "audit", %Notice{kind: :finished, text: "The site is down."}}
+      refute_received {:notified, _target, %Notice{kind: :finished}}
+    end
+
     test "never judges a failed turn", %{scope: scope} do
       judging(yes(0.0))
       model({:error, :boom})
