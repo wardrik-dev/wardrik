@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.32 (2026-12-07)
+
+- An agent that writes a note before a tool call and then answers `NO_REPLY` sends no notice.
+  Before, the note and `NO_REPLY` were sent together.
+- `GET /v1/agents/:id/definition` has `last_runs`: when each trigger last ran, and how the run
+  went.
+- Requires `wardrik` 0.1.0-rc.27.
+
 ## 0.1.0-rc.31 (2026-12-04)
 
 - `trigger_set`, `trigger_remove`, `instructions_set`, `context_set`, `notify_set` and `describe`
