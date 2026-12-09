@@ -446,6 +446,87 @@ defmodule Wardrik do
   def key_name(model), do: Wardrik.Keys.key_name(model)
 
   @doc """
+  Returns `model`'s price from the model catalog, in US dollars per million tokens, or `nil`.
+
+      Wardrik.price("anthropic:claude-haiku-4-5")
+      #=> [input: 1.0, output: 5.0, cache_read: 0.1, cache_write: 1.25]
+
+  This is the catalog price. It ignores prices set with Wardrik's `:prices` option.
+  """
+  @spec price(LLMDB.Model.t() | String.t()) :: WardrikCore.price() | nil
+  def price(model), do: WardrikCore.price(model)
+
+  @doc "Returns `model`'s context window in tokens, from the model catalog, or `nil`."
+  @spec context_window(LLMDB.Model.t() | String.t()) :: pos_integer() | nil
+  def context_window(model), do: WardrikCore.context_window(model)
+
+  @doc """
+  Calls the context's model once. Use it inside a tool or middleware.
+
+  The call goes through the agent's middleware, so its policies apply.
+
+      summarizing = %{context | instructions: "Summarise this conversation.", tools: []}
+      {:ok, summarized} = Wardrik.generate(summarizing)
+      ReqLLM.Response.text(summarized.response)
+      #=> "The user asked about..."
+
+  Returns the context with `response` set and the reply added to `messages`. It doesn't stream.
+  """
+  @spec generate(Wardrik.Context.t()) :: Wardrik.Middleware.result()
+  def generate(%Wardrik.Context{} = context), do: WardrikCore.generate(context)
+
+  @doc """
+  Asks the evaluation model `:model` each of `:questions` about `:state`. Use it inside a tool or
+  middleware.
+
+      questions = %{"urgent" => %{type: :boolean, instructions: "Is this urgent?"}}
+
+      {:ok, %{"urgent" => %{"probability" => p}}, measurements} =
+        Wardrik.evaluate(context,
+          model: "typesafe:jev-latest",
+          state: "The site is down.",
+          questions: questions
+        )
+
+      context = Wardrik.Context.add_reported(context, measurements)
+
+  Returns the answers, keyed by question name, and the call's measurements, such as tokens and
+  cost. Add the measurements to the context with `Wardrik.Context.add_reported/2`.
+  """
+  @spec evaluate(Wardrik.Context.t(),
+          model: String.t(),
+          state: String.t() | map(),
+          questions: map()
+        ) :: {:ok, map(), %{atom() => number()}} | {:error, term()}
+  def evaluate(%Wardrik.Context{} = context, args), do: WardrikCore.evaluate(context, args)
+
+  @doc """
+  Runs `prompt` as a single turn of a subagent and returns its reply. Use it inside a tool or
+  middleware.
+
+      {:ok, %{text: text, labels: labels}, measurements} =
+        Wardrik.subagent(context, "Find this week's releases.", name: "researcher")
+
+    * It uses the caller's model, middleware and tools, so the caller's policies apply.
+    * Its events are recorded in the caller's run, as `wardrik.subagent.*`.
+    * It returns `{:error, reason, measurements}` if it fails. Either way, add the measurements
+      to the context with `Wardrik.Context.measure/2`.
+    * It can't wait for a person's approval. If a tool call needs one, the subagent fails.
+
+  ## Options
+
+    * `:name` - the subagent's name, set as `context.subagent` while it runs. `"subagent"` by
+      default.
+    * `:instructions`, `:capabilities`, `:max_rounds` - replace the caller's.
+    * `:except_tools` - tool names to leave out. `[]` by default.
+    * `:timeout` - milliseconds before it fails with `:timeout`. `:infinity` by default.
+  """
+  @spec subagent(Wardrik.Context.t(), String.t(), keyword()) ::
+          {:ok, %{text: String.t(), labels: [String.t()]}, map()} | {:error, term(), map()}
+  def subagent(%Wardrik.Context{} = context, prompt, opts \\ []),
+    do: WardrikCore.subagent(context, prompt, opts)
+
+  @doc """
   Returns a cursor from the last sequence read in each `{agent, conversation}` log.
 
       Wardrik.cursor(%{{"agt_01JF8X5RQ2", nil} => 41, {"agt_01JF8X5RQ2", "C1"} => 3})

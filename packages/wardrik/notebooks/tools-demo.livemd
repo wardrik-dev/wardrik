@@ -14,9 +14,9 @@ returns tools:
 :ets.insert(:orders, [{"A-1", "shipped"}, {"A-2", "delivered"}])
 
 defmodule MyApp.Orders do
-  @behaviour WardrikCore.Capability
+  @behaviour Wardrik.Capability
 
-  alias WardrikCore.Tool
+  alias Wardrik.Tool
 
   @impl true
   def tools(_context, _opts) do
@@ -44,7 +44,7 @@ defmodule MyApp.Orders do
         schema: [order_id: [type: :string, required: true]],
         run: fn %{order_id: id}, context ->
           # A paid API: report what the call cost.
-          {:ok, "#{id} is at the Leeds depot.", WardrikCore.Context.measure(context, :usd, 0.002)}
+          {:ok, "#{id} is at the Leeds depot.", Wardrik.Context.measure(context, :usd, 0.002)}
         end,
         annotations: [read_only: true, open_world: true]
       )

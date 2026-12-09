@@ -122,6 +122,17 @@ defmodule Wardrik.EventLog.EncoderTest do
                }
              } = one(core([:message, :queued], %{message: message}))
     end
+
+    test "says which trigger sent a message, and nothing for one no trigger sent" do
+      fired = ReqLLM.Context.user("Check the inbox.", %{id: "msg_1", trigger: "daily"})
+      asked = ReqLLM.Context.user("Hi.", %{id: "msg_2"})
+
+      assert %{"data" => %{"trigger" => "daily"}} =
+               one(core([:message, :queued], %{message: fired}))
+
+      assert %{"data" => data} = one(core([:message, :queued], %{message: asked}))
+      refute Map.has_key?(data, "trigger")
+    end
   end
 
   describe "runs" do

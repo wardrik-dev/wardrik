@@ -109,10 +109,10 @@ defmodule Wardrik.ChannelsTest do
   end
 
   test "hands a channel's options to whoever asks for it by name", %{name: name} do
-    assert {:ok, {Wardrik.Test.Echo, opts}} = Wardrik.Operations.Channels.fetch(name, "slack")
+    assert {:ok, {Wardrik.Test.Echo, opts}} = Wardrik.Channels.fetch(name, "slack")
     assert opts[:channel] == "slack"
     assert opts[:wardrik] == name
-    assert Wardrik.Operations.Channels.fetch(name, "teams") == :error
+    assert {:error, "There's no channel teams here."} = Wardrik.Channels.fetch(name, "teams")
   end
 
   test "answers in Elixir", %{scope: scope} do

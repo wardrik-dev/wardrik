@@ -14,12 +14,15 @@ defmodule WardrikRest do
           read_only: ["properties_runReport"]
         )
 
-      WardrikCore.start_agent(
-        agent_id: "agt_marketing",
+      children = [{MyApp.AgentRuntime, capabilities: [ga4: {WardrikRest, apis: [analytics]}]}]
+
+      Wardrik.Agent.define(scope, "agt_marketing",
         model: "anthropic:claude-haiku-4-5",
-        capabilities: [{WardrikRest, apis: [analytics]}],
-        credentials: {MyApp.Credentials, []}
+        tools: ["ga4"]
       )
+
+  If you use `WardrikCore` without Wardrik, put the same entry in the agent's `:capabilities`,
+  and set the agent's `:credentials`.
 
     * Each tool is named `<api>__<operation>`, as `ga4__properties_runReport`, and takes the
       operation's path, query and body arguments.

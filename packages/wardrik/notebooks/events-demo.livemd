@@ -11,12 +11,12 @@ ends.
 
 ```elixir
 defmodule MyApp.Notes do
-  @behaviour WardrikCore.Capability
+  @behaviour Wardrik.Capability
 
   @impl true
   def tools(_context, _opts) do
     [
-      WardrikCore.Tool.new!(
+      Wardrik.Tool.new!(
         name: "list_notes",
         description: "Lists Maria's notes.",
         run: fn _args, _context -> {:ok, ["Call Initech about the Q3 invoice.", "Book Berlin trip."]} end,

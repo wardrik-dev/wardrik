@@ -5,13 +5,17 @@ defmodule WardrikBrave do
   Application integration fragment. Start the required processes before calling these functions.
   See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_brave#readme) for complete setup.
 
-      children = [{WardrikBrave, name: MyApp.Brave, api_key: System.fetch_env!("BRAVE_API_KEY")}]
+      children = [
+        {WardrikBrave, name: MyApp.Brave, api_key: System.fetch_env!("BRAVE_API_KEY")},
+        {MyApp.AgentRuntime, capabilities: [web_search: {WardrikBrave, brave: MyApp.Brave}]}
+      ]
 
-      WardrikCore.start_agent(
-        agent_id: "agt_triage",
+      Wardrik.Agent.define(scope, "agt_triage",
         model: "anthropic:claude-haiku-4-5",
-        capabilities: [{WardrikBrave, brave: MyApp.Brave}]
+        tools: ["web_search"]
       )
+
+  If you use `WardrikCore` without Wardrik, put the same entry in the agent's `:capabilities`.
 
     * Each search uses `BRAVE_API_KEY` from the agent's `Wardrik.Keys` first, then `:api_key`.
     * Without a process, give the options inline: `{WardrikBrave, []}`.
