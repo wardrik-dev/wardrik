@@ -2204,11 +2204,15 @@ export interface MessageCompletedData {
   duration_ms: DurationMs;
 }
 /**
- * Someone sent the agent a message, which it will answer; sender says who, where that is known.
+ * Someone sent the agent a message, which it will answer. sender says who sent it, when that is known. trigger names the trigger that sent it, if one did.
  */
 export interface MessageCreatedData {
   message: Message;
   sender?: Principal;
+  /**
+   * The name of the trigger that sent the message. Absent if no trigger sent it.
+   */
+  trigger?: string;
 }
 /**
  * Text of an assistant message as it streams. Live: never stored.

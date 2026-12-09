@@ -61,12 +61,14 @@ defmodule Wardrik.EventLog.Encoder do
     ]
 
   defp core([:message, :queued], %{metadata: %{message: message}}) do
+    encoded = Value.message(message)
+    sender = Value.principal(message.metadata[:principal])
+    trigger = message.metadata[:trigger]
+
     data =
-      Value.put(
-        %{"message" => Value.message(message)},
-        "sender",
-        Value.principal(message.metadata[:principal])
-      )
+      %{"message" => encoded}
+      |> Value.put("sender", sender)
+      |> Value.put("trigger", trigger)
 
     [{"message.created", "messages/" <> message.metadata[:id], data}]
   end

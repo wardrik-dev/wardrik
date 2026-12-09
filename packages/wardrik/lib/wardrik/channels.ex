@@ -91,17 +91,28 @@ defmodule Wardrik.Channels do
     end
   end
 
+  @doc """
+  Returns the adapter and options of the channel named `name`, so you can call the adapter's
+  callbacks yourself.
+
+      {:ok, {adapter, opts}} = Wardrik.Channels.fetch(MyApp.AgentRuntime, "slack")
+      adapter.notify(notification, opts)
+
+  `opts` are the same options Wardrik passes to each `Wardrik.Channel` callback, with secrets
+  already decrypted.
+  """
+  @spec fetch(atom(), String.t()) :: {:ok, {module(), keyword()}} | {:error, String.t()}
+  def fetch(instance, name) do
+    case Wardrik.Operations.Channels.fetch(instance, name) do
+      {:ok, channel} -> {:ok, channel}
+      :error -> {:error, "There's no channel #{name} here."}
+    end
+  end
+
   defp adapt(instance, name, callback, arguments) do
     with {:ok, {adapter, opts}} <- fetch(instance, name),
          :ok <- supports(adapter, callback, name) do
       apply(adapter, callback, arguments ++ [Wardrik.Chat.channel(adapter, opts)])
-    end
-  end
-
-  defp fetch(instance, name) do
-    case Wardrik.Operations.Channels.fetch(instance, name) do
-      {:ok, channel} -> {:ok, channel}
-      :error -> {:error, "There's no channel #{name} here."}
     end
   end
 

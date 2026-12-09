@@ -1,6 +1,6 @@
 defmodule WardrikACP do
   @moduledoc """
-  Gives WardrikCore agents coding agents, such as Claude Code, as tools. Each one runs over the
+  Lets agents use coding agents, such as Claude Code, as tools. Each coding agent runs over the
   Agent Client Protocol (ACP).
 
       children = [
@@ -8,15 +8,19 @@ defmodule WardrikACP do
          name: MyApp.ACP,
          worktrees: "/var/lib/my_app/worktrees",
          checkouts: [billing: "/srv/billing"],
-         harnesses: [claude: [command: "claude-agent-acp"]]}
+         harnesses: [claude: [command: "claude-agent-acp"]]},
+        {MyApp.AgentRuntime,
+         capabilities: [coding: {WardrikACP, name: MyApp.ACP, harnesses: [:claude]}],
+         policy: [ask: ["claude/execute"]]}
       ]
 
-      WardrikCore.start_agent(
-        agent_id: "builder",
+      Wardrik.Agent.define(scope, "builder",
         model: "anthropic:claude-haiku-4-5",
-        capabilities: [{WardrikACP, name: MyApp.ACP, harnesses: [:claude]}],
-        middleware: [{Wardrik.Policy.Middleware, Wardrik.Policy.new!(ask: ["claude/execute"])}]
+        tools: ["coding"]
       )
+
+  If you use `WardrikCore` without Wardrik, put the same entry in the agent's `:capabilities`. To
+  ask before `claude/execute`, add `Wardrik.Policy.Middleware` to its `:middleware`.
 
     * The model sees a tool named `claude`. Its arguments are `task`, `work` and, when there
       are checkouts, an optional `checkout`.

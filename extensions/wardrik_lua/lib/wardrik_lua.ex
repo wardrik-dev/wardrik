@@ -5,11 +5,17 @@ defmodule WardrikLua do
   Application integration fragment. Start the required processes before calling these functions.
   See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_lua#readme) for complete setup.
 
-      WardrikCore.start_agent(
-        agent_id: "agt_triage",
+      children = [
+        {MyApp.AgentRuntime,
+         capabilities: [run_lua: {WardrikLua, limits: [timeout_ms: :timer.seconds(5)]}]}
+      ]
+
+      Wardrik.Agent.define(scope, "agt_triage",
         model: "anthropic:claude-haiku-4-5",
-        capabilities: [{WardrikLua, limits: [timeout_ms: :timer.seconds(5)]}]
+        tools: ["run_lua"]
       )
+
+  If you use `WardrikCore` without Wardrik, put the same entry in the agent's `:capabilities`.
 
   The VM can't reach files, the network or the environment. See `WardrikLua.Sandbox`.
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:message.created",
   "title": "wardrik.message.created",
-  "description": "Someone sent the agent a message, which it will answer; sender says who, where that is known.",
+  "description": "Someone sent the agent a message, which it will answer. sender says who sent it, when that is known. trigger names the trigger that sent it, if one did.",
   "type": "object",
   "properties": {
     "message": {
@@ -10,6 +10,10 @@
     },
     "sender": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"
+    },
+    "trigger": {
+      "type": "string",
+      "description": "The name of the trigger that sent the message. Absent if no trigger sent it."
     }
   },
   "additionalProperties": false,

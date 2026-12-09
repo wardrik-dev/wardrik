@@ -13,12 +13,12 @@ An agent asks to pay two large bills. You approve one and deny the other. Add
 System.put_env("ANTHROPIC_API_KEY", System.fetch_env!("LB_ANTHROPIC_API_KEY"))
 
 defmodule MyApp.Books do
-  @behaviour WardrikCore.Capability
+  @behaviour Wardrik.Capability
 
   @impl true
   def tools(_context, _opts) do
     [
-      WardrikCore.Tool.new!(
+      Wardrik.Tool.new!(
         name: "pay_bill",
         description: "Pays a vendor's bill, in dollars.",
         schema: [vendor: [type: :string, required: true], amount: [type: :integer, required: true]],

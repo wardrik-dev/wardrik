@@ -20,12 +20,12 @@ Two slow tools. Only `check_stock` is `idempotent`. A table counts their runs:
 :ets.new(:tool_runs, [:named_table, :public])
 
 defmodule MyApp.Shop do
-  @behaviour WardrikCore.Capability
+  @behaviour Wardrik.Capability
 
   @impl true
   def tools(_context, _opts) do
     [
-      WardrikCore.Tool.new!(
+      Wardrik.Tool.new!(
         name: "check_stock",
         description: "Says how many of a product the warehouse has.",
         schema: [sku: [type: :string, required: true]],
@@ -35,7 +35,7 @@ defmodule MyApp.Shop do
           {:ok, "#{sku}: 3 in stock."}
         end
       ),
-      WardrikCore.Tool.new!(
+      Wardrik.Tool.new!(
         name: "charge_card",
         description: "Charges the customer's card, in dollars.",
         schema: [amount: [type: :integer, required: true]],
@@ -117,6 +117,9 @@ end
 {:ok, _message} = Wardrik.Agent.ask(scope, agent, "How many SKU-7 do we have?")
 running.(agent)
 ```
+
+Wardrik has no function to crash an agent, so this demo uses `wardrik_core` to find the agent's
+process. Your app shouldn't do this:
 
 ```elixir
 pid = WardrikCore.whereis(MyApp.AgentRuntime.Agents, "agt_shop")

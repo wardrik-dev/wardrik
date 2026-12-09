@@ -18,7 +18,7 @@ Logger.configure(level: :warning)
 
 ```elixir
 defmodule MyApp.Orders do
-  @behaviour WardrikCore.Capability
+  @behaviour Wardrik.Capability
 
   @orders %{
     "1042" => %{item: "Walnut desk", total: "$640", status: "delivered yesterday"},
@@ -28,14 +28,14 @@ defmodule MyApp.Orders do
   @impl true
   def tools(_context, _opts) do
     [
-      WardrikCore.Tool.new!(
+      Wardrik.Tool.new!(
         name: "look_up_order",
         description: "Looks up an order by its number.",
         schema: [id: [type: :string, required: true]],
         annotations: [read_only: true],
         run: fn %{id: id}, _context -> {:ok, Map.get(@orders, id, "There's no order #{id}.")} end
       ),
-      WardrikCore.Tool.new!(
+      Wardrik.Tool.new!(
         name: "refund_order",
         description: "Refunds an order in full.",
         schema: [id: [type: :string, required: true]],

@@ -5,14 +5,21 @@ defmodule WardrikResearch do
   Application integration fragment. Start the required processes before calling these functions.
   See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_research#readme) for complete setup.
 
-      WardrikCore.start_agent(
-        agent_id: "agt_analyst",
+      children = [
+        {MyApp.AgentRuntime,
+         capabilities: [
+           web_search: {WardrikBrave, brave: MyApp.Brave},
+           deep_research:
+             {WardrikResearch, angles: [%{angle: "pricing", prompt: "Think like an analyst."}]}
+         ]}
+      ]
+
+      Wardrik.Agent.define(scope, "agt_analyst",
         model: "anthropic:claude-haiku-4-5",
-        capabilities: [
-          {WardrikBrave, brave: MyApp.Brave},
-          {WardrikResearch, angles: [%{angle: "pricing", prompt: "Think like an analyst."}]}
-        ]
+        tools: ["web_search", "deep_research"]
       )
+
+  If you use `WardrikCore` without Wardrik, put the same entries in the agent's `:capabilities`.
 
     * Each angle gets a subagent on the agent's model, middleware and tools.
     * Configure a search tool to retrieve external sources during research.
