@@ -237,6 +237,7 @@ defmodule WardrikDaemon.CLI.Agents do
   defp status("parked"), do: {"parked", :yellow}
   defp status("asleep"), do: {"asleep", :light_black}
   defp status("unreadable"), do: {"unreadable", :red}
+  defp status("crashed"), do: {"crashed", :red}
   defp status(status), do: status
 
   defp add_usage(%{"tokens" => tokens, "usd" => usd}, %{"tokens" => more, "usd" => more_usd}),

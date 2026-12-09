@@ -80,13 +80,18 @@ defmodule WardrikProtocol do
   @spec dataschema(String.t()) :: String.t()
   def dataschema("wardrik." <> name) when name in @events, do: "urn:wardrik:schema:v1:" <> name
 
-  @doc "Returns `true` if events of the type are sent as they happen and never stored."
+  @doc """
+  Returns `true` if events of the type are sent as they happen and never stored. A host's own
+  type, such as `"my_app.refund.issued"`, is always stored.
+  """
   @spec live?(String.t()) :: boolean()
   def live?("wardrik." <> name) when name in @events do
     name
     |> schema()
     |> Map.get("x-wardrik-live", false)
   end
+
+  def live?(_host_type), do: false
 
   @doc """
   Returns the schema `name`, like `"run.started"` or `"cloudevent"`, with every `$ref` inlined.

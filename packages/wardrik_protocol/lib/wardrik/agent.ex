@@ -19,9 +19,12 @@ defmodule Wardrik.Agent do
     * `:conversation` - the conversation's ID, or `nil` for the main one.
     * `:description` - what the agent is for, from its definition.
     * `:model` - the model it runs on, from its definition or the deployment's default.
-    * `:status` - `:idle`, `:running`, `:parked`, `:asleep` or `:unreadable`.
-    * `:problem` - why its saved state can't be read, while it's `:unreadable`. Defining it again
-      starts it over.
+    * `:status` - `:idle`, `:running`, `:parked`, `:asleep`, `:unreadable` or `:crashed`.
+      `:crashed` only comes from reading one agent, not from lists.
+    * `:problem` - while it's `:unreadable`, why its saved state can't be read. Defining it again
+      starts it over. While it's `:crashed`, the kind of its last crash. Asking it something
+      starts it again.
+    * `:crashed_at` - when it last crashed, while it's `:crashed`.
     * `:node` - the node it runs on.
     * `:pending` - how many messages wait behind the current one.
     * `:next_run` - when it next runs.
@@ -41,8 +44,9 @@ defmodule Wardrik.Agent do
       conversation: "conversation",
       description: "description",
       model: "model",
-      status: {"status", [:idle, :running, :parked, :asleep, :unreadable]},
+      status: {"status", [:idle, :running, :parked, :asleep, :unreadable, :crashed]},
       problem: "problem",
+      crashed_at: {"crashed_at", :datetime},
       node: "node",
       pending: "pending",
       next_run: {"next_run", :datetime},

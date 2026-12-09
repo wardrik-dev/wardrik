@@ -118,8 +118,9 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WARDRIK_TO
 | --- | --- | --- |
 | `description` | string | what the agent is for, from its definition |
 | `model` | string | the model it runs on, from its definition or the deployment default |
-| `status` | string | `idle`, `running`, `parked` (pending approval), `asleep` or `unreadable` |
-| `problem` | string | why its saved state can't be read, while `unreadable` |
+| `status` | string | `idle`, `running`, `parked` (pending approval), `asleep`, `unreadable` or `crashed` (crashed too often, and isn't restarted on its own) |
+| `problem` | string | while `unreadable`, why its saved state can't be read; while `crashed`, the kind of its last crash |
+| `crashed_at` | string | when it last crashed, while `crashed` |
 | `node` | string or null | the node it runs on; `null` while asleep |
 | `pending` | integer | messages queued behind the current one |
 | `activity` | object | what it's doing, as [`activity`](/reference/events/#shared-types) |

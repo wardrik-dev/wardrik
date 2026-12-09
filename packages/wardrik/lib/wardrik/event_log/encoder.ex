@@ -8,15 +8,23 @@ defmodule Wardrik.EventLog.Encoder do
 
   @envelope [:agent_id, :conversation, :span]
 
+  # A host's own event, from `Wardrik.record_event/3`.
+  @recorded [:wardrik, :event, :recorded]
+
   @doc "Encodes `event` as CloudEvents for `deployment`. Returns `[]` for an event with no agent."
   @spec encode(Event.t(), String.t()) :: [CloudEvent.t()]
-  def encode(%Event{metadata: %{agent_id: agent_id} = metadata} = event, deployment) do
-    opts = [
-      deployment: deployment,
-      log: {agent_id, metadata[:conversation]},
-      time: event.time,
-      span: event.metadata[:span]
-    ]
+  def encode(
+        %Event{name: @recorded, metadata: %{agent_id: agent_id} = metadata} = event,
+        deployment
+      ) do
+    subject = CloudEvent.subject(agent_id)
+    opts = [subject: subject, data: metadata.data] ++ cloud_event_options(event, deployment)
+
+    [CloudEvent.new_host_event(metadata.type, opts)]
+  end
+
+  def encode(%Event{metadata: %{agent_id: _agent_id}} = event, deployment) do
+    opts = cloud_event_options(event, deployment)
 
     event
     |> describe()
@@ -26,6 +34,14 @@ defmodule Wardrik.EventLog.Encoder do
   end
 
   def encode(%Event{}, _deployment), do: []
+
+  defp cloud_event_options(%Event{metadata: metadata} = event, deployment),
+    do: [
+      deployment: deployment,
+      log: {metadata.agent_id, metadata[:conversation]},
+      time: event.time,
+      span: metadata[:span]
+    ]
 
   defp describe(%Event{name: [:wardrik, noun, verb], metadata: metadata}) do
     data =

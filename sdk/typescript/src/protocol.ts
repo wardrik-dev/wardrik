@@ -776,13 +776,17 @@ export interface AgentSnapshot {
    */
   model?: string;
   /**
-   * Whether it waits for a message, answers one, waits on a person, sleeps until something asks it, or can't start because its saved state can't be read.
+   * Whether it waits for a message, answers one, waits on a person, sleeps until something asks it, can't start because its saved state can't be read, or crashed too often and isn't restarted on its own.
    */
-  status: "idle" | "running" | "parked" | "asleep" | "unreadable";
+  status: "idle" | "running" | "parked" | "asleep" | "unreadable" | "crashed";
   /**
-   * Why its saved state can't be read while status is unreadable, such as a module it names that this release doesn't have. agent.define starts it over.
+   * What's wrong while status is unreadable or crashed. For unreadable, why its saved state can't be read, such as a module it names that this release doesn't have; agent.define starts it over. For crashed, the kind of its last crash; asking it something starts it again.
    */
   problem?: string;
+  /**
+   * When it last crashed, while status is crashed.
+   */
+  crashed_at?: string;
   /**
    * The node it runs on, by its name; null while it sleeps.
    */
@@ -860,11 +864,16 @@ export interface CloudEvent {
    * The agent, by its URL-encoded ID, or audit for a change people made.
    */
   source: string;
-  type: string;
+  type: {
+    [k: string]: unknown;
+  } & string;
   subject: string;
   time: string;
   datacontenttype: "application/json";
-  dataschema: string;
+  /**
+   * The schema of data. A host's own event has none.
+   */
+  dataschema?: string;
   /**
    * CloudEvents' sequence extension. Durable events only.
    */

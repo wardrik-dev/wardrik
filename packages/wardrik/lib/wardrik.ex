@@ -527,6 +527,63 @@ defmodule Wardrik do
     do: WardrikCore.subagent(context, prompt, opts)
 
   @doc """
+  Asks the agent an ask that a `Wardrik.Triggers.Handoff` took earlier. The handoff isn't called
+  again.
+
+      :asked = Wardrik.ask_handed_off(MyApp.AgentRuntime, ask)
+
+  The agent gets the trigger's name and labels, as it would have without the handoff. The ask's
+  `:overlap` decides what happens when the agent is busy, as it does for a trigger. Returns
+  `:busy` when the agent wasn't asked because of it. To ask after the agent's current turn
+  instead, set `overlap: :queue` first. Returns `:no_agent` if the agent can't be started.
+  """
+  @spec ask_handed_off(atom(), Wardrik.Triggers.Target.Ask.t()) :: :asked | :busy | :no_agent
+  def ask_handed_off(instance, %Wardrik.Triggers.Target.Ask{} = ask) do
+    wardrik = Instance.fetch!(instance)
+    Wardrik.Triggers.Agents.ask(ask, wardrik)
+  end
+
+  @host_event_type ~r/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/
+
+  @doc """
+  Records an event of your own in the agent's event log. Use it inside a tool or middleware.
+
+      :ok = Wardrik.record_event(context, "my_app.refund.issued", %{order_id: "A-1", usd: 40})
+
+    * `type` is lowercase words joined by dots, starting with your app's or package's name.
+      Types that start with `wardrik.` are Wardrik's own, and raise `ArgumentError`.
+    * `data` is stored as JSON: atoms become strings, and structs become maps.
+    * The event is kept like Wardrik's own events. Listeners, sinks and `events.list` get it,
+      in the run the tool or middleware was called in.
+  """
+  @spec record_event(Wardrik.Context.t(), String.t(), map()) :: :ok
+  def record_event(%Wardrik.Context{} = context, type, data) when is_map(data) do
+    check_host_event_type!(type)
+    encoded = Wardrik.EventLog.Encoder.Value.json(data)
+
+    metadata = %{
+      agent_id: context.agent_id,
+      span: context.span,
+      type: type,
+      data: encoded
+    }
+
+    WardrikCore.Event.emit(context, [:wardrik, :event, :recorded], %{}, metadata)
+  end
+
+  defp check_host_event_type!("wardrik." <> _rest = type),
+    do: raise(ArgumentError, "#{type} is one of Wardrik's own event types. Use your own prefix.")
+
+  defp check_host_event_type!(type) when is_binary(type) do
+    if !Regex.match?(@host_event_type, type),
+      do:
+        raise(
+          ArgumentError,
+          "#{inspect(type)} isn't an event type. Use lowercase words joined by dots, as \"my_app.refund.issued\"."
+        )
+  end
+
+  @doc """
   Returns a cursor from the last sequence read in each `{agent, conversation}` log.
 
       Wardrik.cursor(%{{"agt_01JF8X5RQ2", nil} => 41, {"agt_01JF8X5RQ2", "C1"} => 3})

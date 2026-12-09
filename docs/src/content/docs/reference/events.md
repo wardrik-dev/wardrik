@@ -30,6 +30,7 @@ available only while connected.
 - Every event is a CloudEvent. Event-specific fields are under `data`.
 - **Live** events are streamed but never stored.
 - Each `data` schema is in `wardrik_protocol`'s `priv/v1/`, named by `dataschema`.
+- Your app can record events of its own. See [Your own events](#your-own-events).
 
 ## Envelope
 
@@ -40,7 +41,8 @@ available only while connected.
 | `source` | string | `wardrik://DEPLOYMENT/agents/AGENT`, or `wardrik://DEPLOYMENT/audit` for audit events |
 | `type` | string | the event type, below |
 | `subject` | string | the resource, as `agents/AGENT` |
-| `time`, `datacontenttype`, `dataschema` | string | |
+| `time`, `datacontenttype` | string | |
+| `dataschema` | string | the schema of `data`; absent for your own events |
 | `sequence` | string | position in the agent's log; stored events only |
 | `agent` | string | the agent's ID |
 | `conversation` | string | the conversation's ID; absent for the agent's main conversation |
@@ -149,3 +151,17 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `activity` | `doing` (current activities, each keyed by the event type that set it), `since`, `pending` |
 | `spent` | `tokens`, `usd`, for today (UTC) |
 | `duration_ms` | integer |
+
+## Your own events
+
+A tool or middleware can record an event of your own in the agent's log:
+
+```elixir
+:ok = Wardrik.record_event(context, "my_app.refund.issued", %{order_id: "A-1", usd: 40})
+```
+
+- `type` is lowercase words joined by dots, starting with your app's or package's name. Types
+  that start with `wardrik.` are Wardrik's own.
+- `data` is whatever you recorded, stored as JSON. The event has no `dataschema`.
+- It's stored like Wardrik's events, in the run it was recorded in. Listeners, sinks,
+  `events.list` and `agent.events` get it, and their `types` filter takes its type.

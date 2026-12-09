@@ -31,19 +31,36 @@ defmodule Wardrik.EventLog.CloudEvent do
   """
   @spec new(String.t(), keyword()) :: t()
   def new(type, opts) do
+    full_type = "wardrik." <> type
+    dataschema = WardrikProtocol.dataschema(full_type)
+
+    full_type
+    |> build(opts)
+    |> Map.put("dataschema", dataschema)
+  end
+
+  @doc """
+  Builds an event of a host's own `type`, such as `"my_app.refund.issued"`. Takes `new/2`'s
+  options. The event has no `dataschema`, since the protocol doesn't describe its data.
+  """
+  @spec new_host_event(String.t(), keyword()) :: t()
+  def new_host_event(type, opts), do: build(type, opts)
+
+  defp build(type, opts) do
     span = opts[:span] || Span.root()
     time = Keyword.fetch!(opts, :time)
+    source = Keyword.get_lazy(opts, :source, fn -> agent_source(opts) end)
+    traceparent = Span.traceparent(span)
 
     %{
       "specversion" => "1.0",
       "id" => uuid_v7(time),
-      "source" => Keyword.get_lazy(opts, :source, fn -> agent_source(opts) end),
-      "type" => "wardrik." <> type,
+      "source" => source,
+      "type" => type,
       "subject" => Keyword.fetch!(opts, :subject),
       "time" => DateTime.to_iso8601(time),
       "datacontenttype" => "application/json",
-      "dataschema" => WardrikProtocol.dataschema("wardrik." <> type),
-      "traceparent" => Span.traceparent(span),
+      "traceparent" => traceparent,
       "data" => Keyword.fetch!(opts, :data)
     }
     |> put_present("parentspanid", span.parent)
