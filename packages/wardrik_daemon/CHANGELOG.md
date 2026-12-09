@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.34 (2026-12-09)
+
+- `wardrik agents` shows an agent that crashed too often as `crashed`.
+- Includes `wardrik` 0.1.0-rc.29 and every extension's newest release.
+
 ## 0.1.0-rc.33 (2026-12-09)
 
 - Stores what a tool returned as JSON, so a tool's output can't leave an agent unreadable after

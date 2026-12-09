@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-rc.29 (2026-12-09)
+
+- `Wardrik.price/1`, `context_window/1`, `generate/1`, `evaluate/2` and `subagent/3`, so a host
+  doesn't need `WardrikCore` for them. `Wardrik.Channels.fetch/2` is public.
+- `Wardrik.record_event/3` keeps a host's own event in the agent's log, under the host's own type.
+- `Wardrik.ask_handed_off/2` asks the agent an ask a `Wardrik.Triggers.Handoff` took, with the
+  trigger's name and labels.
+- `Wardrik.Triggers.Source.Poll` has `agent`, the ID of the agent whose trigger polls.
+- Reading an agent says `crashed` when it crashed too often to be restarted on its own. Asking it
+  something starts it again.
+- `message.created` events carry the `trigger` that asked.
+- Requires `wardrik_core` 0.1.0-rc.18 and `wardrik_protocol` 0.1.0-rc.20.
+
 ## 0.1.0-rc.28 (2026-12-09)
 
 - An agent whose tool returned a map with an atom key made at runtime no longer becomes

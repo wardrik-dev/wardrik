@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.18 (2026-12-09)
+
+- `WardrikCore.fetch_crash/2` says whether an agent crashed too often to be restarted on its own,
+  with the kind of its last crash and when it happened.
+
 ## 0.1.0-rc.17 (2026-12-09)
 
 - What a tool returned is stored as JSON. Before, an atom key the tool made at runtime was stored

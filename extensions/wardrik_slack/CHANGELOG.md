@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.11 (2026-12-09)
+
+- Requires `wardrik` 0.1.0-rc.29.
+
 ## 0.1.0-rc.10 (2026-12-02)
 
 - When someone replies to a notice, in a channel or a direct message, the agent that sent the

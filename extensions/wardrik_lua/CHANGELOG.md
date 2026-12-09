@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.5 (2026-12-09)
+
+- The docs show setup with Wardrik first.
+- Requires `wardrik_core` 0.1.0-rc.18.
+
 ## 0.1.0-rc.4 (2026-12-02)
 
 - A Lua error is reported in plain words.

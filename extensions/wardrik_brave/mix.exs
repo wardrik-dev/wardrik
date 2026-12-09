@@ -4,7 +4,7 @@ defmodule WardrikBrave.MixProject do
   def project do
     [
       app: :wardrik_brave,
-      version: "0.1.0-rc.5",
+      version: "0.1.0-rc.6",
       elixir: "~> 1.20",
       description:
         "Web search for agents, through Brave: the passages of each page that bear on the query, not a list of links.",
@@ -70,7 +70,7 @@ defmodule WardrikBrave.MixProject do
 
   defp deps do
     [
-      sibling(:wardrik_core, "~> 0.1.0-rc.8"),
+      sibling(:wardrik_core, "~> 0.1.0-rc.18"),
       {:req, "~> 0.7"},
       {:plug, "~> 1.16", only: :test},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},

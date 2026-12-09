@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.16 (2026-12-09)
+
+- An agent's `status` can be `crashed`, with `crashed_at`.
+- An event's `type` can be a host's own, and its `dataschema` is optional.
+- `message.created` events can carry `trigger`.
+
 ## 0.1.0-rc.15 (2026-12-07)
 
 - `last_runs` on an agent's definition: when each trigger last ran, and how the run went.
