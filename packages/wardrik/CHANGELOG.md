@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.27 (2026-12-07)
+
+- `Wardrik.Triggers.Source` lets a trigger poll anything your code can check, and ask the agent
+  only when the poll finds something new. Give sources in `triggers: [sources: [...]]`.
+  `Wardrik.Triggers.Feed` is one.
+- An agent's definition read has `last_runs`: when each trigger last ran, and how the run went.
+- A reply's text is the text of the run's last assistant message that has text. Before, it was the
+  text of every step joined together, so a run that wrote a note before a tool call and then
+  answered `NO_REPLY` still sent a notice. Notices, delegation answers and
+  `Wardrik.Agent.reply/4` all use the new text.
+- Requires `wardrik_protocol` 0.1.0-rc.19.
+
 ## 0.1.0-rc.26 (2026-12-04)
 
 - `Wardrik.Agent.instructions_set/3`, `context_set/3`, `notify_set/3` and `describe/3` change

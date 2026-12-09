@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.19 (2026-12-07)
+
+- A definition read has `last_runs`: when each trigger last ran and its `status`, by name.
+  `nothing_new` is a run whose source found nothing new to ask about.
+- `Wardrik.Reply.text/1` returns the text of the last assistant message that has text. Before, it
+  joined the text of every assistant message.
+
 ## 0.1.0-rc.18 (2026-12-04)
 
 - New operations `agent.instructions_set`, `agent.context_set`, `agent.notify_set` and

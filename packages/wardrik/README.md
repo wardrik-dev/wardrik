@@ -7,7 +7,7 @@ Runs agents with tool policies, approval checks, spending limits, and event logs
 Set `ANTHROPIC_API_KEY` before starting `iex`.
 
 ```elixir
-Mix.install([{:wardrik, "~> 0.1.0-rc.26"}])
+Mix.install([{:wardrik, "~> 0.1.0-rc.27"}])
 
 defmodule MyApp.AllowAll do
   @behaviour Wardrik.Authorizer

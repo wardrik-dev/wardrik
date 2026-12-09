@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.15 (2026-12-07)
+
+- `last_runs` on an agent's definition: when each trigger last ran, and how the run went.
+
 ## 0.1.0-rc.14 (2026-12-04)
 
 - `instructionsSet`, `contextSet`, `notifySet` and `describe` on an agent. Each changes one part
