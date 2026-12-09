@@ -63,6 +63,11 @@ wardrik agent clear triage         # empty the history
 `asleep` or `unreadable` (its saved state can't be read). `wardrik ls attention` lists parked and
 unreadable agents. `wardrik agent show NAME` gives an unreadable agent's reason.
 
+An agent that crashes too often in a short time stops being restarted on its own.
+`wardrik agent show NAME` shows it as `crashed`, with the kind of its last crash. Asking it
+something starts it again. `wardrik ls` shows it as `asleep`, since checking every agent for
+crashes would read each one's whole saved state.
+
 ## Sleeping
 
 After 15 idle minutes, Wardrik stops the agent’s process and keeps its saved state. A message,

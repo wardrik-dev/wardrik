@@ -139,6 +139,17 @@ defmodule Wardrik.Operations.Running do
     do: Durable.fetch_unreadable_reason(wardrik.store, save_key(wardrik, key))
 
   @doc """
+  Returns what kind of crash stopped the agent `key` for good, and when, or `:error` if none did.
+  Reads the agent's whole saved state, so call it for one agent at a time.
+  """
+  @spec fetch_crash(Wardrik.t(), key()) ::
+          {:ok, %{reason: String.t(), at: DateTime.t() | nil}} | :error
+  def fetch_crash(wardrik, key) do
+    agents = Wardrik.agents(wardrik)
+    WardrikCore.fetch_crash(agents, key)
+  end
+
+  @doc """
   Starts over each of the agent `agent`'s saved states that can't be read, its own and its
   conversations'. Returns what was started over, and why.
   """

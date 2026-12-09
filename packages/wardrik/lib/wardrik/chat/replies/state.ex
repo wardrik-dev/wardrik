@@ -177,6 +177,9 @@ defmodule Wardrik.Chat.Replies.State do
   def take(state, conversation, %Wardrik.Event{type: "wardrik." <> type} = event),
     do: handle_take(state, conversation, type, event)
 
+  # A host's own event, from `Wardrik.record_event/3`. Chat posts nothing for it.
+  def take(state, _conversation, %Wardrik.Event{}), do: {:none, state}
+
   @doc "Returns who asked for the run under way in `conversation`, or `nil` if unknown."
   @spec find_asker(t(), conversation()) :: String.t() | nil
   def find_asker(state, conversation), do: get_in(state.runs, [conversation, :asked_by])

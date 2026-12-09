@@ -27,20 +27,48 @@ defmodule Wardrik.Operations.Snapshot do
   @doc """
   Returns the agent `key`'s `"status"`: its activity's while it runs, else `"asleep"`, or
   `"unreadable"` with the `"problem"` while its saved state can't be read.
+
+  With `check_crashed: true`, a sleeping agent that crashed for good is `"crashed"`, with the
+  `"problem"` and `"crashed_at"`. That reads the agent's whole saved state, so lists leave it out.
   """
-  @spec standing(Wardrik.t(), Running.key(), map()) :: map()
-  def standing(wardrik, key, activity) do
+  @spec standing(Wardrik.t(), Running.key(), map(), keyword()) :: map()
+  def standing(wardrik, key, activity, opts \\ []) do
     case Running.whereis(wardrik, key) do
-      nil -> asleep(wardrik, key)
+      nil -> asleep(wardrik, key, opts)
       _pid -> %{"status" => status(activity)}
     end
   end
 
-  defp asleep(wardrik, key) do
+  defp asleep(wardrik, key, opts) do
     case Running.unreadable(wardrik, key) do
       {:ok, reason} -> %{"status" => "unreadable", "problem" => reason}
+      :error -> asleep_or_crashed(wardrik, key, opts[:check_crashed])
+    end
+  end
+
+  defp asleep_or_crashed(wardrik, key, true) do
+    case Running.fetch_crash(wardrik, key) do
+      {:ok, crashed} -> describe_crash(crashed)
       :error -> %{"status" => "asleep"}
     end
+  end
+
+  defp asleep_or_crashed(_wardrik, _key, _check_crashed), do: %{"status" => "asleep"}
+
+  defp describe_crash(%{reason: reason, at: at}) do
+    problem =
+      "It crashed too often, so it isn't restarted on its own. Its last crash: #{reason}. " <>
+        "Asking it something starts it again."
+
+    standing = %{"status" => "crashed", "problem" => problem}
+    put_crashed_at(standing, at)
+  end
+
+  defp put_crashed_at(standing, nil), do: standing
+
+  defp put_crashed_at(standing, at) do
+    crashed_at = DateTime.to_iso8601(at)
+    Map.put(standing, "crashed_at", crashed_at)
   end
 
   @doc "Returns the agent `key`'s summary, as lists show it."

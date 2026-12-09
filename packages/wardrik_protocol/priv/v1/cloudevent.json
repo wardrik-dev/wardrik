@@ -12,7 +12,6 @@
     "subject",
     "time",
     "datacontenttype",
-    "dataschema",
     "traceparent",
     "data"
   ],
@@ -32,7 +31,16 @@
     },
     "type": {
       "type": "string",
-      "pattern": "^wardrik\\.[a-z_]+\\.[a-z_]+$"
+      "anyOf": [
+        {
+          "pattern": "^wardrik\\.[a-z_]+\\.[a-z_]+$",
+          "description": "One of Wardrik's own events."
+        },
+        {
+          "pattern": "^(?!wardrik\\.)[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+          "description": "A host's own event, recorded with Wardrik.record_event/3, as my_app.refund.issued. Its data is whatever the host recorded."
+        }
+      ]
     },
     "subject": {
       "type": "string"
@@ -46,7 +54,8 @@
     },
     "dataschema": {
       "type": "string",
-      "pattern": "^urn:wardrik:schema:v1:[a-z_]+\\.[a-z_]+$"
+      "pattern": "^urn:wardrik:schema:v1:[a-z_]+\\.[a-z_]+$",
+      "description": "The schema of data. A host's own event has none."
     },
     "sequence": {
       "type": "string",

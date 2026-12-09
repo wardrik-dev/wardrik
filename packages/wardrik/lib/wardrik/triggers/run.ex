@@ -87,7 +87,7 @@ defmodule Wardrik.Triggers.Run do
     %Polled{source: {module, opts}, settings: settings} = polled
     kept = read_kept(run)
 
-    %Poll{settings: settings, kept: kept}
+    %Poll{agent: run.agent_id, settings: settings, kept: kept}
     |> module.poll(opts)
     |> handle_poll(run)
   end

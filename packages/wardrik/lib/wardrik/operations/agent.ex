@@ -19,6 +19,7 @@ defmodule Wardrik.Operations.Agent do
     with :ok <- Snapshot.check_known(scope.wardrik, key) do
       events = Wardrik.events(scope.wardrik)
       activity = Wardrik.EventLog.activity(events, key)
+      standing = Snapshot.standing(scope.wardrik, key, activity, check_crashed: true)
 
       {:ok,
        %{
@@ -32,7 +33,7 @@ defmodule Wardrik.Operations.Agent do
          "cursor" => Wardrik.EventLog.head(events, [key])
        }
        |> Map.merge(Snapshot.describe(scope.wardrik, agent))
-       |> Map.merge(Snapshot.standing(scope.wardrik, key, activity))
+       |> Map.merge(standing)
        |> Snapshot.conversation(conversation)}
     end
   end

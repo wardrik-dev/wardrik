@@ -193,9 +193,9 @@ defmodule WardrikWeb.AgentLive do
       <:actions>
         <.live live={@live} stopped={@stopped} />
         <button :if={@read && @read["status"] == "running"} class="btn" phx-click="cancel">Cancel run</button>
-        <button :if={@read && @read["status"] == "asleep"} class="btn" phx-click="spawn">Start</button>
+        <button :if={@read && @read["status"] in ["asleep", "crashed"]} class="btn" phx-click="spawn">Start</button>
         <button
-          :if={@read && @read["status"] not in ["asleep", "unreadable"]}
+          :if={@read && @read["status"] not in ["asleep", "unreadable", "crashed"]}
           class="btn"
           phx-click="stop"
         >Stop</button>
@@ -249,8 +249,11 @@ defmodule WardrikWeb.AgentLive do
           <div class="body">
             <dl class="facts">
               <dt>Status</dt><dd><.status value={@read["status"]} /></dd>
-              <%= if @read["problem"] do %>
+              <%= if @read["status"] == "unreadable" do %>
                 <dt>Problem</dt><dd>{@read["problem"]}. Define it again to start it over.</dd>
+              <% end %>
+              <%= if @read["status"] == "crashed" do %>
+                <dt>Problem</dt><dd>{@read["problem"]}</dd>
               <% end %>
               <dt>Queued</dt><dd>{@read["pending"]}</dd>
               <dt>Node</dt><dd class="mono">{@read["node"] || "—"}</dd>

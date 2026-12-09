@@ -16,10 +16,16 @@ defmodule Wardrik.Triggers.Handoff do
 
         @impl true
         def handoff(%Wardrik.Triggers.Target.Ask{labels: ["outside"]} = ask, _opts),
-          do: MyApp.Inbox.add(ask.agent, ask.trigger, ask.prompt)
+          do: MyApp.Inbox.add(ask)
 
         def handoff(_ask, _opts), do: :pass
       end
+
+  When you're ready for the agent to answer, give the whole ask back to
+  `Wardrik.ask_handed_off/2`. The agent gets the trigger's name and labels, as it would have
+  without the handoff:
+
+      for ask <- MyApp.Inbox.take_all(), do: Wardrik.ask_handed_off(MyApp.AgentRuntime, ask)
   """
 
   alias Wardrik.Triggers.Target.Ask

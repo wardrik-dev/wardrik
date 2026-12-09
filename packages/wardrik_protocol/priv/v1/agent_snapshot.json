@@ -44,13 +44,19 @@
         "running",
         "parked",
         "asleep",
-        "unreadable"
+        "unreadable",
+        "crashed"
       ],
-      "description": "Whether it waits for a message, answers one, waits on a person, sleeps until something asks it, or can't start because its saved state can't be read."
+      "description": "Whether it waits for a message, answers one, waits on a person, sleeps until something asks it, can't start because its saved state can't be read, or crashed too often and isn't restarted on its own."
     },
     "problem": {
       "type": "string",
-      "description": "Why its saved state can't be read while status is unreadable, such as a module it names that this release doesn't have. agent.define starts it over."
+      "description": "What's wrong while status is unreadable or crashed. For unreadable, why its saved state can't be read, such as a module it names that this release doesn't have; agent.define starts it over. For crashed, the kind of its last crash; asking it something starts it again."
+    },
+    "crashed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it last crashed, while status is crashed."
     },
     "node": {
       "type": [

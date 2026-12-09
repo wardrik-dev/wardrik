@@ -59,6 +59,19 @@ defmodule WardrikProtocolTest do
     refute valid?("tool_call.started", Map.delete(@event["data"], "decided"))
   end
 
+  test "takes a host's own event type, without a dataschema" do
+    host_event =
+      @event
+      |> Map.put("type", "my_app.refund.issued")
+      |> Map.delete("dataschema")
+
+    assert valid?("cloudevent", host_event)
+    refute valid?("cloudevent", Map.put(host_event, "type", "refund"))
+    refute valid?("cloudevent", Map.put(host_event, "type", "My_App.Refund"))
+    refute valid?("cloudevent", Map.put(host_event, "type", "wardrik.refund.issued.today"))
+    refute WardrikProtocol.live?("my_app.refund.issued")
+  end
+
   test "says which events are never kept" do
     live = Enum.filter(WardrikProtocol.types(), &WardrikProtocol.live?/1)
 

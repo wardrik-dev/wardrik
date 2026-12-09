@@ -532,6 +532,51 @@ defmodule WardrikCore do
   defp to_key({_agent_id, _conversation} = key), do: key
 
   @doc """
+  Returns what kind of crash stopped the agent for good, and when, or `:error` if none did.
+
+      WardrikCore.fetch_crash("triage")
+      #=> {:ok, %{reason: "RuntimeError", at: ~U[2026-12-09 20:00:00.000Z]}}
+
+  `reason` is only the crash's kind, such as `"RuntimeError"` or `"function_clause"`. The full
+  reason can hold the agent's state, so it isn't returned. The log has it.
+
+  An agent crashes for good after crashing too often in a short time. It isn't restarted on its
+  own then. Starting it again, as asking it something does, tries once more.
+
+  This reads the agent's whole saved state, so call it for one agent at a time.
+  """
+  @spec fetch_crash(atom(), agent()) ::
+          {:ok, %{reason: String.t(), at: DateTime.t() | nil}} | :error
+  def fetch_crash(instance \\ __MODULE__, agent) do
+    supervisor = agents(instance)
+    key = durable(agent)
+
+    case DurableServer.Supervisor.get_server_info(supervisor, key) do
+      {:ok, %{status: :permanently_crashed, crash_history: [last | _earlier]}} ->
+        at = DateTime.from_unix!(last.timestamp, :millisecond)
+        kind = crash_kind(last.reason)
+        {:ok, %{reason: kind, at: at}}
+
+      {:ok, %{status: :permanently_crashed, crash_history: []}} ->
+        {:ok, %{reason: "unknown", at: nil}}
+
+      _not_crashed ->
+        :error
+    end
+  end
+
+  # The first name in the inspected reason: `{:function_clause, ...}` is "function_clause", and
+  # `{%RuntimeError{...}, ...}` is "RuntimeError".
+  @crash_kind ~r/^\{?\s*[%:]?([A-Za-z_][A-Za-z0-9_.]*)/
+
+  defp crash_kind(reason) do
+    case Regex.run(@crash_kind, reason) do
+      [_match, kind] -> kind
+      nil -> "unknown"
+    end
+  end
+
+  @doc """
   Returns the key the agent's state is saved under in the instance's backend.
 
       WardrikCore.build_state_key({"acme.drafts", nil})
