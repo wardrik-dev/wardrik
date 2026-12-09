@@ -399,8 +399,10 @@ defmodule Wardrik.TriggersTest do
     def encode(name, _opts), do: name
 
     @impl true
-    def poll(%Wardrik.Triggers.Source.Poll{kept: kept}, opts) do
+    def poll(%Wardrik.Triggers.Source.Poll{agent: agent, kept: kept}, opts) do
       gauge = Keyword.fetch!(opts, :gauge)
+      test = Keyword.fetch!(opts, :test)
+      send(test, {:polled_for, agent})
 
       case Agent.get(gauge, & &1) do
         :down -> {:error, "the gauge is down"}
@@ -423,7 +425,7 @@ defmodule Wardrik.TriggersTest do
          name: name,
          store: store,
          target: {Wardrik.Triggers.Test.Target, %{test: self(), answer: :asked}},
-         sources: [{Level, gauge: gauge}],
+         sources: [{Level, gauge: gauge, test: self()}],
          reconcile: :infinity},
         id: :source_triggers
       )
@@ -446,6 +448,7 @@ defmodule Wardrik.TriggersTest do
       assert [%Runs{name: "tank", last_at: nil}] = Wardrik.Triggers.runs(triggers, @agent)
 
       due(store, triggers, "tank", 5)
+      assert_receive {:polled_for, @agent}
       assert_receive {:fired, @agent, "tank", :nothing_new}
 
       due(store, triggers, "tank", 5)
