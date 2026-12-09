@@ -137,44 +137,91 @@ defmodule WardrikCore.Stored.Message do
     }
   end
 
-  # A message's own keys are kept by name; what a provider or your app adds goes in "other".
+  # A message's own fields, and what a tool answered, are stored by name. Whatever a provider or
+  # your app adds to the metadata is stored under "other" with `WardrikCore.Stored.Term`.
+  @fields_stored_by_name [:id, :sent_at, :principal, :labels, :tool_output]
+
   defp put_metadata(json, metadata) when metadata == %{}, do: json
 
   defp put_metadata(json, metadata) do
-    {known, other} = Map.split(metadata, [:id, :sent_at, :principal, :labels])
+    {message_fields, added_fields} = Map.split(metadata, @fields_stored_by_name)
+    sent_at = dump_time(message_fields[:sent_at])
+    principal = dump_principal(message_fields[:principal])
+    tool_output = dump_tool_output(message_fields[:tool_output])
 
-    kept =
+    stored_metadata =
       %{}
-      |> put("id", known[:id])
-      |> put("sent_at", known[:sent_at] && DateTime.to_iso8601(known[:sent_at]))
-      |> put("principal", known[:principal] && principal(known[:principal]))
-      |> put("labels", known[:labels])
-      |> put_map("other", other)
+      |> put("id", message_fields[:id])
+      |> put("sent_at", sent_at)
+      |> put("principal", principal)
+      |> put("labels", message_fields[:labels])
+      |> put("tool_output", tool_output)
+      |> put_map("other", added_fields)
 
-    Map.put(json, "metadata", kept)
+    Map.put(json, "metadata", stored_metadata)
   end
 
-  defp read_metadata(metadata) do
-    known =
+  defp read_metadata(stored_metadata) do
+    {stored_added_fields, old_tool_output} =
+      stored_metadata
+      |> Map.get("other", %{})
+      |> take_old_tool_output()
+
+    sent_at = read_time(stored_metadata["sent_at"])
+    principal = read_message_principal(stored_metadata["principal"])
+    tool_output = Map.get(stored_metadata, "tool_output", old_tool_output)
+
+    message_fields =
       [
-        id: metadata["id"],
-        sent_at: metadata["sent_at"] && read_time(metadata["sent_at"]),
-        principal: metadata["principal"] && read_principal(metadata["principal"]),
-        labels: metadata["labels"]
+        id: stored_metadata["id"],
+        sent_at: sent_at,
+        principal: principal,
+        labels: stored_metadata["labels"],
+        tool_output: tool_output
       ]
       |> Enum.reject(fn {_key, value} -> is_nil(value) end)
       |> Map.new()
 
-    metadata
-    |> Map.get("other", %{})
+    stored_added_fields
     |> Term.load_or_throw()
-    |> Map.merge(known)
+    |> Map.merge(message_fields)
   end
+
+  defp dump_time(nil), do: nil
+  defp dump_time(time), do: DateTime.to_iso8601(time)
+
+  defp read_time(nil), do: nil
 
   defp read_time(iso) do
     {:ok, time, _offset} = DateTime.from_iso8601(iso)
     time
   end
+
+  defp dump_principal(nil), do: nil
+  defp dump_principal(principal), do: principal(principal)
+
+  defp read_message_principal(nil), do: nil
+  defp read_message_principal(json), do: read_principal(json)
+
+  # What a tool answered is shown to the model as JSON, and providers read it as JSON, so it's
+  # stored as JSON. Kept with its atoms, it could name one a later release doesn't have, and the
+  # agent couldn't load.
+  defp dump_tool_output(nil), do: nil
+  defp dump_tool_output(output), do: Term.json_round_trip(output)
+
+  # Earlier releases stored what a tool answered under "other", with its atoms. Reads it with its
+  # atoms as strings, as it's stored now, so an agent saved then loads.
+  defp take_old_tool_output(%{"$atom_keys" => %{"tool_output" => stored_output} = fields}) do
+    old_tool_output =
+      stored_output
+      |> Term.load_atoms_as_strings()
+      |> Term.json_round_trip()
+
+    remaining_fields = Map.delete(fields, "tool_output")
+    {%{"$atom_keys" => remaining_fields}, old_tool_output}
+  end
+
+  defp take_old_tool_output(stored_added_fields), do: {stored_added_fields, nil}
 
   defp put(json, _key, nil), do: json
   defp put(json, key, value), do: Map.put(json, key, value)

@@ -51,31 +51,58 @@ defmodule WardrikCore.Stored.Term do
 
   @doc "As `load/1`, but throws `{:unreadable, reason}`, for codecs that read many values."
   @spec load_or_throw(Wardrik.Format.json()) :: term()
-  def load_or_throw(%{"$atom" => name}), do: atom!(name)
-  def load_or_throw(%{"$bytes" => bytes}), do: Base.decode64!(bytes)
+  def load_or_throw(json), do: load_with(json, &atom!/1)
 
-  def load_or_throw(%{"$tuple" => items}) do
+  @doc """
+  As `load_or_throw/1`, but reads each atom back as its name, a string, so it never needs an atom
+  this release doesn't have. For values that are JSON to whoever reads them.
+  """
+  @spec load_atoms_as_strings(Wardrik.Format.json()) :: term()
+  def load_atoms_as_strings(json), do: load_with(json, & &1)
+
+  defp load_with(%{"$atom" => name}, read_atom), do: read_atom.(name)
+  defp load_with(%{"$bytes" => bytes}, _read_atom), do: Base.decode64!(bytes)
+
+  defp load_with(%{"$tuple" => items}, read_atom) do
     items
-    |> Enum.map(&load_or_throw/1)
+    |> Enum.map(&load_with(&1, read_atom))
     |> List.to_tuple()
   end
 
-  def load_or_throw(%{"$datetime" => iso}) do
+  defp load_with(%{"$datetime" => iso}, _read_atom) do
     {:ok, value, _offset} = DateTime.from_iso8601(iso)
     value
   end
 
-  def load_or_throw(%{"$atom_keys" => map}),
-    do: Map.new(map, fn {key, value} -> {atom!(key), load_or_throw(value)} end)
+  defp load_with(%{"$atom_keys" => map}, read_atom),
+    do: Map.new(map, fn {key, value} -> {read_atom.(key), load_with(value, read_atom)} end)
 
-  def load_or_throw(%{"$map" => pairs}),
-    do: Map.new(pairs, fn [key, value] -> {load_or_throw(key), load_or_throw(value)} end)
+  defp load_with(%{"$map" => pairs}, read_atom) do
+    Map.new(pairs, fn [key, value] -> {load_with(key, read_atom), load_with(value, read_atom)} end)
+  end
 
-  def load_or_throw(map) when is_map(map),
-    do: Map.new(map, fn {key, value} -> {key, load_or_throw(value)} end)
+  defp load_with(map, read_atom) when is_map(map),
+    do: Map.new(map, fn {key, value} -> {key, load_with(value, read_atom)} end)
 
-  def load_or_throw(list) when is_list(list), do: Enum.map(list, &load_or_throw/1)
-  def load_or_throw(value), do: value
+  defp load_with(list, read_atom) when is_list(list),
+    do: Enum.map(list, &load_with(&1, read_atom))
+
+  defp load_with(value, _read_atom), do: value
+
+  @doc """
+  Returns `value` as encoding it to JSON and decoding it again gives it: atoms become strings
+  and every map key a string. Use it for values whose readers only see their JSON, such as what a
+  tool answers, so nothing kept names an atom a later release may not have. A value JSON can't
+  encode is kept as its `inspect/1` text.
+  """
+  @spec json_round_trip(term()) :: Wardrik.Format.json()
+  def json_round_trip(value) do
+    value
+    |> JSON.encode!()
+    |> JSON.decode!()
+  rescue
+    _not_json in [Protocol.UndefinedError, ArgumentError] -> inspect(value)
+  end
 
   @doc "Returns the atom `name`, which this release must already have, or throws."
   @spec atom!(String.t()) :: atom()
