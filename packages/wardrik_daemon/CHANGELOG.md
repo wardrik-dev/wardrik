@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.33 (2026-12-09)
+
+- Stores what a tool returned as JSON, so a tool's output can't leave an agent unreadable after
+  an upgrade.
+- Updates the locked dependencies, including `req_llm` 1.32, `durable_server` 0.1.9 and
+  `yaml_elixir` 2.13. `yaml_elixir` 2.13 fixes CVE-2026-140436, where a YAML file with nested
+  aliases could exhaust memory.
+- Requires `wardrik` 0.1.0-rc.28.
+
 ## 0.1.0-rc.32 (2026-12-07)
 
 - An agent that writes a note before a tool call and then answers `NO_REPLY` sends no notice.

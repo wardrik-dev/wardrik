@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.28 (2026-12-09)
+
+- An agent whose tool returned a map with an atom key made at runtime no longer becomes
+  unreadable after the next release. Agents already unreadable for this reason load again.
+- Requires `wardrik_core` 0.1.0-rc.17 and `durable_server` 0.1.9.
+
 ## 0.1.0-rc.27 (2026-12-07)
 
 - `Wardrik.Triggers.Source` lets a trigger poll anything your code can check, and ask the agent
