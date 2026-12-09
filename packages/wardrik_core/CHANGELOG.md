@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.17 (2026-12-09)
+
+- What a tool returned is stored as JSON. Before, an atom key the tool made at runtime was stored
+  as an atom, and a later release without that atom read the whole agent as unreadable. Agents
+  stored that way load again on this release, with those keys as strings.
+- Requires `durable_server` 0.1.9, which fixes a start or rehome that could time out although the
+  agent was running.
+
 ## 0.1.0-rc.16 (2026-12-03)
 
 - A tool's name can now have more than 64 characters, or characters other than letters, digits,
