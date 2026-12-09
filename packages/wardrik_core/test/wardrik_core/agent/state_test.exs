@@ -271,6 +271,61 @@ defmodule WardrikCore.Agent.StateTest do
 
       assert WardrikCore.Stored.Message.load_messages(json) == messages
     end
+
+    test "keeps what a tool answered as JSON, so a later release can load it" do
+      note_key = :"not_found_note_#{System.unique_integer([:positive])}"
+      output = %{:not_found => ["a.txt"], note_key => "Nothing named a.txt."}
+      message = ReqLLM.Context.tool_result("call_1", "look", output)
+
+      json =
+        [message]
+        |> WardrikCore.Stored.Message.dump()
+        |> JSON.encode!()
+
+      refute json =~ "$atom"
+
+      [loaded] =
+        json
+        |> JSON.decode!()
+        |> WardrikCore.Stored.Message.load_messages()
+
+      assert loaded.content == message.content
+
+      assert loaded.metadata.tool_output == %{
+               "not_found" => ["a.txt"],
+               Atom.to_string(note_key) => "Nothing named a.txt."
+             }
+    end
+
+    test "loads what a tool answered as an earlier release stored it, with atoms it doesn't have" do
+      note_key = "not_found_note_never_made_#{System.unique_integer([:positive])}"
+
+      json = [
+        %{
+          "role" => "tool",
+          "name" => "look",
+          "tool_call_id" => "call_1",
+          "parts" => [%{"type" => "text", "content" => ~s({"not_found":["a.txt"]})}],
+          "metadata" => %{
+            "other" => %{
+              "$atom_keys" => %{
+                "provider" => %{"$atom" => "anthropic"},
+                "tool_output" => %{
+                  "$atom_keys" => %{"not_found" => ["a.txt"], note_key => "Nothing."}
+                }
+              }
+            }
+          }
+        }
+      ]
+
+      [loaded] = WardrikCore.Stored.Message.load_messages(json)
+
+      assert loaded.metadata == %{
+               provider: :anthropic,
+               tool_output: %{"not_found" => ["a.txt"], note_key => "Nothing."}
+             }
+    end
   end
 
   describe "next_batch/1" do

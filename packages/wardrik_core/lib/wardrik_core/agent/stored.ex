@@ -314,7 +314,7 @@ defmodule WardrikCore.Agent.Stored do
     %{
       "result" => %{
         "content" => result.content && Enum.map(result.content, &Message.part/1),
-        "output" => show(result.output),
+        "output" => Term.json_round_trip(result.output),
         "metadata" => Term.dump(result.metadata)
       }
     }
@@ -325,7 +325,7 @@ defmodule WardrikCore.Agent.Stored do
   defp output([%ReqLLM.Message.ContentPart{} | _parts] = parts),
     do: %{"parts" => Enum.map(parts, &Message.part/1)}
 
-  defp output(output), do: %{"json" => show(output)}
+  defp output(output), do: %{"json" => Term.json_round_trip(output)}
 
   defp read_output(%{"result" => result}) do
     %ReqLLM.ToolResult{
@@ -338,14 +338,6 @@ defmodule WardrikCore.Agent.Stored do
   defp read_output(%{"text" => text}), do: text
   defp read_output(%{"parts" => parts}), do: Enum.map(parts, &Message.read_part/1)
   defp read_output(%{"json" => json}), do: json
-
-  defp show(output) do
-    output
-    |> JSON.encode!()
-    |> JSON.decode!()
-  rescue
-    _not_json in [Protocol.UndefinedError, ArgumentError] -> inspect(output)
-  end
 
   defp type(format, value),
     do: %{"version" => format.version(), "value" => format.dump(value)}

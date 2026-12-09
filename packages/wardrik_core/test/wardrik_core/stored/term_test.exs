@@ -3,7 +3,7 @@ defmodule WardrikCore.Stored.TermTest do
 
   alias WardrikCore.Stored.Term
 
-  defp keep(value) do
+  defp dump_and_load(value) do
     value
     |> Term.dump()
     |> JSON.encode!()
@@ -28,7 +28,7 @@ defmodule WardrikCore.Stored.TermTest do
       %{:mixed => 1, "keys" => 2}
     ]
 
-    for value <- values, do: assert(keep(value) == {:ok, value})
+    for value <- values, do: assert(dump_and_load(value) == {:ok, value})
     assert Term.dump(%{"plain" => 1}) == %{"plain" => 1}
   end
 
@@ -42,5 +42,21 @@ defmodule WardrikCore.Stored.TermTest do
              Term.load(%{"$atom" => "wardrik_never_made_#{System.unique_integer()}"})
 
     assert reason =~ "this release doesn't have"
+  end
+
+  test "reads atoms as strings when asked, so it needs no atom this release doesn't have" do
+    name = "wardrik_never_made_#{System.unique_integer()}"
+    json = %{"$atom_keys" => %{name => %{"$atom" => name}, "found" => [1]}}
+
+    assert Term.load_atoms_as_strings(json) == %{name => name, "found" => [1]}
+  end
+
+  test "gives a value as JSON reads it back, with atoms as strings" do
+    assert Term.json_round_trip(%{not_found: [:a], note: "x"}) == %{
+             "not_found" => ["a"],
+             "note" => "x"
+           }
+
+    assert Term.json_round_trip({:not, :json}) == "{:not, :json}"
   end
 end
