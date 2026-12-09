@@ -44,7 +44,8 @@ dir_of() {
   esac
 }
 
-mapfile -t HEX < <(hex_packages)
+HEX=()
+while read -r pkg; do HEX+=("$pkg"); done < <(hex_packages)
 
 problems=0
 say() { printf '%s\n' "$*"; }
@@ -75,7 +76,7 @@ RELEASING=()
 for repo in "${HEX[@]}" "$SDK"; do
   if unpublished "$repo" || untagged "$repo"; then RELEASING+=("$repo"); fi
 done
-releasing() { [[ " ${RELEASING[*]} " == *" $1 "* ]]; }
+releasing() { [[ " ${RELEASING[*]-} " == *" $1 "* ]]; }
 
 hex_order() {
   for pkg in "${HEX[@]}"; do
