@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.7 (2026-12-09)
+
+- An agent that crashed too often shows as `crashed`, with its last crash and a Start button.
+- Requires `wardrik_protocol` 0.1.0-rc.20.
+
 ## 0.1.0-rc.6 (2026-11-16)
 
 - **Upgrading:** `WardrikWeb.Timeline.drafted` is `add_draft`.

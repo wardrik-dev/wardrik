@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.4 (2026-12-09)
+
+- Requires `wardrik_core` 0.1.0-rc.18.
+
 ## 0.1.0-rc.3 (2026-11-30)
 
 - `max_concurrency`: the most concurrent calls to each model. A call to a full model goes to the

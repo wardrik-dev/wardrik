@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.20 (2026-12-09)
+
+- An event's type can be a host's own, such as `my_app.refund.issued`, outside `wardrik.`. Such
+  an event has no `dataschema`.
+- `message.created` can carry the `trigger` that asked.
+- An agent's `status` can be `crashed`, with `crashed_at` and a `problem` naming the kind of crash.
+  Only reading one agent says so, not lists.
+- Requires `wardrik_core` 0.1.0-rc.18.
+
 ## 0.1.0-rc.19 (2026-12-07)
 
 - A definition read has `last_runs`: when each trigger last ran and its `status`, by name.

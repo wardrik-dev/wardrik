@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.8 (2026-12-09)
+
+- The docs show setup with Wardrik first.
+- Requires `wardrik_core` 0.1.0-rc.18.
+
 ## 0.1.0-rc.7 (2026-12-02)
 
 - A harness failure is reported in plain words.

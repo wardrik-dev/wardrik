@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.6 (2026-12-09)
+
+- The docs show setup with Wardrik first.
+- Requires `wardrik_core` 0.1.0-rc.18.
+
 ## 0.1.0-rc.5 (2026-11-16)
 
 - **Upgrading:** `WardrikBrave.Client.summarized/1` is `summarize/1`.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.7 (2026-12-09)
+
+- The docs show setup with Wardrik first.
+- Requires `wardrik_core` 0.1.0-rc.18.
+
 ## 0.1.0-rc.6 (2026-12-03)
 
 - An operation whose tool name has more than 64 characters is now offered. Before, a glob in

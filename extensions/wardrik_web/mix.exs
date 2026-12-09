@@ -4,7 +4,7 @@ defmodule WardrikWeb.MixProject do
   def project do
     [
       app: :wardrik_web,
-      version: "0.1.0-rc.6",
+      version: "0.1.0-rc.7",
       elixir: "~> 1.20",
       description: "A web dashboard for Wardrik's operators, mounted in a Phoenix router.",
       package: package(),
@@ -69,7 +69,7 @@ defmodule WardrikWeb.MixProject do
 
   defp deps do
     [
-      sibling(:wardrik_protocol, "~> 0.1.0-rc.6"),
+      sibling(:wardrik_protocol, "~> 0.1.0-rc.20"),
       {:phoenix, "~> 1.8"},
       {:phoenix_live_view, "~> 1.2"},
       {:phoenix_html, "~> 4.2"},
