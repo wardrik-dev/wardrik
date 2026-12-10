@@ -126,7 +126,7 @@ defmodule Wardrik.Triggers do
   """
   @spec set(atom(), String.t(), map()) :: {:ok, Trigger.t()} | {:error, String.t() | term()}
   def set(triggers, agent_id, fields) do
-    with {:ok, trigger} <- decode(triggers, fields),
+    with {:ok, trigger} <- decode_trigger(triggers, fields),
          :ok <- ahead(trigger, DateTime.utc_now()) do
       triggers
       |> scheduler()
@@ -191,29 +191,18 @@ defmodule Wardrik.Triggers do
   end
 
   @doc """
-  Returns the sources triggers started with `opts` may poll: the feed source, then `:sources`.
-  Takes the same options as `start_link/1`, and needs nothing started.
+  Returns the sources that a trigger may poll: the feed source first, then each source in
+  `:sources`. It takes the same options as `start_link/1` and reads only those options, so the
+  triggers don't need to be started.
 
       Wardrik.Triggers.sources(sources: [{MyApp.Inbox, []}])
       #=> [{Wardrik.Triggers.Feed, []}, {MyApp.Inbox, []}]
   """
   @spec sources(keyword()) :: [{module(), keyword()}]
-  def sources(opts),
-    do: [{Feed, Keyword.get(opts, :req_options, [])} | Keyword.get(opts, :sources, [])]
-
-  @doc """
-  Decodes a trigger as `Wardrik.Triggers.Trigger.decode/2` does, with the sources `triggers` were
-  started with.
-
-  ## Options
-
-    * `:index` - the trigger's position, for its default name. Defaults to `1`.
-  """
-  @spec decode(atom(), map(), index: pos_integer()) :: {:ok, Trigger.t()} | {:error, String.t()}
-  def decode(triggers, fields, opts \\ []) do
-    %{sources: sources} = settings(triggers)
-    index = Keyword.get(opts, :index, 1)
-    Trigger.decode(fields, sources: sources, index: index)
+  def sources(opts) do
+    req_options = Keyword.get(opts, :req_options, [])
+    more = Keyword.get(opts, :sources, [])
+    [{Feed, req_options} | more]
   end
 
   @doc """
@@ -303,6 +292,12 @@ defmodule Wardrik.Triggers do
               __STACKTRACE__
   end
 
+  defp decode_trigger(triggers, fields, opts \\ []) do
+    %{sources: sources} = settings(triggers)
+    index = Keyword.get(opts, :index, 1)
+    Trigger.decode(fields, sources: sources, index: index)
+  end
+
   defp ahead(%Trigger{clock: {:at, _at} = clock, timezone: timezone} = trigger, now) do
     if Clock.next(clock, timezone, now),
       do: :ok,
@@ -317,7 +312,7 @@ defmodule Wardrik.Triggers do
   defp decode_all(triggers, fields) do
     fields
     |> Enum.with_index(1)
-    |> Enum.map(fn {trigger, index} -> decode(triggers, trigger, index: index) end)
+    |> Enum.map(fn {trigger, index} -> decode_trigger(triggers, trigger, index: index) end)
     |> Enum.reduce({:ok, []}, &collect/2)
     |> reverse()
   end
