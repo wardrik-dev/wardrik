@@ -2,6 +2,8 @@ defmodule WardrikDaemon.Ceiling do
   @moduledoc """
   A budget all of an org's agents share, from the org's policy. See `WardrikDaemon.Orgs`.
 
+  It's the daemon's `Wardrik.Ceiling`, and it keeps what the org spent in the store.
+
       # policies/plan.yaml, named by config.yaml's orgs.acme.policy
       budget: {usd: 20.00, per: month}
 
@@ -12,12 +14,9 @@ defmodule WardrikDaemon.Ceiling do
     * Emits the telemetry event `[:wardrik_daemon, :ceiling, :reached]` when the limit is reached.
   """
 
-  @behaviour Wardrik.Middleware
+  @behaviour Wardrik.Ceiling
 
-  alias Wardrik.Context
   alias Wardrik.Policy.Budget
-  alias Wardrik.Resume
-  alias WardrikDaemon.Ceiling.Reached
 
   @enforce_keys [:name, :budget, :on_exhausted]
   defstruct @enforce_keys
@@ -117,30 +116,14 @@ defmodule WardrikDaemon.Ceiling do
   defp amount(amount),
     do: for({kind, value} <- amount, value != nil, into: %{}, do: {Atom.to_string(kind), value})
 
-  @impl Wardrik.Middleware
-  def formats, do: [WardrikDaemon.Ceiling.Reached]
-
-  @impl Wardrik.Middleware
-  def call(%Context{step: :generate} = context, next, held) do
-    case stop(held) do
-      nil -> count(context, next, held)
-      {:deny, message} -> {:error, message}
-      {:ask, message} -> ask(context, next, held, message)
-    end
-  end
-
-  def call(%Context{step: {:tool_call, _call}} = context, next, held),
-    do: count(context, next, held)
-
-  def call(context, next, _held), do: next.(context)
-
-  defp stop(held) do
+  @impl Wardrik.Ceiling
+  def check(_context, held) do
     decisions =
       for ceiling <- held.ceilings,
           do: decision(held.org, ceiling, read(held.store, held.org, ceiling))
 
     Enum.find(decisions, &match?({:deny, _message}, &1)) ||
-      Enum.find(decisions, &match?({:ask, _message}, &1))
+      Enum.find(decisions, &match?({:ask, _message}, &1)) || :allow
   end
 
   defp decision(org, %__MODULE__{budget: %Budget{usd: usd, price: nil}}, %{unpriced: true})
@@ -150,29 +133,12 @@ defmodule WardrikDaemon.Ceiling do
   defp decision(org, ceiling, spent),
     do: Budget.check(ceiling.budget, spent, spender: "#{org}'s agents have")
 
-  defp ask(context, next, held, message) do
-    case answer(context) do
-      nil ->
-        {:park, %Reached{message: message, labels: Context.labels(context)}, context}
-
-      answer ->
-        resolve(context, answer)
-        handle_answer(answer, context, next, held)
-    end
-  end
-
-  defp answer(%Context{resume: %Resume{reason: %Reached{}, input: input}}) when is_map(input),
-    do: Map.get(input, "model")
-
-  defp answer(_context), do: nil
-
-  defp handle_answer({:deny, reason}, _context, _next, _held), do: {:error, reason}
-
-  defp handle_answer(_approved, context, next, held) do
+  @impl Wardrik.Ceiling
+  def approve(_approval, held) do
     for %__MODULE__{on_exhausted: :ask} = ceiling <- held.ceilings,
         do: update(held.store, held.org, ceiling, &grant(ceiling, &1))
 
-    count(context, next, held)
+    :ok
   end
 
   defp grant(ceiling, spent) do
@@ -182,29 +148,8 @@ defmodule WardrikDaemon.Ceiling do
     end
   end
 
-  defp count(%Context{subagent: name} = context, next, _held) when is_binary(name),
-    do: next.(context)
-
-  defp count(context, next, held) do
-    case next.(context) do
-      {:ok, after_step} = done ->
-        record(context, held, compute_gain(context.measurements, after_step.measurements))
-        done
-
-      other ->
-        other
-    end
-  end
-
-  defp compute_gain(before, measured) do
-    [:input_tokens, :output_tokens, :usd, :unpriced_calls]
-    |> Map.new(&{&1, Map.get(measured, &1, 0) - Map.get(before, &1, 0)})
-    |> Map.reject(fn {_key, amount} -> amount == 0 end)
-  end
-
-  defp record(_context, _held, gained) when map_size(gained) == 0, do: :ok
-
-  defp record(context, held, gained) do
+  @impl Wardrik.Ceiling
+  def record(%Wardrik.Ceiling.Spent{context: context, amounts: gained}, held) do
     for ceiling <- held.ceilings do
       {spent, now} = update(held.store, held.org, ceiling, &spend(ceiling.budget, &1, gained))
       reach(context, held.org, ceiling, decision(held.org, ceiling, spent), now)
@@ -251,32 +196,6 @@ defmodule WardrikDaemon.Ceiling do
       message: message
     })
   end
-
-  defp resolve(context, answer) do
-    WardrikCore.Event.emit(
-      context,
-      [:wardrik, :interrupt, :resolved],
-      %{},
-      Map.merge(
-        %{agent_id: context.agent_id, span: context.span, interrupt: %{id: "model"}},
-        resolution(answer, context.resume.metadata)
-      )
-    )
-  end
-
-  defp resolution({:deny, reason}, %{expired: true}),
-    do: %{decision: "expired", reason: reason}
-
-  defp resolution({:deny, reason}, metadata),
-    do: by(%{decision: "rejected", reason: reason}, metadata)
-
-  defp resolution({:approve, note}, metadata),
-    do: by(%{decision: "approved", note: note}, metadata)
-
-  defp resolution(:approve, metadata), do: by(%{decision: "approved"}, metadata)
-
-  defp by(resolution, %{by: by}) when by != nil, do: Map.put(resolution, :resolved_by, by)
-  defp by(resolution, _metadata), do: resolution
 
   defp read(store, org, ceiling) do
     period = Budget.period(ceiling.budget, DateTime.utc_now())

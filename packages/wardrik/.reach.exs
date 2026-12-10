@@ -38,6 +38,8 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
       "Wardrik.Authorizer",
       "Wardrik.Authorizer.*",
       "Wardrik.Catalog",
+      "Wardrik.Ceiling",
+      "Wardrik.Ceiling.*",
       "Wardrik.Catalog.*",
       "Wardrik.Channels",
       "Wardrik.Channels.*",

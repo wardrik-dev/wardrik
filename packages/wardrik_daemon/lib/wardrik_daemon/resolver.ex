@@ -50,7 +50,9 @@ defmodule WardrikDaemon.Resolver do
   defp middleware(_store, _org, []), do: []
 
   defp middleware(store, org, ceilings),
-    do: [{WardrikDaemon.Ceiling, %{store: store, org: org, ceilings: ceilings}}]
+    do: [
+      {Wardrik.Ceiling, {WardrikDaemon.Ceiling, %{store: store, org: org, ceilings: ceilings}}}
+    ]
 
   defp channels(%{wardrik: wardrik, config: config}, owner) do
     for {name, _channel} <- config.channels,
