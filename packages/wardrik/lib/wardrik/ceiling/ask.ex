@@ -1,6 +1,7 @@
-defmodule WardrikDaemon.Ceiling.Reached do
+# reach:disable-for-this-file behaviour_candidate -- park reasons share Wardrik.Format's callbacks
+defmodule Wardrik.Ceiling.Ask do
   @moduledoc """
-  The interrupt a model call waits on once its org's agents reach a ceiling's limit.
+  What a model call waits on when a `Wardrik.Ceiling` asks before it runs.
 
   An agent keeps it as `ceiling_reached`. See `Wardrik.Format`.
   """

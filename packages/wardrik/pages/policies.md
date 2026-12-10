@@ -89,6 +89,11 @@ a person:
   `Wardrik.start_link/1`.
 - A model with no price is denied, since the budget can't count it.
 
+A budget belongs to one agent. To limit what several agents spend together, such as a team's
+monthly spending, write a `Wardrik.Ceiling`. Your app decides what it counts, where the limit
+sits and what approving more means. Wardrik asks it before each model call and tells it what
+each call spent.
+
 ## Gated tools
 
 These are gated:

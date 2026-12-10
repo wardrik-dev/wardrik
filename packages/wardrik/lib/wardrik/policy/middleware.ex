@@ -39,6 +39,7 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     @behaviour Wardrik.Middleware
 
     alias Wardrik.Context
+    alias Wardrik.Policy.Answer
     alias Wardrik.Policy.Ask
     alias Wardrik.Policy.Decision
     alias Wardrik.Policy.Spending
@@ -115,7 +116,7 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
         answer ->
           emit(:answer, context, call, %{answer: answer, metadata: context.resume.metadata})
-          resolve(context, call, answer)
+          Answer.resolve(context, answer_id(call), answer)
           handle_answer(answer, context, call, approved)
       end
     end
@@ -221,34 +222,6 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
         decided: %{by: by}
       })
     end
-
-    defp resolve(context, call, answer) do
-      WardrikCore.Event.emit(
-        context,
-        [:wardrik, :interrupt, :resolved],
-        %{},
-        Map.merge(
-          %{agent_id: context.agent_id, span: context.span, interrupt: %{id: answer_id(call)}},
-          resolution(answer, context.resume.metadata)
-        )
-      )
-    end
-
-    defp resolution({:deny, reason}, %{expired: true}),
-      do: %{decision: "expired", reason: reason}
-
-    defp resolution(answer, metadata) do
-      answer
-      |> decision()
-      |> put_present(:resolved_by, Map.get(metadata || %{}, :by))
-    end
-
-    defp decision(:approve), do: %{decision: "approved"}
-    defp decision({:approve, note}), do: %{decision: "approved", note: note}
-    defp decision({:deny, reason}), do: %{decision: "rejected", reason: reason}
-
-    defp put_present(map, _key, nil), do: map
-    defp put_present(map, key, value), do: Map.put(map, key, value)
 
     defp note(%Context{response: {:ok, result}} = context, note),
       do: %{context | response: {:ok, %{"result" => result, "note" => note}}}
