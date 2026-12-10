@@ -9,6 +9,9 @@ defmodule Wardrik.Trigger do
 
   Each run asks the agent in `ask_in`, a conversation of the agent's, or in the agent's own
   conversation when it names none.
+
+  A paused trigger doesn't run. `paused` says when and why it was paused. A trigger with
+  `max_failures` pauses itself after that many failed runs in a row.
   """
 
   use Wardrik.Type,
@@ -23,11 +26,24 @@ defmodule Wardrik.Trigger do
       overlap: {"overlap", [:skip, :queue, :settle]},
       missed: {"missed", [:run_once, :skip]},
       jitter: "jitter",
+      max_failures: "max_failures",
       feed: "feed",
       webhook: {"webhook", Wardrik.Trigger.Webhook},
       ask_in: "ask_in",
-      next_at: {"next_at", :datetime}
+      next_at: {"next_at", :datetime},
+      paused: {"paused", Wardrik.Trigger.Paused}
     ]
+end
+
+defmodule Wardrik.Trigger.Paused do
+  @moduledoc """
+  When a trigger was paused, and why. `reason` is `:requested` when someone paused it, or
+  `:failures` when it reached its `max_failures`.
+  """
+
+  use Wardrik.Type,
+    schema: ["trigger_definition", "properties", "paused"],
+    fields: [at: {"at", :datetime}, reason: {"reason", [:requested, :failures]}]
 end
 
 defmodule Wardrik.Trigger.Webhook do

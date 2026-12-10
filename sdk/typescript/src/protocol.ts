@@ -325,6 +325,19 @@ export interface NotifyRoute {
   };
 }
 /**
+ * When a trigger was paused, and why.
+ */
+export interface TriggerPaused {
+  /**
+   * When the trigger was paused.
+   */
+  at: string;
+  /**
+   * requested when agent.trigger_pause paused it, failures when it reached max_failures.
+   */
+  reason: "requested" | "failures";
+}
+/**
  * One agent or conversation of agents.list.
  */
 export interface AgentSummary {
@@ -501,7 +514,7 @@ export interface AgentDefinition {
   channels?: string[];
 }
 /**
- * A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared or standard. It receives requests at POST /v1/hooks/{agent}/{trigger}. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.
+ * A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared or standard. It receives requests at POST /v1/hooks/{agent}/{trigger}. agent.trigger_pause stops a trigger without removing it, and agent.trigger_resume starts it again. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.
  */
 export interface TriggerDefinition {
   /**
@@ -548,6 +561,11 @@ export interface TriggerDefinition {
    * A random delay of up to this many seconds before each run.
    */
   jitter?: number;
+  /**
+   * Pauses the trigger after this many failed runs in a row. A run fails when its source can't be polled or the agent can't be asked. agent.trigger_resume starts it again. Leave it out to never pause on failures.
+   */
+  max_failures?: number;
+  paused?: TriggerPaused;
   /**
    * An RSS or Atom feed URL, or a list of them. The agent runs only when a feed has new entries, which are added below the prompt. The first check records the current entries without running the agent.
    */
@@ -1049,6 +1067,12 @@ export interface DefinitionRead {
       at: string;
       status: "asked" | "nothing_new" | "unmatched" | "busy" | "no_agent" | "missed" | "failed";
     };
+  };
+  /**
+   * The triggers that are paused, by name, each with when and why it was paused. A paused trigger doesn't run, and has no next run.
+   */
+  paused?: {
+    [k: string]: TriggerPaused;
   };
 }
 /**
@@ -2660,9 +2684,45 @@ export interface TriggerFiredData {
   status: "asked" | "nothing_new" | "unmatched" | "busy" | "no_agent" | "missed" | "failed";
 }
 /**
+ * One of an agent's triggers was paused. A paused trigger doesn't run until it's resumed.
+ */
+export interface TriggerPausedData {
+  agent: {
+    /**
+     * The agent's ID.
+     */
+    id: string;
+  };
+  trigger: {
+    name: string;
+  };
+  /**
+   * requested when someone paused it, failures when it reached its max_failures.
+   */
+  reason: "requested" | "failures";
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * Someone removed one of an agent's triggers.
  */
 export interface TriggerRemovedData {
+  agent: {
+    /**
+     * The agent's ID.
+     */
+    id: string;
+  };
+  trigger: {
+    name: string;
+  };
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone resumed one of an agent's paused triggers.
+ */
+export interface TriggerResumedData {
   agent: {
     /**
      * The agent's ID.
@@ -2750,7 +2810,9 @@ export interface EventData {
   "wardrik.tool_call.retrying": ToolCallRetryingData;
   "wardrik.tool_call.started": ToolCallStartedData;
   "wardrik.trigger.fired": TriggerFiredData;
+  "wardrik.trigger.paused": TriggerPausedData;
   "wardrik.trigger.removed": TriggerRemovedData;
+  "wardrik.trigger.resumed": TriggerResumedData;
   "wardrik.trigger.set": TriggerSetData;
 }
 

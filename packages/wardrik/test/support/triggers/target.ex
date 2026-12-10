@@ -18,6 +18,7 @@ defmodule Wardrik.Triggers.Test.Target do
   def handle_fired(%Fired{agent: agent, trigger: trigger, status: status} = fired, %{test: test}) do
     send(test, {:fired, agent, trigger, status})
     if fired.last, do: send(test, {:last, agent, trigger})
+    if fired.paused, do: send(test, {:paused, agent, trigger})
     :ok
   end
 

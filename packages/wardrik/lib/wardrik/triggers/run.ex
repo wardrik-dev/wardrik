@@ -46,7 +46,7 @@ defmodule Wardrik.Triggers.Run do
 
   @doc "Asks the agent about a webhook request. See `Wardrik.Triggers.deliver/2`."
   @spec webhook(map(), agent_id: String.t(), name: String.t(), request: Webhook.request()) ::
-          :ok | {:error, :not_found | :busy | :no_agent | :failed}
+          :ok | {:error, :not_found | :paused | :busy | :no_agent | :failed}
   def webhook(settings, args) do
     agent_id = Keyword.fetch!(args, :agent_id)
     name = Keyword.fetch!(args, :name)
@@ -60,6 +60,9 @@ defmodule Wardrik.Triggers.Run do
       id = Webhook.id(request)
 
       cond do
+        Records.read_pause(record) ->
+          {:error, :paused}
+
         id in Map.get(record, "delivered", []) ->
           :ok
 
@@ -121,7 +124,7 @@ defmodule Wardrik.Triggers.Run do
 
   defp save_kept(run, kept) do
     key = record_key(run)
-    :ok = Records.update(run.settings.store, key, &Map.put(&1, "polled", kept))
+    {:ok, _record} = Records.update(run.settings.store, key, &Map.put(&1, "polled", kept))
   end
 
   defp record(settings, agent_id, name) do
@@ -172,7 +175,7 @@ defmodule Wardrik.Triggers.Run do
     remember =
       &Map.update(&1, "delivered", [id], fn ids -> Enum.take([id | ids], @remembered) end)
 
-    :ok = Records.update(run.settings.store, record_key(run), remember)
+    {:ok, _record} = Records.update(run.settings.store, record_key(run), remember)
     :asked
   end
 
@@ -243,15 +246,34 @@ defmodule Wardrik.Triggers.Run do
   defp prompt(%Trigger{prompt: nil, prompt_file: file}), do: "Read #{file}, and do what it says."
   defp prompt(%Trigger{prompt: prompt}), do: prompt
 
-  defp record_last_run(run, status) do
-    key = record_key(run)
+  # Returns whether this run paused the trigger: the failures it counted reached max_failures.
+  defp record_run(%__MODULE__{trigger: trigger} = run, status) do
     now = DateTime.utc_now()
 
-    case Records.update(run.settings.store, key, &Records.put_last_run(&1, now, status)) do
-      :ok -> :ok
-      {:error, :not_found} -> :ok
+    update = fn record ->
+      record
+      |> Records.put_last_run(now, status)
+      |> Records.count_run(status)
+      |> pause_on_failures(trigger.max_failures, now)
+    end
+
+    case Records.update(run.settings.store, record_key(run), update) do
+      {:ok, %{"failures" => failures, "paused" => %{"reason" => "failures"}}} ->
+        failures == trigger.max_failures
+
+      {:ok, _record} ->
+        false
+
+      {:error, :not_found} ->
+        false
     end
   end
+
+  defp pause_on_failures(%{"failures" => failures} = record, max, now)
+       when is_integer(max) and failures >= max,
+       do: Records.pause(record, now, :failures)
+
+  defp pause_on_failures(record, _max, _now), do: record
 
   defp record_key(%__MODULE__{agent_id: agent_id, trigger: trigger}),
     do: [agent_id: agent_id, name: trigger.name]
@@ -264,10 +286,10 @@ defmodule Wardrik.Triggers.Run do
       agent: run.agent_id,
       trigger: trigger.name,
       status: status,
-      last: match?({:at, _at}, trigger.clock)
+      last: match?({:at, _at}, trigger.clock),
+      paused: record_run(run, status)
     }
 
-    record_last_run(run, status)
     :ok = module.handle_fired(fired, opts)
 
     :telemetry.execute([:wardrik_triggers, :fired], %{}, %{

@@ -64,6 +64,8 @@ defmodule Wardrik.Catalog do
         "agent.kill" => &Lifecycle.kill/2,
         "agents.cancel" => &Agents.cancel/2,
         "agent.trigger_set" => &Triggers.set/2,
+        "agent.trigger_pause" => &Triggers.pause/2,
+        "agent.trigger_resume" => &Triggers.resume/2,
         "agent.trigger_remove" => &Triggers.remove/2,
         "hook.deliver" => &Triggers.deliver/2,
         "hook.broker" => &Broker.deliver/2,

@@ -5,6 +5,7 @@ defmodule Wardrik.Operations.Triggers do
   alias Wardrik.Error
   alias Wardrik.Operations.Changes
   alias Wardrik.Operations.Running
+  alias Wardrik.Operations.Snapshot
   alias Wardrik.Reason
   alias Wardrik.Scope
   alias Wardrik.Triggers.Trigger
@@ -54,6 +55,56 @@ defmodule Wardrik.Operations.Triggers do
   end
 
   @doc """
+  Pauses one of the agent's triggers. Returns the trigger with `"paused"`: when and why it was
+  paused. Pausing a paused trigger changes nothing.
+  """
+  @spec pause(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def pause(%Scope{wardrik: wardrik} = scope, %{"agent" => id, "trigger" => name}) do
+    triggers = Wardrik.triggers(wardrik)
+
+    with {:ok, trigger} <- keep(wardrik, id, name),
+         {:ok, changed?} <-
+           triggers
+           |> Wardrik.Triggers.pause(agent_id: id, name: name)
+           |> handle_change(id, name) do
+      if changed?,
+        do:
+          Changes.record(scope,
+            type: "trigger.paused",
+            agent: id,
+            data: %{"trigger" => %{"name" => name}, "reason" => "requested"}
+          )
+
+      {:ok, put_paused(wardrik, id, trigger)}
+    end
+  end
+
+  @doc """
+  Resumes one of the agent's paused triggers. Returns the trigger with its next run, as
+  `"next_at"`. Resuming a trigger that isn't paused changes nothing.
+  """
+  @spec resume(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def resume(%Scope{wardrik: wardrik} = scope, %{"agent" => id, "trigger" => name}) do
+    triggers = Wardrik.triggers(wardrik)
+
+    with {:ok, trigger} <- keep(wardrik, id, name),
+         {:ok, changed?} <-
+           triggers
+           |> Wardrik.Triggers.resume(agent_id: id, name: name)
+           |> handle_change(id, name) do
+      if changed?,
+        do:
+          Changes.record(scope,
+            type: "trigger.resumed",
+            agent: id,
+            data: %{"trigger" => %{"name" => name}}
+          )
+
+      {:ok, next(wardrik, id, trigger)}
+    end
+  end
+
+  @doc """
   Removes a trigger that won't run again from the agent and its definition. A failure is logged:
   the trigger stays listed, and never runs.
   """
@@ -90,6 +141,10 @@ defmodule Wardrik.Operations.Triggers do
       {:error, :not_found} ->
         {:error, Error.new(:not_found, "There's no trigger #{name} of #{id}.")}
 
+      {:error, :paused} ->
+        {:error,
+         Error.new(:unavailable, "#{id}'s trigger #{name} is paused; send it again later.")}
+
       {:error, reason} ->
         {:error,
          Error.new(:unavailable, "#{id} can't be asked now (#{reason}); send it again later.")}
@@ -113,6 +168,29 @@ defmodule Wardrik.Operations.Triggers do
 
       _unscheduled ->
         encoded
+    end
+  end
+
+  defp handle_change(:ok, _id, _name), do: {:ok, true}
+  defp handle_change(:unchanged, _id, _name), do: {:ok, false}
+
+  defp handle_change({:error, :not_found}, id, name),
+    do: {:error, Error.new(:not_found, "There's no trigger #{name} of #{id}.")}
+
+  defp handle_change({:error, why}, _id, _name) when is_binary(why),
+    do: {:error, Error.new(:invalid_request, "The trigger doesn't read: #{why}.")}
+
+  defp handle_change({:error, reason}, id, _name), do: log_unsaved(id, reason)
+
+  defp put_paused(wardrik, id, trigger) do
+    encoded = Trigger.encode(trigger)
+
+    wardrik
+    |> Snapshot.pauses(id)
+    |> Map.fetch(trigger.name)
+    |> case do
+      {:ok, paused} -> Map.put(encoded, "paused", paused)
+      :error -> encoded
     end
   end
 

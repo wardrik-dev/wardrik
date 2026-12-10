@@ -82,8 +82,44 @@ defmodule Wardrik.Triggers.Records do
     Map.put(record, "last_run", last_run)
   end
 
+  @doc "Returns when the record's trigger was paused and why, or `nil` while it isn't paused."
+  @spec read_pause(map()) :: {DateTime.t(), :requested | :failures} | nil
+  def read_pause(%{"paused" => %{"at" => at, "reason" => reason}}) do
+    {:ok, at, _offset} = DateTime.from_iso8601(at)
+    {at, String.to_existing_atom(reason)}
+  end
+
+  def read_pause(_record), do: nil
+
+  @doc """
+  Returns `record` paused `at`, for `reason`, with no next run. A paused record stays as it is.
+  """
+  @spec pause(map(), DateTime.t(), :requested | :failures) :: map()
+  def pause(%{"paused" => %{}} = record, _at, _reason), do: record
+
+  def pause(record, at, reason) do
+    paused = %{"at" => DateTime.to_iso8601(at), "reason" => Atom.to_string(reason)}
+    Map.merge(record, %{"next_at" => nil, "paused" => paused})
+  end
+
+  @doc "Returns `record` running again from `next_at`, with no failures counted."
+  @spec resume(map(), String.t() | nil) :: map()
+  def resume(record, next_at) do
+    record
+    |> Map.delete("paused")
+    |> Map.merge(%{"next_at" => next_at, "failures" => 0})
+  end
+
+  @doc """
+  Returns `record` after a run with `status`: a failed run adds one to its failures in a row, and
+  any other run sets them back to none.
+  """
+  @spec count_run(map(), Trigger.status()) :: map()
+  def count_run(record, :failed), do: Map.update(record, "failures", 1, &(&1 + 1))
+  def count_run(record, _status), do: Map.put(record, "failures", 0)
+
   @impl Wardrik.Format
-  def version, do: 2
+  def version, do: 3
 
   @impl Wardrik.Format
   def dump(record), do: record
@@ -92,12 +128,15 @@ defmodule Wardrik.Triggers.Records do
   @impl Wardrik.Format
   def load(1, record) do
     case Map.pop(record, "feeds") do
-      {nil, record} -> {:ok, record}
-      {feeds, record} -> {:ok, Map.put(record, "polled", feeds)}
+      {nil, record} -> load(2, record)
+      {feeds, record} -> load(2, Map.put(record, "polled", feeds))
     end
   end
 
-  def load(2, record), do: {:ok, record}
+  # Version 2 had no pause, and didn't count failed runs.
+  def load(2, record), do: {:ok, Map.put(record, "failures", 0)}
+
+  def load(3, record), do: {:ok, record}
 
   @doc "Returns the record's next run, or `nil` for a webhook."
   @spec next_at(map()) :: DateTime.t() | nil
@@ -109,24 +148,27 @@ defmodule Wardrik.Triggers.Records do
   end
 
   @doc """
-  Updates the record for trigger `:name` of `:agent_id` with `fun`. Retries on a conflicting
-  write.
+  Updates the record for trigger `:name` of `:agent_id` with `fun`, and returns the record
+  written. Retries on a conflicting write.
 
       Records.update(store, [agent_id: "agt_digest", name: "daily"], &Map.put(&1, "polled", %{}))
 
   Returns `{:error, :not_found}` if there's no record.
   """
   @spec update(Wardrik.Store.t(), [agent_id: String.t(), name: String.t()], (map() -> map())) ::
-          :ok | {:error, term()}
+          {:ok, map()} | {:error, term()}
   def update(store, args, fun) do
     case lookup(store, args) do
       nil ->
         {:error, :not_found}
 
       {record, vsn} ->
-        case put(store, fun.(record), vsn) do
+        updated = fun.(record)
+
+        case put(store, updated, vsn) do
+          :ok -> {:ok, updated}
           {:error, :conflict} -> update(store, args, fun)
-          done -> done
+          error -> error
         end
     end
   end

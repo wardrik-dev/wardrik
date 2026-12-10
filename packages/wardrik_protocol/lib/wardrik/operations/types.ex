@@ -36,7 +36,7 @@ defmodule Wardrik.Operations.Types do
   @answered_nothing ~w(agent.cancel agent.forget agent.kill agent.file_delete hook.broker hook.deliver
                        hook.deliver_with_secret secrets.put secrets.delete
                        connections.disconnect)
-  @triggers ~w(agent.trigger_set agent.trigger_remove)
+  @triggers ~w(agent.trigger_set agent.trigger_remove agent.trigger_pause agent.trigger_resume)
   @pages ~w(agent.events events.list audit.list)
 
   @structs %{

@@ -145,6 +145,13 @@ defmodule WardrikDaemon.CLI.SecretsTest do
     assert {0, listed} = wardrik(context, ["trigger", "ls", "triage"])
     assert listed =~ ~r/hourly\s+every 1h\s+in (\d+m|1h)\s+Look\./
 
+    assert {0, "Paused hourly.\n"} = wardrik(context, ["trigger", "pause", "triage", "hourly"])
+    assert {0, listed} = wardrik(context, ["trigger", "ls", "triage"])
+    assert listed =~ ~r/hourly\s+every 1h\s+paused\s+Look\./
+
+    assert {0, "Resumed hourly. It runs next at " <> _next} =
+             wardrik(context, ["trigger", "resume", "triage", "hourly"])
+
     assert {0, "Removed hourly.\n"} = wardrik(context, ["trigger", "rm", "triage", "hourly"])
 
     assert {0, "Set launch. It runs next at 2099-11-17T09:00:00-08:00.\n"} =

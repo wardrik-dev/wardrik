@@ -33,6 +33,9 @@ defmodule Wardrik.Triggers.Trigger do
       otherwise. Defaults to `"settle"`, or `"queue"` for `at` or a webhook.
     * `missed` - `"run_once"` (default) runs once after missed runs. `"skip"` drops them.
     * `jitter` - up to this many seconds added to each run. Defaults to `0`.
+    * `max_failures` - pauses the trigger after this many failed runs in a row. A run fails when
+      its source can't be polled or the agent can't be asked. Unset, it never pauses itself. See
+      `Wardrik.Triggers.resume/2`.
     * `feed` - an RSS or Atom feed URL, or a list of them. Asks only about new entries. See
       `Wardrik.Triggers.Feed`.
 
@@ -54,6 +57,7 @@ defmodule Wardrik.Triggers.Trigger do
     :webhook,
     :ask_in,
     :polled,
+    :max_failures,
     timezone: "Etc/UTC",
     overlap: :settle,
     missed: :run_once,
@@ -71,6 +75,7 @@ defmodule Wardrik.Triggers.Trigger do
             %{secret: String.t(), verify: :shared | :standard, conditions: [String.t()]} | nil,
           ask_in: String.t() | nil,
           polled: Polled.t() | nil,
+          max_failures: pos_integer() | nil,
           timezone: String.t(),
           overlap: :skip | :queue | :settle,
           missed: :run_once | :skip,
@@ -80,7 +85,8 @@ defmodule Wardrik.Triggers.Trigger do
   @typedoc "How a run went. Matches the protocol's `trigger.fired` status."
   @type status() :: :asked | :nothing_new | :unmatched | :busy | :no_agent | :missed | :failed
 
-  @keys ~w(name every at timezone prompt prompt_file overlap missed jitter webhook ask_in)
+  @keys ~w(name every at timezone prompt prompt_file overlap missed jitter max_failures webhook
+             ask_in)
   @overlaps %{"skip" => :skip, "queue" => :queue, "settle" => :settle}
   @missed %{"run_once" => :run_once, "skip" => :skip}
   @verifies %{"shared" => :shared, "standard" => :standard}
@@ -113,7 +119,8 @@ defmodule Wardrik.Triggers.Trigger do
          {:ok, overlap} <- choice(fields, "overlap", @overlaps, default_overlap(clock, webhook)),
          {:ok, missed} <- choice(fields, "missed", @missed, :run_once),
          {:ok, polled} <- read_source(fields, sources, clock),
-         :ok <- ask_in(fields["ask_in"]) do
+         :ok <- ask_in(fields["ask_in"]),
+         :ok <- max_failures(fields["max_failures"]) do
       {:ok,
        %__MODULE__{
          name: name,
@@ -128,6 +135,7 @@ defmodule Wardrik.Triggers.Trigger do
          overlap: overlap,
          missed: missed,
          jitter: Map.get(fields, "jitter", 0),
+         max_failures: fields["max_failures"],
          polled: polled
        }}
     end
@@ -148,6 +156,7 @@ defmodule Wardrik.Triggers.Trigger do
       "overlap" => Atom.to_string(trigger.overlap),
       "missed" => Atom.to_string(trigger.missed),
       "jitter" => if(trigger.jitter > 0, do: trigger.jitter),
+      "max_failures" => trigger.max_failures,
       "webhook" => encode_webhook(trigger.webhook),
       "ask_in" => trigger.ask_in
     }
@@ -223,6 +232,10 @@ defmodule Wardrik.Triggers.Trigger do
   defp ask_in(nil), do: :ok
   defp ask_in(conversation) when is_binary(conversation) and conversation != "", do: :ok
   defp ask_in(_conversation), do: {:error, "ask_in is a conversation's ID, as text"}
+
+  defp max_failures(nil), do: :ok
+  defp max_failures(count) when is_integer(count) and count > 0, do: :ok
+  defp max_failures(_count), do: {:error, "max_failures is a whole number, 1 or more"}
 
   defp webhook(nil), do: {:ok, nil}
 

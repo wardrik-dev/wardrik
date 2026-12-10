@@ -625,6 +625,30 @@
         }
       ],
       "description": "Where to send a notification when the agent parks, fails or finishes. Use a target that the resolver defines, or a chat room like slack:#updates. You can also give a list of targets, a route with to, on and judge, or a list of routes, each sending its own events to its own targets. Chat rooms are in the workspace that the resolver sets for the channel."
+    },
+    "trigger_paused": {
+      "description": "When a trigger was paused, and why.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "reason"
+      ],
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the trigger was paused."
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "requested",
+            "failures"
+          ],
+          "description": "requested when agent.trigger_pause paused it, failures when it reached max_failures."
+        }
+      }
     }
   }
 }

@@ -1046,6 +1046,66 @@ defmodule Wardrik.DefinitionsTest do
       assert "wardrik.trigger.removed" in Enum.map(changes, & &1["type"])
     end
 
+    test "says when a run paused its trigger", %{wardrik: wardrik, scope: scope} do
+      define(scope, "acme/digest", %{"model" => @model})
+
+      fired = %Wardrik.Triggers.Target.Fired{
+        agent: "acme/digest",
+        trigger: "daily",
+        status: :failed,
+        paused: true
+      }
+
+      assert :ok = Wardrik.Triggers.Agents.handle_fired(fired, wardrik)
+
+      assert %{"events" => changes} = run!(scope, "audit.list", %{})
+
+      assert %{
+               "data" => %{
+                 "agent" => %{"id" => "acme/digest"},
+                 "trigger" => %{"name" => "daily"},
+                 "reason" => "failures"
+               }
+             } = Enum.find(changes, &(&1["type"] == "wardrik.trigger.paused"))
+    end
+
+    test "pauses and resumes one, and says which are paused", %{scope: scope} do
+      define(scope, "acme/digest", %{
+        "model" => @model,
+        "triggers" => [%{"name" => "daily", "every" => "1d", "prompt" => "Go."}]
+      })
+
+      daily = %{"agent" => "acme/digest", "trigger" => "daily"}
+
+      assert %{"name" => "daily", "paused" => %{"at" => _at, "reason" => "requested"}} =
+               paused = run!(scope, "agent.trigger_pause", daily)
+
+      refute Map.has_key?(paused, "next_at")
+      assert ^paused = run!(scope, "agent.trigger_pause", daily)
+
+      assert %{
+               "next_runs" => %{"daily" => nil},
+               "paused" => %{"daily" => %{"reason" => "requested"}}
+             } = run!(scope, "agent.definition", %{"agent" => "acme/digest"})
+
+      assert %{"name" => "daily", "next_at" => _next_at} =
+               run!(scope, "agent.trigger_resume", daily)
+
+      assert %{"paused" => paused_now, "next_runs" => %{"daily" => next_at}} =
+               run!(scope, "agent.definition", %{"agent" => "acme/digest"})
+
+      assert paused_now == %{}
+      assert next_at
+
+      assert assert_refused(scope, "agent.trigger_pause", %{daily | "trigger" => "weekly"}) ==
+               :not_found
+
+      assert %{"events" => changes} = run!(scope, "audit.list", %{})
+      types = Enum.map(changes, & &1["type"])
+      assert Enum.count(types, &(&1 == "wardrik.trigger.paused")) == 1
+      assert Enum.count(types, &(&1 == "wardrik.trigger.resumed")) == 1
+    end
+
     test "forgets an agent's triggers with it", %{wardrik: wardrik, scope: scope} do
       define(scope, "acme/digest", %{
         "model" => @model,

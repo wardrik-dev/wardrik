@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:trigger_definition",
   "title": "A trigger's definition",
-  "description": "A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared or standard. It receives requests at POST /v1/hooks/{agent}/{trigger}. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.",
+  "description": "A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared or standard. It receives requests at POST /v1/hooks/{agent}/{trigger}. agent.trigger_pause stops a trigger without removing it, and agent.trigger_resume starts it again. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.",
   "type": "object",
   "additionalProperties": true,
   "properties": {
@@ -61,6 +61,16 @@
       "type": "integer",
       "minimum": 0,
       "description": "A random delay of up to this many seconds before each run."
+    },
+    "max_failures": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Pauses the trigger after this many failed runs in a row. A run fails when its source can't be polled or the agent can't be asked. agent.trigger_resume starts it again. Leave it out to never pause on failures."
+    },
+    "paused": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/trigger_paused",
+      "readOnly": true,
+      "description": "Set while the trigger is paused. A paused trigger doesn't run, and its webhook answers unavailable. agent.trigger_pause and agent.trigger_resume return it."
     },
     "feed": {
       "oneOf": [

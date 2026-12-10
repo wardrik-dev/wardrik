@@ -150,6 +150,18 @@ defmodule Wardrik.Operations.Snapshot do
     |> Map.new(&{&1.name, describe_last_run(&1)})
   end
 
+  @doc "Returns the agent `id`'s paused triggers, by name, each with when and why it was paused."
+  @spec pauses(Wardrik.t(), String.t()) :: %{String.t() => map()}
+  def pauses(wardrik, id) do
+    wardrik
+    |> trigger_runs(id)
+    |> Enum.filter(& &1.paused_at)
+    |> Map.new(&{&1.name, describe_paused(&1)})
+  end
+
+  defp describe_paused(runs),
+    do: %{"at" => iso8601(runs.paused_at), "reason" => Atom.to_string(runs.paused_reason)}
+
   defp trigger_runs(wardrik, id) do
     wardrik
     |> Wardrik.triggers()

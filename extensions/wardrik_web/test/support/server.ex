@@ -300,8 +300,9 @@ defmodule WardrikWeb.Test.Server do
        }}
 
   defp reply(id, input)
-       when id in ~w(agent.define agent.trigger_set agent.trigger_remove agent.forget agent.move
-                     agent.cancel agent.stop agent.clear agent.spawn agent.kill),
+       when id in ~w(agent.define agent.trigger_set agent.trigger_remove agent.trigger_pause
+                     agent.trigger_resume agent.forget agent.move agent.cancel agent.stop
+                     agent.clear agent.spawn agent.kill),
        do: {:ok, input}
 
   defp reply("audit.list", %{"starting_after" => _next}),

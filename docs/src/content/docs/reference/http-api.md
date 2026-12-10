@@ -174,6 +174,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/definition -H "Authorization: Bearer 
 | `missing` | array | configured tools that are unavailable, such as tools from a disconnected MCP server |
 | `next_runs` | object | when each trigger runs next, by name; `null` for a webhook |
 | `last_runs` | object | when each trigger's last run ended and its `status`, by name; a trigger that hasn't run yet isn't listed |
+| `paused` | object | the paused triggers, by name, each with `at` and `reason`: `requested` or `failures` |
 
 ### Start an agent
 
@@ -597,8 +598,8 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runs -H "Authorization: Bearer $WARDR
 Sets or changes one trigger. Returns `404` if the agent has no definition.
 
 The body has the keys of a [trigger](/reference/agent-files/#triggers): `every`, `at`, `timezone`,
-`prompt`, `prompt_file`, `overlap`, `missed`, `jitter`, `feed`, `webhook`. It returns the trigger,
-with `next_at`, its next run in its time zone, if it has one.
+`prompt`, `prompt_file`, `overlap`, `missed`, `jitter`, `max_failures`, `feed`, `webhook`. It
+returns the trigger, with `next_at`, its next run in its time zone, if it has one.
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/triggers/sweep -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -626,6 +627,32 @@ curl -X DELETE $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/triggers/sweep -H "Authoriz
 {"every": "*/30 * * * *", "prompt": "Check the queue.", "overlap": "skip"}
 ```
 
+### Pause a trigger
+
+`POST /v1/agents/{agent}/triggers/{trigger}/pause`
+
+Stops the trigger from running, and keeps it. Returns the trigger with `paused`: when, and why.
+Pausing a paused trigger changes nothing.
+
+```sh
+curl -X POST $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/triggers/sweep/pause -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"name": "sweep", "every": "*/30 * * * *", "prompt": "Check the queue.", "paused": {"at": "2026-12-10T21:00:00Z", "reason": "requested"}}
+```
+
+- A paused webhook trigger returns `503`, so the service sends the request again later.
+- A trigger with `max_failures` pauses itself, with reason `failures`.
+
+### Resume a trigger
+
+`POST /v1/agents/{agent}/triggers/{trigger}/resume`
+
+Starts a paused trigger again. Returns the trigger with `next_at`. Its next run is the first after
+now, so runs it missed while paused don't run. Resuming a trigger that isn't paused changes
+nothing.
+
 ### Deliver a webhook
 
 `POST /v1/hooks/{agent}/{trigger}`
@@ -636,7 +663,8 @@ Sends a webhook request to the agent's webhook trigger. Returns `202`.
   Standard Webhooks signature.
 - The body can be any content type. Wardrik passes the body and headers to the agent as sent.
 - A repeated request sends one message.
-- `404` if the trigger doesn't exist or the secret doesn't match. `503` means retry later.
+- `404` if the trigger doesn't exist or the secret doesn't match. `503` means retry later, as
+  when the trigger is paused.
 
 ```sh
 curl $WARDRIK_URL/v1/hooks/agt_01JF8X5RQ2/issues \

@@ -354,6 +354,20 @@ export const operations = {
     query: [],
     body: false,
   },
+  "agent.trigger_pause": {
+    method: "POST",
+    path: "/v1/agents/{agent}/triggers/{trigger}/pause",
+    path_params: ["agent", "trigger"],
+    query: [],
+    body: false,
+  },
+  "agent.trigger_resume": {
+    method: "POST",
+    path: "/v1/agents/{agent}/triggers/{trigger}/resume",
+    path_params: ["agent", "trigger"],
+    query: [],
+    body: false,
+  },
   "deployment.reload": {
     method: "POST",
     path: "/v1/deployment/reload",
@@ -731,6 +745,18 @@ export interface Inputs {
     /** The trigger name. */
     trigger: string;
   };
+  "agent.trigger_pause": {
+    /** The agent ID, URL-encoded as one path segment. */
+    agent: string;
+    /** The trigger name. */
+    trigger: string;
+  };
+  "agent.trigger_resume": {
+    /** The agent ID, URL-encoded as one path segment. */
+    agent: string;
+    /** The trigger name. */
+    trigger: string;
+  };
   "deployment.reload": {
     /** Agent IDs, each listed once. Each includes its conversations. Defaults to every agent you can access. */
     agents?: string[] | undefined;
@@ -855,6 +881,8 @@ export interface Outputs {
   "agent.kill": void;
   "agent.trigger_set": TriggerDefinition;
   "agent.trigger_remove": TriggerDefinition;
+  "agent.trigger_pause": TriggerDefinition;
+  "agent.trigger_resume": TriggerDefinition;
   "deployment.reload": Reloaded;
   "deployment.nodes": Nodes;
   "deployment.runtime": Runtime;
@@ -1326,6 +1354,34 @@ export class AgentOperations {
     options: CallOptions = {},
   ): Promise<Outputs["agent.trigger_remove"]> {
     return this.#runner.call("agent.trigger_remove", { agent: this.agent, trigger }, options);
+  }
+
+  /**
+   * Pause an agent's trigger.
+   *
+   * Stops the trigger from running, and keeps it with what its source has seen. A paused webhook trigger answers unavailable, so the service sends its requests again later. Pausing a paused trigger changes nothing.
+   *
+   * Acts on the agent, never a conversation.
+   */
+  triggerPause(
+    trigger: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["agent.trigger_pause"]> {
+    return this.#runner.call("agent.trigger_pause", { agent: this.agent, trigger }, options);
+  }
+
+  /**
+   * Resume an agent's paused trigger.
+   *
+   * Starts a paused trigger again. Its next run is worked out from now, so runs it missed while paused don't run. Resuming a trigger that isn't paused changes nothing.
+   *
+   * Acts on the agent, never a conversation.
+   */
+  triggerResume(
+    trigger: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["agent.trigger_resume"]> {
+    return this.#runner.call("agent.trigger_resume", { agent: this.agent, trigger }, options);
   }
 
   /**

@@ -98,7 +98,7 @@ defmodule Wardrik.SpendingTest do
     wardrik = Wardrik.Instance.fetch!(scope.wardrik)
     store = Wardrik.Store.scope(wardrik.store, "wardrik_triggers", format: Records)
 
-    :ok =
+    {:ok, _record} =
       Records.update(store, [agent_id: "acme/scout", name: "hourly"], fn record ->
         Records.put_last_run(record, ran_at, :nothing_new)
       end)

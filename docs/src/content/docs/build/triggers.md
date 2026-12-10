@@ -160,6 +160,22 @@ curl -X PUT -H "authorization: Bearer $TOKEN" -H "content-type: application/json
 - `notify: {to: [ops], on: [finished]}` sends each run's reply to a target. See
   [Send notifications](/build/notices/).
 
+## Pause a trigger
+
+```sh
+wardrik trigger pause triage digest
+wardrik trigger resume triage digest
+```
+
+- A paused trigger doesn't run. A paused webhook trigger returns `503`, so the service sends the
+  request again later.
+- `max_failures: 3` pauses a trigger after three failed runs in a row, such as a feed that can't
+  be read. Any run that doesn't fail sets the count back to zero.
+- A resumed trigger runs next at its first time after now. Runs it missed while paused don't run.
+- `wardrik reload` and defining the agent again keep a paused trigger paused.
+- `wardrik trigger ls` shows `paused`, or `paused after failures`, in place of the next run. The
+  [audit](/reference/events/) records `wardrik.trigger.paused` and `wardrik.trigger.resumed`.
+
 ## Details
 
 - Feed entries and webhook bodies are [untrusted content](/concepts/outside-content/).

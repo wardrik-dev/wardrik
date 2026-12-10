@@ -111,6 +111,24 @@ Wardrik.Agent.trigger_remove(scope, agent: "agt_digest", trigger: "daily")
 - It answers with `next_at`, the next run in the trigger's time zone.
 - In a cluster, each run is claimed in the store, so it runs once.
 
+## Pause one
+
+```elixir
+Wardrik.Agent.trigger_pause(scope, agent: "agt_digest", trigger: "daily")
+#=> {:ok, %Wardrik.Trigger{name: "daily", paused: %Wardrik.Trigger.Paused{reason: :requested, ...}}}
+
+Wardrik.Agent.trigger_resume(scope, agent: "agt_digest", trigger: "daily")
+#=> {:ok, %Wardrik.Trigger{name: "daily", next_at: ~U[...], ...}}
+```
+
+- A paused trigger doesn't run. Its webhook answers `503`, so the service sends again later.
+- Set `max_failures` and a trigger pauses itself after that many failed runs in a row, as when
+  its feed can't be read. Any other run sets the count back to none.
+- Resuming runs it next at its first time after now. Runs it missed while paused don't run.
+- Defining the agent again keeps a paused trigger paused.
+- The audit records each pause as `trigger.paused`, with its reason, `requested` or `failures`,
+  and each resume as `trigger.resumed`.
+
 ## Feeds
 
 - A trigger with `feed` asks only when the feed has entries it hasn't seen. The prompt lists up
