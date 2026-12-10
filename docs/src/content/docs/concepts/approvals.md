@@ -55,3 +55,19 @@ A conversation's calls are under `/v1/agents/{agent}/conversations/{conversation
 - `wardrik agent cancel` ends the turn and drops the queued messages.
 - Calls that require an account connection also pause the turn until the user signs in. See
   [Connect accounts](/build/accounts/).
+
+## When nobody answers
+
+A turn waits on a person for 72 hours. After that, Wardrik rejects each call that is still
+pending, and the turn goes on. The model reads the reason: "Nobody answered within 72 hours, so
+it wasn't done." Waiting never approves a call. The same rule covers calls waiting on a sign-in.
+
+Set `approval_timeout` in `config.yaml` to change the wait, in seconds. Set it to `infinity` to
+wait for as long as it takes:
+
+```yaml
+approval_timeout: 86400
+```
+
+The wait counts from when the turn paused, and it continues across restarts and moves between
+nodes. The event `wardrik.interrupt.resolved` records the rejection with `decision: expired`.

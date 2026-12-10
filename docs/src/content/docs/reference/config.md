@@ -82,6 +82,7 @@ notify:
 | [`storage`](#storage) | the node's disk | the store: Postgres or S3 |
 | `deployment` | `local` | the deployment name in each event's `source` |
 | `idle_timeout` | `900` | idle seconds before an agent's process stops, or `infinity` |
+| `approval_timeout` | `259200` | seconds a turn waits on a person before pending calls are rejected, or `infinity`. See [When nobody answers](/concepts/approvals/#when-nobody-answers) |
 | `retention` | `30` | days to keep events, or `infinity` |
 | `triggers` | `{}` | trigger options, such as `req_options` for fetching feeds |
 | [`cluster`](#cluster) | one node | the nodes that run as one |

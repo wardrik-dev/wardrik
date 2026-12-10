@@ -84,7 +84,7 @@ available only while connected.
 | `wardrik.tool_call.retrying` | `tool`, `attempt`, `attempts`, `wait_ms`, `error` | a retry-safe call crashed or timed out, and will be retried |
 | `wardrik.tool_call.completed` | `tool`, `status`, `replayed`, `error?`, `served_by?`, `cost?` | a tool call returned; `cost` is what the tool reported, without a judge's |
 | `wardrik.tool_call.denied` | `tool`, `reason`, `decided` | a call was denied without running |
-| `wardrik.interrupt.resolved` | `interrupt`, `decision`, `reason?`, `note?`, `resolved_by?` | a pending call was approved or denied |
+| `wardrik.interrupt.resolved` | `interrupt`, `decision`, `reason?`, `note?`, `resolved_by?` | a pending call was approved or denied, or `expired` when nobody answered within `approval_timeout` |
 | `wardrik.call.killed` | `agent`, `call` | a running tool call was stopped |
 | `wardrik.subagent.started` | `agent?`, `prompt` | a subagent started a task |
 | `wardrik.subagent.progress` | `agent`, `tool`, `tool_calls` | a subagent started a tool call. **Live** |
@@ -143,7 +143,7 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `part` | `type` (`text`, `reasoning`, `tool_call`, `tool_call_response`, `uri`, `file`, `blob`), `content?`, `id?`, `name?`, `arguments?`, `response?`, `modality?`, `mime_type?`, `uri?`, `file_id?`, `truncated?` |
 | `tool` | `name`, `type?`, `call` |
 | `interrupt` | `id`, `reason` (`tool_approval`, `model_approval`, `ceiling_approval`, `authorization`, `in_doubt`), `message`, `tool_call_id?`, `name?`, `labels?` |
-| `decided` | `by` (`hook`, `person`, `default`, `ledger`), `hooks?` |
+| `decided` | `by` (`hook`, `person`, `default`, `ledger`, `timeout`), `hooks?` |
 | `error` | `type`, `message` |
 | `usage` | `input_tokens?`, `output_tokens?`, `cache_read?`, `reasoning?` |
 | `cost` | `micro_usd` (1000000 is one dollar), `source` (`provider`, `catalog`, `tool`) |

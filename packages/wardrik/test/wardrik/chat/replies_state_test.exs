@@ -159,6 +159,20 @@ defmodule Wardrik.Chat.Replies.StateTest do
     refute State.running?(state, @conversation)
   end
 
+  test "says how a decision went, and why when nobody answered in time" do
+    approved = %{
+      "decision" => "approved",
+      "resolved_by" => %{"id" => "user:ana", "name" => "ana"}
+    }
+
+    assert {{:said, "Approved by ana."}, _state} = take(new(), "interrupt.resolved", approved)
+
+    reason = "Nobody answered within 72 hours, so it wasn't done."
+
+    assert {{:said, ^reason}, _state} =
+             take(new(), "interrupt.resolved", %{"decision" => "expired", "reason" => reason})
+  end
+
   test "says a run ran out of time" do
     assert {{:failed, "It ran out of time."}, state} =
              new()

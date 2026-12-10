@@ -39,6 +39,7 @@ defmodule Wardrik.Setup do
         Map.new(opts[:policies], fn {name, rules} -> {to_string(name), policy(rules)} end),
       middleware: opts[:middleware],
       idle_timeout: opts[:idle_timeout],
+      approval_timeout: opts[:approval_timeout],
       trusted_workers: opts[:trusted_workers],
       egress: opts[:egress],
       prices:
@@ -120,11 +121,15 @@ defmodule Wardrik.Setup do
     |> Keyword.put(:events, {Wardrik.EventLog, Wardrik.events(wardrik)})
     |> Keyword.put_new(:prices, wardrik.prices)
     |> Keyword.put_new(:endpoints, wardrik.endpoints)
+    |> Keyword.put_new(:approval_timeout, milliseconds(wardrik.approval_timeout))
     |> model_options(wardrik)
     |> credentials(wardrik)
     |> wrap([{Wardrik.Spending, wardrik.name} | wardrik.middleware])
     |> apply_governance(policies)
   end
+
+  defp milliseconds(:infinity), do: :infinity
+  defp milliseconds(seconds), do: :timer.seconds(seconds)
 
   defp model_options(opts, wardrik),
     do:

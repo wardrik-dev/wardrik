@@ -264,6 +264,9 @@ defmodule WardrikDaemon.Ceiling do
     )
   end
 
+  defp resolution({:deny, reason}, %{expired: true}),
+    do: %{decision: "expired", reason: reason}
+
   defp resolution({:deny, reason}, metadata),
     do: by(%{decision: "rejected", reason: reason}, metadata)
 

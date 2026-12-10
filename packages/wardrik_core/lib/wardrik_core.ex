@@ -105,6 +105,7 @@ defmodule WardrikCore do
     :capabilities,
     :middleware,
     :timeout,
+    :approval_timeout,
     :max_rounds,
     :retries,
     :model_options,
@@ -148,6 +149,10 @@ defmodule WardrikCore do
     * `:events` - where events go. See `WardrikCore.Events`.
     * `:metadata` - your own data, passed to middleware. `%{}` by default.
     * `:timeout` - how long a turn may take, in milliseconds. `:infinity` by default.
+    * `:approval_timeout` - how long a turn may wait on a person, in milliseconds. Every call
+      still waiting then is rejected, as if a person had rejected it, with resume metadata
+      `%{expired: true}`, and the turn goes on. Nothing is ever approved by waiting. `:infinity`
+      by default.
     * `:max_rounds` - model calls per turn, or `:infinity`. `25` by default.
     * `:retries` - see `WardrikCore.Retry`.
     * `:model_options` - options for every model call, as `ReqLLM` takes them, such as

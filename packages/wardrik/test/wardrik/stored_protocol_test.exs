@@ -32,6 +32,7 @@ defmodule Wardrik.StoredProtocolTest do
     context = Wardrik.Context.new(agent_id: "acme/triage", middleware: @middleware)
 
     parked = %{
+      at: ~U[2026-11-13 12:00:00.000000Z],
       reason: reason,
       messages: messages,
       metadata: %{},

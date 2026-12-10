@@ -439,6 +439,7 @@ defmodule Wardrik.Chat.Replies.State do
   defp decider(%{"id" => id}), do: id
   defp decider(nil), do: "someone"
 
+  defp decide("expired", _name, reason), do: reason
   defp decide("approved", name, nil), do: "Approved by #{name}."
   defp decide("approved", name, note), do: "Approved by #{name}: #{note}"
   defp decide(_rejected, name, nil), do: "Denied by #{name}."

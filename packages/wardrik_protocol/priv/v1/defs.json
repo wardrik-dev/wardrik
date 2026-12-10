@@ -203,9 +203,10 @@
             "hook",
             "person",
             "default",
-            "ledger"
+            "ledger",
+            "timeout"
           ],
-          "description": "hook where hooks allowed the call by name or one refused it, person where a person answered it, default where no hook named it and nothing asked, ledger where the ledger could not record it."
+          "description": "hook where hooks allowed the call by name or one refused it, person where a person answered it, default where no hook named it and nothing asked, ledger where the ledger could not record it, timeout where nobody answered within the approval timeout."
         },
         "hooks": {
           "type": "array",

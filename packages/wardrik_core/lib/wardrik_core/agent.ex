@@ -1,6 +1,6 @@
 defmodule WardrikCore.Agent do
   @moduledoc false
-  use DurableServer, vsn: 1
+  use DurableServer, vsn: 2
 
   alias Wardrik.Resume
   alias WardrikCore.Agent.State
@@ -11,10 +11,22 @@ defmodule WardrikCore.Agent do
 
   require Logger
 
+  # Timers wait at most a day, then check again, as send_after takes no more than ~49 days.
+  @longest :timer.hours(24)
+  @hour :timer.hours(1)
+  @minute :timer.minutes(1)
+
   @impl DurableServer
   def dump_state(%State{} = state), do: State.dump(state)
 
+  # Version 1 didn't keep when a turn parked. One parked then counts as parked as it loads, so it
+  # waits a whole approval_timeout from the upgrade.
   @impl DurableServer
+  def load_state(1, %{"parked" => %{} = parked} = state) do
+    at = DateTime.to_iso8601(DateTime.utc_now())
+    load_state(2, %{state | "parked" => Map.put(parked, "at", at)})
+  end
+
   def load_state(_vsn, state), do: State.load(state)
 
   @impl DurableServer
@@ -175,6 +187,14 @@ defmodule WardrikCore.Agent do
 
   def handle_info({:turn_timeout, _ref}, state), do: {:noreply, state}
 
+  def handle_info({:approval_timeout, at}, %State{state: :waiting, parked: %{at: at}} = state) do
+    if expired?(state),
+      do: {:noreply, expire(state), sync: true},
+      else: {:noreply, arm_expiry(state)}
+  end
+
+  def handle_info({:approval_timeout, _at}, state), do: {:noreply, state}
+
   def handle_info({:call_started, call_id, pid}, %State{state: :running} = state),
     do: {:noreply, %{state | calls: Map.put(state.calls, call_id, pid)}}
 
@@ -208,10 +228,14 @@ defmodule WardrikCore.Agent do
   defp configure(%State{context: nil} = state, settings) do
     state = State.configure(state, settings)
     if State.ready?(state), do: start(state)
-    state
+    arm_expiry(state)
   end
 
-  defp configure(state, settings), do: State.configure(state, settings)
+  defp configure(state, settings) do
+    state
+    |> State.configure(settings)
+    |> arm_expiry()
+  end
 
   defp start(state),
     do: emit(state, [:agent, :start], %{system_time: System.system_time()}, %{state: state.state})
@@ -230,6 +254,49 @@ defmodule WardrikCore.Agent do
     |> start_turn(:resume, context, %{metadata: metadata}, fn -> Turn.resume(context, resume) end)
     |> State.note_answered(input)
   end
+
+  defp arm_expiry(
+         %State{state: :waiting, parked: %{at: at}, context: %{approval_timeout: ms}} = state
+       )
+       when is_integer(ms) do
+    delay =
+      at
+      |> DateTime.add(ms, :millisecond)
+      |> DateTime.diff(DateTime.utc_now(), :millisecond)
+      |> max(0)
+      |> min(@longest)
+
+    Process.send_after(self(), {:approval_timeout, at}, delay)
+    state
+  end
+
+  defp arm_expiry(state), do: state
+
+  defp expired?(%State{context: %{approval_timeout: :infinity}}), do: false
+
+  defp expired?(%State{parked: %{at: at}, context: %{approval_timeout: ms}}) do
+    due = DateTime.add(at, ms, :millisecond)
+    not DateTime.after?(due, DateTime.utc_now())
+  end
+
+  # Nothing is ever approved by waiting: each call still waiting is rejected, and the turn goes on.
+  defp expire(%State{context: %{approval_timeout: ms}} = state) do
+    wait = describe_wait(ms)
+    Logger.info("Agent #{state.agent_id} stopped waiting on a person after #{wait}")
+    input = State.reject_waiting(state, "Nobody answered within #{wait}, so it wasn't done.")
+    resume(state, input, %{expired: true})
+  end
+
+  defp describe_wait(ms) when rem(ms, @hour) == 0,
+    do: count(div(ms, @hour), "hour")
+
+  defp describe_wait(ms) when rem(ms, @minute) == 0,
+    do: count(div(ms, @minute), "minute")
+
+  defp describe_wait(ms), do: count(div(ms, 1000), "second")
+
+  defp count(1, unit), do: "1 #{unit}"
+  defp count(n, unit), do: "#{n} #{unit}s"
 
   defp answerable?(state, input) when is_map(input) and map_size(input) > 0 do
     case State.waiting(state) do
@@ -301,7 +368,10 @@ defmodule WardrikCore.Agent do
     result = keepable(state, result)
     stop_turn(state, handle_finish(result))
     log_ended(state, result)
-    State.finish_turn(state, result)
+
+    state
+    |> State.finish_turn(result)
+    |> arm_expiry()
   end
 
   # A turn waiting on what the agent can't save fails, rather than every save after it.

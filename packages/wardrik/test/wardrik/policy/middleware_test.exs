@@ -163,6 +163,18 @@ defmodule Wardrik.Policy.MiddlewareTest do
       assert_receive {:denied, %{reason: "Not this month.", decided: %{by: "person"}}}
     end
 
+    test "an ask nobody answered in time is rejected, and says so", %{context: context} do
+      reason = "Nobody answered within 72 hours, so it wasn't done."
+      expired = %{"1" => {:deny, reason}}
+
+      assert {:ok, %{response: {:error, ^reason}}} =
+               resume(context, "books__create_bill", expired, %{expired: true})
+
+      assert_receive {:resolved, %{decision: "expired", reason: ^reason} = resolved}
+      refute Map.has_key?(resolved, :resolved_by)
+      assert_receive {:denied, %{reason: ^reason, decided: %{by: "timeout"}}}
+    end
+
     test "a person's answer is an event", %{context: context} do
       resume(context, "books__create_bill", %{"1" => {:approve, "Pay it Friday."}}, %{by: "maria"})
 

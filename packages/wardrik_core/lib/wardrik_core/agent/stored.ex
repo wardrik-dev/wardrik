@@ -245,6 +245,7 @@ defmodule WardrikCore.Agent.Stored do
   defp encode_parked(parked) do
     %{
       "reason" => reason(parked.reason),
+      "at" => DateTime.to_iso8601(parked.at),
       "messages" => Message.dump(parked.messages),
       "span" => span(parked.span),
       "measurements" => measurements(parked.measurements)
@@ -254,11 +255,17 @@ defmodule WardrikCore.Agent.Stored do
   defp read_parked(parked, formats) do
     %{
       reason: read_reason(parked["reason"], formats),
+      at: read_at(parked["at"]),
       messages: Message.load_messages(parked["messages"]),
       metadata: %{},
       span: read_span(parked["span"]),
       measurements: read_measurements(parked["measurements"])
     }
+  end
+
+  defp read_at(text) do
+    {:ok, at, _offset} = DateTime.from_iso8601(text)
+    at
   end
 
   defp reason(:in_doubt), do: %{"type" => "in_doubt"}

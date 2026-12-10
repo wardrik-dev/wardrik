@@ -116,6 +116,7 @@ defmodule WardrikCore.Agent.StateTest do
              {%ToolCall{id: "2", name: "look"}, {:ok, %{found: [:it]}}},
              {%ToolCall{id: "3", name: "fail"}, {:error, {:exit, :timeout}}}
            ]},
+        at: ~U[2026-12-10 09:00:00.000000Z],
         messages: [ask("pay")],
         metadata: %{},
         span: WardrikCore.Span.root(),
@@ -140,7 +141,15 @@ defmodule WardrikCore.Agent.StateTest do
     end
 
     test "a resumed turn comes back waiting on the same calls", %{state: state} do
-      parked = %{reason: :in_doubt, messages: [], metadata: %{}, span: nil, measurements: %{}}
+      parked = %{
+        reason: :in_doubt,
+        at: ~U[2026-12-10 09:00:00.000000Z],
+        messages: [],
+        metadata: %{},
+        span: nil,
+        measurements: %{}
+      }
+
       state = %{state | parked: parked, in_flight: [ask("taken")]}
 
       assert %State{
@@ -173,6 +182,7 @@ defmodule WardrikCore.Agent.StateTest do
     test "keeps what it can't read as it was, and says why", %{state: state} do
       parked = %{
         reason: %NeedsApproval{},
+        at: ~U[2026-12-10 09:00:00.000000Z],
         messages: [],
         metadata: %{},
         span: nil,

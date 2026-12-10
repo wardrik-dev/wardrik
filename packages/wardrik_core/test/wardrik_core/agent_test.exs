@@ -81,6 +81,23 @@ defmodule WardrikCore.AgentTest do
     end
   end
 
+  defmodule SignIn do
+    @behaviour Wardrik.Capability
+
+    @impl true
+    def tools(_context, _opts) do
+      [
+        Wardrik.Tool.new!(
+          name: "calendar",
+          description: "Waits on a sign-in",
+          run: fn _args, _context ->
+            {:park, Wardrik.Credentials.Authorization.new("calendar", "https://sign.in")}
+          end
+        )
+      ]
+    end
+  end
+
   setup :set_mimic_global
 
   setup do
@@ -538,6 +555,78 @@ defmodule WardrikCore.AgentTest do
                     %{agent_id: ^id, kind: :resume, metadata: %{by: "maria"}, span: ^span}}
 
     assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}
+  end
+
+  describe "waiting on a person" do
+    test "rejects what nobody answered within approval_timeout, and goes on" do
+      ReqLLM
+      |> expect(:stream_text, fn _, _, _ -> {:ok, calling([call("1", "echo")])} end)
+      |> expect(:stream_text, fn _, messages, _ ->
+        assert %{role: :tool, content: [%{text: text}]} = List.last(messages)
+        assert text =~ "Nobody answered within 1 second, so it wasn't done."
+        {:ok, answer("done")}
+      end)
+
+      {id, agent} = start_agent(middleware: [ParkTools], approval_timeout: 1000)
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
+      assert %{state: :waiting, parked: %{at: %DateTime{}}} = agent_state(agent)
+
+      assert_receive {[:turn, :start],
+                      %{agent_id: ^id, kind: :resume, metadata: %{expired: true}}},
+                     2000
+
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}
+    end
+
+    test "rejects a call waiting on a sign-in, rather than waiting again" do
+      ReqLLM
+      |> expect(:stream_text, fn _, _, _ -> {:ok, calling([call("1", "calendar")])} end)
+      |> expect(:stream_text, fn _, messages, _ ->
+        assert %{role: :tool, content: [%{text: text}]} = List.last(messages)
+        assert text =~ "Nobody answered within 1 second"
+        {:ok, answer("done")}
+      end)
+
+      {id, agent} = start_agent(capabilities: [SignIn], approval_timeout: 1000)
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}, 2000
+    end
+
+    test "waits on a person for as long as it takes by default" do
+      expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, calling([call("1", "echo")])} end)
+
+      {id, agent} = start_agent(middleware: [ParkTools])
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
+
+      send(agent, {:approval_timeout, agent_state(agent).parked.at})
+      refute_receive {[:turn, :start], %{agent_id: ^id, kind: :resume}}, 100
+      assert %{state: :waiting} = agent_state(agent)
+    end
+
+    test "keeps when a turn parked, and counts a turn kept before that from as it loads" do
+      expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, calling([call("1", "echo")])} end)
+
+      {id, agent} = start_agent(middleware: [ParkTools])
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
+
+      state = agent_state(agent)
+      dumped = WardrikCore.Agent.dump_state(state)
+      assert %{"parked" => %{"at" => at}} = dumped
+      assert at == DateTime.to_iso8601(state.parked.at)
+
+      before = DateTime.utc_now()
+      old = %{dumped | "parked" => Map.delete(dumped["parked"], "at")}
+
+      assert %{deferred: %{"parked" => %{"at" => upgraded}}} =
+               WardrikCore.Agent.load_state(1, old)
+
+      {:ok, upgraded, _offset} = DateTime.from_iso8601(upgraded)
+      refute DateTime.before?(upgraded, DateTime.truncate(before, :second))
+    end
   end
 
   test "a turn keeps its metadata across a park and resume" do
