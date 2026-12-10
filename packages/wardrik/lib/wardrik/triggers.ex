@@ -191,6 +191,17 @@ defmodule Wardrik.Triggers do
   end
 
   @doc """
+  Returns the sources triggers started with `opts` may poll: the feed source, then `:sources`.
+  Takes the same options as `start_link/1`, and needs nothing started.
+
+      Wardrik.Triggers.sources(sources: [{MyApp.Inbox, []}])
+      #=> [{Wardrik.Triggers.Feed, []}, {MyApp.Inbox, []}]
+  """
+  @spec sources(keyword()) :: [{module(), keyword()}]
+  def sources(opts),
+    do: [{Feed, Keyword.get(opts, :req_options, [])} | Keyword.get(opts, :sources, [])]
+
+  @doc """
   Decodes a trigger as `Wardrik.Triggers.Trigger.decode/2` does, with the sources `triggers` were
   started with.
 
@@ -264,7 +275,7 @@ defmodule Wardrik.Triggers do
       store: Wardrik.Store.scope(opts.store, "wardrik_triggers", format: Records),
       target: opts.target,
       handoff: opts.handoff,
-      sources: [{Feed, opts.req_options} | opts.sources],
+      sources: sources(req_options: opts.req_options, sources: opts.sources),
       reconcile: opts.reconcile,
       tasks: Module.concat(opts.name, "Tasks"),
       scheduler: scheduler(opts.name)

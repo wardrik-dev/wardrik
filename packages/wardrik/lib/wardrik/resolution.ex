@@ -161,10 +161,10 @@ defmodule Wardrik.Resolution do
   end
 
   defp check_trigger(wardrik, fields, index, files?) do
-    triggers = Wardrik.triggers(wardrik)
+    sources = Wardrik.Triggers.sources(wardrik.triggers)
 
     with :ok <- prompt(fields, files?) do
-      case Wardrik.Triggers.decode(triggers, fields, index: index) do
+      case Wardrik.Triggers.Trigger.decode(fields, sources: sources, index: index) do
         {:ok, _trigger} -> :ok
         {:error, why} -> {:error, Error.new(:invalid_request, "A trigger doesn't read: #{why}.")}
       end
