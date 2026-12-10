@@ -53,21 +53,9 @@ defmodule Wardrik.Triggers.Scheduler do
   end
 
   def handle_call({:pause, agent_id, name}, _from, state) do
-    key = [agent_id: agent_id, name: name]
-    now = DateTime.utc_now()
-
-    case Records.lookup(state.settings.store, key) do
-      nil ->
-        {:reply, {:error, :not_found}, state}
-
-      {%{"paused" => %{}}, _vsn} ->
-        {:reply, :unchanged, state}
-
-      {_record, _vsn} ->
-        case Records.update(state.settings.store, key, &Records.pause(&1, now, :requested)) do
-          {:ok, _record} -> {:reply, :ok, disarm(state, {agent_id, name})}
-          error -> {:reply, error, state}
-        end
+    case pause(state.settings, [agent_id: agent_id, name: name], DateTime.utc_now()) do
+      :ok -> {:reply, :ok, disarm(state, {agent_id, name})}
+      reply -> {:reply, reply, state}
     end
   end
 
@@ -127,6 +115,20 @@ defmodule Wardrik.Triggers.Scheduler do
       end
 
     %{record | "trigger" => Trigger.encode(trigger), "next_at" => next_at}
+  end
+
+  defp pause(settings, key, now) do
+    case Records.lookup(settings.store, key) do
+      nil -> {:error, :not_found}
+      {%{"paused" => %{}}, _vsn} -> :unchanged
+      {_running, _vsn} -> put_paused(settings, key, now)
+    end
+  end
+
+  defp put_paused(settings, key, now) do
+    with {:ok, _record} <-
+           Records.update(settings.store, key, &Records.pause(&1, now, :requested)),
+         do: :ok
   end
 
   # Missed runs while paused are let go: the next run is the first after now.
