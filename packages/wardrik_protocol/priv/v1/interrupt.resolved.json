@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:interrupt.resolved",
   "title": "wardrik.interrupt.resolved",
-  "description": "A person answered an interrupt.",
+  "description": "A person answered an interrupt, or nobody did within the approval timeout.",
   "type": "object",
   "properties": {
     "interrupt": {
@@ -21,8 +21,10 @@
       "type": "string",
       "enum": [
         "approved",
-        "rejected"
-      ]
+        "rejected",
+        "expired"
+      ],
+      "description": "expired where nobody answered within the approval timeout, so the call was rejected."
     },
     "reason": {
       "type": "string"

@@ -180,9 +180,12 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       do: with({:ok, context} <- next.(context), do: {:ok, note(context, note)})
 
     defp handle_answer({:deny, reason}, context, call, _next) do
-      deny(context, call, reason, "person")
+      deny(context, call, reason, decider(context.resume.metadata))
       refuse(context, call, reason)
     end
+
+    defp decider(%{expired: true}), do: "timeout"
+    defp decider(_metadata), do: "person"
 
     defp refuse(_context, nil, message), do: {:error, message}
     defp refuse(context, _call, message), do: {:ok, %{context | response: {:error, message}}}
@@ -230,6 +233,9 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
         )
       )
     end
+
+    defp resolution({:deny, reason}, %{expired: true}),
+      do: %{decision: "expired", reason: reason}
 
     defp resolution(answer, metadata) do
       answer

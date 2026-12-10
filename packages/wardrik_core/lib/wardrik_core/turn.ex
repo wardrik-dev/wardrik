@@ -80,10 +80,22 @@ defmodule WardrikCore.Turn do
     calls = Enum.map(parked, fn {call, _reason} -> call end)
     {rerun, context} = ToolRunner.run(context, calls, resume: resume_each(parked, resume))
 
+    rerun = Enum.map(rerun, &refuse_denied(&1, resume.input))
     continue(context, replace_outcomes(results, rerun), context.max_rounds)
   end
 
   defp reenter(context, _resume), do: loop(context, context.max_rounds)
+
+  # A call a person rejected is refused, even if what it waited on, such as a sign-in, would
+  # have it wait again.
+  defp refuse_denied({call, {:park, _reason}} = result, input) when is_map(input) do
+    case Map.get(input, call.id) do
+      {:deny, reason} -> {call, {:error, reason}}
+      _answer -> result
+    end
+  end
+
+  defp refuse_denied(result, _input), do: result
 
   defp collect_parked_calls(results) do
     for {call, {:park, reason}} <- results, do: {call, reason}

@@ -129,6 +129,16 @@ defmodule WardrikCore.Agent.State do
 
   def waiting(%__MODULE__{}), do: nil
 
+  @doc """
+  Returns an answer that rejects, with `reason`, each call the parked turn waits on: its tool
+  calls by ID, or `"model"` for a turn parked on a model call.
+  """
+  @spec reject_waiting(t(), String.t()) :: map()
+  def reject_waiting(%__MODULE__{parked: %{reason: {:tool_calls, results}}}, reason),
+    do: for({call, {:park, _reason}} <- results, into: %{}, do: {call.id, {:deny, reason}})
+
+  def reject_waiting(%__MODULE__{parked: %{}}, reason), do: %{"model" => {:deny, reason}}
+
   @doc "Notes the calls answered, by `input` and the answers kept, as the turn it resumes starts."
   @spec note_answered(t(), term()) :: t()
   def note_answered(%__MODULE__{} = state, input),
@@ -181,6 +191,7 @@ defmodule WardrikCore.Agent.State do
         answered: [],
         parked: %{
           reason: reason,
+          at: DateTime.utc_now(),
           messages: context.messages,
           metadata: context.metadata,
           span: context.span,

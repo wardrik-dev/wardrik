@@ -155,9 +155,9 @@ export interface Principal {
  */
 export interface Decided {
   /**
-   * hook where hooks allowed the call by name or one refused it, person where a person answered it, default where no hook named it and nothing asked, ledger where the ledger could not record it.
+   * hook where hooks allowed the call by name or one refused it, person where a person answered it, default where no hook named it and nothing asked, ledger where the ledger could not record it, timeout where nobody answered within the approval timeout.
    */
-  by: "hook" | "person" | "default" | "ledger";
+  by: "hook" | "person" | "default" | "ledger" | "timeout";
   /**
    * The hooks that allowed the call, refused it, or asked a person about it.
    */
@@ -2206,13 +2206,16 @@ export interface FileWrittenData {
   assumed_by?: AssumedBy;
 }
 /**
- * A person answered an interrupt.
+ * A person answered an interrupt, or nobody did within the approval timeout.
  */
 export interface InterruptResolvedData {
   interrupt: {
     id: string;
   };
-  decision: "approved" | "rejected";
+  /**
+   * expired where nobody answered within the approval timeout, so the call was rejected.
+   */
+  decision: "approved" | "rejected" | "expired";
   reason?: string;
   note?: string;
   resolved_by?: Principal;

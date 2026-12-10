@@ -157,6 +157,15 @@ defmodule Wardrik do
               default: 900,
               doc: "Seconds a defined agent idles before it sleeps, or `:infinity`."
             ],
+            approval_timeout: [
+              type: {:or, [:pos_integer, {:in, [:infinity]}]},
+              default: 259_200,
+              doc: """
+              Seconds an agent waits on a person, as for an approval or a sign-in, before each
+              call still waiting is rejected and the agent goes on. `259_200` (72 hours) unless
+              set, or `:infinity` to wait for as long as it takes.
+              """
+            ],
             channels: [
               type: @named,
               default: [],
@@ -319,6 +328,7 @@ defmodule Wardrik do
     :policies,
     :middleware,
     :idle_timeout,
+    :approval_timeout,
     :trusted_workers,
     :egress,
     :prices,
@@ -362,6 +372,7 @@ defmodule Wardrik do
           policies: %{String.t() => Wardrik.Policy.t()},
           middleware: [Wardrik.Context.entry()],
           idle_timeout: number() | :infinity,
+          approval_timeout: pos_integer() | :infinity,
           trusted_workers: boolean(),
           egress: (String.t() -> :ok | {:error, String.t()}),
           prices: %{String.t() => WardrikCore.price()},

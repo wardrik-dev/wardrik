@@ -89,8 +89,8 @@ defmodule Wardrik.CorpusTest do
 
   defp agent!("durable", "wardrik/agents/" <> _key = key, value, release) do
     state =
-      value["state"]
-      |> State.load()
+      value["vsn"]
+      |> WardrikCore.Agent.load_state(value["state"])
       |> State.configure(middleware: @middleware)
 
     assert State.ready?(state), "#{release}: #{key}: #{State.unreadable(state)}"
@@ -223,6 +223,7 @@ defmodule Wardrik.CorpusTest do
     ]
 
     parked = %{
+      at: ~U[2026-11-13 12:00:00.000000Z],
       reason:
         {:tool_calls,
          [
@@ -286,7 +287,7 @@ defmodule Wardrik.CorpusTest do
     }
 
     for state <- [waiting, due, asked] do
-      stored = %StoredState{vsn: 1, state: State.dump(state), meta: %Meta{}}
+      stored = %StoredState{vsn: 2, state: State.dump(state), meta: %Meta{}}
       key = "wardrik/agents/" <> URI.encode_www_form(state.agent_id)
       {:ok, _put} = Durable.put_object(backend, key, stored, [])
     end

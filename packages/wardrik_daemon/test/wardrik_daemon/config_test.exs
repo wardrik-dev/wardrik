@@ -805,6 +805,7 @@ defmodule WardrikDaemon.ConfigTest do
     deployment: acme-prod
     deployment_keys: false
     idle_timeout: infinity
+    approval_timeout: 3600
     retention: 90
     triggers: {reconcile: 60000, req_options: {receive_timeout: 5000}}
     agents: {max_per_node: 500, max_memory: 80, max_cpu: 90, hibernate_after: 60}
@@ -833,6 +834,7 @@ defmodule WardrikDaemon.ConfigTest do
 
     assert config.wardrik == [
              agents: [hibernate_after: 60, max_cpu: 90, max_memory: 80, max_per_node: 500],
+             approval_timeout: 3600,
              deployment: "acme-prod",
              idle_timeout: :infinity,
              retention: 90,
