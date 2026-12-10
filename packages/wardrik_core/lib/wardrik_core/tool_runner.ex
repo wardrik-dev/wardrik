@@ -6,6 +6,7 @@ defmodule WardrikCore.ToolRunner do
   alias WardrikCore.Event
   alias WardrikCore.InDoubt
   alias WardrikCore.Retry
+  alias WardrikCore.Stored.Term
 
   @timeout :timer.minutes(3)
   @max_concurrency 8
@@ -187,9 +188,17 @@ defmodule WardrikCore.ToolRunner do
     end
   end
 
+  # The model reads an answer as it's kept: as JSON, or as its inspect/1 text where JSON can't hold it.
   defp answer(:ok, [%ReqLLM.Message.ContentPart{} | _parts] = parts), do: parts
-  defp answer(:ok, output) when is_list(output), do: %ReqLLM.ToolResult{output: output}
-  defp answer(:ok, output), do: output
+  defp answer(:ok, output) when is_binary(output), do: output
+
+  defp answer(:ok, %ReqLLM.ToolResult{output: output} = result),
+    do: %{result | output: Term.json_round_trip(output)}
+
+  defp answer(:ok, output) when is_list(output),
+    do: %ReqLLM.ToolResult{output: Term.json_round_trip(output)}
+
+  defp answer(:ok, output), do: Term.json_round_trip(output)
 
   defp answer(:error, %ReqLLM.ToolResult{output: reason} = result),
     do: %{result | output: %{error: message(reason)}}

@@ -242,6 +242,44 @@ defmodule WardrikCore.ToolRunnerTest do
     assert JSON.decode!(json) == [%{"id" => 1}, %{"id" => 2}]
   end
 
+  test "messages/2 answers what JSON can't hold as its text, as it's kept" do
+    order = %URI{host: "shop.example"}
+    pid = self()
+
+    results =
+      for {output, n} <-
+            Enum.with_index([
+              order,
+              %{"order" => order},
+              [order],
+              {:ok, 1},
+              %{"from" => pid},
+              %ReqLLM.ToolResult{output: %{"pair" => {1, 2}}},
+              %{"on" => ~D[2026-12-10], "state" => :paid}
+            ]),
+          do: {call("#{n}", "echo"), {:ok, output}}
+
+    texts =
+      for %{content: [%{text: text}]} <- ToolRunner.messages(results, []), do: text
+
+    assert [
+             "%URI{" <> _order,
+             ~s(%{"order" => %URI{) <> _map,
+             "[%URI{" <> _listed,
+             "{:ok, 1}",
+             ~s(%{"from" => #PID<) <> _pid,
+             ~s(%{"pair" => {1, 2}}),
+             %{"on" => "2026-12-10", "state" => "paid"}
+           ] = Enum.map(texts, &decode/1)
+  end
+
+  defp decode(text) do
+    case JSON.decode(text) do
+      {:ok, json} when is_map(json) or is_list(json) -> json
+      _text -> text
+    end
+  end
+
   test "a tool reports on its step through the context, even when it fails", %{context: context} do
     enrich = fn _args, context -> {:ok, "found", Context.measure(context, :usd, 0.01)} end
     charge = fn _args, context -> {:error, "declined", Context.measure(context, :usd, 0.02)} end
