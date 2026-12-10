@@ -330,6 +330,14 @@ defmodule WardrikDaemon.DoctorTest do
     write(context, "agents/far.md", "---\norg: globex\n---\n")
     write(context, "agents/lost.md", "---\nworkspace: {shared: {team: \"agent:ghost\"}}\n---\n")
 
+    write(
+      context,
+      "agents/daily.md",
+      "---\ntriggers: [{every: \"0 9 * * *\", prompt: Go.}]\n---\n"
+    )
+
+    write(context, "agents/never.md", "---\ntriggers: [{every: never, prompt: Go.}]\n---\n")
+
     checks = run(context.env)
 
     assert [{:fail, "#{env_file} can be read by others; chmod 600 it"}] ==
@@ -358,6 +366,8 @@ defmodule WardrikDaemon.DoctorTest do
     assert Enum.any?(agents, fn {:fail, why} -> why =~ ~s(far.md: is in the org "globex") end)
 
     assert {:fail, "lost.md: workspace.shared.team: names no agent of acme, as agent:NAME"} in agents
+    assert Enum.any?(agents, fn {:fail, why} -> why =~ "never.md: A trigger doesn't read" end)
+    refute Enum.any?(agents, fn {:fail, why} -> why =~ "daily.md" end)
 
     capture_io(fn -> assert Doctor.print(checks) > 0 end)
 
