@@ -111,6 +111,8 @@ used for the request).
 | `wardrik.conversation.compacted` | `messages_before`, `messages_after`, `tokens_before`, `tokens_after` | older history was summarised |
 | `wardrik.trigger.set` | `agent`, `trigger` | a trigger was set |
 | `wardrik.trigger.removed` | `agent`, `trigger` | a trigger was removed |
+| `wardrik.trigger.paused` | `agent`, `trigger`, `reason` | a trigger was paused: `requested` by someone, or after `failures` |
+| `wardrik.trigger.resumed` | `agent`, `trigger` | a paused trigger was resumed |
 | `wardrik.file.written` | `agent`, `file` | a person or app wrote one of the agent's files, or the agent wrote a digest |
 | `wardrik.file.removed` | `agent`, `file` | a person or app deleted one of the agent's files |
 | `wardrik.notice.held` | `agent`, `probability`, `send` | a judge held a finished turn's answer back from the agent's notify targets |

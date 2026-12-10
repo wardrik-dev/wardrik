@@ -62,6 +62,18 @@ defmodule WardrikWeb.AgentChangesTest do
     assert %{"agent" => "triage", "trigger" => "sweep"} = List.last(removed)
   end
 
+  test "pauses a trigger", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=triggers")
+
+    view
+    |> element("button", "Pause")
+    |> render_click()
+
+    paused = ask("agent.trigger_pause")
+    assert %{"agent" => "triage", "trigger" => "sweep"} = List.last(paused)
+    assert render(view) =~ "Paused sweep."
+  end
+
   test "moves and forgets an agent", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/agents/triage")
 

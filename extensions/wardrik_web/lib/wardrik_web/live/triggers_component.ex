@@ -12,7 +12,8 @@ defmodule WardrikWeb.TriggersComponent do
 
   @impl true
   def mount(socket),
-    do: {:ok, assign(socket, triggers: nil, next_runs: %{}, editing: nil, params: %{})}
+    do:
+      {:ok, assign(socket, triggers: nil, next_runs: %{}, paused: %{}, editing: nil, params: %{})}
 
   @impl true
   def update(assigns, socket) do
@@ -27,7 +28,8 @@ defmodule WardrikWeb.TriggersComponent do
       {:ok, %{"definition" => definition} = answer} ->
         assign(socket,
           triggers: definition["triggers"] || [],
-          next_runs: answer["next_runs"] || %{}
+          next_runs: answer["next_runs"] || %{},
+          paused: answer["paused"] || %{}
         )
 
       {:error, error} ->
@@ -92,8 +94,33 @@ defmodule WardrikWeb.TriggersComponent do
     end
   end
 
+  def handle_event("pause", %{"name" => name}, socket),
+    do: {:noreply, change(socket, "agent.trigger_pause", name, "Paused #{name}.")}
+
+  def handle_event("resume", %{"name" => name}, socket),
+    do: {:noreply, change(socket, "agent.trigger_resume", name, "Resumed #{name}.")}
+
   def handle_event(event, value, socket),
     do: {:noreply, assign(socket, :params, Form.handle(event, value, socket.assigns.params))}
+
+  defp change(socket, operation, name, done) do
+    input = %{"agent" => socket.assigns.agent, "trigger" => name}
+
+    case Wardrik.Scope.run(socket.assigns.scope, operation, input) do
+      {:ok, _answer} ->
+        socket
+        |> assign(triggers: nil)
+        |> load()
+        |> flash(:info, done)
+
+      {:error, error} ->
+        flash(socket, :error, error.message)
+    end
+  end
+
+  defp next_run(_next_at, %{"reason" => "failures"}), do: "paused after failures"
+  defp next_run(_next_at, %{}), do: "paused"
+  defp next_run(next_at, nil), do: ago(next_at)
 
   defp remove(socket, name),
     do:
@@ -161,7 +188,9 @@ defmodule WardrikWeb.TriggersComponent do
               </td>
               <td data-label="Kind"><span class="tag">{kind(trigger)}</span></td>
               <td data-label="When"><code>{when_text(trigger, @agent)}</code></td>
-              <td data-label="Next run" class="when">{ago(@next_runs[trigger["name"]])}</td>
+              <td data-label="Next run" class="when">
+                {next_run(@next_runs[trigger["name"]], @paused[trigger["name"]])}
+              </td>
               <td class="num">
                 <span class="actions" style="justify-content: flex-end">
                   <button
@@ -170,6 +199,12 @@ defmodule WardrikWeb.TriggersComponent do
                     phx-value-name={trigger["name"]}
                     phx-target={@myself}
                   >Edit</button>
+                  <button
+                    class="btn small"
+                    phx-click={if @paused[trigger["name"]], do: "resume", else: "pause"}
+                    phx-value-name={trigger["name"]}
+                    phx-target={@myself}
+                  >{if @paused[trigger["name"]], do: "Resume", else: "Pause"}</button>
                   <button
                     class="btn small danger"
                     phx-click="remove"
@@ -214,7 +249,9 @@ defmodule WardrikWeb.TriggersComponent do
           <Form.fields
             schema={@schema}
             params={@params}
-            only={~w(trigger prompt every timezone feed webhook prompt_file overlap missed jitter)}
+            only={
+              ~w(trigger prompt every timezone feed webhook prompt_file overlap missed jitter max_failures)
+            }
             except={@elsewhere}
             target={@myself}
           />

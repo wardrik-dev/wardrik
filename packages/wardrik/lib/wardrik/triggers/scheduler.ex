@@ -52,6 +52,32 @@ defmodule Wardrik.Triggers.Scheduler do
     end
   end
 
+  def handle_call({:pause, agent_id, name}, _from, state) do
+    key = [agent_id: agent_id, name: name]
+    now = DateTime.utc_now()
+
+    case Records.lookup(state.settings.store, key) do
+      nil ->
+        {:reply, {:error, :not_found}, state}
+
+      {%{"paused" => %{}}, _vsn} ->
+        {:reply, :unchanged, state}
+
+      {_record, _vsn} ->
+        case Records.update(state.settings.store, key, &Records.pause(&1, now, :requested)) do
+          {:ok, _record} -> {:reply, :ok, disarm(state, {agent_id, name})}
+          error -> {:reply, error, state}
+        end
+    end
+  end
+
+  def handle_call({:resume, agent_id, name}, _from, state) do
+    case resume(state.settings, [agent_id: agent_id, name: name], DateTime.utc_now()) do
+      {:ok, record} -> {:reply, :ok, arm(state, {agent_id, name}, Records.next_at(record))}
+      reply -> {:reply, reply, state}
+    end
+  end
+
   @impl GenServer
   def handle_info(:reconcile, state) do
     tick(state.settings)
@@ -74,7 +100,8 @@ defmodule Wardrik.Triggers.Scheduler do
           "agent_id" => agent_id,
           "trigger" => Trigger.encode(trigger),
           "next_at" => upcoming(trigger, now),
-          "last_at" => nil
+          "last_at" => nil,
+          "failures" => 0
         }
 
         with :ok <- Records.put(settings.store, record, nil), do: {:ok, record}
@@ -84,6 +111,9 @@ defmodule Wardrik.Triggers.Scheduler do
         with :ok <- Records.put(settings.store, record, vsn), do: {:ok, record}
     end
   end
+
+  defp change(_settings, %{"paused" => %{}} = record, trigger, _now),
+    do: %{record | "trigger" => Trigger.encode(trigger)}
 
   defp change(settings, record, trigger, now) do
     next_at =
@@ -97,6 +127,26 @@ defmodule Wardrik.Triggers.Scheduler do
       end
 
     %{record | "trigger" => Trigger.encode(trigger), "next_at" => next_at}
+  end
+
+  # Missed runs while paused are let go: the next run is the first after now.
+  defp resume(settings, key, now) do
+    case Records.lookup(settings.store, key) do
+      nil -> {:error, :not_found}
+      {%{"paused" => %{}} = record, vsn} -> put_resumed(settings, key, record, vsn, now)
+      {_running, _vsn} -> :unchanged
+    end
+  end
+
+  defp put_resumed(settings, key, record, vsn, now) do
+    with {:ok, trigger} <- Records.trigger(record, settings.sources),
+         resumed = Records.resume(record, upcoming(trigger, now)),
+         :ok <- Records.put(settings.store, resumed, vsn) do
+      {:ok, resumed}
+    else
+      {:error, :conflict} -> resume(settings, key, now)
+      error -> error
+    end
   end
 
   defp reconcile(%{settings: settings} = state) do

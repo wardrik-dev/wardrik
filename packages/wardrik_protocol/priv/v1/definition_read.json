@@ -60,6 +60,13 @@
         }
       },
       "description": "When each of its triggers last ran and how the run went, by name. A trigger that hasn't run yet isn't listed. nothing_new is a run whose source found nothing new to ask about."
+    },
+    "paused": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "urn:wardrik:schema:v1:defs#/$defs/trigger_paused"
+      },
+      "description": "The triggers that are paused, by name, each with when and why it was paused. A paused trigger doesn't run, and has no next run."
     }
   },
   "examples": [

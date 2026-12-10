@@ -28,7 +28,7 @@ defmodule WardrikProtocolTest do
     do: match?({:ok, _value}, JSV.validate(value, JSV.build!(WardrikProtocol.schema(name))))
 
   test "lists every event's type" do
-    assert Enum.count(WardrikProtocol.types()) == 58
+    assert Enum.count(WardrikProtocol.types()) == 60
     assert "wardrik.run.started" in WardrikProtocol.types()
 
     assert WardrikProtocol.dataschema("wardrik.run.started") ==
@@ -116,7 +116,8 @@ defmodule WardrikProtocolTest do
                agent.forget agent.instructions_set agent.kill agent.memory_search agent.move
                agent.notify_set agent.read agent.resolved agent.runs agent.runtime
                agent.spawn agent.stop agent.timeline
-               agent.trigger_remove agent.trigger_set agents.cancel agents.forget agents.list
+               agent.trigger_pause agent.trigger_remove agent.trigger_resume agent.trigger_set
+               agents.cancel agents.forget agents.list
                audit.list channel.deliver connections.connect connections.disconnect connections.list
                deployment.nodes deployment.reload deployment.runtime events.head events.list
                hook.broker hook.deliver

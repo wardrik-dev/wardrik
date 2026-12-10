@@ -1773,6 +1773,96 @@
         }
       }
     },
+    "/v1/agents/{agent}/triggers/{trigger}/pause": {
+      "post": {
+        "operationId": "agent.trigger_pause",
+        "summary": "Pause an agent's trigger",
+        "description": "Stops the trigger from running, and keeps it with what its source has seen. A paused webhook trigger answers unavailable, so the service sends its requests again later. Pausing a paused trigger changes nothing.",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.trigger_pause",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "agent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          },
+          {
+            "$ref": "#/components/parameters/trigger"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The trigger, with paused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:trigger_definition"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}/triggers/{trigger}/resume": {
+      "post": {
+        "operationId": "agent.trigger_resume",
+        "summary": "Resume an agent's paused trigger",
+        "description": "Starts a paused trigger again. Its next run is worked out from now, so runs it missed while paused don't run. Resuming a trigger that isn't paused changes nothing.",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.trigger_resume",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "agent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          },
+          {
+            "$ref": "#/components/parameters/trigger"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The trigger, with its next run as next_at.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:trigger_definition"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/hooks/{agent}/{trigger}": {
       "post": {
         "operationId": "hook.deliver",

@@ -103,6 +103,7 @@ defmodule Wardrik.Triggers do
         ])
 
     * A trigger whose `every` and `timezone` are unchanged keeps its next run.
+    * A paused trigger stays paused.
     * An invalid trigger returns `{:error, message}` and changes nothing.
     * A failed store write returns `{:error, reason}` part way. Call `put/3` again to finish.
   """
@@ -151,9 +152,48 @@ defmodule Wardrik.Triggers do
   end
 
   @doc """
-  Returns the triggers of `agent_id`, each with its next run. The next run of a webhook, or of an
-  `at` that has run, is `nil`. A trigger that polls a source `triggers` weren't started with is
-  left out.
+  Pauses a trigger: it doesn't run, and its webhook turns requests away with
+  `{:error, :paused}`, until `resume/2`. It keeps what its source has seen.
+
+      :ok = Wardrik.Triggers.pause(MyApp.Triggers, agent_id: "agt_digest", name: "daily")
+
+  Returns `:unchanged` if it's paused already, or `{:error, :not_found}` if there's none. A
+  trigger with `max_failures` pauses itself too.
+  """
+  @spec pause(atom(), agent_id: String.t(), name: String.t()) ::
+          :ok | :unchanged | {:error, :not_found | term()}
+  def pause(triggers, args) do
+    agent_id = Keyword.fetch!(args, :agent_id)
+    name = Keyword.fetch!(args, :name)
+
+    triggers
+    |> scheduler()
+    |> GenServer.call({:pause, agent_id, name})
+  end
+
+  @doc """
+  Starts a paused trigger again, with its failures in a row set back to none. Its next run is the
+  first after now: runs it missed while paused don't run.
+
+      :ok = Wardrik.Triggers.resume(MyApp.Triggers, agent_id: "agt_digest", name: "daily")
+
+  Returns `:unchanged` if it isn't paused, or `{:error, :not_found}` if there's none.
+  """
+  @spec resume(atom(), agent_id: String.t(), name: String.t()) ::
+          :ok | :unchanged | {:error, :not_found | String.t() | term()}
+  def resume(triggers, args) do
+    agent_id = Keyword.fetch!(args, :agent_id)
+    name = Keyword.fetch!(args, :name)
+
+    triggers
+    |> scheduler()
+    |> GenServer.call({:resume, agent_id, name})
+  end
+
+  @doc """
+  Returns the triggers of `agent_id`, each with its next run. The next run of a webhook, of an
+  `at` that has run, or of a paused trigger is `nil`. A trigger that polls a source `triggers`
+  weren't started with is left out.
   """
   @spec list(atom(), String.t()) :: [{Trigger.t(), DateTime.t() | nil}]
   def list(triggers, agent_id) do
@@ -179,12 +219,15 @@ defmodule Wardrik.Triggers do
     |> Records.records(agent_id)
     |> Enum.map(fn record ->
       {last_at, last_status} = Records.last_run(record) || {nil, nil}
+      {paused_at, paused_reason} = Records.read_pause(record) || {nil, nil}
 
       %Wardrik.Triggers.Runs{
         name: record["trigger"]["name"],
         next_at: Records.next_at(record),
         last_at: last_at,
-        last_status: last_status
+        last_status: last_status,
+        paused_at: paused_at,
+        paused_reason: paused_reason
       }
     end)
     |> Enum.sort_by(& &1.name)
@@ -237,13 +280,14 @@ defmodule Wardrik.Triggers do
     * `:ok` - asked, already asked about this request, or its body doesn't match the webhook's
       `when`.
     * `{:error, :not_found}` - no such webhook trigger, or the request fails to verify.
+    * `{:error, :paused}` - the trigger is paused. See `pause/2`.
     * `{:error, status}` - the agent wasn't asked, as `:busy`.
   """
   @spec deliver(atom(),
           agent_id: String.t(),
           name: String.t(),
           request: Wardrik.Triggers.Webhook.request()
-        ) :: :ok | {:error, :not_found | :busy | :no_agent | :failed}
+        ) :: :ok | {:error, :not_found | :paused | :busy | :no_agent | :failed}
   def deliver(triggers, args) do
     triggers
     |> settings()

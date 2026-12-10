@@ -88,8 +88,10 @@ wardrik approval deny triage toolu_01 --reason "Not this quarter." --conversatio
 | Command | Does |
 | --- | --- |
 | `trigger ls AGENT` | lists triggers and their next run |
-| `trigger set AGENT NAME [--every E \| --at T] [--timezone TZ] [--prompt P \| --prompt-file F] [--feed URL] [--overlap skip\|queue\|settle]` | sets a trigger |
+| `trigger set AGENT NAME [--every E \| --at T] [--timezone TZ] [--prompt P \| --prompt-file F] [--feed URL] [--overlap skip\|queue\|settle] [--max-failures N]` | sets a trigger |
 | `trigger rm AGENT NAME` | removes a trigger |
+| `trigger pause AGENT NAME` | stops a trigger from running, and keeps it |
+| `trigger resume AGENT NAME` | starts a paused trigger again |
 
 ```sh
 wardrik trigger set triage standup --every "0 9 * * 1-5" --timezone Europe/Berlin --prompt "Summarise yesterday."

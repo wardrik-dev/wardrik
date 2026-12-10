@@ -23,10 +23,28 @@ defmodule Wardrik.Triggers.Agents do
 
     events = Wardrik.events(wardrik)
 
-    Wardrik.EventLog.append(
+    :ok =
+      Wardrik.EventLog.append(
+        events,
+        {agent_id, nil},
+        {"trigger.fired", "triggers/" <> trigger, data}
+      )
+
+    report_paused(fired, events)
+  end
+
+  defp report_paused(%Fired{paused: false}, _events), do: :ok
+
+  defp report_paused(%Fired{agent: agent_id, trigger: trigger}, events) do
+    data = %{
+      "agent" => %{"id" => agent_id},
+      "trigger" => %{"name" => trigger},
+      "reason" => "failures"
+    }
+
+    Wardrik.EventLog.record(
       events,
-      {agent_id, nil},
-      {"trigger.fired", "triggers/" <> trigger, data}
+      {"trigger.paused", Wardrik.EventLog.CloudEvent.subject(agent_id), data}
     )
   end
 

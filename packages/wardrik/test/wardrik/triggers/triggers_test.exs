@@ -517,7 +517,108 @@ defmodule Wardrik.TriggersTest do
     end
   end
 
+  describe "pausing" do
+    setup %{triggers: triggers} do
+      :ok =
+        Wardrik.Triggers.put(triggers, @agent, [
+          %{"name" => "daily", "every" => "1d", "prompt" => "Write it."}
+        ])
+    end
+
+    defp record(store, name) do
+      key = "triggers/" <> URI.encode_www_form(@agent) <> "/" <> name
+      {record, _vsn} = Wardrik.Store.lookup(store, key)
+      record
+    end
+
+    test "keeps a paused trigger from running, and runs it from now once resumed", %{
+      triggers: triggers
+    } do
+      daily = [agent_id: @agent, name: "daily"]
+
+      assert :ok = Wardrik.Triggers.pause(triggers, daily)
+      assert :unchanged = Wardrik.Triggers.pause(triggers, daily)
+      assert [{_daily, nil}] = Wardrik.Triggers.list(triggers, @agent)
+
+      assert [%Runs{next_at: nil, paused_at: %DateTime{}, paused_reason: :requested}] =
+               Wardrik.Triggers.runs(triggers, @agent)
+
+      :ok =
+        Wardrik.Triggers.put(triggers, @agent, [
+          %{"name" => "daily", "every" => "2d", "prompt" => "Changed."}
+        ])
+
+      assert [{%Trigger{prompt: "Changed."}, nil}] = Wardrik.Triggers.list(triggers, @agent)
+
+      assert :ok = Wardrik.Triggers.resume(triggers, daily)
+      assert :unchanged = Wardrik.Triggers.resume(triggers, daily)
+
+      assert [%Runs{next_at: %DateTime{} = next_at, paused_at: nil, paused_reason: nil}] =
+               Wardrik.Triggers.runs(triggers, @agent)
+
+      assert DateTime.diff(next_at, DateTime.utc_now(), :hour) >= 47
+    end
+
+    test "says there's no such trigger", %{triggers: triggers} do
+      missing = [agent_id: @agent, name: "missing"]
+      assert {:error, :not_found} = Wardrik.Triggers.pause(triggers, missing)
+      assert {:error, :not_found} = Wardrik.Triggers.resume(triggers, missing)
+    end
+
+    @tag answer: {:error, :down}
+    test "pauses itself once its failed runs in a row reach max_failures", %{
+      triggers: triggers,
+      store: store
+    } do
+      :ok =
+        Wardrik.Triggers.put(triggers, @agent, [
+          %{"name" => "daily", "every" => "1d", "prompt" => "Write it.", "max_failures" => 2}
+        ])
+
+      due(store, triggers, "daily", 5)
+      assert_receive {:fired, @agent, "daily", :failed}
+      assert %{"failures" => 1} = record(store, "daily")
+      refute_received {:paused, _agent, _trigger}
+
+      due(store, triggers, "daily", 5)
+      assert_receive {:fired, @agent, "daily", :failed}
+      assert_receive {:paused, @agent, "daily"}
+
+      assert [%Runs{next_at: nil, paused_reason: :failures}] =
+               Wardrik.Triggers.runs(triggers, @agent)
+
+      assert :ok = Wardrik.Triggers.resume(triggers, agent_id: @agent, name: "daily")
+      assert %{"failures" => 0, "next_at" => next_at} = record(store, "daily")
+      assert next_at
+    end
+
+    test "counts only failed runs in a row", %{triggers: triggers, store: store} do
+      due(store, triggers, "daily", 5)
+      assert_receive {:fired, @agent, "daily", :asked}
+      assert %{"failures" => 0} = record(store, "daily")
+      daily = record(store, "daily")
+      refute Map.has_key?(daily, "paused")
+    end
+  end
+
   describe "a record an earlier release kept" do
+    test "counts no failures in a record from before pausing", %{
+      triggers: triggers,
+      store: store
+    } do
+      :ok =
+        Wardrik.Triggers.put(triggers, @agent, [
+          %{"name" => "daily", "every" => "1d", "prompt" => "Go."}
+        ])
+
+      key = "triggers/" <> URI.encode_www_form(@agent) <> "/daily"
+      {record, _vsn} = Wardrik.Store.lookup(store, key)
+      plain = %{store | format: Wardrik.Store.Format.JSON}
+      {:ok, _vsn} = Wardrik.Store.put(plain, key, Map.delete(record, "failures"))
+
+      assert {%{"failures" => 0}, _vsn} = Wardrik.Store.lookup(store, key)
+    end
+
     test "reads a feed's state, so the feed asks only about entries it hadn't seen",
          %{triggers: triggers, store: store} do
       :ok =
@@ -732,6 +833,27 @@ defmodule Wardrik.TriggersTest do
       assert_receive {:asked, @agent, "A run failed.\n\n" <> _body, _opts}
       assert :ok = deliver.(~s({"action":"requested"}))
       assert_receive {:asked, @agent, _prompt, _opts}
+    end
+
+    test "turns requests away while paused, once they prove themselves", %{triggers: triggers} do
+      :ok = Wardrik.Triggers.pause(triggers, agent_id: @agent, name: "issues")
+
+      assert {:error, :paused} =
+               Wardrik.Triggers.deliver(triggers,
+                 agent_id: @agent,
+                 name: "issues",
+                 request: hook("{}")
+               )
+
+      assert {:error, :not_found} =
+               Wardrik.Triggers.deliver(triggers,
+                 agent_id: @agent,
+                 name: "issues",
+                 request: hook("{}", "nope")
+               )
+
+      refute_received {:asked, _agent, _prompt, _opts}
+      refute_received {:fired, _agent, _trigger, _status}
     end
 
     @tag answer: :busy

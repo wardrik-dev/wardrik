@@ -118,6 +118,21 @@ defmodule Wardrik.Triggers.TriggerTest do
              Trigger.decode(%{fields | "ask_in" => 7})
   end
 
+  test "keeps how many failed runs in a row pause it, and says when that isn't a count" do
+    fields = %{"every" => "1h", "prompt" => "Go.", "max_failures" => 3}
+
+    assert {:ok, %Trigger{max_failures: 3} = trigger} = Trigger.decode(fields)
+    assert %{"max_failures" => 3} = Trigger.encode(trigger)
+
+    unset = Map.delete(fields, "max_failures")
+    assert {:ok, %Trigger{max_failures: nil}} = Trigger.decode(unset)
+
+    for count <- [0, -1, 1.5, "3"] do
+      assert {:error, "max_failures is a whole number, 1 or more"} =
+               Trigger.decode(%{fields | "max_failures" => count})
+    end
+  end
+
   test "says what's wrong with a single time" do
     at = %{"at" => "2026-11-17T09:00", "prompt" => "Go."}
 

@@ -221,6 +221,7 @@ triggers:
 | `overlap` | `settle` | `skip`, `queue`, or `settle` a run while the agent is busy; `at` and webhooks default to `queue` |
 | `missed` | `run_once` | `run_once` or `skip` runs missed while the daemon was down |
 | `jitter` | `0` | maximum random delay in seconds |
+| `max_failures` | | pauses the trigger after this many failed runs in a row; see [pause a trigger](/build/triggers/#pause-a-trigger) |
 | `feed` | | RSS or Atom URLs; sends only when a feed has new entries |
 | `webhook` | | instead of `every`: `secret`, `verify` (`shared` or `standard`), and `when`, [conditions](/build/triggers/#filter-requests) on the body |
 
