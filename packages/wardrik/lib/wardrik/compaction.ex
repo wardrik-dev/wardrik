@@ -103,8 +103,6 @@ defmodule Wardrik.Compaction do
         do: index
       )
 
-  # Pieces start at cuts too. A piece that opened with a tool result, apart from its call, is
-  # refused by most providers.
   defp split_pieces(older, piece) do
     cuts = find_cuts(older)
 
@@ -151,9 +149,6 @@ defmodule Wardrik.Compaction do
     |> Enum.take(-1)
   end
 
-  # The summary is a model call too. It runs without this middleware, so it never compacts. It
-  # keeps the agent's instructions and tools, and asks for the summary last, so its first piece
-  # starts with the prompt the last call cached.
   defp summarize(context, pieces) do
     summarizing = %{
       context
