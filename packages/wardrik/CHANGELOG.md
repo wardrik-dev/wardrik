@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.31 (2026-12-11)
 
 - A read of an agent's events goes past a number no event was written at, once the event after
   it is a minute old. Two writers at once could leave one, and every read stopped there: status,
@@ -32,6 +32,7 @@
   summary failed, and the model call ran on the whole history.
 - Compaction starts at `0.5` of the context window, down from `0.6`, and keeps `0.15` of it,
   down from `0.25`.
+- Requires `wardrik_core` 0.1.0-rc.20.
 
 ## 0.1.0-rc.30 (2026-12-10)
 
