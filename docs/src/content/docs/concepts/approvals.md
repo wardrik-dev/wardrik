@@ -45,7 +45,7 @@ A conversation's calls are under `/v1/agents/{agent}/conversations/{conversation
 
 - Over HTTP: a user or agent with a role permitting `approve`, `deny`, or `decide` on the target agent.
 - In a chat channel: the person who sent the message that started the turn.
-- The `wardrik` command, which runs as the admin.
+- From the terminal: the `wardrik` command, which runs as the admin.
 
 ## While a call is pending
 
@@ -59,8 +59,8 @@ A conversation's calls are under `/v1/agents/{agent}/conversations/{conversation
 
 ## When nobody answers
 
-A turn waits on a person for 72 hours. After that, Wardrik rejects each call that is still
-pending, and the turn goes on. The model reads the reason: "Nobody answered within 72 hours, so
+A turn waits up to 72 hours for a person to answer. After that, Wardrik rejects each call that is
+still pending, and the turn continues. The model reads the reason: "Nobody answered within 72 hours, so
 it wasn't done." Waiting never approves a call. The same rule covers calls waiting on a sign-in.
 
 Set `approval_timeout` in `config.yaml` to change the wait, in seconds. Set it to `infinity` to
@@ -70,5 +70,5 @@ wait for as long as it takes:
 approval_timeout: 86400
 ```
 
-The wait counts from when the turn paused, and it continues across restarts and moves between
-nodes. The event `wardrik.interrupt.resolved` records the rejection with `decision: expired`.
+The wait counts from when the turn paused. It continues across restarts, and when the agent moves
+to another node. The event `wardrik.interrupt.resolved` records the rejection with `decision: expired`.

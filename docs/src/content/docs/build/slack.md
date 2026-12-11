@@ -136,16 +136,17 @@ Socket Mode needs no public address. It's for testing.
        domains: {acme.com: acme}
    ```
 
-Use a separate app per daemon. Slack spreads events across all of an app's connections.
+Use a separate app for each daemon. Slack spreads an app's events across all of its connections.
 
 ## In a channel
 
 > :wave: **books** answers here now.
 > `[Answer every message]` `[⋯]`
 
-- With one agent available, it replies when mentioned. **Answer every message** makes it reply to
-  each message, in its own thread.
-- With several, the bot posts a button per agent. With none, it posts how to make one available.
+- With one agent available, the agent replies when mentioned. **Answer every message** makes it
+  reply to each message, in a thread of its own.
+- With several agents available, the bot posts a button for each one. With none, the bot explains
+  how to make an agent available.
 - **⋯** has **Use another agent** and **Stop answering here**. Removing the bot also unbinds the
   channel.
 - A channel is available to the deployment's org, unless [`orgs`](/reference/config/#orgs)
@@ -166,19 +167,15 @@ Use a separate app per daemon. Slack spreads events across all of an app's conne
   reasoning under it, each tool call, and each retry with its wait. A step that runs quietly shows
   how long it has run. The reply follows that message.
 - Set `reasoning: false` on the channel to leave the reasoning out.
-- A reply can include suggested next questions. In a channel they're buttons under the reply. In
-  a direct message they're the Messages tab's suggested prompts. Pressing one sends that question
-  to the agent. Wardrik doesn't choose the questions: an app that embeds Wardrik adds them with its
-  own middleware, as the chat guide in the `wardrik` package docs shows.
-- Each reply has thumbs up and down buttons. A press is kept as
-  [`wardrik.run.rated`](/reference/events/) in the conversation's log, for later review and
-  evaluations. The agent isn't told.
-- Slack ends a streamed message after 10 minutes. A longer run, or one started by a trigger or
-  notice, lists its steps in a message it edits instead.
+- Each reply has thumbs up and down buttons. Each press is recorded as a
+  [`wardrik.run.rated`](/reference/events/) event in the conversation's log, for later review and
+  evaluations. The agent doesn't see the rating.
+- Slack ends a streamed message after 10 minutes. For a longer run, and for a run started by a
+  trigger or a notice, the agent lists its steps in one message and edits it as the run goes.
 - To post notices in a channel, set `notify: "slack:#updates"`. See [Send notifications](/build/notices/).
-- When someone replies to a notice, the agent that sent the notice answers in its thread. The
-  reply needs no mention, and the agent sees the notice quoted above it. If the person can't read
-  that agent, the channel's own agent answers instead.
+- When someone replies to a notice, the agent that sent the notice answers in the notice's thread.
+  The reply needs no mention, and the agent sees the notice quoted above the reply. If the person
+  can't read that agent, the channel's own agent answers instead.
 
 ## Direct messages
 
@@ -194,16 +191,16 @@ channels:
     direct: assistant
 ```
 
-- It answers every direct message in a thread of its own, without a mention. Replies in the
+- The agent answers every direct message in a new thread, without a mention. Replies in the
   thread continue that conversation.
 - When someone replies to a notice in a direct message, the agent that sent the notice answers,
   as in a channel. This works even when `direct` isn't set. If the person can't read that agent,
   the `direct` agent answers instead.
-- It runs as the member who sent the message, and only they can approve its calls.
-- Each member's threads are their own conversations, but they share the agent's files and
-  digests, as rooms do.
-- The app needs the `im:history` scope and the `message.im` event, as in the manifest above. An app
-  made from an older manifest needs both added, and installing again.
+- The agent runs as the member who sent the message, and only that member can approve its calls.
+- Each member's threads are separate conversations, but they share the agent's files and digests,
+  as channel threads do.
+- The app needs the `im:history` scope and the `message.im` event, as in the manifest above. If
+  the app lacks either, add it and install the app again.
 
 ### Slack's agent experience
 
@@ -212,28 +209,26 @@ With the `assistant:write` scope, the `agent_view` feature, and the `app_home_op
 opens it from the top bar. Each conversation in its Messages tab is a direct-message thread,
 answered as above.
 
-- Opening the Messages tab suggests up to four prompts. Wardrik suggests its own unless the
-  channel names others, or `[]` for none:
+- When a member opens the Messages tab, Slack shows up to four suggested prompts. Wardrik
+  suggests its own prompts unless the channel lists others. Set `prompts: []` for none:
 
   ```yaml
       prompts: ["What's on my plate today?", "Summarize #support this week"]
   ```
 
-- An app that embeds Wardrik picks prompts per member with a `Wardrik.Chat.Prompts` module as the
-  channel's `prompts` option.
-- Stop, shown while the agent works, stops the run for whoever asked for it. Anyone else is told
-  they may not, and the run carries on.
-- Switching an app to `agent_view` can't be undone. An app still on `assistant_view` keeps
-  working: subscribe it to `assistant_thread_started` for its prompts.
+- Slack shows a Stop button while the agent works. Only the member who asked can stop the run.
+  Anyone else who presses it gets a message saying so, and the run continues.
+- Slack can't switch an app back from `agent_view`. An app that uses `assistant_view` instead
+  needs the `assistant_thread_started` event to show its prompts.
 
 ### Home tab
 
-The app's Home tab lists the agents a member can use in Slack, with what each is doing, and the
-calls waiting for a decision. Each call links to the thread where it can be approved or denied.
-The page is built each time the member opens the tab, and shows only what they may read.
+The app's Home tab lists the agents a member can use in Slack, what each agent is doing, and the
+calls waiting for a decision. Each call links to the thread where a person can approve or deny it.
+The tab is current each time the member opens it, and shows only what the member may read.
 
-It needs `home_tab_enabled: true` and the `app_home_opened` event, as in the manifest above. An app
-that embeds Wardrik can show its own page with `WardrikSlack`'s `home` option.
+The Home tab needs `home_tab_enabled: true` and the `app_home_opened` event, as in the manifest
+above.
 
 ### An agent per member
 
@@ -243,15 +238,16 @@ Give each member an agent of their own, made from the one `direct` names:
     direct: {agent: assistant, per: member}
 ```
 
-- On Ana's first direct message, the daemon makes `assistant.ana`, owned by her. Her next messages
-  go to it.
-- It has `assistant`'s instructions, tools and policy, but not its triggers or notices. Its files
-  and digests are hers alone.
-- `wardrik reload` defines every member's agent again from `assistant.md`, so a change to the file,
-  as a tool taken away, reaches them all.
-- If `assistant.md` is removed, members' agents keep their last definition.
-- To start a member over, forget their agent. Their next message makes a new one.
-- A member who isn't a person, as `user:admin`, is answered by `assistant` itself.
+- When Ana sends her first direct message, the daemon creates the agent `assistant.ana`, owned by
+  Ana. Her later messages go to that agent.
+- A member's agent has `assistant`'s instructions, tools and policy, but not its triggers or
+  notices. Its files and digests belong to that member alone.
+- `wardrik reload` redefines every member's agent from `assistant.md`. A change to the file, such
+  as a removed tool, reaches every member's agent.
+- If `assistant.md` is removed, the members' agents keep their last definition.
+- To start over for a member, forget the member's agent. The member's next message creates a new
+  one.
+- `assistant` itself answers members that aren't people, such as `user:admin`.
 
 ## Approvals
 

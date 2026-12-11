@@ -20,7 +20,7 @@
     },
     "node": {
       "type": "string",
-      "description": "The node, by its Erlang name."
+      "description": "The node, by name."
     },
     "actor": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

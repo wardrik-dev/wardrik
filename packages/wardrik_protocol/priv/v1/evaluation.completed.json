@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:evaluation.completed",
   "title": "wardrik.evaluation.completed",
-  "description": "A judge model answered, or failed to answer, questions about a tool call or a finished turn. Its span's parent is the tool call or step it judged.",
+  "description": "A judge model answered, or failed to answer, questions about a tool call or a finished turn. The span's parent is the judged tool call or step.",
   "type": "object",
   "properties": {
     "model": {
@@ -39,7 +39,7 @@
           "type": "null"
         }
       ],
-      "description": "What the call cost, on a call the model answered; null where nobody prices the model, which is not the same as nothing. It isn't in the cost of the tool call or step it judged."
+      "description": "What the call cost, if the model answered. null when the model has no price, which isn't the same as zero. This cost isn't included in the judged tool call's or step's cost."
     }
   },
   "additionalProperties": false,

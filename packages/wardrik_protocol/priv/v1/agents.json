@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agents",
   "title": "Agents",
-  "description": "What agents.list answers: the agents the patterns cover, sorted by ID, and where to read on from.",
+  "description": "What agents.list answers: the agents that match the patterns, sorted by ID, and the cursor to continue from.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,7 +20,7 @@
         "string",
         "null"
       ],
-      "description": "The cursor after these agents, to pass as after. null when none follow, or no limit was set."
+      "description": "The cursor after these agents, to pass as after. null when no more agents follow, or when no limit was set."
     }
   }
 }

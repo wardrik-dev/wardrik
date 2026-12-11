@@ -32,7 +32,7 @@ List the tools in an agent file:
 tools: [linear/*, notes/*]
 ```
 
-- In a policy, one tool is `linear/search_issues`.
+- A policy names one tool as `linear/search_issues`.
 - `only` and `except` filter a server's tools.
 - `headers` and `env` are deployment credentials, shared by every org that uses the server. To
   call a server as each user, set `credential`. See [Connect accounts](/build/accounts/).
@@ -60,7 +60,8 @@ See [Gated tools](/concepts/policy/#gated-tools).
 
 ## Which orgs can use a server
 
-A server is available to the deployment's org. List it under `orgs` for other orgs:
+A server in `config.yaml` is available to the deployment's org. To make it available to other
+orgs, list it under `orgs`:
 
 ```yaml
 orgs:
@@ -82,10 +83,9 @@ wardrik server rm linear --user maria
 
 Authentication:
 
-- `--oauth`, with one `--scope` per scope: the owner signs in in a browser at the URL `server add`
-  prints.
-- `--secret NAME`: a vault secret the owner stored `--for header`.
-- neither: no authentication.
+- `--oauth`, with one `--scope` per scope: the owner signs in at the URL that `server add` prints.
+- `--secret NAME`: a vault secret that the owner stored `--for header`.
+- Neither flag: Wardrik calls the server without authentication.
 
 Over HTTP:
 
@@ -96,7 +96,7 @@ curl -s -X POST -H "authorization: Bearer $TOKEN" -H "content-type: application/
 # {"server": "linear", "connected": false, "authorization": {"url": "https://…"}}
 ```
 
-For each `server/*` in an agent's tools, the first match is used:
+When an agent's tools list `server/*`, Wardrik uses the first server of that name it finds:
 
 1. A server the agent's owner added.
 2. A server the agent's org added.
@@ -117,6 +117,7 @@ no tools yet as `missing`.
   `PATH`, so use the program's full path.
 - In Docker, the program must be in the image. Build `FROM ghcr.io/wardrik-dev/wardrik:0.1.0-rc.37`.
 - `prefix`, `timeout`, `max_result_bytes` and `cost` are in [`config.yaml` › mcp](/reference/config/#mcp).
-- Tools from an unavailable server cannot be called. The daemon reconnects with backoff up to a minute.
+- Tools from an unavailable server cannot be called. The daemon keeps reconnecting, and waits up
+  to a minute between attempts.
 - A server added at runtime must be `https` at a public address, unless `allow_private_urls: true`.
 - `wardrik reload` rereads agent files, not `config.yaml`.

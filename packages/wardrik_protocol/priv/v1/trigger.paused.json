@@ -36,7 +36,7 @@
         "requested",
         "failures"
       ],
-      "description": "requested when someone paused it, failures when it reached its max_failures."
+      "description": "requested when someone paused the trigger, failures when the trigger reached its max_failures."
     },
     "actor": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

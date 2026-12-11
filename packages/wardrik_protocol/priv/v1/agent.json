@@ -23,7 +23,7 @@
     },
     "model": {
       "type": "string",
-      "description": "The model it runs on, from its definition or the deployment's default."
+      "description": "The agent's model, from its definition or the deployment's default."
     },
     "status": {
       "type": "string",
@@ -34,23 +34,23 @@
         "asleep",
         "unreadable"
       ],
-      "description": "Whether it waits for a message, answers one, waits on a person, sleeps until something asks it, or can't start because its saved state can't be read."
+      "description": "Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, or unable to start because its saved state can't be read."
     },
     "problem": {
       "type": "string",
-      "description": "Why its saved state can't be read while status is unreadable, such as a module it names that this release doesn't have. agent.define starts it over."
+      "description": "While status is unreadable, the reason the agent's saved state can't be read, such as state saved by a later release. agent.define starts the agent over."
     },
     "pending": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many messages wait behind what it's doing."
+      "description": "How many messages are queued behind the current work."
     },
     "node": {
       "type": [
         "string",
         "null"
       ],
-      "description": "The node it runs on, by its name; null while it sleeps."
+      "description": "The node the agent runs on. null while the agent is asleep."
     },
     "next_run": {
       "type": [
@@ -58,7 +58,7 @@
         "null"
       ],
       "format": "date-time",
-      "description": "When the next of its triggers on a clock runs; null where none does."
+      "description": "When the agent's next scheduled trigger runs. null if the agent has none."
     },
     "spent_today": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/spent"

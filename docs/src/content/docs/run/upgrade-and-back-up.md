@@ -18,8 +18,8 @@ wardrik version
 - Without `WARDRIK_VERSION`, it installs the latest release, including pre-releases.
 - The new release installs next to the old one. The running daemon continues using the previous release until restarted.
 - To roll back, run the script with `WARDRIK_VERSION` set to the previous release, and restart.
-- A service installed by 0.1.0-rc.23 or earlier runs the release it was installed from, not the
-  newest. Run `wardrik service install` once to point it at the newest.
+- If `wardrik service install` ran on 0.1.0-rc.23 or earlier, the service keeps running that
+  release. Run `wardrik service install` once so the service runs the newest release.
 
 In Docker, start a new container with the same volumes:
 
@@ -30,14 +30,15 @@ docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
   -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0-rc.37
 ```
 
-A release reads everything an earlier one stored: each stored value carries its format's version,
-and a later release upgrades it as it reads it. From 0.1.0-rc.14 on, upgrading never needs the
-store emptied.
+A release reads everything that 0.1.0-rc.14 or a later release stored. Upgrading from those
+releases doesn't require emptying the store.
 
-### Roles, to 0.1.0-rc.31
+Some upgrades need a step of their own. Follow each one between your release and the new one.
 
-From 0.1.0-rc.31, `define` no longer covers setting or removing triggers. Add `trigger_set` and
-`trigger_remove` to each role that grants `define` and changes triggers:
+### To 0.1.0-rc.31: roles that change triggers
+
+The `define` verb doesn't allow setting or removing triggers. Add `trigger_set` and
+`trigger_remove` to each role that grants `define` and must change triggers:
 
 ```yaml title="~/.config/wardrik/config.yaml"
 roles:
@@ -48,14 +49,15 @@ roles:
 
 See [Delegation](/build/delegation/#access) for the other verbs that change part of a definition.
 
-### A cluster, to 0.1.0-rc.30
+### To 0.1.0-rc.30: a cluster
 
-Nodes on 0.1.0-rc.30 can't share which agents run where with nodes on an earlier release. Stop
-every node, then start them all on 0.1.0-rc.30. A single daemon upgrades as usual.
+A node on 0.1.0-rc.30 or later can't run in a cluster with a node on an earlier release. Stop
+every node, then start them all on the new release. A single daemon needs no extra step.
 
-### From 0.1.0-rc.13 or earlier
+### From 0.1.0-rc.13 or earlier: empty the store
 
-0.1.0-rc.14 can't read what an earlier release stored. Empty the store before starting it:
+Releases from 0.1.0-rc.14 on can't read what 0.1.0-rc.13 or an earlier release stored. Stop the
+daemon and empty the store before starting the new release:
 
 ```sh
 wardrik stop
@@ -70,8 +72,8 @@ mv ~/.local/share/wardrik/store ~/.local/share/wardrik/store-rc13
   notify targets, connections, tokens, and agents created through the API. Agents' files and
   events start empty.
 
-Rolling back is safe until the new release writes. A value it wrote at a later version stays as it
-is, and the older release reports it as unreadable rather than reading it wrong.
+Rolling back is safe until the new release saves something. The older release reports a value
+that the newer release saved as unreadable, rather than reading it wrong.
 
 After an upgrade, run `wardrik doctor`. It fails for each agent whose saved state the new release
 can't read, and says why.
@@ -101,9 +103,10 @@ To restore, stop the daemon, extract the archive, and start it. Back up Postgres
 - The script verifies the release against its `SHA256SUMS`. It keeps the previous release and
   removes older ones.
 - The daemon regenerates the cookie and the `wardrik` command's token on startup.
-- If a release can't read an agent's saved state, such as one written by a later release or one
-  waiting on a kind of approval its policies no longer have, the agent doesn't start. Its status is `unreadable`, with the reason as `problem`,
-  and messages to it return an error. Defining it again starts it over with an empty
-  conversation: `wardrik reload` does for agents in `agents/`. Its definition, files and events
-  stay.
+- If a release can't read an agent's saved state, the agent doesn't start. This happens when a
+  later release saved the state, or when the agent waits on a kind of approval that its policies
+  don't have any more. The agent's status is `unreadable`, `problem` gives the reason, and messages
+  to the agent return an error.
+- To start an unreadable agent over with an empty conversation, define it again. For an agent in
+  `agents/`, run `wardrik reload`. The agent's definition, files and events are kept.
 - `~/.config/wardrik` can be kept in a dotfiles repository. Exclude `env`, which contains keys.

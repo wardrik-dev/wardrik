@@ -71,13 +71,13 @@ wardrik ask homelab "Check every container."
 ```
 
 `#homelab` shows the findings and a `start_container` call for `jellyfin`, with **Approve** and
-**Deny**. After editing only an agent file, `wardrik reload` is enough.
+**Deny**. If you later change only the agent file, run `wardrik reload` instead of restarting.
 
 ## How it works
 
-- `notify` sends only pending calls and failures, so healthy checks post nothing.
-- Docker socket access grants extensive control over the host. The policy requires approval
+- `notify` posts only calls that wait for approval and failures, so a healthy check posts nothing.
+- Access to the Docker socket gives broad control over the host. The policy requires approval
   for changes and denies destructive operations.
-- Logs are untrusted content, so gated calls require approval after the agent reads them.
-- A turn interrupted by a power loss resumes when the daemon starts. See
+- Logs are untrusted content, so gated calls need approval after the agent reads them.
+- If a power loss interrupts a turn, the turn resumes when the daemon starts again. See
   [Durable runs](/concepts/agents/#durable-runs).

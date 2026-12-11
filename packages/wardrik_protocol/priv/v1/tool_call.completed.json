@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:tool_call.completed",
   "title": "wardrik.tool_call.completed",
-  "description": "A tool call answered, or was answered from the ledger when replayed.",
+  "description": "A tool call answered, or its saved answer was used when the run was replayed.",
   "type": "object",
   "properties": {
     "tool": {
@@ -26,7 +26,7 @@
     },
     "cost": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/cost",
-      "description": "What the tool reported it cost. A judge's call about it is its own wardrik.evaluation.completed."
+      "description": "What the tool reported it cost. A judge's call about the tool call is recorded separately, as wardrik.evaluation.completed."
     }
   },
   "additionalProperties": false,

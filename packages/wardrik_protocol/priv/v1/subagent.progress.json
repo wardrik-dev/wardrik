@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:subagent.progress",
   "title": "wardrik.subagent.progress",
-  "description": "A subagent began a tool call, and how many it has begun. It carries the span subagent.started did. Live: never stored.",
+  "description": "A subagent began a tool call. It carries the same span as subagent.started. Live: never stored.",
   "x-wardrik-live": true,
   "type": "object",
   "properties": {
@@ -24,7 +24,7 @@
     "tool_calls": {
       "type": "integer",
       "minimum": 1,
-      "description": "How many tool calls it has begun, this one too."
+      "description": "How many tool calls the subagent has begun, including this one."
     }
   },
   "additionalProperties": false,

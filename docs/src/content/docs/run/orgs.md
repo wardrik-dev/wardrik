@@ -35,8 +35,8 @@ wardrik token create ana-laptop --subject user:payments/@ana --groups payments-e
 - A user is `ORG/@NAME`, such as `acme/@jon`. A user owns their agents, secrets and accounts.
 - `orgs.<org>` lists the `mcp` servers, `channels` and `notify` targets its agents can use. `"*"`
   applies to every org.
-- `orgs.<org>.policy` applies to every agent in the org, including its users' agents. They share
-  its budget. See [Budgets](/concepts/budgets/).
+- `orgs.<org>.policy` applies to every agent in the org, including its users' agents. All of
+  these agents share the policy's budget. See [Budgets](/concepts/budgets/).
 
 ## Roles and bindings
 
@@ -65,9 +65,9 @@ A binding grants a role to users, groups, or agents in one organization, in `dep
   `deployment`, the agent of that name in the deployment's own org. `"*"` can't name an agent.
 
 A binding in `deployment` reaches the deployment's own resources: its nodes, runtime and audit,
-and the servers, secrets, notify targets and OAuth apps it owns. Tokens stay reachable only from
-`"*"`. `wardrik init` binds the assistant there to read the deployment and
-list its secrets by name:
+and the servers, secrets, notify targets and OAuth apps it owns. Tokens are reachable only
+through a binding in `"*"`. `wardrik init` adds the following binding, so the assistant can read
+the deployment and list its secrets by name:
 
 ```yaml
 roles:
@@ -85,9 +85,10 @@ bindings:
   OAuth apps.
 - **Agents.** An agent calling its tools has only its own bindings, not its owner's.
 - **Connections.** Each user manages only their own connected accounts.
-- **Channels.** A chat member acts as the user `channels.<name>.domains` or `members` maps them
-  to. They can only send messages, read, and approve or deny, on the agents of the owner who
-  added the workspace. The member who started a turn can always approve its calls.
+- **Channels.** A chat member acts as the user that `channels.<name>.domains` or `members` maps
+  the member to. The member can send messages, read, and approve or deny calls, and only on agents
+  owned by the user who added the workspace. The member who started a turn can always approve the
+  turn's calls.
 - **Admin.** The built-in `admin` role permits all operations on all resources. It cannot be
   redefined. The CLI uses `user:admin`, which has this role across all organizations.
 - **Access errors.** Resources outside your authorized organizations return `404`. Within an
@@ -105,8 +106,8 @@ wardrik token revoke mzxw6ytboi
 - The secret is printed once, as `wdk_...`. Only its hash is stored.
 - `--groups` takes a comma-separated list of groups for bindings to match.
 - `--expires` takes `s`, `m`, `h` or `d`. Default `30d`, maximum one year.
-- Revoked tokens are rejected immediately. Its event streams and worker connections close within
-  15 seconds.
+- A revoked token is rejected immediately. Event streams and worker connections that use the
+  token close within 15 seconds.
 - Over HTTP, tokens are at `/v1/tokens`.
 
 Token creation requires a binding in `"*"` for the `token` resource type. This permission allows

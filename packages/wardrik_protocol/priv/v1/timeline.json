@@ -152,7 +152,7 @@
                         "status",
                         "tools"
                       ],
-                      "description": "A task handed to a delegate. What it says and does is here, not in the run's answer.",
+                      "description": "A task given to a delegate. The delegate's messages and actions are listed here, not in the run's answer.",
                       "properties": {
                         "id": {
                           "type": "string"
@@ -243,7 +243,7 @@
     },
     "cursor": {
       "type": "string",
-      "description": "Where the log stood, to follow it from."
+      "description": "The position in the log, to follow it from."
     }
   }
 }

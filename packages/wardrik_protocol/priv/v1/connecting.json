@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:connecting",
   "title": "A connection asked for",
-  "description": "What connections.connect answers: that the caller holds the account already, or where they sign in to it.",
+  "description": "What connections.connect answers: that the caller is already connected to the account, or where to sign in.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,15 +12,15 @@
   "properties": {
     "provider": {
       "type": "string",
-      "description": "The account's name: an OAuth app's, or an MCP server's that makes its own sign-in."
+      "description": "The account's name: the name of an OAuth app, or of an MCP server that has its own sign-in."
     },
     "connected": {
       "type": "boolean",
-      "description": "Whether the caller holds it already."
+      "description": "Whether the caller is already connected to the account."
     },
     "authorization": {
       "$ref": "urn:wardrik:schema:v1:authorization",
-      "description": "Where to sign in, where it is not held yet: the page, and for a device sign-in the code to enter there."
+      "description": "Where to sign in, if the caller isn't connected yet: the page, and for a device sign-in, the code to enter there."
     }
   },
   "examples": [

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:notice.held",
   "title": "wardrik.notice.held",
-  "description": "A judge held a finished turn's answer back from the agent's notify targets.",
+  "description": "A judge held back a finished turn's answer, so the agent's notify targets didn't receive it.",
   "type": "object",
   "properties": {
     "agent": {
@@ -31,7 +31,7 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "The probability the answer needed to be sent."
+      "description": "The probability that the judge required for sending the answer."
     },
     "actor": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

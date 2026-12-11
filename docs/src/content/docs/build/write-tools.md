@@ -29,11 +29,11 @@ wardrik.tool({
 | `run` | the function; receives the arguments and `{ agent, run, idempotencyKey, signal, cost }` |
 
 - Add `workers/*` to an agent's `tools`. The model sees `workers__find_order`.
-- In a policy, it's `workers/find_order`.
+- A policy names it `workers/find_order`.
 
 ## Results and errors
 
-Return an object or a string. Return only what the model needs, since every token counts.
+Return an object or a string. Return only what the model needs, because every field costs tokens.
 
 Throw an error to fail the call. Include enough context for the model to correct its request:
 
@@ -55,7 +55,7 @@ run: (_args, { agent }) => db.orders.where({ agent }),
 
 ## Cost
 
-Call `cost` with a paid API's cost in US dollars. It's added to the agent's
+Call `cost` with a paid API's cost in US dollars. The cost counts toward the agent's
 [budget](/concepts/budgets/):
 
 ```ts
@@ -89,10 +89,10 @@ wardrik.tool({
 
 - `signal` aborts when the call is stopped or times out. Pass it to `fetch`.
 - A call times out after 60 seconds. Set `timeout`, in milliseconds, on a tool that takes longer.
-  A call that times out is cancelled and counts as cut off, so only an `idempotent` or `readOnly`
-  tool runs again. Any other waits for a person.
+  Wardrik cancels a call that times out. An `idempotent` or `readOnly` tool runs again. A call to
+  any other tool waits for a person to approve or deny it.
 - The model reads 64 KiB of an answer. Set `maxResultBytes` on a tool whose answers need more.
   A longer answer keeps its start and end, and the model is told how much was left out.
-- `run` in the context is the turn's ID, the same as in its events.
+- `run` in the context is the turn's ID, which the turn's events also carry.
 - Calling `cost` twice adds both amounts.
 - A tool with an invalid name, or an `input` that isn't an object schema, is skipped.

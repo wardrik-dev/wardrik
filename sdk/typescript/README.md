@@ -52,11 +52,12 @@ for await (const event of agent.stream("And now?")) {
 ```
 
 * `ask` queues a message. `stream` yields the events of the run that answers it. `reply` resolves when that run ends.
-* A run waiting on a person gives `reply.status === "waiting"` and its `interrupts`.
+* When the run waits for a person, `reply.status` is `"waiting"` and `reply.interrupts` lists the calls.
   Answer with `agent.approve(interrupt.id)` or `agent.deny(interrupt.id)`.
 * An interrupt with reason `authorization` waits for a person to connect an account.
-  `agent.authorization(interrupt.id)` gives the `{ url, code? }` to show them.
-* An agent ID is any string your app picks.
+  `agent.authorization(interrupt.id)` returns the `{ url, code? }` to show that person.
+* Pass the agent's ID. The daemon generates each agent's ID when it creates the agent, so `define`
+  changes an existing agent. An app that serves Wardrik's routes itself may let you choose IDs.
 
 ## Conversations
 
@@ -102,7 +103,7 @@ for await (const event of agent.streamEvents({}, { signal: AbortSignal.timeout(3
 * A stream reconnects on its own and resumes after its `cursor`. Save it and pass it back as `after`.
 * Without `after`, a stream starts at the end of the log.
 * Deltas and tool progress are not resent after a reconnect. `wardrik.message.completed` has the whole text.
-* `wardrik.events.dropped` says the log was trimmed past your cursor.
+* `wardrik.events.dropped` means that events after your cursor were trimmed from the log.
 
 Database integration fragment: implement `db.transaction`, `insertRun`, `saveCursor`, and `cursor` in your app.
 Save the event and cursor in one transaction:
@@ -157,12 +158,13 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
 * Return an object or a string. Throw to fail the call.
 * A tool not marked `readOnly` waits for a person's approval, unless the agent's policy allows it.
 * The context's `agent` is the calling agent's ID. Use it to scope data per agent.
-* A call cut off by a dropped socket runs again only if the tool is `idempotent` or `readOnly`.
-  It gets the same `idempotencyKey`.
+* If a dropped socket interrupts a call, Wardrik runs the call again only if the tool is
+  `idempotent` or `readOnly`. The call gets the same `idempotencyKey`.
 * Wardrik waits 60 seconds for a call's answer. Set `timeout`, in milliseconds, on a tool that
-  takes longer. A call that takes longer is cancelled and counts as cut off.
+  takes longer. Wardrik cancels a call that takes longer, and treats the call as interrupted.
 * The model reads 64 KiB of an answer. Set `maxResultBytes` on a tool whose answers need more.
-  A longer answer keeps its start and end, and the model is told how much was left out.
+  For a longer answer, the model reads the start and the end, and Wardrik tells the model how much
+  was left out.
 
 From a repository checkout, run the simulated refund example:
 
@@ -171,7 +173,8 @@ npm ci
 node examples/refund.ts
 ```
 
-It starts a worker and agent together and automatically approves example calls. It does not issue real refunds.
+The example starts a worker and an agent together, and approves the example calls automatically. It
+doesn't issue real refunds.
 
 ## Errors
 
@@ -189,3 +192,10 @@ npm run generate  # after the protocol changes
 npm run check     # generated code, types, tests
 npm run build     # dist/
 ```
+
+## Related
+
+- [HTTP API and SDK guide](https://docs.wardrik.dev/build/http-api/)
+- [Tools in your app](https://docs.wardrik.dev/build/tool-workers/)
+- [Events reference](https://docs.wardrik.dev/reference/events/)
+- [SDK reference](https://docs.wardrik.dev/sdk/typescript/readme/)

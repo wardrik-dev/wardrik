@@ -19,7 +19,7 @@
     },
     "name": {
       "type": "string",
-      "description": "The account it grants."
+      "description": "The account the app connects."
     },
     "source": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/source"

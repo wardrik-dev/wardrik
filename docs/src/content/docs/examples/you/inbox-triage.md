@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-Sort new mail each morning, draft replies, and add dates to a family calendar. The policy
-allows labeling, archiving, drafts, and events on one calendar after reading email. Other gated
-calls require approval unless denied.
+Sort new mail each morning, draft replies, and add dates to a family calendar. After the agent
+reads email, the policy still allows it to label threads, write drafts, and add events to one
+calendar. Other gated calls need approval, and the policy denies deletes.
 
 Requires a Google Cloud project with the Gmail and Calendar MCP servers enabled, and a
 [Slack app](/build/slack/).
@@ -45,7 +45,7 @@ notify:
 
 - Create the OAuth client in Google Cloud as a web application. Set its redirect URI to
   `<base_url>/oauth/callback` (`http://127.0.0.1:4747/oauth/callback` by default).
-- `members` maps your Slack ID to the admin user, so you can approve in Slack.
+- `members` maps your Slack member ID to the admin user, so you can approve calls in Slack.
 
 ```yaml title="~/.config/wardrik/policies/inbox.yaml"
 allow_after:
@@ -88,13 +88,13 @@ wardrik ask inbox "Write ME.md: I'm Jo. The family calendar is family08a2@group.
 wardrik ask inbox "Triage my inbox now."
 ```
 
-The first Google call pauses with a sign-in link. Sign in once. The summary is posted to `#inbox`,
-and the drafts are saved in Gmail.
+The first Google call waits with a sign-in link. Sign in once. The agent posts its summary to
+`#inbox` and saves the drafts in Gmail.
 
 ## How it works
 
 - Reads run without approval. After a turn reads an email, only tools in `allow_after` run without
   approval. See [Untrusted content](/concepts/outside-content/).
 - An argument rule limits `create_event` to one calendar. Events on other calendars need approval.
-- The Gmail server has no send tool, only drafts.
-- `ME.md` is in the agent's workspace and loaded into every turn.
+- The Gmail server has no tool that sends mail. It only writes drafts.
+- `ME.md` is in the agent's workspace, and `context` loads it into every turn.

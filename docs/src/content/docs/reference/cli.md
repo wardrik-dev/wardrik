@@ -28,13 +28,13 @@ wardrik approval approve triage toolu_01 --note "Only this once."
 
 | Command | Does |
 | --- | --- |
-| `init [--org ORG] [--provider P] [--model M] [--key-from-env VAR] [--yes] [--no-service] [--no-ask] [--set KEY=VALUE] [--answers FILE]` | sets up the config, model, key and service, then offers what it finds, such as Claude Code; never overwrites a file |
+| `init [--org ORG] [--provider P] [--model M] [--key-from-env VAR] [--yes] [--no-service] [--no-ask] [--set KEY=VALUE] [--answers FILE]` | sets up the config, model, key and service, then offers what it finds on the machine, such as a coding agent; never overwrites a file |
 | `doctor` | validates the daemon's config and connections, whether or not it's running |
 | `version` | prints the version |
 | `completion SHELL` | prints completion for `bash`, `zsh` or `fish` |
 
 ```sh
-wardrik init --provider anthropic --model anthropic:claude-sonnet-5 --key-from-env ANTHROPIC_API_KEY --yes
+wardrik init --provider anthropic --model claude-sonnet-5 --key-from-env ANTHROPIC_API_KEY --yes
 wardrik completion fish > ~/.config/fish/completions/wardrik.fish
 ```
 
@@ -48,20 +48,20 @@ wardrik completion fish > ~/.config/fish/completions/wardrik.fish
 | `agent follow AGENT` | streams an agent's events until Ctrl-C; `--json` prints each event |
 | `agent history AGENT` | prints the conversation |
 | `agent clear AGENT` | clears the conversation |
-| `agent start AGENT` | starts a stopped agent's process |
-| `agent stop AGENT` | stops the process until the next message |
+| `agent start AGENT` | starts a stopped agent |
+| `agent stop AGENT` | stops the agent until its next message |
 | `agent cancel AGENT... [--all]` | stops the current turn and drops queued messages |
 | `agent rm AGENT` | removes an agent and its data; doesn't remove file-defined agents |
 | `agent calls AGENT` | lists running tool calls |
 | `agent kill AGENT CALL` | stops one tool call |
-| `agent move AGENT NODE` | restarts it on another node |
+| `agent move AGENT NODE` | restarts the agent on another node |
 
 In an interactive terminal, `ask` and `follow` display pending calls and prompt for approval.
 Press Enter to leave a call pending. The status line shows the agent’s current activity.
 
 A `QUERY` is space-separated terms, all of which must match: text in the name or ID, `name:`,
 `org:`, `user:` (as `user:acme/@jon`), `node:`, `status:idle|running|parked|asleep|unreadable`,
-or `attention` (pending approval, or a saved state that can't be read).
+or `attention` (agents with calls pending approval, or with a saved state that can't be read).
 
 ```sh
 wardrik ls status:parked
@@ -128,13 +128,13 @@ These apply to the deployment's org, or to `--org ORG` or `--user USER`.
 | --- | --- |
 | `server ls` | lists MCP servers added for the owner's agents |
 | `server add NAME --url URL [--secret NAME \| --oauth [--scope S]] [--only TOOLS]` | adds an MCP server; agents reference it as `NAME/*` |
-| `server rm NAME` | removes one |
+| `server rm NAME` | removes an MCP server |
 | `notify ls` | lists notice webhooks and rooms |
 | `notify add NAME --url URL [--secret NAME]` | adds a webhook; agents use it with `notify: NAME` |
-| `notify rm NAME` | removes one |
+| `notify rm NAME` | removes a webhook |
 | `provider ls` | lists OAuth apps |
 | `provider add NAME [--issuer U \| --resource U \| --authorization-endpoint U --token-endpoint U] --client-id ID [--secret NAME] [--scope S] [--flow device]` | adds an OAuth app |
-| `provider rm NAME` | removes one |
+| `provider rm NAME` | removes an OAuth app |
 
 `--secret` is the name of a vault secret, stored with the matching [`--for`](#vault).
 
@@ -146,7 +146,7 @@ wardrik provider add github --issuer https://github.com/login/oauth --client-id 
 
 ## Connections
 
-Your own OAuth accounts, used by your agents.
+Connections are your own OAuth accounts, which your agents use.
 
 | Command | Does |
 | --- | --- |
@@ -174,7 +174,7 @@ wardrik connection pair linear BCDF-GHJK
 - `vault setup` finds the secrets in `config.yaml`, `agents/` and `policies/`: each `${NAME}`, each model provider's API key, and `BRAVE_API_KEY` for `web_search`. It skips a secret that the vault or the env file already holds. `--check` lists the missing secrets and where to get each one, without asking.
 - `vault import` seals each variable in the file that the deployment needs. `--all` seals every variable in the file.
 - `--for` is `api_key`, `client_secret`, `header` or `signing_secret`. A secret is only used for its purpose.
-- `${NAME}` in `config.yaml` resolves the deployment's secrets.
+- `${NAME}` in `config.yaml` resolves to the deployment's secret `NAME`.
 
 ```sh
 echo "$ANTHROPIC_API_KEY" | wardrik vault put ANTHROPIC_API_KEY --for api_key --org acme
@@ -192,7 +192,7 @@ echo "$ANTHROPIC_API_KEY" | wardrik vault put ANTHROPIC_API_KEY --for api_key --
   `agent:growth/triage`.
 - `--groups` sets groups for [bindings](/reference/config/#roles-and-bindings) to match.
 - `--expires` takes `s`, `m`, `h` or `d`; default `30d`.
-- Requires a binding on `token` in `"*"`. Only the admin can create a `user:admin` token.
+- Managing tokens requires a binding on `token` in `"*"`. Only the admin can create a `user:admin` token.
 
 ```sh
 wardrik token create ana-laptop --subject user:acme/@ana --groups payments-eng --expires 30d
@@ -204,10 +204,10 @@ wardrik token revoke mzxw6ytboi
 | Command | Does |
 | --- | --- |
 | `serve` | runs the daemon in the foreground, logging to the terminal |
-| `start` | starts it in the background |
-| `stop` | stops it |
-| `pid` | prints its process ID |
-| `logs` | tails its logs |
+| `start` | starts the daemon in the background |
+| `stop` | stops the daemon |
+| `pid` | prints the daemon's process ID |
+| `logs` | tails the daemon's logs |
 | `service install` | installs the systemd user service |
 | `service uninstall` | removes the systemd user service |
 | `status` | prints the URL, and the agent count per node |

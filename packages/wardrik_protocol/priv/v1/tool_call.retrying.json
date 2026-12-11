@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:tool_call.retrying",
   "title": "wardrik.tool_call.retrying",
-  "description": "A tool call that may run twice crashed or ran out of time, and runs again after a wait.",
+  "description": "A tool call that is safe to repeat crashed or timed out, and runs again after a wait.",
   "type": "object",
   "properties": {
     "tool": {
@@ -11,12 +11,12 @@
     "attempt": {
       "type": "integer",
       "minimum": 1,
-      "description": "Which try after the first comes next."
+      "description": "The number of the next retry."
     },
     "attempts": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many tries after the first there may be."
+      "description": "The maximum number of retries."
     },
     "wait_ms": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/duration_ms"

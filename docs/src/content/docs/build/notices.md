@@ -31,22 +31,22 @@ notify: {to: ["slack:#updates"], on: [finished]}    # a room, without a target
 
 `on` defaults to `[parked, failed]`.
 
-- `finished` is for turns a schedule, webhook, feed or another agent's notice started. A turn a
-  person or agent asked for already answered them, so its finish is sent to no one.
-
+- `finished` is sent only for turns that a schedule, webhook, feed or another agent's notice
+  started. When a person or agent asks for a turn, the reply goes to them, and no notice is sent.
 - Turns started in Slack threads show replies, approvals, and failures in that thread, without
   a separate notification.
 - Slack destinations use the workspace connected to the agent’s owner or organization.
-- A target is available to the deployment's org. List it under `orgs.<org>.notify` for others.
+- A target in `notify.targets` is available to the deployment's org. To make it available to
+  another org, list it under `orgs.<org>.notify`.
 - Notices are never sent to another org's room.
 - When someone replies to a notice in Slack, the agent that sent the notice answers. See
   [Slack](/build/slack/).
 
 ## Report to an agent
 
-An `agent` target sends each notice to that agent as a message. It answers as it sees fit, and
-its own `notify` decides what people hear. Send workers' answers to one assistant, and approvals
-and failures to people:
+An `agent` target sends each notice to that agent as a message. The receiving agent decides how to
+answer, and its own `notify` setting decides what people hear. This configuration sends workers'
+answers to one assistant, and approvals and failures to people:
 
 ```yaml title="~/.config/wardrik/config.yaml"
 notify:
@@ -59,17 +59,18 @@ defaults:
     - {to: [assistant], on: [finished]}
 ```
 
-- The agent is the one of that name in the notifying agent's org.
-- `conversation` notifies it in a conversation of its own, apart from people's:
-  `assistant: {agent: assistant, conversation: reports}`.
-- The message starts `From agent NAME (ID):` and carries the notifying conversation's labels.
+- The target names an agent in the same org as the agent that sends the notice.
+- `conversation` delivers the notices to a separate conversation of the receiving agent, so they
+  don't mix with people's messages: `assistant: {agent: assistant, conversation: reports}`.
+- The message starts with `From agent NAME (ID):` and keeps the labels of the conversation that
+  sent the notice.
 - An agent never notifies itself.
-- An answer of `NO_REPLY` reaches no agent. See [Answer nothing](#answer-nothing).
+- An answer of `NO_REPLY` is not sent to any agent. See [Answer nothing](#answer-nothing).
 
 ## Answer nothing
 
-An agent that answers `NO_REPLY` sends no notice for that turn. Tell an agent on a trigger to
-answer it when a run finds nothing worth a notice:
+When an agent answers `NO_REPLY`, Wardrik sends no notice for that turn. In a trigger's prompt,
+tell the agent to answer `NO_REPLY` when a run finds nothing worth reporting:
 
 ```yaml
 # in an agent file
@@ -81,10 +82,11 @@ triggers:
 ```
 
 - The answer stays in the agent's history.
-- `NO_REPLY` must be the whole answer. Code or bold around it is ignored.
+- `NO_REPLY` must be the whole answer. Wardrik ignores code or bold formatting around it.
 - The answer is the text of the turn's last step. Text that the agent writes before a tool call
   is not part of the answer.
-- It costs nothing more, and works with any model. Use a judge for answers that need weighing.
+- `NO_REPLY` costs nothing extra and works with any model. To weigh whether an answer is worth
+  sending, use a judge.
 
 ## Judge finished turns
 
@@ -108,9 +110,9 @@ notify:
 - Parked and failed turns are always sent.
 - If the judge can't answer, the answer is sent.
 - Start with a high `send` and lower it as the agent earns trust.
-- Each judge call is recorded as `wardrik.evaluation.completed`, with its answers and cost, sent
-  or held. Its cost counts toward the agent's spending. Set `TYPESAFE_API_KEY` for the default
-  model.
+- Each judge call is recorded as `wardrik.evaluation.completed`, with its answers and cost,
+  whether the answer was sent or held. The cost counts toward the agent's spending. The default
+  judge model needs `TYPESAFE_API_KEY`.
 - Text in the answer can sway the judge. Use it to cut noise, not to keep secrets.
 
 ## Webhooks added at runtime
@@ -166,9 +168,9 @@ const ok =
   header.
 - `name` is the agent's `display_name`, or its name in `agents/` or the API. `conversation` is
   `null` for the agent's main conversation.
-- In Slack, a notice shows the agent's name, with its ID in small text. The message carries
-  this payload as its metadata.
+- In Slack, a notice shows the agent's name, with its ID in small text. The Slack message
+  carries this payload as its metadata.
 - Delivery is at least once. Deduplicate by `agent`, `event` and `at`.
 - The signature covers the body only. Use `at` to reject replays.
-- Transient failures are retried. `notify.retries` configures it.
+- Wardrik retries transient failures. `notify.retries` sets the attempts and the longest wait.
 - A webhook added at runtime must be `https` at a public address.

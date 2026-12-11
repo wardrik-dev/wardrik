@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:connections",
   "title": "Connections",
-  "description": "What connections.list answers: the accounts the caller can connect, and whether they hold each. A value is never answered.",
+  "description": "What connections.list answers: the accounts the caller can connect, and whether the caller is connected to each. A token value is never returned.",
   "type": "object",
   "additionalProperties": false,
   "required": [

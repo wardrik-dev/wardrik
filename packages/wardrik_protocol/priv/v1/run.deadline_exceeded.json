@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:run.deadline_exceeded",
   "title": "wardrik.run.deadline_exceeded",
-  "description": "A run reached its deadline and stops with what it has.",
+  "description": "A run reached its deadline and stopped with the work it had done.",
   "type": "object",
   "properties": {
     "run": {

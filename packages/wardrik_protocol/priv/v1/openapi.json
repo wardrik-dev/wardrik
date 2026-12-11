@@ -97,7 +97,7 @@
         ],
         "responses": {
           "200": {
-            "description": "What it forgot, what it kept, and what it couldn't.",
+            "description": "The agents removed, the agents kept, and the agents that couldn't be removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -132,7 +132,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Each call, with its agent.",
+            "description": "Each pending call, with its agent.",
             "content": {
               "application/json": {
                 "schema": {
@@ -183,7 +183,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A page of their logs after the cursor, or with Accept: text/event-stream their logs as server-sent events, after the cursor and then as they are written. Each event's id is the cursor after it.",
+            "description": "A page of the agents' logs after the cursor. With Accept: text/event-stream, the logs as server-sent events, after the cursor and then as new events are written. Each event's id is the cursor after that event.",
             "content": {
               "application/json": {
                 "schema": {
@@ -258,7 +258,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Its snapshot.",
+            "description": "The agent's snapshot.",
             "content": {
               "application/json": {
                 "schema": {
@@ -308,7 +308,7 @@
         },
         "responses": {
           "200": {
-            "description": "The agent, started, or brought to the definition from its next turn.",
+            "description": "The agent, started, or using the new definition from its next turn.",
             "content": {
               "application/json": {
                 "schema": {
@@ -353,7 +353,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Forgotten: stopped, with its conversation, definition and triggers deleted."
+            "description": "Removed. The agent is stopped, and its conversations, definition and triggers are deleted."
           },
           "400": {
             "$ref": "#/components/responses/Invalid"
@@ -400,7 +400,7 @@
         },
         "responses": {
           "202": {
-            "description": "The message, queued. The turn that answers it is in the agent's log, after the cursor.",
+            "description": "The queued message. The turn that answers it appears in the agent's log after the cursor.",
             "content": {
               "application/json": {
                 "schema": {
@@ -499,7 +499,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The page, and the code to enter where one is needed.",
+            "description": "The page, and the code to enter there if one is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -540,7 +540,7 @@
         ],
         "responses": {
           "202": {
-            "description": "Taken: the turn and what's queued behind it end, and the agent keeps running."
+            "description": "Accepted. The turn and the messages queued behind it are cancelled, and the agent keeps running."
           },
           "400": {
             "$ref": "#/components/responses/Invalid"
@@ -745,7 +745,7 @@
       "post": {
         "operationId": "agent.approve",
         "summary": "Approve a pending tool call",
-        "description": "Same as agent.decide with one approval. Recorded under the caller.",
+        "description": "Works like agent.decide with one approval. The decision is recorded under the caller.",
         "tags": [
           "Agents"
         ],
@@ -803,7 +803,7 @@
       "post": {
         "operationId": "agent.deny",
         "summary": "Reject a pending tool call",
-        "description": "Same as agent.decide with one rejection. Recorded under the caller.",
+        "description": "Works like agent.decide with one rejection. The decision is recorded under the caller.",
         "tags": [
           "Agents"
         ],
@@ -874,7 +874,7 @@
         ],
         "responses": {
           "202": {
-            "description": "Taken: the agents whose turn ends.",
+            "description": "Accepted. The agents whose turns are cancelled.",
             "content": {
               "application/json": {
                 "schema": {
@@ -909,7 +909,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The definition last put, and the tools it names that offer nothing yet.",
+            "description": "The last definition sent, and the tools it names that don't exist yet.",
             "content": {
               "application/json": {
                 "schema": {
@@ -961,7 +961,7 @@
         },
         "responses": {
           "200": {
-            "description": "The agent, brought to its new definition from its next turn.",
+            "description": "The agent, which uses its new definition from its next turn.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1016,7 +1016,7 @@
         },
         "responses": {
           "200": {
-            "description": "The agent, brought to its new definition from its next turn.",
+            "description": "The agent, which uses its new definition from its next turn.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1071,7 +1071,7 @@
         },
         "responses": {
           "200": {
-            "description": "The agent, brought to its new definition from its next turn.",
+            "description": "The agent, which uses its new definition from its next turn.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1126,7 +1126,7 @@
         },
         "responses": {
           "200": {
-            "description": "The agent, brought to its new definition from its next turn.",
+            "description": "The agent, which uses its new definition from its next turn.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1211,7 +1211,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The agent, asleep until something asks it, with its conversation kept.",
+            "description": "The agent, asleep until a message arrives, with its conversation kept.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1253,7 +1253,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Its snapshot, with nothing said.",
+            "description": "The agent's snapshot, with an empty history.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1326,7 +1326,7 @@
       "get": {
         "operationId": "agent.runtime",
         "summary": "Read an agent's resource use",
-        "description": "Returns the memory, mailbox size and work of a running agent's processes. Returns not_found while the agent is asleep.",
+        "description": "Returns the memory, queue length and CPU work of a running agent. Returns not_found while the agent is asleep.",
         "tags": [
           "Agents"
         ],
@@ -1368,7 +1368,7 @@
       "get": {
         "operationId": "agent.resolved",
         "summary": "Read what an agent gets",
-        "description": "Returns what the app gives the agent: who it works for, its policies, MCP servers and their tools, notify targets, channels and workspaces.",
+        "description": "Returns what the deployment gives the agent: who it works for, its policies, MCP servers and their tools, notify targets, channels and workspaces.",
         "tags": [
           "Agents"
         ],
@@ -1656,7 +1656,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Stopped: the model is answered with an error, and the turn goes on."
+            "description": "Stopped. The model receives an error, and the turn continues."
           },
           "400": {
             "$ref": "#/components/responses/Invalid"
@@ -1777,7 +1777,7 @@
       "post": {
         "operationId": "agent.trigger_pause",
         "summary": "Pause an agent's trigger",
-        "description": "Stops the trigger from running, and keeps it with what its source has seen. A paused webhook trigger answers unavailable, so the service sends its requests again later. Pausing a paused trigger changes nothing.",
+        "description": "Stops the trigger from running, and keeps the trigger and what its source has already seen. A paused webhook trigger returns unavailable, so the service sends its requests again later. Pausing a paused trigger changes nothing.",
         "tags": [
           "Agents"
         ],
@@ -1822,7 +1822,7 @@
       "post": {
         "operationId": "agent.trigger_resume",
         "summary": "Resume an agent's paused trigger",
-        "description": "Starts a paused trigger again. Its next run is worked out from now, so runs it missed while paused don't run. Resuming a trigger that isn't paused changes nothing.",
+        "description": "Starts a paused trigger again. The next run is the first scheduled time after the resume, so runs missed while paused don't run. Resuming a trigger that isn't paused changes nothing.",
         "tags": [
           "Agents"
         ],
@@ -1887,14 +1887,14 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "The request a service sent, as it came, in any content type. Its headers go along too, since a signature covers the exact body.",
+          "description": "The request the service sent, unchanged, in any content type. Send its headers too, because a signature covers the exact body.",
           "content": {
             "*/*": {}
           }
         },
         "responses": {
           "202": {
-            "description": "Taken: the agent is asked about it, once."
+            "description": "Accepted. The agent runs once for the request."
           },
           "400": {
             "$ref": "#/components/responses/Invalid"
@@ -1935,14 +1935,14 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "The request a service sent, as it came, in any content type. Its headers go along too, since a signature covers the exact body.",
+          "description": "The request the service sent, unchanged, in any content type. Send its headers too, because a signature covers the exact body.",
           "content": {
             "*/*": {}
           }
         },
         "responses": {
           "202": {
-            "description": "Taken: the agent is asked about it, once."
+            "description": "Accepted. The agent runs once for the request."
           },
           "400": {
             "$ref": "#/components/responses/Invalid"
@@ -1960,7 +1960,7 @@
       "post": {
         "operationId": "hook.broker",
         "summary": "Take a change from the credential broker",
-        "description": "Takes a signed change from the deployment's credential broker. granted carries on the calls waiting on a credential. revoked forgets its tokens and closes the MCP connections that use it. A request that fails the signature check, or a deployment with no broker, returns not_found.",
+        "description": "Accepts a signed change from the deployment's credential broker. granted resumes the calls waiting for the credential. revoked deletes the credential's tokens and closes the MCP connections that use it. A request that fails the signature check, or a deployment with no broker, returns not_found.",
         "tags": [
           "Hooks"
         ],
@@ -1979,7 +1979,7 @@
         },
         "responses": {
           "202": {
-            "description": "Taken."
+            "description": "Accepted."
           },
           "400": {
             "$ref": "#/components/responses/Invalid"
@@ -2198,7 +2198,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "The request a chat app sent, as it came, in any content type. Its headers go along too, since a signature covers the exact body.",
+          "description": "The request the chat app sent, unchanged, in any content type. Send its headers too, because a signature covers the exact body.",
           "content": {
             "*/*": {}
           }
@@ -2241,7 +2241,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Its snapshot.",
+            "description": "The agent's snapshot.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2284,7 +2284,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Its snapshot, with nothing said.",
+            "description": "The agent's snapshot, with an empty history.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2341,7 +2341,7 @@
         },
         "responses": {
           "202": {
-            "description": "The message, queued. The turn that answers it is in the agent's log, after the cursor.",
+            "description": "The queued message. The turn that answers it appears in the agent's log after the cursor.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2446,7 +2446,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The page, and the code to enter where one is needed.",
+            "description": "The page, and the code to enter there if one is needed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2490,7 +2490,7 @@
         ],
         "responses": {
           "202": {
-            "description": "Taken: the turn and what's queued behind it end, and the agent keeps running."
+            "description": "Accepted. The turn and the messages queued behind it are cancelled, and the agent keeps running."
           },
           "400": {
             "$ref": "#/components/responses/Invalid"
@@ -2657,7 +2657,7 @@
     "/v1/agents/{agent}/conversations/{conversation}/interrupts/{interrupt}/approve": {
       "post": {
         "summary": "Approve a call an agent waits on, in a conversation",
-        "description": "Same as agent.decide with one approval. Recorded under the caller.",
+        "description": "Works like agent.decide with one approval. The decision is recorded under the caller.",
         "tags": [
           "Agents"
         ],
@@ -2718,7 +2718,7 @@
     "/v1/agents/{agent}/conversations/{conversation}/interrupts/{interrupt}/deny": {
       "post": {
         "summary": "Reject a call an agent waits on, in a conversation",
-        "description": "Same as agent.decide with one rejection. Recorded under the caller.",
+        "description": "Works like agent.decide with one rejection. The decision is recorded under the caller.",
         "tags": [
           "Agents"
         ],
@@ -2795,7 +2795,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The agent, asleep until something asks it, with its conversation kept.",
+            "description": "The agent, asleep until a message arrives, with its conversation kept.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2887,7 +2887,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Stopped: the model is answered with an error, and the turn goes on."
+            "description": "Stopped. The model receives an error, and the turn continues."
           },
           "400": {
             "$ref": "#/components/responses/Invalid"
@@ -3006,7 +3006,7 @@
       "put": {
         "operationId": "secrets.put",
         "summary": "Seal a secret",
-        "description": "Seals the value as the owner's secret of that name, in place of any it held, and reconnects the owner's MCP servers whose headers read it.",
+        "description": "Seals the value as the owner's secret with that name, replacing any existing value, and reconnects the owner's MCP servers whose headers use the secret.",
         "tags": [
           "Secrets"
         ],
@@ -3055,7 +3055,7 @@
       "delete": {
         "operationId": "secrets.delete",
         "summary": "Remove a secret",
-        "description": "Removes the owner's secret of that name. Removing none answers as removing one does.",
+        "description": "Removes the owner's secret with that name. Removing a secret that doesn't exist also succeeds.",
         "tags": [
           "Secrets"
         ],
@@ -3096,7 +3096,7 @@
       "get": {
         "operationId": "providers.list",
         "summary": "List the OAuth apps an owner's people sign in with",
-        "description": "The OAuth apps the owner keeps. The deployment's include those it declares.",
+        "description": "The OAuth apps the owner keeps. For the deployment, this includes the apps in its configuration.",
         "tags": [
           "OAuth apps"
         ],
@@ -3136,7 +3136,7 @@
       "post": {
         "operationId": "providers.add",
         "summary": "Add an OAuth app for an owner's people",
-        "description": "Keeps an OAuth app for the owner. A sign-in names it by its owner and name; one by another owner is used only where your authorizer allows provider.use. One of the owner's own by the same name is a conflict. Its client secret is named, and read from the owner's vault, sealed for client_secret, each time it's needed. Each URL must pass the deployment's egress check.",
+        "description": "Adds an OAuth app for the owner. A sign-in names the app by its owner and name. Another owner's app is used only where the caller is allowed provider.use. Adding an app with the same name as one of the owner's apps returns conflict. The client secret is read from the owner's vault, sealed for client_secret, each time it's needed. Each URL must pass the deployment's egress check.",
         "tags": [
           "OAuth apps"
         ],
@@ -3191,7 +3191,7 @@
       "delete": {
         "operationId": "providers.remove",
         "summary": "Remove an OAuth app",
-        "description": "Removes one of the owner's own. Accounts connected with it sign in again.",
+        "description": "Removes one of the owner's OAuth apps. Accounts connected with the app must sign in again.",
         "tags": [
           "OAuth apps"
         ],
@@ -3236,7 +3236,7 @@
       "get": {
         "operationId": "servers.list",
         "summary": "List the MCP servers an owner's agents reach",
-        "description": "The MCP servers the owner keeps. The deployment's include those it starts with.",
+        "description": "The MCP servers the owner keeps. For the deployment, this includes the servers in its configuration.",
         "tags": [
           "Servers"
         ],
@@ -3276,7 +3276,7 @@
       "post": {
         "operationId": "servers.add",
         "summary": "Add an MCP server for an owner's agents",
-        "description": "Adds an MCP server for the owner. It starts on every node, and its tools reach the agents your resolver gives it to from their next turn; an agent using another owner's is checked as mcp_server.use. The URL must pass the deployment's egress check.",
+        "description": "Adds an MCP server for the owner. The server starts on every node. Agents that the deployment gives the server to get its tools from their next turn. An agent that uses another owner's server needs mcp_server.use. The URL must pass the deployment's egress check.",
         "tags": [
           "Servers"
         ],
@@ -3300,7 +3300,7 @@
         },
         "responses": {
           "201": {
-            "description": "That its agents can call it now, or where someone signs in to it first.",
+            "description": "Whether the owner's agents can call the server now, or where someone must sign in first.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3334,7 +3334,7 @@
       "delete": {
         "operationId": "servers.remove",
         "summary": "Remove an MCP server",
-        "description": "One of the owner's own. It stops on every node, its tools leave its agents from their next turn, and the sign-ins to it are forgotten.",
+        "description": "Removes one of the owner's MCP servers. The server stops on every node, its agents lose its tools from their next turn, and its sign-ins are deleted.",
         "tags": [
           "Servers"
         ],
@@ -3379,7 +3379,7 @@
       "get": {
         "operationId": "connections.list",
         "summary": "List the caller's accounts",
-        "description": "Each OAuth app the caller signs in with, and each MCP server's own sign-in, by the server's name. Says whether the caller holds each, and whether a sign-in to it is under way. Only the caller's own.",
+        "description": "Each OAuth app the caller can sign in with, and each MCP server with its own sign-in, by the server's name. Each entry says whether the caller is connected and whether a sign-in is in progress. Only the caller's own accounts are listed.",
         "tags": [
           "Connections"
         ],
@@ -3416,7 +3416,7 @@
       "post": {
         "operationId": "connections.connect",
         "summary": "Sign the caller in to an account",
-        "description": "Answers that the caller holds it already, or where they sign in: the page, and for a device sign-in the code to enter there.",
+        "description": "Returns that the caller is already connected, or where to sign in: the page, and for a device sign-in, the code to enter there.",
         "tags": [
           "Connections"
         ],
@@ -3459,7 +3459,7 @@
       "delete": {
         "operationId": "connections.disconnect",
         "summary": "Forget the caller's account",
-        "description": "The next call that needs it asks the caller to sign in again. not_found where the caller holds no such account. Recorded in the audit.",
+        "description": "The next call that needs the account asks the caller to sign in again. Returns not_found if the caller has no such account. The removal is recorded in the audit log.",
         "tags": [
           "Connections"
         ],
@@ -3497,7 +3497,7 @@
       "get": {
         "operationId": "notify_targets.list",
         "summary": "List the notify targets an owner's agents route to",
-        "description": "The notify targets the owner keeps. The deployment's include those it starts with.",
+        "description": "The notify targets the owner keeps. For the deployment, this includes the targets in its configuration.",
         "tags": [
           "Notify targets"
         ],
@@ -3537,7 +3537,7 @@
       "post": {
         "operationId": "notify_targets.add",
         "summary": "Add a webhook for an owner's agents' notices",
-        "description": "Adds a webhook for the owner's agents' notices. Your resolver gives each agent the targets it routes to; an agent routing to another owner's is checked as notify_target.use. One of the owner's own by the same name is a conflict. The URL must pass the deployment's egress check, when it's added and before each notice.",
+        "description": "Adds a webhook that receives notices from the owner's agents. An agent that sends to another owner's target needs notify_target.use. Adding a target with the same name as one of the owner's targets returns conflict. The URL must pass the deployment's egress check when the target is added and before each notice.",
         "tags": [
           "Notify targets"
         ],
@@ -3592,7 +3592,7 @@
       "delete": {
         "operationId": "notify_targets.remove",
         "summary": "Remove a notify target",
-        "description": "Removes one of the owner's own.",
+        "description": "Removes one of the owner's notify targets.",
         "tags": [
           "Notify targets"
         ],
@@ -3830,7 +3830,7 @@
         "name": "owner",
         "in": "path",
         "required": true,
-        "description": "The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it.",
+        "description": "The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner.",
         "schema": {
           "type": "string"
         }
@@ -3889,7 +3889,7 @@
         "name": "query",
         "in": "query",
         "required": true,
-        "description": "What to find, in plain words. Any word counts; files with more of them, or rarer ones, come first. Singular and plural match; other forms of a word and synonyms don't, so add the words a file might use.",
+        "description": "What to find, in plain words. A file matches if it contains any of the words. Files with more of the words, or rarer ones, rank first. Singular and plural forms match. Other forms of a word and synonyms don't, so include the words a file might use.",
         "schema": {
           "type": "string",
           "minLength": 1
@@ -3909,7 +3909,7 @@
     },
     "responses": {
       "Invalid": {
-        "description": "The input doesn't read: invalid_request.",
+        "description": "The input isn't valid: invalid_request.",
         "content": {
           "application/json": {
             "schema": {
@@ -3939,7 +3939,7 @@
         }
       },
       "NotFound": {
-        "description": "No such agent, or one the caller doesn't reach: not_found.",
+        "description": "The agent doesn't exist, or the caller can't access it: not_found.",
         "content": {
           "application/json": {
             "schema": {
@@ -3949,7 +3949,7 @@
         }
       },
       "Conflict": {
-        "description": "It conflicts with what's there, like a call the agent doesn't wait on: conflict.",
+        "description": "The request conflicts with the current state, such as a decision for a call that isn't pending: conflict.",
         "content": {
           "application/json": {
             "schema": {
@@ -3959,7 +3959,7 @@
         }
       },
       "NotSupported": {
-        "description": "What was asked isn't supported here yet.",
+        "description": "The server doesn't support the request: not_supported.",
         "content": {
           "application/json": {
             "schema": {
@@ -3969,7 +3969,7 @@
         }
       },
       "Unavailable": {
-        "description": "It can't be done now; try again later.",
+        "description": "The server can't do this right now. Try again later: unavailable.",
         "content": {
           "application/json": {
             "schema": {
@@ -3983,7 +3983,7 @@
       "bearer": {
         "type": "http",
         "scheme": "bearer",
-        "description": "What the host's authenticator takes."
+        "description": "An API token."
       }
     }
   }

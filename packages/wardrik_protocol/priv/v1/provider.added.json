@@ -19,7 +19,7 @@
     },
     "owner": {
       "type": "string",
-      "description": "Whose people sign in with it, as your app names them."
+      "description": "The owner whose people sign in with the app."
     },
     "actor": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

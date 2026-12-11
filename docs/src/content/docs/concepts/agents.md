@@ -63,15 +63,15 @@ wardrik agent clear triage         # empty the history
 `asleep` or `unreadable` (its saved state can't be read). `wardrik ls attention` lists parked and
 unreadable agents. `wardrik agent show NAME` gives an unreadable agent's reason.
 
-An agent that crashes too often in a short time stops being restarted on its own.
-`wardrik agent show NAME` shows it as `crashed`, with the kind of its last crash. Asking it
-something starts it again. `wardrik ls` shows it as `asleep`, since checking every agent for
-crashes would read each one's whole saved state.
+An agent that crashes too often in a short time is not restarted automatically.
+`wardrik agent show NAME` shows it as `crashed`, with the kind of its last crash. Sending the agent
+a message starts it again. `wardrik ls` shows a crashed agent as `asleep`.
 
 ## Sleeping
 
-After 15 idle minutes, Wardrik stops the agent’s process and keeps its saved state. A message,
-approval, or event subscriber restarts it on an available node. Set `idle_timeout` in seconds, or `infinity` to keep it running.
+After 15 idle minutes, Wardrik stops the agent and keeps its saved state. A message, an approval,
+or a new subscriber to the agent's events starts it again on an available node. Set `idle_timeout`
+in seconds, or set it to `infinity` to keep the agent running.
 
 ## Changing and removing
 
@@ -87,7 +87,8 @@ a cluster, the agent resumes from the saved round. Completed calls replay their 
 
 - Calls that are safe to repeat run again: file reads, read-only MCP tools, and `readOnly` or
   `idempotent` worker tools.
-- Any other call needs approval: "This call may have run, but its answer was lost."
+- Any other call waits for approval, with the message "This call may have run, but its answer was
+  lost."
 - Each call has a stable `idempotencyKey`. Pass it to services that accept one.
 
 ```ts

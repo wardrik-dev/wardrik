@@ -65,14 +65,14 @@ they ask about.
 
 - The file is `digests/<conversation>.md`, or `digests/agent.md` for the agent's own
   conversation. Each digest replaces the last.
-- The digest covers the messages up to `through`. The next one reads the digest so far and the
-  messages since. Without a new message, none is written.
-- The agent's model writes it. Each digest is a model call, and counts towards the agent's
+- Each digest covers the messages up to `through`. The model writes the next digest from the
+  previous one and the messages after it. If no new message has arrived, no digest is written.
+- The agent's model writes each digest. Each digest is a model call and counts toward the agent's
   budget.
 - A digest of a conversation that read [untrusted content](/concepts/outside-content/) is labeled
   `outside`.
-- It needs the `files` tool. Set [`digest: false`](/reference/agent-files/#digest) to turn it off.
-  With `idle_timeout: infinity`, the agent never sleeps, so it writes none.
+- Digests need the `files` tool. Set [`digest: false`](/reference/agent-files/#digest) to turn them
+  off. With `idle_timeout: infinity`, the agent never sleeps, so it never writes a digest.
 
 ## Search memory
 
@@ -88,12 +88,13 @@ one's best passage:
   "excerpt": "Posted the pumpkin loaf launch to X at 9:00...", "score": 3.41}]}
 ```
 
-- Any word of the query counts. Files with more of its words, or rarer ones, rank first
-  ([BM25](https://en.wikipedia.org/wiki/Okapi_BM25)). A newer file ranks a little higher.
-- Words match whole, singular or plural. Other forms of a word, and synonyms, don't match, so
-  name the words a file might use.
-- It searches the agent's workspace and the trees shared with it, and carries the labels of the
-  files it quotes.
+- A file matches when it contains any word of the query. Files that contain more of the words, or
+  rarer ones, rank first ([BM25](https://en.wikipedia.org/wiki/Okapi_BM25)). A newer file ranks a
+  little higher.
+- Words match whole, in singular or plural. Other forms of a word, and synonyms, don't match, so
+  the query should name the words a file might use.
+- `search_memory` searches the agent's workspace and the workspaces shared with it. The results
+  carry the labels of the files they quote.
 - `search_files` finds exact text, with a regular expression.
 
 People and apps search an agent's memory with
@@ -132,9 +133,9 @@ wardrik agent files put triage MEMORY.md ./memory.md
 wardrik agent files sync runbooks ./runbooks --delete
 ```
 
-- `sync` writes the files of a directory whose content differs, so a directory kept in git can be
-  the source of an agent's files.
-- Files written this way have no labels. The agent treats them as it treats its definition.
+- `sync` writes each file in the directory whose content differs from the agent's copy. A
+  directory kept in git can then be the source of an agent's files.
+- Files written this way have no labels. The agent trusts them as it trusts its own definition.
 - Agents can't use these operations. They reach other agents' files through mounts.
 
 See [`agent files`](/reference/cli/#files) and [Skills](/build/skills/).

@@ -16,8 +16,9 @@ Wardrik runs on Linux (x86_64 or arm64, glibc 2.35+). On macOS or Windows, use D
 curl -fsSL https://wardrik.dev/install.sh | sh
 ```
 
-Installs the newest release, or the one `WARDRIK_VERSION` names, to `~/.local`, or `/opt/wardrik`
-as root, and `rik` as an alias.
+The script installs the newest release to `~/.local`, or to `/opt/wardrik` when run as root. Set
+`WARDRIK_VERSION` to install a specific release. The script also installs `rik` as an alias for
+`wardrik`.
 
 	</TabItem>
 	<TabItem label="Docker">
@@ -35,8 +36,8 @@ docker exec -it wardrik wardrik init
 
 ## 2. Configure Wardrik
 
-At a terminal, the install script goes on to `init`. In Docker, or after
-`WARDRIK_NO_INIT=1`, run it yourself:
+When it runs in a terminal, the install script then runs `wardrik init`. In Docker, or when you
+set `WARDRIK_NO_INIT=1`, run it yourself:
 
 ```sh
 wardrik init
@@ -64,13 +65,13 @@ Open the chat in your browser? [Yn]:
 | `agents/assistant.md` | the [assistant](/build/assistant/) agent |
 | `env` | environment variables for the daemon, mode `600` |
 
-- `init` never overwrites a file, so it's safe to rerun. It asks how much agents do without
-  asking only as it writes `config.yaml`.
-- It offers what it finds on the machine, such as [Claude Code](/build/harnesses/) for coding. It
-  never installs anything: it shows the commands to run.
-- The key is stored in the vault, unless `env` already sets it.
+- `init` never overwrites a file, so you can run it again safely. It asks the approvals question
+  only when it writes a new `config.yaml`.
+- `init` offers to set up tools it finds on the machine, such as [Claude Code](/build/harnesses/)
+  for coding. It never installs anything. It shows the commands to run instead.
+- `init` seals the model provider's key in the vault, unless `env` already sets it.
 - The CLI authenticates automatically with a local admin token.
-- It offers to open the chat with the assistant in your browser. Later, `wardrik web` opens it.
+- `init` offers to open the chat with the assistant in your browser. Later, `wardrik web` opens it.
 - The install script skips `init` when `config.yaml` exists, so an upgrade keeps your setup.
 
 For non-interactive setup, pass flags instead:
@@ -80,11 +81,11 @@ wardrik init --provider anthropic --model claude-sonnet-5 --key-from-env MY_KEY 
   --set coding.claude=true --set approvals=careful
 ```
 
-Without a terminal, `approvals` is `balanced` unless `--set` names another.
-
-- `--set KEY=VALUE` answers an offer. `--answers FILE` reads the answers from YAML, or stdin with
-  `-`.
-- An offer with no answer takes `--yes`.
+- `--set KEY=VALUE` answers one offer. `--answers FILE` reads the answers from a YAML file, or
+  from stdin when `FILE` is `-`.
+- Without a terminal, `--yes` accepts every offer that has no answer. Without `--yes`, those offers
+  are declined.
+- Without a terminal, `approvals` is `balanced` unless `--set` names another preset.
 
 ## 3. Verify the installation
 

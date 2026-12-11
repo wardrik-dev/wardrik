@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agent_runtime",
   "title": "Agent runtime",
-  "description": "Resource use of a running agent. The numbers cover the agent's process, its current turn and its running tool calls.",
+  "description": "Resource use of a running agent. The numbers cover the agent, its current turn and its running tool calls.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -48,7 +48,7 @@
     "reductions": {
       "type": "integer",
       "minimum": 0,
-      "description": "The work the agent's processes have done, in BEAM reductions. Compare it between agents, or between two reads, to see which agents use the most CPU."
+      "description": "The work the agent has done, in reductions, a measure of CPU work. Compare it between agents, or between two reads, to see which agents use the most CPU."
     }
   },
   "examples": [

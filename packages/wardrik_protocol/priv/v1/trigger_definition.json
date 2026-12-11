@@ -16,7 +16,7 @@
     },
     "at": {
       "type": "string",
-      "description": "Use instead of every. A single time to run once, as 2026-11-17T09:00, read in timezone, or with an offset, as 2026-11-17T17:00:00Z, and no timezone. The trigger is removed after it runs. Setting a time that has passed is refused."
+      "description": "Use instead of every. A single time to run once, such as 2026-11-17T09:00 read in timezone, or a time with an offset, such as 2026-11-17T17:00:00Z, without timezone. The trigger is removed after it runs. A time that has already passed is refused."
     },
     "timezone": {
       "type": "string",
@@ -26,7 +26,7 @@
       "type": "string",
       "format": "date-time",
       "readOnly": true,
-      "description": "When the trigger runs next, in its time zone. agent.trigger_set returns it. A webhook, or an at that has run, has none."
+      "description": "When the trigger runs next, in its time zone. agent.trigger_set returns it. A webhook trigger, or an at trigger that has already run, has none."
     },
     "prompt": {
       "type": "string",
@@ -38,7 +38,7 @@
     },
     "ask_in": {
       "type": "string",
-      "description": "The conversation each run asks the agent in, as an agent's conversation ID. Leave it out to ask in the agent's own conversation. An agent's self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up asked for in a chat thread answers in that thread."
+      "description": "The conversation that each run sends its message to, as a conversation ID. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread."
     },
     "overlap": {
       "type": "string",
@@ -65,7 +65,7 @@
     "max_failures": {
       "type": "integer",
       "minimum": 1,
-      "description": "Pauses the trigger after this many failed runs in a row. A run fails when its source can't be polled or the agent can't be asked. agent.trigger_resume starts it again. Leave it out to never pause on failures."
+      "description": "Pauses the trigger after this many failed runs in a row. A run fails when its source can't be polled or the agent can't receive the message. agent.trigger_resume starts it again. Leave it out to never pause on failures."
     },
     "paused": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/trigger_paused",
@@ -117,7 +117,7 @@
               }
             }
           ],
-          "description": "Conditions on the request's JSON body, as a policy writes them, such as \"action = completed, workflow_run.conclusion = failure\", or a list of them, any of which matches. A request that doesn't match is answered without asking the agent."
+          "description": "Conditions on the request's JSON body, written as in a policy, such as \"action = completed, workflow_run.conclusion = failure\". A list of conditions matches if any entry matches. A request that doesn't match gets a response without running the agent."
         }
       },
       "description": "Use instead of every. An external service sends requests to the trigger. Each request runs the agent once."

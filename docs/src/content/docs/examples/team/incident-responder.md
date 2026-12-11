@@ -58,13 +58,13 @@ bindings:
   - {org: acme, role: worker, subjects: [user:acme/@statuspage]}
 ```
 
-- `domains` makes `maria@acme.com` the user `user:acme/@maria`. The `on-call` binding allows its
-  users to approve.
-- `worker` allows the status page app below to serve tools to `oncall` only.
+- `domains` maps the Slack member `maria@acme.com` to the user `user:acme/@maria`. The `on-call`
+  binding allows its users to approve the agent's calls.
+- The `worker` role allows the status page app below to serve tools to `oncall` and no other agent.
 - `only` excludes tools the agent doesn't need, such as merging or deleting a deployment.
 
-Statuspage has no MCP server, so it uses `statuspage.ts` from
-[Your first tool](/build/first-tool/#2-write-the-tool). Every post needs approval.
+Statuspage has no MCP server, so this example uses `statuspage.ts` from
+[Your first tool](/build/first-tool/#2-write-the-tool). Every status page post needs approval.
 
 ```yaml title="~/.config/wardrik/policies/incident.yaml"
 allow:
@@ -150,10 +150,10 @@ curl -X POST "https://agents.acme.example/v1/hooks/agt_.../pagerduty/$(cat hook.
 ## How it works
 
 - A webhook trigger starts a turn when PagerDuty sends the event. See [Trigger an agent](/build/triggers/).
-- Read-only calls run without approval. Every change needs on-call's approval, with its arguments
-  shown.
-- Argument rules set exact limits: replica count, and which workflow.
-- Logs are untrusted content, so rollback calls still require approval after the agent reads them.
-  `allow_after` allows only the postmortem.
-- `per: turn` requires approval for further model calls after spending reaches $3 per incident.
-  The call crossing the threshold still completes. See [Budgets](/concepts/budgets/).
+- Read-only calls run without approval. Every change needs approval from on-call, who sees the
+  call's arguments.
+- Argument rules set exact limits: the replica count, and the only workflow the agent may run.
+- Logs are untrusted content. After the agent reads them, gated calls need approval. The
+  exception is filing the postmortem in Linear, which `allow_after` allows.
+- With `per: turn`, further model calls need approval once an incident's turn has spent $3. The
+  call that crosses the threshold still completes. See [Budgets](/concepts/budgets/).

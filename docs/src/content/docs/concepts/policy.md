@@ -60,9 +60,9 @@ See all operators and patterns in [Policies › Patterns](/reference/policies/#p
 
 ## Gated tools
 
-Gated tools require explicit permission because they may change external state. Their calls need
-approval unless an `allow` rule matches; `default: allow` does not authorize them. `default: deny`
-still refuses a gated tool that no rule names.
+Gated tools require explicit permission because they may change external state. A gated tool call
+needs approval unless an `allow` rule matches it. `default: allow` doesn't allow gated tools. Under
+`default: deny`, a gated tool call that no rule matches is denied.
 
 - An MCP server's tools are gated unless the server marks them read-only. Set `gated:` on the
   server in `config.yaml` to override.
@@ -75,13 +75,14 @@ default: {read_only: allow, else: ask}   # by the tool's own read-only flag
 ```
 
 `run_lua` is not read-only, because its code can call tools that write. With the `default` above,
-each `run_lua` call asks. Add `allow: [run_lua]` to let it run: the policy still decides each tool
-its code calls. See [Skills](/build/skills/#what-a-script-can-do).
+each `run_lua` call needs approval. Add `allow: [run_lua]` to let scripts run without approval. The
+policy still checks each tool call a script makes. See [Skills](/build/skills/#what-a-script-can-do).
 
 ## Presets
 
-`wardrik init` asks how much agents do without asking you, and writes the answer as
-`policies/<answer>.yaml` and `defaults.policy` in `config.yaml`. Edit the file to change it.
+`wardrik init` asks how much agents may do without asking you. It writes the chosen preset to
+`policies/<preset>.yaml` and sets `defaults.policy` in `config.yaml`. Edit the file to change the
+rules.
 
 | Preset | Runs without asking | Asks you | Refused |
 | --- | --- | --- | --- |
@@ -89,8 +90,8 @@ its code calls. See [Skills](/build/skills/#what-a-script-can-do).
 | `balanced` | the above, and the assistant making, changing and asking its workers, even after outside content | gated tools that act outside Wardrik, such as sending mail or pushing code | deleting |
 | `hands-off` | every call, even after outside content | | deleting |
 
-- Each keeps a budget of 2,000,000 tokens a day per agent.
-- `balanced` is the default where no one answers, as with `--set` or without a terminal.
+- Each preset sets a budget of 2,000,000 tokens a day per agent.
+- Without a terminal, `init` chooses `balanced` unless `--set approvals=...` names another preset.
 
 ## Judges
 
@@ -107,7 +108,8 @@ judge:
       deny: 0.9
 ```
 
-- `deny` and `ask` apply at or above their probability. `allow` applies below it.
+- `deny` and `ask` apply when the probability is at or above their threshold. `allow` applies when
+  the probability is below its threshold.
 - Start with approval and denial thresholds. Review real calls before adding an `allow` threshold.
 - Set `TYPESAFE_API_KEY` for the default model.
 

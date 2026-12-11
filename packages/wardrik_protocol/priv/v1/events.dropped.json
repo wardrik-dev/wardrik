@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:events.dropped",
   "title": "wardrik.events.dropped",
-  "description": "Events a reader asked for were dropped from the agent's log before it read them; it reads on from the oldest the log still holds. Sent to that reader alone, and never written.",
+  "description": "Events were trimmed from the agent's log before the reader read them. Reading continues from the oldest event the log still holds. Only that reader receives this event, and it is never stored.",
   "type": "object",
   "properties": {
     "after": {

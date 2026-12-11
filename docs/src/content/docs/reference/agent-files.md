@@ -40,9 +40,9 @@ issues need an engineer.
 | [`workspace`](#workspace) | other agents' workspaces to mount |
 | [`context`](#context) | files loaded into every turn |
 | [`policy`](#policy) | a policy name, or inline rules |
-| `timeout` | a turn's limit in seconds, then `run.deadline_exceeded`; default: none |
-| `idle_timeout` | idle seconds before the process stops, or `infinity`; default `900` |
-| `max_iterations` | rounds of tool calls per turn, or `infinity`, then the turn fails; default `25` |
+| `timeout` | the longest a turn may run, in seconds; a longer turn fails with `run.deadline_exceeded`; default: none |
+| `idle_timeout` | the seconds an agent stays idle before it sleeps, or `infinity`; default `900` |
+| `max_iterations` | the most rounds of tool calls in one turn, or `infinity`; a turn that needs more fails; default `25` |
 | [`retries`](#retries) | retry settings for failed model calls |
 | [`model_options`](#model_options) | sampling and timeouts for its model calls |
 | [`compaction`](#compaction) | when older history is summarised, or `false` |
@@ -62,19 +62,19 @@ tools: [web_search, files, github/*, agents/*]
 
 | Entry | Tools |
 | --- | --- |
-| `web_search` | web search through Brave; needs a key, sealed with `wardrik vault put BRAVE_API_KEY --for api_key` or set as [`brave.api_key`](/reference/config/#keys). A key in the environment counts only through `brave.api_key`. Until it has one, it says how to add one |
-| `deep_research` | researches a topic with subagents |
-| `run_lua` | runs Lua in a sandbox, calling the agent's other tools; runs scripts from its files by path. See [Skills](/build/skills/) |
+| `web_search` | searches the web. It needs a Brave Search API key, sealed with `wardrik vault put BRAVE_API_KEY --for api_key` or set as [`brave.api_key`](/reference/config/#keys). A key in the environment works only through `brave.api_key`. Without a key, the tool tells the model how to add one |
+| `deep_research` | researches a topic with several subagents |
+| `run_lua` | runs Lua in a sandbox. The Lua code can call the agent's other tools, and can run a script from the agent's files by path. See [Skills](/build/skills/) |
 | `agent_create` | creates another agent in the same organization |
-| `files` | `read_file`, `write_file`, `edit_file`, `list_files`, `search_files`, `search_memory`, `delete_file` on its workspace and mounts |
+| `files` | `read_file`, `write_file`, `edit_file`, `list_files`, `search_files`, `search_memory` and `delete_file`, on the agent's workspace and mounts |
 | `NAME/*` | every tool of the MCP server `NAME` |
-| `servers/*` | every tool of every MCP server its owner added |
-| `workers/*` | every tool that connected [tool workers](/build/tool-workers/) serve to it |
-| `workers/NAME` | the tool `NAME` that connected tool workers serve to it. `NAME` can hold `*`, as in `workers/ship_*` |
+| `servers/*` | every tool of every MCP server the agent's owner added |
+| `workers/*` | every tool that connected [tool workers](/build/tool-workers/) serve to the agent |
+| `workers/NAME` | the tool `NAME` that connected tool workers serve to the agent. `NAME` can contain `*`, as in `workers/ship_*` |
 | `self/*` | `self_read`, `self_definition_read`, `self_schedule`, `self_trigger_set`, `self_trigger_remove` |
 | `agents/*` | `agents_list`, `agent_read`, `agent_definition_read`, `agent_ask`, `agent_define`, `agent_schedule`, `agent_trigger_set`, `agent_trigger_remove` |
 | `ops/read` | every operation that only reads, as a tool named after it: `agent_runs`, `agent_timeline`, `agent_calls`, `agent_resolved`, `agent_runtime`, `interrupts_list`, `audit_list`, `deployment_nodes`, `deployment_runtime` and the rest |
-| `ops/ID` | one operation, such as `ops/agent.runs` or `ops/agent.stop`. Approving and denying calls are never tools |
+| `ops/ID` | one operation, such as `ops/agent.runs` or `ops/agent.stop`. No tool can approve or deny a call |
 | `settings` | `settings_list`, `server_add`, `notify_target_add`, `oauth_app_add`, `secret_request` |
 | `help` | `wardrik_about`, `wardrik_doctor`, `docs_search`, `docs_read` |
 | `*` | all of the above but `ops/` |
@@ -82,9 +82,9 @@ tools: [web_search, files, github/*, agents/*]
 - A server that isn't added yet has no tools. [`GET .../definition`](/reference/http-api/#read-a-definition) lists it as `missing`.
 - In `self/*`, `agents/*`, `ops/` and `settings`, reads have no default approval requirement.
   Changes need approval unless explicitly allowed. Policy rules still apply to both.
-- Each acts with the agent's own [bindings](/run/orgs/#roles-and-bindings).
-- `secret_request` never sees a value. It answers the dashboard page and the command where a
-  person seals one.
+- Each of these tools acts with the agent's own [bindings](/run/orgs/#roles-and-bindings).
+- `secret_request` never sees a secret's value. It returns the dashboard page and the command
+  a person uses to seal the secret.
 - A created agent inherits the policy of the agent that created it.
 
 ## workspace
@@ -98,7 +98,7 @@ workspace:
 ```
 
 - Each entry is an agent in the same org, as `agent:NAME`, or a map of `agent` and `mode` (`read` or `write`).
-- Each is mounted at `shared/<name>/`.
+- Each entry's workspace is mounted at `shared/<name>/`.
 - Only mounts allowed by `config.yaml`'s [`workspace.shared`](/reference/config/#workspace) succeed.
   `mode: read` mounts a writable share read-only.
 - Over HTTP, entries are agent IDs.
@@ -115,8 +115,8 @@ context:
   max_bytes: 65536
 ```
 
-- Up to 20 files, from its workspace or a mount. Requires `files` in `tools`.
-- Up to 16 KB total, or `max_bytes` (1,024 to 262,144).
+- An agent loads up to 20 files, from its workspace or a mount. It needs `files` in `tools`.
+- The files load up to 16 KB in total, or up to `max_bytes` (1,024 to 262,144).
 
 ## policy
 
@@ -165,8 +165,8 @@ model_options: {temperature: 0.2, max_tokens: 4000, receive_timeout: 600}
 | `total_timeout` | none | maximum total duration of a model call, in seconds |
 
 - These merge over [`models.options`](/reference/config/#models) in `config.yaml`.
-- No other key is accepted. Options such as `base_url` belong to the operator, since each call
-  carries the deployment's API key.
+- No other key is accepted. Only the operator sets options such as `base_url`, in `config.yaml`,
+  because each model call carries the deployment's API key.
 
 ## compaction
 
@@ -178,18 +178,16 @@ compaction: {at: 0.5, keep: 0.15}
 | --- | --- | --- |
 | `at` | `0.5` | fraction of the context window that triggers a summary |
 | `keep` | `0.15` | fraction of the window kept verbatim |
-| `window` | the catalog's up to `200000`, or `128000` | the context window in tokens |
+| `window` | the model catalog's window, up to `200000`; `128000` for a model the catalog doesn't list | the context window in tokens |
 
-- Compaction is checked before each model call. It counts the tokens the last model call
-  reported.
-- When the older history is too long for one summary, it is summarised in pieces.
-- The summary call sends the agent's instructions and tools unchanged, so a provider's prompt
-  cache can serve most of it.
+- Wardrik checks before each model call whether to compact. It uses the token count that the
+  last model call reported.
+- When the older history is too long for one summary, Wardrik summarises it in pieces.
 - The person's latest message is always kept word for word.
 - Each summary is a model call, and counts towards the agent's budget.
-- A catalog window above 200,000 tokens counts as 200,000, since providers often accept less
-  than the catalog says. Set `window` to use more.
-- Set it for every agent with [`defaults`](/reference/config/#defaults), as
+- When the model catalog lists a window above 200,000 tokens, Wardrik uses 200,000, because
+  providers often accept less than the catalog lists. Set `window` to use more.
+- Set compaction for every agent with [`defaults`](/reference/config/#defaults), as
   `defaults: {compaction: {at: 0.4}}`. An agent's own `compaction` replaces the default whole.
 
 ## digest
@@ -198,9 +196,9 @@ compaction: {at: 0.5, keep: 0.15}
 digest: false
 ```
 
-- On by default. The agent writes a digest of each conversation before it sleeps, after
+- Digests are on by default. The agent writes a digest of each conversation before it sleeps, after
   `idle_timeout`. See [Digests](/concepts/files-and-memory/#digests).
-- It needs the `files` tool. Without it, no digest is written.
+- A digest needs the `files` tool. Without `files`, the agent writes no digest.
 - Each digest is a model call, and counts towards the agent's budget.
 
 ## triggers
@@ -231,12 +229,12 @@ triggers:
 | `timezone` | `Etc/UTC` | the IANA time zone for `every` or `at` |
 | `prompt` | | the message sent to the agent |
 | `prompt_file` | | instead of `prompt`, a workspace file to read the message from |
-| `overlap` | `settle` | `skip`, `queue`, or `settle` a run while the agent is busy; `at` and webhooks default to `queue` |
-| `missed` | `run_once` | `run_once` or `skip` runs missed while the daemon was down |
-| `jitter` | `0` | maximum random delay in seconds |
+| `overlap` | `settle` | what a run does while the agent is busy: `skip`, `queue` or `settle`; `at` and webhook triggers default to `queue` |
+| `missed` | `run_once` | after runs were missed while the daemon was down: `run_once` runs the trigger once, `skip` drops the missed runs |
+| `jitter` | `0` | the maximum random delay before a run, in seconds |
 | `max_failures` | | pauses the trigger after this many failed runs in a row; see [pause a trigger](/build/triggers/#pause-a-trigger) |
-| `feed` | | RSS or Atom URLs; sends only when a feed has new entries |
-| `webhook` | | instead of `every`: `secret`, `verify` (`shared` or `standard`), and `when`, [conditions](/build/triggers/#filter-requests) on the body |
+| `feed` | | RSS or Atom URLs; the trigger sends a message only when a feed has new entries |
+| `webhook` | | instead of `every`: `secret`, `verify` (`shared` or `standard`), and `when`, which holds [conditions](/build/triggers/#filter-requests) on the request body |
 
 A webhook trigger receives requests at [`POST /v1/hooks/{agent}/{trigger}`](/reference/http-api/#deliver-a-webhook).
 
@@ -253,7 +251,7 @@ notify:
 
 - A target is a name from `config.yaml`'s [`notify`](/reference/config/#notify), a webhook added for the owner, or a room as `channel:room`.
 - `on` defaults to `[parked, failed]`.
-- A list of routes sends each route's events to its own targets. A target in two routes is told once.
+- A list of routes sends each route's events to its own targets. A target in two routes receives each notice once.
 
 ```yaml
 notify:

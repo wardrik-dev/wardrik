@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agent.defined",
   "title": "wardrik.agent.defined",
-  "description": "Someone wrote an agent's definition, and the agent was started, or brought to it.",
+  "description": "Someone wrote an agent's definition. The agent was started, or updated to the new definition.",
   "type": "object",
   "properties": {
     "agent": {

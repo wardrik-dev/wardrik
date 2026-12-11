@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:run.resumed",
   "title": "wardrik.run.resumed",
-  "description": "An interrupted run carried on.",
+  "description": "An interrupted run continued.",
   "type": "object",
   "properties": {
     "run": {

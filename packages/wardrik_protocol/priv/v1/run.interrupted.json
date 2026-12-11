@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:run.interrupted",
   "title": "wardrik.run.interrupted",
-  "description": "A run stopped to wait on a person, for each interrupt it lists.",
+  "description": "A run paused to wait for a person to answer each interrupt it lists.",
   "type": "object",
   "properties": {
     "run": {

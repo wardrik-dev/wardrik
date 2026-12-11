@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:prompts.suggested",
   "title": "wardrik.prompts.suggested",
-  "description": "A middleware suggested questions the person might ask next. A chat app shows them with the run's reply.",
+  "description": "Questions the person might ask next were suggested. A chat app shows them with the run's reply.",
   "type": "object",
   "properties": {
     "prompts": {

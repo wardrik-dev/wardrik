@@ -24,7 +24,7 @@
         "positive",
         "negative"
       ],
-      "description": "Whether the answer helped."
+      "description": "Whether the person found the answer helpful."
     },
     "rated_by": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

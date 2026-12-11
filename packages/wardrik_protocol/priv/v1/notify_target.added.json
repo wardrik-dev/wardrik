@@ -23,7 +23,7 @@
     },
     "owner": {
       "type": "string",
-      "description": "Whose agents' notices it takes, as your app names them."
+      "description": "The owner whose agents send notices to the target."
     },
     "actor": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

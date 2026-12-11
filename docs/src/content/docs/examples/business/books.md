@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-Enter bills and reconcile transactions each weekday morning. Bills with every line under $1,000
-post automatically; any line of $1,000 or more requires approval in Slack. The policy denies
-bills charged to the payroll account and all bill payments.
+Enter bills and reconcile transactions each weekday morning. A bill with every line under $1,000
+posts without approval. A bill with any line of $1,000 or more needs approval in Slack. The policy
+denies bills charged to the payroll account, and all bill payments.
 
 Requires Intuit's [QuickBooks MCP server](https://github.com/intuit/quickbooks-online-mcp-server),
 built on the daemon's machine, and a [Slack app](/build/slack/).
@@ -99,7 +99,7 @@ requires approval in `#accounting`, where the notification shows the proposed bi
 
 ## How it works
 
-- Policy rules on call arguments: amounts and account IDs. See [Policy](/concepts/policy/).
-- A `deny` that no prompt can bypass.
-- Approvals in Slack, each recorded with the approver.
-- Corrections are written to `VENDORS.md` and loaded into the next turn.
+- Policy rules match call arguments, here the amounts and account IDs. See [Policy](/concepts/policy/).
+- No prompt can bypass a `deny` rule.
+- Each approval in Slack is recorded with the person who approved it.
+- The agent writes accountants' corrections to `VENDORS.md`, which is loaded into every turn.

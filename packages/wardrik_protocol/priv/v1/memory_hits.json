@@ -28,11 +28,11 @@
           "line": {
             "type": "integer",
             "minimum": 1,
-            "description": "The line its best passage starts on."
+            "description": "The line where the file's best passage starts."
           },
           "excerpt": {
             "type": "string",
-            "description": "Its best passage, cut to 600 bytes."
+            "description": "The file's best passage, cut to 600 bytes."
           },
           "at": {
             "type": [
@@ -44,7 +44,7 @@
           },
           "score": {
             "type": "number",
-            "description": "How well it answers the query. Higher is better; only the order means anything."
+            "description": "How well the file matches the query. Higher is better. Only the order is meaningful."
           }
         }
       }

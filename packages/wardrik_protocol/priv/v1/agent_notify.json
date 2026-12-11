@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agent_notify",
   "title": "Where an agent sends notifications",
-  "description": "The input of agent.notify_set. It says where the agent sends notifications from now on.",
+  "description": "The input of agent.notify_set. It sets where the agent sends notifications.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

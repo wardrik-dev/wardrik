@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:nodes",
   "title": "Nodes",
-  "description": "What deployment.nodes answers: the deployment's nodes, each with how many agents run on it, how many of those work, wait or wait on a person, and how many sleep on none.",
+  "description": "What deployment.nodes answers: the deployment's nodes, each with how many agents run on it and how many of those are working, waiting, or waiting for a person, plus how many agents are asleep.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -25,12 +25,12 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "The node's name, as an agent's node is given."
+            "description": "The node's name, in the same form as an agent's node."
           },
           "agents": {
             "type": "integer",
             "minimum": 0,
-            "description": "How many agents run on it."
+            "description": "How many agents run on the node."
           }
         }
       }
@@ -38,22 +38,22 @@
     "running": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many agents on the nodes answer a message now."
+      "description": "How many agents on the nodes are answering a message."
     },
     "idle": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many agents on the nodes wait for a message."
+      "description": "How many agents on the nodes are waiting for a message."
     },
     "parked": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many agents on the nodes wait on a person to decide."
+      "description": "How many agents on the nodes are waiting for a person to decide."
     },
     "asleep": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many agents sleep, on no node, until something asks them."
+      "description": "How many agents are asleep, on no node, until a message arrives."
     }
   },
   "examples": [

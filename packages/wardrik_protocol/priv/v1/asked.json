@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:asked",
   "title": "A message asked",
-  "description": "What agent.ask answers: the message by its id, with the cursor where the agent's log stood. The turn that answers it is written after it.",
+  "description": "What agent.ask answers: the message's id, and the cursor at the end of the agent's log. The turn that answers the message is written after that cursor.",
   "type": "object",
   "additionalProperties": false,
   "required": [

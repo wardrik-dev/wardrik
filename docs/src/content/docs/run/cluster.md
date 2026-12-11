@@ -24,7 +24,7 @@ agents:
   max_per_node: 5000   # agents and conversations a node runs
   max_memory: 80       # percent of the machine's memory
   max_cpu: 90          # percent of its CPU
-  hibernate_after: 60  # seconds idle before an agent compacts its memory
+  hibernate_after: 60  # seconds idle before an agent frees unused memory
 ```
 
 - A node at `max_per_node`, or above `max_memory` or `max_cpu`, accepts no new agents.
@@ -82,7 +82,7 @@ cluster:
   size: 3
 ```
 
-Set the node name and Erlang distribution address in each machine’s `env` file:
+Set each machine's node name, and the address other nodes reach it on, in its `env` file:
 
 ```sh title="~/.config/wardrik/env"
 WARDRIK_NODE=wardrik@box1
@@ -93,8 +93,8 @@ RELEASE_COOKIE=...                    # the same on every node
 
 - Give every node the same vault key, agent files and policies.
 - Open epmd's port, 4369, and each node's distribution port between the machines.
-- Erlang distribution isn't encrypted, and the cookie lets anyone who reaches a node run code on
-  it. Run nodes on a private network that encrypts, such as Tailscale or WireGuard. See
+- Nodes talk to each other over Erlang distribution, which isn't encrypted. Anyone who reaches a
+  node and has the cookie can run code on it. Run nodes on a private network that encrypts, such as Tailscale or WireGuard. See
   [Security](/run/security/#distribution).
 - Nodes not listed in `cluster.nodes` cannot start.
 

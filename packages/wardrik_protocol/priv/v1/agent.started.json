@@ -28,7 +28,7 @@
       "required": [
         "id"
       ],
-      "description": "The conversation it holds; left out for the agent's own history."
+      "description": "The conversation the agent loaded. Absent for the agent's main conversation."
     },
     "node": {
       "type": "string"

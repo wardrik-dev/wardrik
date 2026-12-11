@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:audit",
   "title": "A page of the audit",
-  "description": "What audit.list answers: what people changed across the deployment, oldest first.",
+  "description": "What audit.list answers: the changes people made across the deployment, oldest first.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,7 @@
     "next": {
       "type": "integer",
       "minimum": 0,
-      "description": "The sequence after these changes, to read on from."
+      "description": "The sequence after these changes, to continue reading from."
     }
   },
   "examples": [

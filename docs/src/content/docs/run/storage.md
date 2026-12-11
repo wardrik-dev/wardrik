@@ -39,11 +39,11 @@ storage:
 ```
 
 - Works with AWS S3, Cloudflare R2, Tigris and MinIO. R2 takes `region: auto`.
-- Create the bucket first. At startup, Wardrik checks that it rejects writes with a failed
-  condition. It will not start if the bucket fails this check.
-- For backends that ignore version conditions on deletes, such as MinIO, Wardrik writes an empty
-  object and treats it as deleted.
-- Every read is a request, so it's slower than disk or Postgres.
+- Create the bucket first. The bucket must support conditional writes. Wardrik checks this at
+  startup and doesn't start if the check fails.
+- On backends that ignore conditions on deletes, such as MinIO, Wardrik marks a deleted key with an
+  empty object instead of deleting it.
+- S3 is slower than disk or Postgres, because every read is a request.
 - On Tigris, add `headers: {x-tigris-consistent: "true"}`.
 - `${NAME}` here resolves from the environment or the env file, not the vault.
 

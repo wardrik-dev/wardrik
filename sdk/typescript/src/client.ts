@@ -135,7 +135,7 @@ export class Wardrik extends Operations {
   }
 
   /**
-   * Answers calls to the tools added with `tool` until `signal` aborts. Reconnects on its own.
+   * Answers calls to the tools added with `tool` until `signal` aborts. Reconnects after a drop.
    * Throws a `WardrikError` if the token is refused.
    */
   work(options: WorkOptions = {}): Promise<void> {

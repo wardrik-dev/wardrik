@@ -38,7 +38,7 @@
           "type": "null"
         }
       ],
-      "description": "What the call cost, on a call the model answered; null where nobody prices the model, which is not the same as nothing."
+      "description": "What the call cost, if the model answered. null when the model has no price, which isn't the same as zero."
     },
     "status": {
       "type": "string",
