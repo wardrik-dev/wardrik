@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Compaction runs before every model call, not only when a turn starts. A turn with many tool
+  calls is compacted while it runs.
+- Compaction counts the tokens the last model call reported. Before the first model call, it
+  also counts the instructions and the tool definitions.
+- Compaction can cut the history before a model's answer, not only before a person's message.
+  A conversation with one message from a person and long tool results can now be compacted.
+- When the older history is too long for one summary, it is summarised in pieces. Before, that
+  summary failed, and the model call ran on the whole history.
+- Compaction starts at `0.5` of the context window, down from `0.6`, and keeps `0.15` of it,
+  down from `0.25`.
+
 ## 0.1.0-rc.30 (2026-12-10)
 
 - Pause and resume an agent's triggers. A trigger with `max_failures` pauses itself after that

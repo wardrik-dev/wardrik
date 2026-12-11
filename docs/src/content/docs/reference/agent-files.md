@@ -170,14 +170,19 @@ model_options: {temperature: 0.2, max_tokens: 4000, receive_timeout: 600}
 ## compaction
 
 ```yaml
-compaction: {at: 0.6, keep: 0.25}
+compaction: {at: 0.5, keep: 0.15}
 ```
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `at` | `0.6` | fraction of the context window that triggers a summary |
-| `keep` | `0.25` | fraction of the window kept verbatim |
+| `at` | `0.5` | fraction of the context window that triggers a summary |
+| `keep` | `0.15` | fraction of the window kept verbatim |
 | `window` | the catalog's, or `128000` | the context window in tokens |
+
+- Compaction is checked before each model call. It counts the tokens the last model call
+  reported.
+- When the older history is too long for one summary, it is summarised in pieces.
+- Each summary is a model call, and counts towards the agent's budget.
 
 ## digest
 

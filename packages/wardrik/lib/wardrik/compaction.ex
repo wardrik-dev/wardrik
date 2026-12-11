@@ -1,20 +1,28 @@
 defmodule Wardrik.Compaction do
   @moduledoc """
-  Summarises an agent's older history when a turn starts. A definition sets it with
-  `compaction`, as `{at: 0.6, keep: 0.25}`, or `false` to turn it off.
+  Summarises an agent's older history before a model call, so the prompt stays under the
+  model's context window. A definition sets it with `compaction`, as `{at: 0.5, keep: 0.15}`, or
+  `false` to turn it off.
 
   ## Options
 
-    * `:at` - the share of the context window that starts it. `0.6` unless set.
-    * `:keep` - the share kept word for word. `0.25` unless set.
+    * `:at` - the share of the context window that starts it. `0.5` unless set.
+    * `:keep` - the share kept word for word. `0.15` unless set.
     * `:window` - the window in tokens, where the catalog has none. `128_000` unless set.
 
   ## Notes
 
+    * It runs before every model call, so a turn with many tool calls is compacted while it runs.
+    * It measures the prompt by the tokens the last model call reported, plus an estimate for the
+      messages added since that call. Before the agent's first model call, it estimates the
+      instructions, the tool definitions and the history.
     * The agent's own model writes the summary. Policy and budgets apply.
-    * History is cut only where a person's message starts.
+    * It cuts the history before a person's message or before a model's answer. A tool call and
+      its result always stay together.
+    * When the older history is too long for one summary, it is summarised in pieces, in order.
+      The summary of each piece builds on the summary of the pieces before it.
     * The summary keeps the labels of what it replaces, such as `"outside"`.
-    * If it fails, the turn runs with the history as it was.
+    * If a summary fails, the model call runs with the history as it was.
     * Emits `[:wardrik, :conversation, :compacted]`.
   """
 
@@ -22,8 +30,8 @@ defmodule Wardrik.Compaction do
 
   alias Wardrik.Context
 
-  @at 0.6
-  @keep 0.25
+  @at 0.5
+  @keep 0.15
   @window 128_000
   @bytes_per_token 4
   @instructions """
@@ -33,7 +41,7 @@ defmodule Wardrik.Compaction do
   """
 
   @impl Wardrik.Middleware
-  def call(%Context{step: :turn, resume: nil} = context, next, opts) do
+  def call(%Context{step: :generate} = context, next, opts) do
     compacted = compact(context, opts)
     next.(compacted)
   end
@@ -43,34 +51,76 @@ defmodule Wardrik.Compaction do
   defp compact(context, opts) do
     spec = Context.spec(context, context.model)
     window = opts[:window] || WardrikCore.context_window(spec) || @window
+    at = Keyword.get(opts, :at, @at) * window
 
-    if tokens(context.messages) > Keyword.get(opts, :at, @at) * window,
-      do: handle_summarize(context, Keyword.get(opts, :keep, @keep) * window),
+    if count_tokens(context) > at,
+      do: handle_summarize(context, Keyword.get(opts, :keep, @keep) * window, at),
       else: context
   end
 
-  defp handle_summarize(context, keep) do
+  defp handle_summarize(context, keep, piece) do
     with {[_ | _] = older, kept} <- split(context.messages, keep),
-         {:ok, summarized} <- summarize(context, older) do
-      replace(context, summarized, [summary(summarized.response, older) | kept])
+         pieces = split_pieces(older, piece),
+         {:ok, summarized} <- summarize(context, pieces) do
+      summary = summary(summarized.response, older)
+      replace(context, summarized, [summary | kept])
     else
       _unchanged -> context
     end
   end
 
-  defp split(messages, keep), do: Enum.split(messages, cut(messages, keep))
+  defp split(messages, keep) do
+    cut = find_cut(messages, keep)
+    Enum.split(messages, cut)
+  end
 
-  defp cut(messages, keep) do
-    starts = turn_starts(messages)
+  defp find_cut(messages, keep) do
+    cuts = find_cuts(messages)
 
-    case Enum.filter(starts, fn start -> tokens(Enum.drop(messages, start)) <= keep end) do
+    case Enum.filter(cuts, &(estimate_tail(messages, &1) <= keep)) do
       [first | _rest] -> first
-      [] -> List.last(starts, 0)
+      [] -> List.last(cuts, 0)
     end
   end
 
-  defp turn_starts(messages),
-    do: for({%{role: :user}, index} <- Enum.with_index(messages), index > 0, do: index)
+  defp estimate_tail(messages, cut) do
+    messages
+    |> Enum.drop(cut)
+    |> estimate_tokens()
+  end
+
+  defp find_cuts(messages),
+    do:
+      for(
+        {%{role: role}, index} <- Enum.with_index(messages),
+        index > 0 and role in [:user, :assistant],
+        do: index
+      )
+
+  # Pieces start at cuts too. A piece that opened with a tool result, apart from its call, is
+  # refused by most providers.
+  defp split_pieces(older, piece) do
+    cuts = find_cuts(older)
+
+    older
+    |> Enum.with_index()
+    |> Enum.chunk_while([], &segment(&1, &2, cuts), &{:cont, Enum.reverse(&1), []})
+    |> Enum.chunk_while([], &fill(&1, &2, piece), &{:cont, &1, []})
+  end
+
+  defp segment({message, index}, segment, cuts) do
+    if index in cuts,
+      do: {:cont, Enum.reverse(segment), [message]},
+      else: {:cont, [message | segment]}
+  end
+
+  defp fill(segment, [], _piece), do: {:cont, segment}
+
+  defp fill(segment, filled, piece) do
+    if estimate_tokens(filled ++ segment) > piece,
+      do: {:cont, filled, segment},
+      else: {:cont, filled ++ segment}
+  end
 
   defp replace(context, summarized, messages) do
     emit(context, messages)
@@ -83,9 +133,35 @@ defmodule Wardrik.Compaction do
     }
   end
 
-  defp summarize(context, older) do
-    summarizing = %{context | instructions: @instructions, messages: older, tools: []}
-    Context.run(summarizing, {:step, "compaction"}, &WardrikCore.generate/1)
+  # The summary is a model call too. It runs without this middleware, so it never compacts.
+  defp summarize(context, pieces) do
+    summarizing = %{
+      context
+      | instructions: @instructions,
+        tools: [],
+        response: nil,
+        middleware:
+          Enum.reject(context.middleware, &match?({__MODULE__, _opts}, Context.entry(&1)))
+    }
+
+    Enum.reduce_while(pieces, {:ok, summarizing}, &summarize_piece/2)
+  end
+
+  defp summarize_piece(piece, {:ok, summarizing}) do
+    carried = carry_summary(summarizing.response)
+    asking = %{summarizing | messages: carried ++ piece}
+
+    case Context.run(asking, {:step, "compaction"}, &WardrikCore.generate/1) do
+      {:ok, summarized} -> {:cont, {:ok, summarized}}
+      failed -> {:halt, failed}
+    end
+  end
+
+  defp carry_summary(nil), do: []
+
+  defp carry_summary(response) do
+    text = ReqLLM.Response.text(response)
+    [ReqLLM.Context.user("The summary of the conversation so far:\n\n" <> text)]
   end
 
   defp summary(response, older) do
@@ -101,12 +177,43 @@ defmodule Wardrik.Compaction do
       span: context.span,
       messages_before: length(context.messages),
       messages_after: length(messages),
-      tokens_before: tokens(context.messages),
-      tokens_after: tokens(messages)
+      tokens_before: count_tokens(context),
+      tokens_after: estimate_tokens(messages)
     })
   end
 
-  defp tokens(messages), do: div(Enum.sum_by(messages, &bytes/1), @bytes_per_token)
+  defp count_tokens(
+         %Context{response: %ReqLLM.Response{usage: %{input_tokens: input} = usage}} = context
+       )
+       when is_integer(input) do
+    added = take_since_answer(context.messages)
+    input + Map.get(usage, :output_tokens, 0) + estimate_tokens(added)
+  end
+
+  defp count_tokens(context) do
+    tools = Enum.sum_by(context.tools, &measure_tool/1)
+    instructions = byte_size(context.instructions || "")
+    div(instructions + tools, @bytes_per_token) + estimate_tokens(context.messages)
+  end
+
+  defp take_since_answer(messages) do
+    messages
+    |> Enum.reverse()
+    |> Enum.take_while(&(&1.role != :assistant))
+  end
+
+  defp measure_tool(tool) do
+    tool.req_llm
+    |> ReqLLM.Tool.to_schema()
+    |> JSON.encode!()
+    |> byte_size()
+  end
+
+  defp estimate_tokens(messages) do
+    messages
+    |> Enum.sum_by(&bytes/1)
+    |> div(@bytes_per_token)
+  end
 
   defp bytes(message) do
     text = for %{text: text} when is_binary(text) <- message.content, do: byte_size(text)

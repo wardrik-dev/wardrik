@@ -790,27 +790,32 @@ defmodule Wardrik.DefinitionsTest do
   end
 
   describe "compaction" do
-    test "summarises an agent's older history as a turn begins", %{scope: scope} do
+    test "summarises an agent's older history before a model call", %{scope: scope} do
       answers([answer("Noted."), answer("You sent a long note."), answer("Done.")])
 
       define(scope, "acme/notes", %{"model" => @model, "compaction" => %{"window" => 20}})
 
-      run!(scope, "agent.ask", %{"agent" => "acme/notes", "content" => String.duplicate("x", 100)})
+      note = String.duplicate("x", 100)
+      run!(scope, "agent.ask", %{"agent" => "acme/notes", "content" => note})
 
       until("wardrik.run.completed")
 
       run!(scope, "agent.ask", %{"agent" => "acme/notes", "content" => "Again."})
 
-      assert %{"data" => %{"messages_before" => 3, "messages_after" => 2}} =
+      assert %{"data" => %{"messages_before" => 3, "messages_after" => 3}} =
                until("wardrik.conversation.compacted")
 
       until("wardrik.run.completed")
       assert_receive {:prompted, _first}
       assert_receive {:prompted, _summarising}
       assert_receive {:prompted, messages}
+      prompt = Enum.reject(messages, &(&1.role == :system))
 
-      assert [%{content: [%{text: "A summary of the conversation" <> _rest}]}, %{role: :user}] =
-               Enum.reject(messages, &(&1.role == :system))
+      assert [
+               %{content: [%{text: "A summary of the conversation" <> _rest}]},
+               %{role: :assistant},
+               %{role: :user}
+             ] = prompt
     end
   end
 
