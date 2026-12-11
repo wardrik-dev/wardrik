@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agent_resolved",
   "title": "Agent resolved",
-  "description": "What an agent gets from the app that runs it: who it works for, its policies, MCP servers, notify targets, channels and workspaces. The app decides this each time the agent runs.",
+  "description": "What an agent gets from the deployment: who it works for, its policies, MCP servers, notify targets, channels and workspaces. The deployment decides this each time the agent runs.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -41,11 +41,11 @@
           },
           "server": {
             "type": "string",
-            "description": "The server's name: its owner's name for it, or the name the app starts it by."
+            "description": "The server's name, as its owner or the deployment's configuration names it."
           },
           "owner": {
             "type": "string",
-            "description": "Who keeps the server: its owner, or `deployment` for one the app starts with. Absent when the app gives no owner."
+            "description": "Who keeps the server: its owner, or `deployment` for a server in the deployment's configuration. Absent when the server has no owner."
           },
           "tools": {
             "type": "array",
@@ -62,7 +62,7 @@
       "items": {
         "type": "object"
       },
-      "description": "The app's policies for the agent, in the same format as a policy file. Each tool call is checked against all of them."
+      "description": "The deployment's policies for the agent, in the same format as a policy file. Each tool call is checked against all of them."
     },
     "policies": {
       "type": "object",
@@ -91,7 +91,7 @@
           },
           "target": {
             "type": "string",
-            "description": "The target's name in the app. Missing when the app sends the notices itself."
+            "description": "The target's name in the deployment. Missing when the deployment sends the notices itself."
           }
         }
       }

@@ -16,11 +16,11 @@
     },
     "connected": {
       "type": "boolean",
-      "description": "Whether its agents can call it now."
+      "description": "Whether the owner's agents can call the server now."
     },
     "authorization": {
       "$ref": "urn:wardrik:schema:v1:authorization",
-      "description": "Where to sign in to it, where someone has to first."
+      "description": "Where to sign in, if someone must sign in first."
     }
   },
   "examples": [

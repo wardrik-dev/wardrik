@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:reloaded",
   "title": "Reloaded",
-  "description": "What deployment.reload answers: the nodes that read every agent's definition again, and what the declarations couldn't read or define.",
+  "description": "What deployment.reload answers: the nodes that read every agent's definition again, and any problems with the agent files.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,7 +20,7 @@
       "items": {
         "type": "string"
       },
-      "description": "What the deployment's declarations, as agent files, couldn't read or define, a line each. None unless set."
+      "description": "Problems reading or defining the deployment's agent files, one line each. Absent when there are none."
     }
   },
   "examples": [

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agent.forgotten",
   "title": "wardrik.agent.forgotten",
-  "description": "Someone removed an agent, with everything it had.",
+  "description": "Someone removed an agent and everything it held.",
   "type": "object",
   "properties": {
     "agent": {
@@ -20,7 +20,7 @@
     },
     "resource": {
       "type": "string",
-      "description": "The pattern someone removed every agent it covers by at once, where it was one of them; every agent's entry from that one change shares its trace."
+      "description": "The pattern of a removal that covered several agents, including this one. Every agent's event from that removal shares its trace."
     },
     "actor": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

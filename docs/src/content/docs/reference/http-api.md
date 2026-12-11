@@ -828,7 +828,7 @@ curl $WARDRIK_URL/v1/deployment/runtime -H "Authorization: Bearer $WARDRIK_TOKEN
 
 - `memory` is in bytes. `resident` is the memory that the operating system reports, on Linux only.
 - `process_groups` counts the node's processes by the module that runs them, largest group first.
-- `os`, when present, holds the machine's load, memory and disks.
+- `os` holds the machine's load, memory and disks.
 
 ### Reload definitions
 

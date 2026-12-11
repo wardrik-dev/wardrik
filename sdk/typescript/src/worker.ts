@@ -21,7 +21,8 @@ export interface ToolContext {
   /** Aborts when Wardrik stops waiting for the call. */
   signal: AbortSignal;
   /**
-   * Reports what the call cost, in US dollars. Each report adds to the total. Budgets count it.
+   * Reports what the call cost, in US dollars. Each report adds to the call's total, and the total
+   * counts toward the agent's budget.
    * Throws a `RangeError` for a negative or non-finite amount.
    */
   cost(usd: number): void;
@@ -32,26 +33,29 @@ export interface ToolDefinition<Input extends StandardSchemaWithJSON = StandardS
   /** The tool's name. Agents see it as `workers__<name>`. */
   name: string;
   title?: string;
-  /** What it does, for the model. */
+  /** What the tool does. The model reads this description. */
   description?: string;
-  /** Its arguments' schema, such as `z.object({ … })`. */
+  /** The schema of the tool's arguments, such as `z.object({ … })`. */
   input: Input;
   /**
-   * `true` if running it again with the same idempotency key has no second effect.
-   * A call cut off mid-run runs again if every worker offering the tool says so.
-   * Otherwise it waits on a person.
+   * `true` if running the tool again with the same idempotency key has no further effect.
+   * If a call is interrupted, Wardrik runs it again only when every worker that offers the tool
+   * marks it `idempotent` or `readOnly`. Otherwise the call waits for a person's approval.
    */
   idempotent?: boolean;
-  /** `true` if it changes nothing. Other tools wait on a person unless the agent's policy allows them. */
+  /**
+   * `true` if the tool changes nothing. A call to any other tool waits for a person's approval,
+   * unless the agent's policy allows it.
+   */
   readOnly?: boolean;
   /**
-   * Milliseconds Wardrik waits for a call's answer. Defaults to `60_000`. A call that takes
-   * longer is cancelled and counts as cut off.
+   * Milliseconds Wardrik waits for a call's answer. Defaults to `60_000`. Wardrik cancels a call
+   * that takes longer, and treats the call as interrupted.
    */
   timeout?: number;
   /**
-   * Bytes of an answer the model reads. Defaults to `65_536`. A longer answer keeps its start and
-   * end, and the model is told how much was left out.
+   * The most bytes of an answer that the model reads. Defaults to `65_536`. For a longer answer,
+   * the model reads the start and the end, and Wardrik tells the model how much was left out.
    */
   maxResultBytes?: number;
   /** Runs the tool. Return an object or a string. Throw to fail the call. */

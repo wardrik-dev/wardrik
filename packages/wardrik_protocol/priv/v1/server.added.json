@@ -23,7 +23,7 @@
     },
     "owner": {
       "type": "string",
-      "description": "Whose agents it serves, as your app names them."
+      "description": "The owner whose agents use the server."
     },
     "actor": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:notify_target",
   "title": "A notify target",
-  "description": "A place an owner's agents' notices go: who holds it, where it came from, and what kind it is. Never its secret, nor a config target's options.",
+  "description": "A notify target for an owner's agents: who holds it, where it came from, and what kind it is. The response never includes its secret or a configured target's options.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,7 +24,7 @@
     },
     "kind": {
       "type": "string",
-      "description": "What sends its notices, as webhook or room. A target added at runtime is a webhook."
+      "description": "How the target delivers notices: webhook or room. A target added at runtime is a webhook."
     },
     "url": {
       "type": "string",
@@ -36,7 +36,7 @@
       "required": [
         "name"
       ],
-      "description": "The vault secret that signs a runtime webhook's notices. Omitted for one without, and for a config target.",
+      "description": "The vault secret that signs a runtime webhook's notices. Omitted when there is none, and for a configured target.",
       "properties": {
         "name": {
           "type": "string",

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:room.unbound",
   "title": "wardrik.room.unbound",
-  "description": "Someone had the agent that answered in a room of a channel stop.",
+  "description": "Someone stopped an agent from answering in a room of a channel.",
   "type": "object",
   "properties": {
     "channel": {

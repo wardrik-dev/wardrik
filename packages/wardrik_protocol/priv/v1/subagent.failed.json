@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:subagent.failed",
   "title": "wardrik.subagent.failed",
-  "description": "A subagent failed, with what it did and cost before it did: its events stay out of the log, so these are the whole of it.",
+  "description": "A subagent failed. The subagent's events aren't in the log, so this event holds everything it did and cost before it failed.",
   "type": "object",
   "properties": {
     "agent": {
@@ -41,7 +41,7 @@
           "type": "null"
         }
       ],
-      "description": "What its model calls and tools cost, together, which counts as the calling tool's; null where nothing priced them."
+      "description": "The total cost of the subagent's model calls and tools, which counts as the calling tool's cost. null when nothing had a price."
     }
   },
   "additionalProperties": false,

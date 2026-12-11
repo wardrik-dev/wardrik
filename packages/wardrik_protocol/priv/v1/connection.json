@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:connection",
   "title": "A connection",
-  "description": "An account the caller can connect, by its provider's name, whether they hold it, and whether a sign-in to it is under way. A value is never answered.",
+  "description": "An account the caller can connect, by its provider's name, with whether the caller is connected and whether a sign-in is in progress. A token value is never returned.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,15 +12,15 @@
   "properties": {
     "provider": {
       "type": "string",
-      "description": "The account's name: an OAuth app's, or an MCP server's that makes its own sign-in."
+      "description": "The account's name: the name of an OAuth app, or of an MCP server that has its own sign-in."
     },
     "connected": {
       "type": "boolean",
-      "description": "Whether the caller holds it, which is what a call of an agent acting for them would use."
+      "description": "Whether the caller is connected to the account. An agent acting for the caller uses this connection."
     },
     "signing_in": {
       "type": "boolean",
-      "description": "In connections.list: whether a sign-in the caller started is under way. It turns false once the sign-in is granted, declined or expires."
+      "description": "In connections.list: whether a sign-in that the caller started is in progress. It becomes false once the sign-in is granted, declined or expired."
     }
   },
   "examples": [

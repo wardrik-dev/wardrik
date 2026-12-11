@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agent_snapshot",
   "title": "An agent's snapshot",
-  "description": "What agent.read answers: what the agent or conversation is doing now, and where its log stands. Read and follow the log after cursor.",
+  "description": "What agent.read answers: what the agent or conversation is doing, and the current position in its log. Read and follow the log after cursor.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -35,7 +35,7 @@
     },
     "model": {
       "type": "string",
-      "description": "The model it runs on, from its definition or the deployment's default."
+      "description": "The agent's model, from its definition or the deployment's default."
     },
     "status": {
       "type": "string",
@@ -47,23 +47,23 @@
         "unreadable",
         "crashed"
       ],
-      "description": "Whether it waits for a message, answers one, waits on a person, sleeps until something asks it, can't start because its saved state can't be read, or crashed too often and isn't restarted on its own."
+      "description": "Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, unable to start because its saved state can't be read, or crashed too often to be restarted automatically."
     },
     "problem": {
       "type": "string",
-      "description": "What's wrong while status is unreadable or crashed. For unreadable, why its saved state can't be read, such as a module it names that this release doesn't have; agent.define starts it over. For crashed, the kind of its last crash; asking it something starts it again."
+      "description": "The problem while status is unreadable or crashed. For unreadable, the reason the agent's saved state can't be read, such as state saved by a later release. agent.define starts the agent over. For crashed, the kind of the agent's last crash. Sending the agent a message starts it again."
     },
     "crashed_at": {
       "type": "string",
       "format": "date-time",
-      "description": "When it last crashed, while status is crashed."
+      "description": "When the agent last crashed, while status is crashed."
     },
     "node": {
       "type": [
         "string",
         "null"
       ],
-      "description": "The node it runs on, by its name; null while it sleeps."
+      "description": "The node the agent runs on. null while the agent is asleep."
     },
     "pending": {
       "type": "integer",
@@ -77,11 +77,11 @@
       "items": {
         "$ref": "urn:wardrik:schema:v1:defs#/$defs/interrupt"
       },
-      "description": "The calls it waits on a person for."
+      "description": "The calls waiting for a person to decide."
     },
     "cursor": {
       "type": "string",
-      "description": "Where its log stands, as events.list and agent.events take it."
+      "description": "The current position in the agent's log, in the form events.list and agent.events take."
     },
     "next_run": {
       "type": [
@@ -89,7 +89,7 @@
         "null"
       ],
       "format": "date-time",
-      "description": "When the next of its triggers on a clock runs; null where none does."
+      "description": "When the agent's next scheduled trigger runs. null if the agent has none."
     },
     "spent_today": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/spent"
@@ -99,7 +99,7 @@
       "items": {
         "type": "string"
       },
-      "description": "What agent.define started over because its saved state couldn't be read, and why. Only agent.define answers it."
+      "description": "What agent.define reset because the saved state couldn't be read, and why. Only agent.define returns this field."
     }
   },
   "examples": [

@@ -61,10 +61,10 @@
               }
             ]
           },
-          "description": "Other agents' workspaces to mount. Each key is the name of the mount, at shared/<name>/. Each value is an agent ID, or an agent ID and a mode. The resolver decides whether the agent can read or write. Set mode to read to mount a writable workspace as read-only."
+          "description": "Other agents' workspaces to mount. Each key is the name of the mount, at shared/<name>/. Each value is an agent ID, or an agent ID and a mode. The deployment's sharing rules decide whether the agent can read or write. Set mode to read to mount a writable workspace as read-only."
         }
       },
-      "description": "Other agents' workspaces to mount. Only workspaces the resolver shares are mounted, and the agent's tools must include files."
+      "description": "Other agents' workspaces to mount. Only workspaces that the deployment shares with the agent are mounted, and the agent's tools must include files."
     },
     "context": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/context"

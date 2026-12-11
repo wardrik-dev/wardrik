@@ -10,7 +10,7 @@ export interface StreamAskOptions {
   signal?: AbortSignal | undefined;
 }
 
-/** What `reply` resolves to: the run's text, the interrupts it waits on, or how it ended. */
+/** What `reply` resolves to: the run's text, the interrupts the run waits for, or how the run ended. */
 export type Reply =
   | { status: "completed"; message: string; run: string; text: string }
   | { status: "waiting"; message: string; run: string; interrupts: Interrupt[] }
@@ -25,7 +25,7 @@ const asked = (input: string | Ask, id: string): Ask => (typeof input === "strin
 
 /** Options for `wardrik.agent`. */
 export interface AgentOptions {
-  /** A conversation's ID. It has its own history. Defaults to the agent's own history. */
+  /** A conversation's ID. Each conversation has its own history. Defaults to the agent's main conversation. */
   conversation?: string | undefined;
 }
 
@@ -58,7 +58,7 @@ export class Agent extends AgentOperations {
    * }
    * ```
    *
-   * An interrupted run carries on, on the same stream, once each interrupt is approved or denied.
+   * When each interrupt is approved or denied, the interrupted run continues on the same stream.
    */
   async *stream(input: string | Ask, options: StreamAskOptions = {}): AsyncGenerator<WardrikEvent> {
     const id = options.id ?? (typeof input === "string" ? undefined : input.id) ?? crypto.randomUUID();
@@ -81,7 +81,7 @@ export class Agent extends AgentOperations {
   }
 
   /**
-   * Sends a message and resolves when the run that answers it ends or waits on a person.
+   * Sends a message, and resolves when the run that answers it ends or waits for a person.
    *
    * ```ts
    * const reply = await agent.reply("What's on fire?");

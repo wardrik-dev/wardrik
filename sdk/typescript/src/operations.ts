@@ -718,7 +718,7 @@ export interface Inputs {
   "agent.memory_search": {
     /** The agent ID, URL-encoded as one path segment. */
     agent: string;
-    /** What to find, in plain words. Any word counts; files with more of them, or rarer ones, come first. Singular and plural match; other forms of a word and synonyms don't, so add the words a file might use. */
+    /** What to find, in plain words. A file matches if it contains any of the words. Files with more of the words, or rarer ones, rank first. Singular and plural forms match. Other forms of a word and synonyms don't, so include the words a file might use. */
     query: string;
     /** Return only the paths this glob matches: * within a folder, ? one character, ** across folders. Defaults to **. */
     glob?: string | undefined;
@@ -773,45 +773,45 @@ export interface Inputs {
     conversation?: string | undefined;
   } & Node;
   "secrets.list": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "secrets.put": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The secret's name, as GITHUB_TOKEN. */
     name: string;
   } & SecretInput;
   "secrets.delete": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The secret's name, as GITHUB_TOKEN. */
     name: string;
   };
   "providers.list": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "providers.add": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
   } & ProviderInput;
   "providers.remove": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The OAuth app's name. */
     name: string;
   };
   "servers.list": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "servers.add": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
   } & ServerInput;
   "servers.remove": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The server's name. */
     name: string;
@@ -826,15 +826,15 @@ export interface Inputs {
     provider: string;
   };
   "notify_targets.list": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "notify_targets.add": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
   } & NotifyTargetInput;
   "notify_targets.remove": {
-    /** The owner, as your app names it, URL-encoded: an org, a person, or deployment. Wardrik doesn't read it; your authorizer decides who may act for it. */
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The notify target's name. */
     name: string;
@@ -1073,7 +1073,7 @@ export class AgentOperations {
   /**
    * Approve a pending tool call.
    *
-   * Same as agent.decide with one approval. Recorded under the caller.
+   * Works like agent.decide with one approval. The decision is recorded under the caller.
    */
   approve(
     interrupt: string,
@@ -1090,7 +1090,7 @@ export class AgentOperations {
   /**
    * Reject a pending tool call.
    *
-   * Same as agent.decide with one rejection. Recorded under the caller.
+   * Works like agent.decide with one rejection. The decision is recorded under the caller.
    */
   deny(
     interrupt: string,
@@ -1212,7 +1212,7 @@ export class AgentOperations {
   /**
    * Read an agent's resource use.
    *
-   * Returns the memory, mailbox size and work of a running agent's processes. Returns not_found while the agent is asleep.
+   * Returns the memory, queue length and CPU work of a running agent. Returns not_found while the agent is asleep.
    *
    * Acts on the agent, never a conversation.
    */
@@ -1223,7 +1223,7 @@ export class AgentOperations {
   /**
    * Read what an agent gets.
    *
-   * Returns what the app gives the agent: who it works for, its policies, MCP servers and their tools, notify targets, channels and workspaces.
+   * Returns what the deployment gives the agent: who it works for, its policies, MCP servers and their tools, notify targets, channels and workspaces.
    *
    * Acts on the agent, never a conversation.
    */
@@ -1302,7 +1302,7 @@ export class AgentOperations {
    */
   memorySearch(
     input: {
-      /** What to find, in plain words. Any word counts; files with more of them, or rarer ones, come first. Singular and plural match; other forms of a word and synonyms don't, so add the words a file might use. */
+      /** What to find, in plain words. A file matches if it contains any of the words. Files with more of the words, or rarer ones, rank first. Singular and plural forms match. Other forms of a word and synonyms don't, so include the words a file might use. */
       query: string;
       /** Return only the paths this glob matches: * within a folder, ? one character, ** across folders. Defaults to **. */
       glob?: string | undefined;
@@ -1359,7 +1359,7 @@ export class AgentOperations {
   /**
    * Pause an agent's trigger.
    *
-   * Stops the trigger from running, and keeps it with what its source has seen. A paused webhook trigger answers unavailable, so the service sends its requests again later. Pausing a paused trigger changes nothing.
+   * Stops the trigger from running, and keeps the trigger and what its source has already seen. A paused webhook trigger returns unavailable, so the service sends its requests again later. Pausing a paused trigger changes nothing.
    *
    * Acts on the agent, never a conversation.
    */
@@ -1373,7 +1373,7 @@ export class AgentOperations {
   /**
    * Resume an agent's paused trigger.
    *
-   * Starts a paused trigger again. Its next run is worked out from now, so runs it missed while paused don't run. Resuming a trigger that isn't paused changes nothing.
+   * Starts a paused trigger again. The next run is the first scheduled time after the resume, so runs missed while paused don't run. Resuming a trigger that isn't paused changes nothing.
    *
    * Acts on the agent, never a conversation.
    */
@@ -1639,7 +1639,7 @@ export class SecretsOperations {
   /**
    * Seal a secret.
    *
-   * Seals the value as the owner's secret of that name, in place of any it held, and reconnects the owner's MCP servers whose headers read it.
+   * Seals the value as the owner's secret with that name, replacing any existing value, and reconnects the owner's MCP servers whose headers use the secret.
    */
   put(
     owner: string,
@@ -1653,7 +1653,7 @@ export class SecretsOperations {
   /**
    * Remove a secret.
    *
-   * Removes the owner's secret of that name. Removing none answers as removing one does.
+   * Removes the owner's secret with that name. Removing a secret that doesn't exist also succeeds.
    */
   delete(
     owner: string,
@@ -1676,7 +1676,7 @@ export class ProvidersOperations {
   /**
    * List the OAuth apps an owner's people sign in with.
    *
-   * The OAuth apps the owner keeps. The deployment's include those it declares.
+   * The OAuth apps the owner keeps. For the deployment, this includes the apps in its configuration.
    */
   list(owner: string, options: CallOptions = {}): Promise<Outputs["providers.list"]> {
     return this.#runner.call("providers.list", { owner }, options);
@@ -1685,7 +1685,7 @@ export class ProvidersOperations {
   /**
    * Add an OAuth app for an owner's people.
    *
-   * Keeps an OAuth app for the owner. A sign-in names it by its owner and name; one by another owner is used only where your authorizer allows provider.use. One of the owner's own by the same name is a conflict. Its client secret is named, and read from the owner's vault, sealed for client_secret, each time it's needed. Each URL must pass the deployment's egress check.
+   * Adds an OAuth app for the owner. A sign-in names the app by its owner and name. Another owner's app is used only where the caller is allowed provider.use. Adding an app with the same name as one of the owner's apps returns conflict. The client secret is read from the owner's vault, sealed for client_secret, each time it's needed. Each URL must pass the deployment's egress check.
    */
   add(
     owner: string,
@@ -1698,7 +1698,7 @@ export class ProvidersOperations {
   /**
    * Remove an OAuth app.
    *
-   * Removes one of the owner's own. Accounts connected with it sign in again.
+   * Removes one of the owner's OAuth apps. Accounts connected with the app must sign in again.
    */
   remove(
     owner: string,
@@ -1721,7 +1721,7 @@ export class ServersOperations {
   /**
    * List the MCP servers an owner's agents reach.
    *
-   * The MCP servers the owner keeps. The deployment's include those it starts with.
+   * The MCP servers the owner keeps. For the deployment, this includes the servers in its configuration.
    */
   list(owner: string, options: CallOptions = {}): Promise<Outputs["servers.list"]> {
     return this.#runner.call("servers.list", { owner }, options);
@@ -1730,7 +1730,7 @@ export class ServersOperations {
   /**
    * Add an MCP server for an owner's agents.
    *
-   * Adds an MCP server for the owner. It starts on every node, and its tools reach the agents your resolver gives it to from their next turn; an agent using another owner's is checked as mcp_server.use. The URL must pass the deployment's egress check.
+   * Adds an MCP server for the owner. The server starts on every node. Agents that the deployment gives the server to get its tools from their next turn. An agent that uses another owner's server needs mcp_server.use. The URL must pass the deployment's egress check.
    */
   add(
     owner: string,
@@ -1743,7 +1743,7 @@ export class ServersOperations {
   /**
    * Remove an MCP server.
    *
-   * One of the owner's own. It stops on every node, its tools leave its agents from their next turn, and the sign-ins to it are forgotten.
+   * Removes one of the owner's MCP servers. The server stops on every node, its agents lose its tools from their next turn, and its sign-ins are deleted.
    */
   remove(
     owner: string,
@@ -1766,7 +1766,7 @@ export class ConnectionsOperations {
   /**
    * List the caller's accounts.
    *
-   * Each OAuth app the caller signs in with, and each MCP server's own sign-in, by the server's name. Says whether the caller holds each, and whether a sign-in to it is under way. Only the caller's own.
+   * Each OAuth app the caller can sign in with, and each MCP server with its own sign-in, by the server's name. Each entry says whether the caller is connected and whether a sign-in is in progress. Only the caller's own accounts are listed.
    */
   list(options: CallOptions = {}): Promise<Outputs["connections.list"]> {
     return this.#runner.call("connections.list", {}, options);
@@ -1775,7 +1775,7 @@ export class ConnectionsOperations {
   /**
    * Sign the caller in to an account.
    *
-   * Answers that the caller holds it already, or where they sign in: the page, and for a device sign-in the code to enter there.
+   * Returns that the caller is already connected, or where to sign in: the page, and for a device sign-in, the code to enter there.
    */
   connect(provider: string, options: CallOptions = {}): Promise<Outputs["connections.connect"]> {
     return this.#runner.call("connections.connect", { provider }, options);
@@ -1784,7 +1784,7 @@ export class ConnectionsOperations {
   /**
    * Forget the caller's account.
    *
-   * The next call that needs it asks the caller to sign in again. not_found where the caller holds no such account. Recorded in the audit.
+   * The next call that needs the account asks the caller to sign in again. Returns not_found if the caller has no such account. The removal is recorded in the audit log.
    */
   disconnect(
     provider: string,
@@ -1806,7 +1806,7 @@ export class NotifyTargetsOperations {
   /**
    * List the notify targets an owner's agents route to.
    *
-   * The notify targets the owner keeps. The deployment's include those it starts with.
+   * The notify targets the owner keeps. For the deployment, this includes the targets in its configuration.
    */
   list(owner: string, options: CallOptions = {}): Promise<Outputs["notify_targets.list"]> {
     return this.#runner.call("notify_targets.list", { owner }, options);
@@ -1815,7 +1815,7 @@ export class NotifyTargetsOperations {
   /**
    * Add a webhook for an owner's agents' notices.
    *
-   * Adds a webhook for the owner's agents' notices. Your resolver gives each agent the targets it routes to; an agent routing to another owner's is checked as notify_target.use. One of the owner's own by the same name is a conflict. The URL must pass the deployment's egress check, when it's added and before each notice.
+   * Adds a webhook that receives notices from the owner's agents. An agent that sends to another owner's target needs notify_target.use. Adding a target with the same name as one of the owner's targets returns conflict. The URL must pass the deployment's egress check when the target is added and before each notice.
    */
   add(
     owner: string,
@@ -1828,7 +1828,7 @@ export class NotifyTargetsOperations {
   /**
    * Remove a notify target.
    *
-   * Removes one of the owner's own.
+   * Removes one of the owner's notify targets.
    */
   remove(
     owner: string,

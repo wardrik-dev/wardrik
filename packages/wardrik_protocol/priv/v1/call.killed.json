@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:call.killed",
   "title": "wardrik.call.killed",
-  "description": "Someone stopped a tool call an agent was running; the model is answered with an error, and the turn goes on.",
+  "description": "Someone stopped a tool call an agent was running. The model receives an error, and the turn continues.",
   "type": "object",
   "properties": {
     "agent": {

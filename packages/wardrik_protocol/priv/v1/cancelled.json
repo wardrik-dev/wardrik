@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:cancelled",
   "title": "Agents cancelled",
-  "description": "What agents.cancel answers: the IDs of the agents whose turn it ended.",
+  "description": "What agents.cancel answers: the IDs of the agents whose turns were cancelled.",
   "type": "object",
   "additionalProperties": false,
   "required": [

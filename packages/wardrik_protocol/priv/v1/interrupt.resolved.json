@@ -24,7 +24,7 @@
         "rejected",
         "expired"
       ],
-      "description": "expired where nobody answered within the approval timeout, so the call was rejected."
+      "description": "expired when nobody answered within the approval timeout, so the call was rejected."
     },
     "reason": {
       "type": "string"

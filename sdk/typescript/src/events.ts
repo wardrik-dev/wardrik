@@ -13,7 +13,7 @@ export interface StreamFrom {
   signal?: AbortSignal | undefined;
 }
 
-/** Handlers for `wardrik.listen`, by event type. Each gets the event and the cursor after it. */
+/** Handlers for `wardrik.listen`, by event type. Each handler receives the event and the cursor after it. */
 export type Handlers = {
   [T in EventType]?: (event: EventOf<T>, cursor: string) => unknown;
 };
@@ -43,7 +43,7 @@ const lastDelay = 10_000;
  * - Reconnects after any drop and resumes after `cursor`.
  * - Throws a `WardrikError` for a status below 500.
  * - Deltas and tool progress don't move the cursor, and aren't resent after a reconnect.
- * - `wardrik.events.dropped` says the log was trimmed past the cursor.
+ * - `wardrik.events.dropped` means that events after the cursor were trimmed from the log.
  * - Never ends by itself. Stop it with `signal`.
  */
 export class EventStream implements AsyncIterable<WardrikEvent> {

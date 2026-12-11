@@ -159,7 +159,7 @@
             "catalog",
             "tool"
           ],
-          "description": "provider where the provider reported the figure, catalog where Wardrik priced the tokens at the model catalog's prices, tool where the tool reported it."
+          "description": "provider when the provider reported the cost, catalog when Wardrik priced the tokens at the model catalog's prices, tool when the tool reported the cost."
         }
       },
       "additionalProperties": false,
@@ -174,11 +174,11 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Who they are, by the ID your app gave them, as user_42, or provider:subject for someone known by where they reached Wardrik, as slack:T0123/U024BE7LH."
+          "description": "The person's ID, such as user_42, or provider:subject for a person known by the service they used to reach Wardrik, such as slack:T0123/U024BE7LH."
         },
         "name": {
           "type": "string",
-          "description": "The name they go by, where one is known."
+          "description": "The person's display name, if known."
         }
       },
       "additionalProperties": false,
@@ -192,7 +192,7 @@
       "items": {
         "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"
       },
-      "description": "Who acted for the actor, first to last, as an agent acting for the person who asked it something. Absent where the actor acted themselves."
+      "description": "Who acted on the actor's behalf, first to last, such as an agent acting for the person who asked it something. Absent when the actor acted directly."
     },
     "decided": {
       "type": "object",
@@ -206,7 +206,7 @@
             "ledger",
             "timeout"
           ],
-          "description": "hook where hooks allowed the call by name or one refused it, person where a person answered it, default where no hook named it and nothing asked, ledger where the ledger could not record it, timeout where nobody answered within the approval timeout."
+          "description": "hook when a hook allowed or refused the call, person when a person answered, default when no hook named the call and nobody was asked, ledger when the call could not be recorded, timeout when nobody answered within the approval timeout."
         },
         "hooks": {
           "type": "array",
@@ -236,7 +236,7 @@
       "required": [
         "id"
       ],
-      "description": "What answered a tool call, as its tool names it: a tool worker's principal, for one."
+      "description": "What answered a tool call, as the tool names it, such as a tool worker's principal."
     },
     "run": {
       "type": "object",
@@ -326,19 +326,19 @@
         },
         "name": {
           "type": "string",
-          "description": "The tool the person decides on, as the agent names it; none for a model's approval. A call made inside a tool call, such as a coding agent's request, names its own tool."
+          "description": "The tool of the call the person decides on, as the agent names it. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool."
         },
         "arguments": {
           "type": "object",
           "additionalProperties": true,
-          "description": "The arguments of the call the person decides on; none for a model's approval."
+          "description": "The arguments of the call the person decides on. Absent for a model approval."
         },
         "labels": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The labels of what the run had read, which may be what asked for the call: outside for content nobody on the agent's side wrote."
+          "description": "The labels of what the run had read, which may have prompted the call. outside marks content that nobody on the agent's side wrote."
         }
       },
       "additionalProperties": false,
@@ -347,7 +347,7 @@
         "reason",
         "message"
       ],
-      "description": "A call a run waits on a person for."
+      "description": "A call that a run is waiting for a person to decide."
     },
     "doing": {
       "type": "object",
@@ -374,12 +374,12 @@
         "attempt": {
           "type": "integer",
           "minimum": 1,
-          "description": "Which try after the first comes next."
+          "description": "The number of the next retry."
         },
         "attempts": {
           "type": "integer",
           "minimum": 0,
-          "description": "How many tries after the first there may be."
+          "description": "The maximum number of retries."
         },
         "wait_ms": {
           "$ref": "urn:wardrik:schema:v1:defs#/$defs/duration_ms"
@@ -437,7 +437,7 @@
       "required": [
         "type"
       ],
-      "description": "One thing an agent is doing, as the type of the event that set it, with what that event names of it."
+      "description": "One thing an agent is doing, as the type of the event that set it, with that event's details."
     },
     "activity": {
       "type": "object",
@@ -447,17 +447,17 @@
           "items": {
             "$ref": "urn:wardrik:schema:v1:defs#/$defs/doing"
           },
-          "description": "Every tool call running, oldest first, or the one thing it is doing otherwise; none when it is idle."
+          "description": "Every running tool call, oldest first. Otherwise the one thing the agent is doing, or none when it is idle."
         },
         "since": {
           "type": "string",
           "format": "date-time",
-          "description": "When it began what it is doing."
+          "description": "When the agent began its current work."
         },
         "pending": {
           "type": "integer",
           "minimum": 0,
-          "description": "How many messages wait behind it."
+          "description": "How many messages are queued behind the current work."
         }
       },
       "additionalProperties": false,
@@ -479,26 +479,26 @@
         "tokens": {
           "type": "integer",
           "minimum": 0,
-          "description": "The tokens its model calls took."
+          "description": "The tokens the agent's model calls used."
         },
         "usd": {
           "type": "number",
           "minimum": 0,
-          "description": "The dollars its model calls and tools cost, where they had a price."
+          "description": "The dollars the agent's model calls and tools cost, where they had a price."
         }
       },
-      "description": "What an agent's model calls and tools spent today, by the UTC day."
+      "description": "What an agent's model calls and tools spent today, by UTC day."
     },
     "owner": {
       "type": "string",
-      "description": "Who holds it, as your app names them, or deployment."
+      "description": "The owner that holds it, or deployment."
     },
     "source": {
       "enum": [
         "config",
         "runtime"
       ],
-      "description": "config for one the deployment started with, which can't be changed at runtime; runtime for one added since."
+      "description": "config for one in the deployment's configuration, which can't be changed at runtime. runtime for one added later."
     },
     "agent_id": {
       "type": "string",
@@ -512,7 +512,7 @@
       "minLength": 1,
       "maxLength": 255,
       "pattern": "^\\P{Cc}+$",
-      "description": "A conversation's ID, as your app chose it. A conversation runs on its agent's definition, with a history of its own. Left out for the agent's own history."
+      "description": "A conversation's ID, chosen by the caller. A conversation uses the agent's definition and has its own history. Absent for the agent's main conversation."
     },
     "notify_route": {
       "type": "object",
@@ -533,7 +533,7 @@
               }
             }
           ],
-          "description": "Notification targets defined by the resolver, or chat rooms such as slack:#updates."
+          "description": "Notify targets that the deployment defines, or chat rooms such as slack:#updates."
         },
         "on": {
           "type": "array",
@@ -557,7 +557,7 @@
             "question": {
               "type": "string",
               "minLength": 1,
-              "description": "A yes-or-no question about a finished turn's answer, such as whether the owner would want it now."
+              "description": "A yes-or-no question about a finished turn's answer, such as whether the owner would want to see it."
             },
             "send": {
               "type": "number",
@@ -625,7 +625,7 @@
           "minItems": 1
         }
       ],
-      "description": "Where to send a notification when the agent parks, fails or finishes. Use a target that the resolver defines, or a chat room like slack:#updates. You can also give a list of targets, a route with to, on and judge, or a list of routes, each sending its own events to its own targets. Chat rooms are in the workspace that the resolver sets for the channel."
+      "description": "Where to send a notification when the agent parks, fails or finishes. Use a notify target that the deployment defines, or a chat room like slack:#updates. You can also give a list of targets, a route with to, on and judge, or a list of routes, each sending its own events to its own targets. Chat rooms are in the workspace that the deployment sets for the channel."
     },
     "trigger_paused": {
       "description": "When a trigger was paused, and why.",
@@ -647,7 +647,7 @@
             "requested",
             "failures"
           ],
-          "description": "requested when agent.trigger_pause paused it, failures when it reached max_failures."
+          "description": "requested when agent.trigger_pause paused the trigger, failures when the trigger reached max_failures."
         }
       }
     }

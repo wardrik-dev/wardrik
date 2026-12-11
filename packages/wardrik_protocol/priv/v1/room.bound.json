@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:room.bound",
   "title": "wardrik.room.bound",
-  "description": "Someone had an agent answer in a room of a channel.",
+  "description": "Someone set an agent to answer in a room of a channel.",
   "type": "object",
   "properties": {
     "channel": {
@@ -32,7 +32,7 @@
         "mentions",
         "everything"
       ],
-      "description": "When it answers: when mentioned, or to every message."
+      "description": "When the agent answers: when mentioned, or to every message."
     },
     "actor": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"

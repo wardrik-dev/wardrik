@@ -2,16 +2,16 @@
 // Run `npm run generate` after the protocol changes.
 
 /**
- * Who acted for the actor, first to last, as an agent acting for the person who asked it something. Absent where the actor acted themselves.
+ * Who acted on the actor's behalf, first to last, such as an agent acting for the person who asked it something. Absent when the actor acted directly.
  */
 export type AssumedBy = Principal[];
 export type DurationMs = number;
 /**
- * Who holds it, as your app names them, or deployment.
+ * The owner that holds it, or deployment.
  */
 export type Owner = string;
 /**
- * config for one the deployment started with, which can't be changed at runtime; runtime for one added since.
+ * config for one in the deployment's configuration, which can't be changed at runtime. runtime for one added later.
  */
 export type Source = "config" | "runtime";
 /**
@@ -19,7 +19,7 @@ export type Source = "config" | "runtime";
  */
 export type AgentId = string;
 /**
- * A conversation's ID, as your app chose it. A conversation runs on its agent's definition, with a history of its own. Left out for the agent's own history.
+ * A conversation's ID, chosen by the caller. A conversation uses the agent's definition and has its own history. Absent for the agent's main conversation.
  */
 export type ConversationId = string;
 /**
@@ -32,7 +32,7 @@ export type Context =
       max_bytes?: number;
     };
 /**
- * Where to send a notification when the agent parks, fails or finishes. Use a target that the resolver defines, or a chat room like slack:#updates. You can also give a list of targets, a route with to, on and judge, or a list of routes, each sending its own events to its own targets. Chat rooms are in the workspace that the resolver sets for the channel.
+ * Where to send a notification when the agent parks, fails or finishes. Use a notify target that the deployment defines, or a chat room like slack:#updates. You can also give a list of targets, a route with to, on and judge, or a list of routes, each sending its own events to its own targets. Chat rooms are in the workspace that the deployment sets for the channel.
  */
 export type Notify = string | string[] | NotifyRoute | NotifyRoute[];
 /**
@@ -133,7 +133,7 @@ export interface Cost {
    */
   micro_usd: number;
   /**
-   * provider where the provider reported the figure, catalog where Wardrik priced the tokens at the model catalog's prices, tool where the tool reported it.
+   * provider when the provider reported the cost, catalog when Wardrik priced the tokens at the model catalog's prices, tool when the tool reported the cost.
    */
   source: "provider" | "catalog" | "tool";
 }
@@ -142,11 +142,11 @@ export interface Cost {
  */
 export interface Principal {
   /**
-   * Who they are, by the ID your app gave them, as user_42, or provider:subject for someone known by where they reached Wardrik, as slack:T0123/U024BE7LH.
+   * The person's ID, such as user_42, or provider:subject for a person known by the service they used to reach Wardrik, such as slack:T0123/U024BE7LH.
    */
   id: string;
   /**
-   * The name they go by, where one is known.
+   * The person's display name, if known.
    */
   name?: string;
 }
@@ -155,7 +155,7 @@ export interface Principal {
  */
 export interface Decided {
   /**
-   * hook where hooks allowed the call by name or one refused it, person where a person answered it, default where no hook named it and nothing asked, ledger where the ledger could not record it, timeout where nobody answered within the approval timeout.
+   * hook when a hook allowed or refused the call, person when a person answered, default when no hook named the call and nobody was asked, ledger when the call could not be recorded, timeout when nobody answered within the approval timeout.
    */
   by: "hook" | "person" | "default" | "ledger" | "timeout";
   /**
@@ -164,7 +164,7 @@ export interface Decided {
   hooks?: string[];
 }
 /**
- * What answered a tool call, as its tool names it: a tool worker's principal, for one.
+ * What answered a tool call, as the tool names it, such as a tool worker's principal.
  */
 export interface ServedBy {
   id: string;
@@ -199,7 +199,7 @@ export interface Tool {
   };
 }
 /**
- * A call a run waits on a person for.
+ * A call that a run is waiting for a person to decide.
  */
 export interface Interrupt {
   id: string;
@@ -207,22 +207,22 @@ export interface Interrupt {
   message: string;
   tool_call_id?: string;
   /**
-   * The tool the person decides on, as the agent names it; none for a model's approval. A call made inside a tool call, such as a coding agent's request, names its own tool.
+   * The tool of the call the person decides on, as the agent names it. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool.
    */
   name?: string;
   /**
-   * The arguments of the call the person decides on; none for a model's approval.
+   * The arguments of the call the person decides on. Absent for a model approval.
    */
   arguments?: {
     [k: string]: unknown;
   };
   /**
-   * The labels of what the run had read, which may be what asked for the call: outside for content nobody on the agent's side wrote.
+   * The labels of what the run had read, which may have prompted the call. outside marks content that nobody on the agent's side wrote.
    */
   labels?: string[];
 }
 /**
- * One thing an agent is doing, as the type of the event that set it, with what that event names of it.
+ * One thing an agent is doing, as the type of the event that set it, with that event's details.
  */
 export interface Doing {
   /**
@@ -241,11 +241,11 @@ export interface Doing {
     | "wardrik.tool_call.denied";
   message?: MessageRef;
   /**
-   * Which try after the first comes next.
+   * The number of the next retry.
    */
   attempt?: number;
   /**
-   * How many tries after the first there may be.
+   * The maximum number of retries.
    */
   attempts?: number;
   wait_ms?: DurationMs;
@@ -269,28 +269,28 @@ export interface Doing {
  */
 export interface Activity {
   /**
-   * Every tool call running, oldest first, or the one thing it is doing otherwise; none when it is idle.
+   * Every running tool call, oldest first. Otherwise the one thing the agent is doing, or none when it is idle.
    */
   doing: Doing[];
   /**
-   * When it began what it is doing.
+   * When the agent began its current work.
    */
   since: string;
   /**
-   * How many messages wait behind it.
+   * How many messages are queued behind the current work.
    */
   pending: number;
 }
 /**
- * What an agent's model calls and tools spent today, by the UTC day.
+ * What an agent's model calls and tools spent today, by UTC day.
  */
 export interface Spent {
   /**
-   * The tokens its model calls took.
+   * The tokens the agent's model calls used.
    */
   tokens: number;
   /**
-   * The dollars its model calls and tools cost, where they had a price.
+   * The dollars the agent's model calls and tools cost, where they had a price.
    */
   usd: number;
 }
@@ -299,7 +299,7 @@ export interface Spent {
  */
 export interface NotifyRoute {
   /**
-   * Notification targets defined by the resolver, or chat rooms such as slack:#updates.
+   * Notify targets that the deployment defines, or chat rooms such as slack:#updates.
    */
   to: string | string[];
   /**
@@ -311,7 +311,7 @@ export interface NotifyRoute {
    */
   judge?: {
     /**
-     * A yes-or-no question about a finished turn's answer, such as whether the owner would want it now.
+     * A yes-or-no question about a finished turn's answer, such as whether the owner would want to see it.
      */
     question: string;
     /**
@@ -333,7 +333,7 @@ export interface TriggerPaused {
    */
   at: string;
   /**
-   * requested when agent.trigger_pause paused it, failures when it reached max_failures.
+   * requested when agent.trigger_pause paused the trigger, failures when the trigger reached max_failures.
    */
   reason: "requested" | "failures";
 }
@@ -348,27 +348,27 @@ export interface AgentSummary {
    */
   description?: string;
   /**
-   * The model it runs on, from its definition or the deployment's default.
+   * The agent's model, from its definition or the deployment's default.
    */
   model?: string;
   /**
-   * Whether it waits for a message, answers one, waits on a person, sleeps until something asks it, or can't start because its saved state can't be read.
+   * Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, or unable to start because its saved state can't be read.
    */
   status: "idle" | "running" | "parked" | "asleep" | "unreadable";
   /**
-   * Why its saved state can't be read while status is unreadable, such as a module it names that this release doesn't have. agent.define starts it over.
+   * While status is unreadable, the reason the agent's saved state can't be read, such as state saved by a later release. agent.define starts the agent over.
    */
   problem?: string;
   /**
-   * How many messages wait behind what it's doing.
+   * How many messages are queued behind the current work.
    */
   pending: number;
   /**
-   * The node it runs on, by its name; null while it sleeps.
+   * The node the agent runs on. null while the agent is asleep.
    */
   node?: string | null;
   /**
-   * When the next of its triggers on a clock runs; null where none does.
+   * When the agent's next scheduled trigger runs. null if the agent has none.
    */
   next_run?: string | null;
   spent_today?: Spent;
@@ -410,11 +410,11 @@ export interface AgentDefinition {
    */
   tools?: string[];
   /**
-   * Other agents' workspaces to mount. Only workspaces the resolver shares are mounted, and the agent's tools must include files.
+   * Other agents' workspaces to mount. Only workspaces that the deployment shares with the agent are mounted, and the agent's tools must include files.
    */
   workspace?: {
     /**
-     * Other agents' workspaces to mount. Each key is the name of the mount, at shared/<name>/. Each value is an agent ID, or an agent ID and a mode. The resolver decides whether the agent can read or write. Set mode to read to mount a writable workspace as read-only.
+     * Other agents' workspaces to mount. Each key is the name of the mount, at shared/<name>/. Each value is an agent ID, or an agent ID and a mode. The deployment's sharing rules decide whether the agent can read or write. Set mode to read to mount a writable workspace as read-only.
      */
     shared?: {
       [k: string]:
@@ -526,7 +526,7 @@ export interface TriggerDefinition {
    */
   every?: string;
   /**
-   * Use instead of every. A single time to run once, as 2026-11-17T09:00, read in timezone, or with an offset, as 2026-11-17T17:00:00Z, and no timezone. The trigger is removed after it runs. Setting a time that has passed is refused.
+   * Use instead of every. A single time to run once, such as 2026-11-17T09:00 read in timezone, or a time with an offset, such as 2026-11-17T17:00:00Z, without timezone. The trigger is removed after it runs. A time that has already passed is refused.
    */
   at?: string;
   /**
@@ -534,7 +534,7 @@ export interface TriggerDefinition {
    */
   timezone?: string;
   /**
-   * When the trigger runs next, in its time zone. agent.trigger_set returns it. A webhook, or an at that has run, has none.
+   * When the trigger runs next, in its time zone. agent.trigger_set returns it. A webhook trigger, or an at trigger that has already run, has none.
    */
   next_at?: string;
   /**
@@ -546,7 +546,7 @@ export interface TriggerDefinition {
    */
   prompt_file?: string;
   /**
-   * The conversation each run asks the agent in, as an agent's conversation ID. Leave it out to ask in the agent's own conversation. An agent's self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up asked for in a chat thread answers in that thread.
+   * The conversation that each run sends its message to, as a conversation ID. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread.
    */
   ask_in?: string;
   /**
@@ -562,7 +562,7 @@ export interface TriggerDefinition {
    */
   jitter?: number;
   /**
-   * Pauses the trigger after this many failed runs in a row. A run fails when its source can't be polled or the agent can't be asked. agent.trigger_resume starts it again. Leave it out to never pause on failures.
+   * Pauses the trigger after this many failed runs in a row. A run fails when its source can't be polled or the agent can't receive the message. agent.trigger_resume starts it again. Leave it out to never pause on failures.
    */
   max_failures?: number;
   paused?: TriggerPaused;
@@ -583,7 +583,7 @@ export interface TriggerDefinition {
      */
     verify?: "shared" | "standard";
     /**
-     * Conditions on the request's JSON body, as a policy writes them, such as "action = completed, workflow_run.conclusion = failure", or a list of them, any of which matches. A request that doesn't match is answered without asking the agent.
+     * Conditions on the request's JSON body, written as in a policy, such as "action = completed, workflow_run.conclusion = failure". A list of conditions matches if any entry matches. A request that doesn't match gets a response without running the agent.
      */
     when?: string | string[];
   };
@@ -671,13 +671,13 @@ export interface AgentInstructions {
   instructions: string;
 }
 /**
- * The input of agent.notify_set. It says where the agent sends notifications from now on.
+ * The input of agent.notify_set. It sets where the agent sends notifications.
  */
 export interface AgentNotify {
   notify: Notify;
 }
 /**
- * What an agent gets from the app that runs it: who it works for, its policies, MCP servers, notify targets, channels and workspaces. The app decides this each time the agent runs.
+ * What an agent gets from the deployment: who it works for, its policies, MCP servers, notify targets, channels and workspaces. The deployment decides this each time the agent runs.
  */
 export interface AgentResolved {
   agent: AgentId;
@@ -691,11 +691,11 @@ export interface AgentResolved {
      */
     name: string;
     /**
-     * The server's name: its owner's name for it, or the name the app starts it by.
+     * The server's name, as its owner or the deployment's configuration names it.
      */
     server: string;
     /**
-     * Who keeps the server: its owner, or `deployment` for one the app starts with. Absent when the app gives no owner.
+     * Who keeps the server: its owner, or `deployment` for a server in the deployment's configuration. Absent when the server has no owner.
      */
     owner?: string;
     /**
@@ -704,7 +704,7 @@ export interface AgentResolved {
     tools: string[];
   }[];
   /**
-   * The app's policies for the agent, in the same format as a policy file. Each tool call is checked against all of them.
+   * The deployment's policies for the agent, in the same format as a policy file. Each tool call is checked against all of them.
    */
   policy: {}[];
   /**
@@ -726,7 +726,7 @@ export interface AgentResolved {
      */
     name: string;
     /**
-     * The target's name in the app. Missing when the app sends the notices itself.
+     * The target's name in the deployment. Missing when the deployment sends the notices itself.
      */
     target?: string;
   }[];
@@ -744,7 +744,7 @@ export interface AgentResolved {
   };
 }
 /**
- * Resource use of a running agent. The numbers cover the agent's process, its current turn and its running tool calls.
+ * Resource use of a running agent. The numbers cover the agent, its current turn and its running tool calls.
  */
 export interface AgentRuntime {
   agent: AgentId;
@@ -773,12 +773,12 @@ export interface AgentRuntime {
    */
   message_queue: number;
   /**
-   * The work the agent's processes have done, in BEAM reductions. Compare it between agents, or between two reads, to see which agents use the most CPU.
+   * The work the agent has done, in reductions, a measure of CPU work. Compare it between agents, or between two reads, to see which agents use the most CPU.
    */
   reductions: number;
 }
 /**
- * What agent.read answers: what the agent or conversation is doing now, and where its log stands. Read and follow the log after cursor.
+ * What agent.read answers: what the agent or conversation is doing, and the current position in its log. Read and follow the log after cursor.
  */
 export interface AgentSnapshot {
   agent: {
@@ -790,52 +790,52 @@ export interface AgentSnapshot {
    */
   description?: string;
   /**
-   * The model it runs on, from its definition or the deployment's default.
+   * The agent's model, from its definition or the deployment's default.
    */
   model?: string;
   /**
-   * Whether it waits for a message, answers one, waits on a person, sleeps until something asks it, can't start because its saved state can't be read, or crashed too often and isn't restarted on its own.
+   * Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, unable to start because its saved state can't be read, or crashed too often to be restarted automatically.
    */
   status: "idle" | "running" | "parked" | "asleep" | "unreadable" | "crashed";
   /**
-   * What's wrong while status is unreadable or crashed. For unreadable, why its saved state can't be read, such as a module it names that this release doesn't have; agent.define starts it over. For crashed, the kind of its last crash; asking it something starts it again.
+   * The problem while status is unreadable or crashed. For unreadable, the reason the agent's saved state can't be read, such as state saved by a later release. agent.define starts the agent over. For crashed, the kind of the agent's last crash. Sending the agent a message starts it again.
    */
   problem?: string;
   /**
-   * When it last crashed, while status is crashed.
+   * When the agent last crashed, while status is crashed.
    */
   crashed_at?: string;
   /**
-   * The node it runs on, by its name; null while it sleeps.
+   * The node the agent runs on. null while the agent is asleep.
    */
   node?: string | null;
   pending: number;
   activity: Activity;
   /**
-   * The calls it waits on a person for.
+   * The calls waiting for a person to decide.
    */
   interrupts: Interrupt[];
   /**
-   * Where its log stands, as events.list and agent.events take it.
+   * The current position in the agent's log, in the form events.list and agent.events take.
    */
   cursor: string;
   /**
-   * When the next of its triggers on a clock runs; null where none does.
+   * When the agent's next scheduled trigger runs. null if the agent has none.
    */
   next_run?: string | null;
   spent_today?: Spent;
   /**
-   * What agent.define started over because its saved state couldn't be read, and why. Only agent.define answers it.
+   * What agent.define reset because the saved state couldn't be read, and why. Only agent.define returns this field.
    */
   reset?: string[];
 }
 /**
- * What agents.list answers: the agents the patterns cover, sorted by ID, and where to read on from.
+ * What agents.list answers: the agents that match the patterns, sorted by ID, and the cursor to continue from.
  */
 export interface Agents {
   agents: AgentSummary[];
   /**
-   * The cursor after these agents, to pass as after. null when none follow, or no limit was set.
+   * The cursor after these agents, to pass as after. null when no more agents follow, or when no limit was set.
    */
   next?: string | null;
 }
@@ -854,7 +854,7 @@ export interface Ask2 {
   parts?: Part[];
 }
 /**
- * What agent.ask answers: the message by its id, with the cursor where the agent's log stood. The turn that answers it is written after it.
+ * What agent.ask answers: the message's id, and the cursor at the end of the agent's log. The turn that answers the message is written after that cursor.
  */
 export interface Asked {
   message: {
@@ -863,12 +863,12 @@ export interface Asked {
   };
 }
 /**
- * What audit.list answers: what people changed across the deployment, oldest first.
+ * What audit.list answers: the changes people made across the deployment, oldest first.
  */
 export interface Audit {
   events: CloudEvent[];
   /**
-   * The sequence after these changes, to read on from.
+   * The sequence after these changes, to continue reading from.
    */
   next: number;
 }
@@ -889,7 +889,7 @@ export interface CloudEvent {
   time: string;
   datacontenttype: "application/json";
   /**
-   * The schema of data. A host's own event has none.
+   * The schema of data. An event that the application recorded has none.
    */
   dataschema?: string;
   /**
@@ -904,7 +904,7 @@ export interface CloudEvent {
   data: {};
 }
 /**
- * Where a person authorizes the call an interrupt with reason authorization waits on: what agent.authorization answers, to a token that may decide the agent's calls. The link is in no event.
+ * What agent.authorization answers: where a person signs in for a call that waits with reason authorization. Only a token that may decide the agent's calls can read it. No event contains the link.
  */
 export interface Authorization {
   /**
@@ -912,7 +912,7 @@ export interface Authorization {
    */
   url: string;
   /**
-   * The code to enter at the page, where one is needed.
+   * The code to enter at the page, if one is needed.
    */
   code?: string;
 }
@@ -936,7 +936,7 @@ export interface Calls {
   }[];
 }
 /**
- * What agents.cancel answers: the IDs of the agents whose turn it ended.
+ * What agents.cancel answers: the IDs of the agents whose turns were cancelled.
  */
 export interface Cancelled {
   cancelled: string[];
@@ -970,38 +970,38 @@ export interface ChannelResponse {
   body: string;
 }
 /**
- * What connections.connect answers: that the caller holds the account already, or where they sign in to it.
+ * What connections.connect answers: that the caller is already connected to the account, or where to sign in.
  */
 export interface Connecting {
   /**
-   * The account's name: an OAuth app's, or an MCP server's that makes its own sign-in.
+   * The account's name: the name of an OAuth app, or of an MCP server that has its own sign-in.
    */
   provider: string;
   /**
-   * Whether the caller holds it already.
+   * Whether the caller is already connected to the account.
    */
   connected: boolean;
   authorization?: Authorization;
 }
 /**
- * An account the caller can connect, by its provider's name, whether they hold it, and whether a sign-in to it is under way. A value is never answered.
+ * An account the caller can connect, by its provider's name, with whether the caller is connected and whether a sign-in is in progress. A token value is never returned.
  */
 export interface Connection {
   /**
-   * The account's name: an OAuth app's, or an MCP server's that makes its own sign-in.
+   * The account's name: the name of an OAuth app, or of an MCP server that has its own sign-in.
    */
   provider: string;
   /**
-   * Whether the caller holds it, which is what a call of an agent acting for them would use.
+   * Whether the caller is connected to the account. An agent acting for the caller uses this connection.
    */
   connected: boolean;
   /**
-   * In connections.list: whether a sign-in the caller started is under way. It turns false once the sign-in is granted, declined or expires.
+   * In connections.list: whether a sign-in that the caller started is in progress. It becomes false once the sign-in is granted, declined or expired.
    */
   signing_in?: boolean;
 }
 /**
- * What connections.list answers: the accounts the caller can connect, and whether they hold each. A value is never answered.
+ * What connections.list answers: the accounts the caller can connect, and whether the caller is connected to each. A token value is never returned.
  */
 export interface Connections {
   connections: Connection[];
@@ -1045,16 +1045,16 @@ export interface Decisions {
   }[];
 }
 /**
- * What agent.definition answers: the definition last put, as it was sent, and the tools it names that offer nothing yet.
+ * What agent.definition answers: the last definition sent, as it was sent, and the tools it names that don't exist yet.
  */
 export interface DefinitionRead {
   definition: AgentDefinition;
   /**
-   * The tools the definition names that offer nothing yet, such as server/* for an MCP server its owner has not added. Each offers its tools once what it names is there, without the definition being put again.
+   * The tools the definition names that don't exist yet, such as server/* for an MCP server that its owner hasn't added. They become available once they exist, without defining the agent again.
    */
   missing: string[];
   /**
-   * When each of its triggers runs next, by name; null for one a webhook asks.
+   * When each trigger runs next, by name. null for a webhook trigger.
    */
   next_runs?: {
     [k: string]: string | null;
@@ -1103,16 +1103,16 @@ export interface ErrorBody {
  */
 export interface Events {
   /**
-   * Each event's agent and conversation name its log, and its sequence its place in that log. Where a log was trimmed past the cursor, a wardrik.events.dropped says so.
+   * Each event's agent and conversation identify its log, and its sequence is its place in that log. If a log was trimmed past the cursor, a wardrik.events.dropped event says so.
    */
   events: WardrikEvent[];
   /**
-   * The cursor after these events, to read on from as after; with order newest, the cursor before them, to read further back as before.
+   * The cursor after these events, to pass as after. With order newest, the cursor before them, to pass as before.
    */
   next: string;
 }
 /**
- * What agents.forget answers: the IDs it forgot, those kept with why, and those it couldn't forget with why.
+ * What agents.forget answers: the IDs removed, the IDs kept with the reason, and the IDs that couldn't be removed with the reason.
  */
 export interface Forgotten {
   forgotten: string[];
@@ -1162,11 +1162,11 @@ export interface MemoryHits {
      */
     path: string;
     /**
-     * The line its best passage starts on.
+     * The line where the file's best passage starts.
      */
     line: number;
     /**
-     * Its best passage, cut to 600 bytes.
+     * The file's best passage, cut to 600 bytes.
      */
     excerpt: string;
     /**
@@ -1174,7 +1174,7 @@ export interface MemoryHits {
      */
     at?: string | null;
     /**
-     * How well it answers the query. Higher is better; only the order means anything.
+     * How well the file matches the query. Higher is better. Only the order is meaningful.
      */
     score: number;
   }[];
@@ -1189,38 +1189,38 @@ export interface Node {
   node: string;
 }
 /**
- * What deployment.nodes answers: the deployment's nodes, each with how many agents run on it, how many of those work, wait or wait on a person, and how many sleep on none.
+ * What deployment.nodes answers: the deployment's nodes, each with how many agents run on it and how many of those are working, waiting, or waiting for a person, plus how many agents are asleep.
  */
 export interface Nodes {
   nodes: {
     /**
-     * The node's name, as an agent's node is given.
+     * The node's name, in the same form as an agent's node.
      */
     name: string;
     /**
-     * How many agents run on it.
+     * How many agents run on the node.
      */
     agents: number;
   }[];
   /**
-   * How many agents on the nodes answer a message now.
+   * How many agents on the nodes are answering a message.
    */
   running: number;
   /**
-   * How many agents on the nodes wait for a message.
+   * How many agents on the nodes are waiting for a message.
    */
   idle: number;
   /**
-   * How many agents on the nodes wait on a person to decide.
+   * How many agents on the nodes are waiting for a person to decide.
    */
   parked: number;
   /**
-   * How many agents sleep, on no node, until something asks them.
+   * How many agents are asleep, on no node, until a message arrives.
    */
   asleep: number;
 }
 /**
- * A place an owner's agents' notices go: who holds it, where it came from, and what kind it is. Never its secret, nor a config target's options.
+ * A notify target for an owner's agents: who holds it, where it came from, and what kind it is. The response never includes its secret or a configured target's options.
  */
 export interface NotifyTarget {
   owner: Owner;
@@ -1230,7 +1230,7 @@ export interface NotifyTarget {
   name: string;
   source: Source;
   /**
-   * What sends its notices, as webhook or room. A target added at runtime is a webhook.
+   * How the target delivers notices: webhook or room. A target added at runtime is a webhook.
    */
   kind: string;
   /**
@@ -1238,7 +1238,7 @@ export interface NotifyTarget {
    */
   url?: string;
   /**
-   * The vault secret that signs a runtime webhook's notices. Omitted for one without, and for a config target.
+   * The vault secret that signs a runtime webhook's notices. Omitted when there is none, and for a configured target.
    */
   secret?: {
     /**
@@ -1281,7 +1281,7 @@ export interface NotifyTargets {
 export interface Provider {
   owner: Owner;
   /**
-   * The account it grants.
+   * The account the app connects.
    */
   name: string;
   source: Source;
@@ -1393,12 +1393,12 @@ export interface Providers {
   providers: Provider[];
 }
 /**
- * What deployment.reload answers: the nodes that read every agent's definition again, and what the declarations couldn't read or define.
+ * What deployment.reload answers: the nodes that read every agent's definition again, and any problems with the agent files.
  */
 export interface Reloaded {
   reloaded: string[];
   /**
-   * What the deployment's declarations, as agent files, couldn't read or define, a line each. None unless set.
+   * Problems reading or defining the deployment's agent files, one line each. Absent when there are none.
    */
   problems?: string[];
 }
@@ -1708,12 +1708,12 @@ export interface Runtime {
   agents: AgentRuntime[];
 }
 /**
- * The value to seal, and what it's for. A secret is read only for its purpose, so a client secret is never read as an API key.
+ * The value to seal, and its purpose. Wardrik reads a secret only for its purpose, so a client secret is never read as an API key.
  */
 export interface SecretInput {
   value: string;
   /**
-   * api_key for a key code calls a service with, client_secret for an OAuth app's, header for an MCP server's header, signing_secret for a webhook's.
+   * api_key for a key that calls a service, client_secret for an OAuth app's client secret, header for an MCP server's header, signing_secret for a webhook's signing secret.
    */
   purpose: "api_key" | "client_secret" | "header" | "signing_secret";
 }
@@ -1724,7 +1724,7 @@ export interface Secrets {
   secrets: {
     name: string;
     /**
-     * What it's for: api_key, client_secret, header or signing_secret for one the owner sealed, grant for an account they connected, token for a chat app's install, secret for one sealed with no purpose.
+     * The secret's purpose: api_key, client_secret, header or signing_secret for a secret the owner sealed, grant for an account the owner connected, token for a chat app's installation, secret for a secret sealed with no purpose.
      */
     purpose:
       "api_key" | "client_secret" | "header" | "signing_secret" | "grant" | "token" | "secret";
@@ -1758,7 +1758,7 @@ export interface ServerAdded {
    */
   server: string;
   /**
-   * Whether its agents can call it now.
+   * Whether the owner's agents can call the server now.
    */
   connected: boolean;
   authorization?: Authorization;
@@ -1927,7 +1927,7 @@ export interface Timeline {
       }
   )[];
   /**
-   * Where the log stood, to follow it from.
+   * The position in the log, to follow it from.
    */
   cursor: string;
 }
@@ -1938,7 +1938,7 @@ export interface ActivityChangedData {
   activity: Activity;
 }
 /**
- * Someone dropped the turn an agent was taking, and what was queued behind it, or a trigger dropped a turn nobody answered.
+ * Someone cancelled an agent's turn and the messages queued behind it, or a trigger cancelled a turn that was waiting for an answer.
  */
 export interface AgentCancelledData {
   agent: {
@@ -1949,11 +1949,11 @@ export interface AgentCancelledData {
   };
   conversation?: ConversationId;
   /**
-   * The pattern someone cancelled every agent it covers by at once, where it was one of them; every agent's entry from that one change shares its trace.
+   * The pattern of a cancel that covered several agents, including this one. Every agent's event from that cancel shares its trace.
    */
   resource?: string;
   /**
-   * The trigger that cancelled a turn waiting on an answer nobody gave, where one did.
+   * The trigger that cancelled a turn that was waiting for an answer. Absent if no trigger cancelled the turn.
    */
   trigger?: string;
   actor?: Principal;
@@ -1974,7 +1974,7 @@ export interface AgentClearedData {
   assumed_by?: AssumedBy;
 }
 /**
- * Someone wrote an agent's definition, and the agent was started, or brought to it.
+ * Someone wrote an agent's definition. The agent was started, or updated to the new definition.
  */
 export interface AgentDefinedData {
   agent: {
@@ -1987,7 +1987,7 @@ export interface AgentDefinedData {
   assumed_by?: AssumedBy;
 }
 /**
- * Someone removed an agent, with everything it had.
+ * Someone removed an agent and everything it held.
  */
 export interface AgentForgottenData {
   agent: {
@@ -1997,14 +1997,14 @@ export interface AgentForgottenData {
     id: string;
   };
   /**
-   * The pattern someone removed every agent it covers by at once, where it was one of them; every agent's entry from that one change shares its trace.
+   * The pattern of a removal that covered several agents, including this one. Every agent's event from that removal shares its trace.
    */
   resource?: string;
   actor?: Principal;
   assumed_by?: AssumedBy;
 }
 /**
- * Someone started an agent again on another node.
+ * Someone moved an agent to another node.
  */
 export interface AgentMovedData {
   agent: {
@@ -2015,7 +2015,7 @@ export interface AgentMovedData {
   };
   conversation?: ConversationId;
   /**
-   * The node it moved to, by its Erlang name.
+   * The node the agent moved to, by name.
    */
   node: string;
   actor?: Principal;
@@ -2032,7 +2032,7 @@ export interface AgentSpawnedData {
     id: string;
   };
   /**
-   * The node, by its Erlang name.
+   * The node, by name.
    */
   node: string;
   actor?: Principal;
@@ -2046,7 +2046,7 @@ export interface AgentStartedData {
     id: string;
   };
   /**
-   * The conversation it holds; left out for the agent's own history.
+   * The conversation the agent loaded. Absent for the agent's main conversation.
    */
   conversation?: {
     id: string;
@@ -2055,7 +2055,7 @@ export interface AgentStartedData {
   status: "idle" | "running" | "parked";
 }
 /**
- * An agent stopped, keeping its conversation: someone stopped it, or it went to sleep for having had nothing to do, until something wakes it.
+ * An agent stopped and kept its conversation. Someone stopped the agent, or the agent went to sleep after its idle timeout.
  */
 export interface AgentStoppedData {
   agent: {
@@ -2066,31 +2066,31 @@ export interface AgentStoppedData {
   };
   conversation?: ConversationId;
   /**
-   * The node it stopped on, where it stopped itself.
+   * The node the agent stopped on, when it went to sleep.
    */
   node?: string;
   /**
-   * Why it stopped itself: idle, having had nothing to do for its idle timeout. Absent where someone stopped it.
+   * idle when the agent went to sleep after its idle timeout. Absent when someone stopped it.
    */
   reason?: "idle";
   actor?: Principal;
   assumed_by?: AssumedBy;
 }
 /**
- * Someone had the files that declare agents read again.
+ * Someone reloaded the agent files.
  */
 export interface AgentsReloadedData {
   /**
    * The nodes that read them.
    *
-   * Items: The node, by its Erlang name.
+   * Items: The node, by name.
    */
   nodes: string[];
   actor?: Principal;
   assumed_by?: AssumedBy;
 }
 /**
- * Someone stopped a tool call an agent was running; the model is answered with an error, and the turn goes on.
+ * Someone stopped a tool call an agent was running. The model receives an error, and the turn continues.
  */
 export interface CallKilledData {
   agent: {
@@ -2110,7 +2110,7 @@ export interface CallKilledData {
   assumed_by?: AssumedBy;
 }
 /**
- * The conversation was emptied, and with it the mark of content from outside it held.
+ * The conversation was emptied, and its outside label was cleared.
  */
 export interface ConversationClearedData {
   /**
@@ -2128,7 +2128,7 @@ export interface ConversationCompactedData {
   tokens_after: number;
 }
 /**
- * A judge model answered, or failed to answer, questions about a tool call or a finished turn. Its span's parent is the tool call or step it judged.
+ * A judge model answered, or failed to answer, questions about a tool call or a finished turn. The span's parent is the judged tool call or step.
  */
 export interface EvaluationCompletedData {
   /**
@@ -2146,12 +2146,12 @@ export interface EvaluationCompletedData {
   duration_ms: DurationMs;
   usage?: Usage;
   /**
-   * What the call cost, on a call the model answered; null where nobody prices the model, which is not the same as nothing. It isn't in the cost of the tool call or step it judged.
+   * What the call cost, if the model answered. null when the model has no price, which isn't the same as zero. This cost isn't included in the judged tool call's or step's cost.
    */
   cost?: Cost | null;
 }
 /**
- * Events a reader asked for were dropped from the agent's log before it read them; it reads on from the oldest the log still holds. Sent to that reader alone, and never written.
+ * Events were trimmed from the agent's log before the reader read them. Reading continues from the oldest event the log still holds. Only that reader receives this event, and it is never stored.
  */
 export interface EventsDroppedData {
   /**
@@ -2213,7 +2213,7 @@ export interface InterruptResolvedData {
     id: string;
   };
   /**
-   * expired where nobody answered within the approval timeout, so the call was rejected.
+   * expired when nobody answered within the approval timeout, so the call was rejected.
    */
   decision: "approved" | "rejected" | "expired";
   reason?: string;
@@ -2232,7 +2232,7 @@ export interface MessageCompletedData {
   };
   usage?: Usage;
   /**
-   * What the call cost, on a call the model answered; null where nobody prices the model, which is not the same as nothing.
+   * What the call cost, if the model answered. null when the model has no price, which isn't the same as zero.
    */
   cost?: Cost | null;
   status: "ok" | "error" | "cancelled";
@@ -2240,7 +2240,7 @@ export interface MessageCompletedData {
   duration_ms: DurationMs;
 }
 /**
- * Someone sent the agent a message, which it will answer. sender says who sent it, when that is known. trigger names the trigger that sent it, if one did.
+ * Someone sent the agent a message for it to answer. sender says who sent it, if known. trigger names the trigger that sent it, if a trigger did.
  */
 export interface MessageCreatedData {
   message: Message;
@@ -2258,16 +2258,16 @@ export interface MessageDeltaData {
   delta: string;
 }
 /**
- * The model failed to answer, and is asked again after a wait.
+ * The model failed to answer, and Wardrik asks it again after a wait.
  */
 export interface MessageRetryingData {
   message: MessageRef;
   /**
-   * Which try after the first comes next.
+   * The number of the next retry.
    */
   attempt: number;
   /**
-   * How many tries after the first there may be.
+   * The maximum number of retries.
    */
   attempts: number;
   wait_ms: DurationMs;
@@ -2287,7 +2287,7 @@ export interface MessageStartedData {
   decided: Decided;
 }
 /**
- * A judge held a finished turn's answer back from the agent's notify targets.
+ * A judge held back a finished turn's answer, so the agent's notify targets didn't receive it.
  */
 export interface NoticeHeldData {
   agent: {
@@ -2302,7 +2302,7 @@ export interface NoticeHeldData {
    */
   probability: number;
   /**
-   * The probability the answer needed to be sent.
+   * The probability that the judge required for sending the answer.
    */
   send: number;
   actor?: Principal;
@@ -2317,7 +2317,7 @@ export interface NotifyTargetAddedData {
     url: string;
   };
   /**
-   * Whose agents' notices it takes, as your app names them.
+   * The owner whose agents send notices to the target.
    */
   owner: string;
   actor?: Principal;
@@ -2331,14 +2331,14 @@ export interface NotifyTargetRemovedData {
     name: string;
   };
   /**
-   * Whose agents' notices it takes, as your app names them.
+   * The owner whose agents send notices to the target.
    */
   owner: string;
   actor?: Principal;
   assumed_by?: AssumedBy;
 }
 /**
- * A middleware suggested questions the person might ask next. A chat app shows them with the run's reply.
+ * Questions the person might ask next were suggested. A chat app shows them with the run's reply.
  */
 export interface PromptsSuggestedData {
   /**
@@ -2354,7 +2354,7 @@ export interface ProviderAddedData {
     name: string;
   };
   /**
-   * Whose people sign in with it, as your app names them.
+   * The owner whose people sign in with the app.
    */
   owner: string;
   actor?: Principal;
@@ -2368,7 +2368,7 @@ export interface ProviderRemovedData {
     name: string;
   };
   /**
-   * Whose people sign in with it, as your app names them.
+   * The owner whose people sign in with the app.
    */
   owner: string;
   actor?: Principal;
@@ -2382,7 +2382,7 @@ export interface ReasoningDeltaData {
   delta: string;
 }
 /**
- * Someone had an agent answer in a room of a channel.
+ * Someone set an agent to answer in a room of a channel.
  */
 export interface RoomBoundData {
   /**
@@ -2400,14 +2400,14 @@ export interface RoomBoundData {
     id: string;
   };
   /**
-   * When it answers: when mentioned, or to every message.
+   * When the agent answers: when mentioned, or to every message.
    */
   answers: "mentions" | "everything";
   actor?: Principal;
   assumed_by?: AssumedBy;
 }
 /**
- * Someone had the agent that answered in a room of a channel stop.
+ * Someone stopped an agent from answering in a room of a channel.
  */
 export interface RoomUnboundData {
   /**
@@ -2439,7 +2439,7 @@ export interface RunCompletedData {
   messages: Message[];
 }
 /**
- * A run reached its deadline and stops with what it has.
+ * A run reached its deadline and stopped with the work it had done.
  */
 export interface RunDeadlineExceededData {
   run: Run;
@@ -2453,7 +2453,7 @@ export interface RunFailedData {
   error: ErrorInfo;
 }
 /**
- * A run stopped to wait on a person, for each interrupt it lists.
+ * A run paused to wait for a person to answer each interrupt it lists.
  */
 export interface RunInterruptedData {
   run: Run;
@@ -2470,19 +2470,19 @@ export interface RunRatedData {
     id: string;
   };
   /**
-   * Whether the answer helped.
+   * Whether the person found the answer helpful.
    */
   rating: "positive" | "negative";
   rated_by: Principal;
 }
 /**
- * An interrupted run carried on.
+ * An interrupted run continued.
  */
 export interface RunResumedData {
   run: Run;
 }
 /**
- * A run began, answering the messages it lists. None for a run carried on after a lost node.
+ * A run began, to answer the messages it lists. The list is empty for a run that continues after a node was lost.
  */
 export interface RunStartedData {
   run: Run;
@@ -2495,7 +2495,7 @@ export interface SecretRemovedData {
     name: string;
   };
   /**
-   * Who it is kept for, as your app names them; none where it is the deployment's.
+   * The owner the secret is kept for. Absent for a deployment secret.
    */
   owner?: string;
   actor?: Principal;
@@ -2509,7 +2509,7 @@ export interface SecretStoredData {
     name: string;
   };
   /**
-   * Who it is kept for, as your app names them; none where it is the deployment's.
+   * The owner the secret is kept for. Absent for a deployment secret.
    */
   owner?: string;
   actor?: Principal;
@@ -2524,7 +2524,7 @@ export interface ServerAddedData {
     url: string;
   };
   /**
-   * Whose agents it serves, as your app names them.
+   * The owner whose agents use the server.
    */
   owner: string;
   actor?: Principal;
@@ -2538,7 +2538,7 @@ export interface ServerRemovedData {
     name: string;
   };
   /**
-   * Whose agents it serves, as your app names them.
+   * The owner whose agents use the server.
    */
   owner: string;
   actor?: Principal;
@@ -2549,7 +2549,7 @@ export interface ServerRemovedData {
  */
 export interface StepCompletedData {
   /**
-   * How the step ended: cancelled where a stopped turn cut it short.
+   * How the step ended: cancelled when a stopped turn cut it short.
    */
   status: "ok" | "error" | "cancelled";
   duration_ms: DurationMs;
@@ -2564,7 +2564,7 @@ export interface StepStartedData {
   };
 }
 /**
- * A subagent answered, with what it did and cost along the way: its events stay out of the log, so these are the whole of it.
+ * A subagent answered. The subagent's events aren't in the log, so this event holds everything it did and cost.
  */
 export interface SubagentCompletedData {
   agent?: {
@@ -2579,12 +2579,12 @@ export interface SubagentCompletedData {
   tool_calls?: number;
   usage?: Usage;
   /**
-   * What its model calls and tools cost, together, which counts as the calling tool's; null where nothing priced them.
+   * The total cost of the subagent's model calls and tools, which counts as the calling tool's cost. null when nothing had a price.
    */
   cost?: Cost | null;
 }
 /**
- * A subagent failed, with what it did and cost before it did: its events stay out of the log, so these are the whole of it.
+ * A subagent failed. The subagent's events aren't in the log, so this event holds everything it did and cost before it failed.
  */
 export interface SubagentFailedData {
   agent?: {
@@ -2599,12 +2599,12 @@ export interface SubagentFailedData {
   tool_calls?: number;
   usage?: Usage;
   /**
-   * What its model calls and tools cost, together, which counts as the calling tool's; null where nothing priced them.
+   * The total cost of the subagent's model calls and tools, which counts as the calling tool's cost. null when nothing had a price.
    */
   cost?: Cost | null;
 }
 /**
- * A subagent began a tool call, and how many it has begun. It carries the span subagent.started did. Live: never stored.
+ * A subagent began a tool call. It carries the same span as subagent.started. Live: never stored.
  */
 export interface SubagentProgressData {
   agent: {
@@ -2613,7 +2613,7 @@ export interface SubagentProgressData {
   };
   tool: Tool;
   /**
-   * How many tool calls it has begun, this one too.
+   * How many tool calls the subagent has begun, including this one.
    */
   tool_calls: number;
 }
@@ -2628,7 +2628,7 @@ export interface SubagentStartedData {
   prompt: string;
 }
 /**
- * A tool call answered, or was answered from the ledger when replayed.
+ * A tool call answered, or its saved answer was used when the run was replayed.
  */
 export interface ToolCallCompletedData {
   tool: Tool;
@@ -2655,16 +2655,16 @@ export interface ToolCallProgressData {
   total?: number;
 }
 /**
- * A tool call that may run twice crashed or ran out of time, and runs again after a wait.
+ * A tool call that is safe to repeat crashed or timed out, and runs again after a wait.
  */
 export interface ToolCallRetryingData {
   tool: Tool;
   /**
-   * Which try after the first comes next.
+   * The number of the next retry.
    */
   attempt: number;
   /**
-   * How many tries after the first there may be.
+   * The maximum number of retries.
    */
   attempts: number;
   wait_ms: DurationMs;
@@ -2700,7 +2700,7 @@ export interface TriggerPausedData {
     name: string;
   };
   /**
-   * requested when someone paused it, failures when it reached its max_failures.
+   * requested when someone paused the trigger, failures when the trigger reached its max_failures.
    */
   reason: "requested" | "failures";
   actor?: Principal;

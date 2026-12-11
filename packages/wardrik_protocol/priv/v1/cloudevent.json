@@ -38,7 +38,7 @@
         },
         {
           "pattern": "^(?!wardrik\\.)[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
-          "description": "A host's own event, recorded with Wardrik.record_event/3, as my_app.refund.issued. Its data is whatever the host recorded."
+          "description": "An event that the application running Wardrik recorded, such as my_app.refund.issued. Its data is whatever the application recorded."
         }
       ]
     },
@@ -55,7 +55,7 @@
     "dataschema": {
       "type": "string",
       "pattern": "^urn:wardrik:schema:v1:[a-z_]+\\.[a-z_]+$",
-      "description": "The schema of data. A host's own event has none."
+      "description": "The schema of data. An event that the application recorded has none."
     },
     "sequence": {
       "type": "string",

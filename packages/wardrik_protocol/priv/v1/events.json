@@ -15,11 +15,11 @@
       "items": {
         "$ref": "urn:wardrik:schema:v1:cloudevent"
       },
-      "description": "Each event's agent and conversation name its log, and its sequence its place in that log. Where a log was trimmed past the cursor, a wardrik.events.dropped says so."
+      "description": "Each event's agent and conversation identify its log, and its sequence is its place in that log. If a log was trimmed past the cursor, a wardrik.events.dropped event says so."
     },
     "next": {
       "type": "string",
-      "description": "The cursor after these events, to read on from as after; with order newest, the cursor before them, to read further back as before."
+      "description": "The cursor after these events, to pass as after. With order newest, the cursor before them, to pass as before."
     }
   },
   "examples": [

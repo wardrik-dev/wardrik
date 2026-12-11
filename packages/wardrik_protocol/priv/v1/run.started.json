@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:run.started",
   "title": "wardrik.run.started",
-  "description": "A run began, answering the messages it lists. None for a run carried on after a lost node.",
+  "description": "A run began, to answer the messages it lists. The list is empty for a run that continues after a node was lost.",
   "type": "object",
   "properties": {
     "run": {

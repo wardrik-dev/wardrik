@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:forgotten",
   "title": "Agents forgotten",
-  "description": "What agents.forget answers: the IDs it forgot, those kept with why, and those it couldn't forget with why.",
+  "description": "What agents.forget answers: the IDs removed, the IDs kept with the reason, and the IDs that couldn't be removed with the reason.",
   "type": "object",
   "additionalProperties": false,
   "required": [
