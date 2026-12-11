@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The docs moved to docs.wardrik.tech, and the install script to wardrik.tech/install.sh. The
+  `docs_read` and `docs_search` tools read docs.wardrik.tech. wardrik.dev redirects there.
+
 ## 0.1.0-rc.38 (2026-12-11)
 
 - A `wardrik.tool_call.decided` event says what a policy decided about each tool call, and the

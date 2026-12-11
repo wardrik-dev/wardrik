@@ -262,6 +262,6 @@ defmodule WardrikWeb.DashboardTest do
 
   test "links to the documentation", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/ops")
-    assert html =~ ~s(href="https://wardrik.dev")
+    assert html =~ ~s(href="https://wardrik.tech")
   end
 end

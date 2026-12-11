@@ -62,7 +62,7 @@ defmodule WardrikWeb.Layouts do
         label={page.label}
       />
       <:foot>
-        <a href="https://wardrik.dev" target="_blank" rel="noopener">Documentation ↗</a>
+        <a href="https://wardrik.tech" target="_blank" rel="noopener">Documentation ↗</a>
       </:foot>
     </.shell>
     """
@@ -110,7 +110,7 @@ defmodule WardrikWeb.Layouts do
       <% end %>
       <:foot>
         <.link navigate={WardrikWeb.path(@dashboard, [])}>Dashboard</.link>
-        <a href="https://wardrik.dev" target="_blank" rel="noopener">Documentation ↗</a>
+        <a href="https://wardrik.tech" target="_blank" rel="noopener">Documentation ↗</a>
       </:foot>
     </.shell>
     """

@@ -1,6 +1,6 @@
 # Wardrik docs
 
-The source of [docs.wardrik.dev](https://docs.wardrik.dev), built with Astro and Starlight.
+The source of [docs.wardrik.tech](https://docs.wardrik.tech), built with Astro and Starlight.
 
 ```sh
 cd docs

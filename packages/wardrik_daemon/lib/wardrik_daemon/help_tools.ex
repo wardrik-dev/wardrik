@@ -11,7 +11,7 @@ defmodule WardrikDaemon.HelpTools do
   | `docs_search` | Finds the documentation pages that answer a question, with each page's URL. |
   | `docs_read` | Reads one documentation page as Markdown. |
 
-  The documentation comes from `docs`, `https://docs.wardrik.dev/pages.json` unless set. It's
+  The documentation comes from `docs`, `https://docs.wardrik.tech/pages.json` unless set. It's
   fetched on first use and kept for an hour. If fetching fails, the last copy is used.
   """
 
@@ -21,7 +21,7 @@ defmodule WardrikDaemon.HelpTools do
   alias WardrikDaemon.Config
   alias WardrikDaemon.Dirs
 
-  @docs "https://docs.wardrik.dev/pages.json"
+  @docs "https://docs.wardrik.tech/pages.json"
   @kept :timer.hours(1)
   @found 5
 
@@ -94,7 +94,7 @@ defmodule WardrikDaemon.HelpTools do
       "keys" => dirs.data_home,
       "store" => store(config, dirs),
       "logs" => dirs.state,
-      "docs" => "https://docs.wardrik.dev"
+      "docs" => "https://docs.wardrik.tech"
     }
   end
 
@@ -158,7 +158,7 @@ defmodule WardrikDaemon.HelpTools do
 
       :error ->
         {:error,
-         "The documentation at #{docs.url} didn't load. It's also at https://docs.wardrik.dev."}
+         "The documentation at #{docs.url} didn't load. It's also at https://docs.wardrik.tech."}
     end
   end
 
