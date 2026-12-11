@@ -50,8 +50,10 @@ notify:
 ```
 
 - The file is `config.yaml` in the [config directory](#directories). If it's missing, every key uses its default.
-- Restart the daemon after a change. `wardrik doctor` validates the file without starting the daemon.
-- An unknown key or invalid value prevents startup. The error identifies the setting.
+- `wardrik reload` applies a change. `wardrik doctor` validates the file without starting the daemon.
+- An unknown key or invalid value prevents startup, and the error names the setting. On a reload,
+  the daemon keeps running with the previous settings and logs the error.
+- The keys `tools`, `tokens` and `ssh` are reserved. The daemon skips them with a warning.
 - `${NAME}` resolves from the environment, then the [env file](#directories), then the deployment's vault
   secret `NAME` (`wardrik vault put NAME`). `vault`, `http` and `storage` resolve from the environment only.
 
@@ -81,14 +83,12 @@ notify:
 | [`http`](#http) | | the HTTP API's listen address |
 | [`storage`](#storage) | the node's disk | the store: Postgres or S3 |
 | `deployment` | `local` | the deployment name in each event's `source` |
-| `idle_timeout` | `900` | idle seconds before an agent's process stops, or `infinity` |
-| `approval_timeout` | `259200` | seconds a turn waits on a person before pending calls are rejected, or `infinity`. See [When nobody answers](/concepts/approvals/#when-nobody-answers) |
+| `idle_timeout` | `900` | the seconds an agent stays idle before it sleeps, or `infinity` |
+| `approval_timeout` | `259200` | the seconds a turn waits for a person's decision before its pending calls are rejected, or `infinity`. See [When nobody answers](/concepts/approvals/#when-nobody-answers) |
 | `retention` | `30` | days to keep events, or `infinity` |
 | `triggers` | `{}` | trigger options, such as `req_options` for fetching feeds |
 | [`cluster`](#cluster) | one node | the nodes that run as one |
 | [`agents`](#agents) | `{}` | agent placement and idle memory settings |
-
-`tools`, `tokens` and `ssh` are ignored with a warning.
 
 ## orgs
 
@@ -140,7 +140,7 @@ bindings:
 | --- | --- |
 | `verbs` | the operation name after the dot (`ask` for `agent.ask`), or `"*"` |
 | `kinds` | `agent`, `ceiling`, `connection`, `deployment`, `mcp_server`, `notify_target`, `provider`, `secret`, `token`, or `"*"` |
-| `names` | exact resources: agents by name, others by ID; default: all |
+| `names` | exact resources: agents by name, other kinds by ID; default: all |
 
 | Binding key | Description |
 | --- | --- |
@@ -149,7 +149,7 @@ bindings:
 | `subjects` | `user:ORG/@NAME`, `group:NAME`, or `agent:NAME` for that agent in the binding's org (in `deployment`, the deployment's own org) |
 
 - The built-in `admin` role permits all operations on all resources. The CLI’s `user:admin` has
-  this role across all organizations. It cannot be redefined.
+  this role across all organizations. The `admin` role can't be redefined.
 - The built-in `operator` role permits all operations on all resource types within its binding’s
   scope, unless overridden in `roles`.
 - Tokens aren't in an org, so only a binding in `"*"` applies to `token`.
@@ -189,21 +189,20 @@ models:
 | Key | Default | Description |
 | --- | --- | --- |
 | `prices` | `{}` | prices for models not in the catalog, in dollars per million tokens |
-| `options` | `{}` | options passed to [ReqLLM](https://hexdocs.pm/req_llm) for every model call |
+| `options` | `{}` | options for every model call |
 | `endpoints` | `{}` | models by name, each called at its own `base_url` |
 | `gateway` | breakers only | fallbacks, limits and breakers every model call goes through; see [Model gateway](/run/model-gateway/) |
 
 - A price takes `input`, `output`, `cache_read`, `cache_write`, or `priced_as` another model; each
   with an optional `markup`.
-- `options` accepts settings supported by ReqLLM, such as `base_url`. Timeouts are in
-  milliseconds. Agent-level [`model_options`](/reference/agent-files/#model_options) override these defaults.
+- `options` accepts the options that [ReqLLM](https://hexdocs.pm/req_llm) supports, such as
+  `base_url`. Timeouts are in milliseconds. Agent-level [`model_options`](/reference/agent-files/#model_options) override these defaults.
 - An endpoint takes `model`, a model spec; `base_url`, an OpenAI-compatible or provider URL; and
   optionally `key`, the name of a vault API key. An agent's `model` names an endpoint to use it.
-- An endpoint's calls send only the key named by `key`, never the provider's. Without `key`, they
-  send the placeholder `none`.
-- An endpoint's calls are priced as its `model`. Gateway `fallbacks` and `limits` are keyed by the
-  endpoint's name.
-- `wardrik reload` applies changes to all of them.
+- A call to an endpoint sends only the key that `key` names, never the provider's key. Without
+  `key`, the call sends the placeholder `none`.
+- Calls to an endpoint are priced as its `model`. Gateway `fallbacks` and `limits` use the
+  endpoint's name as the key.
 
 ## mcp
 
@@ -226,13 +225,13 @@ mcp:
 | `only`, `except` | tool names to include or exclude |
 | `prefix` | the tool name prefix; default: the server's name |
 | `credential` | the secret or connected account name used for each owner |
-| `credential_header`, `credential_scheme` | default `authorization` and `Bearer` |
+| `credential_header`, `credential_scheme` | the header and scheme that carry the credential; default `authorization` and `Bearer` |
 | `credential_env` | the environment variable for a command server's credential |
-| `timeout` | a call's limit in seconds; default `60` |
+| `timeout` | the longest a call may run, in seconds; default `60` |
 | `max_result_bytes` | the most bytes of a result the model reads; a longer result keeps its start and end; default `131072` |
 | `cost` | each call's cost, as `{usd: 0.001}` |
 | `gated` | tools that need approval: `true`, `false`, or globs; default: tools not marked read-only |
-| `trusted` | `true` disables the `outside` label on its results |
+| `trusted` | `true` disables the `outside` label on the server's results |
 
 Agents reference a server's tools as `github/*`. Orgs and users add their own with
 [`wardrik server add`](/reference/cli/#mcp-servers-notify-targets-and-oauth-apps).
@@ -253,17 +252,17 @@ harnesses:
 | Key | Description |
 | --- | --- |
 | `command`, `args` | the coding agent, run over stdio in each worktree |
-| `env` | environment variables; it also gets `HOME`, `PATH` and a few basics |
+| `env` | environment variables; the coding agent also gets `HOME`, `PATH` and a few other basic variables |
 | `meta` | sent as `_meta` when a session starts |
 | `options` | session config options by category or ID, such as `{mode: default, model: opus}` |
 | `instructions` | text added to every session's instructions |
 | `context` | files in the repository added to the instructions, when present |
 | `description` | what the calling model reads about the tool |
-| `timeout` | a call's limit in seconds; default `1800` |
-| `idle` | seconds the coding agent runs with no call; default `900` |
+| `timeout` | the longest a call may run, in seconds; default `1800` |
+| `idle` | the seconds the coding agent keeps running with no call; default `900` |
 
-Each harness is a tool of the same name. Its requests are calls named by ACP kind, as
-`claude/execute`. See [Connect coding agents](/build/harnesses/).
+Each harness is a tool of the same name. Each request from the coding agent is a call named by
+its ACP kind, such as `claude/execute`. See [Connect coding agents](/build/harnesses/).
 
 ## checkouts
 
@@ -276,14 +275,14 @@ checkouts:
 | Key | Description |
 | --- | --- |
 | `path` | the repository; a path alone is `{path: ...}` |
-| `base` | the ref new branches start from, and sweeps compare with; default `HEAD` |
+| `base` | the ref that new branches start from and that sweeps compare with; default `HEAD` |
 | `fetch` | `true` runs `git fetch` before each new branch and each sweep; default `false` |
 
-Worktrees go in `worktrees/` in `WARDRIK_DATA_HOME`. A daily sweep removes each one whose work is
-in `base`.
+Worktrees go in `worktrees/` in `WARDRIK_DATA_HOME`. A daily sweep removes each worktree whose
+commits are all in `base`.
 
 A harness works without checkouts. A call that names no checkout works in a scratch directory in
-`worktrees/`. The sweep removes it a week after its last call.
+`worktrees/`. The sweep removes a scratch directory a week after its last call.
 
 ## rest
 
@@ -307,30 +306,30 @@ rest:
 | --- | --- |
 | `discovery` | a Google Discovery document: its URL, or its path from the config directory |
 | `openapi` | an OpenAPI 3 document, in JSON or YAML: its URL, or its path from the config directory; an API has `discovery` or `openapi` |
-| `base_url` | where calls go; secrets are sent only here |
+| `base_url` | the URL that calls go to; Wardrik sends secrets only to this URL |
 | `auth` | a source for each scheme the description names: `{credential: NAME}` or `{key: NAME}` |
 | `headers` | headers every call sends, each a source or a string |
-| `schemes` | schemes the description doesn't name, each `bearer`, `{header: NAME}` or `{query: NAME}`, sent on every operation before its own; `auth` gives each a source |
-| `argument_headers` | headers each tool takes as optional arguments, by name with what they're for, as `{login-customer-id: The manager account's ID}` |
-| `only` | operations to offer, by name or glob; default: all it can sign in to |
+| `schemes` | extra schemes that the description doesn't name, each `bearer`, `{header: NAME}` or `{query: NAME}`. Every operation sends them before its own schemes, and `auth` gives each one a source |
+| `argument_headers` | headers that each tool takes as optional arguments, each with a description, as `{login-customer-id: The manager account's ID}` |
+| `only` | the operations to offer, by name or glob; default: every operation Wardrik can sign in to |
 | `read_only` | operations that change nothing, beyond `GET`s |
 | `idempotent` | operations safe to repeat, beyond `GET`, `PUT` and `DELETE` |
-| `timeout` | a call's limit in seconds; default `30` |
+| `timeout` | the longest a call may run, in seconds; default `30` |
 | `max_result_bytes` | the most bytes of an answer the model reads, as JSON; a longer answer keeps its start and end; default `131072` |
-| `max_schema_bytes` | each tool's schema size, as JSON, where it can be; deeper objects are named instead, and `NAME__describe` gives their fields; default `16384` |
-| `trusted` | `true` disables the `outside` label on its results |
+| `max_schema_bytes` | the size, as JSON, that each tool's schema is cut to where possible. Deeper objects are replaced by their names, and the tool `NAME__describe` returns their fields; default `16384` |
+| `trusted` | `true` disables the `outside` label on the API's results |
 
 Each API is a tool group of the same name: an agent file lists `tools: [ga4]` and gets one tool
 per operation, as `ga4__properties_runReport`. Each tool definition goes into every model call, so
 list only the operations agents need.
 
 - `{credential: NAME}` is the signed-in account of the person the agent acts for, from the
-  [`oauth`](#oauth) provider `NAME` or an app added for it. Until they sign in, the call waits.
+  [`oauth`](#oauth) provider `NAME` or an app added for it. The call waits until the person signs in.
 - `{key: NAME}` is a key in the vault, sealed with `wardrik vault put NAME --for api_key` for the
   agent's owner, its org or the deployment.
 - Operations that aren't read-only need approval unless a policy allows them.
-- A description that can't be read is logged and read again each minute. Until then, its API
-  offers no tools.
+- When Wardrik can't read a description, it logs the error and tries again each minute. Until
+  then, the API offers no tools.
 
 ## oauth
 
@@ -382,18 +381,18 @@ channels:
 | Key | Description |
 | --- | --- |
 | `type` | required; `slack` |
-| `token` | the bot token; without it, one token per workspace is stored in the vault |
+| `token` | the bot token; without it, Wardrik stores one token per workspace in the vault |
 | `signing_secret` | verifies Slack's requests at `/v1/channels/NAME/` |
-| `app_token` | receives events over Socket Mode instead |
+| `app_token` | an app-level token, to receive events over Socket Mode instead of at `/v1/channels/NAME/` |
 | `client_id`, `client_secret`, `redirect_uri` | for a Slack app installed in many workspaces |
-| `domains` | email domain to org; `ana@acme.com` acts as `user:acme/@ana` |
-| `members` | member ID to user; wins over `domains` |
+| `domains` | maps email domains to orgs; the member `ana@acme.com` acts as `user:acme/@ana` |
+| `members` | maps member IDs to users; takes precedence over `domains` |
 | `direct` | the agent, by name, that answers direct messages to the app, or `{agent: NAME, per: member}` for an agent per member made from it; none unless set |
-| `offering`, `deciding` | messages for a room with no agent, and for a member who can't approve |
+| `offering`, `deciding` | the messages shown in a room with no agent, and to a member who can't approve a call |
 | `reasoning` | whether a thread shows the model's reasoning while the agent works; `true` unless set |
-| `prompts` | the prompts suggested when a member starts a conversation with the app, as when Slack's Messages tab opens, which shows the first four; Wardrik's own unless set, `[]` for none |
+| `prompts` | the prompts suggested when a member starts a conversation with the app, such as when Slack's Messages tab opens. Slack shows the first four. Default: Wardrik's own prompts; `[]` for none |
 
-- The name is lower-case letters, digits and `-`. `shell`, `ssh`, `terminal` and `oauth` are reserved.
+- A channel's name is lower-case letters, digits and `-`. `shell`, `ssh`, `terminal` and `oauth` are reserved.
 - Members without a `domains` or `members` mapping receive an access-denied message.
 - An agent is available in a channel if its definition's [`channels`](/reference/agent-files/#keys) lists it.
 
@@ -410,9 +409,11 @@ notify:
     assistant: {agent: assistant}
 ```
 
-- A target is a room (`channel`, `room`), a `webhook` (`url`, `secret`), or an `agent`: the agent of that name in the notifying agent's org, notified in its main conversation or the one `conversation` names.
+- A target is a room (`channel`, `room`), a `webhook` (`url`, `secret`), or an `agent`.
+- An `agent` target is the agent of that name in the notifying agent's org. The notice goes to its
+  main conversation, or to the conversation that `conversation` names.
 - A target name can't contain `:`.
-- `retries` sets notice retries; default `{attempts: 3, max_wait: 10000}`.
+- `retries` sets how a failed notice is retried; default `{attempts: 3, max_wait: 10000}`.
 - Orgs and users add their own webhooks over the [HTTP API](/reference/http-api/#add-a-notify-target).
 
 ## workspace
@@ -426,7 +427,7 @@ workspace:
 ```
 
 `shared` lists the agents whose workspaces can be mounted, each with the agents allowed to `read`
-and `write` it. Each is `agent:NAME`, in the mounting agent's org.
+and `write` it. Write each agent as `agent:NAME`. The name refers to an agent in the mounting agent's org.
 
 ## http
 
@@ -441,7 +442,7 @@ and `write` it. Each is `agent:NAME`, in the mounting agent's org.
 | Key | Default | Description |
 | --- | --- | --- |
 | `enabled` | `true` | `false` turns off the [dashboard](/run/dashboard/) at `/web` |
-| `session_days` | `30` | how long a sign-in lasts; a page that loads with less than half left starts it over |
+| `session_days` | `30` | how many days a sign-in lasts; a page loaded with less than half the time left renews the sign-in |
 
 ## storage
 
@@ -464,10 +465,10 @@ storage:
 | `bucket` | required | the bucket, which must exist |
 | `endpoint` | required | the service's URL; requests are path-style |
 | `access_key_id`, `secret_access_key` | required | the key |
-| `region` | `us-east-1` | as the service names it |
+| `region` | `us-east-1` | the region, as the service names it |
 | `session_token` | none | for temporary credentials |
-| `prefix` | `wardrik` | object key prefix within the bucket |
-| `headers` | `{}` | sent with every request |
+| `prefix` | `wardrik` | the object key prefix within the bucket |
+| `headers` | `{}` | headers sent with every request |
 
 Configure either `postgres` or `s3`. Without `storage`, the store is on disk in `WARDRIK_DATA_DIR`.
 See [Storage](/run/storage/).
@@ -485,7 +486,7 @@ cluster:
 | `dns` | a name whose A and AAAA records are the nodes, as `wardrik@ADDRESS` |
 | `size` | the number of nodes, with `dns` |
 
-`cluster` is read as the daemon starts. See [Run a cluster](/run/cluster/).
+The daemon reads `cluster` when it starts. See [Run a cluster](/run/cluster/).
 
 ## agents
 
@@ -499,10 +500,10 @@ agents:
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `max_per_node` | none | agents and conversations a node runs |
+| `max_per_node` | none | the most agents and conversations a node runs |
 | `max_memory` | none | percent of the machine's memory above which a node takes no new agents |
-| `max_cpu` | none | percent of its CPU above which a node takes no new agents |
-| `hibernate_after` | none | seconds idle before an agent compacts its memory |
+| `max_cpu` | none | percent of the machine's CPU above which a node takes no new agents |
+| `hibernate_after` | none | the seconds an agent stays idle before Wardrik shrinks its memory use |
 
 New agents start on the node with the most available capacity. See
 [Spread agents](/run/cluster/#spread-agents).

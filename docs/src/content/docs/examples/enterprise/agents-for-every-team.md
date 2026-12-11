@@ -6,8 +6,8 @@ sidebar:
 ---
 
 The platform team runs one daemon. Payments and Growth are separate orgs, each with its own agents,
-credentials, Slack app, users and spend limit. Each team creates its own agents, under a policy the
-platform team defines.
+credentials, Slack app, users, and spending limit. Each team creates its own agents under a policy
+that the platform team defines.
 
 Configure organization access controls first, then create a team agent through the API.
 
@@ -48,9 +48,11 @@ bindings:
 ```
 
 - `orgs` defines each team's servers, channels and the policy for all its agents.
-- Each Slack app lists only its own org's agents. `domains` makes each member a user in that org.
-- `builder` allows a team to create and run agents in its own org. Other orgs' agents return `404`.
-- `auditor` can read every org's agents and events.
+- Each Slack app lists only its own org's agents. `domains` maps each Slack member to a user in
+  that org.
+- The `builder` role allows a team to create and run agents in its own org. Requests for another
+  org's agents return `404`.
+- The `auditor` role can read every org's agents and events.
 
 ```yaml title="~/.config/wardrik/policies/payments-limits.yaml"
 ask:
@@ -58,8 +60,8 @@ ask:
 budget: {usd: 20.00, per: day, on_exhausted: ask}
 ```
 
-Stripe writes require approval. After spending reaches $20 in a day, further model calls need
-approval too. The call crossing the threshold still completes. Create `growth-limits.yaml`
+Stripe writes require approval. The org's agents share the budget. After they spend $20 in a day,
+further model calls need approval too. The call that crosses the threshold still completes. Create `growth-limits.yaml`
 with the same structure and your Growth team’s rules.
 
 ## Try it
@@ -100,7 +102,8 @@ access `growth` agents.
 
 ## How it works
 
-- Agents, credentials and channels are scoped to their org. See [Orgs](/run/orgs/).
-- Roles and bindings control access, following the Kubernetes RBAC model. See [Organizations, roles, and tokens](/run/orgs/).
+- Agents, credentials, and channels belong to one org.
+- Roles and bindings control access, in the same way as Kubernetes RBAC. See
+  [Organizations, roles, and tokens](/run/orgs/).
 - Teams create their own agents. The org's policy and budget apply to all of them.
 - `wardrik audit` lists every change, across all orgs.

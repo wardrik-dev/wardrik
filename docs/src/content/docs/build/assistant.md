@@ -5,8 +5,9 @@ sidebar:
   order: 0.5
 ---
 
-`wardrik init` creates an agent named `assistant`. Describe a task: it sets up the work and says
-what it did. Calls its [policy](/concepts/policy/#presets) asks for wait on you.
+`wardrik init` creates an agent named `assistant`. Describe a task, and the assistant sets up the
+work and reports what it did. Calls that its [policy](/concepts/policy/#presets) asks about wait
+for your approval.
 
 ```sh
 wardrik ask assistant "Tell me when https://github.blog/changelog/feed/ has a new post"
@@ -23,15 +24,15 @@ Waiting on a person for 1 call:
   ? agent_create  call_8d2ebbfe28aa4ee1a269dee2
 ```
 
-Under the `careful` policy, making the agent waits on you. Under `balanced` and `hands-off`, it
-runs at once.
+Under the `careful` policy, creating the agent waits for your approval. Under `balanced` and
+`hands-off`, the assistant creates it at once.
 
 ```sh
 wardrik approval approve assistant call_8d2ebbfe28aa4ee1a269dee2
 wardrik approval deny assistant call_8d2ebbfe28aa4ee1a269dee2 --reason "Once an hour is enough."
 ```
 
-On a denial, it receives your reason and proposes again.
+When you deny a call, the assistant receives your reason and proposes again.
 
 ## Inspect created agents
 
@@ -47,8 +48,8 @@ Ask the assistant to list, change, or stop its tasks.
 
 ## Ask it questions
 
-Ask how Wardrik works or where something is. It answers from this documentation and from the
-deployment itself, and links the page it used:
+Ask how Wardrik works or where something is. The assistant answers from this documentation and
+from the deployment itself, and links the page it used:
 
 ```sh
 wardrik ask assistant "Where is the config file?"
@@ -60,14 +61,15 @@ wardrik ask assistant "Why did changelog-watch stop?"
   file, keys, store and logs are.
 - `docs_search` and `docs_read` read these pages.
 - `wardrik_doctor` runs the checks `wardrik doctor` runs.
-- To find out why an agent failed, it reads the agent's runs, its timeline, what it gets from its
-  owner, and the calls waiting on a person.
+- To find out why an agent failed, the assistant reads the agent's runs and timeline, the
+  policies, servers and channels the agent receives from its owner, and the calls waiting for a
+  person.
 
 ## Set things up
 
-Ask it to add an MCP server, a notify target or an OAuth app. Each addition waits on you.
-It never sees or sets a secret's value: it answers the dashboard page and the command where you
-seal one:
+Ask the assistant to add an MCP server, a notify target or an OAuth app. Each addition waits for
+your approval. The assistant never sees or sets a secret's value. Instead, it gives you the
+dashboard page and the command that seal the secret:
 
 ```text
 Seal GITHUB_TOKEN at http://127.0.0.1:4747/web/secrets?owner=acme, or run:
@@ -75,17 +77,18 @@ wardrik vault put GITHUB_TOKEN --for header --org acme
 ```
 
 A secret is read only for its purpose: `header` for an MCP server's token, `api_key` for a model's
-or tool's key, `client_secret` for an OAuth app, `signing_secret` for signing notices. It asks
-for a secret before it adds what uses it.
+or tool's key, `client_secret` for an OAuth app, `signing_secret` for signing notices. The
+assistant asks for a secret before it adds the server, target or app that uses it.
 
-Removing a server, target or app is yours to do, in the [dashboard](/run/dashboard/) or with the
-CLI.
+The assistant can't remove a server, target or app. Remove them in the
+[dashboard](/run/dashboard/) or with the CLI.
 
 ## The check
 
 Every 6 hours, its `check` trigger looks at its workers' runs, the calls waiting on a person, the
-doctor's checks and each node's memory. It fixes what its calls can fix, and says what needs you.
-When nothing does, it answers `NO_REPLY`, which sends [no notice](/build/notices/#answer-nothing).
+doctor's checks and each node's memory. The assistant fixes what its tools can fix and reports
+what needs your attention. When nothing does, it answers `NO_REPLY`, which sends
+[no notice](/build/notices/#answer-nothing).
 Each check is a model call with the assistant's tools, often tens of thousands of tokens. Remove
 the trigger to stop it, or change `every`.
 
@@ -109,19 +112,20 @@ You are Wardrik, the one place the people of this org come to get things done. â
 
 - `agents/*` reads, messages and redefines the org's agents. `agent_create` creates another agent.
 - `ops/agent.runs` and the other `ops/` entries read runs, timelines, what an agent gets, waiting
-  calls and each node's resource use. Each tool goes into every model call, so it names only these
-  reads, not all of `ops/read`.
+  calls and each node's resource use. Every listed tool is sent with every model call, so the file
+  lists these reads instead of all of `ops/read`.
 - `settings` lists and adds MCP servers, notify targets and OAuth apps, and asks you to seal
   secrets. `help` answers from these docs and the deployment's own files.
 - No `policy`: it uses `defaults.policy` from `config.yaml`, the answer to `init`'s question.
 - `files` gives it a workspace. `MEMORY.md` is loaded into every turn.
 - No `model`: it uses `defaults` from `config.yaml`.
 - Agents it creates inherit its policy and budget.
-- `web_search` works once it has a Brave key: `wardrik vault put BRAVE_API_KEY --for api_key`.
-  Until then, it says how to add one.
+- `web_search` needs a Brave Search API key, sealed with
+  `wardrik vault put BRAVE_API_KEY --for api_key`. Without the key, the assistant explains how to
+  add one.
 
-`init` also writes the roles and bindings that let it act on the org's agents and settings,
-read the deployment, and list the deployment's secrets by name:
+`init` also writes the roles and bindings that let the assistant act on the org's agents and
+settings, read the deployment, and list the deployment's secrets by name:
 
 ```yaml title="~/.config/wardrik/config.yaml"
 roles:
@@ -144,9 +148,10 @@ See [Organizations, roles, and tokens](/run/orgs/).
 
 ## Customize the assistant
 
-- The body is its instructions, followed by a playbook of patterns that work. Edit it, then
-  `wardrik reload`. `init` never overwrites the file. `wardrik doctor` names the tools an older
-  file leaves out.
+- The body holds the assistant's instructions, followed by a playbook of patterns that work. Edit
+  it, then run `wardrik reload`. `init` never overwrites the file. `wardrik doctor` names any
+  tools that `wardrik init` gives and the file leaves out.
 - Add `channels: [slack]` to use it from [Slack](/build/slack/).
-- After it reads [untrusted content](/concepts/outside-content/), a change waits on you unless
-  the policy's `allow_after` allows it, as `balanced` does for its worker tools.
+- After the assistant reads [untrusted content](/concepts/outside-content/), each change waits
+  for your approval unless the policy's `allow_after` allows it. `balanced` allows the worker
+  tools this way.

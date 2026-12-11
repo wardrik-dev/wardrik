@@ -94,8 +94,8 @@ budget:
 | `price` | | `{input: 0.60, output: 2.20}` per million tokens, for a model with no known price |
 | `on_exhausted` | `ask` | `ask` for approval, or `deny` |
 
-- Checked before each model call. The call that crosses the limit still runs.
-- Reported tool costs count toward spending, but budgets do not block tool calls.
+- Wardrik checks the budget before each model call. The model call that crosses the limit still runs.
+- Costs that tools report count toward spending, but a budget never blocks a tool call.
 - A dollar budget refuses a model with no price unless `price` is set. `config.yaml`'s [`models`](/reference/config/#models) sets prices.
 - An organization’s policy, set in [`orgs`](/reference/config/#orgs), has one budget shared by all its agents.
   [`GET /v1/owners/{owner}/ceilings`](/reference/http-api/#list-ceilings) returns the spend.
@@ -116,7 +116,7 @@ judge:
 | --- | --- |
 | `model` | the judge model; default `typesafe:jev-latest` |
 | `questions[].question` | required; the question about the call |
-| `questions[].tools` | patterns it applies to, without arguments; default: every tool |
+| `questions[].tools` | the tool patterns the question applies to, without arguments; default: every tool |
 | `questions[].deny` | deny at or above this probability (0 to 1) |
 | `questions[].ask` | require approval at or above this probability |
 | `questions[].allow` | allow below this probability |

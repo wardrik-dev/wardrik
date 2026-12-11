@@ -6,14 +6,14 @@ sidebar:
 ---
 
 Connect a coding agent that speaks the [Agent Client Protocol](https://agentclientprotocol.com)
-(ACP), such as Claude Code. An agent sends it a task. The coding agent works in a git worktree,
-asks before each change, and commits on a branch of its own.
+(ACP), such as Claude Code. A Wardrik agent sends the coding agent a task. The coding agent works
+in a git worktree, asks before each change, and commits on a branch of its own.
 
-This page runs Claude Code end to end. Requires Node.js, git, and Claude Code signed in or an
-Anthropic API key.
+This page sets up Claude Code end to end. It requires Node.js, git, and either a signed-in Claude
+Code or an Anthropic API key.
 
-`wardrik init` offers steps 1 and 3 when it finds Claude Code: it shows the install command, and
-writes the harness and a `coding` policy. Answer it without a terminal with
+When `wardrik init` finds Claude Code, it offers steps 1 and 3: it shows the install command, and
+writes the harness and a `coding` policy. To accept this without a terminal, pass
 `--set coding.claude=true`.
 
 ## 1. Install the ACP adapter
@@ -102,7 +102,7 @@ Approve claude__edit? [y/n, Enter leaves it]
 
 Type `y` to approve each request. Type `n` to refuse one, with a reason Claude Code receives.
 
-- `wardrik approval` goes through the requests that wait, showing each one's arguments.
+- `wardrik approval` shows each waiting request with its arguments, one at a time.
 - In Slack, a [notice](/build/notices/) shows each request with **Approve** and **Deny**.
 
 ## 6. See the result
@@ -124,9 +124,9 @@ git log --oneline main..wardrik/AGENT_ID/_/add-greet
 git merge --squash wardrik/AGENT_ID/_/add-greet && git commit -m "Add greet/1"
 ```
 
-A sweep runs each day. It removes each worktree whose work is in its checkout's `base`, and the
-branch with it. Merged, squashed and cherry-picked work all count. Work with changes or untracked
-files stays.
+Once a day, Wardrik removes each worktree whose work is already in its checkout's `base`, and
+removes the worktree's branch too. Merged, squashed and cherry-picked work all count as in `base`.
+A worktree with uncommitted changes or untracked files stays.
 
 ## Work outside a repository
 
@@ -136,7 +136,7 @@ with no repository and no branch. With no `checkouts` in `config.yaml`, every ca
 - The directory is `worktrees/claude/.scratch/<agent ID>/<conversation>/<work>`.
 - The same `work` name continues the same session and directory.
 - The call returns the coding agent's last message and the directory.
-- The sweep removes a scratch directory a week after its last call.
+- The daily cleanup removes a scratch directory a week after its last call.
 
 ## Run without asking
 
@@ -184,7 +184,7 @@ checkouts:
 ```
 
 - `base` is where each new branch starts, whatever branch the checkout is on.
-- `fetch: true` runs `git fetch` before each new branch and before each sweep.
+- `fetch: true` runs `git fetch` before each new branch and before each daily cleanup.
 
 ## Which orgs can use a harness
 

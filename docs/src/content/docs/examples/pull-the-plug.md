@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Simulate onboarding two new hires, then kill and restart Wardrik during a tool call. Completed
-calls replay from the log; interrupted calls retry with the same idempotency key. Cancel a turn
-and restart again to verify that cancellation is saved.
+calls return their saved results instead of running again. An interrupted call runs again with the
+same idempotency key. Then cancel a turn and restart again to check that the turn stays cancelled.
 
 The demo tools simulate account creation, laptop orders, and email. They do not call external services.
 
@@ -36,7 +36,7 @@ bindings:
 ```
 
 - `trusted_workers: true` marks the script's results as trusted, so later calls don't need approval.
-- The `it` role allows the script to message the agent, stream its events and serve its tools.
+- The `it` role allows the script to message the agent, stream its events, and serve its tools.
 
 ```markdown title="~/plug/config/wardrik/agents/onboarding.md"
 ---
@@ -54,7 +54,7 @@ import { z } from "zod";
 
 const wardrik = new Wardrik({ name: "it" });
 
-// IT keeps what each call did under its idempotency key, as a payment API does.
+// Keep each call's result under its idempotency key, so a retried call doesn't run twice.
 const done = new Map<string, Promise<string>>();
 
 function once(key: string | undefined, what: string, signal: AbortSignal): Promise<string> {
@@ -109,7 +109,7 @@ for await (const event of agent.stream("Ana and Ben start on Monday. Please set 
 await working;
 ```
 
-`idempotent: true` allows an interrupted call to be retried with the same key.
+`idempotent: true` allows Wardrik to run an interrupted call again with the same idempotency key.
 
 ## Try it
 
@@ -127,12 +127,14 @@ npm install @wardrik/sdk@0.1.0-rc.18 zod
 WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_... node onboarding.ts
 ```
 
-While a call is running, kill the daemon:
+While a call is running, kill the daemon and start it again:
 
 ```sh
 kill -9 "$(wardrik pid)"
 wardrik start
 ```
+
+The script prints output like this:
 
 ```
 [it] laptop for Ana...
@@ -143,8 +145,9 @@ wardrik start
 [agent] wardrik.run.completed
 ```
 
-The tool worker uses idempotency keys to avoid duplicate effects. Its deduplication map is kept
-in memory for this demo; a production tool needs durable storage or an API with idempotency support.
+The laptop order runs again with the same idempotency key, so the script doesn't order a second
+laptop. This demo keeps its results in memory. A real tool must keep them in durable storage, or
+call an API that accepts idempotency keys.
 
 Clear the agent’s history, run the script again, and cancel the turn midway:
 
@@ -156,15 +159,17 @@ wardrik start
 wardrik ls onboarding                # idle
 ```
 
-No calls run. The cancellation was persisted, so the agent restarts idle.
+No calls run after the restart. Wardrik saved the cancellation, so the agent starts idle.
 
 ## How it works
 
-- Each round is persisted before it runs, so a restarted Wardrik resumes from it. See
-  [Durable runs](/concepts/agents/#durable-runs).
-- Calls with saved results replay from the log (`"replayed": true`) instead of executing again.
-- A retried call has the same idempotency key.
-- Remove `idempotent: true` and kill the daemon. The interrupted call needs approval instead.
-- A cancelled turn stays cancelled across a crash.
+- Wardrik saves each round of tool calls before running it, so a restarted daemon resumes the
+  turn from that round. See [Durable runs](/concepts/agents/#durable-runs).
+- A call with a saved result isn't run again. Its `tool_call.completed` event has
+  `"replayed": true`.
+- A call that was interrupted runs again with the same idempotency key.
+- If you remove `idempotent: true` and kill the daemon, the interrupted call needs approval
+  instead of running again.
+- A cancelled turn stays cancelled after a crash.
 
 Clean up with `wardrik stop && rm -rf ~/plug`, then open a new shell.

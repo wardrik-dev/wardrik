@@ -46,8 +46,8 @@ every: "@daily"          # also @hourly, @weekly, @monthly, @yearly
 every: 2h                # an interval: s, m, h or d, at least a minute
 ```
 
-- A run is skipped if the agent is busy, and missed runs run once on startup. `overlap`, `missed`
-  and `jitter` change that. See [triggers](/reference/agent-files/#triggers).
+- If the agent is busy when a run is due, the run is skipped. Runs missed while the daemon was
+  down run once when it starts. `overlap`, `missed` and `jitter` change this behaviour. See [triggers](/reference/agent-files/#triggers).
 - By default, if the previous turn is still waiting for approval, the next scheduled run
   cancels it and starts a new turn. Set `overlap: skip` to preserve the pending turn.
 
@@ -61,13 +61,14 @@ triggers:
     prompt: Publish the post in drafts/launch.md.
 ```
 
-- `at` is read in `timezone`, or takes an offset, as `2026-11-17T17:00:00Z`, without `timezone`.
-- The trigger runs once, then it's removed from the agent.
-- If the agent is busy, the run waits for its turn. A run missed while the daemon was down runs
-  when it starts. Set `missed: skip` to drop it.
-- Setting a time that has passed is refused.
-- With `self/*`, an agent can schedule its own follow-ups with `self_schedule`. Each message tells the model when it was
-  sent, so it can work out a time like "Tuesday at 9".
+- Wardrik reads `at` in `timezone`. Without `timezone`, give `at` an offset, such as
+  `2026-11-17T17:00:00Z`.
+- The trigger runs once, and then Wardrik removes it from the agent.
+- If the agent is busy, the run waits until the agent is free. A run missed while the daemon was
+  down runs when the daemon starts. Set `missed: skip` to drop it.
+- Wardrik refuses an `at` time that has already passed.
+- With `self/*`, an agent can schedule its own follow-ups with `self_schedule`. Each message tells
+  the model when it was sent, so the model can work out a time like "Tuesday at 9".
 
 ## When a feed has new entries
 
@@ -109,7 +110,7 @@ https://agents.acme.example/v1/hooks/agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN/issues
   segment, `.../issues/SECRET`.
 - `verify: standard` checks a [Standard Webhooks](https://www.standardwebhooks.com/) signature
   instead.
-- The secret belongs to the agent's owner, stored `--for signing_secret`.
+- The secret belongs to the agent's owner, and is stored with `--for signing_secret`.
 - A request that fails verification returns `404`. The daemon must be reachable at `base_url`. See
   [Public HTTPS access](/run/public-address/).
 - Each request costs a model call. Subscribe only to the events you need, and filter the rest
@@ -117,8 +118,9 @@ https://agents.acme.example/v1/hooks/agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN/issues
 
 ### Filter requests
 
-`when` asks the agent only about requests whose JSON body matches. Write the conditions as a
-[policy](/reference/policies/#patterns) does. A list matches if any entry matches.
+With `when`, the agent receives only the requests whose JSON body matches the conditions. Write
+the conditions in the same form as [policy patterns](/reference/policies/#patterns). A list of
+conditions matches if any entry matches.
 
 ```yaml
 triggers:
@@ -152,11 +154,11 @@ curl -X PUT -H "authorization: Bearer $TOKEN" -H "content-type: application/json
 - With `self/*` in its tools, an agent can set its own triggers. With `agents/*`, it can set
   another agent's. `self_schedule` and `agent_schedule` set a schedule; `*_trigger_set` sets any
   trigger. Each change needs approval unless the policy allows the tool by name.
-- A trigger an agent sets itself from a conversation, such as a chat thread, has `ask_in` set to
-  that conversation, so each run answers there. A trigger without `ask_in` asks the agent's own
-  conversation.
-- `prompt_file: HEARTBEAT.md` reads the prompt from the agent's [files](/concepts/files-and-memory/),
-  so the agent can edit it.
+- When an agent sets a trigger from a conversation, such as a chat thread, the trigger's `ask_in`
+  is that conversation, and each run answers there. A trigger without `ask_in` sends its message
+  to the agent's main conversation.
+- `prompt_file: CHECKLIST.md` reads the prompt from the agent's
+  [files](/concepts/files-and-memory/), so the agent can edit its own prompt.
 - `notify: {to: [ops], on: [finished]}` sends each run's reply to a target. See
   [Send notifications](/build/notices/).
 
@@ -171,17 +173,18 @@ wardrik trigger resume triage digest
   request again later.
 - `max_failures: 3` pauses a trigger after three failed runs in a row, such as a feed that can't
   be read. Any run that doesn't fail sets the count back to zero.
-- A resumed trigger runs next at its first time after now. Runs it missed while paused don't run.
-- `wardrik reload` and defining the agent again keep a paused trigger paused.
+- A resumed trigger next runs at its first scheduled time after it resumes. Runs missed while it
+  was paused don't run.
+- A paused trigger stays paused through `wardrik reload` and when the agent is defined again.
 - `wardrik trigger ls` shows `paused`, or `paused after failures`, in place of the next run.
 - The audit and the agent's events record `wardrik.trigger.paused` and `wardrik.trigger.resumed`.
-  To be told when a trigger pauses itself, [listen](/build/listen/) for
+  To get notified when a trigger pauses itself, [listen](/build/listen/) for
   `wardrik.trigger.paused` with `reason: "failures"`.
 
 ## Details
 
 - Feed entries and webhook bodies are [untrusted content](/concepts/outside-content/).
 - A webhook with a repeated ID returns `202` and sends one message.
-- If the agent can't accept the webhook, it returns `503`, so the service retries.
+- If the agent can't accept the webhook, the daemon returns `503`, so the service retries.
 - The agent receives the first 32,768 characters of a body.
-- Each trigger's next run is stored, so triggers survive a restart.
+- Triggers and their next run times survive a restart.

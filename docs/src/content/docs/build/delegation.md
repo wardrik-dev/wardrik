@@ -21,7 +21,7 @@ Send each request to the agent that handles it. Create another agent when none d
 | `agent_ask` | sends an agent a message; the reply arrives later |
 | `agent_create` | creates an agent by name |
 | `agent_define` | replaces an agent's definition |
-| `agent_schedule` | schedules an agent a message, once or every so often |
+| `agent_schedule` | schedules a message to an agent, once or repeatedly |
 | `agent_trigger_set`, `agent_trigger_remove` | sets or removes an agent's triggers: schedules, feeds and webhooks |
 
 - Each tool takes an agent ID from `agents_list`.
@@ -55,8 +55,8 @@ verbs lets an agent change one part of a definition and leaves the rest as it is
 | `describe` | the description and display name | `agent.describe` |
 
 Grant these verbs without `define` to let an agent change those parts and nothing else. The
-trigger tools need `trigger_set` and `trigger_remove`. An agent gets the other operations as
-tools through `ops/ID`, such as `ops/agent.instructions_set`.
+trigger tools need `trigger_set` and `trigger_remove`. To give an agent the other operations as
+tools, list them as `ops/ID`, such as `ops/agent.instructions_set`.
 
 See [Organizations, roles, and tokens](/run/orgs/).
 
@@ -71,7 +71,8 @@ In answer to your message msg_x1…:
 Two deposits match no invoice: …
 ```
 
-- A failed turn sends `It couldn't answer:` and the error.
-- A turn paused for approval sends nothing until it's approved or denied.
-- A reply copies the other agent's labels. After [untrusted content](/concepts/outside-content/),
-  the sender's gated calls need approval.
+- When the other agent's turn fails, the reply is `It couldn't answer:` followed by the error.
+- While the other agent's turn waits for approval, no reply is sent.
+- A reply carries the other agent's labels. If the other agent read
+  [untrusted content](/concepts/outside-content/), the calling agent's gated calls then need
+  approval.

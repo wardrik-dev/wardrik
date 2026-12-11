@@ -66,7 +66,7 @@ curl -N -H "authorization: Bearer $TOKEN" -H "accept: text/event-stream" \
 - Pass the message's `cursor` as `after` to receive every event of its turn.
 - The reply arrives as `wardrik.message.delta` events, then `wardrik.message.completed` and
   `wardrik.run.completed`.
-- Without `accept: text/event-stream`, it returns one page of JSON. See [Events](/concepts/events/).
+- Without `accept: text/event-stream`, the request returns one page of JSON. See [Events](/concepts/events/).
 
 ## Approve tool calls
 
@@ -78,7 +78,7 @@ curl -s -X POST -H "authorization: Bearer $TOKEN" -H "content-type: application/
   -d '{"decisions": [{"id": "call_1", "decision": "approve", "note": "Label it for the next sprint."}]}'
 ```
 
-- `"decision": "reject"` with a `"reason"` denies it.
+- `"decision": "reject"` with a `"reason"` denies the call.
 - `POST .../interrupts/{id}/approve` and `.../deny` act on one call.
 - The model receives the `note` with the result. See [Approvals](/concepts/approvals/).
 
@@ -91,7 +91,7 @@ npm install @wardrik/sdk@0.1.0-rc.18 zod
 ```ts
 import { Wardrik } from "@wardrik/sdk";
 
-const wardrik = new Wardrik(); // WARDRIK_URL, else http://127.0.0.1:4747; WARDRIK_TOKEN
+const wardrik = new Wardrik(); // reads WARDRIK_URL (default http://127.0.0.1:4747) and WARDRIK_TOKEN
 const agent = wardrik.agent(process.env.AGENT!);
 
 for await (const event of agent.stream("Which incidents need attention?")) {
@@ -108,9 +108,9 @@ for await (const event of agent.stream("Which incidents need attention?")) {
 - The SDK example displays pending approvals. Review them with `wardrik approval`, or use the
   [approval endpoints](#approve-tool-calls) to add approval controls to your app.
 - `agent.reply("...")` resolves when the turn ends or pauses for approval.
-- The SDK covers Wardrik's routes. For the daemon-only routes (`/v1/owners`, `/v1/connections`,
-  `/v1/tokens`), use `fetch`.
-- It also serves tools from your app. See [Tools in your app](/build/tool-workers/).
+- The SDK doesn't cover `/v1/owners`, `/v1/connections` and `/v1/tokens`. Call those routes with
+  `fetch`.
+- The SDK also serves tools from your app. See [Tools in your app](/build/tool-workers/).
 
 Errors return `{"error": {"type": ..., "message": ...}}`. Cancel, stop, remove, triggers and every
 other route are in the [HTTP API reference](/reference/http-api/).

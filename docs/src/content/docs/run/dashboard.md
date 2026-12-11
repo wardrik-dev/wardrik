@@ -13,18 +13,19 @@ MCP servers, secrets and tokens.
 wardrik web
 ```
 
-It opens the chat in your browser, signed in, and prints the link too. `wardrik web assistant`
-opens the chat with the assistant. To use the dashboard
-from another machine, see [From another machine](#from-another-machine).
+`wardrik web` signs you in, opens the chat in your browser, and prints the link.
+`wardrik web assistant` opens a chat with the assistant. To use the dashboard from another machine,
+see [From another machine](#from-another-machine).
 
 ## Signing in
 
 - The link works once, within two minutes. Run `wardrik web` again for a new one.
 - `BROWSER` names the browser to open. Over SSH, or without a display, `wardrik web` only prints
   the link, with the `ssh -L` command that forwards the daemon's port. `--print` only prints it.
-- Signing in creates a token for the same user as the command. The session lasts 30 days, and
-  starts over when a page loads with less than half of it left, so a dashboard in use stays
-  signed in. [`web.session_days`](/reference/config/#web) sets it. Signing out revokes the token.
+- Signing in creates a token for the same user as the command. Signing out revokes the token.
+- A session lasts 30 days, set by [`web.session_days`](/reference/config/#web). When a page loads
+  with less than half of the session left, the session starts again, so a dashboard in use stays
+  signed in.
 - Each page checks permissions as the HTTP API does. A user sees and changes only what their
   [roles](/run/orgs/) allow.
 - A program can get a link with [`POST /v1/tokens/web`](/reference/http-api/#create-a-sign-in-link).
@@ -36,7 +37,7 @@ from another machine, see [From another machine](#from-another-machine).
 | --- | --- |
 | Chat | chat with an agent, approve its calls as they come up, and start new chats; each chat is a conversation of its own |
 | Agents | every agent and its status, conversations and runs; send a message, move or delete an agent |
-| Approvals | calls that wait on a person; approve or deny each |
+| Approvals | calls waiting for a person; approve or deny each |
 | Audit | who changed what |
 | Nodes | each node's memory, processes and load, what runs on it, and the agents that use the most memory |
 | Operations | a form for every operation in the [HTTP API](/reference/http-api/) |

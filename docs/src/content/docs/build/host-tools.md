@@ -10,7 +10,7 @@ outbound connection to Wardrik; no inbound port is required.
 
 ## Inside your app
 
-Start it next to your HTTP server, so its tools can use your app's code and database:
+Start the worker next to your HTTP server, so its tools can use your app's code and database:
 
 ```ts title="server.ts"
 const server = app.listen(3000);
@@ -57,14 +57,17 @@ set `WARDRIK_URL=https://agents.acme.example` for the worker.
 ## Deploys and restarts
 
 - Agents see a tool only while a worker serves it. Run two instances and restart one at a time.
-- The SDK reconnects after a disconnect, with backoff up to 30 seconds.
-- A rejected token makes `work` throw, so the process exits and its supervisor reports it.
+- The SDK reconnects after a disconnect, and waits up to 30 seconds between attempts.
+- A rejected token makes `work` throw, so the process exits and its service manager reports the
+  failure.
 - Revoke the token to disconnect a worker. Its connection closes within 15 seconds.
 
 ### Calls with uncertain results
 
 If a tool worker disconnects during a call or returns after the timeout, Wardrik may not know
-whether the call completed. It retries calls marked safe to repeat and requires approval for others. See [Durable runs](/concepts/agents/#durable-runs).
+whether the call completed. Wardrik runs the call again if the tool is `readOnly` or
+`idempotent`. A call to any other tool waits for approval. See
+[Durable runs](/concepts/agents/#durable-runs).
 
 ## Details
 

@@ -25,8 +25,9 @@ ok    agents         2 agent files and 1 policy read
 ```
 
 - `wardrik doctor` reads the same files as the daemon, so it works when the daemon won't start.
-- It asks each MCP server at a URL for its tools, with the server's headers. A server reached
-  with each user's account, or with headers the vault holds, is only reached.
+- `wardrik doctor` asks each MCP server that has a URL for its tools, and sends the server's
+  headers. For a server that uses each user's account, or headers stored in the vault, it only
+  checks that the server answers.
 - Under systemd, the log is `journalctl --user -u wardrik -f`. Under `wardrik serve`, it's the
   terminal.
 

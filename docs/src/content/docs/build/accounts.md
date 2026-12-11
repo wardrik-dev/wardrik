@@ -41,7 +41,7 @@ Connected github.
 - An agent calls the server with its owner's account.
 - `flow: device` prints a code to enter at the provider. The command exits when the sign-in is
   granted, declined or expired.
-- Without `flow: device`, it prints a link. Sign in, then enter the code the page shows, or run
+- Without `flow: device`, the command prints a link. Sign in, then enter the code the page shows, or run
   `wardrik connection pair github CODE`.
 - Pairing codes are single-use, expire after 10 minutes, and belong to the user who started the sign-in.
 
@@ -125,14 +125,14 @@ The broker answers `200` with one of:
 | --- | --- |
 | `{"token": "...", "expires_in": 3600}` | The call goes ahead. The daemon keeps the token in memory for each agent until it expires. |
 | `{"url": "https://...", "headers": {...}, "expires_in": 3600}` | The same, and the MCP server is reached at that URL with those headers. Either may come alone or with `token`. |
-| `{"authorize": "https://..."}` | The call waits on that link, as for a sign-in. |
+| `{"authorize": "https://..."}` | The call pauses until the user signs in at that link, as for an OAuth sign-in. |
 | `{"error": "..."}` | The call fails with that message. |
 
 When a credential changes, the broker posts a signed request to
 [`/v1/broker`](/reference/http-api/#tell-wardrik-about-a-change-from-the-broker):
 
 - `{"type": "granted", "credential": "gmail", "principal": "acme/@maria"}` resumes the calls
-  waiting on it.
+  that wait for that credential.
 - `{"type": "revoked", ...}` makes the daemon forget the token and close MCP connections that use it.
 
 Notes:
@@ -142,7 +142,7 @@ Notes:
   on each request the daemon sends.
 - `refused` is `true` after a service refused the last token the broker gave.
 - Without `expires_in`, the daemon asks the broker on every call.
-- The broker can answer each agent differently. The daemon keeps tokens per agent.
+- The broker can answer each agent differently, because the daemon keeps a token per agent.
 - An MCP server whose broker always gives a URL leaves out `url`, as below. Each user then
   reaches it at their own URL, such as a tenant's endpoint or a proxy that adds the real
   credential on the way out.

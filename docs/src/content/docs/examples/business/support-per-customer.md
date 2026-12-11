@@ -7,8 +7,8 @@ sidebar:
 
 Create an agent per customer and connect it to your app’s order and refund functions. Refunds
 up to $50 run automatically; larger refunds require approval in Slack. Your tools use the calling
-agent’s ID to restrict access to that customer’s orders. Idle agent processes stop and restart
-when a message arrives.
+agent’s ID to restrict access to that customer’s orders. An idle agent sleeps until its next
+message.
 
 ## The files
 
@@ -43,8 +43,8 @@ bindings:
   - {org: shop, role: support, subjects: [user:shop/@maria, user:shop/@sam]}
 ```
 
-- `trusted_workers: true` marks your app's results as trusted, so a lookup doesn't make every
-  refund need approval.
+- `trusted_workers: true` marks your app's results as trusted. Without it, every refund after an
+  order lookup would need approval.
 - The `support` policy applies to every agent in the org, regardless of its definition.
 
 ```yaml title="~/.config/wardrik/policies/support.yaml"
@@ -126,13 +126,13 @@ wardrik token create shop-app --subject user:shop/@app     # your app's WARDRIK_
 npm install @wardrik/sdk@0.1.0-rc.18 zod
 ```
 
-Run your app and ask a customer's agent for a $20 refund. It runs. Ask for $200, and the call is
-posted to `#support` with **Approve** and **Deny**.
+Run your app and ask a customer's agent for a $20 refund. The refund runs. Then ask for $200: the
+call is posted to `#support` with **Approve** and **Deny**.
 
 ## How it works
 
-- One agent per customer, each with its own history. Idle agents stop until the next message.
-- Tools receive the calling agent's ID from Wardrik, not from the model's arguments. Your application must
-  enforce the customer mapping on every order lookup and refund.
-- Refund limits are in the org policy. No agent definition can bypass them.
+- Each customer has one agent with its own history.
+- Tools receive the calling agent's ID from Wardrik, not from the model's arguments. Your app must
+  check the customer on every order lookup and refund.
+- The refund limits are in the org policy, so no agent definition can bypass them.
 - See [Tools in your app](/build/tool-workers/).

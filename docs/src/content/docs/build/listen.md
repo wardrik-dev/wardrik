@@ -35,8 +35,8 @@ Reply deltas, progress, and activity updates are streamed live and are not store
 
 | Shows | Event | Stored |
 | --- | --- | --- |
-| what it's doing now | `wardrik.activity.changed` | no |
-| its reply as it streams | `wardrik.message.delta` | no |
+| what the agent is doing now | `wardrik.activity.changed` | no |
+| the agent's reply as it streams | `wardrik.message.delta` | no |
 | a tool's progress | `wardrik.tool_call.progress` | no |
 | each step, tool call and run | `wardrik.step.*`, `wardrik.tool_call.*`, `wardrik.run.*` | yes |
 
@@ -50,7 +50,7 @@ Activity can change many times per second. Throttle UI updates to keep them read
 
 ## Details
 
-- `wardrik.events.dropped` means the log was trimmed past your cursor. It's sent regardless of
-  `:types`.
+- `wardrik.events.dropped` means that events after your cursor were trimmed from the log before
+  you read them. Wardrik sends this event even when `types` leaves it out.
 - A cursor grows by about 50 bytes per agent it has read.
 - [Events](/reference/events/) lists every event.

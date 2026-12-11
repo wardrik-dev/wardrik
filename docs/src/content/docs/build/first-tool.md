@@ -58,7 +58,7 @@ process.on("SIGINT", () => stop.abort());
 await wardrik.work({ signal: stop.signal });
 ```
 
-- It isn't `readOnly`, so every call needs approval unless a policy allows it.
+- The tool isn't marked `readOnly`, so every call needs approval unless a policy allows it.
 - A thrown error fails the call. The model receives the error message.
 
 ## 3. Connect the tool worker
@@ -117,7 +117,7 @@ wardrik approval deny status call_7c2e… --reason "We don't post until it's con
 ```
 
 After approval, your app posts the incident and the agent returns its link. The call ID above
-is illustrative; use the ID from your pending call.
+is illustrative. Use the ID from your pending call.
 
 ## 6. Run the tool worker as a service
 

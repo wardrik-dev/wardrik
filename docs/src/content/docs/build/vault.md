@@ -17,8 +17,8 @@ wardrik vault rm CRM_KEY --user jon
 ```
 
 - `vault put` reads the value from stdin. The daemon must be running.
-- With no flag, the secret belongs to the deployment. `--org ORG` sets an org. `--user NAME` sets
-  a user in the deployment's org.
+- With no flag, the secret belongs to the deployment. `--org ORG` gives it to an org. `--user NAME`
+  gives it to a user in the deployment's org.
 
 ## Seal what the deployment needs
 
@@ -35,17 +35,17 @@ wardrik vault import .env     # seals each variable in .env that the deployment 
 Illustrative output of `--check`:
 
 ```text
-BRAVE_API_KEY, for api_key
-  A Brave Search API key, for web_search.
-  Get one at https://brave.com/search/api/
-  Needed by agent research's web_search.
+ANTHROPIC_API_KEY, for api_key
+  An Anthropic API key, for Claude models.
+  Get one at https://console.anthropic.com/settings/keys
+  Needed by agent research.
 ```
 
-- It looks for each `${NAME}` in `config.yaml`, the API key of each model provider that an agent,
-  `defaults` or a judge uses, and `BRAVE_API_KEY` for an agent with `web_search`. A model that
-  `models.endpoints` serves needs no provider key.
+- `vault setup` looks for each `${NAME}` in `config.yaml`, the API key of each model provider that
+  an agent, `defaults` or a judge uses, and the `web_search` tool's key for each agent that has
+  the tool. A model served by `models.endpoints` needs no provider key.
 - If a missing secret is set in the shell's environment, `vault setup` seals that value without
-  asking. Without a terminal, it seals only those values.
+  asking. Without a terminal, `vault setup` seals only the values set in the environment.
 - Both commands seal secrets for the deployment. The daemon reads `config.yaml`'s secrets as it
   starts, so restart it after sealing them.
 - `wardrik doctor` lists the names `config.yaml` reads from the vault.
@@ -75,8 +75,8 @@ Set `deployment_keys: false` to prevent fallback to deployment vault keys.
 
 ## The deployment's secrets
 
-`config.yaml` reads them as [`${NAME}`](/reference/config/). Agents can't read them, except API
-keys while `deployment_keys` is `true`.
+`config.yaml` reads the deployment's secrets as [`${NAME}`](/reference/config/). Agents can't
+read them, except API keys while `deployment_keys` is `true`.
 
 ## The vault key
 

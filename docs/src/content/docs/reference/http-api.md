@@ -18,9 +18,8 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
   authenticate with their integration secrets or signatures instead. See [`wardrik token create`](/reference/cli/#tokens).
 - Bodies are JSON, up to 8 MB. Webhook and chat app routes accept bodies in any format.
 - Responses include a `request-id` header. If the request includes one, the server returns the same value.
-- `GET /v1/openapi.json` returns the OpenAPI 3.1 document for the library's routes.
-  The daemon's own routes (`/v1/owners/...`, `/v1/connections`, `/v1/tokens`) are in `wardrik_daemon`'s
-  `priv/openapi.json`.
+- `GET /v1/openapi.json` returns an OpenAPI 3.1 document for the agent routes. It doesn't cover
+  the routes under `/v1/owners`, `/v1/connections` and `/v1/tokens`, which this page describes.
 - `POST /mcp` serves every route as an MCP tool. See [Manage from an MCP client](/run/mcp-clients/).
 - See [Use the HTTP API](/build/http-api/) for a step-by-step guide.
 
@@ -32,21 +31,21 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 
 | `type` | Status | When |
 | --- | --- | --- |
-| `invalid_request` | `400` | malformed or invalid input |
-| `unauthorized` | `401` | missing, unknown, revoked or expired token |
+| `invalid_request` | `400` | the input is malformed or invalid |
+| `unauthorized` | `401` | the token is missing, unknown, revoked or expired |
 | `forbidden` | `403` | the token isn't allowed to do this |
-| `not_found` | `404` | doesn't exist, or the token can't access it |
-| `conflict` | `409` | conflicts with current state: no such pending call, agent busy, or defined by a file |
-| `internal` | `500` | a server bug |
-| `not_supported` | `501` | not supported yet |
-| `unavailable` | `503` | temporarily unavailable, such as the store; retry later |
+| `not_found` | `404` | the resource doesn't exist, or the token can't access it |
+| `conflict` | `409` | the request conflicts with the current state, such as a call that is no longer pending, a busy agent, or an agent defined by a file |
+| `internal` | `500` | the server failed because of a bug |
+| `not_supported` | `501` | the server doesn't support the request |
+| `unavailable` | `503` | a part of the server, such as the store, is unavailable; retry later |
 
 ## IDs in paths
 
 - `{agent}` is a daemon-generated agent ID: `agt_01JF8X5RQ2`. URL-encode it as one segment.
 - `{owner}` is one URL-encoded segment: `acme` (an org), `acme%2F%40jon` (a user), or `deployment`.
-- `?agents=` takes agent IDs, one per `agents=`. If omitted, it means every agent the token can access,
-  except on `/v1/events` and `/v1/events/head`, which need it.
+- `?agents=` takes agent IDs, one per `agents=`. Without it, a route covers every agent the token
+  can access. `/v1/events` and `/v1/events/head` require it.
 
 ### Conversations
 
@@ -118,25 +117,25 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WARDRIK_TO
 | --- | --- | --- |
 | `description` | string | what the agent is for, from its definition |
 | `model` | string | the model it runs on, from its definition or the deployment default |
-| `status` | string | `idle`, `running`, `parked` (pending approval), `asleep`, `unreadable` or `crashed` (crashed too often, and isn't restarted on its own) |
-| `problem` | string | while `unreadable`, why its saved state can't be read; while `crashed`, the kind of its last crash |
-| `crashed_at` | string | when it last crashed, while `crashed` |
-| `node` | string or null | the node it runs on; `null` while asleep |
+| `status` | string | `idle`, `running`, `parked` (a call is pending approval), `asleep`, `unreadable` or `crashed` (the agent crashed too often and isn't restarted automatically) |
+| `problem` | string | while `unreadable`, the reason its saved state can't be read; while `crashed`, the kind of its last crash |
+| `crashed_at` | string | while `crashed`, when the agent last crashed |
+| `node` | string or null | the node the agent runs on; `null` while it is asleep |
 | `pending` | integer | messages queued behind the current one |
-| `activity` | object | what it's doing, as [`activity`](/reference/events/#shared-types) |
+| `activity` | object | what the agent is doing, as [`activity`](/reference/events/#shared-types) describes |
 | `interrupts` | array | calls pending approval |
-| `cursor` | string | current event-log cursor; pass as `after` to read subsequent events |
-| `next_run` | string or null | when its next clock trigger runs |
-| `spent_today` | object | what it spent today |
+| `cursor` | string | the current position in the agent's event log; pass it as `after` to read later events |
+| `next_run` | string or null | when the agent's next clock trigger runs |
+| `spent_today` | object | what the agent spent today |
 
 ### Define an agent
 
 `PUT /v1/agents/{agent}`
 
-Starts the agent with the definition, or updates a running agent from its next turn.
+Starts the agent with the definition. A running agent uses the new definition from its next turn.
 
-The body is an [agent definition](/reference/agent-files/#keys). The daemon only accepts IDs it generated, so
-create the agent with [`POST /v1/owners/{owner}/agents`](#make-an-agent) first.
+The body is an [agent definition](/reference/agent-files/#keys). The daemon accepts only IDs that it
+generated, so create the agent with [`POST /v1/owners/{owner}/agents`](#make-an-agent) first.
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -146,12 +145,12 @@ curl -X PUT $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WAR
 Returns the agent, as [Read an agent](#read-an-agent) does. An unsupported key returns `501`.
 
 An invalid definition returns `400`, naming every problem at once: unknown tools, channels and
-policies, unreadable triggers, and a model whose provider isn't known. A model the catalog
-doesn't list is taken, as a fine-tune or one behind a gateway may not be.
+policies, unreadable triggers, and a model whose provider isn't known. A model that the catalog
+doesn't list is accepted, because fine-tuned models and models behind a gateway may not be listed.
 
-If the agent or one of its conversations has a saved state this release can't read, defining it
-starts that state over. The answer's `reset` lists each one and why. Until then, messages to it
-return `409`.
+If the agent or one of its conversations has saved state that this release can't read, defining
+the agent starts that state over. The response's `reset` lists each reset state and the reason.
+Until the agent is defined again, messages to it return `409`.
 
 ### Read a definition
 
@@ -170,11 +169,11 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/definition -H "Authorization: Bearer 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `definition` | object | the definition, as sent |
+| `definition` | object | the definition, as it was sent |
 | `missing` | array | configured tools that are unavailable, such as tools from a disconnected MCP server |
-| `next_runs` | object | when each trigger runs next, by name; `null` for a webhook |
-| `last_runs` | object | when each trigger's last run ended and its `status`, by name; a trigger that hasn't run yet isn't listed |
-| `paused` | object | the paused triggers, by name, each with `at` and `reason`: `requested` or `failures` |
+| `next_runs` | object | when each trigger runs next, by trigger name; `null` for a webhook trigger |
+| `last_runs` | object | when each trigger's last run ended, with its `status`, by trigger name; a trigger that hasn't run isn't listed |
+| `paused` | object | the paused triggers, by name, each with `at` and `reason` (`requested` or `failures`) |
 
 ### Start an agent
 
@@ -194,7 +193,7 @@ curl -X POST $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/spawn -H "Authorization: Bear
 
 `POST /v1/agents/{agent}/stop`
 
-Stops the agent's process. The conversation is kept. The next message starts it again.
+Stops the agent and keeps its conversations. The next message starts the agent again.
 
 ```sh
 curl -X POST $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/stop -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -245,15 +244,16 @@ curl -X DELETE "$WARDRIK_URL/v1/agents?agents=agt_01JF8X5RQ2" -H "Authorization:
 {"forgotten": ["agt_01JF8X5RQ2"], "kept": [], "failed": []}
 ```
 
-Entries in `kept` and `failed` contain `{"id": ..., "why": ...}`. Agents defined by files
-are kept; remove their files to delete them.
+Entries in `kept` and `failed` contain `{"id": ..., "why": ...}`. Agents defined by files are
+kept. To remove one, delete its file.
 
 ### Read an agent's resource use
 
 `GET /v1/agents/{agent}/runtime`
 
-Returns a running agent's memory, mailbox size, process count and reductions. The figures include
-its current turn and running tool calls. Returns `404` while the agent sleeps.
+Returns a running agent's memory, message queue length, process count and reductions (a measure
+of CPU work). The figures include the current turn and running tool calls. Returns `404` while the
+agent is asleep.
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runtime -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -268,8 +268,8 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runtime -H "Authorization: Bearer $WA
 
 `GET /v1/agents/{agent}/resolved`
 
-Returns what the agent gets from its owner and config: the user it works for, its policies, MCP
-servers and the tools each offers now, notify targets, channels and workspaces.
+Returns what the agent gets from its owner and from `config.yaml`: the user it works for, its
+policies, its MCP servers with the tools each one offers, notify targets, channels and workspaces.
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/resolved -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -286,7 +286,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/resolved -H "Authorization: Bearer $W
 
 `POST /v1/agents/{agent}/move`
 
-Restarts the agent on another node. A running turn ends. Send the message again after the move.
+Restarts the agent on another node. A running turn ends, so send its message again after the move.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -313,7 +313,7 @@ Queues a message for the agent. Returns `202`.
 | --- | --- | --- |
 | `content` | string | the text |
 | `parts` | array | the text as parts, in place of `content` |
-| `id` | string | client-supplied message ID; repeated requests with the same ID are deduplicated |
+| `id` | string | a message ID that you choose; a repeated request with the same ID is ignored |
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/messages -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -354,7 +354,7 @@ curl -X POST "$WARDRIK_URL/v1/agents/cancel?agents=agt_01JF8X5RQ2" -H "Authoriza
 
 `GET /v1/agents/{agent}/calls`
 
-Lists the agent's running tool calls. Returns `404` while its process is stopped.
+Lists the agent's running tool calls. Returns `404` while the agent is asleep.
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/calls -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -401,7 +401,7 @@ An entry has `conversation` when the call is in a conversation.
 
 `POST /v1/agents/{agent}/interrupts/{interrupt}/approve`
 
-Approves one call. It runs with the model's arguments.
+Approves one call. The call runs with the model's arguments.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -445,8 +445,8 @@ Approves or denies several pending calls at once.
 | --- | --- | --- |
 | `decisions[].id` | string, required | the waiting call's ID |
 | `decisions[].decision` | string, required | `approve` or `reject` |
-| `decisions[].note` | string | for an approval |
-| `decisions[].reason` | string | for a rejection |
+| `decisions[].note` | string | for an approval, text the model receives with the call's result |
+| `decisions[].reason` | string | for a rejection, text the model receives instead of the call's result |
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/decisions -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -473,7 +473,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/interrupts/toolu_01/authorization \
 {"url": "https://github.com/login/device", "code": "WDJB-MJHT"}
 ```
 
-`code` is included only for a device sign-in.
+Only a device sign-in includes `code`.
 
 ## Events
 
@@ -486,10 +486,10 @@ Returns agents' [events](/reference/events/), as a JSON page or a server-sent ev
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `agents` | string, repeated | required: the agent IDs to read |
-| `types` | string, repeated | event types, like `wardrik.run.completed`; all unless set |
-| `after` | string | the cursor to read after: a page's `next`, a streamed event's `id`, or a snapshot's `cursor` |
+| `types` | string, repeated | event types to return, such as `wardrik.run.completed`; all unless set |
+| `after` | string | the cursor to read after, such as a page's `next`, a streamed event's `id`, or a `cursor` that another route returns |
 | `order` | string | `oldest` (default) or `newest` first |
-| `before` | string | with `order=newest`, the cursor to read before: a page's `next` |
+| `before` | string | with `order=newest`, the cursor to read before, such as a page's `next` |
 | `limit` | integer | events per page; 100 unless set |
 
 ```sh
@@ -513,14 +513,14 @@ id: W1siYWd0XzAxSkY4WDVSUTIiLG51bGwsNDJdXQ
 data: {"specversion":"1.0","type":"wardrik.run.completed","agent":"agt_01JF8X5RQ2",...}
 ```
 
-- The SSE `id:` line contains a cursor, distinct from the CloudEvent’s ID inside the JSON payload.
-  To resume, pass the cursor as `Last-Event-ID` or `?after=`.
+- The SSE `id:` line contains a cursor. It differs from the CloudEvent's `id` inside the JSON.
+  To resume a stream, pass the cursor as `Last-Event-ID` or `?after=`.
 - Without a cursor, a page starts at the oldest event, and a stream starts at the next new event.
-- Deltas have no `id`.
+- Deltas have no `id:` line.
 - An idle stream sends a comment every 15 seconds.
-- If the log was trimmed past your cursor, you receive `wardrik.events.dropped`, regardless of `types`.
+- If the log was trimmed past your cursor, you receive `wardrik.events.dropped`, whatever `types` you set.
 
-The latest events, newest first, and the page before them:
+To read the latest events, newest first, and then the page before them:
 
 ```sh
 curl "$WARDRIK_URL/v1/events?agents=agt_01JF8X5RQ2&order=newest&limit=20" \
@@ -535,7 +535,7 @@ curl "$WARDRIK_URL/v1/events?agents=agt_01JF8X5RQ2&order=newest&limit=20&before=
 
 `GET /v1/events/head`
 
-Returns the current end-of-log cursor of each agent in `?agents=`, to read only new events.
+Returns the cursor at the end of the log for the agents in `?agents=`. Pass it as `after` to read only new events.
 
 ```sh
 curl "$WARDRIK_URL/v1/events/head?agents=agt_01JF8X5RQ2" -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -566,13 +566,13 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline -H "Authorization: Bearer $W
 }
 ```
 
-A run's steps are `thinking`, `text` or `tool` (with `name`, `arguments`, `status`, `result`).
+Each step of a run is `thinking`, `text` or `tool`. A `tool` step has `name`, `arguments`, `status` and `result`.
 
 ### Read runs
 
 `GET /v1/agents/{agent}/runs`
 
-Returns each turn, newest first, with its cost, and totals.
+Returns each turn, newest first, with its cost, and totals across the turns.
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runs -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -598,8 +598,8 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runs -H "Authorization: Bearer $WARDR
 Sets or changes one trigger. Returns `404` if the agent has no definition.
 
 The body has the keys of a [trigger](/reference/agent-files/#triggers): `every`, `at`, `timezone`,
-`prompt`, `prompt_file`, `overlap`, `missed`, `jitter`, `max_failures`, `feed`, `webhook`. It
-returns the trigger, with `next_at`, its next run in its time zone, if it has one.
+`prompt`, `prompt_file`, `overlap`, `missed`, `jitter`, `max_failures`, `feed`, `webhook`. The
+response is the trigger, with `next_at` set to its next run in its time zone, if it has one.
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/triggers/sweep -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -631,8 +631,8 @@ curl -X DELETE $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/triggers/sweep -H "Authoriz
 
 `POST /v1/agents/{agent}/triggers/{trigger}/pause`
 
-Stops the trigger from running, and keeps it. Returns the trigger with `paused`: when, and why.
-Pausing a paused trigger changes nothing.
+Stops the trigger from running but keeps it. Returns the trigger with `paused`, which says when
+and why it was paused. Pausing a paused trigger changes nothing.
 
 ```sh
 curl -X POST $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/triggers/sweep/pause -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -642,16 +642,16 @@ curl -X POST $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/triggers/sweep/pause -H "Auth
 {"name": "sweep", "every": "*/30 * * * *", "prompt": "Check the queue.", "paused": {"at": "2026-12-10T21:00:00Z", "reason": "requested"}}
 ```
 
-- A paused webhook trigger returns `503`, so the service sends the request again later.
+- A paused webhook trigger answers requests with `503`, so the sending service retries later.
 - A trigger with `max_failures` pauses itself, with reason `failures`.
 
 ### Resume a trigger
 
 `POST /v1/agents/{agent}/triggers/{trigger}/resume`
 
-Starts a paused trigger again. Returns the trigger with `next_at`. Its next run is the first after
-now, so runs it missed while paused don't run. Resuming a trigger that isn't paused changes
-nothing.
+Starts a paused trigger again. Returns the trigger with `next_at`. The trigger next runs at its
+first scheduled time after it resumes, so the runs it missed while paused don't happen. Resuming a
+trigger that isn't paused changes nothing.
 
 ### Deliver a webhook
 
@@ -659,12 +659,12 @@ nothing.
 
 Sends a webhook request to the agent's webhook trigger. Returns `202`.
 
-- No token. The request authenticates with the trigger's secret, as `Authorization: Bearer` or a
-  Standard Webhooks signature.
+- The request needs no token. It authenticates with the trigger's secret, as
+  `Authorization: Bearer` or a Standard Webhooks signature.
 - The body can be any content type. Wardrik passes the body and headers to the agent as sent.
-- A repeated request sends one message.
-- `404` if the trigger doesn't exist or the secret doesn't match. `503` means retry later, as
-  when the trigger is paused.
+- A repeated request sends only one message.
+- The route returns `404` if the trigger doesn't exist or the secret doesn't match. It returns
+  `503` when the sender should retry later, such as while the trigger is paused.
 
 ```sh
 curl $WARDRIK_URL/v1/hooks/agt_01JF8X5RQ2/issues \
@@ -676,15 +676,15 @@ that only accept a URL. Treat that URL as a secret.
 
 ## Files
 
-Files in an agent's workspace. Roles grant reading them as the verb `files`, and writing and
-deleting as `file_put` and `file_delete`.
+These routes read and write the files in an agent's workspace. A role grants reading with the
+verb `files`, and writing and deleting with the verbs `file_put` and `file_delete`.
 
 ### List files
 
 `GET /v1/agents/{agent}/files`
 
-Returns up to 500 files, newest first, without their content. `glob`, such as `skills/**`, limits
-the paths.
+Returns up to 500 files, newest first, without their content. Set `glob`, such as `skills/**`, to
+list only the paths it matches.
 
 ```sh
 curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/files?glob=skills/**" -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -714,15 +714,15 @@ curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/file?path=MEMORY.md" -H "Authorizati
 
 `GET /v1/agents/{agent}/memory?query=WORDS`
 
-Returns the agent's files that best answer `query`, best first, each with its best passage. It
-searches as the agent's [`search_memory`](/concepts/files-and-memory/#search-memory) does, in
-the agent's own workspace only.
+Returns the agent's files that best answer `query`, best first, each with its best passage. The
+search works as the agent's [`search_memory`](/concepts/files-and-memory/#search-memory) tool
+does, in the agent's own workspace only.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `query` | string, required | what to find, in plain words |
-| `glob` | string | search only the paths it matches |
-| `limit` | integer | the most files, 1 to 20; 5 unless set |
+| `glob` | string | search only the paths that it matches |
+| `limit` | integer | the most files to return, from 1 to 20; 5 unless set |
 
 ```sh
 curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/memory?query=pumpkin+loaf+launch" -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -741,10 +741,10 @@ curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/memory?query=pumpkin+loaf+launch" -H
 | --- | --- | --- |
 | `path` | string, required | the path in the workspace |
 | `content` | string, required | the text, up to 4 MiB |
-| `version` | string | write only over this version; `409` if the file changed |
+| `version` | string | write only if the file is at this version; otherwise the write returns `409` |
 
-Without `version`, the write replaces any file at the path. The file has no labels. Returns the
-file without its content.
+Without `version`, the write replaces any file at the path. The written file has no labels.
+Returns the file without its content.
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/file -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -769,10 +769,10 @@ curl -X DELETE "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/file?path=MEMORY.md" -H "A
 
 Routes a chat app's request, such as a Slack event, to the named channel in `config.yaml`.
 
-- No token. The channel verifies the request's signature.
+- The request needs no token. The channel verifies the request's signature.
 - The body can be any content type.
-- The response is the channel's status, headers and body, in the chat app's format.
-- `404` if no channel with that name accepts requests.
+- The response carries the channel's status, headers and body, in the chat app's format.
+- The route returns `404` if no channel with that name accepts requests.
 
 ```sh
 curl $WARDRIK_URL/v1/channels/slack/events \
@@ -792,8 +792,8 @@ See [Slack](/build/slack/).
 
 `GET /v1/deployment/nodes`
 
-Lists the nodes and how many agents run on each. `running`, `idle` and `parked` count those
-agents by status. `asleep` counts the agents on no node.
+Lists the nodes and how many agents run on each. `running`, `idle` and `parked` count the running
+agents by status. `asleep` counts the agents that run on no node.
 
 ```sh
 curl $WARDRIK_URL/v1/deployment/nodes -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -826,15 +826,15 @@ curl $WARDRIK_URL/v1/deployment/runtime -H "Authorization: Bearer $WARDRIK_TOKEN
  "agents": [{"agent": "triage", "node": "wardrik@box1", "memory_bytes": 1843200, "processes": 3, "...": "..."}]}
 ```
 
-- `memory` is in bytes. `resident` is what the operating system reports, on Linux only.
-- `process_groups` counts processes by the module that runs them, most first.
-- With `os_mon` running, `os` adds the machine's load, memory and disks.
+- `memory` is in bytes. `resident` is the memory that the operating system reports, on Linux only.
+- `process_groups` counts the node's processes by the module that runs them, largest group first.
+- `os`, when present, holds the machine's load, memory and disks.
 
 ### Reload definitions
 
 `POST /v1/deployment/reload`
 
-Rereads every agent's definition, or those in `?agents=`. Each applies from the agent's next turn.
+Rereads every agent's definition, or the definitions of the agents in `?agents=`. Each agent uses its new definition from its next turn.
 
 ```sh
 curl -X POST $WARDRIK_URL/v1/deployment/reload -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -852,8 +852,8 @@ Returns a page of the audit log, oldest first.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `starting_after` | integer | the sequence to read after, a page's `next` |
-| `limit` | integer | changes per page; 100 unless set |
+| `starting_after` | integer | the sequence number to read after, such as a page's `next` |
+| `limit` | integer | entries per page; 100 unless set |
 
 ```sh
 curl "$WARDRIK_URL/v1/deployment/audit?starting_after=11" -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -867,10 +867,11 @@ Each entry is a CloudEvent, like an agent's [events](/reference/events/).
 
 ## Secrets
 
-An owner's secrets, sealed in the vault. The owner is a name your app gives, URL-encoded as one
-segment: Wardrik doesn't read it. Your authorizer decides who may act for it, as
-`secret.read`, `secret.put` and `secret.delete` on `{:secret, owner}`. The daemon's owners are
-`deployment`, an org such as `acme`, or a person as `acme%2F%40jon`.
+These routes manage an owner's secrets, which are encrypted in the vault. The owner is
+`deployment`, an org such as `acme`, or a person such as `acme%2F%40jon`, URL-encoded as one path
+segment. Owners manage their own secrets. Anyone else needs a
+[role](/reference/config/#roles-and-bindings) that grants `read`, `put` or `delete` on the `secret`
+kind.
 
 ### List secrets
 
@@ -898,7 +899,7 @@ Stores an encrypted value under the name, replacing any existing one. Returns `2
 | Field | Type | Description |
 | --- | --- | --- |
 | `value` | string, required | the secret |
-| `purpose` | string, required | `api_key`, `client_secret`, `header` or `signing_secret`; it's only read for that |
+| `purpose` | string, required | `api_key`, `client_secret`, `header` or `signing_secret`; Wardrik reads the secret only for this use |
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/owners/acme/secrets/ANTHROPIC_API_KEY -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -911,7 +912,7 @@ curl -X PUT $WARDRIK_URL/v1/owners/acme/secrets/ANTHROPIC_API_KEY -H "Authorizat
 
 `DELETE /v1/owners/{owner}/secrets/{name}`
 
-Removes the secret. Returns `204`, even if it didn't exist.
+Removes the secret. Returns `204`, even if the secret didn't exist.
 
 ```sh
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/secrets/ANTHROPIC_API_KEY -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -919,16 +920,16 @@ curl -X DELETE $WARDRIK_URL/v1/owners/acme/secrets/ANTHROPIC_API_KEY -H "Authori
 
 ## OAuth apps
 
-The OAuth apps an owner keeps, for people to connect accounts with. A sign-in names one app by
-its owner and name, as `acme:linear`. Signing in with another owner's app is `provider.use` on
-`{:provider, owner}`, as your authorizer decides; the daemon allows an org's apps to its people,
-and the deployment's to everyone.
+These routes manage the OAuth apps an owner keeps, which people use to connect their accounts. A
+sign-in names an app by its owner and name, such as `acme:linear`. People in an org may sign in
+with the org's apps, and everyone may sign in with the deployment's apps. Signing in with another
+owner's app needs a role that grants `use` on the `provider` kind.
 
 ### List OAuth apps
 
 `GET /v1/owners/{owner}/providers`
 
-Lists the owner's OAuth apps, never client secrets.
+Lists the owner's OAuth apps, without their client secrets.
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/providers -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -948,18 +949,18 @@ Adds an OAuth app for the owner's users. Returns `201`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | the account it grants; letters, digits, `-`, `_`, up to 32 |
-| `issuer` | string | the issuer URL; its metadata names the endpoints |
-| `resource` | string | the API its tokens are for; finds the issuer if none is given |
-| `authorization_endpoint`, `token_endpoint` | string | for a service without metadata |
+| `name` | string, required | the name of the account that the app connects; up to 32 letters, digits, `-` or `_` |
+| `issuer` | string | the issuer URL, whose metadata names the endpoints |
+| `resource` | string | the API that the tokens are for; Wardrik finds the issuer from it when `issuer` isn't set |
+| `authorization_endpoint`, `token_endpoint` | string | the endpoints of a service that publishes no metadata |
 | `client_id` | string | the app's client ID |
-| `client_secret.name` | string | a vault secret stored as `client_secret` |
+| `client_secret.name` | string | the name of a vault secret stored with purpose `client_secret` |
 | `client_auth` | string | `post` (default) or `basic` |
-| `scopes` | array | scopes to ask for |
+| `scopes` | array | the scopes to request |
 | `flow` | string | `browser` (default) or `device` |
-| `authorization_params` | object | extra browser sign-in params, like `access_type` |
+| `authorization_params` | object | extra parameters for a browser sign-in, such as `access_type` |
 
-It requires `issuer`, `resource`, or both endpoints.
+The body requires `issuer`, `resource`, or both endpoints.
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/providers -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -983,10 +984,10 @@ curl -X DELETE $WARDRIK_URL/v1/owners/acme/providers/x -H "Authorization: Bearer
 
 ## MCP servers
 
-The MCP servers an owner keeps for agents. Each runs as `owner:name`, as `acme:crm`, on every
-node. Your resolver gives each agent its servers; an agent using another owner's is
-`mcp_server.use` on `{:mcp_server, owner}`, as your authorizer decides. The daemon gives an agent
-its owner's server of each name, else its org's, else the deployment's.
+These routes manage the MCP servers an owner keeps for its agents. Each server is named
+`owner:name`, such as `acme:crm`, and runs on every node. For each server name, an agent gets its
+owner's server if there is one, otherwise its org's, otherwise the deployment's. Using another
+owner's server needs a role that grants `use` on the `mcp_server` kind.
 
 ### List servers
 
@@ -1007,18 +1008,18 @@ curl $WARDRIK_URL/v1/owners/acme/servers -H "Authorization: Bearer $WARDRIK_TOKE
 
 `POST /v1/owners/{owner}/servers`
 
-Adds an MCP server for the owner's agents. Its tools are available from their next turn. Returns `201`.
+Adds an MCP server for the owner's agents. The agents can use its tools from their next turn. Returns `201`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | letters, digits, `-`, `_`, up to 32, never `__`; agents name its tools `name/*` |
-| `url` | string, required | an `https` Streamable HTTP URL |
+| `name` | string, required | up to 32 letters, digits, `-` or `_`, without `__`; agents list its tools as `name/*` |
+| `url` | string, required | the server's `https` Streamable HTTP URL |
 | `auth` | object, required | `{"none": {}}`, `{"secret": {"name": ..., "header": ..., "scheme": ...}}`, or `{"oauth": {...}}` |
 | `only` | array | tool names to include |
 | `except` | array | tool names to exclude |
 
-`oauth` takes `scopes`, and `provider` (an OAuth app's name) or `issuer`, `client_id` and `client_secret`.
-If empty, the daemon discovers the server's OAuth metadata.
+`oauth` takes `scopes`, plus either `provider` (an OAuth app's name) or `issuer`, `client_id` and
+`client_secret`. When `oauth` is empty, the daemon discovers the server's OAuth metadata.
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/servers -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -1033,7 +1034,7 @@ curl $WARDRIK_URL/v1/owners/acme/servers -H "Authorization: Bearer $WARDRIK_TOKE
 
 `DELETE /v1/owners/{owner}/servers/{name}`
 
-Removes one of the owner's servers, and deletes its sign-ins.
+Removes one of the owner's servers and deletes its sign-ins.
 
 ```sh
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/servers/crm -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1045,8 +1046,8 @@ curl -X DELETE $WARDRIK_URL/v1/owners/acme/servers/crm -H "Authorization: Bearer
 
 ## Connections
 
-The connected accounts of the caller, who sees and changes only their own, authorized on
-`{:connection, principal_id}`. Each OAuth app they may sign in with is offered by its name.
+These routes manage the caller's connected accounts. Callers see and change only their own
+connections. Each OAuth app that the caller may sign in with is listed by its name.
 
 ### List connections
 
@@ -1065,15 +1066,15 @@ curl $WARDRIK_URL/v1/connections -H "Authorization: Bearer $WARDRIK_TOKEN"
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `provider` | string | an OAuth app's name, or an MCP server's with its own sign-in |
-| `connected` | boolean | whether it's connected |
+| `provider` | string | an OAuth app's name, or the name of an MCP server that has its own sign-in |
+| `connected` | boolean | whether the account is connected |
 | `signing_in` | boolean | whether a sign-in you started is still under way |
 
 ### Connect an account
 
 `POST /v1/connections/{provider}`
 
-Starts a sign-in, or returns `connected: true` if already connected.
+Starts a sign-in, or returns `connected: true` if the account is already connected.
 
 ```sh
 curl -X POST $WARDRIK_URL/v1/connections/github -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1085,12 +1086,31 @@ curl -X POST $WARDRIK_URL/v1/connections/github -H "Authorization: Bearer $WARDR
 
 Open `authorization.url`. For a device sign-in, enter `code` there.
 
+### Finish a browser sign-in
+
+`POST /v1/connections/{provider}/pair`
+
+Completes a browser sign-in with the code from its page. Five wrong codes cancel the sign-in.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `code` | string, required | the code, as `BCDF-GHJK` |
+
+```sh
+curl $WARDRIK_URL/v1/connections/linear/pair -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"code": "BCDF-GHJK"}'
+```
+
+```json
+{"provider": "linear", "connected": true, "signing_in": false}
+```
+
 ### Disconnect an account
 
 `DELETE /v1/connections/{provider}`
 
-Forgets your account. The next call that needs it asks you to sign in again. Returns `204`, or
-`404` if there is no such connection.
+Disconnects your account. The next call that needs the account asks you to sign in again. Returns
+`204`, or `404` if there is no such connection.
 
 ```sh
 curl -X DELETE $WARDRIK_URL/v1/connections/github -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1107,23 +1127,23 @@ Returns `202`.
 {"type": "granted", "credential": "gmail", "principal": "acme/@maria"}
 ```
 
-- No token. The broker signs the request with its `secret`, as Standard Webhooks specifies.
-- `granted`: the calls waiting on the credential resume.
-- `revoked`: Wardrik forgets the credential's tokens and closes the MCP connections that use them.
-- `404` if the signature doesn't match, or the daemon has no broker.
+- The request needs no token. The broker signs it with its `secret`, as Standard Webhooks specifies.
+- On `granted`, the calls waiting for the credential resume.
+- On `revoked`, Wardrik deletes the credential's tokens and closes the MCP connections that use them.
+- The route returns `404` if the signature doesn't match or the daemon has no broker.
 
 ## Notify targets
 
-The webhooks an owner keeps for their agents' notices. Your resolver gives each agent the
-targets it routes to; routing to another owner's is `notify_target.use` on
-`{:notify_target, owner}`, as your authorizer decides. The daemon routes an agent to its owner's
-target of each name, else its org's, else the deployment's.
+These routes manage the webhooks an owner keeps as notify targets for its agents. For each target
+name, an agent notifies its owner's target if there is one, otherwise its org's, otherwise the
+deployment's. Notifying another owner's target needs a role that grants `use` on the
+`notify_target` kind.
 
 ### List notify targets
 
 `GET /v1/owners/{owner}/notify_targets`
 
-Lists the notice targets available to the owner's agents: the owner's, then the org's, then the deployment's.
+Lists the notify targets available to the owner's agents: the owner's, then the org's, then the deployment's.
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/notify_targets -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1138,13 +1158,13 @@ curl $WARDRIK_URL/v1/owners/acme/notify_targets -H "Authorization: Bearer $WARDR
 
 `POST /v1/owners/{owner}/notify_targets`
 
-Adds a notice webhook. Returns `201`.
+Adds a webhook as a notify target. Returns `201`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | destination name used in `notify`; up to 32 letters, digits, `-`, or `_` |
-| `url` | string, required | an `https` URL; redirects aren't followed |
-| `secret.name` | string | a vault secret that signs each notice |
+| `name` | string, required | the name that agents use in `notify`; up to 32 letters, digits, `-` or `_` |
+| `url` | string, required | an `https` URL; Wardrik doesn't follow redirects |
+| `secret.name` | string | the name of a vault secret that signs each notice |
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/notify_targets -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -1166,17 +1186,17 @@ Removes one of the owner's targets. Returns its last state.
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/notify_targets/ops -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
-## Daemon: agents
+## Agents by name
 
 ### Make an agent
 
 `POST /v1/owners/{owner}/agents`
 
-Generates an agent ID, stores the record, and defines the agent. Returns `201`.
+Creates an agent: generates its ID, records its name and owner, and defines it. Returns `201`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | unique in the org: letters, digits, `_`, `.`, `-` |
+| `name` | string, required | letters, digits, `_`, `.` or `-`, unique in the org |
 | any [definition](/reference/agent-files/#keys) key | | the agent's definition |
 
 ```sh
@@ -1188,7 +1208,7 @@ curl $WARDRIK_URL/v1/owners/acme%2F%40jon/agents -H "Authorization: Bearer $WARD
 {"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", "name": "notes", "org": "acme", "owner": "acme/@jon"}
 ```
 
-`workspace.shared` names agents of the org by name. A name in use is a `409`.
+In the definition, `workspace.shared` names other agents of the org by name. A name that is already in use returns `409`.
 
 ### Find agents
 
@@ -1198,7 +1218,7 @@ Lists the agents in the owner's org that the token can read.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `name` | string | the agent's name; every agent unless set |
+| `name` | string | the agent's name; without it, every agent is listed |
 
 ```sh
 curl "$WARDRIK_URL/v1/owners/acme/agents?name=notes" -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1208,14 +1228,14 @@ curl "$WARDRIK_URL/v1/owners/acme/agents?name=notes" -H "Authorization: Bearer $
 {"agents": [{"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", "name": "notes", "org": "acme", "owner": "acme/@jon"}]}
 ```
 
-## Daemon: ceilings
+## Ceilings
 
 ### List ceilings
 
 `GET /v1/owners/{owner}/ceilings`
 
-Lists organization spending thresholds (called `ceilings` in the API), including spending
-and approved extensions for the current period.
+Lists the org's spending ceilings, with what was spent and the approved extensions in the current
+period.
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/ceilings -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1226,34 +1246,13 @@ curl $WARDRIK_URL/v1/owners/acme/ceilings -H "Authorization: Bearer $WARDRIK_TOK
                "spent": {"usd": 12.4, "tokens": 81200}, "granted": {}, "starts_over": "2026-11-01"}]}
 ```
 
-## Daemon: connections
-
-### Finish a browser sign-in
-
-`POST /v1/connections/{provider}/pair`
-
-Completes a browser sign-in with the code from its page. Five wrong codes cancel the sign-in.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `code` | string, required | the code, as `BCDF-GHJK` |
-
-```sh
-curl $WARDRIK_URL/v1/connections/linear/pair -H "Authorization: Bearer $WARDRIK_TOKEN" \
-  --json '{"code": "BCDF-GHJK"}'
-```
-
-```json
-{"provider": "linear", "connected": true, "signing_in": false}
-```
-
-## Daemon: tokens
+## Tokens
 
 ### List tokens
 
 `GET /v1/tokens`
 
-Lists every token, never secrets.
+Lists every token, without its secret.
 
 ```sh
 curl $WARDRIK_URL/v1/tokens -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1272,10 +1271,10 @@ Creates a token that authenticates as `subject`. Returns `201` with the secret, 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | what it's for |
-| `subject` | string, required | a person, as `user:acme/@ana`, or `agent:ID` for an agent's own |
+| `name` | string, required | what the token is for |
+| `subject` | string, required | a person, such as `user:acme/@ana`, or `agent:ID` for an agent's own token |
 | `groups` | array | the user's groups, which [bindings](/reference/config/#roles-and-bindings) can name |
-| `expires_in` | integer | seconds, from 60 to a year; 30 days unless set |
+| `expires_in` | integer | the lifetime in seconds, from 60 to a year; 30 days unless set |
 
 ```sh
 curl $WARDRIK_URL/v1/tokens -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -1294,9 +1293,9 @@ Only the `admin` user can create a `user:admin` token.
 `POST /v1/tokens/web`
 
 Returns a link that signs the caller in to the [dashboard](/run/dashboard/) and opens its chat page.
-With `{"agent": ID}` in the body, it opens the chat with that agent. The link works once, within
-two minutes. Signing in creates a token for the caller that lasts `web.session_days`. Only user tokens can
-sign in. Returns `404` while `web.enabled` is `false`.
+With `{"agent": ID}` in the body, the link opens the chat with that agent. The link works once,
+within two minutes. Signing in creates a token for the caller that lasts `web.session_days`. Only
+user tokens can sign in. Returns `404` while `web.enabled` is `false`.
 
 ```sh
 curl -X POST $WARDRIK_URL/v1/tokens/web -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1323,5 +1322,6 @@ curl -X DELETE $WARDRIK_URL/v1/tokens/mzxw6ytboi -H "Authorization: Bearer $WARD
 - Messages are JSON-RPC 2.0, one per text frame, as MCP `2025-06-18`.
 - Wardrik is the client. It sends `initialize`, `tools/list`, `tools/call` and `notifications/cancelled`.
 - A call's `_meta` has the calling `agent` and an `idempotencyKey`. Return `_meta.costUsd` to report cost.
-- Agents with `workers/*` in `tools` see the worker's tools as `workers__NAME`.
-- A non-WebSocket request with a valid token returns `426`. The socket closes with `1008` when the token is revoked or expires.
+- Agents with `workers/*` in `tools` see each worker tool as `workers__NAME`.
+- A request with a valid token that isn't a WebSocket upgrade returns `426`. The socket closes with
+  `1008` when the token is revoked or expires.

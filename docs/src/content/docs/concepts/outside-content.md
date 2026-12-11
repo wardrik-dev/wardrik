@@ -14,7 +14,7 @@ creating an issue requires approval.
 
 Wardrik treats these sources as untrusted:
 
-- `web_search`, and `deep_research` when its researchers read it;
+- `web_search`, and `deep_research` when its researchers read outside content;
 - MCP servers not marked `trusted: true`;
 - tool workers, unless `http.trusted_workers: true`;
 - files written during turns that read untrusted content.

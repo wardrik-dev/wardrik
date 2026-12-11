@@ -28,11 +28,12 @@ models:
 - A call to a provider at its limit goes to the next fallback whose provider has room. With none,
   it's delayed until the provider has capacity.
 - A call that no model can take waits. A freed slot goes to the oldest waiting call it fits.
-- An HTTP 429 response pauses provider requests for `Retry-After`, or one second if the header is absent.
-  It also counts towards the model's breaker, so a model that always answers 429, such as one
-  your plan doesn't include, is skipped like a failing one.
-- Server errors (HTTP 5xx) and timeouts count toward the circuit breaker and trigger a fallback attempt.
-- After a fallback, the rest of the turn uses the fallback.
+- An HTTP 429 response pauses requests to the provider for `Retry-After`, or for one second if
+  the header is absent.
+- A 429 response also counts toward the model's circuit breaker. A model that always answers 429,
+  such as a model your plan doesn't include, is skipped like a failing model.
+- Server errors (HTTP 5xx) and timeouts count toward the circuit breaker, and the call goes to the next fallback.
+- After a call goes to a fallback, the rest of the turn uses the fallback model.
 - A call is delayed at most `wait`. Then the agent's [`retries`](/reference/agent-files/#retries)
   apply.
 - Fallbacks use the deployment's API key for their provider.

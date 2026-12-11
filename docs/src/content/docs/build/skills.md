@@ -10,12 +10,12 @@ what a good result looks like. A skill is a `SKILL.md` file in the agent's
 [workspace](/concepts/files-and-memory/). The agent finds its skills with `search_files` and reads
 the one a task needs.
 
-Wardrik's skills use Lua. A skill can include Lua scripts, which the agent runs with the `run_lua`
-tool. A script calls the agent's tools as Lua functions, so work that would take the model many
-tool calls runs in one step, the same way every time.
+A skill can include Lua scripts, which the agent runs with the `run_lua` tool. A script calls the
+agent's tools as Lua functions, so work that would take the model many tool calls runs in one
+step, the same way every time.
 
-Skills use the [Agent Skills](https://agentskills.io) layout. A skill made only of instructions
-works as it is.
+Skills use the [Agent Skills](https://agentskills.io) layout. A skill that contains only
+instructions works without changes.
 
 ## Write a skill
 
@@ -29,7 +29,7 @@ Name a duplicate only when the steps to reproduce match. Suggest at most two lab
 ```
 
 - Put each skill in its own directory: `skills/<name>/SKILL.md`. Files a skill refers to go beside it.
-- `description` says when to use the skill. The agent reads it to choose.
+- `description` says when to use the skill. The agent reads the description to choose a skill.
 - A skill can't give an agent tools. The agent's `tools` and `policy` still decide what it can do.
 
 ## Add a script
@@ -81,8 +81,8 @@ reach the host's disk, network or environment.
   calls. A call that needs approval fails inside the script. The model then makes that call on its
   own, so a person can approve it.
 - **Outside content.** When a script reads [outside content](/concepts/outside-content/), the
-  policy treats its later calls as it would treat them in the turn, and `run_lua`'s answer carries
-  the `outside` label.
+  policy treats the script's later calls as it treats calls made after outside content in a turn.
+  `run_lua`'s answer carries the `outside` label.
 - **Files.** `path` and `require` read the agent's files and the workspaces shared with it, as
   `shared/<name>/...`. A script can't read files outside them.
 - **Libraries.** `string`, `table`, `math`, `utf8`, `os.time`, `os.date`, `json.encode` and
@@ -98,9 +98,9 @@ Each run has limits:
 | Steps the code executes | 10 million |
 | Nested calls | 200 |
 
-A script can call tools that write, so Wardrik doesn't run a `run_lua` call again after a restart
-interrupts it. The call needs approval instead, like any other interrupted call that isn't safe to
-repeat. See [Pull the plug](/examples/pull-the-plug/).
+If a restart interrupts a `run_lua` call, Wardrik doesn't run the call again, because a script
+can call tools that write. Instead, the call needs approval, like any other interrupted call that
+isn't safe to repeat. See [Pull the plug](/examples/pull-the-plug/).
 
 ## Give an agent skills
 
@@ -149,8 +149,9 @@ mount, such as `shared/skills/open-tasks/scripts/count.lua`, and loads shared mo
 
 ## Let an agent write skills
 
-An agent with `files` can write skills of its own, scripts included. It can save work it does
-often as a script and run it later by path. Require approval for each skill it writes:
+An agent with `files` can write its own skills, scripts included. The agent can save work it does
+often as a script, and run the script later by its path. To require approval for each skill the
+agent writes, add this rule:
 
 ```yaml
 policy:
@@ -158,5 +159,6 @@ policy:
 ```
 
 A skill written in a turn that read [outside content](/concepts/outside-content/) is labeled
-`outside`. Reading it labels the agent's turn too, and running a script from it labels the run, so
-instructions from outside content can't come back later as a trusted skill.
+`outside`. Reading that skill labels the agent's turn `outside` too, and running a script from it
+labels the run. This way, instructions from outside content can't come back later as a trusted
+skill.
