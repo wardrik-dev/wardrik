@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.20 (2026-12-11)
 
 - A turn that comes back waiting after a restart can be interrupted. Before, interrupting it
   crashed, so `agent cancel` failed.
