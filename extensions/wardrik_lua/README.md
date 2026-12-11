@@ -74,12 +74,31 @@ return lines
 - Labels such as `"outside"` carry over: later calls see them, and so does `run_lua`'s answer.
 - Pass `tools: :read_only` to reach only read-only tools. `run_lua` is then read only itself.
 
+## Skills
+
+Give `run_lua` a library, and an agent keeps scripts as files and runs them by path:
+
+```elixir
+capabilities: [run_lua: {WardrikLua, library: {MyApp.LuaLibrary, []}}]
+```
+
+```json
+{"path": "skills/triage.lua", "args": {"since": "2026-12-01"}}
+```
+
+- The script reads its inputs from the table `args`.
+- `require "lib.csv"` loads `lib/csv.lua` from the same library, once a run.
+- A library returns each script's labels, and the run carries them. Policy then decides a
+  script's tool calls as if the agent had read what the script's writer had read.
+- With Wardrik, a library reads the agent's files, shared trees included, with
+  `Wardrik.Workspace.read/2`. See `WardrikLua.Library`.
+
 ## The sandbox
 
 - The VM is [lua](https://hexdocs.pm/lua), written in Elixir. It reaches nothing but the agent's
   tools: not the node's files, network or environment.
 - `string`, `table`, `math`, `utf8`, `os.time`, `os.date`, `json.encode` and `json.decode` work.
-  `io`, `require`, `load`, `os.execute` and the like raise.
+  `io`, `load`, `os.execute` and the like raise, and so does `require` without a library.
 - Each run has a deadline, a memory cap, a step cap, a call depth and a cap on tool calls. See
   `WardrikLua.Sandbox.Limits`.
 

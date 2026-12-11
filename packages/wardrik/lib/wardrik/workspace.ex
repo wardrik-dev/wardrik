@@ -23,10 +23,46 @@ defmodule Wardrik.Workspace do
 
   @behaviour Wardrik.Capability
 
+  alias Wardrik.Context
+  alias Wardrik.Workspace.Files
+  alias Wardrik.Workspace.Spec
+
   @impl Wardrik.Capability
   def tools(_context, opts) do
     opts
-    |> Wardrik.Workspace.Spec.new()
+    |> Spec.new()
     |> Wardrik.Workspace.Tools.build()
   end
+
+  @doc """
+  Returns the file at `path` as the agent's file tools reach it: its own, or in a tree shared
+  with it as `shared/<name>/...`. Reads where this capability's entry in `context.capabilities`
+  points.
+
+      {:ok, file} = Wardrik.Workspace.read(context, "skills/triage.lua")
+
+  Returns `{:error, message}` for a path that isn't there, and for an agent without files.
+  """
+  @spec read(Context.t(), String.t()) :: {:ok, Wardrik.Workspace.File.t()} | {:error, String.t()}
+  def read(%Context{capabilities: capabilities}, path) do
+    with {:ok, spec} <- find_spec(capabilities),
+         {:ok, mount, inner} <- Spec.resolve(spec, path) do
+      spec.store
+      |> Files.read(tree: mount.tree, path: inner)
+      |> to_file(path)
+    end
+  end
+
+  defp find_spec(capabilities) do
+    capabilities
+    |> Enum.map(&Context.entry/1)
+    |> List.keyfind(__MODULE__, 0)
+    |> spec()
+  end
+
+  defp spec({__MODULE__, opts}), do: {:ok, Spec.new(opts)}
+  defp spec(nil), do: {:error, "this agent has no files"}
+
+  defp to_file({:ok, file, _version}, _path), do: {:ok, file}
+  defp to_file(:none, path), do: {:error, "#{path} isn't there"}
 end

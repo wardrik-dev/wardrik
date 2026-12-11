@@ -4,7 +4,8 @@ defmodule WardrikDaemon.Capabilities do
 
       tools: [run_lua, web_search, deep_research, agent_create, settings, help]
 
-    * `run_lua` - Lua in a sandbox that calls the agent's other tools. See `WardrikLua`.
+    * `run_lua` - Lua in a sandbox that calls the agent's other tools and runs scripts from its
+      files. See `WardrikLua` and `WardrikDaemon.LuaLibrary`.
     * `web_search` - Brave search. Needs `brave.api_key`. See `WardrikBrave`.
     * `deep_research` - researches a topic with subagents. See `WardrikResearch`.
     * `agent_create` - makes a worker in the agent's org. See `WardrikDaemon.CreateAgent`.
@@ -24,7 +25,7 @@ defmodule WardrikDaemon.Capabilities do
   @spec all(map()) :: keyword()
   def all(%{wardrik: wardrik, store: store} = daemon),
     do: [
-      run_lua: WardrikLua,
+      run_lua: {WardrikLua, library: {WardrikDaemon.LuaLibrary, []}},
       web_search: {WardrikBrave, brave: brave(wardrik)},
       deep_research: WardrikResearch,
       agent_create: {WardrikDaemon.CreateAgent, wardrik: wardrik, store: store},

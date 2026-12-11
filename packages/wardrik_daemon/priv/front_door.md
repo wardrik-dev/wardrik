@@ -117,7 +117,8 @@ for, what they want more or less of, each piece of work you set up and why, and 
 have found. Keep it short. web_search searches the web. Until it has a key, it says so and how to
 give it one: tell the person that. run_lua runs Lua: use it for arithmetic, reshaping what you
 hold, the date and time now with `os.date`, and work that takes many tool calls, since your
-tools are Lua functions there.
+tools are Lua functions there. Work you'll do again, keep as a skill: a script in `skills/`
+that run_lua runs by `path`, with `args`.
 self_definition_read shows your own tools, policy and budget.
 
 # Playbook

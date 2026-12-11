@@ -8,67 +8,23 @@ defmodule WardrikLua.Tools do
       decides the model's calls, and the run's limits count it.
     * A call answers the value its tool answered, decoded from JSON, or raises its error. Catch
       an error with `pcall`.
-    * Later calls see the labels of what earlier calls answered, as they would in the turn.
+    * Later calls see the labels of what the run read before them, as they would in the turn.
   """
 
   alias Wardrik.Context
   alias Wardrik.Tool
   alias Wardrik.ToolCall
+  alias WardrikLua.Run
   alias WardrikLua.Sandbox
 
-  @enforce_keys [:context, :table, :max_calls, :reach]
-  defstruct @enforce_keys
-
-  @typedoc """
-  One run's calls: the turn's context, the table that keeps what they answered and measured, how
-  many it may make, and whether it reaches `:all` the agent's tools or only `:read_only` ones.
-  """
-  @type t() :: %__MODULE__{
-          context: Context.t(),
-          table: :ets.table(),
-          max_calls: pos_integer() | :infinity,
-          reach: :all | :read_only
-        }
-
-  @doc "Returns a fresh record of calls for a run in `context`."
-  @spec new(Context.t(), keyword()) :: t()
-  def new(%Context{} = context, opts) do
-    %__MODULE__{
-      context: context,
-      table: :ets.new(__MODULE__, [:public, :ordered_set]),
-      max_calls: Keyword.fetch!(opts, :max_calls),
-      reach: Keyword.fetch!(opts, :reach)
-    }
-  end
-
-  @doc "Puts each tool `calls` may reach in `lua`'s `tools` table."
-  @spec install(Lua.t(), t()) :: Lua.t()
-  def install(lua, %__MODULE__{context: context} = calls) do
+  @doc "Puts each tool `run` may reach in `lua`'s `tools` table."
+  @spec install(Lua.t(), Run.t()) :: Lua.t()
+  def install(lua, %Run{context: context} = run) do
     context
-    |> reachable(calls.reach)
+    |> reachable(run.reach)
     |> Enum.reduce(Lua.set!(lua, [:tools], []), fn tool, lua ->
-      Lua.set!(lua, [:tools, tool.name], &call(tool.name, &1, &2, calls))
+      Lua.set!(lua, [:tools, tool.name], &call(tool.name, &1, &2, run))
     end)
-  end
-
-  @doc "Returns the tool result messages of the calls made, in order."
-  @spec messages(t()) :: [ReqLLM.Message.t()]
-  def messages(%__MODULE__{table: table}),
-    do: for({{:message, _n}, message} <- :ets.tab2list(table), do: message)
-
-  @doc "Returns what the calls made measured, added up."
-  @spec total(t()) :: map()
-  def total(%__MODULE__{table: table}) do
-    for {{:measured, _n}, measured} <- :ets.tab2list(table), reduce: %{} do
-      total -> Map.merge(total, measured, fn _key, held, more -> held + more end)
-    end
-  end
-
-  @doc "Forgets the calls made."
-  @spec delete(t()) :: :ok
-  def delete(%__MODULE__{table: table}) do
-    true = :ets.delete(table)
-    :ok
   end
 
   defp reachable(%Context{tools: tools} = context, reach) do
@@ -82,12 +38,13 @@ defmodule WardrikLua.Tools do
   defp calling(%Context{step: {:tool_call, %ToolCall{name: name}}}), do: name
   defp calling(_context), do: nil
 
-  defp call(name, args, lua, calls) do
-    n = :ets.update_counter(calls.table, :calls, 1, {:calls, 0})
+  defp call(name, args, lua, run) do
+    count = Run.count_call(run)
 
-    with :ok <- within(n, calls.max_calls),
+    with :ok <- within(count, run.limits.max_calls),
          {:ok, arguments} <- arguments(lua, args) do
-      run(%ToolCall{id: id(calls.context, n), name: name, arguments: arguments}, n, lua, calls)
+      id = Run.next_id(run)
+      execute(%ToolCall{id: id, name: name, arguments: arguments}, lua, run)
     else
       {:error, message} -> {:error, message, lua}
     end
@@ -121,13 +78,13 @@ defmodule WardrikLua.Tools do
   defp arguments(_lua, _args),
     do: {:error, ~s(give a tool one table of named arguments, as tools.read_file{path = "a.md"})}
 
-  defp id(%Context{step: {:tool_call, %ToolCall{id: id}}}, n), do: "#{id}.#{n}"
-  defp id(_context, n), do: "lua.#{n}"
+  defp execute(call, lua, run) do
+    {tag, message, measured} =
+      run
+      |> Run.context_so_far()
+      |> WardrikCore.call_tool(call)
 
-  defp run(call, n, lua, calls) do
-    seen = %{calls.context | messages: calls.context.messages ++ messages(calls)}
-    {tag, message, measured} = WardrikCore.call_tool(seen, call)
-    true = :ets.insert(calls.table, [{{:message, n}, message}, {{:measured, n}, measured}])
+    :ok = Run.keep(run, message, measured)
     answer(tag, read(message), lua)
   end
 
