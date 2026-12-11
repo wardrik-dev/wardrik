@@ -69,10 +69,9 @@ defmodule Wardrik.Operations.Triggers do
            |> handle_change(id, name) do
       if changed?,
         do:
-          Changes.record(scope,
-            type: "trigger.paused",
-            agent: id,
-            data: %{"trigger" => %{"name" => name}, "reason" => "requested"}
+          record_state(wardrik, {"trigger.paused", id, name},
+            data: %{"reason" => "requested"},
+            actor: scope.principal
           )
 
       {:ok, put_paused(wardrik, id, trigger)}
@@ -93,15 +92,33 @@ defmodule Wardrik.Operations.Triggers do
            |> Wardrik.Triggers.resume(agent_id: id, name: name)
            |> handle_change(id, name) do
       if changed?,
-        do:
-          Changes.record(scope,
-            type: "trigger.resumed",
-            agent: id,
-            data: %{"trigger" => %{"name" => name}}
-          )
+        do: record_state(wardrik, {"trigger.resumed", id, name}, actor: scope.principal)
 
       {:ok, next(wardrik, id, trigger)}
     end
+  end
+
+  @doc """
+  Records that the agent's trigger `name` was paused or resumed, as `type`, in the audit and in the
+  agent's own events, where listeners to the agent read it.
+
+  ## Options
+
+    * `:data` - more of the event's data, such as its `"reason"`.
+    * `:actor` - the principal who changed it, for the audit. `nil` when Wardrik did.
+  """
+  @spec record_state(Wardrik.t(), {String.t(), String.t(), String.t()}, keyword()) :: :ok
+  def record_state(wardrik, {type, id, name}, opts) do
+    events = Wardrik.events(wardrik)
+    subject = Wardrik.EventLog.CloudEvent.subject(id)
+
+    data =
+      opts
+      |> Keyword.get(:data, %{})
+      |> Map.merge(%{"agent" => %{"id" => id}, "trigger" => %{"name" => name}})
+
+    :ok = Wardrik.EventLog.record(events, {type, subject, data}, actor: opts[:actor])
+    Wardrik.EventLog.append(events, {id, nil}, {type, "triggers/" <> name, data})
   end
 
   @doc """

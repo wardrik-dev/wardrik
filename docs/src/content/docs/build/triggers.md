@@ -173,8 +173,10 @@ wardrik trigger resume triage digest
   be read. Any run that doesn't fail sets the count back to zero.
 - A resumed trigger runs next at its first time after now. Runs it missed while paused don't run.
 - `wardrik reload` and defining the agent again keep a paused trigger paused.
-- `wardrik trigger ls` shows `paused`, or `paused after failures`, in place of the next run. The
-  [audit](/reference/events/) records `wardrik.trigger.paused` and `wardrik.trigger.resumed`.
+- `wardrik trigger ls` shows `paused`, or `paused after failures`, in place of the next run.
+- The audit and the agent's events record `wardrik.trigger.paused` and `wardrik.trigger.resumed`.
+  To be told when a trigger pauses itself, [listen](/build/listen/) for
+  `wardrik.trigger.paused` with `reason: "failures"`.
 
 ## Details
 

@@ -1067,6 +1067,9 @@ defmodule Wardrik.DefinitionsTest do
                  "reason" => "failures"
                }
              } = Enum.find(changes, &(&1["type"] == "wardrik.trigger.paused"))
+
+      assert [%{"subject" => "triggers/daily", "data" => %{"reason" => "failures"}}] =
+               agent_events(scope, ["wardrik.trigger.paused"])
     end
 
     test "pauses and resumes one, and says which are paused", %{scope: scope} do
@@ -1104,6 +1107,21 @@ defmodule Wardrik.DefinitionsTest do
       types = Enum.map(changes, & &1["type"])
       assert Enum.count(types, &(&1 == "wardrik.trigger.paused")) == 1
       assert Enum.count(types, &(&1 == "wardrik.trigger.resumed")) == 1
+
+      assert [
+               %{"type" => "wardrik.trigger.paused", "data" => %{"reason" => "requested"}},
+               %{
+                 "type" => "wardrik.trigger.resumed",
+                 "data" => %{"trigger" => %{"name" => "daily"}}
+               }
+             ] = agent_events(scope, ["wardrik.trigger.paused", "wardrik.trigger.resumed"])
+    end
+
+    defp agent_events(scope, types) do
+      %{"events" => events} =
+        run!(scope, "agent.events", %{"agent" => "acme/digest", "types" => types})
+
+      events
     end
 
     test "forgets an agent's triggers with it", %{wardrik: wardrik, scope: scope} do
