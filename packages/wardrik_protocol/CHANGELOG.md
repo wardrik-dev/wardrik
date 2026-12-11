@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.21 (2026-12-10)
+
+- `agent.trigger_pause` and `agent.trigger_resume` pause and resume one of an agent's triggers.
+  A definition read has `paused`: each paused trigger by name, with its `reason`.
+- A trigger can have `max_failures`: how many failed runs in a row pause it.
+- `trigger.paused` and `trigger.resumed` events.
+- `interrupt.resolved` can have the decision `expired`, when nobody answered in time.
+- Requires `wardrik_core` 0.1.0-rc.19.
+
 ## 0.1.0-rc.20 (2026-12-09)
 
 - An event's type can be a host's own, such as `my_app.refund.issued`, outside `wardrik.`. Such

@@ -7,7 +7,7 @@ take the model many calls: read fifty files, filter what they hold, and write a 
 ```elixir
 def deps do
   [
-    {:wardrik_lua, "~> 0.1.0-rc.5"}
+    {:wardrik_lua, "~> 0.1.0-rc.6"}
   ]
 end
 ```
@@ -17,7 +17,7 @@ end
 Run the example in a fresh IEx session. Set `ANTHROPIC_API_KEY` before starting IEx.
 
 ```elixir
-Mix.install([{:wardrik_lua, "~> 0.1.0-rc.5"}])
+Mix.install([{:wardrik_lua, "~> 0.1.0-rc.6"}])
 
 children = [
   {WardrikCore.Backends.MemoryStore, name: :agents},

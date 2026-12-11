@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-rc.19 (2026-12-10)
+
+- `:approval_timeout` rejects every call still waiting on a person once a turn has waited that
+  long, as if a person had rejected it, and the turn goes on. Nothing is approved by waiting.
+  `:infinity` by default.
+- `WardrikCore.call_tool/2` runs one of the agent's tools from inside another tool. The call goes
+  through the agent's middleware, so its policy decides it, and a call that would wait on a
+  person fails.
+- The model reads a tool's answer as it's kept, so an answer JSON can't hold no longer ends the
+  turn.
+
 ## 0.1.0-rc.18 (2026-12-09)
 
 - `WardrikCore.fetch_crash/2` says whether an agent crashed too often to be restarted on its own,

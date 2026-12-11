@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.8 (2026-12-10)
+
+- An agent's triggers can be paused and resumed. A paused trigger shows `paused`, or
+  `paused after failures`, in place of its next run.
+- Requires `wardrik_protocol` 0.1.0-rc.21.
+
 ## 0.1.0-rc.7 (2026-12-09)
 
 - An agent that crashed too often shows as `crashed`, with its last crash and a Start button.
