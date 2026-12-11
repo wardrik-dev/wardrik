@@ -60,7 +60,10 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
 
     assert %Secret{uses: ["policy judged's judge, openai:gpt-5"]} = secrets["OPENAI_API_KEY"]
     # The test model is served by models.endpoints, so the default model needs no key.
-    assert %Secret{uses: ["agent scout's notify judge, typesafe:jev-latest"]} =
+    assert %Secret{
+             uses: ["agent scout's notify judge, typesafe:jev-latest"],
+             link: "https://console.typesafe.ai/keys"
+           } =
              secrets["TYPESAFE_API_KEY"]
 
     assert %Secret{uses: ["agent scout's web_search"], link: "https://brave.com/search/api/"} =
