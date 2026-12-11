@@ -5,6 +5,9 @@ defmodule Wardrik.Workers do
       tools: ["workers/*"]
 
     * An agent gets the tools of every worker whose scope your authorizer lets `agent.serve` it.
+    * `workers/NAME` gives an agent only the tool `NAME`. `NAME` can hold `*`, as in
+      `workers/tickets_*`. In a capability entry, the `:tools` option lists the names. It
+      defaults to `["*"]`.
     * The model sees each as `workers__<name>`.
     * A tool is gated unless every worker offering it marks it read-only.
     * Results are labelled `"outside"` unless Wardrik's `:trusted_workers` is `true`.
@@ -35,6 +38,7 @@ defmodule Wardrik.Workers do
   alias Wardrik.Authorizer
   alias Wardrik.Context
   alias Wardrik.Instance
+  alias Wardrik.Policy.Name
   alias Wardrik.Scope
   alias Wardrik.Workers.LostError
   alias Wardrik.Workers.UnavailableError
@@ -79,11 +83,19 @@ defmodule Wardrik.Workers do
       |> Keyword.fetch!(:wardrik)
       |> Instance.fetch!()
 
+    globs =
+      opts
+      |> Keyword.get(:tools, ["*"])
+      |> Enum.map(&Name.glob/1)
+
     wardrik
     |> handle_offer(id)
+    |> Enum.filter(&offered_as?(&1, globs))
     |> Enum.group_by(fn offer -> offer.tool["name"] end)
     |> Enum.map(fn {name, offers} -> tool(wardrik, name, offers) end)
   end
+
+  defp offered_as?(offer, globs), do: Enum.any?(globs, &Name.glob?(&1, offer.tool["name"]))
 
   defp readable(listed) when is_list(listed), do: Enum.flat_map(listed, &readable_tool/1)
   defp readable(_listed), do: []
