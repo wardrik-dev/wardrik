@@ -21,7 +21,9 @@ defmodule WardrikGateway do
     * A call to a provider at its limit goes to the next model whose provider has room. With none,
       it's delayed until the provider has capacity.
     * A call that no model can take waits. A freed slot goes to the oldest waiting call it fits.
-    * A 429 delays calls to that provider for its `Retry-After`, or one second.
+    * A 429 delays calls to that provider for its `Retry-After`, or one second. It also counts
+      towards the model's breaker, so a model that always answers 429, such as one the account
+      can't use, is skipped like a failing one.
     * A 5xx, a 529 or a timeout counts towards the model's breaker. The call goes to the next
       model.
     * After a fallback, the rest of the turn uses the fallback.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A 429 counts towards the model's breaker, as well as holding its provider. A model that always
+  answers 429, such as one the account can't use, opens its breaker and is skipped. Before, every
+  call tried it, and its 429 held every model of that provider for a second.
+
 ## 0.1.0-rc.4 (2026-12-09)
 
 - Requires `wardrik_core` 0.1.0-rc.18.
