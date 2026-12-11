@@ -183,7 +183,8 @@ defmodule WardrikSlack.Test.Wardrik do
     }
   end
 
-  defp reply("chat.postMessage", _params), do: %{ok: true, ts: "9.9"}
+  defp reply("chat.postMessage", %{"channel" => channel}),
+    do: %{ok: true, channel: channel, ts: "9.9"}
 
   defp reply("chat.startStream", %{"thread_ts" => "3." <> _rest}),
     do: %{ok: false, error: "not_allowed_token_type"}
