@@ -72,7 +72,7 @@ defmodule WardrikRest.API do
               type: :pos_integer,
               default: 128 * 1024,
               doc:
-                "Bytes of an answer the model gets, as JSON. A longer one is cut, with a note to ask for less."
+                "Bytes of an answer the model reads, as JSON. A longer one keeps its start and end, with a note to ask for less."
             ],
             max_schema_bytes: [
               type: :pos_integer,
@@ -280,12 +280,15 @@ defmodule WardrikRest.API do
     end
   end
 
-  @doc "Returns the annotations of `operation`'s tool: whether it's read-only and idempotent."
+  @doc """
+  Returns the annotations of `operation`'s tool: whether it's read-only and idempotent, and the
+  API's `:max_result_bytes`.
+  """
   @spec annotations(t(), Operation.t()) :: keyword()
   def annotations(%__MODULE__{} = api, %Operation{name: name, method: method}) do
     read_only = method == :get or listed?(api.read_only, name)
     idempotent = read_only or method in [:put, :delete] or listed?(api.idempotent, name)
-    [read_only: read_only, idempotent: idempotent]
+    [read_only: read_only, idempotent: idempotent, max_result_bytes: api.max_result_bytes]
   end
 
   defp add_security(spec, schemes) when map_size(schemes) == 0, do: {:ok, spec}

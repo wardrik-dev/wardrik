@@ -12,7 +12,8 @@ defmodule Wardrik.HTTP.Worker do
 
     1. Wardrik sends `initialize`, then `notifications/initialized`.
     2. Wardrik sends `tools/list`. Send `notifications/tools/list_changed` to be listed again.
-       Give a tool that takes longer than 60 seconds `_meta.timeoutMs`, in milliseconds.
+       Give a tool that takes longer than 60 seconds `_meta.timeoutMs`, in milliseconds. Give a
+       tool whose answers need more than 64 KiB `_meta.maxResultBytes`.
     3. Wardrik sends `tools/call` for each call. Answer with a `CallToolResult`, and its cost as
        `_meta.costUsd`.
     4. Wardrik sends `notifications/cancelled` when it stops waiting on a call.

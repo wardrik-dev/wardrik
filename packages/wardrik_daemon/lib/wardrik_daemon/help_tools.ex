@@ -24,7 +24,6 @@ defmodule WardrikDaemon.HelpTools do
   @docs "https://docs.wardrik.dev/pages.json"
   @kept :timer.hours(1)
   @found 5
-  @longest 40_000
 
   @impl Wardrik.Capability
   def tools(_context, opts) do
@@ -147,7 +146,7 @@ defmodule WardrikDaemon.HelpTools do
          %{
            "title" => page["title"],
            "url" => page["url"],
-           "markdown" => String.slice(page["markdown"], 0, @longest)
+           "markdown" => page["markdown"]
          }}
     end
   end

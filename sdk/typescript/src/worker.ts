@@ -49,6 +49,11 @@ export interface ToolDefinition<Input extends StandardSchemaWithJSON = StandardS
    * longer is cancelled and counts as cut off.
    */
   timeout?: number;
+  /**
+   * Bytes of an answer the model reads. Defaults to `65_536`. A longer answer keeps its start and
+   * end, and the model is told how much was left out.
+   */
+  maxResultBytes?: number;
   /** Runs the tool. Return an object or a string. Throw to fail the call. */
   run(args: StandardSchemaWithJSON.InferOutput<Input>, context: ToolContext): unknown;
 }
@@ -175,7 +180,7 @@ export class Worker {
         ...(tool.description === undefined ? {} : { description: tool.description }),
         inputSchema: tool.input,
         annotations,
-        ...(tool.timeout === undefined ? {} : { _meta: { timeoutMs: tool.timeout } }),
+        ...describeLimits(tool),
       },
       async (args: unknown, ctx: ServerContext) => {
         const meta = ctx.mcpReq._meta ?? {};
@@ -275,4 +280,13 @@ class SocketTransport implements Transport {
     this.#over = true;
     this.onclose?.();
   }
+}
+
+function describeLimits(tool: ToolDefinition<any>): { _meta?: Record<string, number> } {
+  const given = {
+    ...(tool.timeout === undefined ? {} : { timeoutMs: tool.timeout }),
+    ...(tool.maxResultBytes === undefined ? {} : { maxResultBytes: tool.maxResultBytes }),
+  };
+
+  return Object.keys(given).length === 0 ? {} : { _meta: given };
 }

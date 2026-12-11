@@ -9,6 +9,7 @@ defmodule WardrikCore.ToolRunner do
   alias WardrikCore.Stored.Term
 
   @timeout :timer.minutes(3)
+  @max_result_bytes 64 * 1024
   @max_concurrency 8
 
   @type outcome :: {:ok, term()} | {:error, term()} | {:park, term()}
@@ -55,7 +56,11 @@ defmodule WardrikCore.ToolRunner do
   end
 
   defp retry(supervisor, context, call, opts) do
-    timeout = Keyword.get_lazy(opts, :timeout, fn -> timeout(context.tools, call) end)
+    timeout =
+      Keyword.get_lazy(opts, :timeout, fn ->
+        annotation(context.tools, call, :timeout, @timeout)
+      end)
+
     attempt = fn -> attempt(supervisor, context, call, timeout) end
     retries = retries(context, call)
 
@@ -147,21 +152,83 @@ defmodule WardrikCore.ToolRunner do
 
   defp settle(outcome, _call), do: outcome
 
-  @doc "The tool result messages for a batch's answered calls, in order, each with its labels."
+  @doc """
+  The tool result messages for a batch's answered calls, in order, each with its labels.
+
+  Text longer than the tool's `:max_result_bytes` keeps its start and end. A cut answer drops the
+  whole copy ReqLLM keeps in the message's metadata, since some providers send that copy in place
+  of the text.
+  """
   @spec messages([{ToolCall.t(), outcome()}], [Tool.t()]) :: [ReqLLM.Message.t()]
   def messages(results, tools) do
     for {call, {tag, output}} <- results, tag in [:ok, :error] do
+      labels = annotation(tools, call, :labels, [])
+      limit = annotation(tools, call, :max_result_bytes, @max_result_bytes)
+      answer = answer(tag, output)
+
       call.id
-      |> ReqLLM.Context.tool_result(call.name, answer(tag, output))
-      |> label(annotate(tools, call))
+      |> ReqLLM.Context.tool_result(call.name, answer)
+      |> label(labels)
+      |> cap(limit)
     end
   end
 
-  defp annotate(tools, call) do
+  defp annotation(tools, call, key, default) do
     case Enum.find(tools, &(&1.name == call.name)) do
-      nil -> []
-      tool -> Tool.annotation(tool, :labels, [])
+      nil -> default
+      tool -> Tool.annotation(tool, key, default)
     end
+  end
+
+  defp cap(message, limit) do
+    if count_text_bytes(message) <= limit,
+      do: message,
+      else: cut(message, limit)
+  end
+
+  defp count_text_bytes(message),
+    do: Enum.sum(for %{type: :text, text: text} <- message.content, do: byte_size(text))
+
+  defp cut(message, limit) do
+    {texts, others} = Enum.split_with(message.content, &(&1.type == :text))
+    metadata = Map.delete(message.metadata, ReqLLM.ToolResult.metadata_key())
+
+    part =
+      texts
+      |> Enum.map_join("\n", & &1.text)
+      |> cut_text(limit)
+      |> ReqLLM.Message.ContentPart.text()
+
+    %{message | content: [part | others], metadata: metadata}
+  end
+
+  defp cut_text(text, limit) do
+    size = byte_size(text)
+    head = div(limit * 3, 4)
+    tail = limit - head
+
+    start =
+      text
+      |> binary_part(0, head)
+      |> String.replace_invalid("")
+
+    ending =
+      text
+      |> binary_part(size - tail, tail)
+      |> String.replace_invalid("")
+
+    start <> cut_note(size, limit) <> ending
+  end
+
+  defp cut_note(size, limit) do
+    """
+
+
+    [This result has #{size} bytes. The #{size - limit} bytes in the middle are left out. To see \
+    them, call the tool again with narrower arguments, such as a filter, a page or a shorter time \
+    range.]
+
+    """
   end
 
   defp label(message, []), do: message
@@ -208,13 +275,6 @@ defmodule WardrikCore.ToolRunner do
     do: handle_answer(context, {tag, output})
 
   defp handle_answer(context, answer), do: %{context | response: answer}
-
-  defp timeout(tools, call) do
-    case Enum.find(tools, &(&1.name == call.name)) do
-      nil -> @timeout
-      tool -> Tool.annotation(tool, :timeout, @timeout)
-    end
-  end
 
   # The model reads an answer as it's kept: as JSON, or as its inspect/1 text where JSON can't hold it.
   defp answer(:ok, [%ReqLLM.Message.ContentPart{} | _parts] = parts), do: parts

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- An API's `max_result_bytes` is now the tool runner's cap, as the `:max_result_bytes`
+  annotation on each of its tools. A long answer keeps its start and end, not only its start.
+- Requires the `wardrik_core` release that caps tool answers in the tool runner.
+
 ## 0.1.0-rc.7 (2026-12-09)
 
 - The docs show setup with Wardrik first.

@@ -273,6 +273,62 @@ defmodule WardrikCore.ToolRunnerTest do
            ] = Enum.map(texts, &decode/1)
   end
 
+  test "messages/2 cuts a long answer to its start and end, and says how much was left out" do
+    long = String.duplicate("s", 60_000) <> String.duplicate("e", 20_000)
+    results = [{call("1", "echo"), {:ok, long}}, {call("2", "echo"), {:ok, "short"}}]
+
+    assert [%{content: [%{text: cut}]}, %{content: [%{text: "short"}]}] =
+             ToolRunner.messages(results, [])
+
+    assert String.starts_with?(cut, String.duplicate("s", 49_152))
+    assert String.ends_with?(cut, String.duplicate("e", 16_384))
+    assert cut =~ "This result has 80000 bytes. The 14464 bytes in the middle are left out."
+  end
+
+  test "messages/2 cuts to the tool's own max_result_bytes" do
+    tools = [
+      tool("logs", fn _args, _context -> {:ok, ""} end, annotations: [max_result_bytes: 100])
+    ]
+
+    long = String.duplicate("s", 200) <> String.duplicate("e", 200)
+    results = [{call("1", "logs"), {:ok, long}}]
+
+    assert [%{content: [%{text: cut}]}] = ToolRunner.messages(results, tools)
+    assert String.starts_with?(cut, String.duplicate("s", 75) <> "\n")
+    assert String.ends_with?(cut, "\n" <> String.duplicate("e", 25))
+    assert cut =~ "The 300 bytes in the middle are left out."
+  end
+
+  test "messages/2 drops the whole copy of a structured answer it cuts" do
+    tools = [
+      tool("rows", fn _args, _context -> {:ok, ""} end, annotations: [max_result_bytes: 100])
+    ]
+
+    key = ReqLLM.ToolResult.metadata_key()
+    rows = String.duplicate("x", 200)
+
+    results = [
+      {call("1", "rows"), {:ok, %{"rows" => rows}}},
+      {call("2", "rows"), {:ok, %{"n" => 1}}}
+    ]
+
+    assert [cut, whole] = ToolRunner.messages(results, tools)
+    refute Map.has_key?(cut.metadata, key)
+    assert %{^key => %{"n" => 1}} = whole.metadata
+  end
+
+  test "messages/2 cuts between characters, never inside one" do
+    tools = [
+      tool("text", fn _args, _context -> {:ok, ""} end, annotations: [max_result_bytes: 101])
+    ]
+
+    long = String.duplicate("é", 200)
+    results = [{call("1", "text"), {:ok, long}}]
+
+    assert [%{content: [%{text: cut}]}] = ToolRunner.messages(results, tools)
+    assert String.valid?(cut)
+  end
+
   defp decode(text) do
     case JSON.decode(text) do
       {:ok, json} when is_map(json) or is_list(json) -> json

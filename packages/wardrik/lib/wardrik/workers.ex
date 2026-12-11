@@ -11,6 +11,9 @@ defmodule Wardrik.Workers do
     * Wardrik waits 60 seconds for a call's answer, unless the worker's `tools/list` gives the
       tool `_meta.timeoutMs`, in milliseconds. A call that isn't answered in time is cancelled
       and counts as lost.
+    * The model reads 64 KiB of an answer, unless the worker's `tools/list` gives the tool
+      `_meta.maxResultBytes`. A longer answer keeps its start and end. Where several connections
+      of a worker offer a tool, the smallest limit any of them gives applies.
     * A lost call is retried if the tool is read-only or idempotent. Otherwise it waits on a
       person as `:in_doubt`.
 
@@ -88,14 +91,16 @@ defmodule Wardrik.Workers do
   defp readable_tool(%{"name" => name} = tool) when is_binary(name) do
     with true <- Regex.match?(@name, name),
          {:ok, schema} <- schema(tool["inputSchema"]) do
+      limit = read_max_result_bytes(tool)
+
       [
-        %{
+        Map.merge(limit, %{
           "name" => name,
           "description" => describe(tool["description"], tool["title"], name),
           "inputSchema" => schema,
           "annotations" => hints(tool["annotations"]),
           "timeout" => read_timeout(tool)
-        }
+        })
       ]
     else
       _unreadable -> []
@@ -126,6 +131,12 @@ defmodule Wardrik.Workers do
 
   defp read_timeout(%{"_meta" => %{"timeoutMs" => ms}}) when is_integer(ms) and ms > 0, do: ms
   defp read_timeout(_tool), do: @timeout
+
+  defp read_max_result_bytes(%{"_meta" => %{"maxResultBytes" => bytes}})
+       when is_integer(bytes) and bytes > 0,
+       do: %{"max_result_bytes" => bytes}
+
+  defp read_max_result_bytes(_tool), do: %{}
 
   defp since(group) do
     members = Group.local_members(group, @group)
@@ -187,7 +198,16 @@ defmodule Wardrik.Workers do
       gated: not read_only,
       labels: labels(trusted),
       timeout: longest_timeout(offers) + 5_000
-    ]
+    ] ++ smallest_limit(offers)
+  end
+
+  defp smallest_limit(offers) do
+    limits = for %{tool: %{"max_result_bytes" => bytes}} <- offers, do: bytes
+
+    case limits do
+      [] -> []
+      limits -> [max_result_bytes: Enum.min(limits)]
+    end
   end
 
   defp longest_timeout(offers) do

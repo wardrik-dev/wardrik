@@ -220,7 +220,7 @@ mcp:
 | `credential_header`, `credential_scheme` | default `authorization` and `Bearer` |
 | `credential_env` | the environment variable for a command server's credential |
 | `timeout` | a call's limit in seconds; default `60` |
-| `max_result_bytes` | maximum result size sent to the model; default `131072` |
+| `max_result_bytes` | the most bytes of a result the model reads; a longer result keeps its start and end; default `131072` |
 | `cost` | each call's cost, as `{usd: 0.001}` |
 | `gated` | tools that need approval: `true`, `false`, or globs; default: tools not marked read-only |
 | `trusted` | `true` disables the `outside` label on its results |
@@ -307,7 +307,7 @@ rest:
 | `read_only` | operations that change nothing, beyond `GET`s |
 | `idempotent` | operations safe to repeat, beyond `GET`, `PUT` and `DELETE` |
 | `timeout` | a call's limit in seconds; default `30` |
-| `max_result_bytes` | maximum answer size sent to the model, as JSON; default `131072` |
+| `max_result_bytes` | the most bytes of an answer the model reads, as JSON; a longer answer keeps its start and end; default `131072` |
 | `max_schema_bytes` | each tool's schema size, as JSON, where it can be; deeper objects are named instead, and `NAME__describe` gives their fields; default `16384` |
 | `trusted` | `true` disables the `outside` label on its results |
 
