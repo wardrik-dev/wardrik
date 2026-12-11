@@ -10,6 +10,10 @@
       "properties": {
         "id": {
           "type": "string"
+        },
+        "tool_call_id": {
+          "type": "string",
+          "description": "The ID of the tool call the interrupt held. Absent for a model approval."
         }
       },
       "additionalProperties": false,

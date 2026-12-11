@@ -126,8 +126,11 @@ defmodule WardrikCore.EventTest do
       %{context: Context.new(agent_id: "a", events: {Sink, self()})}
     end
 
-    test "each is a step of its own, with its answers and what it used", %{context: context} do
-      args = [model: "typesafe:jev-latest", state: "x", questions: %{}]
+    test "each is a step of its own, with its answers, questions and what it used", %{
+      context: context
+    } do
+      questions = %{"send" => %{type: :boolean, instructions: "Send it now?"}}
+      args = [model: "typesafe:jev-latest", state: "x", questions: questions]
       assert {:ok, answers, used} = WardrikCore.evaluate(context, args)
       assert used == %{input_tokens: 40, output_tokens: 1, usd: 0.002}
 
@@ -137,7 +140,10 @@ defmodule WardrikCore.EventTest do
                          measurements: %{usd: 0.002, input_tokens: 40},
                          metadata: %{
                            step: {:evaluate, "typesafe:jev-latest"},
-                           response: {:ok, ^answers}
+                           response: {:ok, ^answers},
+                           attributes: %{
+                             "wardrik.evaluation.questions" => %{"send" => "Send it now?"}
+                           }
                          }
                        }}
     end

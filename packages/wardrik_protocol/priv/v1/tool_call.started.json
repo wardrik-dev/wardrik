@@ -9,7 +9,8 @@
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/tool"
     },
     "decided": {
-      "$ref": "urn:wardrik:schema:v1:defs#/$defs/decided"
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/decided",
+      "description": "Always default: the call starts before any policy checks it. tool_call.decided records the policy's decision."
     }
   },
   "additionalProperties": false,

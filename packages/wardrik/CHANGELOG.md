@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A `wardrik.tool_call.decided` event says what a policy decided about each tool call: its
+  effect, its cause, and the rule and policy that decided it. Before, a log showed which calls a
+  policy refused, but not which rule refused them, and nothing said a call was allowed.
+- `wardrik.evaluation.completed` has `questions`: each question's text by the name its answer
+  has. Before, the answers had only the names `q0`, `q1`.
+- `wardrik.interrupt.resolved` has the `tool_call_id` of the call it held.
+
 ## 0.1.0-rc.32 (2026-12-11)
 
 - Before a turn's first model call, compaction counts the history alone, as before rc.31. It

@@ -534,6 +534,24 @@ defmodule Wardrik.EventLog.EncoderTest do
                )
     end
 
+    test "name each question a judge answered", %{step: step} do
+      judged = %{
+        step: {:evaluate, "typesafe:jev-latest"},
+        span: step,
+        status: :ok,
+        response: {:ok, %{"q0" => %{"probability" => 0.86}}},
+        attributes: %{"wardrik.evaluation.questions" => %{"q0" => "Does it read secrets?"}}
+      }
+
+      assert %{
+               "type" => "wardrik.evaluation.completed",
+               "data" => %{
+                 "answers" => %{"q0" => %{"probability" => 0.86}},
+                 "questions" => %{"q0" => "Does it read secrets?"}
+               }
+             } = one(core([:step, :stop], judged, duration(140)))
+    end
+
     test "say a model call or a tool call is tried again", %{step: step} do
       retry = %{span: step, attempt: 1, attempts: 6, wait_ms: 800, reason: :timeout}
 
@@ -646,9 +664,22 @@ defmodule Wardrik.EventLog.EncoderTest do
 
       refute Map.has_key?(data, "span")
 
+      decided = %{
+        span: step,
+        tool: %{name: "shell__exec", call: %{id: "c9"}},
+        decision: %{effect: :deny, cause: :rule, rule: "shell/*", message: "No shell."}
+      }
+
+      assert %{
+               "type" => "wardrik.tool_call.decided",
+               "subject" => "tool_calls/c9",
+               "data" => %{"decision" => %{"effect" => "deny", "cause" => "rule"}}
+             } =
+               one(event([:wardrik, :tool_call, :decided], decided))
+
       resolved = %{
         span: step,
-        interrupt: %{id: "c1"},
+        interrupt: %{id: "c1", tool_call_id: "c1"},
         decision: "approved",
         resolved_by: %Principal{id: "user:maria"}
       }

@@ -87,6 +87,9 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 Each agent has `id`, `conversation`, `description`, `model`, `status`, `pending`, `node`,
 `next_run` and `spent_today`, as [Read an agent](#read-an-agent) describes them.
 
+The list has no names. [Find agents](#find-agents) lists an org's agents with their names and
+owners.
+
 ### Read an agent
 
 `GET /v1/agents/{agent}`

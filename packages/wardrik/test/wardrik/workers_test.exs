@@ -191,6 +191,9 @@ defmodule Wardrik.WorkersTest do
 
     {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Where's A1?")
 
+    assert %{"data" => %{"decision" => %{"effect" => "deny", "cause" => "no_rule"}}} =
+             until("wardrik.tool_call.decided")
+
     assert %{"data" => %{"reason" => "workers/lookup is not allowed for this agent."}} =
              until("wardrik.tool_call.denied")
 

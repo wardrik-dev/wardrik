@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The `wardrik.tool_call.decided` event type. `wardrik.evaluation.completed` can have
+  `questions`, and `wardrik.interrupt.resolved` can have `interrupt.tool_call_id`.
+
 ## 0.1.0-rc.18 (2026-12-11)
 
 - A worker's tool can set `maxResultBytes` for how much of its answer the model reads. It

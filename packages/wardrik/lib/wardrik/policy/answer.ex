@@ -5,17 +5,20 @@ defmodule Wardrik.Policy.Answer do
 
   @doc """
   Records a person's answer to the interrupt `id` as `[:wardrik, :interrupt, :resolved]`.
+
+    * `:tool_call` - the ID of the tool call the interrupt held.
   """
-  @spec resolve(Context.t(), String.t(), term()) :: :ok
-  def resolve(context, id, answer) do
+  @spec resolve(Context.t(), String.t(), term(), tool_call: String.t()) :: :ok
+  def resolve(context, id, answer, opts \\ []) do
     resolution = resolution(answer, context.resume.metadata)
+    interrupt = put_present(%{id: id}, :tool_call_id, opts[:tool_call])
 
     WardrikCore.Event.emit(
       context,
       [:wardrik, :interrupt, :resolved],
       %{},
       Map.merge(
-        %{agent_id: context.agent_id, span: context.span, interrupt: %{id: id}},
+        %{agent_id: context.agent_id, span: context.span, interrupt: interrupt},
         resolution
       )
     )

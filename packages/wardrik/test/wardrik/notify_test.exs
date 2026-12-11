@@ -252,6 +252,7 @@ defmodule Wardrik.NotifyTest do
                "model" => "typesafe:jev-latest",
                "status" => "ok",
                "answers" => %{"send" => %{"probability" => 0.2}},
+               "questions" => %{"send" => "Would the owner want this now?"},
                "usage" => %{"input_tokens" => 40, "output_tokens" => 1},
                "cost" => %{"micro_usd" => 2000}
              } = evaluated["data"]

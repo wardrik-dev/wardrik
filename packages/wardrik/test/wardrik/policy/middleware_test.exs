@@ -102,6 +102,7 @@ defmodule Wardrik.Policy.MiddlewareTest do
       events = [
         [:wardrik_policy, :decision],
         [:wardrik_policy, :answer],
+        [:wardrik, :tool_call, :decided],
         [:wardrik, :tool_call, :denied],
         [:wardrik, :interrupt, :resolved]
       ]
@@ -133,6 +134,37 @@ defmodule Wardrik.Policy.MiddlewareTest do
                       }}
     end
 
+    test "each tool call's decision is the protocol's tool_call.decided, with its rule", %{
+      context: context
+    } do
+      run(context, "shell__exec")
+
+      assert_receive {:decided,
+                      %{
+                        tool: %{name: "shell__exec", call: %{id: "1"}},
+                        decision: %{
+                          effect: :deny,
+                          cause: :rule,
+                          rule: "shell/*",
+                          message: "No shell."
+                        }
+                      }}
+
+      run(context, "refund_order")
+      assert_receive {:decided, %{decision: %{effect: :allow, cause: :rule} = allowed}}
+      refute Map.has_key?(allowed, :message)
+
+      run(context, "books__create_bill")
+      assert_receive {:decided, %{decision: %{effect: :ask, rule: "books/*"}}}
+    end
+
+    test "a call resumed with an answer isn't decided again", %{context: context} do
+      resume(context, "books__create_bill", %{"1" => :approve})
+
+      assert_receive {:resolved, _resolved}
+      refute_received {:decided, _metadata}
+    end
+
     test "a call the rules refuse is the protocol's tool_call.denied", %{context: context} do
       run(context, "shell__exec")
 
@@ -150,7 +182,7 @@ defmodule Wardrik.Policy.MiddlewareTest do
 
       assert_receive {:resolved,
                       %{
-                        interrupt: %{id: "1"},
+                        interrupt: %{id: "1", tool_call_id: "1"},
                         decision: "approved",
                         note: "Pay it Friday.",
                         resolved_by: ^maria

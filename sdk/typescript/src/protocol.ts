@@ -338,6 +338,28 @@ export interface TriggerPaused {
   reason: "requested" | "failures";
 }
 /**
+ * What a policy decided about a call, and why.
+ */
+export interface Decision {
+  effect: "allow" | "ask" | "deny";
+  /**
+   * rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content.
+   */
+  cause: "rule" | "no_rule" | "judge" | "label";
+  /**
+   * The prompt or refusal. Absent for an allow.
+   */
+  message?: string;
+  /**
+   * The pattern of the rule that decided, as the policy writes it. Present when cause is rule or label.
+   */
+  rule?: string;
+  /**
+   * The name of the policy that decided, if it has one.
+   */
+  policy?: string;
+}
+/**
  * One agent or conversation of agents.list.
  */
 export interface AgentSummary {
@@ -2141,6 +2163,12 @@ export interface EvaluationCompletedData {
   answers?: {
     [k: string]: unknown;
   };
+  /**
+   * Each question's text by its name, as answers names it.
+   */
+  questions?: {
+    [k: string]: string;
+  };
   status: "ok" | "error";
   error?: ErrorInfo;
   duration_ms: DurationMs;
@@ -2211,6 +2239,10 @@ export interface FileWrittenData {
 export interface InterruptResolvedData {
   interrupt: {
     id: string;
+    /**
+     * The ID of the tool call the interrupt held. Absent for a model approval.
+     */
+    tool_call_id?: string;
   };
   /**
    * expired when nobody answered within the approval timeout, so the call was rejected.
@@ -2639,6 +2671,13 @@ export interface ToolCallCompletedData {
   cost?: Cost;
 }
 /**
+ * A policy allowed a tool call, refused it, or held it for a person. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.
+ */
+export interface ToolCallDecidedData {
+  tool: Tool;
+  decision: Decision;
+}
+/**
  * A tool call was refused without running.
  */
 export interface ToolCallDeniedData {
@@ -2808,6 +2847,7 @@ export interface EventData {
   "wardrik.subagent.progress": SubagentProgressData;
   "wardrik.subagent.started": SubagentStartedData;
   "wardrik.tool_call.completed": ToolCallCompletedData;
+  "wardrik.tool_call.decided": ToolCallDecidedData;
   "wardrik.tool_call.denied": ToolCallDeniedData;
   "wardrik.tool_call.progress": ToolCallProgressData;
   "wardrik.tool_call.retrying": ToolCallRetryingData;
