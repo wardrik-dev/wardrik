@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.0-rc.35 (2026-12-10)
+
+- `wardrik trigger pause` and `wardrik trigger resume`, and `--max-failures` on
+  `wardrik trigger set`. `wardrik trigger ls` shows which triggers are paused.
+- `wardrik vault setup` finds the secrets a deployment needs and asks for each one nothing holds.
+  `wardrik vault import` seals the secrets an env file sets.
+- `approval_timeout` in `config.yaml`: calls nobody answered are rejected after 72 hours by
+  default.
+- An org's ceilings are a `Wardrik.Ceiling`.
+- `run_lua` runs scripts from an agent's files and shared trees by path, and they call the
+  agent's tools.
+- `wardrik doctor` reads agents with triggers.
+- Updates the locked dependencies: `phoenix` 1.8.18, `plug` 1.20.5, `ekv` 0.4.10 and
+  `mdex_native` 0.3.7.
+- Includes `wardrik` 0.1.0-rc.30, `wardrik_lua` 0.1.0-rc.6 and `wardrik_web` 0.1.0-rc.8.
+
 ## 0.1.0-rc.34 (2026-12-09)
 
 - `wardrik agents` shows an agent that crashed too often as `crashed`.

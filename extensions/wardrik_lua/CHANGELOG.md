@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.6 (2026-12-10)
+
+- A script calls the agent's tools as Lua functions. The agent's policy decides each call, as it
+  decides the model's.
+- `json.encode` and `json.decode` in scripts.
+- With a `:library`, `run_lua` runs a script by `path` with `args`, and `require` loads modules
+  from the library. `WardrikLua.Library` is the behaviour a library implements.
+- Requires `wardrik_core` 0.1.0-rc.19.
+
 ## 0.1.0-rc.5 (2026-12-09)
 
 - The docs show setup with Wardrik first.

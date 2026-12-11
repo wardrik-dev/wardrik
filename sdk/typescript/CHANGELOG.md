@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.17 (2026-12-10)
+
+- `triggerPause` and `triggerResume` on an agent. A definition has `paused`, and a trigger can
+  have `max_failures`.
+- `wardrik.trigger.paused` and `wardrik.trigger.resumed` event types.
+- A worker's tool can set `timeout`, in milliseconds, for how long Wardrik waits for its answer.
+
 ## 0.1.0-rc.16 (2026-12-09)
 
 - An agent's `status` can be `crashed`, with `crashed_at`.

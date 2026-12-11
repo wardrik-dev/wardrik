@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0-rc.30 (2026-12-10)
+
+- Pause and resume an agent's triggers. A trigger with `max_failures` pauses itself after that
+  many failed runs in a row. A paused webhook trigger answers 503, so the service sends again
+  later.
+- `wardrik.trigger.paused` and `wardrik.trigger.resumed` go to the agent's events as well as the
+  audit, so a listener sees a trigger that paused itself.
+- `:approval_timeout` rejects calls nobody answered in time: 72 hours by default. A rejected call
+  that would wait again is refused.
+- `Wardrik.Ceiling` is a behaviour for spending limits an app defines.
+- `Wardrik.Workspace.read/2` reads a file from the agent's files or a shared tree it can reach.
+- A tool worker can give a tool its own timeout, as `_meta.timeoutMs` in `tools/list`.
+- `Wardrik.Triggers.sources/1` returns the sources triggers may poll, with nothing started, so an
+  agent's triggers can be checked without a running Wardrik. `Wardrik.Triggers.decode/3` is
+  private.
+- Requires `wardrik_core` 0.1.0-rc.19 and `wardrik_protocol` 0.1.0-rc.21.
+
 ## 0.1.0-rc.29 (2026-12-09)
 
 - `Wardrik.price/1`, `context_window/1`, `generate/1`, `evaluate/2` and `subagent/3`, so a host
