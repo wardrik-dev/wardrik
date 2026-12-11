@@ -426,17 +426,54 @@ defmodule WardrikDaemon.Config do
   @doc "Returns the `${NAME}`s `config.yaml` names outside `vault`, `http`, `storage` and `cluster`. The vault may hold these."
   @spec sealable(Dirs.t()) :: [String.t()]
   def sealable(dirs) do
-    case yaml(Dirs.config(dirs, "config.yaml")) do
+    dirs
+    |> list_sealable_uses()
+    |> Enum.map(&elem(&1, 0))
+    |> Enum.uniq()
+  end
+
+  @doc """
+  Returns each `${NAME}` the vault may hold, as `sealable/1` does, with the key that names it.
+
+      [{"GITHUB_TOKEN", "mcp.github.headers.Authorization"}]
+  """
+  @spec list_sealable_uses(Dirs.t()) :: [{String.t(), String.t()}]
+  def list_sealable_uses(dirs) do
+    case read_yaml(dirs) do
       {:ok, yaml} ->
         yaml
         |> Map.drop(@bootstrap ++ @later)
-        |> names()
-        |> Enum.uniq()
+        |> find_uses([])
 
       {:error, _why} ->
         []
     end
   end
+
+  @doc "Reads `config.yaml` as it's written, without filling in `${NAME}`. A missing file has no keys."
+  @spec read_yaml(Dirs.t()) :: {:ok, map()} | {:error, String.t()}
+  def read_yaml(dirs) do
+    dirs
+    |> Dirs.config("config.yaml")
+    |> yaml()
+  end
+
+  defp find_uses(text, path) when is_binary(text) do
+    key =
+      path
+      |> Enum.reverse()
+      |> Enum.join(".")
+
+    text
+    |> names()
+    |> Enum.map(&{&1, key})
+  end
+
+  defp find_uses(map, path) when is_map(map),
+    do: Enum.flat_map(map, fn {key, value} -> find_uses(value, [to_string(key) | path]) end)
+
+  defp find_uses(list, path) when is_list(list), do: Enum.flat_map(list, &find_uses(&1, path))
+  defp find_uses(_other, _path), do: []
 
   @doc "Returns the HTTP API's URL. An API bound to `0.0.0.0` is reached at `127.0.0.1`."
   @spec url(t()) :: String.t()

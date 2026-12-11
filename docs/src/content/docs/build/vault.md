@@ -20,6 +20,36 @@ wardrik vault rm CRM_KEY --user jon
 - With no flag, the secret belongs to the deployment. `--org ORG` sets an org. `--user NAME` sets
   a user in the deployment's org.
 
+## Seal what the deployment needs
+
+`wardrik vault setup` reads `config.yaml`, `agents/` and `policies/` and asks for each secret that
+neither the vault nor the env file holds. For each secret, it shows what the secret is for, which
+setting or agent needs it, and where to get one:
+
+```sh
+wardrik vault setup --check   # lists the missing secrets without asking
+wardrik vault setup           # asks for each missing secret and hides what you type
+wardrik vault import .env     # seals each variable in .env that the deployment needs
+```
+
+Illustrative output of `--check`:
+
+```text
+BRAVE_API_KEY, for api_key
+  A Brave Search API key, for web_search.
+  Get one at https://brave.com/search/api/
+  Needed by agent research's web_search.
+```
+
+- It looks for each `${NAME}` in `config.yaml`, the API key of each model provider that an agent,
+  `defaults` or a judge uses, and `BRAVE_API_KEY` for an agent with `web_search`. A model that
+  `models.endpoints` serves needs no provider key.
+- If a missing secret is set in the shell's environment, `vault setup` seals that value without
+  asking. Without a terminal, it seals only those values.
+- Both commands seal secrets for the deployment. The daemon reads `config.yaml`'s secrets as it
+  starts, so restart it after sealing them.
+- `wardrik doctor` lists the names `config.yaml` reads from the vault.
+
 ## Purposes
 
 The `--for` flag restricts how a secret can be used:
