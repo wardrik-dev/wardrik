@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.22 (2026-12-11)
 
 - `tool_call.decided` events, with a `decision`: its `effect`, `cause`, `message`, `rule` and
   `policy`.

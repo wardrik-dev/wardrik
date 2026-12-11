@@ -31,7 +31,7 @@ await wardrik.work();
 - Add `workers/*` to the agent’s tools, or `workers/refund_order` for this tool alone. Grant the
   tool worker’s token permission to `serve` tools.
 - The agent's policy checks each call first. A refund needs approval unless the policy allows it.
-- Requires Node 22.18+, Bun or Deno: `npm install @wardrik/sdk@0.1.0-rc.18 zod`.
+- Requires Node 22.18+, Bun or Deno: `npm install @wardrik/sdk@0.1.0-rc.19 zod`.
 
 ## In this section
 
