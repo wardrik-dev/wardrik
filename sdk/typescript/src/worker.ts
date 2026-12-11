@@ -44,6 +44,11 @@ export interface ToolDefinition<Input extends StandardSchemaWithJSON = StandardS
   idempotent?: boolean;
   /** `true` if it changes nothing. Other tools wait on a person unless the agent's policy allows them. */
   readOnly?: boolean;
+  /**
+   * Milliseconds Wardrik waits for a call's answer. Defaults to `60_000`. A call that takes
+   * longer is cancelled and counts as cut off.
+   */
+  timeout?: number;
   /** Runs the tool. Return an object or a string. Throw to fail the call. */
   run(args: StandardSchemaWithJSON.InferOutput<Input>, context: ToolContext): unknown;
 }
@@ -170,6 +175,7 @@ export class Worker {
         ...(tool.description === undefined ? {} : { description: tool.description }),
         inputSchema: tool.input,
         annotations,
+        ...(tool.timeout === undefined ? {} : { _meta: { timeoutMs: tool.timeout } }),
       },
       async (args: unknown, ctx: ServerContext) => {
         const meta = ctx.mcpReq._meta ?? {};

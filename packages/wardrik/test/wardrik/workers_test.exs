@@ -206,6 +206,37 @@ defmodule Wardrik.WorkersTest do
                  end
   end
 
+  test "waits as long as the worker gives a tool, and cancels a call that takes longer", %{
+    wardrik: wardrik
+  } do
+    test = self()
+    slow = Map.put(@lookup, "_meta", %{"timeoutMs" => 50})
+    scope = build_limited_scope(wardrik, "acme/@shop", roles: [:worker], agents_of: ["acme"])
+
+    spawn_link(fn ->
+      :ok = Wardrik.Workers.offer(scope, [slow])
+      send(test, :offered)
+
+      receive do
+        {Wardrik.Workers, :cancel, _call} -> send(test, :cancelled)
+      end
+    end)
+
+    assert_receive :offered
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    assert Wardrik.Tool.annotation(tool, :timeout, nil) == 5_050
+
+    context = %Context{agent_id: "acme/triage", step: {:tool_call, %{id: "call_1"}}}
+
+    assert_raise Wardrik.Workers.LostError,
+                 "lookup didn't answer in time. It may have run.",
+                 fn ->
+                   tool.run.(%{"order" => "A1"}, context)
+                 end
+
+    assert_receive :cancelled
+  end
+
   @shipped %{"result" => %{"content" => [%{"type" => "text", "text" => "Shipped."}]}}
 
   defp define(scope, id) do

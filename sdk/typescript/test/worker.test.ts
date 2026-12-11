@@ -128,6 +128,7 @@ test("offers its tools with their hints, and answers a call with the call's idem
       name: "look",
       input: z.object({}),
       readOnly: true,
+      timeout: 300_000,
       run: () => "Nothing here.",
     })
     .tool({
@@ -152,6 +153,10 @@ test("offers its tools with their hints, and answers a call with the call's idem
     ],
   );
   assert.equal(tools[0].inputSchema.properties.orderId.type, "string");
+  assert.deepEqual(
+    tools.map((tool: any) => tool._meta?.timeoutMs),
+    [undefined, 300_000, undefined],
+  );
 
   const refund = await peer.request("tools/call", {
     name: "refund_order",
