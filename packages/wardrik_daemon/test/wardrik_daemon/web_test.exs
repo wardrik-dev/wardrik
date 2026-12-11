@@ -84,6 +84,8 @@ defmodule WardrikDaemon.WebTest do
         do: assert(fetch(context.url <> "/web/" <> page, cookie).body =~ text, page)
 
     assert fetch(link).body =~ "expired or was used"
+    assert %{status: 404, body: "Not Found"} = fetch(context.url <> "/web/no-such-page", cookie)
+    assert %{status: 404, body: "Not Found"} = fetch(context.url <> "/web/no-such-page")
     assert fetch(context.url <> "/web/sign-in?code=nope").body =~ "expired"
     assert fetch(context.url <> "/web/sign-out", cookie).body =~ "signed out"
     assert fetch(context.url <> "/web", cookie).status == 302

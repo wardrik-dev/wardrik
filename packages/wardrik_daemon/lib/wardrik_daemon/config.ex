@@ -475,10 +475,27 @@ defmodule WardrikDaemon.Config do
   defp find_uses(list, path) when is_list(list), do: Enum.flat_map(list, &find_uses(&1, path))
   defp find_uses(_other, _path), do: []
 
-  @doc "Returns the HTTP API's URL. An API bound to `0.0.0.0` is reached at `127.0.0.1`."
+  @doc """
+  Returns the HTTP API's URL. An API that listens on every address is reached on the loopback
+  address: `127.0.0.1` for `0.0.0.0`, and `::1` for `::`.
+
+      "http://127.0.0.1:4747"
+      "http://[::1]:4747"
+  """
   @spec url(t()) :: String.t()
-  def url(%__MODULE__{ip: {0, 0, 0, 0}, port: port}), do: "http://127.0.0.1:#{port}"
-  def url(%__MODULE__{ip: ip, port: port}), do: "http://#{:inet.ntoa(ip)}:#{port}"
+  def url(%__MODULE__{ip: ip, port: port}) do
+    host =
+      ip
+      |> choose_loopback()
+      |> :inet.ntoa()
+      |> to_string()
+
+    URI.to_string(%URI{scheme: "http", host: host, port: port})
+  end
+
+  defp choose_loopback({0, 0, 0, 0}), do: {127, 0, 0, 1}
+  defp choose_loopback({0, 0, 0, 0, 0, 0, 0, 0}), do: {0, 0, 0, 0, 0, 0, 0, 1}
+  defp choose_loopback(ip), do: ip
 
   @doc "Returns where people and services reach the deployment: `base_url`, or `url/1` if it isn't set."
   @spec base_url(t()) :: String.t()
