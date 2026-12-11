@@ -7,8 +7,8 @@
   `http://:::4747` and failed.
 - An unknown page under `/web` returns `404 Not Found`. Before, it returned `500` and logged an
   error.
-- Updates the locked dependencies: `bandit` 1.16.0, `plug` 1.20.5, `decimal` 3.2.1, `hpax` 1.1.1
-  and `websock` 0.5.4.
+- Updates the locked dependencies: `bandit` 1.16.0, `decimal` 3.2.1, `hpax` 1.1.1 and `websock`
+  0.5.4.
 - Includes `wardrik` 0.1.0-rc.31 and `wardrik_rest` 0.1.0-rc.8.
 
 ## 0.1.0-rc.35 (2026-12-10)
