@@ -110,6 +110,32 @@ defmodule Wardrik.EventLog.ViewsTest do
       assert Activity.handle_event(%{"type" => "wardrik.message.delta"}, activity) == activity
     end
 
+    test "forgets what a stopped process was doing when the agent starts again" do
+      running =
+        View.fold(
+          [
+            event("run.started", run()),
+            event("tool_call.started", tool("a")),
+            event("agent.started", %{"status" => "idle"})
+          ],
+          Activity
+        )
+
+      assert running["doing"] == []
+
+      parked =
+        View.fold(
+          [
+            event("run.started", run()),
+            event("run.interrupted", %{"interrupts" => [%{"id" => "model"}]}),
+            event("agent.started", %{"status" => "parked"})
+          ],
+          Activity
+        )
+
+      assert [%{"interrupts" => [%{"id" => "model"}]}] = parked["doing"]
+    end
+
     test "keeps its time when nothing it does changes" do
       activity = View.fold([event("step.started", %{"step" => %{"name" => "plan"}})], Activity)
 

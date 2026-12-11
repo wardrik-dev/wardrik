@@ -125,7 +125,8 @@ defmodule WardrikCore.Agent.StateTest do
 
       state = %{state | state: :waiting, parked: parked, in_flight: [ask("pay")]}
 
-      assert %State{state: :waiting, parked: loaded} = keep(state)
+      assert %State{state: :waiting, parked: loaded, started_at: started_at} = keep(state)
+      assert is_integer(started_at)
 
       assert loaded.reason ==
                {:tool_calls,

@@ -220,6 +220,35 @@ defmodule Wardrik.EventLogTest do
     assert sequences(events, ["agt_1"]) == ["000000000001"]
   end
 
+  test "reads past a number no event was written at, once the event after it is a minute old", %{
+    events: events,
+    store: store
+  } do
+    emit_stop(events, "agt_1")
+    taken = Wardrik.Store.scope(store, "wardrik_events")
+    minutes_ago = DateTime.add(DateTime.utc_now(), -2, :minute)
+    written = %{"sequence" => "000000000003", "time" => DateTime.to_iso8601(minutes_ago)}
+    {:ok, _vsn} = Wardrik.Store.put(taken, "events/agt_1/000000000003", written, if_vsn: nil)
+
+    assert sequences(events, ["agt_1"]) == ["000000000001", "000000000003"]
+
+    {:ok, read} = Log.read(taken, {"agt_1", nil}, after: 1, limit: 1)
+    assert [%{"sequence" => "000000000003"}] = read
+  end
+
+  test "stops at a number no event was written at while it may still be written", %{
+    events: events,
+    store: store
+  } do
+    emit_stop(events, "agt_1")
+    taken = Wardrik.Store.scope(store, "wardrik_events")
+    now = DateTime.to_iso8601(DateTime.utc_now())
+    written = %{"sequence" => "000000000003", "time" => now}
+    {:ok, _vsn} = Wardrik.Store.put(taken, "events/agt_1/000000000003", written, if_vsn: nil)
+
+    assert sequences(events, ["agt_1"]) == ["000000000001"]
+  end
+
   test "keeps nothing for a log it couldn't list", %{events: events} do
     failing_once()
 

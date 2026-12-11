@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A turn that comes back waiting after a restart can be interrupted. Before, interrupting it
+  crashed, so `agent cancel` failed.
 - Every tool's answer is capped before the model reads it: 64 KiB unless the tool sets the
   `:max_result_bytes` annotation. A longer answer keeps its first three quarters and its last
   quarter, and the model is told how many bytes were left out and to call again with narrower

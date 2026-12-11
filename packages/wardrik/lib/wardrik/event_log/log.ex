@@ -6,6 +6,8 @@ defmodule Wardrik.EventLog.Log do
   @digits 12
   @index "logs/"
   @batch 100
+  @settled_ms :timer.minutes(1)
+  @lookahead 16
 
   @doc """
   Writes `event` at the log's next sequence number, counted in the table `:heads`. Returns the
@@ -37,6 +39,10 @@ defmodule Wardrik.EventLog.Log do
       Wardrik.EventLog.Log.read(store, {"agt_1", nil}, after: 0, limit: 100)
 
   Returns `{:dropped, oldest}` if retention dropped the next one.
+
+  Two writers can take numbers at once, and one write can fail after the other lands. That leaves
+  a number with no event. A read stops there while it may still be written, and skips it once the
+  event after it, within 16 numbers, is a minute old.
   """
   @spec read(Wardrik.Store.t(), Wardrik.EventLog.log(),
           after: non_neg_integer(),
@@ -131,13 +137,34 @@ defmodule Wardrik.EventLog.Log do
   end
 
   defp take(store, log, first, limit) do
-    keys = for sequence <- first..(first + limit - 1)//1, do: key(log, sequence)
+    keys = for sequence <- first..(first + limit + @lookahead - 1)//1, do: key(log, sequence)
     found = Wardrik.Store.lookup_many(store, keys)
 
     keys
     |> Enum.map(&Map.get(found, &1))
-    |> Enum.take_while(&(&1 != nil))
-    |> Enum.map(fn {event, _vsn} -> event end)
+    |> read_through()
+    |> Enum.take(limit)
+  end
+
+  defp read_through([]), do: []
+  defp read_through([{event, _vsn} | rest]), do: [event | read_through(rest)]
+
+  defp read_through([nil | rest]) do
+    if settled?(rest),
+      do: read_through(rest),
+      else: []
+  end
+
+  defp settled?(rest) do
+    case Enum.find(rest, &(&1 != nil)) do
+      nil -> false
+      {%{"time" => time}, _vsn} -> older_than_a_minute?(time)
+    end
+  end
+
+  defp older_than_a_minute?(time) do
+    {:ok, at, _offset} = DateTime.from_iso8601(time)
+    DateTime.diff(DateTime.utc_now(), at, :millisecond) > @settled_ms
   end
 
   defp gallop(store, log, known, step) do

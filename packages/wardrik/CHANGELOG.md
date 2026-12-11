@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A read of an agent's events goes past a number no event was written at, once the event after
+  it is a minute old. Two writers at once could leave one, and every read stopped there: status,
+  approvals and `clear` showed the agent as it was before it.
+- An agent's activity forgets the tool calls of a process that stopped without ending its run,
+  once the agent starts again. A parked run's interrupts stay.
 - Compaction counts a catalog context window above 200,000 tokens as 200,000. Providers often
   accept less than the catalog says. A definition's `window` still sets any size.
 - An MCP server's `max_result_bytes` is now the tool runner's cap, as the `:max_result_bytes`
