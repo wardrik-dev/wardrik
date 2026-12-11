@@ -73,6 +73,10 @@ approval unless an `allow` rule matches; `default: allow` does not authorize the
 default: {read_only: allow, else: ask}   # by the tool's own read-only flag
 ```
 
+`run_lua` is not read-only, because its code can call tools that write. With the `default` above,
+each `run_lua` call asks. Add `allow: [run_lua]` to let it run: the policy still decides each tool
+its code calls. See [Skills](/build/skills/#what-a-script-can-do).
+
 ## Presets
 
 `wardrik init` asks how much agents do without asking you, and writes the answer as
