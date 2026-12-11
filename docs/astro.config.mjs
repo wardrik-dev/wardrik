@@ -12,7 +12,7 @@ const terminal = ExpressiveCodeTheme.fromJSONString(
 );
 
 export default defineConfig({
-	site: 'https://docs.wardrik.dev',
+	site: 'https://docs.wardrik.tech',
 	// Flags such as --node stay two hyphens, not a dash.
 	markdown: { smartypants: false },
 	integrations: [
