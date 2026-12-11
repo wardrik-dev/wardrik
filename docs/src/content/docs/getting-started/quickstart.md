@@ -8,7 +8,7 @@ Create an agent that saves a note. Review the proposed file write before allowin
 ## 1. Install and configure Wardrik
 
 ```sh
-curl -fsSL https://wardrik.dev/install.sh | sh
+curl -fsSL https://wardrik.tech/install.sh | sh
 ```
 
 The install script then runs `wardrik init`. Choose a model provider, enter your API key, and

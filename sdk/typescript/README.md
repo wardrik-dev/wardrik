@@ -10,7 +10,7 @@ Runs on Node 22.18+, Bun or Deno. `zod` 4 is a peer dependency, for tool inputs.
 
 ## Connect
 
-Start a [Wardrik daemon](https://docs.wardrik.dev/getting-started/quickstart/) and configure its model provider key.
+Start a [Wardrik daemon](https://docs.wardrik.tech/getting-started/quickstart/) and configure its model provider key.
 For a local daemon, export the CLI token before running Node:
 
 ```sh
@@ -195,7 +195,7 @@ npm run build     # dist/
 
 ## Related
 
-- [HTTP API and SDK guide](https://docs.wardrik.dev/build/http-api/)
-- [Tools in your app](https://docs.wardrik.dev/build/tool-workers/)
-- [Events reference](https://docs.wardrik.dev/reference/events/)
-- [SDK reference](https://docs.wardrik.dev/sdk/typescript/readme/)
+- [HTTP API and SDK guide](https://docs.wardrik.tech/build/http-api/)
+- [Tools in your app](https://docs.wardrik.tech/build/tool-workers/)
+- [Events reference](https://docs.wardrik.tech/reference/events/)
+- [SDK reference](https://docs.wardrik.tech/sdk/typescript/readme/)

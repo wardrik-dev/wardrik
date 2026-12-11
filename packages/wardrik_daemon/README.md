@@ -7,7 +7,7 @@ Run Wardrik agents from Markdown files, configure the daemon with YAML, and send
 Requires Linux x86_64 or aarch64 with glibc 2.35+.
 
 ```sh
-curl -fsSL https://wardrik.dev/install.sh | sh
+curl -fsSL https://wardrik.tech/install.sh | sh
 wardrik ask assistant "Summarize this note: The release is scheduled for Friday."
 ```
 
@@ -27,7 +27,7 @@ For noninteractive setup, set `MY_KEY` to your provider's API key:
 wardrik init --provider anthropic --model claude-haiku-4-5 --key-from-env MY_KEY --no-service --no-ask
 ```
 
-See [installation](https://docs.wardrik.dev/getting-started/install/) for containers, prerequisites, and service setup.
+See [installation](https://docs.wardrik.tech/getting-started/install/) for containers, prerequisites, and service setup.
 
 ## Define an agent
 
@@ -50,7 +50,7 @@ wardrik ask triage "The API returned errors for five minutes. About 200 requests
 - The daemon assigns an ID to each agent. HTTP requests use IDs; CLI commands accept names.
 - Set `--conversation ID` to select a conversation.
 
-See [agent files](https://docs.wardrik.dev/reference/agent-files/) for fields and tool configuration.
+See [agent files](https://docs.wardrik.tech/reference/agent-files/) for fields and tool configuration.
 
 ## Commands
 
@@ -62,18 +62,18 @@ wardrik help
 wardrik help ask
 ```
 
-Commands accept `--json`. See the [CLI reference](https://docs.wardrik.dev/reference/cli/).
+Commands accept `--json`. See the [CLI reference](https://docs.wardrik.tech/reference/cli/).
 
 ## Configuration and operation
 
-- [Configuration reference](https://docs.wardrik.dev/reference/config/)
-- [Policies](https://docs.wardrik.dev/reference/policies/)
-- [Storage](https://docs.wardrik.dev/run/storage/)
-- [Clusters](https://docs.wardrik.dev/run/cluster/)
-- [Organizations](https://docs.wardrik.dev/run/orgs/)
-- [Security](https://docs.wardrik.dev/run/security/)
-- [HTTP API](https://docs.wardrik.dev/reference/http-api/)
-- [Troubleshooting](https://docs.wardrik.dev/run/troubleshooting/)
+- [Configuration reference](https://docs.wardrik.tech/reference/config/)
+- [Policies](https://docs.wardrik.tech/reference/policies/)
+- [Storage](https://docs.wardrik.tech/run/storage/)
+- [Clusters](https://docs.wardrik.tech/run/cluster/)
+- [Organizations](https://docs.wardrik.tech/run/orgs/)
+- [Security](https://docs.wardrik.tech/run/security/)
+- [HTTP API](https://docs.wardrik.tech/reference/http-api/)
+- [Troubleshooting](https://docs.wardrik.tech/run/troubleshooting/)
 
 ## Development
 

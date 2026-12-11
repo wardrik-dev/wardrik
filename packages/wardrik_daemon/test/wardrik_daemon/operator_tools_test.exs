@@ -163,13 +163,13 @@ defmodule WardrikDaemon.OperatorToolsTest do
         %{
           "title" => "Triggers",
           "description" => "Start an agent on a clock, a feed or a webhook.",
-          "url" => "https://docs.wardrik.dev/build/triggers/",
+          "url" => "https://docs.wardrik.tech/build/triggers/",
           "markdown" => "A trigger starts a run. Use `every` for a clock."
         },
         %{
           "title" => "Agent files",
           "description" => "Define agents in Markdown files.",
-          "url" => "https://docs.wardrik.dev/reference/agent-files/",
+          "url" => "https://docs.wardrik.tech/reference/agent-files/",
           "markdown" => "Edit an agent file in the agents directory, then wardrik reload."
         }
       ]
@@ -229,7 +229,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
       assert {:error, message} =
                call(tools("http://docs.test/c.json")["docs_search"], %{"query" => "triggers"})
 
-      assert message =~ "https://docs.wardrik.dev"
+      assert message =~ "https://docs.wardrik.tech"
     end
 
     test "web_search says how to give it a key while it has none" do

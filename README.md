@@ -2,7 +2,7 @@
 
 Runs agents with tool policies, approval checks, spending limits, and event logs.
 
-- [Docs](https://docs.wardrik.dev)
+- [Docs](https://docs.wardrik.tech)
 - [Install the daemon](packages/wardrik_daemon#readme)
 
 ## Layout
@@ -12,7 +12,7 @@ Runs agents with tool policies, approval checks, spending limits, and event logs
 | `packages/` | Wardrik itself: `wardrik`, `wardrik_core`, `wardrik_protocol` and `wardrik_daemon`. |
 | `extensions/` | Packages that add to Wardrik: channels, tools, harnesses, the gateway, the web dashboard. |
 | `sdk/typescript` | The TypeScript SDK, `@wardrik/sdk` on npm. |
-| `docs/` | The source of [docs.wardrik.dev](https://docs.wardrik.dev). |
+| `docs/` | The source of [docs.wardrik.tech](https://docs.wardrik.tech). |
 
 Each Elixir package is its own Hex package, with its own version and CHANGELOG.
 

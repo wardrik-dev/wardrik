@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The dashboard's Documentation link goes to wardrik.tech.
+
 ## 0.1.0-rc.8 (2026-12-10)
 
 - An agent's triggers can be paused and resumed. A paused trigger shows `paused`, or

@@ -134,4 +134,4 @@ wardrik_dashboard "/wardrik",
 * [WardrikProtocol](https://hexdocs.pm/wardrik_protocol)
 * [WardrikWebPro](https://github.com/wardrik-dev/wardrik_web_pro) adds fleet pages and bulk
   actions.
-* The [Wardrik daemon](https://wardrik.dev) serves this dashboard at `/web`.
+* The [Wardrik daemon](https://wardrik.tech) serves this dashboard at `/web`.
