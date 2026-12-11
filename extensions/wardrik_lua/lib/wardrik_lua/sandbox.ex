@@ -5,7 +5,8 @@ defmodule WardrikLua.Sandbox do
       WardrikLua.Sandbox.run("return ('%d apples'):format(3)", WardrikLua.Sandbox.Limits.new())
       #=> {:ok, "3 apples"}
 
-    * `string`, `table`, `math`, `utf8` and the safe parts of `os` work. `io`, `file`,
+    * `string`, `table`, `math`, `utf8`, `json` and the safe parts of `os` work. `json.encode`
+      writes a value as JSON text, and `json.decode` reads it back. `io`, `file`,
       `os.execute`, `os.exit`, `os.getenv`, `package`, `require`, `load`, `dofile`, `print` and
       `debug` raise.
     * No value returns `nil`, one returns itself, several return a list.
@@ -22,11 +23,15 @@ defmodule WardrikLua.Sandbox do
 
   @max_code_bytes 64 * 1024
 
-  @doc "Checks `code` with `check/1`, then evaluates it in a task of its own under `limits`."
-  @spec run(String.t(), Limits.t()) :: result()
-  def run(code, %Limits{} = limits) do
+  @doc """
+  Checks `code` with `check/1`, then evaluates it in a task of its own under `limits`.
+
+  `install` adds to the VM before the code runs, such as `WardrikLua.Tools.install/2`.
+  """
+  @spec run(String.t(), Limits.t(), (Lua.t() -> Lua.t())) :: result()
+  def run(code, %Limits{} = limits, install \\ &Function.identity/1) do
     with :ok <- check(code) do
-      Runner.run(fn -> evaluate(code, limits) end, limits)
+      Runner.run(fn -> evaluate(code, limits, install) end, limits)
     end
   end
 
@@ -45,9 +50,13 @@ defmodule WardrikLua.Sandbox do
   def check(_code), do: :ok
 
   @doc "Evaluates `code` in this process, under only the step and depth limits."
-  @spec evaluate(String.t(), Limits.t()) :: result()
-  def evaluate(code, %Limits{} = limits) do
-    vm = vm(limits)
+  @spec evaluate(String.t(), Limits.t(), (Lua.t() -> Lua.t())) :: result()
+  def evaluate(code, %Limits{} = limits, install \\ &Function.identity/1) do
+    vm =
+      limits
+      |> vm()
+      |> install.()
+
     {results, _lua} = Lua.eval!(vm, code)
     {:ok, value(results)}
   rescue
@@ -63,7 +72,35 @@ defmodule WardrikLua.Sandbox do
     |> Lua.new()
     |> Lua.sandbox([:print])
     |> Lua.sandbox([:debug])
+    |> Lua.set!([:json, :encode], &encode_json/2)
+    |> Lua.set!([:json, :decode], &decode_json/2)
   end
+
+  defp encode_json([value], lua) do
+    text =
+      lua
+      |> Lua.decode!(value)
+      |> decode()
+      |> JSON.encode!()
+
+    {encoded, lua} = Lua.encode!(lua, text)
+    {[encoded], lua}
+  end
+
+  defp encode_json(_args, lua), do: {:error, "json.encode takes one value", lua}
+
+  defp decode_json([text], lua) when is_binary(text) do
+    case JSON.decode(text) do
+      {:ok, value} ->
+        {encoded, lua} = Lua.encode!(lua, value)
+        {[encoded], lua}
+
+      {:error, _reason} ->
+        {:error, "json.decode was given text that isn't JSON", lua}
+    end
+  end
+
+  defp decode_json(_args, lua), do: {:error, "json.decode takes one string", lua}
 
   # Refusing a single string a quarter the size of the budget leaves the rest
   # of the evaluation room to hold it.
@@ -74,7 +111,12 @@ defmodule WardrikLua.Sandbox do
   defp value([single]), do: decode(single)
   defp value(many), do: Enum.map(many, &decode/1)
 
-  defp decode(table) when is_list(table) do
+  @doc """
+  Returns a decoded Lua value as JSON holds it: a table as a map, or as a list when its keys are
+  exactly `1..n`. Raises `Lua.RuntimeException` for a value JSON can't hold.
+  """
+  @spec decode(term()) :: term()
+  def decode(table) when is_list(table) do
     pairs = Map.new(table)
     size = map_size(pairs)
 
@@ -85,15 +127,15 @@ defmodule WardrikLua.Sandbox do
     end
   end
 
-  defp decode(value) when is_binary(value) do
+  def decode(value) when is_binary(value) do
     if String.valid?(value),
       do: value,
       else: raise(Lua.RuntimeException, "returned strings must be valid UTF-8")
   end
 
-  defp decode(value) when is_nil(value) or is_boolean(value) or is_number(value), do: value
+  def decode(value) when is_nil(value) or is_boolean(value) or is_number(value), do: value
 
-  defp decode(_other),
+  def decode(_other),
     do:
       raise(
         Lua.RuntimeException,

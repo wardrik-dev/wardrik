@@ -503,6 +503,27 @@ defmodule WardrikCore do
     do: WardrikCore.Subagent.run(context, prompt, opts)
 
   @doc """
+  Runs one of the agent's tools from inside another tool, as the turn runs a call the model made.
+
+      call = %Wardrik.ToolCall{id: "call_1.1", name: "read_file", arguments: %{"path" => "a.md"}}
+      {:ok, message, measurements} = WardrikCore.call_tool(context, call)
+
+    * It goes through the agent's middleware, so its policy decides the call, and it runs under
+      the tool's timeout and retries.
+    * Returns `:ok` or `:error`, with the tool result message the model would be shown, labels
+      included. Add it to `context.messages` before the next call, so later decisions see its
+      labels.
+    * A call that would wait for a person fails, since a call inside a tool can't wait.
+    * Pass the measurements to `Wardrik.Context.add_reported/2`: the call's own step reports them.
+    * It runs with the context's `subagent` set, so middleware that meters spending counts it in
+      the calling tool's step, once.
+  """
+  @spec call_tool(Context.t(), Wardrik.ToolCall.t()) ::
+          {:ok | :error, ReqLLM.Message.t(), map()}
+  def call_tool(%Context{} = context, %Wardrik.ToolCall{} = call),
+    do: WardrikCore.ToolRunner.call_tool(context, call)
+
+  @doc """
   Returns `model`'s price from the model catalog, in US dollars per million tokens, or `nil`.
 
       WardrikCore.price("anthropic:claude-haiku-4-5")

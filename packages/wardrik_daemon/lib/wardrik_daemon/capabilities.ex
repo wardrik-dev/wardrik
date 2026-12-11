@@ -4,7 +4,7 @@ defmodule WardrikDaemon.Capabilities do
 
       tools: [run_lua, web_search, deep_research, agent_create, settings, help]
 
-    * `run_lua` - Lua in a sealed sandbox. See `WardrikLua`.
+    * `run_lua` - Lua in a sandbox that calls the agent's other tools. See `WardrikLua`.
     * `web_search` - Brave search. Needs `brave.api_key`. See `WardrikBrave`.
     * `deep_research` - researches a topic with subagents. See `WardrikResearch`.
     * `agent_create` - makes a worker in the agent's org. See `WardrikDaemon.CreateAgent`.

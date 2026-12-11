@@ -313,6 +313,57 @@ defmodule WardrikCore.ToolRunnerTest do
     assert nil == Context.get_private(after_calls, :secret)
   end
 
+  describe "call_tool/2" do
+    setup %{context: context} do
+      outer = call("1", "script")
+
+      spend = fn _args, context ->
+        {:ok, %ReqLLM.ToolResult{output: %{"read" => true}, metadata: %{labels: ["outside"]}},
+         Context.measure(context, :usd, 0.25)}
+      end
+
+      tools = [tool("spend", spend) | context.tools]
+      %{context: %{context | tools: tools, step: {:tool_call, outer}}}
+    end
+
+    test "answers with the message the model would be shown, and what the call measured",
+         %{context: context} do
+      assert {:ok, %ReqLLM.Message{role: :tool, tool_call_id: "1.1"} = message, %{usd: 0.25}} =
+               WardrikCore.call_tool(context, call("1.1", "spend"))
+
+      assert %{metadata: %{labels: ["outside"]}, content: [%{text: text}]} = message
+      assert JSON.decode!(text) == %{"read" => true}
+    end
+
+    test "runs through middleware, in a task, as a subagent of the calling tool",
+         %{context: context} do
+      reporting = fn _args, context -> {:ok, context.subagent} end
+      context = %{context | middleware: [Report], tools: [tool("who", reporting) | context.tools]}
+
+      assert {:ok, message, _measured} = WardrikCore.call_tool(context, call("1.1", "who"))
+      assert [%{text: "script"}] = message.content
+      assert_receive {:step, {:tool_call, %{id: "1.1"}}, pid}
+      refute pid == self()
+
+      assert {:error, %{content: [%{text: denied}]}, _measured} =
+               WardrikCore.call_tool(
+                 %{context | middleware: [Deny]},
+                 call("1.2", "echo", %{text: "a"})
+               )
+
+      assert JSON.decode!(denied) == %{"error" => "not allowed"}
+    end
+
+    test "a call that would wait on a person fails", %{context: context} do
+      assert {:error, %{content: [%{text: text}]}, _measured} =
+               WardrikCore.call_tool(%{context | middleware: [Park]}, call("1.1", "echo"))
+
+      assert JSON.decode!(text) == %{
+               "error" => "echo waits on a person, so it can't run here. Call it on its own."
+             }
+    end
+  end
+
   defp run(context, calls, opts \\ []) do
     {results, _context} = ToolRunner.run(context, calls, opts)
     results
