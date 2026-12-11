@@ -182,6 +182,9 @@ compaction: {at: 0.5, keep: 0.15}
 - Compaction is checked before each model call. It counts the tokens the last model call
   reported.
 - When the older history is too long for one summary, it is summarised in pieces.
+- The summary call sends the agent's instructions and tools unchanged, so a provider's prompt
+  cache can serve most of it.
+- The person's latest message is always kept word for word.
 - Each summary is a model call, and counts towards the agent's budget.
 
 ## digest

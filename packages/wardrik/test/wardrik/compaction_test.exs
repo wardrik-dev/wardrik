@@ -59,8 +59,8 @@ defmodule Wardrik.CompactionTest do
     test = self()
     summary = %{answer("They talked.") | usage: %{input_tokens: 100, output_tokens: 3}}
 
-    expect(ReqLLM, :stream_text, fn _model, [system | older], [{:tools, []} | _timeouts] ->
-      send(test, {:summarising, system, older})
+    expect(ReqLLM, :stream_text, fn _model, messages, [{:tools, []} | _timeouts] ->
+      send(test, {:summarising, messages})
       {:ok, summary}
     end)
 
@@ -68,8 +68,10 @@ defmodule Wardrik.CompactionTest do
     context = build_context(history)
     assert {:ok, compacted} = run(context, window: 200)
 
-    assert_receive {:summarising, %{role: :system}, older}
+    assert_receive {:summarising, messages}
+    {older, [ask]} = Enum.split(messages, -1)
     assert older == Enum.take(history, 3)
+    assert [%{text: "Summarise the conversation" <> _rest}] = ask.content
 
     assert [%{role: :user, content: [%{text: text}]} | kept] = compacted.messages
     assert text =~ "They talked."
@@ -85,9 +87,9 @@ defmodule Wardrik.CompactionTest do
     assert counts.tokens_before > counts.tokens_after
   end
 
-  test "compacts partway through a turn, cutting after a tool's result" do
-    expect(ReqLLM, :stream_text, fn _model, [_system | older], _opts ->
-      assert [%{role: :user}, %{role: :assistant}, %{role: :tool}] = older
+  test "compacts partway through a turn, cutting after a tool's result and keeping the request" do
+    expect(ReqLLM, :stream_text, fn _model, messages, _opts ->
+      assert [%{role: :user}, %{role: :assistant}, %{role: :tool}, %{role: :user}] = messages
       {:ok, answer("Read the first run.")}
     end)
 
@@ -105,9 +107,11 @@ defmodule Wardrik.CompactionTest do
 
     context = build_context(messages)
 
-    assert {:ok, %{messages: [_summary, second_call, result]}} =
+    assert {:ok, %{messages: [_summary, request, second_call, result]}} =
              run(context, window: 220)
 
+    [first | _rest] = messages
+    assert request == first
     assert [%{id: "c2"}] = second_call.tool_calls
     assert result.role == :tool
   end
@@ -115,7 +119,7 @@ defmodule Wardrik.CompactionTest do
   test "summarises history too long for one summary in pieces, each carrying on from the last" do
     test = self()
 
-    expect(ReqLLM, :stream_text, 2, fn _model, [_system | messages], _opts ->
+    expect(ReqLLM, :stream_text, 2, fn _model, messages, _opts ->
       send(test, {:piece, messages})
       count = length(messages)
       {:ok, answer("Summary #{count}.")}
@@ -126,12 +130,12 @@ defmodule Wardrik.CompactionTest do
     assert {:ok, %{messages: [summary | _kept]}} = run(context)
 
     assert_receive {:piece, first}
-    assert first == Enum.take(history, 2)
+    assert Enum.drop(first, -1) == Enum.take(history, 2)
     assert_receive {:piece, [%{content: [%{text: so_far}]} | second]}
-    assert so_far =~ "Summary 2."
-    assert second == Enum.slice(history, 2, 2)
+    assert so_far =~ "Summary 3."
+    assert Enum.drop(second, -1) == Enum.slice(history, 2, 2)
     assert [%{text: text}] = summary.content
-    assert text =~ "Summary 3."
+    assert text =~ "Summary 4."
   end
 
   test "counts the tokens the last model call reported" do
@@ -180,8 +184,10 @@ defmodule Wardrik.CompactionTest do
 
     context = build_context(messages)
 
-    assert {:ok, %{messages: [_summary, %{role: :assistant}]}} =
+    assert {:ok, %{messages: [_summary, %{role: :user} = request, %{role: :assistant}]}} =
              run(context, window: 200)
+
+    assert [%{text: "What now?"}] = request.content
   end
 
   test "leaves a history under at, a single message, and other steps be" do
@@ -198,6 +204,31 @@ defmodule Wardrik.CompactionTest do
     history = build_history()
     context = build_context(history, step: :turn)
     assert {:ok, %{messages: ^history}} = run(context)
+  end
+
+  test "sends the agent's instructions and tools, so the summary starts with the cached prompt" do
+    test = self()
+    tool = Wardrik.Tool.new!(name: "runs", description: "Lists runs", schema: [], run: &{:ok, &1})
+
+    expect(ReqLLM, :stream_text, fn _model, [system | _rest], [{:tools, tools} | _timeouts] ->
+      send(test, {:summarising, system, tools})
+      {:ok, answer("Earlier.")}
+    end)
+
+    history = build_history()
+    context = build_context(history, instructions: "You watch CI.", tools: [tool])
+    assert {:ok, %{instructions: "You watch CI."}} = run(context, window: 200)
+
+    assert_receive {:summarising, system, [%{name: "runs"}]}
+    assert [%{text: "You watch CI."}] = system.content
+  end
+
+  test "leaves the history as it was when the summary comes back empty" do
+    expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("")} end)
+    history = build_history()
+    context = build_context(history)
+    assert {:ok, %{messages: ^history}} = run(context, window: 200)
+    refute_received {:compacted, _metadata}
   end
 
   test "leaves the history as it was when the summary fails" do

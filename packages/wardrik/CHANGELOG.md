@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The compaction summary call sends the agent's instructions, tools and older history
+  unchanged, and asks for the summary last. Providers that cache prompts can reuse the cached
+  start of the agent's last model call.
+- If none of the kept messages is from a person, compaction keeps the person's latest message
+  word for word after the summary.
+- A summary that comes back empty leaves the history as it was.
+
+## Unreleased
+
 - Compaction runs before every model call, not only when a turn starts. A turn with many tool
   calls is compacted while it runs.
 - Compaction counts the tokens the last model call reported. Before the first model call, it
