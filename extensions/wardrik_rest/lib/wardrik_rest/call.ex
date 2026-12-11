@@ -181,7 +181,7 @@ defmodule WardrikRest.Call do
   defp header({{:header, name}, value}), do: [{name, value}]
   defp header({{:query, _name}, _value}), do: []
 
-  defp answer({:ok, %Req.Response{status: status, body: body}}, call, _how)
+  defp answer({:ok, %Req.Response{status: status, body: body}}, _call, _how)
        when status in 200..299,
        do: {:ok, read_body(body)}
 

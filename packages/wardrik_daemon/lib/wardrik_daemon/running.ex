@@ -154,7 +154,8 @@ defmodule WardrikDaemon.Running do
         secret_key_base: key,
         daemon: daemon,
         server: false,
-        live_view: [signing_salt: "wardrik web live"]
+        live_view: [signing_salt: "wardrik web live"],
+        render_errors: [formats: [html: WardrikDaemon.Web.ErrorHTML], layout: false]
       }
     ]
 

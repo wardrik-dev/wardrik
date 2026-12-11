@@ -3,6 +3,10 @@
 ## Unreleased
 
 - `docs_read` gives the whole page. The tool runner's cap keeps a long page's start and end.
+- The CLI reaches a daemon that listens on `::` at `[::1]`. Before, it built the URL
+  `http://:::4747` and failed.
+- An unknown page under `/web` returns `404 Not Found`. Before, it returned `500` and logged an
+  error.
 
 ## 0.1.0-rc.35 (2026-12-10)
 

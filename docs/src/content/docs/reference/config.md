@@ -433,7 +433,7 @@ and `write` it. Each is `agent:NAME`, in the mounting agent's org.
 | Key | Default | Description |
 | --- | --- | --- |
 | `port` | `4747` | the port |
-| `ip` | `127.0.0.1` | the listen address; default: `WARDRIK_HTTP_IP` |
+| `ip` | `127.0.0.1` | the listen address: `0.0.0.0` listens on every IPv4 address, and `::` on every IPv6 address; default: `WARDRIK_HTTP_IP` |
 | `trusted_workers` | `false` | `true` disables the `outside` label on tool worker results |
 
 ## web

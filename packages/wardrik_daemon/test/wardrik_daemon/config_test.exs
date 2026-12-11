@@ -234,6 +234,19 @@ defmodule WardrikDaemon.ConfigTest do
              read(context, "http: {ip: 10.0.0.1}\n", env)
   end
 
+  test "reaches an API that listens on every address on the loopback address, IPv4 or IPv6",
+       context do
+    for {ip, url} <- [
+          {"0.0.0.0", "http://127.0.0.1:4000"},
+          {"::", "http://[::1]:4000"},
+          {"fd00::1", "http://[fd00::1]:4000"},
+          {"10.0.0.1", "http://10.0.0.1:4000"}
+        ] do
+      assert {:ok, config} = read(context, ~s(http: {port: 4000, ip: "#{ip}"}\n))
+      assert Config.url(config) == url
+    end
+  end
+
   test "reads notify's targets", context do
     yaml = """
     org: acme
