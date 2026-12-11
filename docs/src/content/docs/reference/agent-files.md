@@ -179,8 +179,9 @@ compaction: {at: 0.5, keep: 0.15}
 | `keep` | `0.15` | fraction of the window kept verbatim |
 | `window` | the catalog's, or `128000` | the context window in tokens |
 
-- It's checked before each model call, against the tokens the last call used.
-- History too long for one summary is summarised in pieces.
+- Compaction is checked before each model call. It counts the tokens the last model call
+  reported.
+- When the older history is too long for one summary, it is summarised in pieces.
 - Each summary is a model call, and counts towards the agent's budget.
 
 ## digest

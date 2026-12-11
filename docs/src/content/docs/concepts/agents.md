@@ -103,5 +103,5 @@ wardrik.tool({
 ## Compaction
 
 Before each model call, once the prompt reaches half of the context window, older messages are
-summarised. A long turn is compacted while it runs. See
+summarised. A turn with many tool calls is compacted while it runs. See
 [`compaction`](/reference/agent-files/#compaction).
