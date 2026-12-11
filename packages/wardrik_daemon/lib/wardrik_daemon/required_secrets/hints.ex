@@ -1,7 +1,7 @@
 defmodule WardrikDaemon.RequiredSecrets.Hints do
   @moduledoc """
-  What to ask for, and where to get one, for the secrets of model providers, `web_search` and
-  Slack. For any other secret, `wardrik vault setup` shows where the deployment uses it.
+  What to ask for, and where to get one, for the secrets of model providers, judges,
+  `web_search` and Slack. For any other secret, `wardrik vault setup` shows where the deployment uses it.
   """
 
   alias WardrikDaemon.RequiredSecrets.Secret
@@ -26,6 +26,22 @@ defmodule WardrikDaemon.RequiredSecrets.Hints do
     "GROQ_API_KEY" => %{
       ask: "A Groq API key, for the models it serves.",
       link: "https://console.groq.com/keys"
+    },
+    "ZAI_API_KEY" => %{
+      ask: "A Z.ai API key, for GLM models.",
+      link: "https://z.ai/manage-apikey/apikey-list"
+    },
+    "ZAI_CODER_API_KEY" => %{
+      ask: "A Z.ai API key, for GLM models on the coding endpoint.",
+      link: "https://z.ai/manage-apikey/apikey-list"
+    },
+    "ZAI_CODING_PLAN_API_KEY" => %{
+      ask: "A Z.ai API key with a GLM Coding Plan, for GLM models.",
+      link: "https://z.ai/manage-apikey/apikey-list"
+    },
+    "TYPESAFE_API_KEY" => %{
+      ask: "A TypeSafe API key, for judges.",
+      link: "https://console.typesafe.ai/keys"
     },
     "BRAVE_API_KEY" => %{
       ask: "A Brave Search API key, for web_search.",
