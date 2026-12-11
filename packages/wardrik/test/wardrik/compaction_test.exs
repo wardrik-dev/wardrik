@@ -150,8 +150,8 @@ defmodule Wardrik.CompactionTest do
              run(context, window: 200)
   end
 
-  test "counts the instructions and tools before the first model call" do
-    expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("Earlier.")} end)
+  test "counts only the history before a turn's first model call, since a host may send fewer tools" do
+    reject(&ReqLLM.stream_text/3)
 
     short = [
       ReqLLM.Context.user("Hi."),
@@ -160,11 +160,10 @@ defmodule Wardrik.CompactionTest do
     ]
 
     long = String.duplicate("i", 400)
+    tool = Wardrik.Tool.new!(name: "runs", description: long, schema: [], run: &{:ok, &1})
+    context = build_context(short, instructions: long, tools: [tool])
 
-    context = build_context(short, instructions: long)
-
-    assert {:ok, %{messages: [_summary | _kept]}} =
-             run(context, window: 200)
+    assert {:ok, %{messages: ^short}} = run(context, window: 200)
   end
 
   test "summarises without itself, so the summary never compacts" do
