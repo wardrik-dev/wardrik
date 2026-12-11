@@ -17,12 +17,17 @@ defmodule Wardrik.Compaction do
       messages added since that call. Before the agent's first model call, it estimates the
       instructions, the tool definitions and the history.
     * The agent's own model writes the summary. Policy and budgets apply.
+    * The summary call sends the agent's instructions, tools and older history unchanged, and
+      asks for the summary last. Providers that cache prompts can then reuse the cached start of
+      the last call.
     * It cuts the history before a person's message or before a model's answer. A tool call and
       its result always stay together.
     * When the older history is too long for one summary, it is summarised in pieces, in order.
       The summary of each piece builds on the summary of the pieces before it.
+    * If none of the kept messages is from a person, the person's latest message is kept word for
+      word after the summary. The model still sees what it was asked.
     * The summary keeps the labels of what it replaces, such as `"outside"`.
-    * If a summary fails, the model call runs with the history as it was.
+    * If a summary fails or comes back empty, the model call runs with the history as it was.
     * Emits `[:wardrik, :conversation, :compacted]`.
   """
 
@@ -37,7 +42,7 @@ defmodule Wardrik.Compaction do
   @instructions """
   Summarise the conversation so far for yourself, to carry on from in place of it. Keep what was \
   asked and decided, what you did and found, the names, numbers and paths that matter, and what is \
-  left to do. Write only the summary.\
+  left to do. Don't call any tools. Write only the summary.\
   """
 
   @impl Wardrik.Middleware
@@ -63,7 +68,8 @@ defmodule Wardrik.Compaction do
          pieces = split_pieces(older, piece),
          {:ok, summarized} <- summarize(context, pieces) do
       summary = summary(summarized.response, older)
-      replace(context, summarized, [summary | kept])
+      request = pin_request(older, kept)
+      replace(context, summarized, [summary | request] ++ kept)
     else
       _unchanged -> context
     end
@@ -133,13 +139,25 @@ defmodule Wardrik.Compaction do
     }
   end
 
-  # The summary is a model call too. It runs without this middleware, so it never compacts.
+  defp pin_request(older, kept) do
+    if Enum.any?(kept, &(&1.role == :user)),
+      do: [],
+      else: take_last_request(older)
+  end
+
+  defp take_last_request(older) do
+    older
+    |> Enum.filter(&(&1.role == :user))
+    |> Enum.take(-1)
+  end
+
+  # The summary is a model call too. It runs without this middleware, so it never compacts. It
+  # keeps the agent's instructions and tools, and asks for the summary last, so its first piece
+  # starts with the prompt the last call cached.
   defp summarize(context, pieces) do
     summarizing = %{
       context
-      | instructions: @instructions,
-        tools: [],
-        response: nil,
+      | response: nil,
         middleware:
           Enum.reject(context.middleware, &match?({__MODULE__, _opts}, Context.entry(&1)))
     }
@@ -149,12 +167,19 @@ defmodule Wardrik.Compaction do
 
   defp summarize_piece(piece, {:ok, summarizing}) do
     carried = carry_summary(summarizing.response)
-    asking = %{summarizing | messages: carried ++ piece}
+    ask = ReqLLM.Context.user(@instructions)
+    asking = %{summarizing | messages: carried ++ piece ++ [ask]}
 
     case Context.run(asking, {:step, "compaction"}, &WardrikCore.generate/1) do
-      {:ok, summarized} -> {:cont, {:ok, summarized}}
+      {:ok, summarized} -> check_summary(summarized)
       failed -> {:halt, failed}
     end
+  end
+
+  defp check_summary(summarized) do
+    if ReqLLM.Response.text(summarized.response) == "",
+      do: {:halt, {:error, :no_summary}},
+      else: {:cont, {:ok, summarized}}
   end
 
   defp carry_summary(nil), do: []
@@ -165,9 +190,12 @@ defmodule Wardrik.Compaction do
   end
 
   defp summary(response, older) do
+    text = ReqLLM.Response.text(response)
+    labels = Context.labels(older)
+
     ReqLLM.Context.user(
-      "A summary of the conversation before this point:\n\n" <> ReqLLM.Response.text(response),
-      %{labels: Context.labels(older)}
+      "A summary of the earlier conversation and the work done so far:\n\n" <> text,
+      %{labels: labels}
     )
   end
 

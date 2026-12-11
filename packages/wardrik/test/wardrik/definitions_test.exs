@@ -812,7 +812,7 @@ defmodule Wardrik.DefinitionsTest do
       prompt = Enum.reject(messages, &(&1.role == :system))
 
       assert [
-               %{content: [%{text: "A summary of the conversation" <> _rest}]},
+               %{content: [%{text: "A summary of the earlier conversation" <> _rest}]},
                %{role: :assistant},
                %{role: :user}
              ] = prompt
