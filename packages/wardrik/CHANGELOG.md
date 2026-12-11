@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Before a turn's first model call, compaction counts the history alone, as before rc.31. It
+  counted every tool the agent holds, though a host's middleware may send only some, so an agent
+  with many tools summarised its history at the start of every turn.
 - A policy's `default: deny` refuses a gated tool that no rule names. Before, gating turned the
   denial into a request for approval, so a person could run a tool the policy meant to refuse.
 - An agent's tools can name one worker tool, as `workers/lookup`, or several with `*`, as

@@ -17,8 +17,9 @@ defmodule Wardrik.Compaction do
       the catalog says, and a long prompt costs more and answers worse. Set `:window` to use more.
     * It runs before every model call, so a turn with many tool calls is compacted while it runs.
     * It measures the prompt by the tokens the last model call reported, plus an estimate for the
-      messages added since that call. Before the agent's first model call, it estimates the
-      instructions, the tool definitions and the history.
+      messages added since that call. Before a turn's first model call, it estimates the history
+      alone. A host's middleware may send fewer tools than the agent holds, so only a reported
+      count includes them.
     * The agent's own model writes the summary. Policy and budgets apply.
     * The summary call sends the agent's instructions, tools and older history unchanged, and
       asks for the summary last. Providers that cache prompts can then reuse the cached start of
@@ -224,23 +225,12 @@ defmodule Wardrik.Compaction do
     input + Map.get(usage, :output_tokens, 0) + estimate_tokens(added)
   end
 
-  defp count_tokens(context) do
-    tools = Enum.sum_by(context.tools, &measure_tool/1)
-    instructions = byte_size(context.instructions || "")
-    div(instructions + tools, @bytes_per_token) + estimate_tokens(context.messages)
-  end
+  defp count_tokens(context), do: estimate_tokens(context.messages)
 
   defp take_since_answer(messages) do
     messages
     |> Enum.reverse()
     |> Enum.take_while(&(&1.role != :assistant))
-  end
-
-  defp measure_tool(tool) do
-    tool.req_llm
-    |> ReqLLM.Tool.to_schema()
-    |> JSON.encode!()
-    |> byte_size()
   end
 
   defp estimate_tokens(messages) do
