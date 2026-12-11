@@ -8,10 +8,13 @@ defmodule Wardrik.Compaction do
 
     * `:at` - the share of the context window that starts it. `0.5` unless set.
     * `:keep` - the share kept word for word. `0.15` unless set.
-    * `:window` - the window in tokens, where the catalog has none. `128_000` unless set.
+    * `:window` - the window in tokens. Unless set, it's the catalog's window up to `200_000`, or
+      `128_000` for a model the catalog doesn't have.
 
   ## Notes
 
+    * A catalog window above 200,000 tokens counts as 200,000. Providers often accept less than
+      the catalog says, and a long prompt costs more and answers worse. Set `:window` to use more.
     * It runs before every model call, so a turn with many tool calls is compacted while it runs.
     * It measures the prompt by the tokens the last model call reported, plus an estimate for the
       messages added since that call. Before the agent's first model call, it estimates the
@@ -38,6 +41,7 @@ defmodule Wardrik.Compaction do
   @at 0.5
   @keep 0.15
   @window 128_000
+  @largest_window 200_000
   @bytes_per_token 4
   @instructions """
   Summarise the conversation so far for yourself, to carry on from in place of it. Keep what was \
@@ -55,12 +59,19 @@ defmodule Wardrik.Compaction do
 
   defp compact(context, opts) do
     spec = Context.spec(context, context.model)
-    window = opts[:window] || WardrikCore.context_window(spec) || @window
+    window = opts[:window] || find_window(spec)
     at = Keyword.get(opts, :at, @at) * window
 
     if count_tokens(context) > at,
       do: handle_summarize(context, Keyword.get(opts, :keep, @keep) * window, at),
       else: context
+  end
+
+  defp find_window(spec) do
+    case WardrikCore.context_window(spec) do
+      nil -> @window
+      window -> min(window, @largest_window)
+    end
   end
 
   defp handle_summarize(context, keep, piece) do

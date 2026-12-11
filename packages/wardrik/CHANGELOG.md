@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compaction counts a catalog context window above 200,000 tokens as 200,000. Providers often
+  accept less than the catalog says. A definition's `window` still sets any size.
 - An MCP server's `max_result_bytes` is now the tool runner's cap, as the `:max_result_bytes`
   annotation on each of its tools. Structured results are capped too, and a long result keeps its
   start and end, not only its start.

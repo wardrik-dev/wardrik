@@ -246,7 +246,24 @@ defmodule Wardrik.CompactionTest do
     assert {:ok, %{messages: ^history}} = run(context, [])
   end
 
-  test "is on unless a definition turns it off", context do
+  test "counts a catalog window above 200,000 tokens as 200,000" do
+    test = self()
+    last = %{answer("d") | usage: %{input_tokens: 150_000, output_tokens: 20}}
+
+    expect(ReqLLM, :stream_text, fn _model, _messages, _opts ->
+      send(test, :summarising)
+      {:ok, answer("They talked.")}
+    end)
+
+    history = build_history()
+    context = build_context(history, model: "openai:gpt-5", response: last)
+
+    assert {:ok, %{messages: [_summary | _kept]}} = run(context, [])
+    assert_received :summarising
+  end
+
+  test "is on unless a definition turns it off, with the defaults a definition doesn't override",
+       context do
     store_name = :"store #{context.test}"
     store = Wardrik.Test.Store.new(store_name)
 
@@ -257,7 +274,8 @@ defmodule Wardrik.CompactionTest do
         authorizer: {Wardrik.Test.Allow, []},
         resolver: {Wardrik.Test.Owned, name},
         name: name,
-        store: store
+        store: store,
+        defaults: %{"compaction" => %{"at" => 0.3}}
       )
 
     start_supervised!({Wardrik.Store, store})
@@ -265,7 +283,7 @@ defmodule Wardrik.CompactionTest do
     base = %{"model" => "anthropic:claude-haiku-4-5"}
 
     assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/a", base)
-    assert {Compaction, []} in opts[:middleware]
+    assert {Compaction, [at: 0.3]} in opts[:middleware]
 
     tuned = Map.put(base, "compaction", %{"at" => 0.5, "keep" => 0.2, "window" => 1000})
     assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/a", tuned)
