@@ -795,7 +795,8 @@ defmodule Wardrik.DefinitionsTest do
 
       define(scope, "acme/notes", %{"model" => @model, "compaction" => %{"window" => 20}})
 
-      run!(scope, "agent.ask", %{"agent" => "acme/notes", "content" => String.duplicate("x", 100)})
+      note = String.duplicate("x", 100)
+      run!(scope, "agent.ask", %{"agent" => "acme/notes", "content" => note})
 
       until("wardrik.run.completed")
 
@@ -808,12 +809,13 @@ defmodule Wardrik.DefinitionsTest do
       assert_receive {:prompted, _first}
       assert_receive {:prompted, _summarising}
       assert_receive {:prompted, messages}
+      prompt = Enum.reject(messages, &(&1.role == :system))
 
       assert [
                %{content: [%{text: "A summary of the conversation" <> _rest}]},
                %{role: :assistant},
                %{role: :user}
-             ] = Enum.reject(messages, &(&1.role == :system))
+             ] = prompt
     end
   end
 
