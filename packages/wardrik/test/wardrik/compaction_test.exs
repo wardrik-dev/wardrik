@@ -24,12 +24,12 @@ defmodule Wardrik.CompactionTest do
     :ok
   end
 
-  defp turn(messages, fields \\ []) do
+  defp step(messages, fields \\ []) do
     struct!(
       Context.new(
         agent_id: "acme/digest",
         model: "anthropic:claude-haiku-4-5",
-        step: :turn,
+        step: :generate,
         span: WardrikCore.Span.root(),
         messages: messages
       ),
@@ -54,7 +54,7 @@ defmodule Wardrik.CompactionTest do
     ]
   end
 
-  test "summarises the older turns once the history passes at, keeping the latest word for word" do
+  test "summarises the older history once it passes at, keeping the latest word for word" do
     test = self()
     summary = %{answer("They talked.") | usage: %{input_tokens: 100, output_tokens: 3}}
 
@@ -63,59 +63,130 @@ defmodule Wardrik.CompactionTest do
       {:ok, summary}
     end)
 
-    assert {:ok, compacted} = run(turn(history()))
+    assert {:ok, compacted} = run(step(history()), window: 200)
 
     assert_receive {:summarising, %{role: :system}, older}
-    assert older == Enum.take(history(), 4)
+    assert older == Enum.take(history(), 3)
 
-    assert [%{role: :user, content: [%{text: text}]}, %{role: :user} = kept] = compacted.messages
+    assert [%{role: :user, content: [%{text: text}]} | kept] = compacted.messages
     assert text =~ "They talked."
     assert Context.labels(compacted) == ["outside"]
-    assert kept == List.last(history())
+    assert kept == Enum.drop(history(), 3)
     assert %{input_tokens: 100, output_tokens: 3} = compacted.measurements
     assert compacted.instructions == nil
-    assert compacted.step == :turn
+    assert compacted.step == :generate
 
     assert_receive {:compacted,
-                    %{agent_id: "acme/digest", messages_before: 5, messages_after: 2} = counts}
+                    %{agent_id: "acme/digest", messages_before: 5, messages_after: 3} = counts}
 
     assert counts.tokens_before > counts.tokens_after
   end
 
-  test "keeps the latest turn whole, however long it is" do
+  test "compacts partway through a turn, cutting after a tool's result" do
+    expect(ReqLLM, :stream_text, fn _model, [_system | older], _opts ->
+      assert [%{role: :user}, %{role: :assistant}, %{role: :tool}] = older
+      {:ok, answer("Read the first run.")}
+    end)
+
+    messages = [
+      ReqLLM.Context.user("Why did CI fail?"),
+      ReqLLM.Context.assistant("", tool_calls: [call("c1", "runs", %{})]),
+      ReqLLM.Context.tool_result("c1", String.duplicate("r", 400)),
+      ReqLLM.Context.assistant("", tool_calls: [call("c2", "logs", %{})]),
+      ReqLLM.Context.tool_result("c2", "Failed in setup.")
+    ]
+
+    assert {:ok, %{messages: [_summary, second_call, result]}} =
+             run(step(messages), window: 220)
+
+    assert [%{id: "c2"}] = second_call.tool_calls
+    assert result.role == :tool
+  end
+
+  test "summarises history too long for one summary in pieces, each carrying on from the last" do
+    test = self()
+
+    expect(ReqLLM, :stream_text, 2, fn _model, [_system | messages], _opts ->
+      send(test, {:piece, messages})
+      {:ok, answer("Summary #{length(messages)}.")}
+    end)
+
+    assert {:ok, %{messages: [summary | _kept]}} = run(step(history()))
+
+    assert_receive {:piece, first}
+    assert first == Enum.take(history(), 2)
+    assert_receive {:piece, [%{content: [%{text: so_far}]} | second]}
+    assert so_far =~ "Summary 2."
+    assert second == Enum.slice(history(), 2, 2)
+    assert [%{text: text}] = summary.content
+    assert text =~ "Summary 3."
+  end
+
+  test "counts the tokens the last model call reported" do
     expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("Earlier.")} end)
+    last = %{answer("d") | usage: %{input_tokens: 90, output_tokens: 20}}
+    small = [hd(history()), ReqLLM.Context.assistant("d"), ReqLLM.Context.user("What now?")]
+
+    assert {:ok, %{messages: [_summary | _kept]}} =
+             run(step(small, response: last), window: 200)
+  end
+
+  test "counts the instructions and tools before the first model call" do
+    expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("Earlier.")} end)
+
+    short = [
+      ReqLLM.Context.user("Hi."),
+      ReqLLM.Context.assistant("Hello."),
+      ReqLLM.Context.user("And?")
+    ]
+
+    long = String.duplicate("i", 400)
+
+    assert {:ok, %{messages: [_summary | _kept]}} =
+             run(step(short, instructions: long), window: 200)
+  end
+
+  test "summarises without itself, so the summary never compacts" do
+    expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("Earlier.")} end)
+    context = step(history(), middleware: [{Compaction, window: 200}])
+
+    assert {:ok, %{messages: [_summary | _kept]}} = run(context, window: 200)
+  end
+
+  test "keeps the latest step whole, however long it is" do
+    stub(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("Earlier.")} end)
 
     long = String.duplicate("e", 400)
     messages = history() ++ [ReqLLM.Context.assistant(long)]
 
-    assert {:ok, %{messages: [_summary, %{role: :user}, %{role: :assistant}]}} =
-             run(turn(messages))
+    assert {:ok, %{messages: [_summary, %{role: :assistant}]}} =
+             run(step(messages), window: 200)
   end
 
-  test "leaves a history under at, a single turn, and a resumed turn be" do
+  test "leaves a history under at, a single message, and other steps be" do
     reject(&ReqLLM.stream_text/3)
     short = [ReqLLM.Context.user("Hi.")]
-    assert {:ok, %{messages: ^short}} = run(turn(short))
+    assert {:ok, %{messages: ^short}} = run(step(short))
 
     long = String.duplicate("a", 400)
-    one_turn = [ReqLLM.Context.user(long)]
-    assert {:ok, %{messages: ^one_turn}} = run(turn(one_turn))
+    one = [ReqLLM.Context.user(long)]
+    assert {:ok, %{messages: ^one}} = run(step(one))
 
-    resumed = turn(history(), resume: %Wardrik.Resume{reason: :spend?, input: :approve})
-    assert {:ok, %{messages: messages}} = run(resumed)
+    turn = step(history(), step: :turn)
+    assert {:ok, %{messages: messages}} = run(turn)
     assert messages == history()
   end
 
   test "leaves the history as it was when the summary fails" do
     expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:error, :timeout} end)
-    assert {:ok, %{messages: messages}} = run(turn(history()))
+    assert {:ok, %{messages: messages}} = run(step(history()), window: 200)
     assert messages == history()
     refute_received {:compacted, _metadata}
   end
 
   test "reads the window from the model catalog where it isn't given" do
     reject(&ReqLLM.stream_text/3)
-    assert {:ok, %{messages: messages}} = run(turn(history()), [])
+    assert {:ok, %{messages: messages}} = run(step(history()), [])
     assert messages == history()
   end
 
