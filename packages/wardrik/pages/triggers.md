@@ -61,6 +61,9 @@ Wardrik.Agent.define(scope, "agt_digest",
 
 - A triggered run is an ordinary message. It wakes a sleeping agent.
 - Each run writes `wardrik.trigger.fired` to the agent's log.
+- Pausing or resuming a trigger writes `wardrik.trigger.paused` or `wardrik.trigger.resumed` to the
+  audit and to the agent's log. A trigger that pauses itself after `max_failures` failed runs has
+  `"reason" => "failures"`.
 
 See `Wardrik.Triggers.Trigger` for trigger fields, defaults, and accepted values.
 
