@@ -3,6 +3,7 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
 
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.RequiredSecrets
+  alias WardrikDaemon.RequiredSecrets.Hints
   alias WardrikDaemon.RequiredSecrets.Secret
 
   setup :start_daemon
@@ -65,6 +66,9 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
              link: "https://console.typesafe.ai/keys"
            } =
              secrets["TYPESAFE_API_KEY"]
+
+    zai = %Secret{name: "ZAI_CODING_PLAN_API_KEY", purpose: "api_key", uses: [], ask: "A key."}
+    assert Hints.describe(zai).link == "https://z.ai/manage-apikey/apikey-list"
 
     assert %Secret{uses: ["agent scout's web_search"], link: "https://brave.com/search/api/"} =
              secrets["BRAVE_API_KEY"]

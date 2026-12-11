@@ -27,6 +27,18 @@ defmodule WardrikDaemon.RequiredSecrets.Hints do
       ask: "A Groq API key, for the models it serves.",
       link: "https://console.groq.com/keys"
     },
+    "ZAI_API_KEY" => %{
+      ask: "A Z.ai API key, for GLM models.",
+      link: "https://z.ai/manage-apikey/apikey-list"
+    },
+    "ZAI_CODER_API_KEY" => %{
+      ask: "A Z.ai API key, for GLM models on the coding endpoint.",
+      link: "https://z.ai/manage-apikey/apikey-list"
+    },
+    "ZAI_CODING_PLAN_API_KEY" => %{
+      ask: "A Z.ai API key with a GLM Coding Plan, for GLM models.",
+      link: "https://z.ai/manage-apikey/apikey-list"
+    },
     "TYPESAFE_API_KEY" => %{
       ask: "A TypeSafe API key, for judges.",
       link: "https://console.typesafe.ai/keys"
