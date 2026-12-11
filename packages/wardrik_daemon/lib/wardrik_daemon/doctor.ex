@@ -184,8 +184,12 @@ defmodule WardrikDaemon.Doctor do
     sealable = Config.sealable(dirs)
 
     case Enum.reject(sealable, &Map.has_key?(env, &1)) do
-      [] -> {:ok, "config", "#{path} reads"}
-      names -> {:ok, "config", "#{path} reads; the vault must hold #{Enum.join(names, ", ")}"}
+      [] ->
+        {:ok, "config", "#{path} reads"}
+
+      names ->
+        {:ok, "config",
+         "#{path} reads; the vault must hold #{Enum.join(names, ", ")}. `wardrik vault setup --check` says which it lacks"}
     end
   end
 

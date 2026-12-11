@@ -1,0 +1,220 @@
+defmodule WardrikDaemon.RequiredSecrets do
+  @moduledoc """
+  The secrets a deployment needs, read from its files as they're written:
+
+    * each `${NAME}` in `config.yaml` that the vault may hold;
+    * the API key of each model provider that `defaults`, the gateway's fallbacks, an agent file or
+      a judge names, unless `models.endpoints` serves the model;
+    * `BRAVE_API_KEY`, when an agent has `web_search` and `config.yaml` gives it no key.
+
+  Each is a `WardrikDaemon.RequiredSecrets.Secret`, with where to get one from
+  `WardrikDaemon.RequiredSecrets.Hints`. `wardrik vault setup` asks for those nothing holds.
+  """
+
+  alias WardrikDaemon.AgentFile
+  alias WardrikDaemon.Config
+  alias WardrikDaemon.Dirs
+  alias WardrikDaemon.RequiredSecrets.Hints
+  alias WardrikDaemon.RequiredSecrets.Secret
+
+  @search_tools ["web_search", "*"]
+
+  @doc "Returns each secret the deployment in `dirs` needs, once, in the order first found."
+  @spec list(Dirs.t()) :: [Secret.t()]
+  def list(dirs) do
+    config = read_config(dirs)
+    agents = read_agents(dirs)
+    policies = read_policies(dirs)
+
+    [
+      list_config_secrets(dirs),
+      list_model_secrets(config, agents, policies),
+      list_search_secrets(config, agents)
+    ]
+    |> Enum.concat()
+    |> merge_uses()
+    |> Enum.map(&Hints.describe/1)
+  end
+
+  defp read_config(dirs) do
+    case Config.read_yaml(dirs) do
+      {:ok, yaml} -> yaml
+      {:error, _why} -> %{}
+    end
+  end
+
+  defp read_agents(dirs) do
+    dirs
+    |> Dirs.config("agents")
+    |> Path.join("*.md")
+    |> Path.wildcard()
+    |> Enum.flat_map(&read_agent/1)
+  end
+
+  defp read_agent(path) do
+    name = Path.basename(path, ".md")
+
+    case AgentFile.read_fields(path) do
+      {:ok, fields} -> [{name, fields}]
+      {:error, _why} -> []
+    end
+  end
+
+  defp read_policies(dirs) do
+    dirs
+    |> Dirs.config("policies")
+    |> Path.join("*.{yaml,yml}")
+    |> Path.wildcard()
+    |> Enum.flat_map(&read_policy/1)
+  end
+
+  defp read_policy(path) do
+    name =
+      path
+      |> Path.basename()
+      |> Path.rootname()
+
+    case YamlElixir.read_from_file(path) do
+      {:ok, %{} = fields} -> [{name, fields}]
+      _unread -> []
+    end
+  end
+
+  defp list_config_secrets(dirs) do
+    dirs
+    |> Config.list_sealable_uses()
+    |> Enum.map(fn {name, key} ->
+      %Secret{
+        name: name,
+        purpose: choose_purpose(key),
+        uses: ["config.yaml's #{key}"],
+        ask: "The value config.yaml reads as ${#{name}}."
+      }
+    end)
+  end
+
+  defp choose_purpose(key) do
+    words = String.split(key, ".")
+    last = List.last(words)
+
+    cond do
+      last == "client_secret" -> "client_secret"
+      last in ["secret", "signing_secret"] -> "signing_secret"
+      "headers" in words -> "header"
+      true -> "api_key"
+    end
+  end
+
+  defp list_model_secrets(config, agents, policies) do
+    endpoints = get_in(config, ["models", "endpoints"]) || %{}
+
+    [
+      list_config_models(config),
+      Enum.flat_map(agents, &list_agent_models/1),
+      Enum.flat_map(policies, &list_policy_models/1)
+    ]
+    |> Enum.concat()
+    |> Enum.reject(fn {spec, _use} -> Map.has_key?(endpoints, spec) end)
+    |> Enum.flat_map(&describe_model/1)
+  end
+
+  defp list_config_models(config) do
+    default = get_in(config, ["defaults", "model"])
+
+    fallbacks = get_in(config, ["models", "gateway", "fallbacks"]) || %{}
+
+    fallback_uses =
+      fallbacks
+      |> Enum.flat_map(fn {model, others} -> [model | List.wrap(others)] end)
+      |> Enum.map(&{&1, "the gateway's fallbacks"})
+
+    [{default, "the default model"} | fallback_uses]
+  end
+
+  defp list_agent_models({name, fields}) do
+    notify_judges =
+      fields
+      |> Map.get("notify")
+      |> List.wrap()
+      |> Enum.filter(&(is_map(&1) and is_map(&1["judge"])))
+      |> Enum.map(&{read_judge_model(&1["judge"]), "agent #{name}'s notify judge"})
+
+    [{fields["model"], "agent #{name}"} | notify_judges]
+  end
+
+  defp list_policy_models({name, %{"judge" => judge}}) when is_map(judge),
+    do: [{read_judge_model(judge), "policy #{name}'s judge"}]
+
+  defp list_policy_models(_policy), do: []
+
+  defp read_judge_model(judge), do: Map.get(judge, "model", %Wardrik.Policy.Judge{}.model)
+
+  defp describe_model({spec, use}) when is_binary(spec) do
+    with [provider_name, _model] <- String.split(spec, ":", parts: 2),
+         {:ok, provider} <- find_provider(provider_name) do
+      name = ReqLLM.Keys.env_var_name(provider)
+
+      [
+        %Secret{
+          name: name,
+          purpose: "api_key",
+          uses: ["#{use}, #{spec}"],
+          ask: "An API key for #{provider_name} models."
+        }
+      ]
+    else
+      _endpoint_or_unknown -> []
+    end
+  end
+
+  defp describe_model(_none), do: []
+
+  defp find_provider(name) do
+    case Enum.find(ReqLLM.Providers.list(), &(Atom.to_string(&1) == name)) do
+      nil -> :error
+      provider -> {:ok, provider}
+    end
+  end
+
+  defp list_search_secrets(%{"brave" => %{"api_key" => _key}}, _agents), do: []
+
+  defp list_search_secrets(_config, agents) do
+    agents
+    |> Enum.filter(fn {_name, fields} -> search?(fields) end)
+    |> Enum.map(fn {name, _fields} ->
+      %Secret{
+        name: "BRAVE_API_KEY",
+        purpose: "api_key",
+        uses: ["agent #{name}'s web_search"],
+        ask: "A Brave Search API key, for web_search."
+      }
+    end)
+  end
+
+  defp search?(fields) do
+    fields
+    |> Map.get("tools")
+    |> List.wrap()
+    |> Enum.any?(&(&1 in @search_tools))
+  end
+
+  defp merge_uses(secrets) do
+    same_name = Enum.group_by(secrets, & &1.name)
+
+    secrets
+    |> Enum.map(& &1.name)
+    |> Enum.uniq()
+    |> Enum.map(&merge_secret(same_name, &1))
+  end
+
+  defp merge_secret(same_name, name) do
+    [first | _rest] = same = Map.fetch!(same_name, name)
+
+    uses =
+      same
+      |> Enum.flat_map(& &1.uses)
+      |> Enum.uniq()
+
+    %{first | uses: uses}
+  end
+end

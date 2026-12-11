@@ -167,8 +167,12 @@ wardrik connection pair linear BCDF-GHJK
 | `vault put NAME [--for PURPOSE]` | stores a secret from a hidden terminal prompt or stdin |
 | `vault ls` | lists secret names, never values |
 | `vault rm NAME` | removes a secret |
+| `vault setup [--check]` | asks for each secret the deployment needs that nothing holds |
+| `vault import FILE [--all] [--for PURPOSE]` | seals the secrets an env file sets |
 
-- These apply to the deployment, or to `--org ORG` or `--user USER`.
+- `put`, `ls` and `rm` apply to the deployment, or to `--org ORG` or `--user USER`. `setup` and `import` seal secrets for the deployment.
+- `vault setup` finds the secrets in `config.yaml`, `agents/` and `policies/`: each `${NAME}`, each model provider's API key, and `BRAVE_API_KEY` for `web_search`. It skips a secret that the vault or the env file already holds. `--check` lists the missing secrets and where to get each one, without asking.
+- `vault import` seals each variable in the file that the deployment needs. `--all` seals every variable in the file.
 - `--for` is `api_key`, `client_secret`, `header` or `signing_secret`. A secret is only used for its purpose.
 - `${NAME}` in `config.yaml` resolves the deployment's secrets.
 

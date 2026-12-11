@@ -38,6 +38,18 @@ defmodule WardrikDaemon.AgentFile do
     end
   end
 
+  @doc "Reads the frontmatter of the file at `path`, as it's written, without `defaults`."
+  @spec read_fields(Path.t()) :: {:ok, map()} | {:error, String.t()}
+  def read_fields(path) do
+    with {:ok, text} <- File.read(path),
+         {:ok, fields, _body} <- split(text) do
+      {:ok, fields}
+    else
+      {:error, reason} when is_atom(reason) -> {:error, to_string(:file.format_error(reason))}
+      {:error, why} -> {:error, why}
+    end
+  end
+
   defp split("---" <> rest) do
     with [front, body] <- String.split(rest, ~r/\n---[ \t]*(\n|\z)/, parts: 2),
          {:ok, fields} when is_map(fields) <- YamlElixir.read_from_string(front) do
