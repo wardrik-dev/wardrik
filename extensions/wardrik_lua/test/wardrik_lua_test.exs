@@ -3,12 +3,28 @@ defmodule WardrikLuaTest do
 
   defp run_lua(code, opts \\ []) do
     [tool] = WardrikLua.tools(nil, opts)
-    tool.run.(%{code: code}, Wardrik.Context.new(agent_id: "acme/triage"))
+
+    {tag, output, _context} =
+      tool.run.(%{code: code}, Wardrik.Context.new(agent_id: "acme/triage"))
+
+    {tag, output}
   end
 
-  test "offers run_lua, which changes nothing" do
+  test "offers run_lua, which changes nothing when it may call only read-only tools" do
     assert [%Wardrik.Tool{name: "run_lua"} = tool] = WardrikLua.tools(nil, [])
-    assert Wardrik.Tool.annotation(tool, :read_only)
+    refute Wardrik.Tool.annotation(tool, :read_only)
+    assert Wardrik.Tool.annotation(tool, :timeout) == :timer.minutes(2) + :timer.seconds(5)
+
+    assert [reading] = WardrikLua.tools(nil, tools: :read_only)
+    assert Wardrik.Tool.annotation(reading, :read_only)
+    assert Wardrik.Tool.annotation(reading, :idempotent)
+  end
+
+  test "reads and writes JSON" do
+    assert run_lua(~S|return json.decode('{"a": [1, 2]}').a[2]|) == {:ok, %{value: 2}}
+    assert run_lua("return json.encode({a = {1, 2}})") == {:ok, %{value: ~S|{"a":[1,2]}|}}
+    assert {:error, why} = run_lua("return json.decode('{')")
+    assert why =~ "isn't JSON"
   end
 
   test "answers what the code returns" do

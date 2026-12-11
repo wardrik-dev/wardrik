@@ -119,6 +119,34 @@ defmodule WardrikCore.ToolRunner do
 
   defp handle_answer(_context, _call, {outcome, measured}), do: {outcome, measured}
 
+  @doc """
+  Runs one call from inside a tool, as `run/3` runs a turn's. Returns the tool result message the
+  model would be shown, and what the call measured. See `WardrikCore.call_tool/2`.
+  """
+  @spec call_tool(Context.t(), ToolCall.t()) :: {:ok | :error, ReqLLM.Message.t(), map()}
+  def call_tool(%Context{} = context, %ToolCall{} = call) do
+    inner = %{
+      context
+      | resume: nil,
+        call_started: nil,
+        measurements: %{},
+        subagent: context.subagent || calling(context)
+    }
+
+    [{^call, outcome, measured}] = run_each(inner, [call], [])
+    {tag, _output} = settled = settle(outcome, call)
+    [message] = messages([{call, settled}], context.tools)
+    {tag, message, measured}
+  end
+
+  defp calling(%Context{step: {:tool_call, %ToolCall{name: name}}}), do: name
+  defp calling(_context), do: "tool"
+
+  defp settle({:park, _reason}, call),
+    do: {:error, "#{call.name} waits on a person, so it can't run here. Call it on its own."}
+
+  defp settle(outcome, _call), do: outcome
+
   @doc "The tool result messages for a batch's answered calls, in order, each with its labels."
   @spec messages([{ToolCall.t(), outcome()}], [Tool.t()]) :: [ReqLLM.Message.t()]
   def messages(results, tools) do

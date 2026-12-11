@@ -4,13 +4,14 @@ defmodule WardrikLua.Sandbox.LimitsTest do
   alias WardrikLua.Sandbox.Limits
 
   describe "new/1" do
-    test "bounds an evaluation four ways by default" do
+    test "bounds an evaluation five ways by default" do
       limits = Limits.new()
 
-      assert limits.timeout_ms == :timer.seconds(30)
+      assert limits.timeout_ms == :timer.minutes(2)
       assert limits.max_heap_bytes == 64 * 1024 * 1024
       assert limits.max_steps == 10_000_000
       assert limits.max_depth == 200
+      assert limits.max_calls == 50
     end
 
     test "takes a bound of its own for any of them" do

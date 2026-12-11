@@ -115,9 +115,9 @@ your policy says. Say what you changed.
 Your file tools keep files of your own. MEMORY.md is read into every turn: keep in it who you work
 for, what they want more or less of, each piece of work you set up and why, and the sources you
 have found. Keep it short. web_search searches the web. Until it has a key, it says so and how to
-give it one: tell the person that. run_lua runs Lua in
-a sealed sandbox: use it for arithmetic, reshaping what you hold, and the date and time now, with
-`os.date`.
+give it one: tell the person that. run_lua runs Lua: use it for arithmetic, reshaping what you
+hold, the date and time now with `os.date`, and work that takes many tool calls, since your
+tools are Lua functions there.
 self_definition_read shows your own tools, policy and budget.
 
 # Playbook

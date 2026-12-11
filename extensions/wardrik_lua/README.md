@@ -1,7 +1,8 @@
 # WardrikLua
 
-Lua 5.3 for agents. The `run_lua` tool runs code an agent writes in a sealed sandbox and returns
-the value: arithmetic, reshaping data, loops, or the current time.
+Lua 5.3 for agents. The `run_lua` tool runs code an agent writes in a sandbox and returns the
+value. The code calls the agent's other tools as Lua functions, so one run can do work that would
+take the model many calls: read fifty files, filter what they hold, and write a summary.
 
 ```elixir
 def deps do
@@ -53,13 +54,33 @@ Wardrik.Agent.define(scope, "agt_triage",
 
 See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime setup.
 
+## Tools as functions
+
+The agent's other tools are in the table `tools`, each taking one table of named arguments:
+
+```lua
+local lines = {}
+for _, file in ipairs(tools.list_files{pattern = "inbox/*.md"}.files) do
+  lines[file.path] = tools.read_file{path = file.path}.lines
+end
+return lines
+```
+
+- Each call goes through the agent's middleware, so its policy decides each one as it decides
+  the model's calls.
+- A call returns what the tool answers, decoded from JSON, or raises its error. `pcall` catches
+  it.
+- A call that needs a person's approval fails inside Lua. The model makes that call on its own.
+- Labels such as `"outside"` carry over: later calls see them, and so does `run_lua`'s answer.
+- Pass `tools: :read_only` to reach only read-only tools. `run_lua` is then read only itself.
+
 ## The sandbox
 
-- The VM is [lua](https://hexdocs.pm/lua), written in Elixir. It can't reach files, the network
-  or the environment.
-- `string`, `table`, `math`, `utf8`, `os.time` and `os.date` work. `io`, `require`, `load`,
-  `os.execute` and the like raise.
-- Each run has a deadline, a memory cap, a step cap and a call depth. See
+- The VM is [lua](https://hexdocs.pm/lua), written in Elixir. It reaches nothing but the agent's
+  tools: not the node's files, network or environment.
+- `string`, `table`, `math`, `utf8`, `os.time`, `os.date`, `json.encode` and `json.decode` work.
+  `io`, `require`, `load`, `os.execute` and the like raise.
+- Each run has a deadline, a memory cap, a step cap, a call depth and a cap on tool calls. See
   `WardrikLua.Sandbox.Limits`.
 
 ## License
