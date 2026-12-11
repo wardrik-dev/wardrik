@@ -138,6 +138,15 @@ defmodule WardrikGateway.StateTest do
     end
   end
 
+  test "opens a model's breaker when it keeps answering 429" do
+    state = state(breaker: [failures: 2, open_for: 1_000], fallbacks: %{@flash => [@glm]})
+    {[], state} = State.report(state, @flash, {:limited, 0}, 0)
+    {events, state} = State.report(state, @flash, {:limited, 0}, 0)
+
+    assert events == [{[:wardrik_gateway, :breaker_opened], %{model: @flash}}]
+    assert {{:go, @glm, _admission}, _state} = admit(state, [@flash, @glm], 0, 0)
+  end
+
   test "forgets failures older than its window" do
     state = state(breaker: [failures: 2, within: 100])
     {[], state} = State.report(state, @haiku, :failed, 0)

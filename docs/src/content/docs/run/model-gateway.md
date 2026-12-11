@@ -29,6 +29,8 @@ models:
   it's delayed until the provider has capacity.
 - A call that no model can take waits. A freed slot goes to the oldest waiting call it fits.
 - An HTTP 429 response pauses provider requests for `Retry-After`, or one second if the header is absent.
+  It also counts towards the model's breaker, so a model that always answers 429, such as one
+  your plan doesn't include, is skipped like a failing one.
 - Server errors (HTTP 5xx) and timeouts count toward the circuit breaker and trigger a fallback attempt.
 - After a fallback, the rest of the turn uses the fallback.
 - A call is delayed at most `wait`. Then the agent's [`retries`](/reference/agent-files/#retries)

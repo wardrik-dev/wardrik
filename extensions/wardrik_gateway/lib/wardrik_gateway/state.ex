@@ -212,10 +212,11 @@ defmodule WardrikGateway.State do
   end
 
   def report(state, model, {:limited, wait}, now) do
+    {events, state} = report(state, model, :failed, now)
     provider = provider(model)
     bucket = Map.get(state.buckets, provider, %{})
     held = max(Map.get(bucket, :held, now), now + wait)
-    {[], put_in(state.buckets[provider], Map.put(bucket, :held, held))}
+    {events, put_in(state.buckets[provider], Map.put(bucket, :held, held))}
   end
 
   def report(state, model, :failed, now) do
