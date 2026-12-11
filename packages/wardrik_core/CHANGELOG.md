@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikCore.evaluate/2` puts each question's instructions on its span as the
+  `"wardrik.evaluation.questions"` attribute.
+
 ## 0.1.0-rc.20 (2026-12-11)
 
 - A turn that comes back waiting after a restart can be interrupted. Before, interrupting it

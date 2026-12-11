@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:tool_call.decided",
+  "title": "wardrik.tool_call.decided",
+  "description": "A policy allowed a tool call, refused it, or held it for a person. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.",
+  "type": "object",
+  "properties": {
+    "tool": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/tool"
+    },
+    "decision": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/decision"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "tool",
+    "decision"
+  ]
+}

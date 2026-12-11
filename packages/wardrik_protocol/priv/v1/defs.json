@@ -650,6 +650,47 @@
           "description": "requested when agent.trigger_pause paused the trigger, failures when the trigger reached max_failures."
         }
       }
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        },
+        "cause": {
+          "type": "string",
+          "enum": [
+            "rule",
+            "no_rule",
+            "judge",
+            "label"
+          ],
+          "description": "rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content."
+        },
+        "message": {
+          "type": "string",
+          "description": "The prompt or refusal. Absent for an allow."
+        },
+        "rule": {
+          "type": "string",
+          "description": "The pattern of the rule that decided, as the policy writes it. Present when cause is rule or label."
+        },
+        "policy": {
+          "type": "string",
+          "description": "The name of the policy that decided, if it has one."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "effect",
+        "cause"
+      ],
+      "description": "What a policy decided about a call, and why."
     }
   }
 }

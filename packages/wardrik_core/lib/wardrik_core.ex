@@ -420,6 +420,8 @@ defmodule WardrikCore do
 
   Returns each answer by question name, and what the call used. Its span, the step
   `{:evaluate, model}`, reports what it used, so add it with `Wardrik.Context.add_reported/2`.
+  The span's `"wardrik.evaluation.questions"` attribute holds each question's instructions by
+  its name.
   """
   @spec evaluate(Context.t(),
           model: String.t(),
@@ -445,18 +447,24 @@ defmodule WardrikCore do
   defp handle_evaluate(context, model, args) do
     spec = Context.spec(context, model)
     all = Context.model_options(context, model)
+    questions = Keyword.fetch!(args, :questions)
+    texts = Map.new(questions, fn {name, question} -> {name, instructions(question)} end)
+    context = Context.attribute(context, "wardrik.evaluation.questions", texts)
 
     with {:ok, response} <-
            ReqLLM.evaluate(
              spec,
              Keyword.fetch!(args, :state),
-             Keyword.fetch!(args, :questions),
+             questions,
              Keyword.take(all, @evaluate_options)
            ) do
       measured = WardrikCore.Usage.measurements(response, spec, context.prices)
       {:ok, %{Context.measure(context, measured) | response: {:ok, response.object}}}
     end
   end
+
+  defp instructions(%{instructions: instructions}), do: instructions
+  defp instructions(%{"instructions" => instructions}), do: instructions
 
   defp measure(%Context{measurements: before}, %Context{measurements: now}) do
     now

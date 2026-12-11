@@ -266,6 +266,7 @@ defmodule Wardrik.EventLog.Encoder do
       %{"model" => model, "duration_ms" => milliseconds(measurements)}
       |> status(metadata)
       |> Value.put("answers", answers(metadata[:response]))
+      |> Value.put("questions", get_in(metadata, [:attributes, "wardrik.evaluation.questions"]))
       |> Value.put("usage", Value.usage(measurements))
       |> judge_cost(metadata, measurements)
 

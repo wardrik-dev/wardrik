@@ -31,6 +31,8 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       * `[:wardrik_policy, :decision]` - every decision.
       * `[:wardrik_policy, :answer]` - every answer, with the `metadata` given to
         `WardrikCore.resume/3`.
+      * `[:wardrik, :tool_call, :decided]` - a tool call the policy allowed, refused or held for a
+        person. A held call that resumes with an answer isn't decided again.
       * `[:wardrik, :tool_call, :denied]` - a tool call refused by a policy or a person.
       * `[:wardrik, :interrupt, :resolved]` - an ask answered.
 
@@ -95,16 +97,34 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       with {:ok, context} <- next.(context), do: {:ok, Spending.record(context, policies)}
     end
 
-    defp follow(%Decision{effect: :allow}, context, _call, run, _approved), do: run.(context)
+    defp follow(%Decision{effect: :allow} = decision, context, call, run, _approved) do
+      record_decision(context, call, decision)
+      run.(context)
+    end
 
-    defp follow(%Decision{effect: :deny, message: message}, context, call, _run, _approved) do
+    defp follow(
+           %Decision{effect: :deny, message: message} = decision,
+           context,
+           call,
+           _run,
+           _approved
+         ) do
+      record_decision(context, call, decision)
       deny(context, call, message, "hook")
       refuse(context, call, message)
     end
 
-    defp follow(%Decision{effect: :ask, message: message}, context, call, _run, approved) do
+    defp follow(
+           %Decision{effect: :ask, message: message} = decision,
+           context,
+           call,
+           _run,
+           approved
+         ) do
       case answer(context, call) do
         nil ->
+          record_decision(context, call, decision)
+
           ask = %Ask{
             interrupt: interrupt(call),
             message: message,
@@ -116,7 +136,7 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
         answer ->
           emit(:answer, context, call, %{answer: answer, metadata: context.resume.metadata})
-          Answer.resolve(context, answer_id(call), answer)
+          resolve_answer(context, call, answer)
           handle_answer(answer, context, call, approved)
       end
     end
@@ -175,6 +195,11 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     defp answer_id(nil), do: "model"
     defp answer_id(call), do: call.id
 
+    defp resolve_answer(context, nil, answer), do: Answer.resolve(context, "model", answer)
+
+    defp resolve_answer(context, call, answer),
+      do: Answer.resolve(context, call.id, answer, tool_call: call.id)
+
     defp handle_answer(:approve, context, _call, next), do: next.(context)
 
     defp handle_answer({:approve, note}, context, _call, next),
@@ -209,6 +234,23 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
           metadata
         )
       )
+    end
+
+    defp record_decision(_context, nil, _decision), do: :ok
+
+    defp record_decision(context, call, decision) do
+      WardrikCore.Event.emit(context, [:wardrik, :tool_call, :decided], %{}, %{
+        agent_id: context.agent_id,
+        span: context.span,
+        tool: %{name: call.name, call: %{id: call.id}},
+        decision: describe_decision(decision)
+      })
+    end
+
+    defp describe_decision(decision) do
+      decision
+      |> Map.take([:effect, :cause, :message, :rule, :policy])
+      |> Map.reject(fn {_field, value} -> is_nil(value) end)
     end
 
     defp deny(_context, nil, _reason, _by), do: :ok

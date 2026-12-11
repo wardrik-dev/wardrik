@@ -62,12 +62,12 @@ you only while you are connected.
 | `wardrik.run.deadline_exceeded` | `run`, `message_count` | a turn exceeded its `timeout` |
 | `wardrik.run.rated` | `run`, `rating`, `rated_by` | a person rated a turn's reply `positive` or `negative`, such as with a chat app's feedback buttons |
 | `wardrik.message.created` | `message`, `sender?`, `trigger?` | a message was sent to the agent. `trigger` is the name of the trigger that sent the message, if a trigger did. The run that answers the message lists its `id` in `run.message_ids` |
-| `wardrik.message.started` | `message`, `request`, `provider?`, `decided` | a model call started |
+| `wardrik.message.started` | `message`, `request`, `provider?`, `decided` | a model call started. It starts before any budget checks it, so `decided.by` is always `default` |
 | `wardrik.message.delta` | `message`, `delta` | text as it streams. **Live** |
 | `wardrik.reasoning.delta` | `message`, `delta` | reasoning as it streams. **Live** |
 | `wardrik.message.retrying` | `message`, `attempt`, `attempts`, `wait_ms`, `error` | a model call failed and will be retried |
 | `wardrik.message.completed` | `message`, `status`, `duration_ms`, `response?`, `usage?`, `cost?`, `error?` | a model call returned (`ok`), failed (`error`) or was cancelled (`cancelled`) |
-| `wardrik.evaluation.completed` | `model`, `status`, `duration_ms`, `answers?`, `usage?`, `cost?`, `error?` | a judge model decided about a tool call or a finished turn. The event's parent span is the call or turn that it judged |
+| `wardrik.evaluation.completed` | `model`, `status`, `duration_ms`, `answers?`, `questions?`, `usage?`, `cost?`, `error?` | a judge model decided about a tool call or a finished turn. `questions` holds each question's text under the name that `answers` uses. The event's `parentspanid` is the span of the call or turn that it judged |
 | `wardrik.step.started` | `step` | a named step started |
 | `wardrik.step.completed` | `status`, `duration_ms`, `error?` | a named step ended |
 | `wardrik.activity.changed` | `activity` | the agent's activity changed. **Live** |
@@ -78,12 +78,13 @@ you only while you are connected.
 
 | Type | `data` | When |
 | --- | --- | --- |
-| `wardrik.tool_call.started` | `tool`, `decided` | a tool call started |
+| `wardrik.tool_call.started` | `tool`, `decided` | a tool call started. It starts before any policy checks it, so `decided.by` is always `default` |
+| `wardrik.tool_call.decided` | `tool`, `decision` | a policy allowed the call, refused it, or held it for a person. A held call that resumes with an answer isn't decided again |
 | `wardrik.tool_call.progress` | `tool`, `progress`, `total?` | a tool reported progress. **Live** |
 | `wardrik.tool_call.retrying` | `tool`, `attempt`, `attempts`, `wait_ms`, `error` | a call that is safe to retry crashed or timed out, and will be retried |
 | `wardrik.tool_call.completed` | `tool`, `status`, `replayed`, `error?`, `served_by?`, `cost?` | a tool call returned. `cost` is the cost that the tool reported, without any judge's cost |
 | `wardrik.tool_call.denied` | `tool`, `reason`, `decided` | a call was denied without running |
-| `wardrik.interrupt.resolved` | `interrupt`, `decision`, `reason?`, `note?`, `resolved_by?` | a pending call was approved or denied. `decision` is `expired` when nobody answered within `approval_timeout` |
+| `wardrik.interrupt.resolved` | `interrupt`, `decision`, `reason?`, `note?`, `resolved_by?` | a pending call was approved or denied. `interrupt` has the interrupt's `id`, and the `tool_call_id` of the call it held. `decision` is `expired` when nobody answered within `approval_timeout` |
 | `wardrik.call.killed` | `agent`, `call` | a running tool call was stopped |
 | `wardrik.subagent.started` | `agent?`, `prompt` | a subagent started a task |
 | `wardrik.subagent.progress` | `agent`, `tool`, `tool_calls` | a subagent started a tool call. **Live** |
@@ -143,6 +144,7 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `tool` | `name`, `type?`, `call` |
 | `interrupt` | `id`, `reason` (`tool_approval`, `model_approval`, `ceiling_approval`, `authorization`, `in_doubt`), `message`, `tool_call_id?`, `name?`, `labels?` |
 | `decided` | `by` (`hook`, `person`, `default`, `ledger`, `timeout`), `hooks?` |
+| `decision` | `effect` (`allow`, `ask`, `deny`), `cause` (`rule`, `no_rule`, `judge`, `label`), `message?`, `rule?` (the rule's pattern, as the policy writes it), `policy?` (the policy's name) |
 | `error` | `type`, `message` |
 | `usage` | `input_tokens?`, `output_tokens?`, `cache_read?`, `reasoning?` |
 | `cost` | `micro_usd` (1000000 is one dollar), `source` (`provider`, `catalog`, `tool`) |

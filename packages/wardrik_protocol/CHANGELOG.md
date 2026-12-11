@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `tool_call.decided` events, with a `decision`: its `effect`, `cause`, `message`, `rule` and
+  `policy`.
+- `evaluation.completed` can have `questions`, and `interrupt.resolved`'s `interrupt` can have
+  `tool_call_id`.
+
 ## 0.1.0-rc.21 (2026-12-10)
 
 - `agent.trigger_pause` and `agent.trigger_resume` pause and resume one of an agent's triggers.

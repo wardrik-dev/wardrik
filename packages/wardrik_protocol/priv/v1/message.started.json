@@ -33,7 +33,8 @@
       ]
     },
     "decided": {
-      "$ref": "urn:wardrik:schema:v1:defs#/$defs/decided"
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/decided",
+      "description": "Always default: the model call starts before any budget checks it."
     }
   },
   "additionalProperties": false,
