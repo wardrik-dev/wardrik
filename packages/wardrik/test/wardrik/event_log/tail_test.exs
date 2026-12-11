@@ -22,7 +22,8 @@ defmodule Wardrik.EventLog.TailTest do
       |> Integer.to_string()
       |> String.pad_leading(12, "0")
 
-    event = %{"type" => "wardrik.agent.stopped", "sequence" => number}
+    now = DateTime.to_iso8601(DateTime.utc_now())
+    event = %{"type" => "wardrik.agent.stopped", "sequence" => number, "time" => now}
     {:ok, _vsn} = Wardrik.Store.put(store, "events/agt_1/" <> number, event)
     send(self(), {Wardrik.EventLog, {"agt_1", nil}, event})
   end

@@ -233,9 +233,22 @@ defmodule WardrikCore.Agent.State do
   @spec dump(t()) :: map()
   def dump(%__MODULE__{} = state), do: Stored.dump(state)
 
-  @doc "Reads a kept state. It's configured again before it runs. See `configure/2`."
+  @doc """
+  Reads a kept state. It's configured again before it runs. See `configure/2`.
+
+  A turn that comes back waiting counts its time from when it was loaded.
+  """
   @spec load(term()) :: t()
-  def load(json), do: Stored.load(json)
+  def load(json) do
+    json
+    |> Stored.load()
+    |> start_clock()
+  end
+
+  defp start_clock(%__MODULE__{state: :waiting} = state),
+    do: %{state | started_at: System.monotonic_time()}
+
+  defp start_clock(state), do: state
 
   @doc false
   @spec canonical_prices!(%{optional(ReqLLM.model_input()) => WardrikCore.price()}) ::

@@ -9,7 +9,8 @@ defmodule Wardrik.EventLog.Activity do
       }
 
     * `"doing"` - every tool call running, oldest first. With none, the last thing the agent
-      started, like a model call. Empty once a run ends.
+      started, like a model call. Empty once a run ends, and when the agent starts again, but for
+      the calls a parked run waits on.
     * `"since"` - when `"doing"` last changed.
     * `"pending"` - how many messages wait for a run.
 
@@ -56,6 +57,11 @@ defmodule Wardrik.EventLog.Activity do
   defp queue(_type, _data), do: 0
 
   defp doing(_doing, type, _data, _time) when type in @ended, do: []
+
+  defp doing(doing, "wardrik.agent.started", %{"status" => "parked"}, _time),
+    do: Enum.filter(doing, &(&1["type"] == "wardrik.run.interrupted"))
+
+  defp doing(_doing, "wardrik.agent.started", _data, _time), do: []
 
   defp doing(doing, type, data, time) when type in @running do
     call =
