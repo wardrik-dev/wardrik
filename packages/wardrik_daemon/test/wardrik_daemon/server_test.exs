@@ -81,7 +81,7 @@ defmodule WardrikDaemon.ServerTest do
     daemon = %{wardrik: :w, store: :store}
 
     assert [
-             run_lua: WardrikLua,
+             run_lua: {WardrikLua, library: {WardrikDaemon.LuaLibrary, []}},
              web_search: {WardrikBrave, brave: _name},
              deep_research: WardrikResearch,
              agent_create: {WardrikDaemon.CreateAgent, wardrik: :w, store: :store},

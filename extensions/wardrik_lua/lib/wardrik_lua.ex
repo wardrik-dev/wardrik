@@ -29,33 +29,52 @@ defmodule WardrikLua do
   It reaches nothing else: no files, network or environment of the node. The agent's policy
   decides each call it makes. See `WardrikLua.Tools` and `WardrikLua.Sandbox`.
 
+  ## Skills
+
+  With a `:library`, an agent keeps scripts as files and runs them by path, with arguments its
+  code reads as `args`:
+
+      {"path": "skills/triage.lua", "args": {"since": "2026-12-01"}}
+
+  Code loads modules from the same files with `require`. See `WardrikLua.Modules`.
+
   ## Options
 
     * `:limits` - bounds for each run. See `WardrikLua.Sandbox.Limits`.
     * `:tools` - which of the agent's tools the code may call: `:all` (the default) or
       `:read_only`. With `:read_only`, `run_lua` is read only itself, so a policy that allows
       read-only tools allows it, and a run lost in a restart runs again.
+    * `:library` - where scripts and modules come from, as `{module, opts}`. See
+      `WardrikLua.Library`. Without one, code runs only as given.
   """
 
   @behaviour Wardrik.Capability
 
   alias Wardrik.Context
+  alias WardrikLua.Modules
+  alias WardrikLua.Run
   alias WardrikLua.Sandbox
   alias WardrikLua.Sandbox.Limits
   alias WardrikLua.Tools
 
   @description """
-  Run a chunk of Lua 5.3 and get the value it returns.
+  Run Lua 5.3 and get the value it returns.
 
   Use it for anything you'd otherwise work out by hand: arithmetic and statistics, filtering or reshaping data, parsing and formatting strings, a loop, a small simulation. Prefer it whenever being exactly right matters.
 
   Use it also to do many tool calls in one step. Your other tools are Lua functions in the table `tools`, each taking one table of named arguments: `tools.read_file{path = "notes.md"}`. Name a tool whose name isn't a Lua name as `tools["my-tool"]{...}`. A call returns what the tool answers, decoded from JSON, or raises its error; catch one with `pcall`. Each call is decided by the same rules as yours. A call that needs a person's approval fails here: make it on its own.
 
-  Write a chunk that ends in `return`, or nothing comes back. A table returns as an object, or as an array when its keys are 1..n. `string`, `table`, `math`, `utf8`, `os.time` and `os.date` are there, and `json.encode` and `json.decode`.
+  Write a chunk that ends in `return`, or nothing comes back. A table returns as an object, or as an array when its keys are 1..n. `string`, `table`, `math`, `utf8`, `os.time` and `os.date` are there, and `json.encode` and `json.decode`. The table `args` holds the `args` you give.
 
   Return JSON-compatible data: strings must be valid UTF-8, and functions and cyclic tables can't be returned. Object keys must be strings, numbers or booleans; they become strings and must stay unique.
+  """
 
+  @sealed """
   The VM reaches nothing but your tools: no files, no network, no environment and no `require`.
+  """
+
+  @library """
+  Keep code you'll run again as a skill: write it to a file, such as `skills/triage.lua`, and run it with `path` instead of `code`. The script reads its inputs from `args`. `require "lib.csv"` loads `lib/csv.lua` from your files, and `require "shared.<name>.csv"` loads a file from a shared tree. The VM reads your files only through `path` and `require`. It has no network and no environment.
   """
 
   @returned_nothing "the chunk ran and returned nothing; end it with `return <value>` to get a value back"
@@ -69,39 +88,80 @@ defmodule WardrikLua do
 
     reach = Keyword.get(opts, :tools, :all)
 
+    library =
+      opts
+      |> Keyword.get(:library)
+      |> entry()
+
+    {description, schema} = offer(library)
+    annotations = annotations(reach, limits)
+    settings = [limits: limits, reach: reach, library: library]
+
     [
       Wardrik.Tool.new!(
         name: "run_lua",
-        description: @description,
-        schema: [
-          code: [
-            type: :string,
-            required: true,
-            doc: "The Lua chunk to run, ending in `return <value>`"
-          ]
-        ],
-        run: fn %{code: code}, context -> run(code, context, limits, reach) end,
-        annotations: annotations(reach, limits)
+        description: description,
+        schema: schema,
+        run: fn args, context -> run(args, context, settings) end,
+        annotations: annotations
       )
     ]
   end
 
-  defp run(code, context, limits, reach) do
-    calls = Tools.new(context, max_calls: limits.max_calls, reach: reach)
+  defp entry(nil), do: nil
+  defp entry(library), do: Context.entry(library)
+
+  defp offer(nil),
+    do: {@description <> "\n" <> @sealed, [code: code_option(true), args: args_option()]}
+
+  defp offer(_library) do
+    path = [type: :string, doc: "The path of a script in your files to run instead of `code`"]
+
+    {@description <> "\n" <> @library,
+     [code: code_option(false), path: path, args: args_option()]}
+  end
+
+  defp code_option(required?),
+    do: [
+      type: :string,
+      required: required?,
+      doc: "The Lua chunk to run, ending in `return <value>`"
+    ]
+
+  defp args_option,
+    do: [type: :map, default: %{}, doc: "Values the code reads as the table `args`"]
+
+  defp run(args, context, settings) do
+    run = Run.new(context, settings)
 
     try do
-      outcome = Sandbox.run(code, limits, &Tools.install(&1, calls))
+      outcome =
+        with {:ok, code} <- code(run, args[:code], args[:path]) do
+          Sandbox.run(code, run.limits, &install(&1, run, args[:args]))
+        end
 
       labels =
-        calls
-        |> Tools.messages()
+        run
+        |> Run.messages()
         |> Context.labels()
 
-      context = Context.add_reported(context, Tools.total(calls))
-      answer(outcome, labels, context)
+      measured = Run.total(run)
+      answer(outcome, labels, Context.add_reported(context, measured))
     after
-      Tools.delete(calls)
+      Run.delete(run)
     end
+  end
+
+  defp code(_run, code, nil) when is_binary(code), do: {:ok, code}
+  defp code(run, nil, path) when is_binary(path), do: Modules.read(run, path)
+  defp code(_run, nil, nil), do: {:error, "give code to run, or the path of a script"}
+  defp code(_run, _code, _path), do: {:error, "give code or path, not both"}
+
+  defp install(lua, run, args) do
+    lua
+    |> Tools.install(run)
+    |> Modules.install(run)
+    |> Lua.set!([:args], args)
   end
 
   defp answer({:ok, nil}, labels, context),

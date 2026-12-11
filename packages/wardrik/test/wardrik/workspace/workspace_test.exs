@@ -211,4 +211,32 @@ defmodule Wardrik.WorkspaceTest do
     assert Tool.annotation(tools["delete_file"], :resources).(%{}) == []
     assert Tool.annotation(tools["read_file"], :read_only)
   end
+
+  test "read/2 reads a file as the file tools reach it, own or shared, with its labels",
+       context do
+    file = %Wardrik.Workspace.File{content: "return 1", labels: ["outside"]}
+
+    {:ok, _version} =
+      Wardrik.Workspace.Files.write(context.store,
+        tree: "shared/acme/runbooks",
+        path: "skills/one.lua",
+        file: file,
+        version: nil
+      )
+
+    call(context, "write_file", %{path: "mine.lua", content: "return 2"})
+    agent = %{context.agent | capabilities: [{Wardrik.Workspace, context.opts}]}
+
+    assert {:ok, %Wardrik.Workspace.File{content: "return 1", labels: ["outside"]}} =
+             Wardrik.Workspace.read(agent, "shared/runbooks/skills/one.lua")
+
+    assert {:ok, %Wardrik.Workspace.File{content: "return 2"}} =
+             Wardrik.Workspace.read(agent, "mine.lua")
+
+    assert Wardrik.Workspace.read(agent, "none.lua") == {:error, "none.lua isn't there"}
+    assert {:error, _outside} = Wardrik.Workspace.read(agent, "../agents/x.lua")
+
+    assert Wardrik.Workspace.read(context.agent, "mine.lua") ==
+             {:error, "this agent has no files"}
+  end
 end
