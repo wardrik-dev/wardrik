@@ -148,6 +148,56 @@ defmodule Wardrik.WorkersTest do
     assert Wardrik.Tool.annotation(tool, :labels) == []
   end
 
+  test "gives an agent only the worker tools it names", %{wardrik: wardrik, scope: scope} do
+    ship = %{@lookup | "name" => "ship_order"}
+    refund = %{@lookup | "name" => "refund"}
+    worker(wardrik, "acme/@shop", ["acme"], [@lookup, ship, refund])
+
+    context = %Context{agent_id: "acme/triage"}
+
+    names =
+      context
+      |> Wardrik.Workers.tools(wardrik: wardrik.name, tools: ["lookup", "ship_*"])
+      |> Enum.map(& &1.name)
+      |> Enum.sort()
+
+    assert names == ["workers__lookup", "workers__ship_order"]
+
+    assert {:ok, _agent} =
+             Wardrik.Agent.define(scope, "acme/triage",
+               model: "anthropic:claude-haiku-4-5",
+               tools: ["workers/lookup", "workers/*"]
+             )
+  end
+
+  test "refuses a gated tool that no rule names where the policy's default denies", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    worker(wardrik, "acme/@shop", ["acme"], [%{@lookup | "annotations" => %{}}])
+
+    answers(fake, [
+      calling([call("call_1", "workers__lookup", %{"order" => "A1"})]),
+      answer("I can't look it up.")
+    ])
+
+    {:ok, agent} =
+      Wardrik.Agent.define(scope, "acme/triage",
+        model: "anthropic:claude-haiku-4-5",
+        tools: ["workers/*"],
+        policy: Wardrik.Policy.new!(default: :deny)
+      )
+
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Where's A1?")
+
+    assert %{"data" => %{"reason" => "workers/lookup is not allowed for this agent."}} =
+             until("wardrik.tool_call.denied")
+
+    until("wardrik.run.completed")
+    refute_received {:called, "lookup", _arguments, _meta}
+  end
+
   test "runs a call on a worker, and tells the model what it answered", %{
     fake: fake,
     wardrik: wardrik,

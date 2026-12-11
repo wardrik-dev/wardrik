@@ -314,8 +314,7 @@ defmodule Wardrik.Resolution do
   defp parse_name(wardrik, "self/*"),
     do: {:capability, {Wardrik.AgentTools, wardrik: wardrik.name, reach: :self}}
 
-  defp parse_name(wardrik, "workers/*"),
-    do: {:capability, {Wardrik.Workers, wardrik: wardrik.name}}
+  defp parse_name(_wardrik, "workers/" <> glob), do: {:worker, glob}
 
   defp parse_name(wardrik, "ops/read"),
     do: {:capability, {Wardrik.OperationTools, wardrik: wardrik.name, operations: :read}}
@@ -338,21 +337,32 @@ defmodule Wardrik.Resolution do
   defp entries(wardrik, definition, named) do
     capabilities = for {:capability, entry} <- named, uniq: true, do: entry
     servers = for {:server, name} <- named, uniq: true, do: name
+    workers = for {:worker, glob} <- named, uniq: true, do: glob
     all = :all_servers in named
 
-    if servers == [] and not all,
-      do: capabilities,
-      else:
-        capabilities ++
-          [
-            {Wardrik.MCP.Capability,
-             mcp: Wardrik.mcp(wardrik),
-             wardrik: wardrik.name,
-             definition: definition,
-             names: servers,
-             all: all}
-          ]
+    capabilities
+    |> add_servers(wardrik, definition, servers, all)
+    |> add_workers(wardrik, workers)
   end
+
+  defp add_servers(entries, _wardrik, _definition, [], false), do: entries
+
+  defp add_servers(entries, wardrik, definition, servers, all) do
+    entry =
+      {Wardrik.MCP.Capability,
+       mcp: Wardrik.mcp(wardrik),
+       wardrik: wardrik.name,
+       definition: definition,
+       names: servers,
+       all: all}
+
+    entries ++ [entry]
+  end
+
+  defp add_workers(entries, _wardrik, []), do: entries
+
+  defp add_workers(entries, wardrik, globs),
+    do: entries ++ [{Wardrik.Workers, wardrik: wardrik.name, tools: globs}]
 
   defp files?(definition) do
     tools = Map.get(definition, "tools", [])
@@ -397,8 +407,11 @@ defmodule Wardrik.Resolution do
 
   defp gating(nil), do: Wardrik.Policy.new!(default: [gated: :ask])
 
-  defp gating(%Wardrik.Policy{by_annotation: by_annotation} = policy),
-    do: %{policy | by_annotation: Map.put_new(by_annotation, "gated", :ask)}
+  # Gating only tightens: a stricter default, such as deny, still decides gated tools.
+  defp gating(%Wardrik.Policy{by_annotation: by_annotation, default: default} = policy) do
+    gated = Enum.min_by([:ask, default], &Wardrik.Policy.Decision.strictness/1)
+    %{policy | by_annotation: Map.put_new(by_annotation, "gated", gated)}
+  end
 
   defp channels(wardrik, names) do
     names

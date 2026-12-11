@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A policy's `default: deny` refuses a gated tool that no rule names. Before, gating turned the
+  denial into a request for approval, so a person could run a tool the policy meant to refuse.
+- An agent's tools can name one worker tool, as `workers/lookup`, or several with `*`, as
+  `workers/ship_*`. Before, only `workers/*` was accepted.
+
 ## 0.1.0-rc.31 (2026-12-11)
 
 - A read of an agent's events goes past a number no event was written at, once the event after

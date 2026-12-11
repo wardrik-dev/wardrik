@@ -61,7 +61,8 @@ See all operators and patterns in [Policies › Patterns](/reference/policies/#p
 ## Gated tools
 
 Gated tools require explicit permission because they may change external state. Their calls need
-approval unless an `allow` rule matches; `default: allow` does not authorize them.
+approval unless an `allow` rule matches; `default: allow` does not authorize them. `default: deny`
+still refuses a gated tool that no rule names.
 
 - An MCP server's tools are gated unless the server marks them read-only. Set `gated:` on the
   server in `config.yaml` to override.
