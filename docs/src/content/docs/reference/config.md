@@ -220,7 +220,7 @@ mcp:
 | `credential_header`, `credential_scheme` | default `authorization` and `Bearer` |
 | `credential_env` | the environment variable for a command server's credential |
 | `timeout` | a call's limit in seconds; default `60` |
-| `max_result_bytes` | maximum result size sent to the model; default `131072` |
+| `max_result_bytes` | the most bytes of a result the model reads; a longer result keeps its start and end; default `131072` |
 | `cost` | each call's cost, as `{usd: 0.001}` |
 | `gated` | tools that need approval: `true`, `false`, or globs; default: tools not marked read-only |
 | `trusted` | `true` disables the `outside` label on its results |

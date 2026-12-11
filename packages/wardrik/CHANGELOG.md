@@ -2,15 +2,17 @@
 
 ## Unreleased
 
+- An MCP server's `max_result_bytes` is now the tool runner's cap, as the `:max_result_bytes`
+  annotation on each of its tools. Structured results are capped too, and a long result keeps its
+  start and end, not only its start.
+- Operation tools, such as `agent_timeline`, and every other tool without its own limit are capped
+  at 64 KiB.
 - The compaction summary call sends the agent's instructions, tools and older history
   unchanged, and asks for the summary last. Providers that cache prompts can reuse the cached
   start of the agent's last model call.
 - If none of the kept messages is from a person, compaction keeps the person's latest message
   word for word after the summary.
 - A summary that comes back empty leaves the history as it was.
-
-## Unreleased
-
 - Compaction runs before every model call, not only when a turn starts. A turn with many tool
   calls is compacted while it runs.
 - Compaction counts the tokens the last model call reported. Before the first model call, it

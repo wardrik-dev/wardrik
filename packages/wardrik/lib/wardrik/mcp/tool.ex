@@ -51,6 +51,7 @@ defmodule Wardrik.MCP.Tool do
   defp annotations(server, name, hints) do
     [
       timeout: server.timeout + @margin,
+      max_result_bytes: server.max_result_bytes,
       gated: Server.gated?(server, name, Keyword.get(hints, :read_only, false)),
       labels: Server.labels(server)
     ] ++ hints
@@ -139,7 +140,7 @@ defmodule Wardrik.MCP.Tool do
   defp handle_answer(server, called, context), do: answer(server, called, context)
 
   defp answer(server, called, context) do
-    {tag, output} = Result.answer(called, server.max_result_bytes)
+    {tag, output} = Result.answer(called)
     {tag, output, Context.measure(context, cost(server.cost, called))}
   end
 

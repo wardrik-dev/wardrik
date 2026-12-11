@@ -82,10 +82,17 @@ defmodule Wardrik.MCP.ToolsTest do
     assert {:ok, %{"open" => 3}, _context} = call(:stub, "report")
   end
 
-  test "a long result is cut, and the model is told" do
+  test "a long result is cut to the server's max_result_bytes when the model reads it" do
+    big = tool(:hasty, "big")
+    assert Tool.annotation(big, :max_result_bytes) == 101
+
     assert {:ok, text, _context} = call(:hasty, "big")
-    assert String.valid?(text)
-    assert text =~ "[Cut to 101 of 2000 bytes.]"
+    call = %ToolCall{id: "1", name: "hasty__big", arguments: %{}}
+
+    assert [%{content: [%{text: cut}]}] =
+             WardrikCore.ToolRunner.messages([{call, {:ok, text}}], [big])
+
+    assert cut =~ "The 1899 bytes in the middle are left out."
   end
 
   test "a call that fails in passing raises, for the tool runner to try again" do

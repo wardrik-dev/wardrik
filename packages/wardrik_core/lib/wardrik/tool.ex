@@ -30,6 +30,8 @@ defmodule Wardrik.Tool do
     * `:idempotent` - a call is safe to repeat.
     * `:open_world` - it reaches outside your systems, such as the web.
     * `:timeout` - how long a call may take, in milliseconds.
+    * `:max_result_bytes` - the most bytes of an answer's text the model reads. 64 KiB unless
+      set. A longer answer keeps its start and end, and the model is told how much was left out.
     * `:resources` - what a call acts on, as `fn args -> [args["path"]] end`.
     * `:labels` - labels every answer carries.
 

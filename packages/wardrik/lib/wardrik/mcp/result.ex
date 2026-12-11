@@ -5,20 +5,18 @@ defmodule Wardrik.MCP.Result do
   alias Anubis.MCP.Response
   alias Wardrik.Reason
 
-  @spec answer({:ok, Response.t()} | {:error, term()}, pos_integer()) ::
-          {:ok, term()} | {:error, String.t()}
-  def answer({:ok, %Response{is_error: true, result: result}}, limit),
-    do: {:error, text(result, limit)}
+  @spec answer({:ok, Response.t()} | {:error, term()}) :: {:ok, term()} | {:error, String.t()}
+  def answer({:ok, %Response{is_error: true, result: result}}), do: {:error, text(result)}
 
-  def answer({:ok, %Response{result: %{"structuredContent" => structured}}}, _limit)
+  def answer({:ok, %Response{result: %{"structuredContent" => structured}}})
       when is_map(structured),
       do: {:ok, structured}
 
-  def answer({:ok, %Response{result: result}}, limit), do: {:ok, text(result, limit)}
+  def answer({:ok, %Response{result: result}}), do: {:ok, text(result)}
 
-  def answer({:error, %Error{} = error}, _limit), do: {:error, message(error)}
+  def answer({:error, %Error{} = error}), do: {:error, message(error)}
 
-  def answer({:error, reason}, _limit), do: {:error, Reason.message(reason)}
+  def answer({:error, reason}), do: {:error, Reason.message(reason)}
 
   @doc "Returns the error's message, with the server's answer for an HTTP error."
   @spec message(Error.t()) :: String.t()
@@ -43,25 +41,13 @@ defmodule Wardrik.MCP.Result do
 
   defp say(body), do: JSON.encode!(body)
 
-  defp text(result, limit) do
+  defp text(result) do
     result
     |> Map.get("content", [])
     |> Enum.map_join("\n", &part/1)
-    |> cut(limit)
   end
 
   defp part(%{"type" => "text", "text" => text}), do: text
   defp part(%{"type" => "resource", "resource" => %{"text" => text}}), do: text
   defp part(%{"type" => type}), do: "[A part of type #{type} isn't shown here.]"
-
-  defp cut(text, limit) when byte_size(text) <= limit, do: text
-
-  defp cut(text, limit) do
-    kept =
-      text
-      |> binary_part(0, limit)
-      |> String.replace_invalid("")
-
-    kept <> "\n[Cut to #{limit} of #{byte_size(text)} bytes.]"
-  end
 end

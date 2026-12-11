@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Every tool's answer is capped before the model reads it: 64 KiB unless the tool sets the
+  `:max_result_bytes` annotation. A longer answer keeps its first three quarters and its last
+  quarter, and the model is told how many bytes were left out and to call again with narrower
+  arguments.
+- A cut structured answer no longer carries its whole copy in the message's metadata, so the
+  history stores only what the model read.
+
 ## 0.1.0-rc.19 (2026-12-10)
 
 - `:approval_timeout` rejects every call still waiting on a person once a turn has waited that
