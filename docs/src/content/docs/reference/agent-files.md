@@ -64,7 +64,7 @@ tools: [web_search, files, github/*, agents/*]
 | --- | --- |
 | `web_search` | web search through Brave; needs a key, sealed with `wardrik vault put BRAVE_API_KEY --for api_key` or set as [`brave.api_key`](/reference/config/#keys). A key in the environment counts only through `brave.api_key`. Until it has one, it says how to add one |
 | `deep_research` | researches a topic with subagents |
-| `run_lua` | runs Lua in a sandbox |
+| `run_lua` | runs Lua in a sandbox, calling the agent's other tools; runs scripts from its files by path. See [Skills](/build/skills/) |
 | `agent_create` | creates another agent in the same organization |
 | `files` | `read_file`, `write_file`, `edit_file`, `list_files`, `search_files`, `search_memory`, `delete_file` on its workspace and mounts |
 | `NAME/*` | every tool of the MCP server `NAME` |

@@ -6,7 +6,8 @@ sidebar:
 ---
 
 When a policy requires approval, Wardrik pauses the turn and saves its state. Approve or deny the
-call to resume. Pending approvals survive restarts and have no expiry.
+call to resume. Pending approvals survive restarts. Calls nobody answers are rejected after 72
+hours. See [When nobody answers](#when-nobody-answers).
 
 ```sh
 wardrik approval
