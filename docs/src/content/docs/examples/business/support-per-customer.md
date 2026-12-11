@@ -123,7 +123,7 @@ export async function answer(customer: { id: string; agentId?: string }, text: s
 ```sh
 systemctl --user restart wardrik
 wardrik token create shop-app --subject user:shop/@app     # your app's WARDRIK_TOKEN
-npm install @wardrik/sdk@0.1.0-rc.18 zod
+npm install @wardrik/sdk@0.1.0-rc.19 zod
 ```
 
 Run your app and ask a customer's agent for a $20 refund. The refund runs. Then ask for $200: the

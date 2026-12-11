@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.38 (2026-12-11)
+
+- A `wardrik.tool_call.decided` event says what a policy decided about each tool call, and the
+  rule and policy that decided it.
+- A judge's `wardrik.evaluation.completed` event has `questions`: each question's text.
+- `wardrik.interrupt.resolved` has the `tool_call_id` of the call it held.
+- Includes `wardrik` 0.1.0-rc.33.
+
 ## 0.1.0-rc.37 (2026-12-11)
 
 - An agent with many tools no longer summarises its history at the start of every turn. Before

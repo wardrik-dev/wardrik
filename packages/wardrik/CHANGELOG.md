@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.33 (2026-12-11)
 
 - A `wardrik.tool_call.decided` event says what a policy decided about each tool call: its
   effect, its cause, and the rule and policy that decided it. Before, a log showed which calls a
