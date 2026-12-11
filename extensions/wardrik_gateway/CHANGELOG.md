@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.5 (2026-12-11)
 
 - A 429 counts towards the model's breaker, as well as holding its provider. A model that always
   answers 429, such as one the account can't use, opens its breaker and is skipped. Before, every

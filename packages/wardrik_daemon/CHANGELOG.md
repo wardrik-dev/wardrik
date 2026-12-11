@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-rc.37 (2026-12-11)
+
+- An agent with many tools no longer summarises its history at the start of every turn. Before
+  a turn's first model call, compaction counts the history alone.
+- A policy's `default: deny` refuses a gated tool that no rule names. Before, it asked a person.
+- An agent file's `tools` can name one worker tool, as `workers/lookup`, or several with `*`.
+- A fallback model that keeps answering 429, such as one your plan doesn't include, opens its
+  breaker and is skipped.
+- Includes `wardrik` 0.1.0-rc.32 and `wardrik_gateway` 0.1.0-rc.5.
+
 ## 0.1.0-rc.36 (2026-12-11)
 
 - `docs_read` gives the whole page. The tool runner's cap keeps a long page's start and end.

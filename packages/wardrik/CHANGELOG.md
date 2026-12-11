@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.32 (2026-12-11)
 
 - Before a turn's first model call, compaction counts the history alone, as before rc.31. It
   counted every tool the agent holds, though a host's middleware may send only some, so an agent

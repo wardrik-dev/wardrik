@@ -6,7 +6,7 @@ model calls.
 ```elixir
 def deps do
   [
-    {:wardrik_gateway, "~> 0.1.0-rc.4"}
+    {:wardrik_gateway, "~> 0.1.0-rc.5"}
   ]
 end
 ```
@@ -16,7 +16,7 @@ end
 Set the API keys for each configured model provider before starting IEx. In a fresh session:
 
 ```elixir
-Mix.install([{:wardrik_gateway, "~> 0.1.0-rc.4"}, {:wardrik_core, "~> 0.1.0-rc.20"}])
+Mix.install([{:wardrik_gateway, "~> 0.1.0-rc.5"}, {:wardrik_core, "~> 0.1.0-rc.20"}])
 
 children = [
   {WardrikGateway,
