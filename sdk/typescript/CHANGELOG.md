@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A worker's tool can set `maxResultBytes` for how much of its answer the model reads. It
+  defaults to 64 KiB.
+
 ## 0.1.0-rc.17 (2026-12-10)
 
 - `triggerPause` and `triggerResume` on an agent. A definition has `paused`, and a trigger can

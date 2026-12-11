@@ -161,6 +161,8 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
   It gets the same `idempotencyKey`.
 * Wardrik waits 60 seconds for a call's answer. Set `timeout`, in milliseconds, on a tool that
   takes longer. A call that takes longer is cancelled and counts as cut off.
+* The model reads 64 KiB of an answer. Set `maxResultBytes` on a tool whose answers need more.
+  A longer answer keeps its start and end, and the model is told how much was left out.
 
 From a repository checkout, run the simulated refund example:
 

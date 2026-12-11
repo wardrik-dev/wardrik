@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `docs_read` gives the whole page. The tool runner's cap keeps a long page's start and end.
+
 ## 0.1.0-rc.35 (2026-12-10)
 
 - `wardrik trigger pause` and `wardrik trigger resume`, and `--max-failures` on

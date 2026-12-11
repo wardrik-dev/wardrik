@@ -7,6 +7,8 @@
   start and end, not only its start.
 - Operation tools, such as `agent_timeline`, and every other tool without its own limit are capped
   at 64 KiB.
+- A worker's `tools/list` can give a tool `_meta.maxResultBytes`, for how much of its answer the
+  model reads.
 - The compaction summary call sends the agent's instructions, tools and older history
   unchanged, and asks for the summary last. Providers that cache prompts can reuse the cached
   start of the agent's last model call.

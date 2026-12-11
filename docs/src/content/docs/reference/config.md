@@ -307,7 +307,7 @@ rest:
 | `read_only` | operations that change nothing, beyond `GET`s |
 | `idempotent` | operations safe to repeat, beyond `GET`, `PUT` and `DELETE` |
 | `timeout` | a call's limit in seconds; default `30` |
-| `max_result_bytes` | maximum answer size sent to the model, as JSON; default `131072` |
+| `max_result_bytes` | the most bytes of an answer the model reads, as JSON; a longer answer keeps its start and end; default `131072` |
 | `max_schema_bytes` | each tool's schema size, as JSON, where it can be; deeper objects are named instead, and `NAME__describe` gives their fields; default `16384` |
 | `trusted` | `true` disables the `outside` label on its results |
 

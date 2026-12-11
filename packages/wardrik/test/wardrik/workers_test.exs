@@ -237,6 +237,25 @@ defmodule Wardrik.WorkersTest do
     assert_receive :cancelled
   end
 
+  test "gives a tool the smallest maxResultBytes its workers give", %{
+    wardrik: wardrik
+  } do
+    small = Map.put(@lookup, "_meta", %{"maxResultBytes" => 4096})
+    large = Map.put(@lookup, "_meta", %{"maxResultBytes" => 262_144})
+    worker(wardrik, "acme/@shop", ["acme"], [large])
+    worker(wardrik, "acme/@shop", ["acme"], [small])
+
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    assert Wardrik.Tool.annotation(tool, :max_result_bytes) == 4096
+  end
+
+  test "leaves a tool on the runner's limit when no worker gives one", %{wardrik: wardrik} do
+    worker(wardrik, "acme/@shop", ["acme"], [@lookup])
+
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    assert Wardrik.Tool.annotation(tool, :max_result_bytes) == nil
+  end
+
   @shipped %{"result" => %{"content" => [%{"type" => "text", "text" => "Shipped."}]}}
 
   defp define(scope, id) do

@@ -91,6 +91,8 @@ wardrik.tool({
 - A call times out after 60 seconds. Set `timeout`, in milliseconds, on a tool that takes longer.
   A call that times out is cancelled and counts as cut off, so only an `idempotent` or `readOnly`
   tool runs again. Any other waits for a person.
+- The model reads 64 KiB of an answer. Set `maxResultBytes` on a tool whose answers need more.
+  A longer answer keeps its start and end, and the model is told how much was left out.
 - `run` in the context is the turn's ID, the same as in its events.
 - Calling `cost` twice adds both amounts.
 - A tool with an invalid name, or an `input` that isn't an object schema, is skipped.
