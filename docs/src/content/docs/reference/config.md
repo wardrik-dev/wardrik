@@ -159,7 +159,16 @@ Owners, agents, chat members and errors follow [built-in rules](/run/orgs/#built
 ## defaults
 
 Set defaults for omitted agent settings. Accepts any [agent configuration field](/reference/agent-files/#keys),
-such as `model`, `tools`, `policy`, or `retries`.
+such as `model`, `tools`, `policy`, `retries` or `compaction`.
+
+```yaml
+defaults:
+  compaction: {at: 0.4, keep: 0.1}
+```
+
+- An agent's own setting replaces the default whole. An agent with `compaction: {at: 0.3}` keeps
+  `keep` at its built-in `0.15`.
+- `wardrik reload` applies changed defaults to every agent.
 
 ## models
 
