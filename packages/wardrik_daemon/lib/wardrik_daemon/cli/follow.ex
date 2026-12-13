@@ -8,6 +8,8 @@ defmodule WardrikDaemon.CLI.Follow do
   alias WardrikDaemon.Console.Printer
 
   @timeout :timer.minutes(10)
+  @reconnect :timer.seconds(1)
+  @reconnects 60
   @ended ~w(wardrik.run.completed wardrik.run.interrupted wardrik.run.failed wardrik.run.cancelled
             wardrik.run.deadline_exceeded)
 
@@ -35,6 +37,8 @@ defmodule WardrikDaemon.CLI.Follow do
       cx: cx,
       name: describe_target(args),
       log: log,
+      client: nil,
+      last: nil,
       message: nil,
       run: nil,
       said?: false,
@@ -47,7 +51,7 @@ defmodule WardrikDaemon.CLI.Follow do
          {:ok, stream} <- open(client, log),
          :ok <- first(stream, state, args[:name]),
          {:ok, %{"message" => %{"id" => id}}} <- ask(client, log, text, stream) do
-      follow(stream, %{state | message: id}, @timeout)
+      follow(stream, %{state | message: id, client: client}, @timeout)
     end
   end
 
@@ -115,6 +119,8 @@ defmodule WardrikDaemon.CLI.Follow do
       cx: cx,
       name: describe_target(args),
       log: log(args),
+      client: nil,
+      last: nil,
       run: :all,
       waited: 0,
       status: watching(cx, args),
@@ -124,7 +130,7 @@ defmodule WardrikDaemon.CLI.Follow do
     with {:ok, client} <- Context.client(cx),
          {:ok, stream} <- open(client, state.log),
          {:ok, waiting} <- waiting(state) do
-      follow(stream, pending(state, waiting), :infinity)
+      follow(stream, pending(%{state | client: client}, waiting), :infinity)
     end
   end
 
@@ -203,7 +209,11 @@ defmodule WardrikDaemon.CLI.Follow do
   defp follow(stream, state, timeout) do
     case Client.next(stream, wait(state, timeout)) do
       {:ok, events, stream} ->
-        handle_follow(stream, see(events, %{state | waited: 0}), timeout)
+        state = %{state | waited: 0, last: Client.cursor(stream) || state.last}
+        handle_follow(stream, see(events, state), timeout)
+
+      {:error, :closed} ->
+        reconnect(state, timeout)
 
       :done ->
         stop(stream, state, {:error, "The daemon stopped the stream before it ended."})
@@ -212,6 +222,45 @@ defmodule WardrikDaemon.CLI.Follow do
         quiet(stream, state, timeout)
     end
   end
+
+  # The connection drops when the daemon's node stops, as when it's killed. A node that's left
+  # answers, and reading goes on after the last event seen, so none is shown twice.
+  defp reconnect(state, timeout) do
+    announce_reconnect(state)
+
+    case reopen(state, @reconnects) do
+      {:ok, stream} ->
+        follow(stream, state, timeout)
+
+      {:error, message} ->
+        _state = finish(state, {:failed, "stopped"})
+        {:error, message}
+    end
+  end
+
+  defp announce_reconnect(%{cx: %{json?: true}}), do: :ok
+
+  defp announce_reconnect(state) do
+    line = Owl.Data.tag("Lost the connection to the daemon. Reconnecting…", :light_black)
+    write([line], state)
+  end
+
+  defp reopen(state, tries) do
+    case open(state.client, after_last(state)) do
+      {:ok, stream} ->
+        {:ok, stream}
+
+      {:error, _message} when tries > 1 ->
+        Process.sleep(@reconnect)
+        reopen(state, tries - 1)
+
+      {:error, message} ->
+        {:error, message}
+    end
+  end
+
+  defp after_last(%{last: nil, log: log}), do: log
+  defp after_last(%{last: last, log: log}), do: Map.put(log, "after", last)
 
   defp wait(%{status: nil}, timeout), do: timeout
   defp wait(_state, _timeout), do: Status.every()

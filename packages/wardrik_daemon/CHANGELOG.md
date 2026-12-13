@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `wardrik agent follow` and `wardrik agent ask` reconnect when the connection to the daemon
+  drops, as when a node of a cluster stops, and go on after the last event they showed. Before,
+  they stopped with an error.
+- `wardrik agent clear` no longer fails with an internal error just after the agent's node
+  restarted.
 - The docs moved to docs.wardrik.tech, and the install script to wardrik.tech/install.sh. The
   `docs_read` and `docs_search` tools read docs.wardrik.tech. wardrik.dev redirects there.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikCore.configure/2` returns `{:error, :not_running}` for an agent that stopped before it
+  answered. Before, it exited.
+
 ## 0.1.0-rc.21 (2026-12-11)
 
 - `WardrikCore.evaluate/2` puts each question's instructions on its span as the

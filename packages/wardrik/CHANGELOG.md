@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Clearing an agent, or waking it, starts it again when a lookup still finds it just after it
+  stopped, as one deleted on another node of a cluster. Before, `agent clear` failed with an
+  internal error.
+
 ## 0.1.0-rc.33 (2026-12-11)
 
 - A `wardrik.tool_call.decided` event says what a policy decided about each tool call: its

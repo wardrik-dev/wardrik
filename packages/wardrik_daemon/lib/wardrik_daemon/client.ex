@@ -43,19 +43,28 @@ defmodule WardrikDaemon.Client do
     |> handle_open(client)
   end
 
-  @doc "Returns the next events on an opened stream. Waits at most `timeout`. Returns `:done` once the stream ends."
-  @spec next(Req.Response.t(), timeout()) :: {:ok, [map()], Req.Response.t()} | :done | :timeout
+  @doc """
+  Returns the next events on an opened stream. Waits at most `timeout`. Returns `:done` once the
+  stream ends, and `{:error, :closed}` if the connection drops, as when the daemon's node stops.
+  """
+  @spec next(Req.Response.t(), timeout()) ::
+          {:ok, [map()], Req.Response.t()} | :done | :timeout | {:error, :closed}
   def next(response, timeout) do
     receive do
       message ->
         case Req.parse_message(response, message) do
           {:ok, chunks} -> chunk(response, chunks)
+          {:error, _exception} -> {:error, :closed}
           :unknown -> next(response, timeout)
         end
     after
       timeout -> :timeout
     end
   end
+
+  @doc "Returns the cursor of the last event read on an opened stream, to read on after it, or `nil`."
+  @spec cursor(Req.Response.t()) :: String.t() | nil
+  def cursor(response), do: Req.Response.get_private(response, :cursor)
 
   @doc "Stops reading an opened stream."
   @spec close(Req.Response.t()) :: :ok
@@ -168,13 +177,30 @@ defmodule WardrikDaemon.Client do
     else
       data = for {:data, data} <- chunks, into: Req.Response.get_private(response, :sse), do: data
       {frames, rest} = frames(data)
-      {:ok, Enum.flat_map(frames, &event/1), Req.Response.put_private(response, :sse, rest)}
+
+      response =
+        response
+        |> Req.Response.put_private(:sse, rest)
+        |> Req.Response.put_private(:cursor, last_id(frames, cursor(response)))
+
+      {:ok, Enum.flat_map(frames, &event/1), response}
     end
   end
 
   defp frames(buffer) do
     parts = String.split(buffer, "\n\n")
     {Enum.drop(parts, -1), List.last(parts)}
+  end
+
+  # A frame names the cursor in its `id:` line when the cursor moved.
+  defp last_id(frames, cursor) do
+    frames
+    |> Enum.flat_map(&String.split(&1, "\n"))
+    |> Enum.flat_map(fn
+      "id: " <> id -> [id]
+      _line -> []
+    end)
+    |> List.last(cursor)
   end
 
   defp event(frame) do
