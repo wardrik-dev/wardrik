@@ -65,6 +65,9 @@ defmodule Wardrik.Operations.Running do
 
   @doc """
   Starts the agent `opts` describe, or reconfigures it from its next turn.
+
+  A lookup can still find an agent for a moment after it stopped, as after it was deleted on
+  another node. Such an agent is started again.
   """
   @spec bring(Wardrik.t(), keyword()) :: {:ok, pid()} | {:error, Error.t()}
   def bring(wardrik, opts) do
@@ -169,8 +172,6 @@ defmodule Wardrik.Operations.Running do
     |> WardrikCore.build_state_key(key)
   end
 
-  # A lookup can still find an agent that has just stopped, as after it was deleted on another
-  # node, so it's started again.
   defp reconfigure(wardrik, key, pid, opts) do
     case handle_configure(wardrik, key, pid, opts) do
       {:error, :not_running} -> start(wardrik, key, opts)

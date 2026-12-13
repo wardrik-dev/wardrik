@@ -21,7 +21,8 @@ defmodule WardrikDaemon.CLI.Follow do
     * `:agent` - the agent's ID. `:name` - how it's shown.
     * `:conversation` - one of its conversations.
 
-  Gives up after ten minutes with nothing new.
+  Gives up after ten minutes with nothing new. If the connection to the daemon drops, as when a
+  node of a cluster stops, it reconnects and goes on after the last event it showed.
   """
   @spec turn(Context.t(),
           agent: String.t(),
@@ -110,7 +111,8 @@ defmodule WardrikDaemon.CLI.Follow do
   Follows `:agent`, or its `:conversation`, until Ctrl-C. `:name` is how it's shown.
 
   It shows first what the agent already waits on a person for, and at a terminal asks about
-  each call, then and as the agent stops for one.
+  each call, then and as the agent stops for one. If the connection to the daemon drops, it
+  reconnects and goes on after the last event it showed.
   """
   @spec events(Context.t(), agent: String.t(), name: String.t(), conversation: String.t() | nil) ::
           :ok | {:error, String.t()}
@@ -130,7 +132,9 @@ defmodule WardrikDaemon.CLI.Follow do
     with {:ok, client} <- Context.client(cx),
          {:ok, stream} <- open(client, state.log),
          {:ok, waiting} <- waiting(state) do
-      follow(stream, pending(%{state | client: client}, waiting), :infinity)
+      state = %{state | client: client}
+      state = pending(state, waiting)
+      follow(stream, state, :infinity)
     end
   end
 
@@ -209,7 +213,7 @@ defmodule WardrikDaemon.CLI.Follow do
   defp follow(stream, state, timeout) do
     case Client.next(stream, wait(state, timeout)) do
       {:ok, events, stream} ->
-        state = %{state | waited: 0, last: Client.cursor(stream) || state.last}
+        state = %{state | waited: 0, last: Client.cursor(stream)}
         handle_follow(stream, see(events, state), timeout)
 
       {:error, :closed} ->
@@ -223,8 +227,6 @@ defmodule WardrikDaemon.CLI.Follow do
     end
   end
 
-  # The connection drops when the daemon's node stops, as when it's killed. A node that's left
-  # answers, and reading goes on after the last event seen, so none is shown twice.
   defp reconnect(state, timeout) do
     announce_reconnect(state)
 
@@ -246,7 +248,9 @@ defmodule WardrikDaemon.CLI.Follow do
   end
 
   defp reopen(state, tries) do
-    case open(state.client, after_last(state)) do
+    input = put_after(state)
+
+    case open(state.client, input) do
       {:ok, stream} ->
         {:ok, stream}
 
@@ -259,8 +263,8 @@ defmodule WardrikDaemon.CLI.Follow do
     end
   end
 
-  defp after_last(%{last: nil, log: log}), do: log
-  defp after_last(%{last: last, log: log}), do: Map.put(log, "after", last)
+  defp put_after(%{last: nil, log: log}), do: log
+  defp put_after(%{last: last, log: log}), do: Map.put(log, "after", last)
 
   defp wait(%{status: nil}, timeout), do: timeout
   defp wait(_state, _timeout), do: Status.every()

@@ -147,7 +147,8 @@ defmodule WardrikDaemon.CLI.AgentsTest do
   test "follows on after the connection to the daemon drops, showing nothing twice", context do
     token = Path.join(context.env["WARDRIK_DATA_HOME"], "cli_token")
     {:ok, daemon} = WardrikDaemon.CLIToken.read(token)
-    proxy = Proxy.start(URI.parse(daemon.url).port)
+    %URI{port: port} = URI.parse(daemon.url)
+    proxy = Proxy.start(port)
 
     env =
       Map.merge(context.env, %{
@@ -161,7 +162,8 @@ defmodule WardrikDaemon.CLI.AgentsTest do
     follower =
       spawn(fn ->
         Process.group_leader(self(), device)
-        send(test, {:followed, CLI.main(["follow", "triage"], env: env)})
+        status = CLI.main(["follow", "triage"], env: env)
+        send(test, {:followed, status})
       end)
 
     on_exit(fn -> Process.exit(follower, :kill) end)

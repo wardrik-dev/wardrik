@@ -30,17 +30,19 @@ defmodule WardrikDaemon.Client do
 
   @doc """
   Opens operation `id`'s events as a stream. Read them with `next/2`. Nothing after it returns is missed.
+  With `"after"` in `input`, it reads the events after that cursor.
   """
   @spec open(t(), String.t(), map()) :: {:ok, Req.Response.t()} | error()
   def open(client, id, input) do
     operation = operation(id)
     {path, rest} = path(operation, input)
+    cursor = input["after"]
 
     client
     |> request("get", path, rest)
     |> Req.merge(headers: [accept: "text/event-stream"], into: :self, receive_timeout: :infinity)
     |> Req.request()
-    |> handle_open(client)
+    |> handle_open(client, cursor)
   end
 
   @doc """
@@ -62,7 +64,10 @@ defmodule WardrikDaemon.Client do
     end
   end
 
-  @doc "Returns the cursor of the last event read on an opened stream, to read on after it, or `nil`."
+  @doc """
+  Returns the cursor of the last event read on an opened stream, to read on after it. Before an
+  event is read, returns the cursor the stream was opened after, or `nil`.
+  """
   @spec cursor(Req.Response.t()) :: String.t() | nil
   def cursor(response), do: Req.Response.get_private(response, :cursor)
 
@@ -137,10 +142,16 @@ defmodule WardrikDaemon.Client do
 
   defp answer({:error, _reason}, client), do: unreachable(client)
 
-  defp handle_open({:ok, %Req.Response{status: 200} = response}, _client),
-    do: {:ok, Req.Response.put_private(response, :sse, "")}
+  defp handle_open({:ok, %Req.Response{status: 200} = response}, _client, cursor) do
+    response =
+      response
+      |> Req.Response.put_private(:sse, "")
+      |> Req.Response.put_private(:cursor, cursor)
 
-  defp handle_open({:ok, %Req.Response{} = response}, client) do
+    {:ok, response}
+  end
+
+  defp handle_open({:ok, %Req.Response{} = response}, client, _cursor) do
     body =
       Enum.join(
         for {:data, data} <- elem(Req.parse_message(response, receive_body()), 1), do: data
@@ -149,7 +160,7 @@ defmodule WardrikDaemon.Client do
     answer({:ok, %{response | body: decode(body)}}, client)
   end
 
-  defp handle_open(other, client), do: answer(other, client)
+  defp handle_open(other, client, _cursor), do: answer(other, client)
 
   defp receive_body do
     receive do
@@ -177,11 +188,13 @@ defmodule WardrikDaemon.Client do
     else
       data = for {:data, data} <- chunks, into: Req.Response.get_private(response, :sse), do: data
       {frames, rest} = frames(data)
+      previous = cursor(response)
+      latest = last_id(frames, previous)
 
       response =
         response
         |> Req.Response.put_private(:sse, rest)
-        |> Req.Response.put_private(:cursor, last_id(frames, cursor(response)))
+        |> Req.Response.put_private(:cursor, latest)
 
       {:ok, Enum.flat_map(frames, &event/1), response}
     end
@@ -192,7 +205,6 @@ defmodule WardrikDaemon.Client do
     {Enum.drop(parts, -1), List.last(parts)}
   end
 
-  # A frame names the cursor in its `id:` line when the cursor moved.
   defp last_id(frames, cursor) do
     frames
     |> Enum.flat_map(&String.split(&1, "\n"))
