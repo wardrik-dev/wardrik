@@ -144,6 +144,46 @@ defmodule WardrikDaemon.CLI.AgentsTest do
     screen("✓\e[0m echo")
   end
 
+  test "follows on after the connection to the daemon drops, showing nothing twice", context do
+    token = Path.join(context.env["WARDRIK_DATA_HOME"], "cli_token")
+    {:ok, daemon} = WardrikDaemon.CLIToken.read(token)
+    %URI{port: port} = URI.parse(daemon.url)
+    proxy = Proxy.start(port)
+
+    env =
+      Map.merge(context.env, %{
+        "WARDRIK_URL" => "http://127.0.0.1:#{proxy.port}",
+        "WARDRIK_TOKEN" => daemon.secret
+      })
+
+    {:ok, device, _written} = Screen.start_link(notify: self())
+    test = self()
+
+    follower =
+      spawn(fn ->
+        Process.group_leader(self(), device)
+        status = CLI.main(["follow", "triage"], env: env)
+        send(test, {:followed, status})
+      end)
+
+    on_exit(fn -> Process.exit(follower, :kill) end)
+    screen("Following triage")
+
+    answers(context, [calling("call_1", "echo", %{"text" => "hi"})])
+    assert {0, _waiting} = wardrik(context, ["ask", "triage", "Echo hi"])
+    screen("call_1")
+
+    Proxy.cut(proxy)
+    screen("Reconnecting")
+
+    answers(context, [answer("Echoed.")])
+    approve = %{"agent" => id(context, "acme", "triage"), "interrupt" => "call_1"}
+    assert {:ok, _approved} = Wardrik.run(context.admin, "agent.approve", approve)
+    shown = screen("✓\e[0m echo")
+
+    assert [_before, _after] = String.split(shown, "Echo hi")
+  end
+
   test "goes through what waits on a person, deciding each", context do
     typing = put_in(context.env["WARDRIK_INPUT"], "1")
     assert {0, "Nothing waits on a person.\n"} = wardrik(typing, ["approval"])

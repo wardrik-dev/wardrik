@@ -8,6 +8,8 @@ defmodule WardrikDaemon.CLI.Follow do
   alias WardrikDaemon.Console.Printer
 
   @timeout :timer.minutes(10)
+  @reconnect :timer.seconds(1)
+  @reconnects 60
   @ended ~w(wardrik.run.completed wardrik.run.interrupted wardrik.run.failed wardrik.run.cancelled
             wardrik.run.deadline_exceeded)
 
@@ -19,7 +21,8 @@ defmodule WardrikDaemon.CLI.Follow do
     * `:agent` - the agent's ID. `:name` - how it's shown.
     * `:conversation` - one of its conversations.
 
-  Gives up after ten minutes with nothing new.
+  Gives up after ten minutes with nothing new. If the connection to the daemon drops, as when a
+  node of a cluster stops, it reconnects and goes on after the last event it showed.
   """
   @spec turn(Context.t(),
           agent: String.t(),
@@ -35,6 +38,8 @@ defmodule WardrikDaemon.CLI.Follow do
       cx: cx,
       name: describe_target(args),
       log: log,
+      client: nil,
+      last: nil,
       message: nil,
       run: nil,
       said?: false,
@@ -47,7 +52,7 @@ defmodule WardrikDaemon.CLI.Follow do
          {:ok, stream} <- open(client, log),
          :ok <- first(stream, state, args[:name]),
          {:ok, %{"message" => %{"id" => id}}} <- ask(client, log, text, stream) do
-      follow(stream, %{state | message: id}, @timeout)
+      follow(stream, %{state | message: id, client: client}, @timeout)
     end
   end
 
@@ -106,7 +111,8 @@ defmodule WardrikDaemon.CLI.Follow do
   Follows `:agent`, or its `:conversation`, until Ctrl-C. `:name` is how it's shown.
 
   It shows first what the agent already waits on a person for, and at a terminal asks about
-  each call, then and as the agent stops for one.
+  each call, then and as the agent stops for one. If the connection to the daemon drops, it
+  reconnects and goes on after the last event it showed.
   """
   @spec events(Context.t(), agent: String.t(), name: String.t(), conversation: String.t() | nil) ::
           :ok | {:error, String.t()}
@@ -115,6 +121,8 @@ defmodule WardrikDaemon.CLI.Follow do
       cx: cx,
       name: describe_target(args),
       log: log(args),
+      client: nil,
+      last: nil,
       run: :all,
       waited: 0,
       status: watching(cx, args),
@@ -124,7 +132,9 @@ defmodule WardrikDaemon.CLI.Follow do
     with {:ok, client} <- Context.client(cx),
          {:ok, stream} <- open(client, state.log),
          {:ok, waiting} <- waiting(state) do
-      follow(stream, pending(state, waiting), :infinity)
+      state = %{state | client: client}
+      state = pending(state, waiting)
+      follow(stream, state, :infinity)
     end
   end
 
@@ -203,7 +213,11 @@ defmodule WardrikDaemon.CLI.Follow do
   defp follow(stream, state, timeout) do
     case Client.next(stream, wait(state, timeout)) do
       {:ok, events, stream} ->
-        handle_follow(stream, see(events, %{state | waited: 0}), timeout)
+        state = %{state | waited: 0, last: Client.cursor(stream)}
+        handle_follow(stream, see(events, state), timeout)
+
+      {:error, :closed} ->
+        reconnect(state, timeout)
 
       :done ->
         stop(stream, state, {:error, "The daemon stopped the stream before it ended."})
@@ -212,6 +226,45 @@ defmodule WardrikDaemon.CLI.Follow do
         quiet(stream, state, timeout)
     end
   end
+
+  defp reconnect(state, timeout) do
+    announce_reconnect(state)
+
+    case reopen(state, @reconnects) do
+      {:ok, stream} ->
+        follow(stream, state, timeout)
+
+      {:error, message} ->
+        _state = finish(state, {:failed, "stopped"})
+        {:error, message}
+    end
+  end
+
+  defp announce_reconnect(%{cx: %{json?: true}}), do: :ok
+
+  defp announce_reconnect(state) do
+    line = Owl.Data.tag("Lost the connection to the daemon. Reconnecting…", :light_black)
+    write([line], state)
+  end
+
+  defp reopen(state, tries) do
+    input = put_after(state)
+
+    case open(state.client, input) do
+      {:ok, stream} ->
+        {:ok, stream}
+
+      {:error, _message} when tries > 1 ->
+        Process.sleep(@reconnect)
+        reopen(state, tries - 1)
+
+      {:error, message} ->
+        {:error, message}
+    end
+  end
+
+  defp put_after(%{last: nil, log: log}), do: log
+  defp put_after(%{last: last, log: log}), do: Map.put(log, "after", last)
 
   defp wait(%{status: nil}, timeout), do: timeout
   defp wait(_state, _timeout), do: Status.every()

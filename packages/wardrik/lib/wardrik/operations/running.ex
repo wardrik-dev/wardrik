@@ -65,6 +65,9 @@ defmodule Wardrik.Operations.Running do
 
   @doc """
   Starts the agent `opts` describe, or reconfigures it from its next turn.
+
+  A lookup can still find an agent for a moment after it stopped, as after it was deleted on
+  another node. Such an agent is started again.
   """
   @spec bring(Wardrik.t(), keyword()) :: {:ok, pid()} | {:error, Error.t()}
   def bring(wardrik, opts) do
@@ -73,7 +76,7 @@ defmodule Wardrik.Operations.Running do
 
     case whereis(wardrik, key) do
       nil -> start(wardrik, key, opts)
-      pid -> handle_configure(wardrik, key, pid, opts)
+      pid -> reconfigure(wardrik, key, pid, opts)
     end
   rescue
     error in ArgumentError -> {:error, Error.new(:invalid_request, Exception.message(error))}
@@ -115,11 +118,11 @@ defmodule Wardrik.Operations.Running do
         {:ok, pid}
 
       {:error, {:already_started, {pid, _meta}}} ->
-        handle_configure(wardrik, key, pid, opts)
+        configure_started(wardrik, key, pid, opts)
 
       # Another node started it first, and answered from there.
       {:error, {:already_started, pid}} when is_pid(pid) ->
-        handle_configure(wardrik, key, pid, opts)
+        configure_started(wardrik, key, pid, opts)
 
       {:error, {:unreadable, reason}} ->
         unreadable(wardrik, key, reason)
@@ -169,10 +172,28 @@ defmodule Wardrik.Operations.Running do
     |> WardrikCore.build_state_key(key)
   end
 
+  defp reconfigure(wardrik, key, pid, opts) do
+    case handle_configure(wardrik, key, pid, opts) do
+      {:error, :not_running} -> start(wardrik, key, opts)
+      result -> result
+    end
+  end
+
   defp handle_configure(wardrik, key, pid, opts) do
     case WardrikCore.configure(pid, Keyword.drop(opts, [:agent_id, :conversation])) do
       :ok -> {:ok, pid}
+      {:error, :not_running} -> {:error, :not_running}
       {:error, {:unreadable, reason}} -> unreadable(wardrik, key, reason)
+    end
+  end
+
+  defp configure_started(wardrik, key, pid, opts) do
+    case handle_configure(wardrik, key, pid, opts) do
+      {:error, :not_running} ->
+        {:error, Error.new(:unavailable, "#{describe(key)} was stopping. Try again.")}
+
+      result ->
+        result
     end
   end
 

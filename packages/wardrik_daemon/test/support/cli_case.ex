@@ -21,6 +21,7 @@ defmodule WardrikDaemon.CLICase do
       alias WardrikDaemon.CLI
       alias WardrikDaemon.CLI.Init
       alias WardrikDaemon.CLI.Terminal
+      alias WardrikDaemon.Test.Proxy
       alias WardrikDaemon.Test.Screen
     end
   end

@@ -210,9 +210,21 @@ defmodule WardrikCore do
 
   An agent loaded from a saved state reads it with them. If it can't, it keeps the state as it
   was, stops, and returns `{:error, {:unreadable, reason}}`.
+
+  An agent that stopped before it answered, as one just deleted that a lookup still found,
+  returns `{:error, :not_running}`.
   """
-  @spec configure(GenServer.server(), keyword()) :: :ok | {:error, {:unreadable, String.t()}}
-  def configure(agent, opts), do: GenServer.call(agent, {:configure, settings!(opts)})
+  @spec configure(GenServer.server(), keyword()) ::
+          :ok | {:error, {:unreadable, String.t()}} | {:error, :not_running}
+  def configure(agent, opts) do
+    GenServer.call(agent, {:configure, settings!(opts)})
+  catch
+    :exit, {reason, {GenServer, :call, _call}} when reason in [:noproc, :normal, :shutdown] ->
+      {:error, :not_running}
+
+    :exit, {{:nodedown, _node}, {GenServer, :call, _call}} ->
+      {:error, :not_running}
+  end
 
   @doc false
   @spec settings!(keyword()) :: keyword()

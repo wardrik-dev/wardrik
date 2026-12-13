@@ -753,6 +753,13 @@ defmodule WardrikCore.AgentTest do
     assert :idle = WardrikCore.status(agent)
   end
 
+  test "configure/2 answers :not_running for an agent that stopped" do
+    {id, agent} = start_agent()
+    :ok = WardrikCore.delete({id, nil})
+
+    assert {:error, :not_running} = WardrikCore.configure(agent, max_rounds: 3)
+  end
+
   test "list/1 includes every saved agent" do
     {id, _agent} = start_agent()
 
