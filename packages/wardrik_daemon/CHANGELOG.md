@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.39 (2026-12-13)
 
 - `wardrik agent follow` and `wardrik agent ask` reconnect when the connection to the daemon
   drops, as when a node of a cluster stops, and go on after the last event they showed. Before,
