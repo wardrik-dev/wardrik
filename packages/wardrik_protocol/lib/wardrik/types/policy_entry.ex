@@ -6,6 +6,8 @@ defmodule Wardrik.PolicyEntry do
     * `:name` - the name that agents' definitions use, as in `policy: coding`.
     * `:source` - `:config` for a policy in Wardrik's configuration, `:runtime` for a saved policy.
     * `:policy` - its rules, as a policy file holds them.
+    * `:agents` - the agents that use the policy, of those you may see, each as a map with
+      `"id"` and `"name"`.
   """
 
   use Wardrik.Type,
@@ -14,7 +16,8 @@ defmodule Wardrik.PolicyEntry do
       owner: "owner",
       name: "name",
       source: {"source", [:config, :runtime]},
-      policy: "policy"
+      policy: "policy",
+      agents: "agents"
     ]
 end
 

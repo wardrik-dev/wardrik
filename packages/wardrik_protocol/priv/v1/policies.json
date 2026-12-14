@@ -33,7 +33,13 @@
             "deny": [
               "secrets/*"
             ]
-          }
+          },
+          "agents": [
+            {
+              "id": "agt_01JF8X5RQ2",
+              "name": "coder"
+            }
+          ]
         },
         {
           "owner": "deployment",
@@ -46,7 +52,8 @@
             "deny": [
               "shell/*"
             ]
-          }
+          },
+          "agents": []
         }
       ]
     }

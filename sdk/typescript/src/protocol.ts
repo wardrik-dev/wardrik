@@ -1317,6 +1317,16 @@ export interface PolicyEntry {
    * The policy's rules, as a policy file holds them: allow, ask, deny, default, budget and judge.
    */
   policy: {};
+  /**
+   * The agents that use this policy, of those the caller may see. An agent uses a policy when its definition names the policy and Wardrik picks this owner's policy for that name.
+   */
+  agents: {
+    id: AgentId;
+    /**
+     * The agent's display name, or its ID when it has none.
+     */
+    name: string;
+  }[];
 }
 /**
  * What policies.check answers: whether the owner may save the policy under its name.

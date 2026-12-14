@@ -77,10 +77,13 @@ defmodule WardrikDaemon.CLI.Policies do
     with {:ok, %{"policies" => own}} <- Context.call(cx, "policies.list", %{"owner" => owner}),
          {:ok, deployment} <- list_deployment(cx, owner) do
       policies = deployment ++ own
-      rows = for policy <- policies, do: [policy["name"], policy["owner"], from(policy)]
+
+      rows =
+        for policy <- policies,
+            do: [policy["name"], policy["owner"], from(policy), list_users(policy)]
 
       Table.show(cx, %{"policies" => policies},
-        header: ["POLICY", "OWNER", "FROM"],
+        header: ["POLICY", "OWNER", "FROM", "USED BY"],
         rows: rows,
         empty: "No policies."
       )
@@ -94,6 +97,9 @@ defmodule WardrikDaemon.CLI.Policies do
            Context.call(cx, "policies.list", %{"owner" => "deployment"}),
          do: {:ok, Enum.filter(policies, &(&1["source"] == "config"))}
   end
+
+  defp list_users(%{"agents" => []}), do: "—"
+  defp list_users(%{"agents" => agents}), do: Enum.map_join(agents, ", ", & &1["name"])
 
   defp from(%{"source" => "config", "name" => name}), do: "policies/#{name}.yaml"
   defp from(_saved), do: "saved"

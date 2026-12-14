@@ -9,7 +9,8 @@
     "owner",
     "name",
     "source",
-    "policy"
+    "policy",
+    "agents"
   ],
   "properties": {
     "owner": {
@@ -25,6 +26,27 @@
     "policy": {
       "type": "object",
       "description": "The policy's rules, as a policy file holds them: allow, ask, deny, default, budget and judge."
+    },
+    "agents": {
+      "type": "array",
+      "description": "The agents that use this policy, of those the caller may see. An agent uses a policy when its definition names the policy and Wardrik picks this owner's policy for that name.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "urn:wardrik:schema:v1:defs#/$defs/agent_id"
+          },
+          "name": {
+            "type": "string",
+            "description": "The agent's display name, or its ID when it has none."
+          }
+        }
+      }
     }
   },
   "examples": [
@@ -42,7 +64,13 @@
         "deny": [
           "secrets/*"
         ]
-      }
+      },
+      "agents": [
+        {
+          "id": "agt_01JF8X5RQ2",
+          "name": "coder"
+        }
+      ]
     },
     {
       "owner": "deployment",
@@ -55,7 +83,8 @@
         "deny": [
           "shell/*"
         ]
-      }
+      },
+      "agents": []
     }
   ]
 }

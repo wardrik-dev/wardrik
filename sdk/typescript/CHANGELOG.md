@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A policy entry has `agents`: the agents that use the policy, each with its `id` and `name`.
 - `@wardrik/sdk/ai` serves an agent to the AI SDK's `useChat`: `toUIMessageStream`,
   `toUIMessageStreamResponse` and `loadUIMessages`. `ai` 7 is an optional peer dependency.
 - The `policies.*` operations, and the `wardrik.policy.saved` and `wardrik.policy.removed` events.
