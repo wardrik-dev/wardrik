@@ -1943,7 +1943,7 @@ export class PoliciesOperations {
   /**
    * List the policies an owner keeps.
    *
-   * The policies the owner keeps, with their rules. For the deployment, this includes the policies in its configuration.
+   * Lists the owner's policies and their rules. For the owner deployment, the list also includes the policies in the configuration.
    */
   list(owner: string, options: CallOptions = {}): Promise<Outputs["policies.list"]> {
     return this.#runner.call("policies.list", { owner }, options);
@@ -1952,7 +1952,7 @@ export class PoliciesOperations {
   /**
    * Save a policy for an owner's agents.
    *
-   * Saves the owner's policy, in place of any it had of that name. Each awake agent whose definition names the policy is held to it from its next turn. A name the deployment's configuration declares returns conflict; save the edit under a new name and name that in the agent's definition. An agent that uses another owner's policy needs policy.use.
+   * Creates the owner's policy, or replaces the owner's policy with that name. Running agents that use the policy apply the new version from their next turn. If a policy in the configuration has the same name, the request returns conflict: save the policy under a new name, and set that name in the agent's definition. An agent that uses another owner's policy needs policy.use.
    */
   put(
     owner: string,
@@ -1966,7 +1966,7 @@ export class PoliciesOperations {
   /**
    * Remove a policy.
    *
-   * Removes one of the owner's policies. A policy that an agent's definition names, and that the agent uses, returns conflict; name another policy in the definition first.
+   * Removes one of the owner's policies. If an agent uses the policy, the request returns conflict: change the agent's definition to name another policy first.
    */
   remove(
     owner: string,
@@ -1979,7 +1979,7 @@ export class PoliciesOperations {
   /**
    * Check a policy before saving it.
    *
-   * Answers whether policies.put would save the policy, and if not, why and how to fix it. Saves nothing.
+   * Checks whether policies.put would save the policy, without saving it. If saving would fail, problem says why and how to fix it.
    */
   check(
     owner: string,
