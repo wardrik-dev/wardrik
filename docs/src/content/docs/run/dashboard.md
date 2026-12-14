@@ -41,6 +41,7 @@ see [From another machine](#from-another-machine).
 | Audit | who changed what |
 | Nodes | each node's memory, processes and load, what runs on it, and the agents that use the most memory |
 | Operations | a form for every operation in the [HTTP API](/reference/http-api/) |
+| Policies | each policy and the agents that use it. Edit a policy as YAML, which the page checks as you type, then save it. A policy from `policies/` can't be changed here, but you can save an edited copy under a new name |
 | MCP servers, Secrets, Notify targets, OAuth apps | add and remove each; entries from `config.yaml` show but can't be removed here |
 | Connections | your accounts on other services; connect and disconnect them |
 | Ceilings | spending ceilings, and what each has spent |

@@ -243,8 +243,7 @@ defmodule WardrikWeb.TriggersComponent do
           <p class="sub" style="margin-top: 0">
             Set <code>every</code>
             for a schedule, <code>feed</code>
-            for RSS or Atom feeds, or <code>webhook</code>
-            for incoming requests.
+            for RSS or Atom feeds, or <code>webhook</code> for incoming requests.
           </p>
           <Form.fields
             schema={@schema}

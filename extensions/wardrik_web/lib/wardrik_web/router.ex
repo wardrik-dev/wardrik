@@ -39,7 +39,8 @@ defmodule WardrikWeb.Router do
               doc: """
               The settings pages to turn on, as `{module, opts}` for each page. `:servers`,
               `:secrets`, `:notify_targets` and `:oauth_apps` take a `WardrikWeb.Settings`.
-              `:connections` takes a `WardrikWeb.Connections`.
+              `:connections` takes a `WardrikWeb.Connections`, and `:policies` takes a
+              `WardrikWeb.Policies`.
               """
             ],
             socket_path: [
@@ -92,14 +93,8 @@ defmodule WardrikWeb.Router do
           live "/operations", WardrikWeb.OperationsLive
           live "/operations/:operation", WardrikWeb.OperationLive
 
-          for page <- WardrikWeb.SettingPage.all() do
-            live "/#{page.path}",
-                 if(page.key == :connections,
-                   do: WardrikWeb.ConnectionsLive,
-                   else: WardrikWeb.SettingsLive
-                 ),
-                 page.key
-          end
+          for page <- WardrikWeb.SettingPage.all(),
+              do: live("/#{page.path}", page.live, page.key)
 
           for page <- WardrikWeb.Dashboard.pages(dashboard),
               do: live("/x/#{page.path}", page.live)

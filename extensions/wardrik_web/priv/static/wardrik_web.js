@@ -16,6 +16,28 @@
         this.handleEvent("composer:sent", () => { this.el.value = "" })
       }
     },
+    // Colors the YAML in a text box as it's typed: the box is transparent over a colored copy.
+    // Tab indents by two spaces.
+    YamlEditor: {
+      mounted() {
+        const area = this.el.querySelector("textarea")
+        const pre = this.el.querySelector("pre")
+        const code = pre.querySelector("code")
+        const sync = () => {
+          code.textContent = area.value + "\n"
+          Prism.highlightElement(code)
+        }
+        area.addEventListener("input", sync)
+        area.addEventListener("scroll", () => { pre.scrollTop = area.scrollTop; pre.scrollLeft = area.scrollLeft })
+        area.addEventListener("keydown", (e) => {
+          if (e.key !== "Tab" || e.shiftKey) return
+          e.preventDefault()
+          area.setRangeText("  ", area.selectionStart, area.selectionEnd, "end")
+          area.dispatchEvent(new Event("input", { bubbles: true }))
+        })
+        sync()
+      }
+    },
     // Counts the time since data-since, as 0:42 or 1:05:09.
     Elapsed: {
       mounted() {

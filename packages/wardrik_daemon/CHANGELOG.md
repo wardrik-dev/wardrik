@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The dashboard has a Policies page. It lists each policy and the agents that use it, and edits a
+  policy as YAML, checked as you type. Files in `policies/` stay read-only there; save an edited
+  copy under a new name instead.
+
 - The Configuration page colors `config.yaml` and the policy files.
 - `wardrik policy ls` has a USED BY column, which names the agents that use each policy.
 - `wardrik policy save FILE` saves a policy for an org's agents without a reload. `policy ls`,
