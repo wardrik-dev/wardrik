@@ -20,7 +20,8 @@ defmodule Wardrik.DeploymentTest do
         store: store,
         deployment: "test",
         capabilities: [tools: Wardrik.Test.Tools],
-        policies: [careful: [ask: ["echo"]]]
+        policies: [careful: [ask: ["echo"]]],
+        approval_timeout: 3600
       )
 
     start_supervised!({Wardrik.Store, store})
@@ -143,6 +144,57 @@ defmodule Wardrik.DeploymentTest do
                run!(scope, "deployment.runtime", %{})
 
       assert {:error, %Wardrik.Error{type: :not_found}} = Wardrik.Agent.runtime(scope, "acme/bot")
+    end
+  end
+
+  describe "the deployment's activity" do
+    test "says when the deployment is busy, and when work is next due", %{
+      fake: fake,
+      wardrik: wardrik,
+      scope: scope
+    } do
+      events = Wardrik.events(wardrik)
+      :ok = Wardrik.EventLog.subscribe(events, :all)
+
+      assert {:ok, %Wardrik.DeploymentActivity{busy: false, since: nil, next_at: nil}} =
+               Wardrik.Deployment.activity(scope)
+
+      ci = %{scope | policy: "careful"}
+      {:ok, _agent} = Wardrik.Agent.define(ci, "acme/bot", model: @model, tools: ["tools"])
+
+      run!(scope, "agent.trigger_set", %{
+        "agent" => "acme/bot",
+        "trigger" => "daily",
+        "every" => "1d",
+        "prompt" => "Go."
+      })
+
+      assert {:ok, %Wardrik.DeploymentActivity{busy: false, since: %DateTime{}, next_at: daily}} =
+               Wardrik.Deployment.activity(scope)
+
+      assert DateTime.diff(daily, DateTime.utc_now(), :minute) in 1435..1440
+
+      test = self()
+
+      Wardrik.Testing.Model.answer(fake, fn _request ->
+        send(test, {:asked, self()})
+        assert_receive :go
+        calling([call("call_1", "echo", %{})])
+      end)
+
+      run!(scope, "agent.ask", %{"agent" => "acme/bot", "content" => "Echo"})
+      assert_receive {:asked, model}
+
+      assert {:ok, %Wardrik.DeploymentActivity{busy: true, next_at: ^daily}} =
+               Wardrik.Deployment.activity(scope)
+
+      send(model, :go)
+      until("wardrik.run.interrupted")
+
+      assert {:ok, %Wardrik.DeploymentActivity{busy: false, next_at: expires_at}} =
+               Wardrik.Deployment.activity(scope)
+
+      assert DateTime.diff(expires_at, DateTime.utc_now(), :minute) in 59..60
     end
   end
 end

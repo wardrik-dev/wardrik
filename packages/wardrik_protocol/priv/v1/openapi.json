@@ -2084,6 +2084,43 @@
         }
       }
     },
+    "/v1/deployment/activity": {
+      "get": {
+        "operationId": "deployment.activity",
+        "summary": "Read what the deployment is doing",
+        "tags": [
+          "Deployment"
+        ],
+        "x-wardrik-action": "deployment.activity",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "deployment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Whether an agent is busy, since when, and when work is next due.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:deployment_activity"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/deployment/nodes": {
       "get": {
         "operationId": "deployment.nodes",

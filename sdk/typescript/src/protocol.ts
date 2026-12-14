@@ -1114,6 +1114,23 @@ export interface Deny {
   reason?: string;
 }
 /**
+ * What deployment.activity answers: whether an agent is working now, when what the agents do last changed, and when the deployment next has work due. A host that suspends an idle machine reads it to know when to suspend and when to start the machine again.
+ */
+export interface DeploymentActivity {
+  /**
+   * true while an agent answers a message, runs a tool, or has messages queued. An agent waiting for a person isn't busy.
+   */
+  busy: boolean;
+  /**
+   * When what a running agent does last changed, such as when the last answer finished. null when no agent runs.
+   */
+  since: string | null;
+  /**
+   * The earliest time the deployment has work due: a trigger's next run, or when an agent stops waiting for a person who hasn't answered. null when nothing is due. The work only happens while the deployment runs.
+   */
+  next_at: string | null;
+}
+/**
  * What an operation answers when it fails, and what every HTTP answer of 400 and above holds.
  */
 export interface ErrorBody {

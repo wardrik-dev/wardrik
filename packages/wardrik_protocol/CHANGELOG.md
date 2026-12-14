@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `deployment.activity` (`GET /v1/deployment/activity`) answers `busy`, `since` and `next_at`,
+  as `Wardrik.DeploymentActivity`.
 - Breaking: `servers.put`, `notify_targets.put` and `providers.put` replace `servers.add`,
   `notify_targets.add` and `providers.add`. They are `PUT /v1/owners/{owner}/servers/{name}`,
   `PUT /v1/owners/{owner}/notify_targets/{name}` and `PUT /v1/owners/{owner}/providers/{name}`,

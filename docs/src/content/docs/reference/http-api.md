@@ -856,6 +856,31 @@ curl $WARDRIK_URL/v1/deployment/nodes -H "Authorization: Bearer $WARDRIK_TOKEN"
  "running": 5, "idle": 14, "parked": 2, "asleep": 40}
 ```
 
+### Read what the deployment is doing
+
+`GET /v1/deployment/activity`
+
+Says whether an agent is working now, and when the deployment next has work due. A host that
+suspends the machine while Wardrik is idle reads it to decide when to suspend the machine, and
+when to start the machine again.
+
+```sh
+curl $WARDRIK_URL/v1/deployment/activity -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"busy": false, "since": "2026-12-14T21:40:12Z", "next_at": "2026-12-15T09:00:00Z"}
+```
+
+- `busy` is `true` while an agent answers a message, runs a tool, or has messages queued. An
+  agent that waits for a person isn't busy.
+- `since` is when what a running agent does last changed, such as when the last answer finished.
+  It is `null` when no agent runs.
+- `next_at` is the earliest time that work is due: a trigger's next run, or the time when an
+  agent stops waiting for a person who hasn't answered. It is `null` when nothing is due. Work
+  that is due runs only while Wardrik runs, so a host that suspends the machine starts it again
+  before `next_at`.
+
 ### Read resource use
 
 `GET /v1/deployment/runtime`

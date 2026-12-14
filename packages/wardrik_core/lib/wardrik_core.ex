@@ -303,6 +303,13 @@ defmodule WardrikCore do
   @spec status(GenServer.server()) :: :idle | :running | :waiting | :due
   def status(agent), do: GenServer.call(agent, :status)
 
+  @doc """
+  Returns when the agent stops waiting on a person and rejects the calls it waits on, or `nil`
+  while it waits on nobody or its `approval_timeout` is `:infinity`.
+  """
+  @spec expires_at(GenServer.server()) :: DateTime.t() | nil
+  def expires_at(agent), do: GenServer.call(agent, :expires_at)
+
   @doc "Stops the agent. It stays saved, and runs again when started."
   @spec stop(GenServer.server()) :: :ok
   def stop(agent), do: GenServer.call(agent, :stop)

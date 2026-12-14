@@ -73,6 +73,7 @@ defmodule Wardrik.Catalog do
         "hook.deliver" => &Triggers.deliver/2,
         "hook.broker" => &Broker.deliver/2,
         "deployment.reload" => &Deployment.reload/2,
+        "deployment.activity" => &Deployment.activity/2,
         "deployment.nodes" => &Deployment.nodes/2,
         "deployment.runtime" => &Runtime.deployment/2,
         "agent.runtime" => &Runtime.agent/2,

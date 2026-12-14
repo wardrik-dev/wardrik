@@ -269,6 +269,23 @@ defmodule Wardrik.Triggers do
   end
 
   @doc """
+  Returns when the next trigger runs, of every agent's, or `nil` if none runs on a schedule.
+
+      Wardrik.Triggers.next_at(MyApp.Triggers)
+      #=> ~U[2026-11-04 09:00:00Z]
+  """
+  @spec next_at(atom()) :: DateTime.t() | nil
+  def next_at(triggers) do
+    triggers
+    |> settings()
+    |> Map.fetch!(:store)
+    |> Records.records()
+    |> Enum.map(&Records.next_at/1)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.min(DateTime, fn -> nil end)
+  end
+
+  @doc """
   Asks the agent about a request sent to its webhook trigger.
 
       Wardrik.Triggers.deliver(MyApp.Triggers,

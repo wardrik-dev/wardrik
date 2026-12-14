@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `deployment.activity` says whether an agent is busy, since when, and when work is next due.
 - Breaking: `servers.put(owner, name, input)`, `notifyTargets.put(owner, name, input)` and
   `providers.put(owner, name, input)` replace `add(owner, input)`. Each adds the item, or
   replaces the owner's item with that name.
