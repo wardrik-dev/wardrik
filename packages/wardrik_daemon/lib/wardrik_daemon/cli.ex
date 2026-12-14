@@ -22,6 +22,7 @@ defmodule WardrikDaemon.CLI do
   alias WardrikDaemon.CLI.Context
   alias WardrikDaemon.CLI.Files
   alias WardrikDaemon.CLI.Help
+  alias WardrikDaemon.CLI.MCP
   alias WardrikDaemon.CLI.Policies
   alias WardrikDaemon.CLI.Servers
   alias WardrikDaemon.CLI.Tokens
@@ -35,6 +36,7 @@ defmodule WardrikDaemon.CLI do
   def commands,
     do:
       Admin.commands() ++
+        MCP.commands() ++
         Agents.commands() ++
         Approvals.commands() ++
         Policies.commands() ++
@@ -42,9 +44,20 @@ defmodule WardrikDaemon.CLI do
         Triggers.commands() ++
         Servers.commands() ++ Access.commands() ++ VaultSetup.commands() ++ Tokens.commands()
 
-  @doc "Runs the command `argv` names, as `bin/wardrik` does, then halts the VM with its exit status."
+  @doc """
+  Runs the command `argv` names, as `bin/wardrik` does, then halts the VM with its exit status.
+
+  Logs go to standard error, since standard output carries what the command answers, such as
+  its JSON or, for `mcp serve`, its MCP messages.
+  """
   @spec halt([String.t()]) :: no_return()
   def halt(argv) do
+    {:ok, handler} = :logger.get_handler_config(:default)
+    :ok = :logger.remove_handler(:default)
+
+    :ok =
+      :logger.add_handler(:default, :logger_std_h, %{handler | config: %{type: :standard_error}})
+
     {:ok, _started} = Application.ensure_all_started([:req, :req_llm, :yaml_elixir, :owl])
     status = main(argv)
     System.halt(status)

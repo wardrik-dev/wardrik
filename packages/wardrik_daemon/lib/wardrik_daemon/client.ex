@@ -29,6 +29,29 @@ defmodule WardrikDaemon.Client do
   end
 
   @doc """
+  Sends `message`, one MCP message as JSON text, to the daemon's `/mcp`. Returns the daemon's
+  answer as JSON text, or `nil` when the daemon answers nothing, as it does for a notification.
+  """
+  @spec mcp(t(), String.t()) :: {:ok, String.t() | nil} | error()
+  def mcp(client, message) do
+    [
+      method: :post,
+      base_url: client.url,
+      url: "/mcp",
+      auth: {:bearer, client.secret},
+      headers: [content_type: "application/json", accept: "application/json, text/event-stream"],
+      body: message,
+      decode_body: false,
+      receive_timeout: :infinity,
+      retry: false
+    ]
+    |> Req.new()
+    |> Req.merge(client.req_options)
+    |> Req.request()
+    |> answer_mcp(client)
+  end
+
+  @doc """
   Opens operation `id`'s events as a stream. Read them with `next/2`. Nothing after it returns is missed.
   With `"after"` in `input`, it reads the events after that cursor.
   """
@@ -141,6 +164,19 @@ defmodule WardrikDaemon.Client do
     do: {:error, "internal", "The daemon answered #{status}."}
 
   defp answer({:error, _reason}, client), do: unreachable(client)
+
+  defp answer_mcp({:ok, %Req.Response{status: 202}}, _client), do: {:ok, nil}
+
+  defp answer_mcp({:ok, %Req.Response{status: status, body: body}}, _client)
+       when status in [200, 400],
+       do: {:ok, body}
+
+  defp answer_mcp({:ok, %Req.Response{body: body} = response}, client) do
+    decoded = decode(body)
+    answer({:ok, %{response | body: decoded}}, client)
+  end
+
+  defp answer_mcp({:error, _reason}, client), do: unreachable(client)
 
   defp handle_open({:ok, %Req.Response{status: 200} = response}, _client, cursor) do
     response =
