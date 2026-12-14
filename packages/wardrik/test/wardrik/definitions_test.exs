@@ -646,7 +646,24 @@ defmodule Wardrik.DefinitionsTest do
       assert ["wardrik.agent.defined", "wardrik.agent.forgotten"] =
                Enum.map(changes, & &1["type"])
 
-      assert %{"data" => %{"actor" => %{"id" => "acme/@maria"}}} = List.last(changes)
+      assert %{"data" => %{"actor" => %{"id" => "acme/@maria"}} = data} = List.last(changes)
+      refute Map.has_key?(data, "assumed_by")
+    end
+
+    test "records who acted for the principal", %{scope: scope} do
+      define(scope, "acme/triage", %{"model" => @model})
+
+      assert run!(%{scope | actor: {:app, "tok_1"}}, "agent.forget", %{"agent" => "acme/triage"}) ==
+               nil
+
+      assert %{"events" => changes} = run!(scope, "audit.list", %{})
+
+      assert %{
+               "data" => %{
+                 "actor" => %{"id" => "acme/@maria"},
+                 "assumed_by" => [%{"id" => "app:tok_1"}]
+               }
+             } = List.last(changes)
     end
 
     test "empties a conversation, but not while it waits on a person", %{

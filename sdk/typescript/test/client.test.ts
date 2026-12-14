@@ -36,6 +36,23 @@ describe("requests", () => {
     assert.equal(server.received[0]!.headers.authorization, "Bearer wardrik_secret");
   });
 
+  test("name the person an app token acts for, from the client or as(), and no one otherwise", async () => {
+    server.on("GET", path, (_request, response) => json(response, 200, snapshot("c3")));
+
+    await wardrik.agent(id).read();
+    await wardrik.as("cust_42").agent(id).read();
+    await new Wardrik({ url: server.url, token: "wardrik_app", user: "cust_43" }).agent(id).read();
+
+    assert.deepEqual(
+      server.received.map((request) => [request.headers.authorization, request.headers["wardrik-user"]]),
+      [
+        ["Bearer wardrik_secret", undefined],
+        ["Bearer wardrik_secret", "cust_42"],
+        ["Bearer wardrik_app", "cust_43"],
+      ],
+    );
+  });
+
   test("send a conversation's operations to its routes, with both IDs encoded", async () => {
     const conversation = "/v1/agents/a%2Fb/conversations/C1%2F1696%20.1234";
     server.on("GET", conversation, (_request, response) => json(response, 200, snapshot("c4")));
@@ -186,6 +203,21 @@ describe("many agents", () => {
         ["GET", "/v1/interrupts"],
       ],
     );
+  });
+
+  test("are made and found by owner and name, the daemon's operations", async () => {
+    const record = { id: "agt_b", name: "assistant-cust_42", org: "shop-customers", owner: "shop-customers/@cust_42" };
+    server.on("POST", "/v1/owners/me/agents", (_request, response) => json(response, 201, record));
+    server.on("GET", "/v1/owners/me/agents", (_request, response) => json(response, 200, { agents: [record] }));
+
+    const made = await wardrik.agents.create("me", { name: "assistant-cust_42", display_name: "Assistant", model: "anthropic:claude-sonnet-5" });
+    assert.deepEqual(made, record);
+    assert.deepEqual(await wardrik.agents.find("me", { name: "assistant-cust_42" }), [record]);
+
+    assert.deepEqual(sent(), [
+      ["POST", "/v1/owners/me/agents", { name: "assistant-cust_42", display_name: "Assistant", model: "anthropic:claude-sonnet-5" }],
+      ["GET", "/v1/owners/me/agents?name=assistant-cust_42", undefined],
+    ]);
   });
 });
 

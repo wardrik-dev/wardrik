@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-API tokens identify users or agents. Roles define allowed operations, and bindings grant those
+API tokens identify users, agents or apps. Roles define allowed operations, and bindings grant those
 roles within an organization (org). Configure both in `config.yaml`.
 
 ```yaml title="~/.config/wardrik/config.yaml"
@@ -99,6 +99,7 @@ bindings:
 ```sh
 wardrik token create ci --subject user:acme/@ci --expires 90d
 wardrik token create triage-bot --subject agent:triage     # authenticates as the agent
+wardrik token create storefront --subject app:shop-customers  # acts for that org's people
 wardrik token ls
 wardrik token revoke mzxw6ytboi
 ```
@@ -124,6 +125,66 @@ bindings:
 - `names` lists the subjects it can create tokens for.
 - Listing tokens is `read`, and revoking one is `delete` on its ID.
 - Only the admin can create a token for `user:admin`.
+
+## App tokens: act for your own users
+
+An app token lets your app's server act for the people who use your app, with one token for all
+of them. Each request names the person in the `Wardrik-User` header, by their ID in your app.
+
+Put your app's users in an org of their own, separate from the org your team works in. An app
+token can act for anyone in its org, so a separate org keeps your team's own agents and secrets
+out of its reach:
+
+```yaml title="~/.config/wardrik/config.yaml"
+org: shop
+orgs:
+  shop: {}
+  shop-customers: {}
+```
+
+```sh
+wardrik token create storefront --subject app:shop-customers --expires 365d
+```
+
+Wardrik places each person's ID in the token's org. With this token, `Wardrik-User: cust_42` acts
+for the user `shop-customers/@cust_42`. A person needs no setup: they exist as soon as a request
+names them.
+
+```sh
+curl -s -X POST -H "authorization: Bearer $APP_TOKEN" -H "wardrik-user: cust_42" \
+  -H "content-type: application/json" http://127.0.0.1:4747/v1/owners/me/agents \
+  -d '{"name": "assistant-cust_42", "display_name": "Assistant", "model": "anthropic:claude-sonnet-5"}'
+# {"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", "name": "assistant-cust_42", "org": "shop-customers", "owner": "shop-customers/@cust_42"}
+```
+
+- A request acts for the person exactly as their own token would, over what they own: their
+  agents, secrets, OAuth apps and connections. It can create their agents and approve their
+  agents' calls.
+- A request never acts with a role that a binding gives the person, and it reaches nothing that
+  the person doesn't own.
+- `me` names the person wherever an owner goes, so your app doesn't need to know how Wardrik
+  names them.
+- A request with an app token and no `Wardrik-User` header is refused with `401`. So is a request
+  that names a person with any other kind of token.
+- The audit records each change as the person's, and lists the app token in `assumed_by`.
+- Agent names are unique in an org, so give each person's agent a name of its own, such as
+  `assistant-cust_42`. Set the agent's `display_name` to the name people see, such as
+  `Assistant`. Wardrik shows the display name in chats and notices, and your app reads it from
+  the agent's definition.
+- The customers' org can have its own policy and spending ceiling, as any org can.
+
+### Keep it safe
+
+An app token can act for every person in its org, so treat it like your database password:
+
+- Keep it on your server, in your secret store. Never send it to a browser or a mobile app.
+- Rotate it before it expires. Create the new token, deploy it, then revoke the old one with
+  `wardrik token revoke ID`. `wardrik token ls` lists your tokens with their IDs.
+- If it leaks, revoke it at once. A revoked token is refused immediately, and its event streams
+  close within 15 seconds. See [`token revoke`](/reference/cli/#tokens) and
+  [Revoke a token](/reference/http-api/#revoke-a-token) over HTTP.
+- To see what a token did, read the [audit log](/reference/http-api/#read-the-audit-log) with
+  `wardrik audit`. Each change the token made lists the token in `assumed_by`.
 
 ## The `wardrik` command's token
 

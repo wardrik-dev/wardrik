@@ -19,6 +19,9 @@ defmodule WardrikDaemon.Authorizer do
     * A chat member acts as the user `WardrikDaemon.ChannelMembers` maps them to. They may only
       `ask`, `read`, `events` and decide, on the agents of the workspace's owner. Whoever asked
       for a turn may always decide its calls, and stop it.
+    * An app acts for a person in its org, with everything that person owns, as they would
+      themselves. It never acts with a role a binding gives that person, and reaches nothing
+      else. See `WardrikDaemon.Authenticator`.
     * Tokens are in no org: only a binding in `"*"` on `token` reaches them. Only the admin makes
       a token for `user:admin`.
     * An agent the daemon has no record of is not found. See `WardrikDaemon.AgentRecords`.
@@ -102,6 +105,9 @@ defmodule WardrikDaemon.Authorizer do
        when action in @uses do
     if uses?(request.principal, owner), do: :ok, else: {:error, :forbidden}
   end
+
+  defp decide(%Request{actor: {:app, _token}} = request, opts),
+    do: if(owns?(%{request | actor: nil}, opts), do: :ok, else: {:error, :not_found})
 
   defp decide(%Request{} = request, opts),
     do: if(owns?(request, opts), do: :ok, else: bind(request, opts))

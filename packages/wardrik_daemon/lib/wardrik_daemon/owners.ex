@@ -50,6 +50,15 @@ defmodule WardrikDaemon.Owners do
   def user?(id), do: valid?(id) and person(id) != nil
 
   @doc """
+  Returns whether `owner` is an org: neither a person in one nor the deployment.
+
+      WardrikDaemon.Owners.org?("acme")
+      #=> true
+  """
+  @spec org?(String.t()) :: boolean()
+  def org?(owner), do: owner != @deployment and valid?(owner) and person(owner) == nil
+
+  @doc """
   Returns `owner`'s org.
 
       WardrikDaemon.Owners.org("acme/@jon")

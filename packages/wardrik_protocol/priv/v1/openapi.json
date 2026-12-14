@@ -4137,7 +4137,7 @@
         "name": "owner",
         "in": "path",
         "required": true,
-        "description": "The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner.",
+        "description": "The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner.",
         "schema": {
           "type": "string"
         }

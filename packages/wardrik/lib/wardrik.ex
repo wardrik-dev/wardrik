@@ -626,6 +626,20 @@ defmodule Wardrik do
   end
 
   @doc """
+  Returns an operation's `input` with its `"owner"` named for `scope`. `"me"` names the scope's
+  principal, so a caller can name their own without knowing how Wardrik names them. Every other
+  owner names itself. Each operation's input passes through here before it's authorized.
+
+      Wardrik.name_owner(Wardrik.as(MyApp.AgentRuntime, "acme/@cust_42"), %{"owner" => "me"})
+      #=> %{"owner" => "acme/@cust_42"}
+  """
+  @spec name_owner(Scope.t(), map()) :: map()
+  def name_owner(%Scope{principal: principal}, %{"owner" => "me"} = input),
+    do: %{input | "owner" => principal.id}
+
+  def name_owner(%Scope{}, input), do: input
+
+  @doc """
   Returns the scope `principal` acts in. Every operation takes one.
 
       scope = Wardrik.as(MyApp.AgentRuntime, "user_42")

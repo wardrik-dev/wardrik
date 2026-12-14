@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A policy entry has `agents`: the agents that use the policy, each with its `id` and `name`.
+- The `owner` parameter takes `me` for the caller.
 - `policies.list`, `policies.check`, `policies.put` and `policies.remove`, with `policy_entry`,
   `policies`, `policy_input` and `policy_check`, and the events `wardrik.policy.saved` and
   `wardrik.policy.removed`.
