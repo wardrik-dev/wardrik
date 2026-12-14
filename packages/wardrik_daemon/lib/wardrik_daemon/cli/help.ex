@@ -8,6 +8,7 @@ defmodule WardrikDaemon.CLI.Help do
     "Set up",
     "Agents",
     "Approvals",
+    "Policies",
     "Triggers",
     "Files",
     "MCP servers",
