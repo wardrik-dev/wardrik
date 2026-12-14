@@ -212,10 +212,41 @@ return toUIMessageStreamResponse(agent, messages, {
 });
 ```
 
+## Serve each of your users
+
+When your app serves many people, give each person an agent of their own, and act for them with
+an [app token](/run/orgs/#app-tokens-act-for-your-own-users). One app token serves every person.
+Each request names the person, and reaches only what that person owns.
+
+```ts
+const wardrik = new Wardrik({ token: process.env.WARDRIK_APP_TOKEN });
+
+export async function POST(request: Request) {
+  const { id, messages } = await request.json();
+  const user = await signedInUser(request);
+  const agent = wardrik.as(user.id).agent(user.agentId, { conversation: id });
+  return toUIMessageStreamResponse(agent, messages, { signal: request.signal });
+}
+```
+
+This example assumes your app's own `signedInUser` function, and that your app saved each
+person's agent ID when it created their agent.
+
+Agent names are unique in an org, so give each person's agent a name of its own, such as
+`assistant-cust_42`, and set its `display_name` to the name people see, such as `Assistant`.
+[App tokens](/run/orgs/#app-tokens-act-for-your-own-users) shows how to create a person's agent.
+
+- `wardrik.as(user.id)` sends the person's ID in the `Wardrik-User` header with every request.
+- The person approves or denies their own agent's tool calls in the chat, and Wardrik records
+  each decision as theirs.
+- One person can't read another person's agent or conversations, even with a chat ID they
+  guessed.
+
 ## Limitations
 
-- The route's API token can read every conversation of the agent. Before the route passes a chat
-  ID to Wardrik, check that the signed-in person is allowed to use that chat.
+- With a token for one user, the route can read every conversation of that user's agent. Before
+  the route passes a chat ID to Wardrik, check that the signed-in person is allowed to use that
+  chat, or act for each person with an app token.
 - The route sends only the text of the person's message to the agent. Files that the person
   attaches in the chat are not sent.
 - If the connection drops while the agent is working, the stream does not resume. Reload the page

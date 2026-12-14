@@ -20,8 +20,10 @@ defmodule WardrikDaemon.CLI.Tokens do
         summary: "make a token that acts as --subject, shown once",
         details: [
           "wardrik token create ana-laptop --subject user:acme/@ana --groups eng --expires 30d",
-          "--subject is a person in an org, as user:acme/@ana, or agent:NAME for an agent's own,",
-          "as agent:triage or agent:growth/triage.",
+          "--subject is a person in an org, as user:acme/@ana, agent:NAME for an agent's own,",
+          "as agent:triage or agent:growth/triage, or app:ORG for an app that acts for the",
+          "people of an org, as app:shop-customers. Each request with an app token names the",
+          "person in the Wardrik-User header. Give your app's users an org of their own.",
           "--groups names the groups, with commas, that bindings may give roles to. --expires",
           "takes s, m, h or d; 30d unless set.",
           "Making one needs the token kind in \"*\". Only the admin makes one for user:admin."

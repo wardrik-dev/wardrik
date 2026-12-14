@@ -16,6 +16,11 @@ export interface WardrikOptions {
   url?: string;
   /** Sent as `Authorization: Bearer`. Defaults to `WARDRIK_TOKEN`. */
   token?: string;
+  /**
+   * The person an app token acts for, by their ID in your app, as `"cust_42"`. Sent as the
+   * `Wardrik-User` header. Leave it out for any other token.
+   */
+  user?: string;
   /** The `fetch` to use. Defaults to the global one. */
   fetch?: typeof fetch;
   /** This process's name as a tool worker. Defaults to `"wardrik-sdk"`. */
@@ -43,6 +48,7 @@ const env = (name: string): string | undefined =>
  * Throws a `TypeError` without a token.
  */
 export class Wardrik extends Operations {
+  readonly #options: WardrikOptions;
   readonly #http: Http;
   readonly #runner: Runner;
   readonly #worker: Worker;
@@ -52,13 +58,33 @@ export class Wardrik extends Operations {
     if (!token) throw new TypeError("Wardrik needs a token: pass token, or set WARDRIK_TOKEN");
 
     const url = options.url ?? env("WARDRIK_URL") ?? "http://127.0.0.1:4747";
-    const http = new Http(url, token, options.fetch ?? globalThis.fetch);
+    const http = new Http(url, { token, user: options.user }, options.fetch ?? globalThis.fetch);
     const runner = new Runner(http);
 
     super(runner);
+    this.#options = { ...options, url, token };
     this.#http = http;
     this.#runner = runner;
     this.#worker = new Worker(options.name ?? "wardrik-sdk", version);
+  }
+
+  /**
+   * Returns a client that acts for the person `user`, with an app token. Makes no request.
+   *
+   * An app token acts for the people of its org. Each request names one of them, by their ID in
+   * your app, and reaches only what that person owns: their agents, secrets and connections.
+   * An operation that takes an owner takes `"me"` for the person.
+   *
+   * Integration fragment: `session` is your app's signed-in session, and `agentId` the person's
+   * agent.
+   *
+   * ```ts
+   * const wardrik = new Wardrik({ token: process.env.WARDRIK_APP_TOKEN });
+   * const agent = wardrik.as(session.userId).agent(agentId, { conversation: chatId });
+   * ```
+   */
+  as(user: string): Wardrik {
+    return new Wardrik({ ...this.#options, user });
   }
 
   /**

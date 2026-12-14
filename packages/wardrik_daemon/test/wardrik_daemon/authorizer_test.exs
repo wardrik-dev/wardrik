@@ -247,6 +247,39 @@ defmodule WardrikDaemon.AuthorizerTest do
              {:error, :not_found}
   end
 
+  test "an app acts for a person in what they own, and never with their roles", %{access: access} do
+    ana = [principal: "payments/@ana", actor: {:app, "tok"}]
+
+    for {action, resource} <- [
+          {"agent.ask", {:agent, "payments/@ana/notes"}},
+          {"agent.define", {:agent, "payments/@ana/notes"}},
+          {"agent.create", {:agents, "payments/@ana"}},
+          {"secret.put", {:secret, "payments/@ana"}},
+          {"connection.create", {:connection, "payments/@ana"}},
+          {"provider.use", {:provider, "deployment"}}
+        ],
+        do: assert(decide(access, ana ++ [action: action, resource: resource]) == :ok)
+
+    # Ana's operator binding reaches the org's agents when she acts herself.
+    assert decide(access,
+             principal: "payments/@ana",
+             action: "agent.ask",
+             resource: {:agent, "payments/triage"}
+           ) ==
+             :ok
+
+    for {action, resource} <- [
+          {"agent.ask", {:agent, "payments/triage"}},
+          {"agent.ask", {:agent, "growth/@ana/memo"}},
+          {"agent.create", {:agents, "payments"}},
+          {"token.create", {:token, "user:payments/@ana"}}
+        ],
+        do:
+          assert(
+            decide(access, ana ++ [action: action, resource: resource]) == {:error, :not_found}
+          )
+  end
+
   test "an owner's secrets are its own, and in its org; the deployment's need every org",
        %{access: access} do
     secret = fn principal, owner ->

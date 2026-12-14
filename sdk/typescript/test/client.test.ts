@@ -36,6 +36,23 @@ describe("requests", () => {
     assert.equal(server.received[0]!.headers.authorization, "Bearer wardrik_secret");
   });
 
+  test("name the person an app token acts for, from the client or as(), and no one otherwise", async () => {
+    server.on("GET", path, (_request, response) => json(response, 200, snapshot("c3")));
+
+    await wardrik.agent(id).read();
+    await wardrik.as("cust_42").agent(id).read();
+    await new Wardrik({ url: server.url, token: "wardrik_app", user: "cust_43" }).agent(id).read();
+
+    assert.deepEqual(
+      server.received.map((request) => [request.headers.authorization, request.headers["wardrik-user"]]),
+      [
+        ["Bearer wardrik_secret", undefined],
+        ["Bearer wardrik_secret", "cust_42"],
+        ["Bearer wardrik_app", "cust_43"],
+      ],
+    );
+  });
+
   test("send a conversation's operations to its routes, with both IDs encoded", async () => {
     const conversation = "/v1/agents/a%2Fb/conversations/C1%2F1696%20.1234";
     server.on("GET", conversation, (_request, response) => json(response, 200, snapshot("c4")));
