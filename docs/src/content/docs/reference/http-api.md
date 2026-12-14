@@ -168,12 +168,14 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/definition -H "Authorization: Bearer 
 
 ```json
 {"definition": {"instructions": "Answer customers' questions about their orders.", "tools": ["crm/*"]},
+ "source": "runtime",
  "missing": ["crm/*"]}
 ```
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `definition` | object | the definition, as it was sent |
+| `source` | string | `config` means that an [agent file](/reference/agent-files/) declares the agent, and only the file can change it. `runtime` means that the agent was defined through the API |
 | `missing` | array | configured tools that are unavailable, such as tools from a disconnected MCP server |
 | `next_runs` | object | when each trigger runs next, by trigger name; `null` for a webhook trigger |
 | `last_runs` | object | when each trigger's last run ended, with its `status`, by trigger name; a trigger that hasn't run isn't listed |

@@ -18,7 +18,11 @@
 - `wardrik mcp` shows that command for each MCP client it finds, and `wardrik init` shows it too.
 - The `wardrik` command writes its logs to standard error. Standard output carries only what the
   command answers.
-
+- The API and the dashboard can't change an agent that a file in `agents/` declares. Before, the
+  API accepted the change, and the next reload lost it. To change the agent, edit its file and
+  run `wardrik reload`. To manage the agent through the API instead, delete its file, run
+  `wardrik reload`, and create the agent again. The audit names the file in `assumed_by` for
+  each change that a reload makes.
 - The dashboard has a Policies page. It lists each policy and the agents that use it, and edits a
   policy as YAML, checked as you type. Files in `policies/` stay read-only there; save an edited
   copy under a new name instead.

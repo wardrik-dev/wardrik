@@ -46,6 +46,29 @@ defmodule WardrikDaemon.ServerTest do
 
     assert {:error, %Wardrik.Error{type: :conflict}} =
              Wardrik.Agent.forget(context.admin, id(context, "acme", "triage"))
+
+    triage_id = id(context, "acme", "triage")
+    triage = %{"agent" => triage_id}
+    instructions = Map.put(triage, "instructions", "Hi.")
+
+    assert {:error, %Wardrik.Error{type: :conflict, message: message}} =
+             Wardrik.run(context.admin, "agent.instructions_set", instructions)
+
+    assert message =~ "because a file declares it"
+    assert {:ok, %{"source" => "config"}} = Wardrik.run(context.admin, "agent.definition", triage)
+
+    assert {:ok, %{"events" => events}} = Wardrik.run(context.admin, "audit.list", %{})
+
+    assert Enum.any?(
+             events,
+             &match?(
+               %{
+                 "type" => "wardrik.agent.defined",
+                 "data" => %{"assumed_by" => [%{"id" => "declaration:agents/triage.md"}]}
+               },
+               &1
+             )
+           )
   end
 
   test "routes an agent file's notices", context do

@@ -24,6 +24,17 @@ issues need an engineer.
 - `wardrik reload` rereads `agents/`. A new definition applies from the agent's next turn.
 - If a file fails to parse, the agent keeps its last definition and the error is logged. `wardrik doctor` checks every file.
 - Deleting a file removes its agent on the next reload.
+- You can't change or forget a file's agent through the HTTP API or the dashboard, because the
+  next reload would overwrite the change. A request that changes the agent returns `409`. To
+  change the agent, edit its file and run `wardrik reload`.
+- Through the API and the dashboard, you can still send the agent messages, approve its calls,
+  stop it, and change its triggers. The agent can set its own triggers too. The next reload sets
+  the agent's triggers back to those in its file.
+- To manage the agent through the API instead, delete its file and run `wardrik reload`, which
+  removes the agent. Then create the agent again with the API or the dashboard. The new agent
+  has a new ID.
+- The audit records each change that a reload makes to an agent, with the agent's file in
+  `assumed_by`. For example, `declaration:agents/triage.md`.
 - Omitted keys default to `config.yaml`'s [`defaults`](/reference/config/#defaults).
 
 ## Keys

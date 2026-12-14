@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `agent.definition` answers `source`. It is `config` for an agent that a file declares, and
+  `runtime` for an agent defined through the API.
 - A policy entry has `agents`: the agents that use the policy, each with its `id` and `name`.
 - The `owner` parameter takes `me` for the caller.
 - `policies.list`, `policies.check`, `policies.put` and `policies.remove`, with `policy_entry`,

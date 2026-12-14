@@ -38,11 +38,45 @@ defmodule Wardrik.DeclarationsTest do
     )
 
     scope = owner(name)
+    declaration = %{scope | actor: {:declaration, "agents/triage.md"}}
 
-    for id <- ["acme/triage", "acme/notes"],
-        do: run!(scope, "agent.define", %{"agent" => id, "model" => @model})
+    run!(declaration, "agent.define", %{"agent" => "acme/triage", "model" => @model})
+    run!(scope, "agent.define", %{"agent" => "acme/notes", "model" => @model})
 
-    %{scope: scope}
+    %{scope: scope, declaration: declaration}
+  end
+
+  test "changes a declared agent only as its declaration", %{
+    scope: scope,
+    declaration: declaration
+  } do
+    define = %{"agent" => "acme/triage", "model" => @model}
+    instructions = %{"agent" => "acme/triage", "instructions" => "Be brief."}
+    describe = %{"agent" => "acme/triage", "description" => "Triage."}
+    named = %{"agent" => "acme/triage", "trigger" => "daily"}
+
+    trigger = %{
+      "agent" => "acme/triage",
+      "trigger" => "daily",
+      "every" => "1d",
+      "prompt" => "Go."
+    }
+
+    for {id, input} <- [
+          {"agent.define", define},
+          {"agent.instructions_set", instructions},
+          {"agent.describe", describe}
+        ],
+        do: assert(assert_refused(scope, id, input) == :conflict)
+
+    assert %{} = run!(declaration, "agent.instructions_set", instructions)
+    assert %{} = run!(scope, "agent.trigger_set", trigger)
+    assert %{} = run!(scope, "agent.trigger_remove", named)
+  end
+
+  test "says where a definition comes from", %{scope: scope} do
+    assert %{"source" => "config"} = run!(scope, "agent.definition", %{"agent" => "acme/triage"})
+    assert %{"source" => "runtime"} = run!(scope, "agent.definition", %{"agent" => "acme/notes"})
   end
 
   test "keeps a declared agent the API asks to forget", %{scope: scope} do
@@ -55,11 +89,14 @@ defmodule Wardrik.DeclarationsTest do
              run!(scope, "agents.forget", %{"agents" => ["acme/notes", "acme/triage"]})
   end
 
-  test "lets only a declared agent write allow_after in place", %{scope: scope} do
+  test "lets only a declared agent write allow_after in place", %{
+    scope: scope,
+    declaration: declaration
+  } do
     policy = %{"allow_after" => %{"outside" => ["github/add_labels"]}}
 
     assert %{} =
-             run!(scope, "agent.define", %{
+             run!(declaration, "agent.define", %{
                "agent" => "acme/triage",
                "model" => @model,
                "policy" => policy

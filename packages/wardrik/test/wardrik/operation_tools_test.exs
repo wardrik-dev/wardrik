@@ -89,7 +89,10 @@ defmodule Wardrik.OperationToolsTest do
       {"\"interrupts\"", answer("All quiet.")}
     ])
 
-    define(scope, "acme/worker", %{"model" => @model})
+    define(%{scope | actor: {:declaration, "agents/worker.md"}}, "acme/worker", %{
+      "model" => @model
+    })
+
     define(scope, "acme/ops", %{"model" => @model, "tools" => ["agents/*", "ops/read"]})
 
     run!(scope, "agent.ask", %{"agent" => "acme/ops", "content" => "How are things?"})
@@ -126,7 +129,10 @@ defmodule Wardrik.OperationToolsTest do
       {"\"asleep\"", answer("Stopped.")}
     ])
 
-    define(scope, "acme/worker", %{"model" => @model})
+    define(%{scope | actor: {:declaration, "agents/worker.md"}}, "acme/worker", %{
+      "model" => @model
+    })
+
     define(scope, "acme/ops", %{"model" => @model, "tools" => ["ops/agent.stop"]})
 
     run!(scope, "agent.ask", %{"agent" => "acme/ops", "content" => "Stop the worker"})

@@ -249,16 +249,12 @@ defmodule Wardrik.AgentTools do
   defp define(me, agent, definition) do
     wardrik = Wardrik.Instance.fetch!(me.wardrik)
 
-    if Wardrik.Declarations.declared?(wardrik, agent) do
-      {:error, "#{agent} is declared by a file, which a person changes."}
-    else
-      input =
-        definition
-        |> Wardrik.Type.json()
-        |> Map.put("agent", agent)
+    input =
+      definition
+      |> Wardrik.Type.json()
+      |> Map.put("agent", agent)
 
-      run(%{me | policy: policy(wardrik, me.id)}, "agent.define", input)
-    end
+    run(%{me | policy: policy(wardrik, me.id)}, "agent.define", input)
   end
 
   defp policy(wardrik, id) do
