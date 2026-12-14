@@ -117,3 +117,22 @@ See all judge settings in [Policies › Judges](/reference/policies/#judges).
 
 A judge can also decide which finished turns reach people. See
 [Notifications › Judge finished turns](/build/notices/#judge-finished-turns).
+
+## Try an edit first
+
+Before you change a policy, see what the change would do to the calls an agent already made:
+
+```sh
+wardrik policy replay triage /tmp/careful.yaml
+```
+
+```
+CALL     TOOL         WAS    NOW  BECAUSE
+call_7   shell__exec  allow  ask  shell/*
+41 would be decided the same.
+```
+
+Each call is decided again from what the log recorded: its arguments, the resources it acts on,
+the labels of content the run had read, and the judge's answers. Budgets aren't replayed. See
+[CLI › Policies](/reference/cli/#policies) and the
+[HTTP API](/reference/http-api/#replay-tool-calls-with-an-edited-policy).

@@ -83,6 +83,24 @@ wardrik agent kill triage toolu_01
 wardrik approval deny triage toolu_01 --reason "Not this quarter." --conversation C1
 ```
 
+## Policies
+
+| Command | Does |
+| --- | --- |
+| `policy replay AGENT FILE [--limit N]` | shows what the edited policy in FILE would decide on the agent's recorded tool calls |
+
+```sh
+cp ~/.config/wardrik/policies/careful.yaml /tmp/careful.yaml
+# Edit /tmp/careful.yaml, then:
+wardrik policy replay triage /tmp/careful.yaml
+```
+
+- The file's name is the policy's name, as `careful.yaml` is `careful`. The agent's definition
+  must name that policy.
+- Nothing runs, and the judge's model isn't called. The command reuses the judge's recorded
+  answers. A call that needs an answer to a new or reworded question is listed but not decided.
+- `--limit` replays that many of the newest calls. The default is 500.
+
 ## Triggers
 
 | Command | Does |

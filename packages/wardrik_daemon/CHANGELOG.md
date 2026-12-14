@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `wardrik policy replay AGENT FILE` shows what an edited policy would decide on an agent's
+  recorded tool calls, before you change the policy.
+
 ## 0.1.0-rc.39 (2026-12-13)
 
 - `wardrik agent follow` and `wardrik agent ask` reconnect when the connection to the daemon
