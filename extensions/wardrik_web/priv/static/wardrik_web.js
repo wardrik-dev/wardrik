@@ -67,6 +67,15 @@
       }
     }
   })
+  // Colors the JSON and YAML code blocks with Prism, when one appears and when the page puts its
+  // plain text back.
+  const highlight = () => {
+    for (const code of document.querySelectorAll("code.language-json, code.language-yaml, code.language-yml")) {
+      if (!code.querySelector(".token")) Prism.highlightElement(code)
+    }
+  }
+  new MutationObserver(highlight).observe(document.body, { childList: true, subtree: true, characterData: true })
+  highlight()
   document.addEventListener("click", (e) => {
     const summary = e.target.closest("summary")
     if (summary && summary.parentElement.tagName === "DETAILS") summary.parentElement.dataset.toggled = "1"

@@ -98,7 +98,7 @@ defmodule WardrikDaemon.Web.TokensLive do
       </header>
       <div class="body">
         <p class="sub" style="margin-top: 0">Copy the secret now. It isn't shown again.</p>
-        <pre class="json">{@created["secret"]}</pre>
+        <pre class="code">{@created["secret"]}</pre>
       </div>
     </div>
 

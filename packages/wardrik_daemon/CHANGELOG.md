@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Configuration page colors `config.yaml` and the policy files.
 - `wardrik policy ls` has a USED BY column, which names the agents that use each policy.
 - `wardrik policy save FILE` saves a policy for an org's agents without a reload. `policy ls`,
   `policy check` and `policy rm` list, check and remove saved policies. You can't save a policy

@@ -71,7 +71,7 @@ defmodule WardrikDaemon.Web.ConfigLive do
     </div>
     <div :for={{path, text} <- @files} class="card">
       <header><code>{path}</code></header>
-      <pre class="json config">{text}</pre>
+      <.code text={text} language="yaml" />
     </div>
     """
   end

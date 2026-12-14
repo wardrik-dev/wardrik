@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The dashboard colors JSON and YAML: tool arguments and results, definitions, approvals, and
+  code blocks in chat messages. It uses Prism 1.30 with its JSON and YAML grammars, about 4 KB
+  gzipped, served with the dashboard's own script.
+- `WardrikWeb.Components.code/1` shows a block of code. It colors JSON and YAML.
+
 ## 0.1.0-rc.9 (2026-12-13)
 
 - The dashboard's Documentation link goes to wardrik.tech.
