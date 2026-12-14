@@ -127,8 +127,8 @@ config :req_llm, stream_pool_size: 64
 
 ### Hosts with only an IPv6 address
 
-The BEAM connects over IPv4 alone by default, so a model, MCP server or webhook at a host with only
-an IPv6 address fails with `nxdomain`. Fly.io's private `.internal` addresses are like this. To try
+Connections use IPv4 alone by default, so a model, MCP server or webhook at a host with only an
+IPv6 address fails with `nxdomain`. Some private networks give hosts only IPv6 addresses. To try
 IPv6 first and then IPv4, turn on `inet6` for `ReqLLM`'s pool and for `Req`:
 
 ```elixir

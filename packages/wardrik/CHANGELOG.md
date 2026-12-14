@@ -3,8 +3,7 @@
 ## Unreleased
 
 - MCP connections try IPv6 first, then IPv4, so Wardrik reaches MCP servers at hosts that have
-  only an IPv6 address, such as Fly.io's private addresses. "Run Wardrik" shows how to do the
-  same for model calls and other requests.
+  only an IPv6 address. "Run Wardrik" shows how to do the same for model calls and other requests.
 
 - `policies.list` says which agents use each policy, in `agents`. It lists only the agents that
   the caller may read.
