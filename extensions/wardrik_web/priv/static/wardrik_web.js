@@ -26,6 +26,7 @@
         const sync = () => {
           code.textContent = area.value + "\n"
           Prism.highlightElement(code)
+          code.dataset.colored = code.textContent
         }
         area.addEventListener("input", sync)
         area.addEventListener("scroll", () => { pre.scrollTop = area.scrollTop; pre.scrollLeft = area.scrollLeft })
@@ -89,11 +90,14 @@
       }
     }
   })
-  // Colors the JSON and YAML code blocks with Prism, when one appears and when the page puts its
-  // plain text back.
+  // Colors the JSON and YAML code blocks with Prism, when one appears and when its text changes.
+  // Each block remembers the text it was colored for: text with nothing to color has no tokens,
+  // so checking for tokens would color it again on every change Prism makes.
   const highlight = () => {
     for (const code of document.querySelectorAll("code.language-json, code.language-yaml, code.language-yml")) {
-      if (!code.querySelector(".token")) Prism.highlightElement(code)
+      if (code.dataset.colored === code.textContent) continue
+      Prism.highlightElement(code)
+      code.dataset.colored = code.textContent
     }
   }
   new MutationObserver(highlight).observe(document.body, { childList: true, subtree: true, characterData: true })

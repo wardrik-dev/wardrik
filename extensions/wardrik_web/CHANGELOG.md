@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A YAML or JSON block with nothing to color, such as one word, no longer freezes the page.
+
 - The Policies page lists each policy and the agents that use it, and edits a policy as YAML. It
   checks the policy as you type and saves it through `policies.put`. A policy in Wardrik's
   `:policies` option can't be changed there, but you can save an edited copy under a new name.
