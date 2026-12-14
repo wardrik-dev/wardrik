@@ -140,6 +140,29 @@ describe("a person's message", () => {
   });
 });
 
+test("a call the policy refused ends in an error with the policy's reason", async () => {
+  server.on("POST", path + "/messages", (_request, response) => json(response, 202, { message: { id: "m1", cursor: "c1" } }));
+  server.on(
+    "GET",
+    path + "/events",
+    stream(
+      [
+        event("run.started", { run: { id: run, message_ids: ["m1"] } }, { sequence: 3, run }),
+        event("tool_call.denied", { tool: tool(), reason: "Refunds stop at $50.", decided: { by: "default" } }, { sequence: 4, run }),
+        event("run.completed", { run: { id: run }, messages: [] }, { sequence: 5, run }),
+      ],
+      { end: false },
+    ),
+  );
+
+  const seen = await chunks(toUIMessageStream(agent(), [asked("Refund $400")]));
+
+  assert.deepEqual(seen.slice(1, 3), [
+    { type: "tool-input-available", toolCallId: "tool-call_1", toolName: "refund", input: { amount: 40 }, dynamic: true },
+    { type: "tool-output-error", toolCallId: "tool-call_1", errorText: "Refunds stop at $50.", dynamic: true },
+  ]);
+});
+
 describe("answered tool approvals", () => {
   const waiting = (approved: boolean, reason?: string): WardrikUIMessage => ({
     id: `run-${run}`,
@@ -176,7 +199,7 @@ describe("answered tool approvals", () => {
       ),
     );
 
-    const message = await last(toUIMessageStream(agent(), [asked("Refund order 7"), waiting(true)]), waiting(true));
+    const message = await last(toUIMessageStream(agent(), [asked("Refund order 7"), waiting(true, "Once only.")]), waiting(true));
 
     assert.deepEqual(
       server.received.map((request) => [request.method, request.path, request.headers["last-event-id"]]),
@@ -186,6 +209,7 @@ describe("answered tool approvals", () => {
         ["GET", path + "/events", "c5"],
       ],
     );
+    assert.deepEqual(server.received[1]!.body, { note: "Once only." });
     assert.equal(message.id, `run-${run}`);
     assert.deepEqual(
       message.parts.map((part) => [part.type, "text" in part ? part.text : "state" in part ? part.state : undefined]),
@@ -206,7 +230,7 @@ describe("answered tool approvals", () => {
       stream(
         [
           event("run.resumed", { run: { id: run } }, { sequence: 7, run }),
-          event("tool_call.denied", { tool: tool(), reason: "Too much.", decided }, { sequence: 8, run }),
+          event("tool_call.denied", { tool: tool(), reason: "Too much.", decided: { by: "person" } }, { sequence: 8, run }),
           event("run.completed", { run: { id: run }, messages: [] }, { sequence: 9, run }),
         ],
         { end: false },
@@ -218,7 +242,7 @@ describe("answered tool approvals", () => {
 
     assert.deepEqual(server.received[1]!.body, { reason: "Too much." });
     assert.equal(response.headers.get("x-vercel-ai-ui-message-stream"), "v1");
-    assert.deepEqual(pick(message.parts[0]!, "state", "errorText"), { state: "output-error", errorText: "Too much." });
+    assert.deepEqual(pick(message.parts[0]!, "state", "approval"), { state: "output-denied", approval: { id: "int_1", approved: false, reason: "Too much." } });
   });
 
   test("are required when the last message is the agent's", () => {

@@ -137,6 +137,8 @@ export default function Chat() {
 * Text, reasoning and tool calls stream as the AI SDK's parts. Tool calls are `dynamic-tool` parts.
 * A call that needs approval is a tool part in the `approval-requested` state. The approval or denial is made
   with the route's token and recorded under it. The agent's approvers decide whether that token may answer.
+  The `reason` given to `addToolApprovalResponse` reaches the model: as a note on an approval, as the reason
+  for a denial.
 * A run that waits for something else, such as an account to connect, has a `data-interrupt` part.
   Questions the person might ask next arrive as a `data-prompts` part.
 * `loadUIMessages(agent)` reads the conversation as `useChat`'s `messages`, so a reload shows the history and

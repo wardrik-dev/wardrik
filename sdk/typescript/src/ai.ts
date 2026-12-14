@@ -1,7 +1,7 @@
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import type { UIMessage, UIMessageChunk } from "ai";
 import { runOf, type Agent } from "./agent.ts";
-import type { Interrupt, Timeline, WardrikEvent } from "./protocol.ts";
+import type { Interrupt, Timeline, Tool, WardrikEvent } from "./protocol.ts";
 
 /** The data parts an agent's messages can carry. */
 export type WardrikDataParts = {
@@ -47,12 +47,14 @@ const toolCallId = (call: string) => `tool-${call}`;
  * - When the last message is the person's, it is sent to the agent, and the stream follows the
  *   run that answers it.
  * - When the last message is the agent's and has tool approvals the person answered, each call
- *   is approved or denied, and the stream follows the run as it continues.
+ *   is approved or denied, and the stream follows the run as it continues. An approval's `reason`
+ *   is sent as its note, and a denial's as its reason. The model reads both.
  *
  * The agent keeps the conversation's history, so only the last message is read. The stream ends
  * when the run ends or waits for a person. A tool approval is sent as a `tool-approval-request`,
- * and any other wait as a `data-interrupt` part. A failed run, or a failed request to Wardrik, is
- * sent as an `error` chunk whose text `onError` gives.
+ * and any other wait as a `data-interrupt` part. A call a person denied ends `output-denied`, and
+ * one the policy refused ends `output-error` with the policy's reason. A failed run, or a failed
+ * request to Wardrik, is sent as an `error` chunk whose text `onError` gives.
  *
  * ```ts
  * export async function POST(request: Request) {
@@ -140,8 +142,15 @@ async function* resume(agent: Agent, decisions: Decision[], signal: AbortSignal 
 }
 
 function decide(agent: Agent, decision: Decision, signal: AbortSignal | undefined) {
-  if (decision.approved) return agent.approve(decision.id, {}, { signal });
+  return decision.approved ? approve(agent, decision, signal) : deny(agent, decision, signal);
+}
 
+function approve(agent: Agent, decision: Decision, signal: AbortSignal | undefined) {
+  const input = decision.reason === undefined ? {} : { note: decision.reason };
+  return agent.approve(decision.id, input, { signal });
+}
+
+function deny(agent: Agent, decision: Decision, signal: AbortSignal | undefined) {
   const input = decision.reason === undefined ? {} : { reason: decision.reason };
   return agent.deny(decision.id, input, { signal });
 }
@@ -189,9 +198,11 @@ class ChunkWriter {
       case "wardrik.tool_call.started":
         return this.#input(event.data.tool.call.id, event.data.tool.name, event.data.tool.call.arguments);
       case "wardrik.tool_call.completed":
+        this.#show(event.data.tool);
         return this.#output(event);
       case "wardrik.tool_call.denied":
-        return this.#deny(event.data.tool.call.id, event.data.reason);
+        this.#show(event.data.tool);
+        return this.#deny(event.data.tool.call.id, event.data.reason, event.data.decided.by);
       case "wardrik.prompts.suggested":
         return this.#emit({ type: "data-prompts", data: { prompts: event.data.prompts } });
       case "wardrik.run.interrupted":
@@ -246,6 +257,10 @@ class ChunkWriter {
     this.#emit({ type: "reset-step" });
   }
 
+  #show(tool: Tool): void {
+    if (!this.#tools.has(tool.call.id)) this.#input(tool.call.id, tool.name, tool.call.arguments);
+  }
+
   #input(call: string, name: string, input: unknown): void {
     this.#tools.add(call);
     this.#emit({ type: "tool-input-available", toolCallId: toolCallId(call), toolName: name, input: input ?? {}, dynamic: true });
@@ -261,8 +276,12 @@ class ChunkWriter {
     }
   }
 
-  #deny(call: string, reason: string): void {
-    this.#emit({ type: "tool-output-error", toolCallId: toolCallId(call), errorText: reason, dynamic: true });
+  #deny(call: string, reason: string, by: string): void {
+    if (by === "person") {
+      this.#emit({ type: "tool-output-denied", toolCallId: toolCallId(call) });
+    } else {
+      this.#emit({ type: "tool-output-error", toolCallId: toolCallId(call), errorText: reason, dynamic: true });
+    }
   }
 
   #wait(interrupts: Interrupt[]): void {
