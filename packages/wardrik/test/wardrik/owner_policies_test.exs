@@ -106,11 +106,14 @@ defmodule Wardrik.OwnerPoliciesTest do
       assert {:error, %Wardrik.Error{type: :conflict, message: message}} =
                put(scope, owner, "careful", %{"ask" => ["shell/*"]})
 
-      assert message =~ "save it under a new name, such as careful-2"
+      assert message =~ "use a new name, such as careful-2, and set policy: careful-2"
     end
 
     assert {:ok,
-            %Wardrik.PolicyCheck{valid: false, problem: "careful is one of the policies" <> _}} =
+            %Wardrik.PolicyCheck{
+              valid: false,
+              problem: "careful comes from the deployment's configuration" <> _
+            }} =
              Wardrik.Policies.check(scope,
                owner: "acme",
                name: "careful",
@@ -120,7 +123,7 @@ defmodule Wardrik.OwnerPoliciesTest do
     assert {:error, %Wardrik.Error{type: :invalid_request, message: message}} =
              Wardrik.Policies.remove(scope, owner: "deployment", name: "careful")
 
-    assert message =~ "Remove it where it's declared"
+    assert message =~ "To remove it, delete its file and reload."
   end
 
   test "an agent reaches its owner's policy, or one another owner lets it use", %{
@@ -162,8 +165,8 @@ defmodule Wardrik.OwnerPoliciesTest do
              Wardrik.Policies.remove(scope, owner: "acme", name: "coding")
 
     assert message ==
-             "acme/coder is held to coding. Name another policy in its definition first, then " <>
-               "remove it."
+             "acme/coder uses coding. Change acme/coder's definition to name another policy, " <>
+               "then remove coding."
 
     {:ok, _agent} = define.([])
     assert {:ok, _removed} = Wardrik.Policies.remove(scope, owner: "acme", name: "coding")

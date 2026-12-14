@@ -5,9 +5,9 @@ defmodule Wardrik.Policies do
       Wardrik.Policies.put(scope, "acme", "coding", policy: %{"ask" => ["shell/*"]})
       #=> {:ok, %Wardrik.PolicyEntry{owner: "acme", name: "coding", source: :runtime, ...}}
 
-  The names of the policies the deployment starts with are taken for every owner. Your resolver
-  gives each agent the policies it reaches. Reaching another owner's is `policy.use` on
-  `{:policy, owner}`, as your authorizer decides.
+  No owner can save a policy with the same name as a policy in Wardrik's `:policies` option. Your
+  resolver gives each agent the saved policies it may use. Using another owner's policy is
+  `policy.use` on `{:policy, owner}`, which your authorizer decides.
   """
 
   use Wardrik.Operations.Functions, prefix: "policies"

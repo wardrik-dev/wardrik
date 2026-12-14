@@ -596,13 +596,14 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runs -H "Authorization: Bearer $WARDR
 
 `POST /v1/agents/{agent}/policy_replay`
 
-Decides the agent's recorded tool calls again, with the policy that its definition names replaced
-by an edited version. Use it to see what a policy change would do before you make it. Nothing runs.
+Runs the agent's recorded tool calls through an edited version of one of its policies, and returns
+the calls that the edit would decide differently. Use it to check a policy change before you make
+it. No tools run.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | the policy that the agent's definition names |
-| `policy` | object, required | the edited policy, as a policy file holds it |
+| `name` | string, required | the name of the policy to edit. The agent's definition must name it |
+| `policy` | object, required | the edited policy, in the same format as a policy file |
 | `limit` | integer | how many of the newest recorded calls to replay, from 1 to 5000. `500` by default |
 
 ```sh
@@ -623,17 +624,19 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/policy_replay -H "Authorization: Bear
 }
 ```
 
-- `changed` lists each call whose effect would change, newest first. `unchanged` counts the rest.
-- Each call is decided from what the log recorded: its arguments, resources and annotations, the
-  labels of content the run had read, and the judge's answers. The agent is held to all its other
-  policies too, as it is when it runs.
-- The judge's model isn't called. A call that needs an answer the log doesn't have, such as an
-  answer to a new or reworded question, is listed in `unanswered`.
-- Budgets aren't replayed, because they depend on what was spent at the time.
-- `truncated` is `true` when the log cut the call's arguments short. A rule's condition on a long
-  text field may decide such a call differently than the full arguments would.
-- `skipped` counts calls that an earlier release recorded without what they were decided on.
-- The agent's main conversation is replayed. Use the conversation path to replay another one.
+- `changed` lists each call whose effect would change, newest first. `unchanged` counts the other
+  calls.
+- Wardrik decides each call with the data it recorded for the call: the arguments, resources and
+  annotations, the labels of content the agent had read, and the judge's answers.
+- The agent's other policies, such as the deployment's, still apply, as they do in a live call.
+- The judge's model isn't called. If the edit adds or rewords a judge question, the log has no
+  answer to it, and the calls that need the answer are listed in `unanswered`.
+- Budgets aren't replayed, because they depend on how much was spent at the time.
+- `truncated` is `true` when the log shortened the call's arguments. A rule that checks a long text
+  argument may then decide differently than it would with the full arguments.
+- `skipped` counts calls recorded by an older release, which didn't record the call's arguments.
+- Replay reads the agent's main conversation. To replay another conversation, use the conversation
+  path.
 
 ## Triggers
 
@@ -1234,21 +1237,24 @@ curl -X DELETE $WARDRIK_URL/v1/owners/acme/notify_targets/ops -H "Authorization:
 
 ## Policies
 
-These routes manage the policies an owner saves for its agents. An agent names one in its
-definition, as `policy: coding`. For each name, an agent uses its owner's policy, otherwise one that
-another owner lets it use, otherwise the deployment's. Using another owner's policy needs a role
-that grants `use` on the `policy` kind.
+These routes manage the policies that owners save for their agents. An agent uses a policy when
+the agent's definition names it, for example `policy: coding`. Wardrik looks up the name in this
+order:
 
-The names of the policies in the deployment's configuration, such as the files in `policies/`,
-belong to those files. No owner can save a policy under one of them, so a name always means one
-policy.
+1. The policy that the agent's owner saved under that name.
+2. A policy that another owner saved, if the agent's owner may use it. This needs a role that
+   grants `use` on the `policy` kind.
+3. The deployment's policy.
+
+You can't save a policy with the same name as a policy in the deployment's configuration, such as a
+file in `policies/`. Each name refers to one policy.
 
 ### List policies
 
 `GET /v1/owners/{owner}/policies`
 
-Lists the owner's policies, with their rules. For `deployment`, the list includes the policies in
-the configuration, with `source` set to `config`.
+Lists the owner's policies and their rules. For the owner `deployment`, the list also includes the
+policies in the configuration, with `source` set to `config`.
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/policies -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -1263,8 +1269,8 @@ curl $WARDRIK_URL/v1/owners/acme/policies -H "Authorization: Bearer $WARDRIK_TOK
 
 `PUT /v1/owners/{owner}/policies/{name}`
 
-Saves the owner's policy, in place of any it had of that name. Each awake agent whose definition
-names the policy is held to it from its next turn. No reload is needed.
+Creates the owner's policy, or replaces the owner's policy with that name. Running agents that use
+the policy apply the new version from their next turn. No reload is needed.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -1275,16 +1281,16 @@ curl -X PUT $WARDRIK_URL/v1/owners/acme/policies/coding -H "Authorization: Beare
   --json '{"policy": {"ask": ["shell/*"], "deny": ["secrets/*"]}}'
 ```
 
-- A name from the configuration returns `409`. Save the edit under a new name, and name that
-  policy in the agent's definition.
-- A policy that doesn't read returns `400`, with what to fix.
+- If a policy in the configuration has the same name, the request returns `409`. Save the policy
+  under a new name, and set that name in the agent's definition.
+- If the policy is invalid, the request returns `400` with a message that says what to fix.
 
 ### Check a policy
 
 `POST /v1/owners/{owner}/policies/{name}/check`
 
-Answers whether saving the policy would succeed, and if not, why. It takes the same fields as
-saving, and saves nothing.
+Checks whether saving the policy would succeed, without saving it. It takes the same fields as
+saving a policy. If saving would fail, `problem` says why.
 
 ```json
 {"valid": false, "problem": "The policy doesn't read: ask takes a list of rules"}
@@ -1294,11 +1300,11 @@ saving, and saves nothing.
 
 `DELETE /v1/owners/{owner}/policies/{name}`
 
-Removes one of the owner's policies. Returns its last state.
+Removes one of the owner's policies. Returns the policy as it was before removal.
 
-- A policy that an agent's definition names, and that the agent uses, returns `409`. Name another
-  policy in the agent's definition first.
-- A policy from the configuration can't be removed here. Delete its file and reload.
+- If an agent uses the policy, the request returns `409`. Change the agent's definition to name
+  another policy first.
+- A policy in the configuration can't be removed here. Delete its file and reload the daemon.
 
 ```sh
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/policies/coding -H "Authorization: Bearer $WARDRIK_TOKEN"

@@ -19,7 +19,7 @@ defmodule WardrikDaemon.CLI.PoliciesTest do
     assert {0, replayed} = wardrik(context, ["policy", "replay", "triage", allowing])
     assert replayed =~ ~r/^CALL\s+TOOL\s+WAS\s+NOW\s+BECAUSE/m
     assert replayed =~ ~r/^call_1\s+echo\s+ask\s+allow\s+echo$/m
-    assert replayed =~ "0 would be decided the same."
+    assert replayed =~ "0 calls would get the same decision."
 
     assert {0, json} = wardrik(context, ["policy", "replay", "triage", allowing, "--json"])
 
@@ -28,8 +28,8 @@ defmodule WardrikDaemon.CLI.PoliciesTest do
 
     asking = write_edit(context, "careful.yml", "ask: [echo]\n")
     assert {0, same} = wardrik(context, ["policy", "replay", "triage", asking])
-    assert same =~ "No recorded call would be decided differently."
-    assert same =~ "1 would be decided the same."
+    assert same =~ "No past call would get a different decision."
+    assert same =~ "1 call would get the same decision."
 
     other = write_edit(context, "other.yaml", "allow: [echo]\n")
 
@@ -47,8 +47,8 @@ defmodule WardrikDaemon.CLI.PoliciesTest do
 
     careful = write_edit(context, "careful.yaml", "allow: [echo]\n")
     refused = failing(context, ["policy", "save", careful])
-    assert refused =~ "careful is one of the policies Wardrik starts with"
-    assert refused =~ "save it under a new name, such as careful-2"
+    assert refused =~ "careful comes from the deployment's configuration"
+    assert refused =~ "use a new name, such as careful-2"
 
     renamed = write_edit(context, "careful-2.yaml", "allow: [echo]\n")
     assert {0, "careful-2 can be saved.\n"} = wardrik(context, ["policy", "check", renamed])
@@ -75,7 +75,7 @@ defmodule WardrikDaemon.CLI.PoliciesTest do
     assert shown =~ ~r/policy\s+careful-2/
 
     assert failing(context, ["policy", "rm", "careful-2"]) =~
-             "coder is held to careful-2. Name another policy in its definition first"
+             "coder uses careful-2. Change coder's definition to name another policy"
 
     coder = Path.join(context.env["WARDRIK_CONFIG_DIR"], "agents/coder.md")
     File.rm!(coder)

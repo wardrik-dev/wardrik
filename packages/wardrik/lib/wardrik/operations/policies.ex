@@ -1,10 +1,10 @@
 defmodule Wardrik.Operations.Policies do
   @moduledoc false
 
-  # The policies owners keep, which their agents' definitions name. The deployment's are those
-  # Wardrik's `:policies` names; their names are taken for every owner, so a name always means
-  # one policy. Your resolver gives each agent the policies it reaches; reaching another owner's
-  # is `policy.use`.
+  # The policies that owners save for their agents. The deployment's policies come from Wardrik's
+  # `:policies` option, and no owner can save a policy with one of their names, so each name
+  # refers to one policy. The resolver gives each agent the saved policies it may use. Using
+  # another owner's policy is `policy.use`.
 
   @behaviour Wardrik.Owned
   @behaviour Wardrik.Format
@@ -43,8 +43,7 @@ defmodule Wardrik.Operations.Policies do
   end
 
   @doc """
-  Checks whether the policy `"policy"` reads, and whether the owner may save it as `"name"`.
-  Saves nothing.
+  Checks whether the owner can save the policy `"policy"` as `"name"`, without saving it.
   """
   @spec check(Scope.t(), map()) :: {:ok, map()}
   def check(%Scope{wardrik: wardrik}, %{"name" => name, "policy" => fields}) do
@@ -57,8 +56,8 @@ defmodule Wardrik.Operations.Policies do
   end
 
   @doc """
-  Saves the owner's policy `"name"`, in place of any it had. Each awake agent whose definition
-  names it is held to it from its next turn.
+  Creates the owner's policy `"name"`, or replaces it. Running agents that use the policy apply
+  the new version from their next turn.
   """
   @spec put(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def put(%Scope{wardrik: wardrik} = scope, %{
@@ -77,7 +76,7 @@ defmodule Wardrik.Operations.Policies do
     end
   end
 
-  @doc "Removes one of the owner's own policies, unless an agent is held to it. Returns it as it was."
+  @doc "Removes one of the owner's policies, unless an agent uses it. Returns the policy as it was."
   @spec remove(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def remove(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name}) do
     case Owned.get(wardrik, __MODULE__, Owned.reference(owner, name)) do
@@ -98,9 +97,10 @@ defmodule Wardrik.Operations.Policies do
   end
 
   @doc """
-  Returns the policies `principal`'s agents reach, by name, as `Wardrik.Resolved`'s `:policies`
-  takes them: its own of each name, else the one another owner lets it use, else the
-  deployment's. A name more than one other owner's would do for is left out.
+  Returns the saved policies that `principal`'s agents may use, by name, in the shape that
+  `Wardrik.Resolved`'s `:policies` takes. For each name, it picks the principal's own policy,
+  else a policy that another owner lets the principal use. A name that more than one other owner
+  offers is left out.
   """
   @spec list_reached(Wardrik.t(), Principal.t()) :: %{String.t() => Wardrik.Policy.t()}
   def list_reached(wardrik, principal) do
@@ -139,9 +139,9 @@ defmodule Wardrik.Operations.Policies do
         {:error,
          Error.new(
            :conflict,
-           "#{name} is one of the policies Wardrik starts with, so it changes only where it's " <>
-             "declared, as in its file. To save this edit, save it under a new name, such as " <>
-             "#{name}-2, and name that policy in the agent's definition."
+           "#{name} comes from the deployment's configuration, such as a file in policies/, " <>
+             "and can be changed only there. To save your version, use a new name, such as " <>
+             "#{name}-2, and set policy: #{name}-2 in the agent's definition."
          )},
       else: :ok
   end
@@ -152,8 +152,8 @@ defmodule Wardrik.Operations.Policies do
         {:error,
          Error.new(
            :invalid_request,
-           "#{name} is one of the policies Wardrik starts with. Remove it where it's declared, " <>
-             "as by deleting its file, and reload."
+           "#{name} comes from the deployment's configuration. To remove it, delete its file " <>
+             "and reload."
          )},
       else: {:error, Error.new(:not_found, "#{owner} has no policy #{name}.")}
   end
@@ -173,12 +173,12 @@ defmodule Wardrik.Operations.Policies do
 
   defp say_held([agent], name),
     do:
-      "#{agent} is held to #{name}. Name another policy in its definition first, then remove it."
+      "#{agent} uses #{name}. Change #{agent}'s definition to name another policy, then remove " <>
+        "#{name}."
 
   defp say_held(agents, name) do
     named = Enum.join(agents, ", ")
-
-    "#{named} are held to #{name}. Name another policy in their definitions first, then remove it."
+    "#{named} use #{name}. Change their definitions to name another policy, then remove #{name}."
   end
 
   defp reaches?(_wardrik, %{principal: nil}, _policy), do: false

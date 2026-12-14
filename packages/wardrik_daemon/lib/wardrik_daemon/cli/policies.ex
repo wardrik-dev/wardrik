@@ -16,7 +16,7 @@ defmodule WardrikDaemon.CLI.Policies do
         name: "policy ls",
         group: @group,
         switches: @owner,
-        summary: "the policies an owner's agents can name: policies/ files, and those saved",
+        summary: "list the policies in policies/ and the policies your org saved",
         run: &list/3
       },
       %Command{
@@ -25,8 +25,8 @@ defmodule WardrikDaemon.CLI.Policies do
         arguments: "FILE",
         switches: @owner,
         count: 1,
-        summary: "whether policy save would save FILE, and if not, why",
-        details: ["Saves nothing. Its exit status is 1 when it wouldn't save."],
+        summary: "check the policy in FILE without saving it",
+        details: ["If policy save would fail, prints why and exits with status 1."],
         run: &check/3
       },
       %Command{
@@ -35,11 +35,11 @@ defmodule WardrikDaemon.CLI.Policies do
         arguments: "FILE",
         switches: @owner,
         count: 1,
-        summary: "save the policy in FILE for an owner's agents, without a reload",
+        summary: "save the policy in FILE, without a reload",
         details: [
-          "Its name is the file's, as coding.yaml is coding. Agents use it with policy: coding,",
-          "and those awake are held to each save from their next turn. A name in policies/",
-          "changes only in its file."
+          "The file name sets the policy name: coding.yaml holds the policy coding. An agent uses",
+          "it when its definition sets policy: coding. Running agents apply each saved version",
+          "from their next turn. A file in policies/ can't be replaced this way."
         ],
         run: &save/3
       },
@@ -49,7 +49,7 @@ defmodule WardrikDaemon.CLI.Policies do
         arguments: "NAME",
         switches: @owner,
         count: 1,
-        summary: "remove a policy an owner saved",
+        summary: "remove a saved policy",
         run: &remove/3
       },
       %Command{
@@ -58,12 +58,13 @@ defmodule WardrikDaemon.CLI.Policies do
         arguments: "AGENT FILE",
         switches: [limit: :integer, conversation: :string],
         count: 2,
-        summary: "what an edited policy would decide on an agent's recorded tool calls",
+        summary: "show which past tool calls an edited policy would decide differently",
         details: [
-          "FILE is the edited policy. Its name is the policy's, as policies/careful.yaml is careful,",
-          "and the agent's definition names it. Nothing runs, and the judge's model isn't called:",
-          "its recorded answers are reused. --limit replays that many of the newest calls, 500",
-          "unless set. --conversation ID replays one conversation's calls."
+          "FILE holds the edited policy. The file name sets the policy name: careful.yaml holds",
+          "the policy careful, which the agent's definition must name. No tools run, and the",
+          "judge's model isn't called; replay reuses the judge's recorded answers. --limit sets",
+          "how many of the newest calls to replay, 500 by default. --conversation ID replays one",
+          "conversation's calls."
         ],
         run: &replay/3
       }
@@ -167,7 +168,7 @@ defmodule WardrikDaemon.CLI.Policies do
     Table.print(cx,
       header: ["CALL", "TOOL", "WAS", "NOW", "BECAUSE"],
       rows: rows,
-      empty: "No recorded call would be decided differently."
+      empty: "No past call would get a different decision."
     )
 
     Context.puts(cx, summarize(answer))
@@ -181,7 +182,7 @@ defmodule WardrikDaemon.CLI.Policies do
 
   defp summarize(answer) do
     [
-      "#{answer["unchanged"]} would be decided the same.",
+      say_unchanged(answer["unchanged"]),
       say_unanswered(answer["unanswered"]),
       say_skipped(answer["skipped"])
     ]
@@ -189,15 +190,20 @@ defmodule WardrikDaemon.CLI.Policies do
     |> Enum.join("\n")
   end
 
+  defp say_unchanged(1), do: "1 call would get the same decision."
+  defp say_unchanged(count), do: "#{count} calls would get the same decision."
+
   defp say_unanswered([]), do: nil
 
   defp say_unanswered(calls) do
     ids = Enum.map_join(calls, ", ", & &1["call_id"])
-    "#{length(calls)} need a judge's answer the log doesn't have, as to a new question: #{ids}."
+
+    "These calls need a judge answer that the log doesn't have, such as for a new question: #{ids}."
   end
 
   defp say_skipped(0), do: nil
 
   defp say_skipped(count),
-    do: "#{count} were recorded by an earlier release without what they were decided on."
+    do:
+      "Not replayed: #{count} calls recorded by an older release, which didn't record arguments."
 end
