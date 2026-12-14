@@ -43,6 +43,10 @@
     {
       "name": "Tokens",
       "description": "The tokens the HTTP API is reached with."
+    },
+    {
+      "name": "Docs",
+      "description": "Wardrik's documentation, from docs.wardrik.tech."
     }
   ],
   "paths": {
@@ -392,6 +396,91 @@
                 "$ref": "#/components/schemas/web_input"
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/docs": {
+      "get": {
+        "operationId": "docs.search",
+        "summary": "Search Wardrik's documentation",
+        "description": "Answers the five pages that best match the query, each with its title, URL and description. Read a page with docs.read. Every caller with a token may search.",
+        "tags": [
+          "Docs"
+        ],
+        "x-wardrik-effect": "read",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "description": "What to look for, such as triggers or edit an agent file.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pages that match.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/docs_pages"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/docs/page": {
+      "get": {
+        "operationId": "docs.read",
+        "summary": "Read a page of Wardrik's documentation",
+        "description": "Answers the page at the URL docs.search gave, as Markdown. Every caller with a token may read.",
+        "tags": [
+          "Docs"
+        ],
+        "x-wardrik-effect": "read",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "description": "The page's URL, as docs.search gave it.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/docs_page"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
           }
         }
       }
@@ -920,6 +1009,66 @@
           "url": {
             "type": "string",
             "description": "Open it in a browser to sign in."
+          }
+        }
+      },
+      "docs_pages": {
+        "title": "Documentation pages",
+        "description": "The pages that best match a search, best first.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pages"
+        ],
+        "properties": {
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "url"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Read the page with docs.read and this URL."
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "docs_page": {
+        "title": "A documentation page",
+        "description": "One page of Wardrik's documentation.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "url",
+          "markdown"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string",
+            "description": "The page, as Markdown."
           }
         }
       }

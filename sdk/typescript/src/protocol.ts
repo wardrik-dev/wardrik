@@ -3119,6 +3119,30 @@ export interface WebLink {
    */
   url: string;
 }
+/**
+ * The pages that best match a search, best first.
+ */
+export interface DocsPages {
+  pages: {
+    title: string;
+    /**
+     * Read the page with docs.read and this URL.
+     */
+    url: string;
+    description?: string | null;
+  }[];
+}
+/**
+ * One page of Wardrik's documentation.
+ */
+export interface DocsPage {
+  title: string;
+  url: string;
+  /**
+   * The page, as Markdown.
+   */
+  markdown: string;
+}
 
 /** Each event type, and the data its events carry. */
 export interface EventData {

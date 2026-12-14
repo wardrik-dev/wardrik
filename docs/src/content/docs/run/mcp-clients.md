@@ -81,6 +81,11 @@ claude mcp add --transport http wardrik http://127.0.0.1:4747/mcp \
 Create agents with `agents_create`, which takes the owner, a name and the definition.
 `agent_define` updates an agent that exists.
 
+The server also gives the client's model short instructions: what Wardrik is, which tools to use
+for agents, messages and approvals, and to search the documentation before it writes an agent
+definition, a policy or a trigger. `docs_search` and `docs_read` search and read the documentation
+at docs.wardrik.tech, so the model looks up the exact field names instead of guessing them.
+
 ## Limits
 
 - The endpoint takes a bearer token. It does not offer an OAuth sign-in, so clients that need

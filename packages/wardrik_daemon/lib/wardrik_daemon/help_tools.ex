@@ -11,24 +11,21 @@ defmodule WardrikDaemon.HelpTools do
   | `docs_search` | Finds the documentation pages that answer a question, with each page's URL. |
   | `docs_read` | Reads one documentation page as Markdown. |
 
-  The documentation comes from `docs`, `https://docs.wardrik.tech/pages.json` unless set. It's
-  fetched on first use and kept for an hour. If fetching fails, the last copy is used.
+  The documentation comes from the daemon's `WardrikDaemon.Docs`, as the `docs.search` and
+  `docs.read` operations read it.
   """
 
   @behaviour Wardrik.Capability
 
+  alias Wardrik.Error
   alias Wardrik.Tool
   alias WardrikDaemon.Config
   alias WardrikDaemon.Dirs
-
-  @docs "https://docs.wardrik.tech/pages.json"
-  @kept :timer.hours(1)
-  @found 5
+  alias WardrikDaemon.Docs
 
   @impl Wardrik.Capability
   def tools(_context, opts) do
     daemon = Keyword.fetch!(opts, :daemon)
-    docs = %{url: Keyword.get(opts, :docs, @docs), req: Keyword.get(opts, :req_options, [])}
 
     [
       Tool.new!(
@@ -61,7 +58,11 @@ defmodule WardrikDaemon.HelpTools do
             }
           }
         },
-        run: fn %{"query" => query}, _context -> with_pages(docs, &search(&1, query)) end,
+        run: fn %{"query" => query}, _context ->
+          daemon.docs
+          |> Docs.search(query)
+          |> answer_with_message()
+        end,
         annotations: [read_only: true, idempotent: true, open_world: true]
       ),
       Tool.new!(
@@ -73,7 +74,11 @@ defmodule WardrikDaemon.HelpTools do
           "required" => ["url"],
           "properties" => %{"url" => %{"type" => "string", "description" => "The page's URL"}}
         },
-        run: fn %{"url" => url}, _context -> with_pages(docs, &read(&1, url)) end,
+        run: fn %{"url" => url}, _context ->
+          daemon.docs
+          |> Docs.read(url)
+          |> answer_with_message()
+        end,
         annotations: [read_only: true, idempotent: true, open_world: true]
       )
     ]
@@ -106,83 +111,6 @@ defmodule WardrikDaemon.HelpTools do
   defp store(%Config{storage: nil}, dirs), do: "on this machine's disk, in #{dirs.data}"
   defp store(%Config{storage: {kind, _settings}}, _dirs), do: "in #{kind}"
 
-  defp search(pages, query) do
-    words =
-      query
-      |> String.downcase()
-      |> String.split(~r/\W+/u, trim: true)
-
-    found =
-      pages
-      |> Enum.map(&{score(&1, words), &1})
-      |> Enum.filter(fn {score, _page} -> score > 0 end)
-      |> Enum.sort_by(fn {score, _page} -> score end, :desc)
-      |> Enum.take(@found)
-      |> Enum.map(fn {_score, page} -> Map.take(page, ["title", "url", "description"]) end)
-
-    {:ok, %{"pages" => found}}
-  end
-
-  # A word in the title counts most, then the description, then each time the page says it.
-  defp score(page, words) do
-    title = String.downcase(page["title"])
-    description = String.downcase(page["description"] || "")
-    body = String.downcase(page["markdown"])
-
-    Enum.sum_by(words, fn word ->
-      count(title, word) * 10 + count(description, word) * 4 + min(count(body, word), 10)
-    end)
-  end
-
-  defp count(text, word), do: length(String.split(text, word)) - 1
-
-  defp read(pages, url) do
-    case Enum.find(pages, &(&1["url"] == url or String.trim_trailing(&1["url"], "/") == url)) do
-      nil ->
-        {:error, "There's no page #{url}. Use a URL docs_search gave."}
-
-      page ->
-        {:ok,
-         %{
-           "title" => page["title"],
-           "url" => page["url"],
-           "markdown" => page["markdown"]
-         }}
-    end
-  end
-
-  defp with_pages(docs, fun) do
-    case pages(docs) do
-      {:ok, pages} ->
-        fun.(pages)
-
-      :error ->
-        {:error,
-         "The documentation at #{docs.url} didn't load. It's also at https://docs.wardrik.tech."}
-    end
-  end
-
-  # Kept in persistent_term: it changes about once an hour, and every turn reads it.
-  defp pages(%{url: url} = docs) do
-    now = System.monotonic_time(:millisecond)
-
-    case :persistent_term.get({__MODULE__, url}, nil) do
-      {at, pages} when now - at < @kept -> {:ok, pages}
-      kept -> fetch(docs, now, kept)
-    end
-  end
-
-  defp fetch(%{url: url, req: req}, now, kept) do
-    case Req.get(url, [retry: false] ++ req) do
-      {:ok, %Req.Response{status: 200, body: %{"pages" => pages}}} ->
-        :persistent_term.put({__MODULE__, url}, {now, pages})
-        {:ok, pages}
-
-      _failed ->
-        case kept do
-          {_at, pages} -> {:ok, pages}
-          nil -> :error
-        end
-    end
-  end
+  defp answer_with_message({:ok, answer}), do: {:ok, answer}
+  defp answer_with_message({:error, %Error{message: message}}), do: {:error, message}
 end

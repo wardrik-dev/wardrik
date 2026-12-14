@@ -19,6 +19,8 @@ defmodule WardrikDaemon.Server do
     * `:capabilities` - more tools agents may name, as Wardrik's option takes them, beside
       `WardrikDaemon.Capabilities.all/1`'s.
     * `:store` - a store to use instead of the one on disk, for tests.
+    * `:docs` - where the documentation is read from, as a `WardrikDaemon.Docs`. The docs site
+      unless set.
     * `:shutdown_timeout` - milliseconds the HTTP API waits for open requests as it stops. 15
       seconds unless set. A `follow` stream stays open until then.
   """
@@ -62,7 +64,8 @@ defmodule WardrikDaemon.Server do
       store: store,
       keys: keys(boot.keys, dirs, env),
       capabilities: opts[:capabilities],
-      shutdown_timeout: opts[:shutdown_timeout]
+      shutdown_timeout: opts[:shutdown_timeout],
+      docs: Keyword.get(opts, :docs, %WardrikDaemon.Docs{})
     ]
 
     Supervisor.init(

@@ -163,4 +163,26 @@ defmodule Wardrik.HTTP.MCPTest do
     conn = request(context, "GET", "/mcp")
     assert {conn.status, get_resp_header(conn, "allow")} == {405, ["POST"]}
   end
+
+  test "gives clients the instructions the host passes, or says what each tool does", context do
+    conn = rpc(context, "initialize", %{"protocolVersion" => "2025-06-18"})
+    assert body(conn)["result"]["instructions"] =~ "Each tool runs one Wardrik operation"
+
+    message = %{
+      "jsonrpc" => "2.0",
+      "id" => 1,
+      "method" => "initialize",
+      "params" => %{"protocolVersion" => "2025-06-18"}
+    }
+
+    json = JSON.encode!(message)
+
+    conn =
+      "POST"
+      |> Plug.Test.conn("/mcp", json)
+      |> put_req_header("content-type", "application/json")
+      |> Wardrik.HTTP.MCP.serve([], instructions: "Use these tools for orders.")
+
+    assert JSON.decode!(conn.resp_body)["result"]["instructions"] == "Use these tools for orders."
+  end
 end
