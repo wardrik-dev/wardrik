@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `Wardrik.Reason` words a model stream that broke by the failure that broke it, such as
+  "non-existing domain", where it quoted the failure as an Elixir term before.
+- A turn that waits on a person keeps its run when the agent is woken from storage. Cancelling
+  it then crashed the agent.
+
 ## 0.1.0-rc.22 (2026-12-13)
 
 - `WardrikCore.configure/2` returns `{:error, :not_running}` for an agent that stopped before it
