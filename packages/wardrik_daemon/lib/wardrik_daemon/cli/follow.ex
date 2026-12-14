@@ -125,14 +125,14 @@ defmodule WardrikDaemon.CLI.Follow do
       last: nil,
       run: :all,
       waited: 0,
-      status: watching(cx, args),
+      status: nil,
       printer: printer(cx)
     }
 
     with {:ok, client} <- Context.client(cx),
          {:ok, stream} <- open(client, state.log),
          {:ok, waiting} <- waiting(state) do
-      state = %{state | client: client}
+      state = %{state | client: client, status: watching(cx, args)}
       state = pending(state, waiting)
       follow(stream, state, :infinity)
     end
