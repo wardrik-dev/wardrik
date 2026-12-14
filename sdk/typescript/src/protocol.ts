@@ -2671,11 +2671,25 @@ export interface ToolCallCompletedData {
   cost?: Cost;
 }
 /**
- * A policy allowed a tool call, refused it, or held it for a person. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.
+ * A policy allowed a tool call, refused it, or held it for a person. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.
  */
 export interface ToolCallDecidedData {
   tool: Tool;
   decision: Decision;
+  /**
+   * What the call acts on, as the tool names it, such as file paths.
+   */
+  resources?: string[];
+  /**
+   * The tool's annotations that are true, such as read_only.
+   */
+  annotations?: {
+    [k: string]: true;
+  };
+  /**
+   * The labels of content the run had read when the call was decided, such as outside.
+   */
+  labels?: string[];
 }
 /**
  * A tool call was refused without running.

@@ -32,7 +32,9 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       * `[:wardrik_policy, :answer]` - every answer, with the `metadata` given to
         `WardrikCore.resume/3`.
       * `[:wardrik, :tool_call, :decided]` - a tool call the policy allowed, refused or held for a
-        person. A held call that resumes with an answer isn't decided again.
+        person. A held call that resumes with an answer isn't decided again. It carries what the
+        policy decided on: the `call` with its arguments, the call's `resources`, the tool's
+        `annotations` that are `true`, and the run's `labels`.
       * `[:wardrik, :tool_call, :denied]` - a tool call refused by a policy or a person.
       * `[:wardrik, :interrupt, :resolved]` - an ask answered.
 
@@ -145,15 +147,21 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     defp interrupt(_call), do: "tool_approval"
 
     defp decide_opts(context, call) do
+      context
+      |> read_inputs(call)
+      |> Map.put(:evaluate, &evaluate(context, &1, &2, &3))
+      |> Map.to_list()
+    end
+
+    defp read_inputs(context, call) do
       annotations = annotations(Context.tool(context, call))
 
-      [
+      %{
         arguments: call.arguments,
         resources: resources(annotations[:resources], call.arguments),
         annotations: annotations,
-        labels: Context.labels(context),
-        evaluate: &evaluate(context, &1, &2, &3)
-      ]
+        labels: Context.labels(context)
+      }
     end
 
     defp annotations(nil), do: %{}
@@ -239,13 +247,22 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     defp record_decision(_context, nil, _decision), do: :ok
 
     defp record_decision(context, call, decision) do
+      inputs = read_inputs(context, call)
+      flags = take_flags(inputs.annotations)
+
       WardrikCore.Event.emit(context, [:wardrik, :tool_call, :decided], %{}, %{
         agent_id: context.agent_id,
         span: context.span,
-        tool: %{name: call.name, call: %{id: call.id}},
+        call: call,
+        resources: inputs.resources,
+        annotations: flags,
+        labels: inputs.labels,
         decision: describe_decision(decision)
       })
     end
+
+    defp take_flags(annotations),
+      do: for({name, true} <- annotations, into: %{}, do: {name, true})
 
     defp describe_decision(decision) do
       decision

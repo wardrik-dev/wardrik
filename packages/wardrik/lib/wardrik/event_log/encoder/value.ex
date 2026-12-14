@@ -6,6 +6,7 @@ defmodule Wardrik.EventLog.Encoder.Value do
   alias Wardrik.Reason
 
   @limit 64 * 1024
+  @string_limits [60 * 1024, 32 * 1024, 8 * 1024, 2 * 1024, 512]
 
   @doc "Encodes a message. Uses `id`, or the id in its metadata."
   @spec message(ReqLLM.Message.t(), String.t() | nil) :: map()
@@ -67,21 +68,58 @@ defmodule Wardrik.EventLog.Encoder.Value do
   def json(value) when is_binary(value) or is_number(value), do: value
   def json(value), do: inspect(value)
 
-  @doc "Puts `value` under `key`. If it's longer than 64 KiB, cuts it short and sets `\"truncated\"`."
+  @doc """
+  Puts `value` under `key`, cut to fit in 64 KiB of JSON.
+
+  A value over 64 KiB keeps its shape: each string longer than 60 KiB is cut, then each longer than
+  32 KiB, 8 KiB, 2 KiB and 512 bytes, until the value fits. Short fields are kept whole. When even
+  that doesn't fit, as with a very long list, the value becomes its JSON cut to 64 KiB. Either
+  way, `"truncated"` is set.
+  """
   @spec put_capped(map(), String.t(), term()) :: map()
   def put_capped(map, key, value) do
-    encoded =
-      value
-      |> json()
-      |> JSON.encode!()
+    json = json(value)
 
-    if byte_size(encoded) > @limit do
-      map
-      |> Map.put(key, binary_part(encoded, 0, @limit))
-      |> Map.put("truncated", true)
+    if fits?(json) do
+      Map.put(map, key, json)
     else
-      Map.put(map, key, json(value))
+      shortened = shorten(json)
+
+      map
+      |> Map.put(key, shortened)
+      |> Map.put("truncated", true)
     end
+  end
+
+  defp shorten(json) do
+    case Enum.find(@string_limits, &fits_when_cut?(json, &1)) do
+      nil -> cut_encoded(json)
+      limit -> cut_strings(json, limit)
+    end
+  end
+
+  defp fits_when_cut?(json, limit) do
+    json
+    |> cut_strings(limit)
+    |> fits?()
+  end
+
+  defp fits?(json) do
+    encoded = JSON.encode!(json)
+    byte_size(encoded) <= @limit
+  end
+
+  defp cut_strings(%{} = map, limit),
+    do: Map.new(map, fn {key, value} -> {key, cut_strings(value, limit)} end)
+
+  defp cut_strings(list, limit) when is_list(list), do: Enum.map(list, &cut_strings(&1, limit))
+  defp cut_strings(text, limit) when is_binary(text), do: String.byte_slice(text, 0, limit)
+  defp cut_strings(value, _limit), do: value
+
+  defp cut_encoded(json) do
+    json
+    |> JSON.encode!()
+    |> String.byte_slice(0, @limit)
   end
 
   @doc "Puts `value` under `key`, unless it's `nil`."

@@ -43,6 +43,16 @@ defmodule Wardrik.EventLog.Encoder do
       span: metadata[:span]
     ]
 
+  defp describe(%Event{name: [:wardrik, :tool_call, :decided], metadata: metadata}) do
+    data =
+      metadata
+      |> Map.take([:resources, :annotations, :labels, :decision])
+      |> Value.json()
+      |> Map.put("tool", tool(metadata.call))
+
+    [{"tool_call.decided", "tool_calls/" <> metadata.call.id, data}]
+  end
+
   defp describe(%Event{name: [:wardrik, noun, verb], metadata: metadata}) do
     data =
       metadata

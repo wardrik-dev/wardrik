@@ -79,7 +79,7 @@ you only while you are connected.
 | Type | `data` | When |
 | --- | --- | --- |
 | `wardrik.tool_call.started` | `tool`, `decided` | a tool call started. It starts before any policy checks it, so `decided.by` is always `default` |
-| `wardrik.tool_call.decided` | `tool`, `decision` | a policy allowed the call, refused it, or held it for a person. A held call that resumes with an answer isn't decided again |
+| `wardrik.tool_call.decided` | `tool`, `decision`, `resources?`, `annotations?`, `labels?` | a policy allowed the call, refused it, or held it for a person. A held call that resumes with an answer isn't decided again. The event carries what the policy decided on: `tool.call.arguments`, `resources` (what the call acts on, such as file paths), `annotations` (the tool's annotations that are `true`, such as `read_only`) and `labels` (the labels of content the run had read, such as `outside`) |
 | `wardrik.tool_call.progress` | `tool`, `progress`, `total?` | a tool reported progress. **Live** |
 | `wardrik.tool_call.retrying` | `tool`, `attempt`, `attempts`, `wait_ms`, `error` | a call that is safe to retry crashed or timed out, and will be retried |
 | `wardrik.tool_call.completed` | `tool`, `status`, `replayed`, `error?`, `served_by?`, `cost?` | a tool call returned. `cost` is the cost that the tool reported, without any judge's cost |
@@ -141,7 +141,7 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `message` | `id?`, `role?` (`system`, `user`, `assistant`, `tool`), `name?`, `parts` |
 | `message_ref` | `id` |
 | `part` | `type` (`text`, `reasoning`, `tool_call`, `tool_call_response`, `uri`, `file`, `blob`), `content?`, `id?`, `name?`, `arguments?`, `response?`, `modality?`, `mime_type?`, `uri?`, `file_id?`, `truncated?` |
-| `tool` | `name`, `type?`, `call` |
+| `tool` | `name`, `type?`, `call` (`id`, `arguments?`, `result?`, `idempotency_key?`, `truncated?`) |
 | `interrupt` | `id`, `reason` (`tool_approval`, `model_approval`, `ceiling_approval`, `authorization`, `in_doubt`), `message`, `tool_call_id?`, `name?`, `labels?` |
 | `decided` | `by` (`hook`, `person`, `default`, `ledger`, `timeout`), `hooks?` |
 | `decision` | `effect` (`allow`, `ask`, `deny`), `cause` (`rule`, `no_rule`, `judge`, `label`), `message?`, `rule?` (the rule's pattern, as the policy writes it), `policy?` (the policy's name) |
@@ -154,3 +154,5 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `activity` | `doing` (the current activities, each with the type of the event that started it), `since`, `pending` |
 | `spent` | `tokens` and `usd` spent today (UTC) |
 | `duration_ms` | integer |
+
+A value that would take more than 64 KiB of JSON, such as a tool call's `arguments` or `result` or a message part's `content`, is shortened, and `truncated` is `true`. Long strings are cut until the value fits, so short fields such as a path or an amount stay whole. A value that still doesn't fit, such as a very long list, becomes its JSON text cut at 64 KiB.

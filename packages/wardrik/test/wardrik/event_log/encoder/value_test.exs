@@ -92,4 +92,47 @@ defmodule Wardrik.EventLog.Encoder.ValueTest do
     assert Value.json(%{1 => "one"}) == %{"1" => "one"}
     assert Value.principal(nil) == nil
   end
+
+  describe "put_capped/3" do
+    test "keeps a value under 64 KiB whole" do
+      assert Value.put_capped(%{}, "arguments", %{amount: 9400}) == %{
+               "arguments" => %{"amount" => 9400}
+             }
+    end
+
+    test "cuts long strings until the value fits, and keeps its short fields" do
+      arguments = %{"to" => "maria@acme.test", "body" => String.duplicate("a", 100_000)}
+
+      assert %{"truncated" => true, "arguments" => %{"to" => "maria@acme.test", "body" => body}} =
+               Value.put_capped(%{}, "arguments", arguments)
+
+      assert byte_size(body) == 60 * 1024
+    end
+
+    test "cuts many long strings further, until all of them fit" do
+      file = String.duplicate("a", 10_000)
+      arguments = %{"files" => List.duplicate(file, 20)}
+
+      assert %{"arguments" => %{"files" => files}} = Value.put_capped(%{}, "arguments", arguments)
+      assert Enum.all?(files, &(byte_size(&1) == 2 * 1024))
+    end
+
+    test "cuts a string between characters, never inside one" do
+      body = String.duplicate("é", 40_000)
+
+      assert %{"arguments" => %{"body" => cut}} =
+               Value.put_capped(%{}, "arguments", %{body: body})
+
+      assert String.valid?(cut)
+      assert byte_size(cut) == 60 * 1024
+    end
+
+    test "cuts the JSON text short when cutting strings isn't enough" do
+      rows = Enum.to_list(1..20_000)
+
+      assert %{"truncated" => true, "rows" => text} = Value.put_capped(%{}, "rows", rows)
+      assert "[1,2,3," <> _rest = text
+      assert byte_size(text) == 64 * 1024
+    end
+  end
 end

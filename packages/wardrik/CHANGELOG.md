@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `wardrik.tool_call.decided` carries what the policy decided on: the call's arguments and
+  `resources`, the tool's `annotations` that are `true`, and the run's `labels`. The
+  `[:wardrik, :tool_call, :decided]` event's metadata has the tool `call` in place of `tool`.
+- A value over 64 KiB in an event, such as a tool call's arguments or result, keeps its shape.
+  Long strings are cut until the value fits, so short fields such as a path or an amount stay
+  whole. Before, the whole value became its JSON text cut at 64 KiB.
+
 ## 0.1.0-rc.34 (2026-12-13)
 
 - Clearing an agent, or waking it, starts it again when a lookup still finds it just after it
