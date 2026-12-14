@@ -22,6 +22,7 @@ defmodule WardrikDaemon.Web.Router do
       resolver: {WardrikDaemon.Web.Resolver, []},
       extensions: [WardrikDaemon.Web.Pages],
       settings: [
+        policies: {WardrikDaemon.Web.PolicyOwners, []},
         servers:
           {WardrikDaemon.Web.Settings,
            kind: "servers",

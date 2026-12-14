@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The Policies page lists each policy and the agents that use it, and edits a policy as YAML. It
+  checks the policy as you type and saves it through `policies.put`. A policy in Wardrik's
+  `:policies` option can't be changed there, but you can save an edited copy under a new name.
+  Turn it on with `settings: [policies: {module, opts}]`, where the module implements the new
+  `WardrikWeb.Policies` behaviour.
+- Extensions can add panels below the policy editor, in the new `:policy` slot.
+- `WardrikWeb.SettingPage` has a `live` field: the LiveView that shows the page.
+
 - The dashboard colors JSON and YAML: tool arguments and results, definitions, approvals, and
   code blocks in chat messages. It uses Prism 1.30 with its JSON and YAML grammars, about 4 KB
   gzipped, served with the dashboard's own script.

@@ -324,6 +324,58 @@ defmodule WardrikWeb.Test.Server do
          "next" => 1
        }}
 
+  defp reply("policies.list", %{"owner" => "deployment"}) do
+    triage = %{"id" => "triage", "name" => "Triage desk"}
+
+    {:ok,
+     %{
+       "policies" => [
+         %{
+           "owner" => "deployment",
+           "name" => "careful",
+           "source" => "config",
+           "policy" => %{"deny" => ["shell/*"], "ask" => %{"echo" => "Echo?"}},
+           "agents" => [triage]
+         }
+       ]
+     }}
+  end
+
+  defp reply("policies.list", %{"owner" => owner}) do
+    coding = %{"ask" => ["shell/*"]}
+
+    {:ok,
+     %{
+       "policies" => [
+         %{
+           "owner" => owner,
+           "name" => "coding",
+           "source" => "runtime",
+           "policy" => coding,
+           "agents" => []
+         }
+       ]
+     }}
+  end
+
+  defp reply("policies.check", %{"name" => "careful"}),
+    do: {:ok, %{"valid" => false, "problem" => "careful comes from the configuration."}}
+
+  defp reply("policies.check", %{"policy" => %{"ask" => ask}}) when is_binary(ask),
+    do: {:ok, %{"valid" => false, "problem" => "The policy doesn't read: ask takes a list."}}
+
+  defp reply("policies.check", _input), do: {:ok, %{"valid" => true}}
+
+  defp reply("policies.put", %{"owner" => owner, "name" => name, "policy" => policy}) do
+    entry = %{"owner" => owner, "name" => name, "source" => "runtime", "policy" => policy}
+    {:ok, Map.put(entry, "agents", [])}
+  end
+
+  defp reply("policies.remove", %{"owner" => owner, "name" => name}) do
+    entry = %{"owner" => owner, "name" => name, "source" => "runtime", "policy" => %{}}
+    {:ok, Map.put(entry, "agents", [])}
+  end
+
   defp reply(_id, _input), do: {:error, Wardrik.Error.new(:forbidden, "Not in this test.")}
 
   @impl true

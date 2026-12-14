@@ -76,6 +76,8 @@ defmodule WardrikWeb.MixProject do
       {:nimble_options, "~> 1.1"},
       {:jason, "~> 1.4"},
       {:mdex, "~> 0.14"},
+      {:yaml_elixir, "~> 2.12"},
+      {:ymlr, "~> 5.1"},
       {:lazy_html, "~> 0.1", only: :test},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},

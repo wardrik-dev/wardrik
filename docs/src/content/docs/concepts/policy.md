@@ -141,7 +141,8 @@ Budgets aren't replayed. See
 ## Save a policy without a reload
 
 To change a policy in `policies/`, edit its file and reload the daemon. To change a policy
-without a reload, for example from a script, save it with the CLI or the HTTP API:
+without a reload, save it on the dashboard's Policies page, or, for example from a script, with
+the CLI or the HTTP API:
 
 ```sh
 wardrik policy save coding.yaml

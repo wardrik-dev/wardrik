@@ -161,3 +161,11 @@ defmodule WardrikWeb.Test.Connections do
   def disconnect(_scope, provider, _opts),
     do: Agent.update(__MODULE__, &Map.put(&1, provider, %{}))
 end
+
+defmodule WardrikWeb.Test.PolicyOwners do
+  @moduledoc false
+  @behaviour WardrikWeb.Policies
+
+  @impl true
+  def owners(_scope, _opts), do: ["acme", "deployment"]
+end
