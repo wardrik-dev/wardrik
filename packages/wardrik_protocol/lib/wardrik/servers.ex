@@ -2,7 +2,12 @@ defmodule Wardrik.Servers do
   @moduledoc """
   Operations on the MCP servers an owner keeps for agents.
 
-      Wardrik.Servers.add(scope, "acme", name: "crm", url: "https://crm.example/mcp", auth: %{none: %{}})
+      Wardrik.Servers.put(scope,
+        owner: "acme",
+        name: "crm",
+        url: "https://crm.example/mcp",
+        auth: %{none: %{}}
+      )
       #=> {:ok, %Wardrik.ServerAdded{server: "crm", connected: true}}
 
   Your resolver gives each agent the servers it reaches. Using another owner's is

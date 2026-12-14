@@ -10,7 +10,7 @@ defmodule Wardrik.MCP.CredentialsTest do
         only: ["whoami"]
       ]
 
-      :ok = Wardrik.MCP.add(@mcp, "own", server)
+      :ok = Wardrik.MCP.put(@mcp, "own", server)
       on_exit(fn -> Wardrik.MCP.remove(@mcp, "own") end)
     end
 
@@ -52,7 +52,7 @@ defmodule Wardrik.MCP.CredentialsTest do
 
     test "says when it can't be reached, or there's nothing to reach it with" do
       :ok =
-        Wardrik.MCP.add(@mcp, "broken",
+        Wardrik.MCP.put(@mcp, "broken",
           transport: {:stdio, command: "no-such-mcp-server"},
           credential_name: "stub"
         )

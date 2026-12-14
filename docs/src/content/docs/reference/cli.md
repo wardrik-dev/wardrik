@@ -158,21 +158,21 @@ These apply to the deployment's org, or to `--org ORG` or `--user USER`.
 | Command | Does |
 | --- | --- |
 | `server ls` | lists MCP servers added for the owner's agents |
-| `server add NAME --url URL [--secret NAME \| --oauth [--scope S]] [--only TOOLS]` | adds an MCP server; agents reference it as `NAME/*` |
+| `server save NAME --url URL [--secret NAME \| --oauth [--scope S]] [--only TOOLS]` | adds an MCP server, or replaces the owner's server with that name; agents reference it as `NAME/*` |
 | `server rm NAME` | removes an MCP server |
 | `notify ls` | lists notice webhooks and rooms |
-| `notify add NAME --url URL [--secret NAME]` | adds a webhook; agents use it with `notify: NAME` |
+| `notify save NAME --url URL [--secret NAME]` | adds a webhook, or replaces the owner's webhook with that name; agents use it with `notify: NAME` |
 | `notify rm NAME` | removes a webhook |
 | `provider ls` | lists OAuth apps |
-| `provider add NAME [--issuer U \| --resource U \| --authorization-endpoint U --token-endpoint U] --client-id ID [--secret NAME] [--scope S] [--flow device]` | adds an OAuth app |
+| `provider save NAME [--issuer U \| --resource U \| --authorization-endpoint U --token-endpoint U] --client-id ID [--secret NAME] [--scope S] [--flow device]` | adds an OAuth app, or replaces the owner's app with that name |
 | `provider rm NAME` | removes an OAuth app |
 
 `--secret` is the name of a vault secret, stored with the matching [`--for`](#vault).
 
 ```sh
-wardrik server add crm --url https://mcp.crm.example/mcp --secret CRM_KEY --org acme
-wardrik notify add ops --url https://hooks.acme.example/wardrik --secret OPS_HOOK_SECRET --org acme
-wardrik provider add github --issuer https://github.com/login/oauth --client-id Iv1.abc --secret GITHUB_CLIENT_SECRET --flow device
+wardrik server save crm --url https://mcp.crm.example/mcp --secret CRM_KEY --org acme
+wardrik notify save ops --url https://hooks.acme.example/wardrik --secret OPS_HOOK_SECRET --org acme
+wardrik provider save github --issuer https://github.com/login/oauth --client-id Iv1.abc --secret GITHUB_CLIENT_SECRET --flow device
 ```
 
 ## Connections

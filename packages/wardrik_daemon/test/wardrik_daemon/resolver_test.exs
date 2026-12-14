@@ -84,7 +84,7 @@ defmodule WardrikDaemon.ResolverTest do
     admin = Wardrik.as(context.wardrik, Wardrik.principal("admin"))
 
     for owner <- ["growth", "payments/@ana"],
-        do: {:ok, _added} = Wardrik.run(admin, "servers.add", Map.put(server, "owner", owner))
+        do: {:ok, _added} = Wardrik.run(admin, "servers.put", Map.put(server, "owner", owner))
 
     assert {:ok, %Resolved{servers: %{"crm" => "payments%2F%40ana:crm"}}} =
              resolve(context, "payments/@ana", "ana-refunds")

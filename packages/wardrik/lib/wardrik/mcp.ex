@@ -91,16 +91,18 @@ defmodule Wardrik.MCP do
   end
 
   @doc """
-  Adds the server `name`. Options are as in `Wardrik.MCP.Server`, as data, not functions.
+  Adds the server `name`, or replaces the server with that name and closes its connections.
+  Options are as in `Wardrik.MCP.Server`, as data, not functions. You can't replace a server
+  given in `:servers`.
 
       :ok =
-        Wardrik.MCP.add(MyApp.MCP, "linear",
+        Wardrik.MCP.put(MyApp.MCP, "linear",
           transport: {:streamable_http, url: "https://mcp.linear.app/mcp"},
           credential_name: "linear"
         )
   """
-  @spec add(atom(), String.t(), keyword()) :: :ok | {:error, String.t()}
-  def add(mcp, name, opts) when is_binary(name), do: Servers.add(mcp, name, opts)
+  @spec put(atom(), String.t(), keyword()) :: :ok | {:error, String.t()}
+  def put(mcp, name, opts) when is_binary(name), do: Servers.put(mcp, name, opts)
 
   @doc """
   Removes the server `name` and closes its connections.

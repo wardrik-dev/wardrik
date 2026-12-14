@@ -12,12 +12,15 @@ defmodule Wardrik.MCP.Servers do
   def start_link(settings),
     do: GenServer.start_link(__MODULE__, settings, name: name(settings.mcp))
 
-  @doc "Adds the server `name`. With a store, every node reaches it."
-  @spec add(atom(), String.t(), keyword()) :: :ok | {:error, String.t()}
-  def add(mcp, name, opts) do
+  @doc """
+  Adds the server `name`, or replaces the one with that name and closes its connections. With a
+  store, every node reaches it.
+  """
+  @spec put(atom(), String.t(), keyword()) :: :ok | {:error, String.t()}
+  def put(mcp, name, opts) do
     mcp
     |> name()
-    |> GenServer.call({:add, name, opts})
+    |> GenServer.call({:put, name, opts})
   end
 
   @doc "Removes the server `name`. Only servers added at runtime can be removed."
@@ -89,11 +92,13 @@ defmodule Wardrik.MCP.Servers do
   end
 
   @impl GenServer
-  def handle_call({:add, name, opts}, _from, state) do
-    with {:ok, server} <- build(state.settings, name, opts),
-         :ok <- new(state, name),
+  def handle_call({:put, name, opts}, _from, state) do
+    with :ok <- check_added(state, name),
+         {:ok, server} <- build(state.settings, name, opts),
          :ok <- Server.reachable(server),
+         :ok <- forget(state.settings, name),
          :ok <- keep(state.settings, name, opts) do
+      state = stop(state, name)
       {:reply, :ok, start(state, server)}
     else
       {:error, why} -> {:reply, {:error, why}, state}
@@ -195,9 +200,9 @@ defmodule Wardrik.MCP.Servers do
 
   defp build_server(settings, name, opts), do: %{Server.new!(name, opts) | check: settings.check}
 
-  defp new(state, name) do
-    if Map.has_key?(state.servers, name),
-      do: {:error, "#{name} is a server already"},
+  defp check_added(state, name) do
+    if MapSet.member?(state.static, name),
+      do: {:error, "#{name} is a server the app starts with"},
       else: :ok
   end
 

@@ -39,10 +39,13 @@ defmodule Wardrik.Operations.NotifyTargets do
     {:ok, %{"targets" => declared ++ Enum.map(owned, &handle_list/1)}}
   end
 
-  @doc "Adds a webhook for the owner's agents' notices."
-  @spec add(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
-  def add(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name} = input) do
-    with :ok <- check_unused(wardrik, owner, name),
+  @doc """
+  Adds a webhook for the owner's agents' notices, or replaces the owner's webhook with the same
+  name.
+  """
+  @spec put(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def put(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name} = input) do
+    with :ok <- check_undeclared(wardrik, owner, name),
          :ok <- reachable(wardrik, input["url"]),
          {:ok, secret} <- secret(wardrik, owner, input["secret"]),
          target = %{owner: owner, name: name, url: input["url"], secret: secret},
@@ -116,11 +119,10 @@ defmodule Wardrik.Operations.NotifyTargets do
     end
   end
 
-  defp check_unused(wardrik, owner, name) do
-    if Owned.get(wardrik, __MODULE__, Owned.reference(owner, name)) == nil and
-         not declared?(wardrik, owner, name),
-       do: :ok,
-       else: {:error, Error.new(:conflict, "#{owner} has a notify target #{name} already.")}
+  defp check_undeclared(wardrik, owner, name) do
+    if declared?(wardrik, owner, name),
+      do: {:error, Error.new(:conflict, "#{name} is a notify target Wardrik starts with.")},
+      else: :ok
   end
 
   defp not_removed(wardrik, owner, name) do

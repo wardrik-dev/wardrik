@@ -993,15 +993,16 @@ curl $WARDRIK_URL/v1/owners/acme/providers -H "Authorization: Bearer $WARDRIK_TO
                 "scopes": ["https://www.googleapis.com/auth/adwords"], "client_auth": "post", "flow": "browser"}]}
 ```
 
-### Add an OAuth app
+### Save an OAuth app
 
-`POST /v1/owners/{owner}/providers`
+`PUT /v1/owners/{owner}/providers/{name}`
 
-Adds an OAuth app for the owner's users. Returns `201`.
+Adds an OAuth app for the owner's users, or replaces the owner's app with that name. The name is
+the name of the account that the app connects: up to 32 letters, digits, `-` or `_`. People keep
+the accounts they connected with a replaced app.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | the name of the account that the app connects; up to 32 letters, digits, `-` or `_` |
 | `issuer` | string | the issuer URL, whose metadata names the endpoints |
 | `resource` | string | the API that the tokens are for; Wardrik finds the issuer from it when `issuer` isn't set |
 | `authorization_endpoint`, `token_endpoint` | string | the endpoints of a service that publishes no metadata |
@@ -1015,14 +1016,15 @@ Adds an OAuth app for the owner's users. Returns `201`.
 The body requires `issuer`, `resource`, or both endpoints.
 
 ```sh
-curl $WARDRIK_URL/v1/owners/acme/providers -H "Authorization: Bearer $WARDRIK_TOKEN" \
-  --json '{"name": "x", "authorization_endpoint": "https://x.com/i/oauth2/authorize",
+curl -X PUT $WARDRIK_URL/v1/owners/acme/providers/x -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"authorization_endpoint": "https://x.com/i/oauth2/authorize",
            "token_endpoint": "https://api.x.com/2/oauth2/token", "client_id": "cnh3-example",
            "client_secret": {"name": "X_CLIENT_SECRET"}, "client_auth": "basic",
            "scopes": ["tweet.read", "tweet.write", "offline.access"]}'
 ```
 
-Returns the stored app, in the format of [List OAuth apps](#list-oauth-apps).
+Returns the stored app, in the format of [List OAuth apps](#list-oauth-apps). If an app in the
+configuration has the same name, the request returns `409`.
 
 ### Remove an OAuth app
 
@@ -1056,15 +1058,16 @@ curl $WARDRIK_URL/v1/owners/acme/servers -H "Authorization: Bearer $WARDRIK_TOKE
              {"owner": "deployment", "name": "github", "source": "config", "url": "https://api.githubcopilot.com/mcp/", "auth": "oauth"}]}
 ```
 
-### Add a server
+### Save a server
 
-`POST /v1/owners/{owner}/servers`
+`PUT /v1/owners/{owner}/servers/{name}`
 
-Adds an MCP server for the owner's agents. The agents can use its tools from their next turn. Returns `201`.
+Adds an MCP server for the owner's agents, or replaces the owner's server with that name. The
+agents can use its tools from their next turn. The name is up to 32 letters, digits, `-` or `_`,
+without `__`. Agents list the server's tools as `name/*`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | up to 32 letters, digits, `-` or `_`, without `__`; agents list its tools as `name/*` |
 | `url` | string, required | the server's `https` Streamable HTTP URL |
 | `auth` | object, required | `{"none": {}}`, `{"secret": {"name": ..., "header": ..., "scheme": ...}}`, or `{"oauth": {...}}` |
 | `only` | array | tool names to include |
@@ -1074,13 +1077,17 @@ Adds an MCP server for the owner's agents. The agents can use its tools from the
 `client_secret`. When `oauth` is empty, the daemon discovers the server's OAuth metadata.
 
 ```sh
-curl $WARDRIK_URL/v1/owners/acme/servers -H "Authorization: Bearer $WARDRIK_TOKEN" \
-  --json '{"name": "crm", "url": "https://mcp.crm.example/mcp", "auth": {"oauth": {}}}'
+curl -X PUT $WARDRIK_URL/v1/owners/acme/servers/crm -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"url": "https://mcp.crm.example/mcp", "auth": {"oauth": {}}}'
 ```
 
 ```json
 {"server": "crm", "connected": false, "authorization": {"url": "https://auth.crm.example/authorize?client_id=…&state=…"}}
 ```
+
+- People stay signed in to a replaced server while it signs in the same way. If the server stops
+  signing in with its own OAuth app, Wardrik forgets that app and the accounts connected with it.
+- If a server in the configuration has the same name, the request returns `409`.
 
 ### Remove a server
 
@@ -1206,21 +1213,22 @@ curl $WARDRIK_URL/v1/owners/acme/notify_targets -H "Authorization: Bearer $WARDR
               "url": "https://hooks.acme.example/wardrik", "secret": {"name": "OPS_HOOK_SECRET"}}]}
 ```
 
-### Add a notify target
+### Save a notify target
 
-`POST /v1/owners/{owner}/notify_targets`
+`PUT /v1/owners/{owner}/notify_targets/{name}`
 
-Adds a webhook as a notify target. Returns `201`.
+Adds a webhook as a notify target, or replaces the owner's target with that name. Agents use the
+name in `notify`. It is up to 32 letters, digits, `-` or `_`. If a target in the configuration
+has the same name, the request returns `409`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string, required | the name that agents use in `notify`; up to 32 letters, digits, `-` or `_` |
 | `url` | string, required | an `https` URL; Wardrik doesn't follow redirects |
 | `secret.name` | string | the name of a vault secret that signs each notice |
 
 ```sh
-curl $WARDRIK_URL/v1/owners/acme/notify_targets -H "Authorization: Bearer $WARDRIK_TOKEN" \
-  --json '{"name": "ops", "url": "https://hooks.acme.example/wardrik", "secret": {"name": "OPS_HOOK_SECRET"}}'
+curl -X PUT $WARDRIK_URL/v1/owners/acme/notify_targets/ops -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"url": "https://hooks.acme.example/wardrik", "secret": {"name": "OPS_HOOK_SECRET"}}'
 ```
 
 ```json

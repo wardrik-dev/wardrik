@@ -26,7 +26,7 @@ defmodule WardrikDaemon.ServersTest do
     mcp:
       search: {url: "http://127.0.0.1:1/search"}
     roles:
-      adder: {rules: [{verbs: [add, read], kinds: [mcp_server]}]}
+      adder: {rules: [{verbs: [put, read], kinds: [mcp_server]}]}
       remover: {rules: [{verbs: [delete, read], kinds: [mcp_server]}]}
     bindings:
       - {org: payments, role: operator, subjects: [user:payments/@ana]}
@@ -55,7 +55,7 @@ defmodule WardrikDaemon.ServersTest do
     do: %{"name" => name, "url" => "http://127.0.0.1:1/#{name}", "auth" => auth}
 
   defp add(client, owner, input),
-    do: Client.run(client, "servers.add", Map.put(input, "owner", owner))
+    do: Client.run(client, "servers.put", Map.put(input, "owner", owner))
 
   defp list(client, owner), do: Client.run(client, "servers.list", %{"owner" => owner})
 
@@ -107,7 +107,7 @@ defmodule WardrikDaemon.ServersTest do
            ]
   end
 
-  test "a token bound in one org can't add, list or remove another org's servers", context do
+  test "a token bound in one org can't save, list or remove another org's servers", context do
     admin = client(context, "user:admin")
     ana = client(context, "user:payments/@ana")
     {:ok, _added} = add(admin, "growth", server("crm"))
@@ -166,7 +166,8 @@ defmodule WardrikDaemon.ServersTest do
     refute :erlang.term_to_binary(saved) =~ "sk-CRM_KEY"
   end
 
-  test "refuses a URL the egress check refuses, and a server it doesn't read", context do
+  test "refuses a URL the egress check refuses, a server it doesn't read, and one config.yaml starts",
+       context do
     stub(Wardrik.Egress, :any, fn
       "https://169.254.169.254" <> _rest -> {:error, "169.254.169.254 is a private address"}
       _url -> :ok
@@ -191,7 +192,8 @@ defmodule WardrikDaemon.ServersTest do
     end
 
     {:ok, _added} = add(admin, "growth", server("crm"))
-    assert {:error, "conflict", _message} = add(admin, "growth", server("crm"))
+    assert {:ok, %{"server" => "crm"}} = add(admin, "growth", server("crm"))
+    assert {:error, "conflict", _message} = add(admin, "deployment", server("search"))
     assert {:error, "not_found", _message} = remove(admin, "growth", "nope")
     assert {:error, "invalid_request", _message} = remove(admin, "deployment", "search")
   end
@@ -239,7 +241,7 @@ defmodule WardrikDaemon.ServersTest do
     admin = client(context, "user:admin")
 
     {:ok, _app} =
-      Client.run(admin, "providers.add", %{
+      Client.run(admin, "providers.put", %{
         "owner" => "growth",
         "name" => "google",
         "authorization_endpoint" => "https://google.test/authorize",

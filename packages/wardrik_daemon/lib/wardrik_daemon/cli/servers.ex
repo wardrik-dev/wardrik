@@ -21,19 +21,20 @@ defmodule WardrikDaemon.CLI.Servers do
         run: &servers/3
       },
       %Command{
-        name: "server add",
+        name: "server save",
         group: "MCP servers",
         arguments: "NAME",
         switches:
           [url: :string, secret: :string, oauth: :boolean, scope: :keep, only: :string] ++ @owner,
         count: 1,
-        summary: "add an MCP server at --url for an owner's agents",
+        summary: "add an MCP server at --url for an owner's agents, or replace it",
         details: [
           "Its agents sign in with the owner's --secret NAME from the vault, with --oauth, asking",
           "for each --scope, or with nothing. --only names the tools they take, with commas.",
-          "Agents reach it as NAME/* in their tools."
+          "Agents reach it as NAME/* in their tools. Saving a server with the name of one the",
+          "owner has replaces it."
         ],
-        run: &add_server/3
+        run: &save_server/3
       },
       %Command{
         name: "server rm",
@@ -52,17 +53,18 @@ defmodule WardrikDaemon.CLI.Servers do
         run: &targets/3
       },
       %Command{
-        name: "notify add",
+        name: "notify save",
         group: "Notify targets",
         arguments: "NAME",
         switches: [url: :string, secret: :string] ++ @owner,
         count: 1,
-        summary: "add a webhook at --url for an owner's agents' notices",
+        summary: "add a webhook at --url for an owner's agents' notices, or replace it",
         details: [
           "--secret names the owner's secret in the vault, sealed for signing_secret, that signs",
-          "each notice. Agents route to it with notify: NAME."
+          "each notice. Agents route to it with notify: NAME. Saving a webhook with the name of",
+          "one the owner has replaces it."
         ],
-        run: &target_added/3
+        run: &save_target/3
       },
       %Command{
         name: "notify rm",
@@ -81,7 +83,7 @@ defmodule WardrikDaemon.CLI.Servers do
         run: &providers/3
       },
       %Command{
-        name: "provider add",
+        name: "provider save",
         group: "OAuth apps",
         arguments: "NAME",
         switches:
@@ -96,13 +98,14 @@ defmodule WardrikDaemon.CLI.Servers do
             flow: :string
           ] ++ @owner,
         count: 1,
-        summary: "add an OAuth app an owner's people sign in to NAME with",
+        summary: "add an OAuth app an owner's people sign in to NAME with, or replace it",
         details: [
           "Give its --issuer, its --resource, or both --authorization-endpoint and",
           "--token-endpoint, and its --client-id. --secret names the owner's secret in the vault,",
-          "sealed for client_secret. --flow device signs people in with a code."
+          "sealed for client_secret. --flow device signs people in with a code. Saving an app",
+          "with the name of one the owner has replaces it."
         ],
-        run: &provider_added/3
+        run: &save_provider/3
       },
       %Command{
         name: "provider rm",
@@ -163,15 +166,15 @@ defmodule WardrikDaemon.CLI.Servers do
     end
   end
 
-  defp add_server([name], %{url: url} = flags, cx) do
+  defp save_server([name], %{url: url} = flags, cx) do
     server = %{"owner" => owner(cx, flags), "name" => name, "url" => url, "auth" => auth(flags)}
     input = Context.put(server, "only", only(flags[:only]))
 
-    with {:ok, answer} <- Context.call(cx, "servers.add", input),
-         do: Context.report_done(cx, answer, "Added #{name}. Agents reach it as #{name}/*.")
+    with {:ok, answer} <- Context.call(cx, "servers.put", input),
+         do: Context.report_done(cx, answer, "Saved #{name}. Agents reach it as #{name}/*.")
   end
 
-  defp add_server([_name], _flags, _cx), do: {:error, "Give the server's --url."}
+  defp save_server([_name], _flags, _cx), do: {:error, "Give the server's --url."}
 
   defp auth(%{secret: secret}), do: %{"secret" => %{"name" => secret}}
   defp auth(%{oauth: true} = flags), do: %{"oauth" => %{"scopes" => List.wrap(flags[:scope])}}
@@ -198,20 +201,20 @@ defmodule WardrikDaemon.CLI.Servers do
     end
   end
 
-  defp target_added([name], %{url: url} = flags, cx) do
+  defp save_target([name], %{url: url} = flags, cx) do
     target = %{"owner" => owner(cx, flags), "name" => name, "url" => url}
     input = Context.put(target, "secret", flags[:secret] && %{"name" => flags[:secret]})
 
-    with {:ok, answer} <- Context.call(cx, "notify_targets.add", input),
+    with {:ok, answer} <- Context.call(cx, "notify_targets.put", input),
          do:
            Context.report_done(
              cx,
              answer,
-             "Added #{name}. Agents route to it with notify: #{name}."
+             "Saved #{name}. Agents route to it with notify: #{name}."
            )
   end
 
-  defp target_added([_name], _flags, _cx), do: {:error, "Give the webhook's --url."}
+  defp save_target([_name], _flags, _cx), do: {:error, "Give the webhook's --url."}
 
   defp target_removed([name], flags, cx) do
     input = %{"owner" => owner(cx, flags), "name" => name}
@@ -238,7 +241,7 @@ defmodule WardrikDaemon.CLI.Servers do
   defp signs_in_at(provider),
     do: provider["issuer"] || provider["resource"] || provider["authorization_endpoint"]
 
-  defp provider_added([name], flags, cx) do
+  defp save_provider([name], flags, cx) do
     fields =
       for key <- [:issuer, :resource, :authorization_endpoint, :token_endpoint, :client_id, :flow],
           value = flags[key],
@@ -252,8 +255,8 @@ defmodule WardrikDaemon.CLI.Servers do
       |> Context.put("scopes", flags[:scope] && List.wrap(flags[:scope]))
       |> Context.put("client_secret", flags[:secret] && %{"name" => flags[:secret]})
 
-    with {:ok, answer} <- Context.call(cx, "providers.add", input),
-         do: Context.report_done(cx, answer, "Added #{name}. People sign in to #{name} with it.")
+    with {:ok, answer} <- Context.call(cx, "providers.put", input),
+         do: Context.report_done(cx, answer, "Saved #{name}. People sign in to #{name} with it.")
   end
 
   defp provider_removed([name], flags, cx) do

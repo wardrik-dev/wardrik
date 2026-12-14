@@ -59,18 +59,21 @@ defmodule Wardrik.OAuth.AppsTest do
   end
 
   defp add(scope, owner, name, app \\ @app),
-    do: Wardrik.run(scope, "providers.add", Map.merge(app, %{"owner" => owner, "name" => name}))
+    do: Wardrik.run(scope, "providers.put", Map.merge(app, %{"owner" => owner, "name" => name}))
 
-  test "keeps, lists and removes an owner's apps, and lists the deployment's it declares", %{
+  test "keeps, replaces, lists and removes an owner's apps, and lists the deployment's", %{
     scope: scope
   } do
     assert {:ok, %{"owner" => "acme", "name" => "linear", "source" => "runtime"}} =
              add(scope, "acme", "linear")
 
-    assert {:error, %Wardrik.Error{type: :conflict}} = add(scope, "acme", "linear")
+    assert {:ok, %{"client_id" => "other-client"}} =
+             add(scope, "acme", "linear", %{@app | "client_id" => "other-client"})
 
-    assert {:ok, [%Wardrik.OAuthApp{name: "linear", client_id: "acme-client"}]} =
+    assert {:ok, [%Wardrik.OAuthApp{name: "linear", client_id: "other-client"}]} =
              Wardrik.Providers.list(scope, "acme")
+
+    assert {:error, %Wardrik.Error{type: :conflict}} = add(scope, "deployment", "google")
 
     assert {:ok, [%Wardrik.OAuthApp{name: "google", source: :config}]} =
              Wardrik.Providers.list(scope, "deployment")
@@ -81,10 +84,10 @@ defmodule Wardrik.OAuth.AppsTest do
     assert {:ok, %Wardrik.OAuthApp{name: "linear"}} =
              Wardrik.Providers.remove(scope, owner: "acme", name: "linear")
 
-    assert %{"events" => [%{"type" => "wardrik.provider.added"}, %{"type" => removed}]} =
-             run!(scope, "audit.list", %{})
+    assert %{"events" => events} = run!(scope, "audit.list", %{})
 
-    assert removed == "wardrik.provider.removed"
+    assert Enum.map(events, & &1["type"]) ==
+             ~w(wardrik.provider.added wardrik.provider.added wardrik.provider.removed)
   end
 
   test "signs in with the one app a reference names, where its owner's app may be used", %{

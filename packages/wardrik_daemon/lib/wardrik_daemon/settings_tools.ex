@@ -1,14 +1,14 @@
 defmodule WardrikDaemon.SettingsTools do
   @moduledoc """
   The `settings` tools: an agent reads the daemon's MCP servers, notify targets, OAuth apps and
-  secret names, and proposes new ones.
+  secret names, and proposes new or changed ones.
 
       tools: [settings]
 
   | Tool | What it does |
   | --- | --- |
   | `settings_list` | Lists an owner's servers, notify targets, OAuth apps or secrets, never a secret's value. |
-  | `server_add`, `notify_target_add`, `oauth_app_add` | Adds one. It asks a person unless the policy allows it. |
+  | `server_save`, `notify_target_save`, `oauth_app_save` | Adds one, or replaces the one with the same name. It asks a person unless the policy allows it. |
   | `secret_request` | Answers where a person seals a secret: the dashboard's Secrets page, and the `wardrik vault put` command. |
 
     * Each acts for the agent's principal, with actor `{:agent, id}`, and is checked as the HTTP
@@ -27,13 +27,13 @@ defmodule WardrikDaemon.SettingsTools do
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Settings
 
-  @adds [
-    {"server_add", "servers",
-     "Add an MCP server that agents can use. One that authenticates with a token needs it sealed first: call secret_request with purpose header, and add the server once settings_list shows the secret."},
-    {"notify_target_add", "notify_targets",
-     "Add a notify target: a webhook that gets a notice when an agent parks, fails or finishes. Notices are signed only when secret names a secret sealed for signing_secret."},
-    {"oauth_app_add", "oauth_apps",
-     "Add an OAuth app, such as Google or GitHub, that people connect their accounts with."}
+  @saves [
+    {"server_save", "servers",
+     "Add an MCP server that agents can use, or replace the owner's server with the same name. One that authenticates with a token needs it sealed first: call secret_request with purpose header, and save the server once settings_list shows the secret."},
+    {"notify_target_save", "notify_targets",
+     "Add a notify target, or replace the owner's target with the same name. A notify target is a webhook that gets a notice when an agent parks, fails or finishes. Notices are signed only when secret names a secret sealed for signing_secret."},
+    {"oauth_app_save", "oauth_apps",
+     "Add an OAuth app, such as Google or GitHub, that people connect their accounts with, or replace the owner's app with the same name."}
   ]
 
   @purposes WardrikProtocol.schema("secret_input")["properties"]["purpose"]["enum"]
@@ -48,7 +48,7 @@ defmodule WardrikDaemon.SettingsTools do
   def tools(%Wardrik.Context{agent_id: id, principal: principal}, opts) do
     me = %{daemon: Keyword.fetch!(opts, :daemon), id: id, principal: principal}
 
-    [list(me), request(me)] ++ for {name, kind, about} <- @adds, do: add(me, name, kind, about)
+    [list(me), request(me)] ++ for {name, kind, about} <- @saves, do: save(me, name, kind, about)
   end
 
   defp list(me) do
@@ -65,13 +65,13 @@ defmodule WardrikDaemon.SettingsTools do
         }
       },
       run: fn args, _context ->
-        run(me, args, fn scope, owner -> handle_list(me.daemon, scope, args["kind"], owner) end)
+        run(me, args, fn scope, owner -> handle_list(scope, args["kind"], owner) end)
       end,
       annotations: [read_only: true, idempotent: true]
     )
   end
 
-  defp add(me, name, kind, about) do
+  defp save(me, name, kind, about) do
     input = Settings.input(kind)
 
     Tool.new!(
@@ -80,7 +80,7 @@ defmodule WardrikDaemon.SettingsTools do
       schema: put_in(input, ["properties", "owner"], @owner),
       run: fn args, _context ->
         run(me, args, fn scope, owner ->
-          Settings.add(me.daemon, scope, kind, owner, Map.delete(args, "owner"))
+          Settings.put(scope, kind, owner, Map.delete(args, "owner"))
         end)
       end,
       annotations: [gated: true]
@@ -124,11 +124,11 @@ defmodule WardrikDaemon.SettingsTools do
     end
   end
 
-  defp handle_list(_daemon, scope, "secrets", owner),
+  defp handle_list(scope, "secrets", owner),
     do: Wardrik.run(scope, "secrets.list", %{"owner" => owner})
 
-  defp handle_list(daemon, scope, kind, owner) do
-    with {:ok, items} <- Settings.list(daemon, scope, kind, owner), do: {:ok, %{kind => items}}
+  defp handle_list(scope, kind, owner) do
+    with {:ok, items} <- Settings.list(scope, kind, owner), do: {:ok, %{kind => items}}
   end
 
   # The agent can't seal a secret, so it hands a person the page and the command.

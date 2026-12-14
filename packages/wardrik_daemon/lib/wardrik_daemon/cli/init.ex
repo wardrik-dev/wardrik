@@ -496,7 +496,7 @@ defmodule WardrikDaemon.CLI.Init do
       port: 4747
 
     # The assistant makes, changes, reads and asks the org's agents, its workers, and reads their
-    # runs. It can't forget, clear, stop or cancel one. It reads and adds the org's MCP servers,
+    # runs. It can't forget, clear, stop or cancel one. It reads and saves the org's MCP servers,
     # notify targets and OAuth apps, each change once a person approves it, and lists its
     # secrets by name.
     roles:
@@ -504,7 +504,7 @@ defmodule WardrikDaemon.CLI.Init do
         rules:
           - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
             instructions_set, context_set, notify_set, describe, read, ask, events], kinds: [agent]}
-          - {verbs: [read, add], kinds: [mcp_server, notify_target, provider]}
+          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider]}
           - {verbs: [read], kinds: [secret]}
       # It reads the deployment's nodes, resource use and audit, to say how things run, and lists
       # the deployment's secrets by name.

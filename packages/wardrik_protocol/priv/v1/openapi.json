@@ -3238,20 +3238,25 @@
             "$ref": "#/components/responses/NotFound"
           }
         }
-      },
-      "post": {
-        "operationId": "providers.add",
-        "summary": "Add an OAuth app for an owner's people",
-        "description": "Adds an OAuth app for the owner. A sign-in names the app by its owner and name. Another owner's app is used only where the caller is allowed provider.use. Adding an app with the same name as one of the owner's apps returns conflict. The client secret is read from the owner's vault, sealed for client_secret, each time it's needed. Each URL must pass the deployment's egress check.",
+      }
+    },
+    "/v1/owners/{owner}/providers/{name}": {
+      "put": {
+        "operationId": "providers.put",
+        "summary": "Add or replace an OAuth app for an owner's people",
+        "description": "Adds an OAuth app for the owner, or replaces the owner's app with the same name. A sign-in names the app by its owner and name. Another owner's app is used only where the caller is allowed provider.use. The client secret is read from the owner's vault, sealed for client_secret, each time it's needed. Each URL must pass the deployment's egress check. People keep the accounts they connected with a replaced app. You can't replace an app in the deployment's configuration.",
         "tags": [
           "OAuth apps"
         ],
-        "x-wardrik-action": "provider.add",
+        "x-wardrik-action": "provider.put",
         "x-wardrik-effect": "change",
         "x-wardrik-subject": "provider",
         "parameters": [
           {
             "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/provider_name"
           }
         ],
         "requestBody": {
@@ -3265,7 +3270,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "The app, without its client secret.",
             "content": {
               "application/json": {
@@ -3291,9 +3296,7 @@
             "$ref": "#/components/responses/Conflict"
           }
         }
-      }
-    },
-    "/v1/owners/{owner}/providers/{name}": {
+      },
       "delete": {
         "operationId": "providers.remove",
         "summary": "Remove an OAuth app",
@@ -3378,20 +3381,25 @@
             "$ref": "#/components/responses/NotFound"
           }
         }
-      },
-      "post": {
-        "operationId": "servers.add",
-        "summary": "Add an MCP server for an owner's agents",
-        "description": "Adds an MCP server for the owner. The server starts on every node. Agents that the deployment gives the server to get its tools from their next turn. An agent that uses another owner's server needs mcp_server.use. The URL must pass the deployment's egress check.",
+      }
+    },
+    "/v1/owners/{owner}/servers/{name}": {
+      "put": {
+        "operationId": "servers.put",
+        "summary": "Add or replace an MCP server for an owner's agents",
+        "description": "Adds an MCP server for the owner, or replaces the owner's server with the same name. The server starts on every node, and a replaced server's connections close. Agents that the deployment gives the server to get its tools from their next turn. An agent that uses another owner's server needs mcp_server.use. The URL must pass the deployment's egress check. People stay signed in to a replaced server while it signs in the same way. You can't replace a server in the deployment's configuration.",
         "tags": [
           "Servers"
         ],
-        "x-wardrik-action": "mcp_server.add",
+        "x-wardrik-action": "mcp_server.put",
         "x-wardrik-effect": "change",
         "x-wardrik-subject": "mcp_server",
         "parameters": [
           {
             "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/server_name"
           }
         ],
         "requestBody": {
@@ -3405,7 +3413,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Whether the owner's agents can call the server now, or where someone must sign in first.",
             "content": {
               "application/json": {
@@ -3434,9 +3442,7 @@
             "$ref": "#/components/responses/Unavailable"
           }
         }
-      }
-    },
-    "/v1/owners/{owner}/servers/{name}": {
+      },
       "delete": {
         "operationId": "servers.remove",
         "summary": "Remove an MCP server",
@@ -3639,20 +3645,25 @@
             "$ref": "#/components/responses/NotFound"
           }
         }
-      },
-      "post": {
-        "operationId": "notify_targets.add",
-        "summary": "Add a webhook for an owner's agents' notices",
-        "description": "Adds a webhook that receives notices from the owner's agents. An agent that sends to another owner's target needs notify_target.use. Adding a target with the same name as one of the owner's targets returns conflict. The URL must pass the deployment's egress check when the target is added and before each notice.",
+      }
+    },
+    "/v1/owners/{owner}/notify_targets/{name}": {
+      "put": {
+        "operationId": "notify_targets.put",
+        "summary": "Add or replace a webhook for an owner's agents' notices",
+        "description": "Adds a webhook that receives notices from the owner's agents, or replaces the owner's webhook with the same name. An agent that sends to another owner's target needs notify_target.use. The URL must pass the deployment's egress check when the target is saved and before each notice. You can't replace a target in the deployment's configuration.",
         "tags": [
           "Notify targets"
         ],
-        "x-wardrik-action": "notify_target.add",
+        "x-wardrik-action": "notify_target.put",
         "x-wardrik-effect": "change",
         "x-wardrik-subject": "notify_target",
         "parameters": [
           {
             "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/target_name"
           }
         ],
         "requestBody": {
@@ -3666,7 +3677,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "The target, without its secret.",
             "content": {
               "application/json": {
@@ -3692,9 +3703,7 @@
             "$ref": "#/components/responses/Conflict"
           }
         }
-      }
-    },
-    "/v1/owners/{owner}/notify_targets/{name}": {
+      },
       "delete": {
         "operationId": "notify_targets.remove",
         "summary": "Remove a notify target",
@@ -4159,7 +4168,8 @@
         "description": "The OAuth app's name.",
         "schema": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$",
+          "description": "The app's name. Tools use this name to get the person's token. Use up to 32 letters, digits, - and _."
         }
       },
       "server_name": {
@@ -4169,7 +4179,8 @@
         "description": "The server's name.",
         "schema": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$",
+          "description": "The server's name. To give an agent this server's tools, add name/* to the agent's tools. Each tool is named name__tool. Use up to 32 letters, digits, - and _. Don't use __."
         }
       },
       "connection_provider": {
@@ -4189,7 +4200,8 @@
         "description": "The notify target's name.",
         "schema": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$",
+          "description": "The target's name. An agent sends to this target when its definition sets notify to this name, for example notify: ops. Use up to 32 letters, digits, - and _."
         }
       },
       "memory_query": {

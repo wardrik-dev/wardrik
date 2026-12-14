@@ -76,23 +76,26 @@ orgs:
 An org or user can add a server for their own agents without editing `config.yaml`:
 
 ```sh
-wardrik server add linear --url https://mcp.linear.app/mcp --oauth --user maria
+wardrik server save linear --url https://mcp.linear.app/mcp --oauth --user maria
 wardrik server ls --user maria
 wardrik server rm linear --user maria
 ```
 
+To change a server, run `server save` again with the same name. People stay signed in while the
+server signs in the same way.
+
 Authentication:
 
-- `--oauth`, with one `--scope` per scope: the owner signs in at the URL that `server add` prints.
+- `--oauth`, with one `--scope` per scope: the owner signs in at the URL that `server save` prints.
 - `--secret NAME`: a vault secret that the owner stored `--for header`.
 - Neither flag: Wardrik calls the server without authentication.
 
 Over HTTP:
 
 ```sh
-curl -s -X POST -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \
-  http://127.0.0.1:4747/v1/owners/acme%2F%40maria/servers \
-  -d '{"name": "linear", "url": "https://mcp.linear.app/mcp", "auth": {"oauth": {}}}'
+curl -s -X PUT -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  http://127.0.0.1:4747/v1/owners/acme%2F%40maria/servers/linear \
+  -d '{"url": "https://mcp.linear.app/mcp", "auth": {"oauth": {}}}'
 # {"server": "linear", "connected": false, "authorization": {"url": "https://…"}}
 ```
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:notify_target.added",
   "title": "wardrik.notify_target.added",
-  "description": "Someone added a notify target for an owner's agents.",
+  "description": "Someone added or replaced a notify target for an owner's agents.",
   "type": "object",
   "properties": {
     "notify_target": {

@@ -3,7 +3,8 @@ defmodule Wardrik.OAuth.Apps do
   The OAuth apps owners keep, for people to connect accounts with. It's Wardrik's own
   `Wardrik.OAuth.Resolver`, used unless `:oauth` names another.
 
-      Wardrik.Providers.add(scope, "acme",
+      Wardrik.Providers.put(scope,
+        owner: "acme",
         name: "linear",
         issuer: "https://linear.app",
         client_id: "...",
@@ -148,10 +149,12 @@ defmodule Wardrik.OAuth.Apps do
         do: handle_list(app)
   end
 
-  @doc "Adds the app `input` describes for `owner`, and records it in the audit."
-  @spec add(Wardrik.Scope.t(), String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
-  def add(scope, owner, %{"name" => name} = input) do
-    with :ok <- check_unused(scope.wardrik, owner, name),
+  @doc """
+  Keeps the app `input` describes for `owner`, as `keep/3` does, and records it in the audit.
+  """
+  @spec put(Wardrik.Scope.t(), String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def put(scope, owner, %{"name" => name} = input) do
+    with :ok <- check_undeclared(scope.wardrik, owner, name),
          {:ok, app} <- keep(scope.wardrik, owner, input) do
       change(scope, "provider.added", {owner, name})
       {:ok, handle_list(app)}
@@ -159,18 +162,22 @@ defmodule Wardrik.OAuth.Apps do
   end
 
   @doc """
-  Keeps an app for `owner` as `add/3` does, without an audit record. For an MCP server's own
-  sign-in, named `server:` and its name.
+  Keeps an app for `owner`, without an audit record. It replaces `owner`'s app with the same
+  name, and forgets the client registered for that app. The accounts that people connected with
+  it stay. For an MCP server's own sign-in, the app is named `server:` and the server's name.
   """
   @spec keep(Wardrik.t(), String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def keep(wardrik, owner, %{"name" => name} = input) do
     app = %{owner: owner, name: name, id: id()}
 
+    replaced = Owned.get(wardrik, __MODULE__, Owned.reference(owner, name))
+
     with :ok <- reachable(wardrik, input),
          {:ok, secret} <- client_secret(wardrik, owner, input["client_secret"]),
          {:ok, opts} <- options(app, input),
          app = Map.merge(app, %{opts: opts, secret: secret}),
-         :ok <- Owned.put(wardrik, __MODULE__, app) do
+         :ok <- Owned.put(wardrik, __MODULE__, app),
+         :ok <- forget_client(wardrik, replaced) do
       {:ok, app}
     else
       {:error, %Error{} = error} ->
@@ -210,6 +217,7 @@ defmodule Wardrik.OAuth.Apps do
 
   # Without `:oauth`, no client was ever registered.
   defp forget_client(%Wardrik{oauth: nil}, _app), do: :ok
+  defp forget_client(_wardrik, nil), do: :ok
   defp forget_client(wardrik, app), do: Wardrik.forget_client(wardrik.name, key(app))
 
   @doc "Returns the key unique to `app`: an app removed and added again is a new one."
@@ -243,11 +251,10 @@ defmodule Wardrik.OAuth.Apps do
     end
   end
 
-  defp check_unused(wardrik, owner, name) do
-    if Owned.get(wardrik, __MODULE__, Owned.reference(owner, name)) == nil and
-         not declared?(wardrik, owner, name),
-       do: :ok,
-       else: {:error, Error.new(:conflict, "#{owner} has an OAuth app #{name} already.")}
+  defp check_undeclared(wardrik, owner, name) do
+    if declared?(wardrik, owner, name),
+      do: {:error, Error.new(:conflict, "#{name} is an OAuth app the deployment declares.")},
+      else: :ok
   end
 
   defp not_removed(wardrik, owner, name) do
@@ -332,13 +339,13 @@ defmodule Wardrik.OAuth.Apps do
       "client_auth" => Atom.to_string(client_auth)
     }
     |> put_urls(opts)
-    |> put("client_id", opts[:client_id])
-    |> put("client_secret", app[:secret] && %{"name" => app.secret})
-    |> put("authorization_params", params(opts[:authorization_params]))
+    |> put_given("client_id", opts[:client_id])
+    |> put_given("client_secret", app[:secret] && %{"name" => app.secret})
+    |> put_given("authorization_params", params(opts[:authorization_params]))
   end
 
   defp put_urls(listed, opts),
-    do: Enum.reduce(@urls, listed, &put(&2, &1, opts[String.to_existing_atom(&1)]))
+    do: Enum.reduce(@urls, listed, &put_given(&2, &1, opts[String.to_existing_atom(&1)]))
 
   defp params(nil), do: nil
   defp params(params) when params == %{}, do: nil
@@ -346,8 +353,8 @@ defmodule Wardrik.OAuth.Apps do
   defp params(params),
     do: Map.new(params, fn {key, value} -> {to_string(key), to_string(value)} end)
 
-  defp put(map, _key, nil), do: map
-  defp put(map, key, value), do: Map.put(map, key, value)
+  defp put_given(map, _key, nil), do: map
+  defp put_given(map, key, value), do: Map.put(map, key, value)
 
   defp change(scope, type, {owner, name}),
     do:

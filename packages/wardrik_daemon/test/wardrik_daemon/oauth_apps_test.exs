@@ -33,7 +33,7 @@ defmodule WardrikDaemon.OAuthAppsTest do
           client_id: deployment-crm
           client_secret: deployment-secret
     roles:
-      adder: {rules: [{verbs: [add, read], kinds: [provider]}]}
+      adder: {rules: [{verbs: [put, read], kinds: [provider]}]}
       remover: {rules: [{verbs: [delete, read], kinds: [provider]}]}
     bindings:
       - {org: payments, role: operator, subjects: [user:payments/@ana]}
@@ -71,7 +71,7 @@ defmodule WardrikDaemon.OAuthAppsTest do
   end
 
   defp add(client, owner, input),
-    do: Client.run(client, "providers.add", Map.put(input, "owner", owner))
+    do: Client.run(client, "providers.put", Map.put(input, "owner", owner))
 
   defp list(client, owner), do: Client.run(client, "providers.list", %{"owner" => owner})
 
@@ -195,7 +195,7 @@ defmodule WardrikDaemon.OAuthAppsTest do
     assert client_id(url) == "deployment-crm"
   end
 
-  test "a token bound in one org can't add, list or remove another org's apps", context do
+  test "a token bound in one org can't save, list or remove another org's apps", context do
     admin = client(context, "user:admin")
     ana = client(context, "user:payments/@ana")
     assert {:ok, _app} = add(admin, "growth", app("crm", "growth-crm"))
@@ -218,7 +218,7 @@ defmodule WardrikDaemon.OAuthAppsTest do
     assert {:error, "not_found", _message} = add(cy, "growth/@di", app("notes", "di-notes"))
     assert {:ok, %{"name" => "notes"}} = remove(cy, "growth/@cy", "notes")
 
-    assert {:error, "conflict", _message} = add(admin, "growth", app("crm", "again"))
+    assert {:ok, %{"client_id" => "again"}} = add(admin, "growth", app("crm", "again"))
     assert {:error, "conflict", _message} = add(admin, "deployment", app("crm", "again"))
     assert {:error, "invalid_request", _message} = remove(admin, "deployment", "crm")
     assert {:error, "not_found", _message} = remove(admin, "growth", "nope")

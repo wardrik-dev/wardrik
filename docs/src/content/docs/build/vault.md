@@ -57,9 +57,9 @@ The `--for` flag restricts how a secret can be used:
 | `--for` | Used as |
 | --- | --- |
 | `api_key` | an API key for model providers or tool services |
-| `client_secret` | an OAuth app's client secret, for `wardrik provider add --secret` |
-| `header` | an MCP server's header, for `wardrik server add --secret` |
-| `signing_secret` | a webhook's signing secret, for `wardrik notify add --secret` and triggers |
+| `client_secret` | an OAuth app's client secret, for `wardrik provider save --secret` |
+| `header` | an MCP server's header, for `wardrik server save --secret` |
+| `signing_secret` | a webhook's signing secret, for `wardrik notify save --secret` and triggers |
 
 ## API keys
 

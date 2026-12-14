@@ -5,6 +5,7 @@ defmodule Wardrik.OwnerServersTest do
   import Wardrik.Test.Wardrik
 
   alias Wardrik.Authorizer.Request
+  alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.Servers
   alias Wardrik.Principal
 
@@ -54,31 +55,34 @@ defmodule Wardrik.OwnerServersTest do
     %{wardrik: wardrik, scope: owner(wardrik)}
   end
 
-  defp add(scope, owner, name) do
+  defp add(scope, owner, name, url \\ nil) do
     input = %{
       "owner" => owner,
       "name" => name,
-      "url" => "http://127.0.0.1:1/" <> name,
+      "url" => url || "http://127.0.0.1:1/" <> name,
       "auth" => %{"none" => %{}}
     }
 
-    capture_log(fn -> send(self(), {:added, Wardrik.run(scope, "servers.add", input)}) end)
+    capture_log(fn -> send(self(), {:added, Wardrik.run(scope, "servers.put", input)}) end)
     assert_received {:added, added}
     added
   end
 
-  test "adds, lists and removes an owner's servers, and lists the deployment's it starts with", %{
+  test "adds, replaces, lists and removes an owner's servers, and lists the deployment's", %{
     wardrik: wardrik,
     scope: scope
   } do
     assert {:ok, %{"server" => "crm", "connected" => true}} = add(scope, "acme", "crm")
-    assert {:error, %Wardrik.Error{type: :conflict}} = add(scope, "acme", "crm")
+
+    assert {:ok, %{"server" => "crm", "connected" => true}} =
+             add(scope, "acme", "crm", "http://127.0.0.1:1/other")
+
     assert {:error, %Wardrik.Error{type: :conflict}} = add(scope, "deployment", "wiki")
     mcp = Wardrik.mcp(wardrik)
     servers = Wardrik.MCP.Servers.all(mcp)
     assert Map.has_key?(servers, "acme:crm")
 
-    assert {:ok, [%Wardrik.MCPServer{owner: "acme", name: "crm", source: :runtime}]} =
+    assert {:ok, [%Wardrik.MCPServer{name: "crm", url: "http://127.0.0.1:1/other"}]} =
              Wardrik.Servers.list(scope, "acme")
 
     assert {:ok, [%Wardrik.MCPServer{name: "wiki", source: :config}]} =
@@ -93,10 +97,10 @@ defmodule Wardrik.OwnerServersTest do
     remaining = Wardrik.MCP.Servers.all(mcp)
     refute Map.has_key?(remaining, "acme:crm")
 
-    assert %{"events" => [%{"type" => "wardrik.server.added"}, %{"type" => removed}]} =
-             run!(scope, "audit.list", %{})
+    assert %{"events" => events} = run!(scope, "audit.list", %{})
 
-    assert removed == "wardrik.server.removed"
+    assert Enum.map(events, & &1["type"]) ==
+             ~w(wardrik.server.added wardrik.server.added wardrik.server.removed)
   end
 
   test "reaches an agent's own server, else one it may use, else the deployment's", %{
@@ -132,7 +136,7 @@ defmodule Wardrik.OwnerServersTest do
     end
 
     run = fn input ->
-      capture_log(fn -> send(self(), {:ran, Wardrik.run(scope, "servers.add", input)}) end)
+      capture_log(fn -> send(self(), {:ran, Wardrik.run(scope, "servers.put", input)}) end)
       assert_received {:ran, ran}
       ran
     end
@@ -157,7 +161,7 @@ defmodule Wardrik.OwnerServersTest do
   end
 
   @tag oauth: true
-  test "signs in with an OAuth app the owner may use, or one made for the server", %{
+  test "signs in with an app the owner may use, or one made for the server while it uses it", %{
     scope: scope,
     wardrik: wardrik
   } do
@@ -170,7 +174,7 @@ defmodule Wardrik.OwnerServersTest do
     {:ok, _app} =
       Wardrik.run(
         scope,
-        "providers.add",
+        "providers.put",
         Map.merge(endpoints, %{"owner" => "acme", "name" => "linear"})
       )
 
@@ -179,7 +183,7 @@ defmodule Wardrik.OwnerServersTest do
     end
 
     run = fn input ->
-      capture_log(fn -> send(self(), {:ran, Wardrik.run(scope, "servers.add", input)}) end)
+      capture_log(fn -> send(self(), {:ran, Wardrik.run(scope, "servers.put", input)}) end)
       assert_received {:ran, ran}
       ran
     end
@@ -196,15 +200,26 @@ defmodule Wardrik.OwnerServersTest do
     assert {:ok, %{"connected" => false}} = run.(crm)
 
     assert %{owner: "acme"} =
-             Wardrik.OAuth.Apps.choose(wardrik, %Principal{id: "acme"}, "server:crm")
+             Apps.choose(wardrik, %Principal{id: "acme"}, "server:crm")
 
     bad = server.("bad", %{"oauth" => Map.put(endpoints, "flow", "nope")})
     assert {:error, %Wardrik.Error{type: :invalid_request}} = run.(bad)
 
+    assert {:ok, %{"connected" => false}} = run.(crm)
+
+    assert %{owner: "acme"} =
+             Apps.choose(wardrik, %Principal{id: "acme"}, "server:crm")
+
+    unsigned = server.("crm", %{"none" => %{}})
+    assert {:ok, %{"connected" => true}} = run.(unsigned)
+    assert nil == Apps.choose(wardrik, %Principal{id: "acme"}, "server:crm")
+
+    assert {:ok, %{"connected" => false}} = run.(crm)
+
     assert {:ok, _removed} =
              Wardrik.run(scope, "servers.remove", %{"owner" => "acme", "name" => "crm"})
 
-    assert nil == Wardrik.OAuth.Apps.choose(wardrik, %Principal{id: "acme"}, "server:crm")
+    assert nil == Apps.choose(wardrik, %Principal{id: "acme"}, "server:crm")
   end
 
   @tag servers: %{"notes" => "globex:notes"}

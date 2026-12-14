@@ -70,7 +70,7 @@ An org or user can add their own OAuth app while the daemon runs:
 
 ```sh
 echo "$LINEAR_SECRET" | wardrik vault put LINEAR_SECRET --org acme --for client_secret
-wardrik provider add linear --org acme \
+wardrik provider save linear --org acme \
   --issuer https://linear.app --client-id abc123 --secret LINEAR_SECRET --scope read
 wardrik provider ls --org acme
 ```

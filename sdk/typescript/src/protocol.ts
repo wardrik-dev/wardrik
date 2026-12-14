@@ -1284,10 +1284,6 @@ export interface NotifyTarget {
  */
 export interface NotifyTargetInput {
   /**
-   * The target's name. An agent sends to this target when its definition sets notify to this name, for example notify: ops. Use up to 32 letters, digits, - and _.
-   */
-  name: string;
-  /**
    * The HTTPS URL that notifications are posted to. Wardrik checks the URL when you add the target and before each notification. It doesn't follow redirects.
    */
   url: string;
@@ -1488,10 +1484,6 @@ export interface Provider {
   };
 }
 export interface ProviderInput2 {
-  /**
-   * The app's name. Tools use this name to get the person's token. Use up to 32 letters, digits, - and _.
-   */
-  name: string;
   /**
    * The authorization server's issuer URL. Its metadata provides the endpoints.
    */
@@ -1904,7 +1896,7 @@ export interface Server {
   auth: "oauth" | "secret" | "none";
 }
 /**
- * What servers.add answers: that the owner's agents can call the server now, or where someone signs in to it first.
+ * What servers.put answers: that the owner's agents can call the server now, or where someone signs in to it first.
  */
 export interface ServerAdded {
   /**
@@ -1921,10 +1913,6 @@ export interface ServerAdded {
  * The name, URL and authentication of an MCP server, and which of its tools agents can use.
  */
 export interface ServerInput {
-  /**
-   * The server's name. To give an agent this server's tools, add name/* to the agent's tools. Each tool is named name__tool. Use up to 32 letters, digits, - and _. Don't use __.
-   */
-  name: string;
   /**
    * The server's full HTTPS URL. The server must support Streamable HTTP.
    */
@@ -2473,7 +2461,7 @@ export interface NoticeHeldData {
   assumed_by?: AssumedBy;
 }
 /**
- * Someone added a notify target for an owner's agents.
+ * Someone added or replaced a notify target for an owner's agents.
  */
 export interface NotifyTargetAddedData {
   notify_target: {
@@ -2539,7 +2527,7 @@ export interface PromptsSuggestedData {
   prompts: string[];
 }
 /**
- * Someone added an OAuth app for an owner's people to sign in with.
+ * Someone added or replaced an OAuth app for an owner's people to sign in with.
  */
 export interface ProviderAddedData {
   provider: {
@@ -2708,7 +2696,7 @@ export interface SecretStoredData {
   assumed_by?: AssumedBy;
 }
 /**
- * Someone added an MCP server for an owner's agents.
+ * Someone added or replaced an MCP server for an owner's agents.
  */
 export interface ServerAddedData {
   server: {

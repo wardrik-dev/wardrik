@@ -12,10 +12,10 @@ defmodule Wardrik.Operations.Providers do
   def list(%Scope{wardrik: wardrik}, %{"owner" => owner}),
     do: {:ok, %{"providers" => Apps.list(wardrik, owner)}}
 
-  @doc "Adds an OAuth app for the owner."
-  @spec add(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
-  def add(scope, %{"owner" => owner} = input),
-    do: Apps.add(scope, owner, Map.delete(input, "owner"))
+  @doc "Adds an OAuth app for the owner, or replaces the owner's app with the same name."
+  @spec put(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def put(scope, %{"owner" => owner} = input),
+    do: Apps.put(scope, owner, Map.delete(input, "owner"))
 
   @doc "Removes one of the owner's OAuth apps."
   @spec remove(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}

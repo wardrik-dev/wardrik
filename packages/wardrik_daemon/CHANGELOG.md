@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Breaking: `wardrik server save`, `wardrik notify save` and `wardrik provider save` replace
+  `server add`, `notify add` and `provider add`. Each adds the item, or replaces the owner's item
+  with the same name.
+- Breaking: the `settings` tools `server_save`, `notify_target_save` and `oauth_app_save` replace
+  `server_add`, `notify_target_add` and `oauth_app_add`. Policies that name the old tools need
+  the new names.
+- Breaking: a role that allows `add` on `mcp_server`, `notify_target` or `provider` now needs
+  `put`. `wardrik init` writes `put` for the assistant's role. Change `add` to `put` in an
+  existing `config.yaml`.
 - `docs.search` and `docs.read` search and read Wardrik's documentation, at `GET /v1/docs` and
   `GET /v1/docs/page`. Every caller with a token may use them. MCP clients get them as
   `docs_search` and `docs_read`.
