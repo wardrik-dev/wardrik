@@ -31,6 +31,11 @@ defmodule Wardrik.TriggersTest do
   end
 
   defp due(store, triggers, name, ago) do
+    :ok = come_due(store, name, ago)
+    :ok = Wardrik.Triggers.reconcile(triggers)
+  end
+
+  defp come_due(store, name, ago) do
     key = "triggers/" <> URI.encode_www_form(@agent) <> "/" <> name
     {record, _vsn} = Wardrik.Store.lookup(store, key)
 
@@ -40,7 +45,7 @@ defmodule Wardrik.TriggersTest do
       |> DateTime.to_iso8601()
 
     {:ok, _vsn} = Wardrik.Store.put(store, key, %{record | "next_at" => next_at})
-    :ok = Wardrik.Triggers.reconcile(triggers)
+    :ok
   end
 
   defp feed(items) do
@@ -214,6 +219,20 @@ defmodule Wardrik.TriggersTest do
     test "says when asking failed", %{triggers: triggers, store: store} do
       due(store, triggers, "daily", 5)
       assert_receive {:fired, @agent, "daily", :failed}
+    end
+
+    test "arms its triggers again when the clock jumps, as after the machine slept", %{
+      triggers: triggers,
+      store: store
+    } do
+      :ok = come_due(store, "daily", 5)
+      refute_receive {:asked, @agent, _prompt, _opts}, 100
+
+      scheduler = Module.concat(triggers, "Scheduler")
+      send(scheduler, {:CHANGE, make_ref(), :time_offset, :clock_service, 0})
+
+      assert_receive {:asked, @agent, "Write it.", _opts}
+      assert_receive {:fired, @agent, "daily", :asked}
     end
 
     test "runs once for what it missed, or lets it go", %{triggers: triggers, store: store} do

@@ -34,6 +34,7 @@ defmodule WardrikCore.Agent do
     Logger.info("Initializing agent #{state.agent_id}")
 
     Process.flag(:trap_exit, true)
+    _monitor = :erlang.monitor(:time_offset, :clock_service)
     state = %{state | configure: info[:configure]}
 
     # DurableServer's init can't return a continue, so configure and drain the queue by message.
@@ -188,7 +189,8 @@ defmodule WardrikCore.Agent do
 
   def handle_info({:turn_timeout, _ref}, state), do: {:noreply, state}
 
-  def handle_info({:approval_timeout, at}, %State{state: :waiting, parked: %{at: at}} = state) do
+  def handle_info({:timeout, timer, :approval_timeout}, %State{expiry: timer} = state) do
+    state = %{state | expiry: nil}
     expires_at = State.expires_at(state)
 
     if expired?(expires_at),
@@ -196,7 +198,12 @@ defmodule WardrikCore.Agent do
       else: {:noreply, arm_expiry(state)}
   end
 
-  def handle_info({:approval_timeout, _at}, state), do: {:noreply, state}
+  def handle_info({:timeout, _timer, :approval_timeout}, state), do: {:noreply, state}
+
+  # Timers count only the time the machine runs. When the clock jumps, as after the machine slept,
+  # the wait on a person is timed again from the clock.
+  def handle_info({:CHANGE, _monitor, :time_offset, :clock_service, _offset}, state),
+    do: {:noreply, arm_expiry(state)}
 
   def handle_info({:call_started, call_id, pid}, %State{state: :running} = state),
     do: {:noreply, %{state | calls: Map.put(state.calls, call_id, pid)}}
@@ -258,19 +265,31 @@ defmodule WardrikCore.Agent do
     |> State.note_answered(input)
   end
 
-  defp arm_expiry(state), do: arm_expiry(state, State.expires_at(state))
+  defp arm_expiry(state) do
+    expires_at = State.expires_at(state)
+
+    state
+    |> cancel_expiry()
+    |> arm_expiry(expires_at)
+  end
 
   defp arm_expiry(state, nil), do: state
 
-  defp arm_expiry(%State{parked: %{at: at}} = state, expires_at) do
+  defp arm_expiry(state, expires_at) do
     delay =
       expires_at
       |> DateTime.diff(DateTime.utc_now(), :millisecond)
       |> max(0)
       |> min(@longest)
 
-    Process.send_after(self(), {:approval_timeout, at}, delay)
-    state
+    %{state | expiry: :erlang.start_timer(delay, self(), :approval_timeout)}
+  end
+
+  defp cancel_expiry(%State{expiry: nil} = state), do: state
+
+  defp cancel_expiry(%State{expiry: timer} = state) do
+    _left = :erlang.cancel_timer(timer)
+    %{state | expiry: nil}
   end
 
   defp expired?(nil), do: false

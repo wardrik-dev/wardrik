@@ -604,9 +604,37 @@ defmodule WardrikCore.AgentTest do
       assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
 
       assert WardrikCore.expires_at(agent) == nil
-      send(agent, {:approval_timeout, agent_state(agent).parked.at})
+      assert %{state: :waiting, expiry: nil} = agent_state(agent)
+    end
+
+    test "times the wait on a person again when the clock jumps, as after the machine slept" do
+      ReqLLM
+      |> expect(:stream_text, fn _, _, _ -> {:ok, calling([call("1", "echo")])} end)
+      |> expect(:stream_text, fn _, _, _ -> {:ok, answer("done")} end)
+
+      {id, agent} = start_agent(middleware: [ParkTools], approval_timeout: :timer.hours(1))
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
+
+      %{expiry: timer} = agent_state(agent)
+      assert :erlang.read_timer(timer) > :timer.minutes(59)
+
+      clock_jumps(agent)
+      %{expiry: again} = agent_state(agent)
+      assert again != timer
+      assert :erlang.read_timer(timer) == false
       refute_receive {[:turn, :start], %{agent_id: ^id, kind: :resume}}, 100
-      assert %{state: :waiting} = agent_state(agent)
+
+      :sys.replace_state(agent, fn server ->
+        update_in(server.user_state.parked.at, &DateTime.add(&1, -2, :hour))
+      end)
+
+      clock_jumps(agent)
+
+      assert_receive {[:turn, :start],
+                      %{agent_id: ^id, kind: :resume, metadata: %{expired: true}}}
+
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}
     end
 
     test "keeps when a turn parked, and counts a turn kept before that from as it loads" do
@@ -974,4 +1002,9 @@ defmodule WardrikCore.AgentTest do
   end
 
   defp agent_state(agent), do: :sys.get_state(agent).user_state
+
+  defp clock_jumps(agent) do
+    send(agent, {:CHANGE, make_ref(), :time_offset, :clock_service, 0})
+    _state = :sys.get_state(agent)
+  end
 end

@@ -140,6 +140,20 @@ config :req, :default_options, inet6: true
 
 Wardrik's MCP connections already try IPv6 first. The daemon sets both of these for you.
 
+### Machines that sleep or suspend
+
+The runtime's timers count only the time that the machine runs. When a laptop sleeps or a host
+suspends the machine, a trigger or a wait on a person that comes due meanwhile would run late by
+the time the machine slept. Wardrik notices the clock jump when the machine wakes, and arms those
+timers again from the clock, so due work runs as soon as the machine wakes.
+
+The runtime reports clock jumps only in its `multi_time_warp` mode, the default from OTP 28. On an
+earlier OTP, start the VM with `+C multi_time_warp`, for example in `rel/vm.args.eex`:
+
+```text
++C multi_time_warp
+```
+
 ## Nodes
 
 Each agent runs on one node at a time. Any node reaches it.

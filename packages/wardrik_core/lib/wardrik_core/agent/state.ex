@@ -18,6 +18,7 @@ defmodule WardrikCore.Agent.State do
     :turn_kind,
     :span,
     :parked,
+    :expiry,
     :checkpoint,
     :deferred,
     :unreadable,

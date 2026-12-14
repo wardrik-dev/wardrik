@@ -18,7 +18,10 @@ defmodule Wardrik.Triggers.Scheduler do
     do: GenServer.start_link(__MODULE__, settings, name: settings.scheduler)
 
   @impl GenServer
-  def init(settings), do: {:ok, %{settings: settings, timers: %{}}, {:continue, :reconcile}}
+  def init(settings) do
+    _monitor = :erlang.monitor(:time_offset, :clock_service)
+    {:ok, %{settings: settings, timers: %{}}, {:continue, :reconcile}}
+  end
 
   @impl GenServer
   def handle_continue(:reconcile, state) do
@@ -71,6 +74,11 @@ defmodule Wardrik.Triggers.Scheduler do
     tick(state.settings)
     {:noreply, reconcile(state)}
   end
+
+  # Timers count only the time the machine runs. When the clock jumps, as after the machine slept,
+  # each trigger is armed again from the clock.
+  def handle_info({:CHANGE, _monitor, :time_offset, :clock_service, _offset}, state),
+    do: {:noreply, reconcile(state)}
 
   def handle_info({:due, key, ref}, %{timers: timers} = state) do
     case Map.fetch(timers, key) do

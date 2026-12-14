@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Triggers are armed again from the clock when the clock jumps, as after the machine slept, so a
+  trigger that came due meanwhile runs as the machine wakes. "Run Wardrik" says how to turn on
+  clock jumps on OTP before 28.
 - `deployment.activity` says whether an agent is busy, since when, and when work is next due: a
   trigger's next run, or when an agent stops waiting for a person. A host that suspends an idle
   machine reads it to know when to suspend the machine and when to start it again.
