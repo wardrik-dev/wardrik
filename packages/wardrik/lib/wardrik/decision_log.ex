@@ -10,8 +10,8 @@ defmodule Wardrik.DecisionLog do
   `Wardrik.Policy.replay/2` to see what an edited policy would decide.
 
     * `:calls` - the newest calls, up to `:limit`.
-    * `:skipped` - how many calls the log recorded without what they were decided on. An earlier
-      release recorded only the decision.
+    * `:skipped` - how many calls an older release recorded. Those releases recorded only the
+      decision, without the call's arguments, so the calls can't be replayed.
 
   ## Options
 

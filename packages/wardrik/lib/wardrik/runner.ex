@@ -11,7 +11,8 @@ defmodule Wardrik.Runner do
     "secret" => "secrets",
     "provider" => "OAuth apps",
     "mcp_server" => "MCP servers",
-    "notify_target" => "notify targets"
+    "notify_target" => "notify targets",
+    "policy" => "policies"
   }
   @held Map.keys(@described)
 

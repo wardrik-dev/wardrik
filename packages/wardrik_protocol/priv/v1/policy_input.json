@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:policy_input",
+  "title": "A policy to save or check",
+  "description": "A policy's rules, as a policy file holds them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy"
+  ],
+  "properties": {
+    "policy": {
+      "type": "object",
+      "description": "allow, ask, deny, default, budget and judge, as a policy file holds them."
+    }
+  },
+  "examples": [
+    {
+      "policy": {
+        "allow": [
+          "web_search"
+        ],
+        "ask": [
+          "shell/*"
+        ],
+        "deny": [
+          "secrets/*"
+        ]
+      }
+    }
+  ]
+}

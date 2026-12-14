@@ -216,24 +216,25 @@ defmodule Wardrik.Policy do
   end
 
   @doc """
-  Decides recorded tool calls again with `policies`, and returns what would change.
+  Decides recorded tool calls again with `policies`, and returns the calls whose decision would change.
 
       {decisions, _cursor} = Wardrik.EventLog.view(MyApp.Events, "agt_1", Wardrik.DecisionLog)
       edited = Wardrik.Policy.new!([ask: ["shell/*"]], name: "coding")
 
       replay = Wardrik.Policy.replay([edited], decisions.calls)
       replay.changed
-      #=> [%Wardrik.Policy.Replay.Change{recorded: %Wardrik.Policy.Record{...}, decision: ...}]
+      #=> [%Wardrik.Policy.Replay.Change{record: %Wardrik.Policy.Record{...}, decision: ...}]
 
-  Each call is decided the way a live call is, from what the log recorded: its arguments,
-  resources and annotations, the run's labels, and the judge's answers.
+  Each call is decided the same way as a live call, with the data the log recorded for it: the
+  arguments, resources and annotations, the labels of content the agent had read, and the judge's
+  answers.
 
-    * The judge's model is never called. A call that needs an answer the log doesn't have, such as
-      an answer to a new or reworded question, is returned in `:unanswered`. A call that a rule
-      refuses doesn't need the judge.
-    * Budgets aren't replayed, because they depend on what was spent at the time.
-    * A call whose arguments the log cut short has `truncated: true`. A rule's condition on a long
-      text field may decide it differently than the full arguments would.
+    * The judge's model is never called. If a policy adds or rewords a judge question, the log has
+      no answer to it, and the calls that need the answer are returned in `:unanswered`. A call
+      that a rule denies doesn't need the judge, so it's decided.
+    * Budgets aren't replayed, because they depend on how much was spent at the time.
+    * When the log shortened a call's arguments, the call has `truncated: true`. A rule that checks
+      a long text argument may then decide differently than it would with the full arguments.
   """
   @spec replay(t() | [t()], [Wardrik.Policy.Record.t()]) :: Wardrik.Policy.Replay.t()
   def replay(policies, records) do

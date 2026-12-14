@@ -3738,6 +3738,207 @@
           }
         }
       }
+    },
+    "/v1/owners/{owner}/policies": {
+      "get": {
+        "operationId": "policies.list",
+        "summary": "List the policies an owner keeps",
+        "description": "Lists the owner's policies and their rules. For the owner deployment, the list also includes the policies in the configuration.",
+        "tags": [
+          "Policies"
+        ],
+        "x-wardrik-action": "policy.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "policy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The owner's policies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:policies"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/policies/{name}": {
+      "put": {
+        "operationId": "policies.put",
+        "summary": "Save a policy for an owner's agents",
+        "description": "Creates the owner's policy, or replaces the owner's policy with that name. Running agents that use the policy apply the new version from their next turn. If a policy in the configuration has the same name, the request returns conflict: save the policy under a new name, and set that name in the agent's definition. An agent that uses another owner's policy needs policy.use.",
+        "tags": [
+          "Policies"
+        ],
+        "x-wardrik-action": "policy.put",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "policy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/policy_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:policy_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The policy, as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:policy_entry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "policies.remove",
+        "summary": "Remove a policy",
+        "description": "Removes one of the owner's policies. If an agent uses the policy, the request returns conflict: change the agent's definition to name another policy first.",
+        "tags": [
+          "Policies"
+        ],
+        "x-wardrik-action": "policy.delete",
+        "x-wardrik-effect": "destructive",
+        "x-wardrik-subject": "policy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/policy_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The policy, as it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:policy_entry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/policies/{name}/check": {
+      "post": {
+        "operationId": "policies.check",
+        "summary": "Check a policy before saving it",
+        "description": "Checks whether policies.put would save the policy, without saving it. If saving would fail, problem says why and how to fix it.",
+        "tags": [
+          "Policies"
+        ],
+        "x-wardrik-action": "policy.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "policy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/policy_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:policy_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether the policy can be saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:policy_check"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4010,6 +4211,16 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 20
+        }
+      },
+      "policy_name": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "The policy's name.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
         }
       }
     },

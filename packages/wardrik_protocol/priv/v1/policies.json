@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:policies",
+  "title": "Policies",
+  "description": "What policies.list answers: the policies an owner keeps.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policies"
+  ],
+  "properties": {
+    "policies": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:wardrik:schema:v1:policy_entry"
+      }
+    }
+  },
+  "examples": [
+    {
+      "policies": [
+        {
+          "owner": "acme",
+          "name": "coding",
+          "source": "runtime",
+          "policy": {
+            "allow": [
+              "web_search"
+            ],
+            "ask": [
+              "shell/*"
+            ],
+            "deny": [
+              "secrets/*"
+            ]
+          }
+        },
+        {
+          "owner": "deployment",
+          "name": "careful",
+          "source": "config",
+          "policy": {
+            "ask": [
+              "linear/*"
+            ],
+            "deny": [
+              "shell/*"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

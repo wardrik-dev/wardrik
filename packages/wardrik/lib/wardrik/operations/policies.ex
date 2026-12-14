@@ -1,50 +1,129 @@
 defmodule Wardrik.Operations.Policies do
   @moduledoc false
 
-  alias Wardrik.DecisionLog
+  # The policies that owners save for their agents. The deployment's policies come from Wardrik's
+  # `:policies` option, and no owner can save a policy with one of their names, so each name
+  # refers to one policy. The resolver gives each agent the saved policies it may use. Using
+  # another owner's policy is `policy.use`.
+
+  @behaviour Wardrik.Owned
+  @behaviour Wardrik.Format
+
+  alias Wardrik.Definitions
   alias Wardrik.Error
-  alias Wardrik.Operations.Running
-  alias Wardrik.Operations.Snapshot
-  alias Wardrik.Policy.Record
-  alias Wardrik.Policy.Replay.Change
+  alias Wardrik.Operations.Changes
+  alias Wardrik.Owned
+  alias Wardrik.Principal
   alias Wardrik.Resolution
-  alias Wardrik.Setup
+  alias Wardrik.Resolver
+  alias Wardrik.Scope
+
+  @use {"policy.use", :policy}
+
+  @impl Wardrik.Owned
+  def kind, do: "policies"
+
+  @impl Wardrik.Format
+  def version, do: 1
+
+  @impl Wardrik.Format
+  def dump(%{owner: owner, name: name, fields: fields}),
+    do: %{"owner" => owner, "name" => name, "fields" => fields}
+
+  @impl Wardrik.Format
+  def load(1, %{"owner" => owner, "name" => name, "fields" => fields}),
+    do: {:ok, %{owner: owner, name: name, fields: fields}}
+
+  @doc "Lists the owner's policies. The deployment's include those Wardrik's `:policies` names."
+  @spec list(Scope.t(), map()) :: {:ok, map()}
+  def list(%Scope{wardrik: wardrik}, %{"owner" => owner}) do
+    declared = if owner == Owned.deployment(), do: declare(wardrik), else: []
+    owned = Owned.own(wardrik, __MODULE__, owner)
+    {:ok, %{"policies" => declared ++ Enum.map(owned, &handle_list/1)}}
+  end
 
   @doc """
-  Decides the agent's recorded tool calls again, with its policy `"name"` replaced by `"policy"`.
-  Reads up to `"limit"` of the newest calls.
-
-  `"name"` is the policy that the agent's definition names. The agent is resolved as it is when it
-  starts, with the edited policy in place of the named one. Each call is held to the same policies
-  that a live call meets.
+  Checks whether the owner can save the policy `"policy"` as `"name"`, without saving it.
   """
-  @spec replay(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
-  def replay(%Wardrik.Scope{wardrik: wardrik}, %{"name" => name, "policy" => fields} = input) do
-    {agent, _conversation} = key = Running.key(input)
-
-    with :ok <- Snapshot.check_known(wardrik, key),
-         {:ok, definition} <- Running.definition(wardrik, agent),
-         :ok <- check_named(definition, name),
-         {:ok, edited} <- decode_policy(fields, name),
-         {:ok, opts} <-
-           Resolution.resolve(wardrik, agent, definition, policies: %{name => edited}) do
-      policies = Setup.governing(wardrik, opts[:policy])
-      events = Wardrik.events(wardrik)
-      view_opts = for {"limit", limit} <- input, do: {:limit, limit}
-      {decisions, _cursor} = Wardrik.EventLog.view(events, key, DecisionLog, view_opts)
-      replay = Wardrik.Policy.replay(policies, decisions.calls)
-      {:ok, render(replay, decisions.skipped)}
+  @spec check(Scope.t(), map()) :: {:ok, map()}
+  def check(%Scope{wardrik: wardrik}, %{"name" => name, "policy" => fields}) do
+    with :ok <- check_undeclared(wardrik, name),
+         {:ok, _policy} <- decode(fields, name) do
+      {:ok, %{"valid" => true}}
+    else
+      {:error, %Error{message: message}} -> {:ok, %{"valid" => false, "problem" => message}}
     end
   end
 
-  defp check_named(%{"policy" => name}, name), do: :ok
+  @doc """
+  Creates the owner's policy `"name"`, or replaces it. Running agents that use the policy apply
+  the new version from their next turn.
+  """
+  @spec put(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def put(%Scope{wardrik: wardrik} = scope, %{
+        "owner" => owner,
+        "name" => name,
+        "policy" => fields
+      }) do
+    with :ok <- check_undeclared(wardrik, name),
+         {:ok, _policy} <- decode(fields, name),
+         policy = %{owner: owner, name: name, fields: fields},
+         :ok <- Owned.put(wardrik, __MODULE__, policy) do
+      change(scope, "policy.saved", {owner, name})
+      ids = list_naming(wardrik, name)
+      _failed = Resolution.refresh(wardrik, ids)
+      {:ok, handle_list(policy)}
+    end
+  end
 
-  defp check_named(_definition, name),
-    do:
-      {:error,
-       Error.new(:invalid_request, "The agent's definition doesn't name the policy #{name}.")}
+  @doc "Removes one of the owner's policies, unless an agent uses it. Returns the policy as it was."
+  @spec remove(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def remove(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name}) do
+    case Owned.get(wardrik, __MODULE__, Owned.reference(owner, name)) do
+      nil ->
+        not_removed(wardrik, owner, name)
 
-  defp decode_policy(fields, name) do
+      policy ->
+        remove_unheld(scope, policy)
+    end
+  end
+
+  defp remove_unheld(%Scope{wardrik: wardrik} = scope, %{owner: owner, name: name} = policy) do
+    with :ok <- check_unheld(wardrik, policy) do
+      :ok = Owned.delete(wardrik, __MODULE__, owner, name)
+      change(scope, "policy.removed", {owner, name})
+      {:ok, handle_list(policy)}
+    end
+  end
+
+  @doc """
+  Returns the saved policies that `principal`'s agents may use, by name, in the shape that
+  `Wardrik.Resolved`'s `:policies` takes. For each name, it picks the principal's own policy,
+  else a policy that another owner lets the principal use. A name that more than one other owner
+  offers is left out.
+  """
+  @spec list_reached(Wardrik.t(), Principal.t()) :: %{String.t() => Wardrik.Policy.t()}
+  def list_reached(wardrik, principal) do
+    kept = Owned.all(wardrik, __MODULE__)
+
+    for {name, named} <- Enum.group_by(kept, & &1.name),
+        %{fields: fields} <- [Owned.choose(wardrik, principal, named, @use)],
+        {:ok, policy} <- [Wardrik.Policy.decode(fields, name: name)],
+        into: %{},
+        do: {name, policy}
+  end
+
+  defp handle_list(%{owner: owner, name: name, fields: fields}),
+    do: %{"owner" => owner, "name" => name, "source" => "runtime", "policy" => fields}
+
+  defp declare(wardrik) do
+    for {name, policy} <- Enum.sort(wardrik.policies) do
+      fields = Wardrik.Policy.to_json(policy)
+      %{"owner" => Owned.deployment(), "name" => name, "source" => "config", "policy" => fields}
+    end
+  end
+
+  defp decode(fields, name) do
     case Wardrik.Policy.decode(fields, name: name) do
       {:ok, policy} ->
         {:ok, policy}
@@ -54,39 +133,73 @@ defmodule Wardrik.Operations.Policies do
     end
   end
 
-  defp render(replay, skipped) do
-    %{
-      "changed" => Enum.map(replay.changed, &render_change/1),
-      "unchanged" => replay.unchanged,
-      "unanswered" => Enum.map(replay.unanswered, &render_call/1),
-      "skipped" => skipped
-    }
+  defp check_undeclared(wardrik, name) do
+    if Map.has_key?(wardrik.policies, name),
+      do:
+        {:error,
+         Error.new(
+           :conflict,
+           "#{name} comes from the deployment's configuration, such as a file in policies/, " <>
+             "and can be changed only there. To save your version, use a new name, such as " <>
+             "#{name}-2, and set policy: #{name}-2 in the agent's definition."
+         )},
+      else: :ok
   end
 
-  defp render_change(%Change{record: record, decision: decision}) do
-    replayed = render_decision(decision)
-
-    record
-    |> render_call()
-    |> Map.put("replayed", replayed)
+  defp not_removed(wardrik, owner, name) do
+    if Map.has_key?(wardrik.policies, name),
+      do:
+        {:error,
+         Error.new(
+           :invalid_request,
+           "#{name} comes from the deployment's configuration. To remove it, delete its file " <>
+             "and reload."
+         )},
+      else: {:error, Error.new(:not_found, "#{owner} has no policy #{name}.")}
   end
 
-  defp render_call(%Record{} = record) do
-    decision = render_decision(record.decision)
+  defp check_unheld(wardrik, %{name: name} = policy) do
+    held =
+      for id <- list_naming(wardrik, name),
+          {:ok, resolved} <- [Resolver.resolve_current(wardrik, id)],
+          reaches?(wardrik, resolved, policy),
+          do: Map.get(resolved.defaults, "display_name", id)
 
-    %{
-      "tool" => record.name,
-      "call_id" => record.id,
-      "time" => record.time,
-      "decision" => decision,
-      "truncated" => record.truncated
-    }
+    case held do
+      [] -> :ok
+      held -> {:error, Error.new(:conflict, say_held(held, name))}
+    end
   end
 
-  defp render_decision(decision) do
-    decision
-    |> Map.take([:effect, :cause, :message, :rule, :policy])
-    |> Map.reject(fn {_field, value} -> is_nil(value) end)
-    |> Wardrik.JSON.json()
+  defp say_held([agent], name),
+    do:
+      "#{agent} uses #{name}. Change #{agent}'s definition to name another policy, then remove " <>
+        "#{name}."
+
+  defp say_held(agents, name) do
+    named = Enum.join(agents, ", ")
+    "#{named} use #{name}. Change their definitions to name another policy, then remove #{name}."
   end
+
+  defp reaches?(_wardrik, %{principal: nil}, _policy), do: false
+
+  defp reaches?(wardrik, %{principal: principal}, %{name: name, owner: owner}) do
+    named = for %{name: ^name} = policy <- Owned.all(wardrik, __MODULE__), do: policy
+    match?(%{owner: ^owner}, Owned.choose(wardrik, principal, named, @use))
+  end
+
+  defp list_naming(wardrik, name) do
+    for id <- Definitions.ids(wardrik),
+        {:ok, definition} <- [Definitions.fetch(wardrik, id)],
+        name in [definition["policy"], Definitions.boundary(wardrik, id)],
+        do: id
+  end
+
+  defp change(scope, type, {owner, name}),
+    do:
+      Changes.record_deployment(scope,
+        type: type,
+        subject: "policies/" <> name,
+        data: %{"policy" => %{"name" => name}, "owner" => owner}
+      )
 end

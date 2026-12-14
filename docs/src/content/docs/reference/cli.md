@@ -87,7 +87,11 @@ wardrik approval deny triage toolu_01 --reason "Not this quarter." --conversatio
 
 | Command | Does |
 | --- | --- |
-| `policy replay AGENT FILE [--limit N]` | shows what the edited policy in FILE would decide on the agent's recorded tool calls |
+| `policy ls [--org ORG \| --user USER]` | lists the policies in `policies/` and the policies your org saved |
+| `policy check FILE` | checks the policy in FILE without saving it, and prints any problem |
+| `policy save FILE` | saves the policy in FILE, without a reload |
+| `policy rm NAME` | removes a saved policy |
+| `policy replay AGENT FILE [--limit N]` | shows which of the agent's past tool calls the policy in FILE would decide differently |
 
 ```sh
 cp ~/.config/wardrik/policies/careful.yaml /tmp/careful.yaml
@@ -95,11 +99,18 @@ cp ~/.config/wardrik/policies/careful.yaml /tmp/careful.yaml
 wardrik policy replay triage /tmp/careful.yaml
 ```
 
-- The file's name is the policy's name, as `careful.yaml` is `careful`. The agent's definition
-  must name that policy.
-- Nothing runs, and the judge's model isn't called. The command reuses the judge's recorded
-  answers. A call that needs an answer to a new or reworded question is listed but not decided.
-- `--limit` replays that many of the newest calls. The default is 500.
+- The file name sets the policy name. For example, `careful.yaml` holds the policy `careful`.
+- `policy replay` needs a policy that the agent's definition names.
+- `policy replay` doesn't run any tools or call the judge's model. It reuses the judge's recorded
+  answers. If the edit adds or rewords a judge question, the calls that need that answer are listed
+  but not decided.
+- `--limit` sets how many of the newest calls to replay. The default is 500.
+- `policy save` saves the policy for your org. Use `--org` or `--user` to save it for another owner.
+- After `policy save`, running agents that use the policy apply the new version from their next
+  turn.
+- You can't save a policy with the same name as a file in `policies/`. To change `careful` without
+  editing its file, save your version as `careful-2` and set `policy: careful-2` in the agent's
+  definition.
 
 ## Triggers
 

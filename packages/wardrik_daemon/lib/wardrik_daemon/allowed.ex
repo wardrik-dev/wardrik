@@ -10,6 +10,17 @@ defmodule WardrikDaemon.Allowed do
   alias Wardrik.Error
   alias WardrikDaemon.Owners
 
+  @described %{
+    agents: "agents",
+    secret: "secrets",
+    ceiling: "ceilings",
+    mcp_server: "MCP servers",
+    notify_target: "notify targets",
+    policy: "policies",
+    provider: "OAuth apps",
+    connection: "connections"
+  }
+
   @doc """
   Checks that the daemon runs `owner`. Then checks that `scope` can do `action` on the owner's
   resources of type `kind`.
@@ -61,12 +72,6 @@ defmodule WardrikDaemon.Allowed do
     |> WardrikDaemon.Orgs.check_known(orgs)
   end
 
-  defp describe({:agents, owner}), do: "agents of #{owner}"
-  defp describe({:secret, owner}), do: "secrets of #{owner}"
-  defp describe({:ceiling, owner}), do: "ceilings of #{owner}"
-  defp describe({:mcp_server, owner}), do: "MCP servers of #{owner}"
-  defp describe({:notify_target, owner}), do: "notify targets of #{owner}"
-  defp describe({:provider, owner}), do: "OAuth apps of #{owner}"
-  defp describe({:connection, id}), do: "connections of #{id}"
   defp describe({:token, _id}), do: "token"
+  defp describe({kind, owner}), do: "#{Map.fetch!(@described, kind)} of #{owner}"
 end

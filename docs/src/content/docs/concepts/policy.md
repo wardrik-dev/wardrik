@@ -120,7 +120,7 @@ A judge can also decide which finished turns reach people. See
 
 ## Try an edit first
 
-Before you change a policy, see what the change would do to the calls an agent already made:
+Before you change a policy, check which of an agent's past tool calls the change would affect:
 
 ```sh
 wardrik policy replay triage /tmp/careful.yaml
@@ -129,10 +129,30 @@ wardrik policy replay triage /tmp/careful.yaml
 ```
 CALL     TOOL         WAS    NOW  BECAUSE
 call_7   shell__exec  allow  ask  shell/*
-41 would be decided the same.
+41 calls would get the same decision.
 ```
 
-Each call is decided again from what the log recorded: its arguments, the resources it acts on,
-the labels of content the run had read, and the judge's answers. Budgets aren't replayed. See
+Wardrik decides each call again with the data it recorded for the call: the arguments, the
+resources the call acts on, the labels of content the agent had read, and the judge's answers.
+Budgets aren't replayed. See
 [CLI › Policies](/reference/cli/#policies) and the
 [HTTP API](/reference/http-api/#replay-tool-calls-with-an-edited-policy).
+
+## Save a policy without a reload
+
+To change a policy in `policies/`, edit its file and reload the daemon. To change a policy
+without a reload, for example from a script, save it with the CLI or the HTTP API:
+
+```sh
+wardrik policy save coding.yaml
+```
+
+- A saved policy belongs to an owner, such as your org. An agent uses it when the agent's
+  definition sets `policy: coding`.
+- Running agents that use the policy apply each saved version from their next turn.
+- You can't save a policy with the same name as a file in `policies/`. To change `careful` without
+  editing its file, save your version as `careful-2` and set `policy: careful-2` in the agent's
+  definition.
+
+See [CLI › Policies](/reference/cli/#policies) and the
+[HTTP API](/reference/http-api/#policies).

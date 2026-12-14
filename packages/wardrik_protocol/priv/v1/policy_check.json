@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:policy_check",
+  "title": "A policy's check",
+  "description": "What policies.check answers: whether the owner may save the policy under its name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "valid"
+  ],
+  "properties": {
+    "valid": {
+      "type": "boolean",
+      "description": "true when policies.put would save it."
+    },
+    "problem": {
+      "type": "string",
+      "description": "Why it can't be saved, and how to fix it. Present when valid is false."
+    }
+  },
+  "examples": [
+    {
+      "valid": true
+    },
+    {
+      "valid": false,
+      "problem": "The policy doesn't read: ask takes a list of rules"
+    }
+  ]
+}

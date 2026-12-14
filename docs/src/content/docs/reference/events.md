@@ -79,7 +79,7 @@ you only while you are connected.
 | Type | `data` | When |
 | --- | --- | --- |
 | `wardrik.tool_call.started` | `tool`, `decided` | a tool call started. It starts before any policy checks it, so `decided.by` is always `default` |
-| `wardrik.tool_call.decided` | `tool`, `decision`, `resources?`, `annotations?`, `labels?` | a policy allowed the call, refused it, or held it for a person. A held call that resumes with an answer isn't decided again. The event carries what the policy decided on: `tool.call.arguments`, `resources` (what the call acts on, such as file paths), `annotations` (the tool's annotations that are `true`, such as `read_only`) and `labels` (the labels of content the run had read, such as `outside`) |
+| `wardrik.tool_call.decided` | `tool`, `decision`, `resources?`, `annotations?`, `labels?` | a policy allowed the call, refused it, or held it for a person. A held call that resumes with an answer isn't decided again. The event records the data the policy used: `tool.call.arguments`, `resources` (what the call acts on, such as file paths), `annotations` (the tool's annotations that are `true`, such as `read_only`) and `labels` (the labels of content the agent had read, such as `outside`) |
 | `wardrik.tool_call.progress` | `tool`, `progress`, `total?` | a tool reported progress. **Live** |
 | `wardrik.tool_call.retrying` | `tool`, `attempt`, `attempts`, `wait_ms`, `error` | a call that is safe to retry crashed or timed out, and will be retried |
 | `wardrik.tool_call.completed` | `tool`, `status`, `replayed`, `error?`, `served_by?`, `cost?` | a tool call returned. `cost` is the cost that the tool reported, without any judge's cost |
@@ -131,6 +131,7 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `wardrik.secret.stored`, `wardrik.secret.removed` | `secret`, `owner?` (absent for deployment secrets) |
 | `wardrik.server.added`, `wardrik.server.removed` | `server`, `owner` |
 | `wardrik.notify_target.added`, `wardrik.notify_target.removed` | `notify_target`, `owner` |
+| `wardrik.policy.saved`, `wardrik.policy.removed` | `policy` (its `name`), `owner` |
 | `wardrik.provider.added`, `wardrik.provider.removed` | `provider`, `owner` |
 
 ## Shared types

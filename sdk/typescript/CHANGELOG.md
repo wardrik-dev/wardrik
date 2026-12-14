@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The `policies.*` operations, and the `wardrik.policy.saved` and `wardrik.policy.removed` events.
 - The `agent.policy_replay` operation.
 - `wardrik.tool_call.decided` can have `resources`, `annotations` and `labels`.
 

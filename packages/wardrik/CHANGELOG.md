@@ -2,12 +2,21 @@
 
 ## Unreleased
 
-- `agent.policy_replay` decides an agent's recorded tool calls again with an edited policy, and
-  returns the calls whose effect would change. `Wardrik.Policy.replay/2` does the same for
-  `Wardrik.Policy.Record` calls, which the `Wardrik.DecisionLog` view reads from a log.
-- `wardrik.tool_call.decided` carries what the policy decided on: the call's arguments and
-  `resources`, the tool's `annotations` that are `true`, and the run's `labels`. The
-  `[:wardrik, :tool_call, :decided]` event's metadata has the tool `call` in place of `tool`.
+- Owners can save policies for their agents with the `policies.*` operations, at
+  `/v1/owners/{owner}/policies`, or with `Wardrik.Policies`. Running agents that use a policy apply
+  each saved version from their next turn.
+- No owner can save a policy with the same name as a policy in Wardrik's `:policies` option.
+- To give agents the saved policies, return `Wardrik.Operations.Policies.list_reached/2` as
+  `:policies` from your resolver. Using another owner's policy is `policy.use`.
+- **Upgrading:** an authorizer is asked about the `policy` kind: `policy.read`, `policy.put`,
+  `policy.delete` and `policy.use`.
+- `agent.policy_replay` runs an agent's recorded tool calls through an edited policy, and returns
+  the calls whose decision would change. `Wardrik.Policy.replay/2` does the same for a list of
+  `Wardrik.Policy.Record`s. The `Wardrik.DecisionLog` view reads those records from a log.
+- `wardrik.tool_call.decided` records the data the policy used: the call's arguments and
+  `resources`, the tool's `annotations` that are `true`, and the `labels` of content the agent had
+  read. The `[:wardrik, :tool_call, :decided]` event's metadata has the tool `call` instead of
+  `tool`.
 - A value over 64 KiB in an event, such as a tool call's arguments or result, keeps its shape.
   Long strings are cut until the value fits, so short fields such as a path or an amount stay
   whole. Before, the whole value became its JSON text cut at 64 KiB.
