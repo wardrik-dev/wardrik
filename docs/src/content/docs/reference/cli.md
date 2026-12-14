@@ -217,8 +217,9 @@ echo "$ANTHROPIC_API_KEY" | wardrik vault put ANTHROPIC_API_KEY --for api_key --
 | `token ls` | lists tokens, never their secrets |
 | `token revoke ID` | revokes a token immediately |
 
-- `--subject` is a user, as `user:acme/@ana`, or an agent, as `agent:triage` or
-  `agent:growth/triage`.
+- `--subject` is a user, as `user:acme/@ana`, an agent, as `agent:triage` or
+  `agent:growth/triage`, or an app, as `app:shop-customers`. An app token acts for the people of
+  its org. See [App tokens](/run/orgs/#app-tokens-act-for-your-own-users).
 - `--groups` sets groups for [bindings](/reference/config/#roles-and-bindings) to match.
 - `--expires` takes `s`, `m`, `h` or `d`; default `30d`.
 - Managing tokens requires a binding on `token` in `"*"`. Only the admin can create a `user:admin` token.

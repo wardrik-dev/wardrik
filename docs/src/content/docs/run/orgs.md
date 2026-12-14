@@ -173,6 +173,19 @@ curl -s -X POST -H "authorization: Bearer $APP_TOKEN" -H "wardrik-user: cust_42"
   the agent's definition.
 - The customers' org can have its own policy and spending ceiling, as any org can.
 
+### Keep it safe
+
+An app token can act for every person in its org, so treat it like your database password:
+
+- Keep it on your server, in your secret store. Never send it to a browser or a mobile app.
+- Rotate it before it expires. Create the new token, deploy it, then revoke the old one with
+  `wardrik token revoke ID`. `wardrik token ls` lists your tokens with their IDs.
+- If it leaks, revoke it at once. A revoked token is refused immediately, and its event streams
+  close within 15 seconds. See [`token revoke`](/reference/cli/#tokens) and
+  [Revoke a token](/reference/http-api/#revoke-a-token) over HTTP.
+- To see what a token did, read the [audit log](/reference/http-api/#read-the-audit-log) with
+  `wardrik audit`. Each change the token made lists the token in `assumed_by`.
+
 ## The `wardrik` command's token
 
 On each start, the daemon writes a token for `user:admin` to `~/.local/share/wardrik/cli_token`,
