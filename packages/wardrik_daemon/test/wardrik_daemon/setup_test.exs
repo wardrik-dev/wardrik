@@ -10,6 +10,7 @@ defmodule WardrikDaemon.SetupTest do
   alias WardrikDaemon.Setup.Choice
   alias WardrikDaemon.Setup.ClaudeCode
   alias WardrikDaemon.Setup.Machine
+  alias WardrikDaemon.Setup.MCPClients
   alias WardrikDaemon.Setup.Question
 
   setup context do
@@ -54,6 +55,29 @@ defmodule WardrikDaemon.SetupTest do
     install(context, "claude")
     write(context, "config.yaml", "harnesses: {claude: {command: claude-agent-acp}}\n")
     assert {:ok, [], []} = Setup.plan([ClaudeCode], machine(context), &yes/1)
+  end
+
+  test "shows how to connect each MCP client it finds, asking nothing", context do
+    assert {:ok, [], []} = Setup.plan([MCPClients], machine(context), &yes/1)
+
+    install(context, "claude")
+    install(context, "codex")
+    wardrik = install(context, "rik")
+    context = put_in(context.env["WARDRIK_PROGRAM"], "rik")
+
+    assert {:ok, [claude, codex], []} = Setup.plan([MCPClients], machine(context), &yes/1)
+    assert {:command, claude_command, why} = claude
+    assert claude_command == "claude mcp add --scope user wardrik -- #{wardrik} mcp serve"
+    assert why =~ "Connects Claude Code to Wardrik."
+    assert {:command, codex_command, _why} = codex
+    assert codex_command == "codex mcp add wardrik -- #{wardrik} mcp serve"
+
+    pathless = put_in(context.env["WARDRIK_PROGRAM"], "wardrik")
+
+    assert {:ok, [{:command, command, _why} | _codex], []} =
+             Setup.plan([MCPClients], machine(pathless), &yes/1)
+
+    assert command == "claude mcp add --scope user wardrik -- wardrik mcp serve"
   end
 
   test "adds an entry under a section that's there, and says how where it can't", context do

@@ -32,7 +32,7 @@ defmodule WardrikDaemon.Setup do
   @typedoc "Answers a question, or says why it can't."
   @type answer() :: (question() -> {:ok, term()} | {:error, String.t()})
 
-  @steps [WardrikDaemon.Setup.ClaudeCode]
+  @steps [WardrikDaemon.Setup.ClaudeCode, WardrikDaemon.Setup.MCPClients]
 
   @doc "Returns the steps `wardrik init` takes, in order."
   @spec steps() :: [module()]

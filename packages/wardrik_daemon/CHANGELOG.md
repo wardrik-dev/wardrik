@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `wardrik mcp serve` serves the daemon to an MCP client over stdio, with the access the
+  `wardrik` command has. Connect Claude Code with
+  `claude mcp add --scope user wardrik -- wardrik mcp serve`, or Codex with
+  `codex mcp add wardrik -- wardrik mcp serve`. You don't need a token.
+- `wardrik mcp` shows that command for each MCP client it finds, and `wardrik init` shows it too.
+- The `wardrik` command writes its logs to standard error. Standard output carries only what the
+  command answers.
+
 - The dashboard has a Policies page. It lists each policy and the agents that use it, and edits a
   policy as YAML, checked as you type. Files in `policies/` stay read-only there; save an edited
   copy under a new name instead.
