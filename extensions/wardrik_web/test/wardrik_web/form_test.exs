@@ -85,6 +85,20 @@ defmodule WardrikWeb.FormTest do
         do: assert(WardrikWeb.Form.params(schema, value)["__variant"] == Integer.to_string(index))
   end
 
+  test "leaves an object or a list blank when its value doesn't fit" do
+    schema = %{
+      "type" => "object",
+      "properties" => %{
+        "url" => %{"type" => "string"},
+        "auth" => %{"type" => "object", "properties" => %{"name" => %{"type" => "string"}}},
+        "rules" => %{"type" => "array", "items" => %{"properties" => %{"x" => %{}}}}
+      }
+    }
+
+    assert WardrikWeb.Form.params(schema, %{"url" => "u", "auth" => "oauth", "rules" => "all"}) ==
+             %{"url" => "u"}
+  end
+
   test "reads switches, checks and numbers, and says when a number doesn't read" do
     schema = %{
       "type" => "object",

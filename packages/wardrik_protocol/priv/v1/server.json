@@ -33,6 +33,32 @@
         "none"
       ],
       "description": "How its agents sign in to it."
+    },
+    "settings": {
+      "type": "object",
+      "description": "What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only and except. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "auth": {
+          "type": "object",
+          "description": "As servers.put takes it."
+        },
+        "only": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "except": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "examples": [
@@ -41,7 +67,15 @@
       "name": "crm",
       "source": "runtime",
       "url": "https://mcp.crm.example/mcp",
-      "auth": "secret"
+      "auth": "secret",
+      "settings": {
+        "url": "https://mcp.crm.example/mcp",
+        "auth": {
+          "secret": {
+            "name": "CRM_KEY"
+          }
+        }
+      }
     }
   ]
 }

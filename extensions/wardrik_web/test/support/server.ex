@@ -285,10 +285,11 @@ defmodule WardrikWeb.Test.Server do
          "asleep" => 3
        }}
 
-  defp reply("agent.definition", _input),
+  defp reply("agent.definition", input),
     do:
       {:ok,
        %{
+         "source" => if(input["agent"] == "filed", do: "config", else: "runtime"),
          "definition" => %{
            "model" => "zai:glm",
            "instructions" => "Triage issues.",

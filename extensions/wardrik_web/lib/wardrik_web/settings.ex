@@ -3,7 +3,7 @@ defmodule WardrikWeb.Settings do
   Gives a settings page its data: MCP servers, secrets, notify targets or OAuth apps.
 
   Your app keeps these settings. Wardrik reads them through your `Wardrik.Resolver`. Implement
-  this behaviour to list, add and remove them from the dashboard, then turn the page on in the
+  this behaviour to list, save and remove them from the dashboard, then turn the page on in the
   router:
 
       wardrik_dashboard "/wardrik",
@@ -40,7 +40,7 @@ defmodule WardrikWeb.Settings do
         end
 
         @impl true
-        def add(_scope, owner, input, _opts), do: MyApp.Servers.add(owner, input)
+        def put(_scope, owner, input, _opts), do: MyApp.Servers.put(owner, input)
 
         @impl true
         def remove(_scope, owner, name, _opts), do: MyApp.Servers.remove(owner, name)
@@ -50,12 +50,18 @@ defmodule WardrikWeb.Settings do
 
   `c:list/3` returns maps with string keys. The page reads these keys:
 
-    * `"name"` - required. The page shows it first and removes items by it.
+    * `"name"` - required. The page shows it first, and saves and removes items by it.
     * `"owner"` - the owner the item belongs to, when it isn't the chosen owner. The page shows
-      it and doesn't offer to remove the item.
-    * `"fixed"` - why the item can't be removed here, for example `"Set in config.yaml"`.
+      it, and opens the item read-only.
+    * `"source"` - `"config"` for an item that your configuration sets. The page opens it
+      read-only, and offers to save a copy under a new name.
+    * `"input"` - the values the form opens with, as `c:schema/1` describes them. Defaults to
+      the item's own keys that the schema names.
 
   `c:columns/1` names the other keys to show.
+
+  The page opens an item in the same form that adds one. Saving it calls `c:put/4` with the
+  same name, so `c:put/4` replaces the item.
 
   ## Errors
 
@@ -82,13 +88,13 @@ defmodule WardrikWeb.Settings do
   @callback columns(opts()) :: [{String.t(), String.t()}]
 
   @doc """
-  Returns the JSON Schema of the form that adds an item. Fields marked `"writeOnly": true` are
-  password fields.
+  Returns the JSON Schema of the form that adds or changes an item. It names the item's
+  `"name"`. Fields marked `"writeOnly": true` are password fields.
   """
   @callback schema(opts()) :: map()
 
   @doc "Adds an item to the owner, or replaces the item with the same name."
-  @callback add(Wardrik.Scope.t(), owner :: String.t(), input :: map(), opts()) ::
+  @callback put(Wardrik.Scope.t(), owner :: String.t(), input :: map(), opts()) ::
               {:ok, item()} | error()
 
   @doc "Removes the owner's item `name`."

@@ -23,19 +23,26 @@ defmodule Wardrik.Operations.Servers do
   alias Wardrik.Scope
 
   @use {"mcp_server.use", :mcp_server}
-  @fields ~w(owner name url auth provider credential)a
+  @fields ~w(owner name url auth provider credential settings)a
+  @settings ~w(url auth only except)
 
   @impl Wardrik.Owned
   def kind, do: "servers"
 
   @impl Wardrik.Format
-  def version, do: 1
+  def version, do: 2
 
   @impl Wardrik.Format
   def dump(record), do: Map.new(@fields, &{Atom.to_string(&1), Map.fetch!(record, &1)})
 
+  @doc """
+  Restores a record, as version `vsn` saved it. Version 1 kept no `settings`, so they hold what
+  it did keep: the URL, and the sign-in where the record names it in full.
+  """
   @impl Wardrik.Format
-  def load(1, record), do: {:ok, Map.new(@fields, &{&1, Map.fetch!(record, Atom.to_string(&1))})}
+  def load(1, record), do: load(2, Map.put(record, "settings", recover_settings(record)))
+
+  def load(2, record), do: {:ok, Map.new(@fields, &{&1, Map.fetch!(record, Atom.to_string(&1))})}
 
   @doc "Lists the owner's servers. The deployment's include those Wardrik starts with."
   @spec list(Scope.t(), map()) :: {:ok, map()}
@@ -252,9 +259,20 @@ defmodule Wardrik.Operations.Servers do
       url: input["url"],
       auth: auth,
       provider: get_in(input, ["auth", "oauth", "provider"]),
-      credential: opts[:credential_name]
+      credential: opts[:credential_name],
+      settings: Map.take(input, @settings)
     }
   end
+
+  defp recover_settings(%{"url" => url} = record),
+    do: put(%{"url" => url}, "auth", recover_auth(record))
+
+  defp recover_auth(%{"auth" => "none"}), do: %{"none" => %{}}
+
+  defp recover_auth(%{"auth" => "oauth", "provider" => provider}) when is_binary(provider),
+    do: %{"oauth" => %{"provider" => provider}}
+
+  defp recover_auth(_record), do: nil
 
   defp handle_list(record) do
     %{
@@ -262,7 +280,8 @@ defmodule Wardrik.Operations.Servers do
       "name" => record.name,
       "source" => "runtime",
       "url" => record.url,
-      "auth" => record.auth
+      "auth" => record.auth,
+      "settings" => record.settings
     }
   end
 

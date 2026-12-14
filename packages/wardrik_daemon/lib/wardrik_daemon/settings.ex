@@ -71,7 +71,7 @@ defmodule WardrikDaemon.Settings do
 
     with {:ok, %{^listed => items}} <-
            Wardrik.run(scope, operation <> ".list", %{"owner" => owner}),
-         do: {:ok, Enum.map(items, &encode_item/1)}
+         do: {:ok, items}
   end
 
   @doc "Adds one of `kind` to the owner, or replaces the one with the same name."
@@ -79,8 +79,7 @@ defmodule WardrikDaemon.Settings do
   def put(scope, kind, owner, input) do
     %{operation: operation} = @kinds[kind]
 
-    with {:ok, saved} <- Wardrik.run(scope, operation <> ".put", Map.put(input, "owner", owner)),
-         do: {:ok, encode_item(saved)}
+    Wardrik.run(scope, operation <> ".put", Map.put(input, "owner", owner))
   end
 
   @doc "Removes the owner's `name` of `kind`."
@@ -89,13 +88,5 @@ defmodule WardrikDaemon.Settings do
     %{operation: operation} = @kinds[kind]
     input = %{"owner" => owner, "name" => name}
     with {:ok, _removed} <- Wardrik.run(scope, operation <> ".remove", input), do: :ok
-  end
-
-  # A notify target names its signing secret as %{"name" => name}.
-  defp encode_item(item) do
-    Map.new(item, fn
-      {"secret", %{"name" => name}} -> {"secret", name}
-      pair -> pair
-    end)
   end
 end

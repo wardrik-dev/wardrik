@@ -6,6 +6,9 @@
   trigger's next run, or when an agent stops waiting for a person. A host that suspends an idle
   machine reads it to know when to suspend the machine and when to start it again.
 - `Wardrik.Triggers.next_at/1` returns when the next trigger runs.
+- `servers.list` answers `settings` for each server saved at runtime: what it was saved with, as
+  `servers.put` takes it. The stored server record is now version 2. A record saved before keeps
+  its URL, and its sign-in where the record names it in full.
 - `agent.cancel` wakes a sleeping agent to cancel the turn it waits on. Before, the turn came back
   with the agent's next message, still asking the same question.
 - Breaking: `servers.put`, `notify_targets.put` and `providers.put` replace `servers.add`,

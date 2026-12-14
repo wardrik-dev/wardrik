@@ -19,7 +19,16 @@ defmodule WardrikWeb.DefinitionComponent do
 
   @impl true
   def mount(socket),
-    do: {:ok, assign(socket, params: nil, current: nil, missing: [], editing: false)}
+    do:
+      {:ok,
+       assign(socket,
+         params: nil,
+         current: nil,
+         source: nil,
+         missing: [],
+         editing: false,
+         copy: nil
+       )}
 
   @impl true
   def update(assigns, socket) do
@@ -34,6 +43,7 @@ defmodule WardrikWeb.DefinitionComponent do
       {:ok, %{"definition" => definition} = answer} ->
         assign(socket,
           current: definition,
+          source: answer["source"],
           missing: answer["missing"] || [],
           params: Form.params(@schema, definition)
         )
@@ -46,39 +56,61 @@ defmodule WardrikWeb.DefinitionComponent do
   end
 
   @impl true
-  def handle_event("change", %{"input" => params}, socket),
-    do: {:noreply, assign(socket, :params, params)}
+  def handle_event("change", %{"input" => params} = changed, socket),
+    do: {:noreply, assign(socket, params: params, copy: changed["copy"] || socket.assigns.copy)}
 
   def handle_event("change", _params, socket), do: {:noreply, socket}
   def handle_event("edit", _params, socket), do: {:noreply, assign(socket, :editing, true)}
 
+  def handle_event("copy", _params, socket),
+    do: {:noreply, assign(socket, editing: true, copy: socket.assigns.agent <> "-2")}
+
   def handle_event("discard", _params, socket),
     do:
       {:noreply,
-       assign(socket, editing: false, params: Form.params(@schema, socket.assigns.current))}
+       assign(socket,
+         editing: false,
+         copy: nil,
+         params: Form.params(@schema, socket.assigns.current)
+       )}
+
+  def handle_event("save", %{"copy" => copy} = params, socket) do
+    with {:ok, definition} <- read(params["input"]),
+         {:ok, _answer} <- define(socket, Map.put(definition, "agent", copy)) do
+      to = WardrikWeb.path(socket.assigns.dashboard, ["agents", copy])
+
+      socket =
+        socket
+        |> flash(:info, "Saved #{copy}.")
+        |> push_navigate(to: to)
+
+      {:noreply, socket}
+    else
+      {:error, error} -> {:noreply, flash(socket, :error, say(error))}
+    end
+  end
 
   def handle_event("save", params, socket) do
     with {:ok, definition} <- read(params["input"]),
          definition = Map.merge(definition, Map.take(socket.assigns.current, ["triggers"])),
-         {:ok, _answer} <-
-           Wardrik.Scope.run(
-             socket.assigns.scope,
-             "agent.define",
-             Map.put(definition, "agent", socket.assigns.agent)
-           ) do
+         {:ok, _answer} <- define(socket, Map.put(definition, "agent", socket.assigns.agent)) do
       {:noreply,
        socket
        |> assign(current: nil, editing: false)
        |> load()
        |> flash(:info, "Saved the definition.")}
     else
-      {:error, %{message: message}} -> {:noreply, flash(socket, :error, message)}
-      {:error, message} -> {:noreply, flash(socket, :error, message)}
+      {:error, error} -> {:noreply, flash(socket, :error, say(error))}
     end
   end
 
   def handle_event(event, value, socket),
     do: {:noreply, assign(socket, :params, Form.handle(event, value, socket.assigns.params))}
+
+  defp say(%{message: message}), do: message
+  defp say(message), do: message
+
+  defp define(socket, input), do: Wardrik.Scope.run(socket.assigns.scope, "agent.define", input)
 
   defp read(params) do
     case Form.read(@schema, params || %{}) do
@@ -106,13 +138,20 @@ defmodule WardrikWeb.DefinitionComponent do
         phx-target={@myself}
       >
         <header>
-          Definition
+          {if @copy, do: "New agent from #{@agent}", else: "Definition"}
           <span class="actions">
             <button type="button" class="btn small" phx-click="discard" phx-target={@myself}>Discard</button>
-            <button class="btn small primary">Save</button>
+            <button class="btn small primary">{if @copy, do: "Save as new agent", else: "Save"}</button>
           </span>
         </header>
         <div class="body">
+          <div :if={@copy} class="field">
+            <label for="f-copy"><code>id</code><span class="req">required</span></label>
+            <input id="f-copy" type="text" name="copy" value={@copy} autocomplete="off" />
+            <div class="hint">
+              The new agent's ID. The new agent doesn't get this agent's triggers.
+            </div>
+          </div>
           <Form.fields schema={@schema} params={@params} only={@common} target={@myself} />
           <details class="group" open={false}>
             <summary><b>More settings</b></summary>
@@ -127,9 +166,19 @@ defmodule WardrikWeb.DefinitionComponent do
       </form>
       <div :if={!@editing && @current} class="card">
         <header>
-          Definition <button class="btn small" phx-click="edit" phx-target={@myself}>Edit</button>
+          Definition
+          <button :if={@source != "config"} class="btn small" phx-click="edit" phx-target={@myself}>
+            Edit
+          </button>
+          <button :if={@source == "config"} class="btn small" phx-click="copy" phx-target={@myself}>
+            Save as new agent
+          </button>
         </header>
         <div class="body">
+          <p :if={@source == "config"} class="sub">
+            A file in <code>agents/</code> defines this agent, so it can't be changed here. Edit the
+            file and run <code>wardrik reload</code>, or save a copy as a new agent.
+          </p>
           <dl class="facts definition">
             <%= for name <- @common, value = @current[name], value not in [nil, "", []] do %>
               <dt>{name}</dt>

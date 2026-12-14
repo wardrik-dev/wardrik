@@ -36,6 +36,28 @@ defmodule WardrikWeb.AgentChangesTest do
              List.last(asked)
   end
 
+  test "copies an agent that a file defines, without its triggers", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/agents/filed?tab=definition")
+
+    assert html =~ "A file in <code>agents/</code> defines this agent"
+    refute has_element?(view, "button", "Edit")
+
+    view
+    |> element("button", "Save as new agent")
+    |> render_click()
+
+    assert has_element?(view, "#f-copy[value=filed-2]")
+
+    view
+    |> form("#definition-form", %{"copy" => "filed-copy"})
+    |> render_submit()
+
+    assert_redirect(view, "/ops/agents/filed-copy")
+    assert [copied] = for(%{"agent" => "filed-copy"} = input <- ask("agent.define"), do: input)
+    assert %{"model" => "zai:glm"} = copied
+    refute Map.has_key?(copied, "triggers")
+  end
+
   test "adds and removes triggers", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/agents/triage?tab=triggers")
     assert html =~ "sweep"

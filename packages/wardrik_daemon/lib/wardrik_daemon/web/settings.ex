@@ -18,7 +18,7 @@ defmodule WardrikDaemon.Web.Settings do
   @impl true
   def list(scope, owner, opts) do
     with {:ok, items} <- Settings.list(scope, opts[:kind], owner),
-         do: {:ok, Enum.map(items, &fix/1)}
+         do: {:ok, Enum.map(items, &show/1)}
   end
 
   @impl true
@@ -31,17 +31,21 @@ defmodule WardrikDaemon.Web.Settings do
   def common(opts), do: opts[:common]
 
   @impl true
-  def add(scope, owner, input, opts) do
-    with {:ok, saved} <- Settings.put(scope, opts[:kind], owner, input),
-         do: {:ok, fix(saved)}
-  end
+  def put(scope, owner, input, opts), do: Settings.put(scope, opts[:kind], owner, input)
 
   @impl true
   def remove(scope, owner, name, opts),
     do: Settings.remove(scope, opts[:kind], owner, name)
 
-  defp fix(%{"source" => "config"} = item), do: Map.put(item, "fixed", "Set in config.yaml")
-  defp fix(item), do: item
+  defp show(item) do
+    input = Map.put(item["settings"] || item, "name", item["name"])
+
+    item
+    |> Map.put("input", input)
+    |> Map.replace_lazy("secret", &secret_name/1)
+  end
+
+  defp secret_name(%{"name" => name}), do: name
 
   @doc false
   @spec daemon() :: map()

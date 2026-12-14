@@ -36,13 +36,13 @@ see [From another machine](#from-another-machine).
 | Page | Shows |
 | --- | --- |
 | Chat | chat with an agent, approve its calls as they come up, and start new chats; each chat is a conversation of its own |
-| Agents | every agent and its status, conversations and runs; send a message, move or delete an agent |
+| Agents | every agent and its status, conversations and runs; send a message, edit the definition, move or delete an agent. An agent from `agents/` can't be changed here, but you can save its definition as a new agent, which doesn't get its triggers |
 | Approvals | calls waiting for a person; approve or deny each |
 | Audit | who changed what |
 | Nodes | each node's memory, processes and load, what runs on it, and the agents that use the most memory |
 | Operations | a form for every operation in the [HTTP API](/reference/http-api/) |
 | Policies | each policy and the agents that use it. Edit a policy as YAML, which the page checks as you type, then save it. A policy from `policies/` can't be changed here, but you can save an edited copy under a new name |
-| MCP servers, Secrets, Notify targets, OAuth apps | add and remove each; entries from `config.yaml` show but can't be removed here |
+| MCP servers, Secrets, Notify targets, OAuth apps | add, edit and remove each. An entry from `config.yaml` opens read-only, but you can save a copy under a new name. A secret's value is never shown, so enter it again to change the secret |
 | Connections | your accounts on other services; connect and disconnect them |
 | Ceilings | spending ceilings, and what each has spent |
 | Tokens | create and revoke API tokens |

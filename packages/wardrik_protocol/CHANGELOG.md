@@ -4,6 +4,8 @@
 
 - `deployment.activity` (`GET /v1/deployment/activity`) answers `busy`, `since` and `next_at`,
   as `Wardrik.DeploymentActivity`.
+- `server` has `settings`: what a server saved at runtime was saved with, as `servers.put` takes
+  it. `Wardrik.MCPServer` has `:settings`.
 - Breaking: `servers.put`, `notify_targets.put` and `providers.put` replace `servers.add`,
   `notify_targets.add` and `providers.add`. They are `PUT /v1/owners/{owner}/servers/{name}`,
   `PUT /v1/owners/{owner}/notify_targets/{name}` and `PUT /v1/owners/{owner}/providers/{name}`,

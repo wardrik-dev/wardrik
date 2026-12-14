@@ -21,6 +21,7 @@ defmodule WardrikDaemon.WebTest do
     http: {port: #{port}}
     web: {enabled: #{web}}
     defaults: {model: #{model()}}
+    allow_private_urls: true
     """)
 
     write(context, "agents/helper.md", "---\ndescription: Helps.\n---\nYou help.\n")
@@ -179,37 +180,37 @@ defmodule WardrikDaemon.WebTest do
     assert_in_delta DateTime.diff(renewed.expires, DateTime.utc_now(), :hour), 48, 1
   end
 
-  test "adds and removes secrets, servers and tokens from their pages", context do
+  test "saves and removes secrets, servers and tokens from their pages", context do
     context = daemon(context, true)
     conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
 
     {:ok, secrets, _html} = live(conn, "/web/secrets")
 
-    assert render_submit(secrets, "add", %{"input" => %{"name" => "api"}}) =~
+    assert render_submit(secrets, "save", %{"name" => "api", "input" => %{}}) =~
              "Enter a name, a purpose and a value."
 
     html =
-      render_submit(secrets, "add", %{
-        "input" => %{"name" => "api", "purpose" => "api_key", "value" => "s3cret"}
+      render_submit(secrets, "save", %{
+        "name" => "api",
+        "input" => %{"purpose" => "api_key", "value" => "s3cret"}
       })
 
-    assert html =~ "Added api."
+    assert html =~ "Saved api."
     refute html =~ "s3cret"
 
     assert render_click(secrets, "remove", %{"name" => "api"}) =~ "Removed api."
     assert render_change(element(secrets, "#owner-picker"), %{"owner" => "payments"})
 
     {:ok, servers, _html} = live(conn, "/web/servers")
-    assert render_submit(servers, "add", %{"input" => %{"name" => ""}}) =~ "flash error"
+    assert render_submit(servers, "save", %{"name" => "", "input" => %{}}) =~ "flash error"
 
-    input = %{
-      "name" => "docs",
-      "url" => "https://mcp.example.com/mcp",
-      "auth" => %{"__variant" => "0"}
-    }
+    input = %{"url" => "http://127.0.0.1:1/mcp", "auth" => %{"__variant" => "0"}}
+    render_change(servers, "change", %{"name" => "docs", "input" => input})
+    assert render_submit(servers, "save", %{"name" => "docs", "input" => input}) =~ "Saved docs."
 
-    render_change(servers, "change", %{"input" => input})
-    assert render_submit(servers, "add", %{"input" => input}) =~ "docs"
+    render_click(servers, "open", %{"name" => "docs"})
+    assert has_element?(servers, "#f-setting-name[readonly][value=docs]")
+    assert has_element?(servers, "input[name='input[url]'][value='http://127.0.0.1:1/mcp']")
     assert render_click(servers, "remove", %{"name" => "nope"}) =~ "nope"
 
     {:ok, tokens, _html} = live(conn, "/web/x/tokens")
@@ -237,9 +238,9 @@ defmodule WardrikDaemon.WebTest do
 
     {:ok, notify, html} = live(conn, "/web/notify")
     assert html =~ "Notify targets"
-    assert render_submit(notify, "add", %{"input" => %{"name" => ""}}) =~ "flash error"
+    assert render_submit(notify, "save", %{"name" => "", "input" => %{}}) =~ "flash error"
     assert render_click(notify, "remove", %{"name" => "none"}) =~ "flash error"
-    render_change(notify, "change", %{"input" => %{"name" => "ops"}})
+    render_change(notify, "change", %{"name" => "ops", "input" => %{}})
     render_click(notify, "dismiss", %{})
     render_change(element(notify, "#owner-picker"), %{"owner" => "deployment"})
 
@@ -248,8 +249,8 @@ defmodule WardrikDaemon.WebTest do
 
     oauth
     |> form("#settings-form", %{
+      "name" => "google",
       "input" => %{
-        "name" => "google",
         "authorization_endpoint" => "https://accounts.google.com/o/oauth2/auth",
         "token_endpoint" => "https://oauth2.googleapis.com/token",
         "client_id" => "abc"

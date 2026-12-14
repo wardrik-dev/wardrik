@@ -1079,9 +1079,14 @@ curl $WARDRIK_URL/v1/owners/acme/servers -H "Authorization: Bearer $WARDRIK_TOKE
 ```
 
 ```json
-{"servers": [{"owner": "acme", "name": "crm", "source": "runtime", "url": "https://mcp.crm.example/mcp", "auth": "secret"},
+{"servers": [{"owner": "acme", "name": "crm", "source": "runtime", "url": "https://mcp.crm.example/mcp", "auth": "secret",
+              "settings": {"url": "https://mcp.crm.example/mcp", "auth": {"secret": {"name": "CRM_KEY"}}}},
              {"owner": "deployment", "name": "github", "source": "config", "url": "https://api.githubcopilot.com/mcp/", "auth": "oauth"}]}
 ```
+
+`settings` is what a runtime server was saved with, in the form that
+[Save a server](#save-a-server) takes. A server saved before Wardrik kept its settings has only
+its `url`, and `auth` where Wardrik can tell it.
 
 ### Save a server
 
