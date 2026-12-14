@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `agent.policy_replay`, with its input `policy_replay` and its answer `policy_replayed`.
 - `tool_call.decided` can have `resources`, `annotations` and `labels`.
 
 ## 0.1.0-rc.22 (2026-12-11)

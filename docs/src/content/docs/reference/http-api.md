@@ -57,8 +57,8 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/conversations/C1/messages \
 ```
 
 These routes support the conversation path: read, clear (`DELETE .../conversations/{conversation}`),
-messages, decisions, approve, deny, authorization, cancel, stop, events, timeline, runs, calls, stop a
-call, and move.
+messages, decisions, approve, deny, authorization, cancel, stop, events, timeline, runs,
+policy_replay, calls, stop a call, and move.
 
 - Clearing a conversation deletes its history. The conversation ID still accepts messages.
 - In `openapi.json`, a conversation route has no `operationId`. Its `x-wardrik-operation` names the
@@ -591,6 +591,49 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runs -H "Authorization: Bearer $WARDR
   "cursor": "W1siYWd0XzAxSkY4WDVSUTIiLG51bGwsNDFdXQ"
 }
 ```
+
+### Replay tool calls with an edited policy
+
+`POST /v1/agents/{agent}/policy_replay`
+
+Decides the agent's recorded tool calls again, with the policy that its definition names replaced
+by an edited version. Use it to see what a policy change would do before you make it. Nothing runs.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | string, required | the policy that the agent's definition names |
+| `policy` | object, required | the edited policy, as a policy file holds it |
+| `limit` | integer | how many of the newest recorded calls to replay, from 1 to 5000. `500` by default |
+
+```sh
+curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/policy_replay -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"name": "coding", "policy": {"ask": ["shell/*"], "deny": ["secrets/*"]}}'
+```
+
+```json
+{
+  "changed": [{"tool": "shell__exec", "call_id": "call_7", "time": "2026-12-13T12:24:03Z",
+               "decision": {"effect": "allow", "cause": "no_rule", "policy": "coding"},
+               "replayed": {"effect": "ask", "cause": "rule", "rule": "shell/*",
+                            "message": "shell/exec needs your approval.", "policy": "coding"},
+               "truncated": false}],
+  "unchanged": 41,
+  "unanswered": [],
+  "skipped": 0
+}
+```
+
+- `changed` lists each call whose effect would change, newest first. `unchanged` counts the rest.
+- Each call is decided from what the log recorded: its arguments, resources and annotations, the
+  labels of content the run had read, and the judge's answers. The agent is held to all its other
+  policies too, as it is when it runs.
+- The judge's model isn't called. A call that needs an answer the log doesn't have, such as an
+  answer to a new or reworded question, is listed in `unanswered`.
+- Budgets aren't replayed, because they depend on what was spent at the time.
+- `truncated` is `true` when the log cut the call's arguments short. A rule's condition on a long
+  text field may decide such a call differently than the full arguments would.
+- `skipped` counts calls that an earlier release recorded without what they were decided on.
+- The agent's main conversation is replayed. Use the conversation path to replay another one.
 
 ## Triggers
 

@@ -215,6 +215,33 @@ defmodule Wardrik.Policy do
     |> Decision.strictest()
   end
 
+  @doc """
+  Decides recorded tool calls again with `policies`, and returns what would change.
+
+      {decisions, _cursor} = Wardrik.EventLog.view(MyApp.Events, "agt_1", Wardrik.DecisionLog)
+      edited = Wardrik.Policy.new!([ask: ["shell/*"]], name: "coding")
+
+      replay = Wardrik.Policy.replay([edited], decisions.calls)
+      replay.changed
+      #=> [%Wardrik.Policy.Replay.Change{recorded: %Wardrik.Policy.Recorded{...}, decision: ...}]
+
+  Each call is decided the way a live call is, from what the log recorded: its arguments,
+  resources and annotations, the run's labels, and the judge's answers.
+
+    * The judge's model is never called. A call that needs an answer the log doesn't have, such as
+      an answer to a new or reworded question, is returned in `:unanswered`. A call that a rule
+      refuses doesn't need the judge.
+    * Budgets aren't replayed, because they depend on what was spent at the time.
+    * A call whose arguments the log cut short has `truncated: true`. A rule's condition on a long
+      text field may decide it differently than the full arguments would.
+  """
+  @spec replay(t() | [t()], [Wardrik.Policy.Recorded.t()]) :: Wardrik.Policy.Replay.t()
+  def replay(policies, recorded) do
+    policies
+    |> List.wrap()
+    |> Wardrik.Policy.Replay.build(recorded)
+  end
+
   defp verdict(policy, call) do
     %{policy | default: Default.for_tool(policy, call)}
     |> Rules.decide(call)

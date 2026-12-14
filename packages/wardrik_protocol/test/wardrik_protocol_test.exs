@@ -114,7 +114,7 @@ defmodule WardrikProtocolTest do
                agent.context_set agent.decide agent.define agent.definition agent.deny
                agent.describe agent.events agent.file agent.file_delete agent.file_put agent.files
                agent.forget agent.instructions_set agent.kill agent.memory_search agent.move
-               agent.notify_set agent.read agent.resolved agent.runs agent.runtime
+               agent.notify_set agent.policy_replay agent.read agent.resolved agent.runs agent.runtime
                agent.spawn agent.stop agent.timeline
                agent.trigger_pause agent.trigger_remove agent.trigger_resume agent.trigger_set
                agents.cancel agents.forget agents.list

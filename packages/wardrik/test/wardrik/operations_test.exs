@@ -418,7 +418,9 @@ defmodule Wardrik.OperationsTest do
         "interrupt" => "call_1",
         "decisions" => [%{"id" => "call_1", "decision" => "approve"}],
         "call" => "call_1",
-        "node" => "nonode@nohost"
+        "node" => "nonode@nohost",
+        "name" => "coding",
+        "policy" => %{}
       }
 
       routed =
@@ -433,8 +435,8 @@ defmodule Wardrik.OperationsTest do
 
       assert ids ==
                ~w(agent.approve agent.ask agent.authorization agent.calls agent.cancel agent.clear
-                  agent.decide agent.deny agent.events agent.kill agent.move agent.read agent.runs
-                  agent.stop agent.timeline)
+                  agent.decide agent.deny agent.events agent.kill agent.move agent.policy_replay
+                  agent.read agent.runs agent.stop agent.timeline)
 
       for operation <- routed do
         input = Map.take(sample, Map.keys(operation.input["properties"]))

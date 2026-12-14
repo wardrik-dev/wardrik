@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:policy_replayed",
+  "title": "A policy replay",
+  "description": "What an edited policy would decide about an agent's recorded tool calls.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "changed",
+    "unchanged",
+    "unanswered",
+    "skipped"
+  ],
+  "properties": {
+    "changed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tool",
+          "call_id",
+          "time",
+          "decision",
+          "truncated",
+          "replayed"
+        ],
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "The tool's name."
+          },
+          "call_id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the call was decided."
+          },
+          "decision": {
+            "$ref": "urn:wardrik:schema:v1:defs#/$defs/decision",
+            "description": "What the policy decided at the time."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "true when the log cut the call's arguments short. A rule's condition on a long text field may decide it differently than the full arguments would."
+          },
+          "replayed": {
+            "$ref": "urn:wardrik:schema:v1:defs#/$defs/decision",
+            "description": "What the edited policy would decide."
+          }
+        }
+      },
+      "description": "Each call whose effect would change, newest first."
+    },
+    "unchanged": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many calls would have the same effect."
+    },
+    "unanswered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tool",
+          "call_id",
+          "time",
+          "decision",
+          "truncated"
+        ],
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "The tool's name."
+          },
+          "call_id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the call was decided."
+          },
+          "decision": {
+            "$ref": "urn:wardrik:schema:v1:defs#/$defs/decision",
+            "description": "What the policy decided at the time."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "true when the log cut the call's arguments short. A rule's condition on a long text field may decide it differently than the full arguments would."
+          }
+        }
+      },
+      "description": "Each call that needs a judge's answer the log doesn't have, such as an answer to a new or reworded question, newest first."
+    },
+    "skipped": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many calls the log recorded without what they were decided on. These were recorded by an earlier release."
+    }
+  },
+  "examples": [
+    {
+      "changed": [
+        {
+          "tool": "workers__shell_run",
+          "call_id": "call_7",
+          "time": "2026-12-13T12:24:03Z",
+          "decision": {
+            "effect": "allow",
+            "cause": "rule",
+            "rule": "workers/shell_run",
+            "policy": "demo-coding"
+          },
+          "replayed": {
+            "effect": "ask",
+            "cause": "judge",
+            "message": "This command downloads code.",
+            "policy": "demo-coding"
+          },
+          "truncated": false
+        }
+      ],
+      "unchanged": 41,
+      "unanswered": [],
+      "skipped": 0
+    }
+  ]
+}

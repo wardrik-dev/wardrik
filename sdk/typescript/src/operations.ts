@@ -41,6 +41,8 @@ import type {
   NotifyTarget,
   NotifyTargetInput,
   NotifyTargets,
+  PolicyReplay,
+  PolicyReplayed,
   Provider,
   ProviderInput,
   Providers,
@@ -178,6 +180,14 @@ export const operations = {
     path_params: ["agent"],
     query: [],
     body: false,
+  },
+  "agent.policy_replay": {
+    method: "POST",
+    path: "/v1/agents/{agent}/policy_replay",
+    conversation: "/v1/agents/{agent}/conversations/{conversation}/policy_replay",
+    path_params: ["agent"],
+    query: [],
+    body: true,
   },
   "audit.list": {
     method: "GET",
@@ -617,6 +627,12 @@ export interface Inputs {
     /** The conversation to act on. The agent's own history where left out. */
     conversation?: string | undefined;
   };
+  "agent.policy_replay": {
+    /** The agent ID, URL-encoded as one path segment. */
+    agent: string;
+    /** The conversation to act on. The agent's own history where left out. */
+    conversation?: string | undefined;
+  } & PolicyReplay;
   "audit.list": {
     /** Return events after this sequence number. Use the next value from the previous page. */
     starting_after?: number | undefined;
@@ -858,6 +874,7 @@ export interface Outputs {
   "agent.events": Events;
   "agent.timeline": Timeline;
   "agent.runs": Runs;
+  "agent.policy_replay": PolicyReplayed;
   "audit.list": Audit;
   "agent.approve": DecidedBody["decisions"];
   "agent.deny": DecidedBody["decisions"];
@@ -1066,6 +1083,22 @@ export class AgentOperations {
     return this.#runner.call(
       "agent.runs",
       { agent: this.agent, conversation: this.conversation },
+      options,
+    );
+  }
+
+  /**
+   * Replay an agent's tool calls with an edited policy.
+   *
+   * Decides the agent's recorded tool calls again, with one of its policies replaced by an edited version, and returns the calls whose effect would change. Nothing runs, and the judge's model isn't called: a call that needs an answer the log doesn't have is returned as unanswered. Budgets aren't replayed.
+   */
+  policyReplay(
+    input: PolicyReplay,
+    options: CallOptions = {},
+  ): Promise<Outputs["agent.policy_replay"]> {
+    return this.#runner.call(
+      "agent.policy_replay",
+      { ...input, agent: this.agent, conversation: this.conversation },
       options,
     );
   }

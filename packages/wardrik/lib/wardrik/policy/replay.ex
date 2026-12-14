@@ -1,0 +1,88 @@
+defmodule Wardrik.Policy.Replay do
+  @moduledoc """
+  What a policy would have decided about tool calls it already decided. Returned by
+  `Wardrik.Policy.replay/2`.
+
+    * `:changed` - each call whose effect would change, as a `Wardrik.Policy.Replay.Change`.
+    * `:unchanged` - how many calls would have the same effect.
+    * `:unanswered` - each `Wardrik.Policy.Recorded` call that needs a judge's answer the log
+      doesn't have, such as an answer to a new question.
+  """
+
+  alias Wardrik.Policy
+  alias Wardrik.Policy.Judge
+  alias Wardrik.Policy.Recorded
+  alias Wardrik.Policy.Replay.Change
+
+  defstruct changed: [], unchanged: 0, unanswered: []
+
+  @type t() :: %__MODULE__{
+          changed: [Change.t()],
+          unchanged: non_neg_integer(),
+          unanswered: [Recorded.t()]
+        }
+
+  @doc false
+  @spec build([Policy.t()], [Recorded.t()]) :: t()
+  def build(policies, recorded) do
+    replay =
+      Enum.reduce(recorded, %__MODULE__{}, fn call, replay ->
+        policies
+        |> decide(call)
+        |> add(replay, call)
+      end)
+
+    %{replay | changed: Enum.reverse(replay.changed), unanswered: Enum.reverse(replay.unanswered)}
+  end
+
+  defp decide(policies, call) do
+    case find_unanswered(policies, call) do
+      [] -> {:decided, explain(policies, call)}
+      _questions -> decide_by_rules(policies, call)
+    end
+  end
+
+  defp find_unanswered(policies, call) do
+    policies
+    |> Enum.flat_map(&list_questions(&1, call.name))
+    |> Enum.reject(&Map.has_key?(call.answers, &1))
+  end
+
+  defp list_questions(%Policy{judge: nil}, _name), do: []
+  defp list_questions(%Policy{judge: judge}, name), do: Judge.questions_for(judge, name)
+
+  defp decide_by_rules(policies, call) do
+    decision =
+      policies
+      |> Enum.map(&%{&1 | judge: nil})
+      |> explain(call)
+
+    if decision.effect == :deny, do: {:decided, decision}, else: :unanswered
+  end
+
+  defp explain(policies, call) do
+    evaluate = fn _model, _state, questions ->
+      probabilities = Enum.map(questions, &Map.fetch!(call.answers, &1))
+      {:ok, probabilities, %{}}
+    end
+
+    Policy.explain(policies, call.name,
+      arguments: call.arguments,
+      resources: call.resources,
+      annotations: call.annotations,
+      labels: call.labels,
+      evaluate: evaluate
+    )
+  end
+
+  defp add(:unanswered, replay, call), do: %{replay | unanswered: [call | replay.unanswered]}
+
+  defp add({:decided, decision}, replay, call) do
+    if decision.effect == call.decision.effect do
+      %{replay | unchanged: replay.unchanged + 1}
+    else
+      change = %Change{recorded: call, decision: decision}
+      %{replay | changed: [change | replay.changed]}
+    end
+  end
+end

@@ -1298,6 +1298,75 @@ export interface NotifyTargets {
   targets: NotifyTarget[];
 }
 /**
+ * One of the agent's policies, edited, to decide the agent's recorded tool calls with.
+ */
+export interface PolicyReplay {
+  /**
+   * The name of the agent's policy that the edited policy replaces.
+   */
+  name: string;
+  /**
+   * The edited policy, as a policy file holds it: allow, ask, deny, default, budget and judge.
+   */
+  policy: {};
+  /**
+   * How many of the newest recorded calls to replay.
+   */
+  limit?: number;
+}
+/**
+ * What an edited policy would decide about an agent's recorded tool calls.
+ */
+export interface PolicyReplayed {
+  /**
+   * Each call whose effect would change, newest first.
+   */
+  changed: {
+    /**
+     * The tool's name.
+     */
+    tool: string;
+    call_id: string;
+    /**
+     * When the call was decided.
+     */
+    time: string;
+    decision: Decision;
+    /**
+     * true when the log cut the call's arguments short. A rule's condition on a long text field may decide it differently than the full arguments would.
+     */
+    truncated: boolean;
+    replayed: Decision;
+  }[];
+  /**
+   * How many calls would have the same effect.
+   */
+  unchanged: number;
+  /**
+   * Each call that needs a judge's answer the log doesn't have, such as an answer to a new or reworded question, newest first.
+   */
+  unanswered: {
+    /**
+     * The tool's name.
+     */
+    tool: string;
+    call_id: string;
+    /**
+     * When the call was decided.
+     */
+    time: string;
+    decision: Decision;
+    /**
+     * true when the log cut the call's arguments short. A rule's condition on a long text field may decide it differently than the full arguments would.
+     */
+    truncated: boolean;
+  }[];
+  /**
+   * How many calls the log recorded without what they were decided on. These were recorded by an earlier release.
+   */
+  skipped: number;
+}
+/**
  * An OAuth app people sign in with: who holds it, where it came from, and the service's app. Never its client secret.
  */
 export interface Provider {
