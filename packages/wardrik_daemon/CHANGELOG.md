@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `wardrik agent follow` says "Following" once it follows the agent. Before, it could say so
+  first, and miss what the agent did right after.
 - Breaking: `wardrik server save`, `wardrik notify save` and `wardrik provider save` replace
   `server add`, `notify add` and `provider add`. Each adds the item, or replaces the owner's item
   with the same name.
