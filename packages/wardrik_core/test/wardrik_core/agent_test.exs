@@ -568,9 +568,11 @@ defmodule WardrikCore.AgentTest do
       end)
 
       {id, agent} = start_agent(middleware: [ParkTools], approval_timeout: 1000)
+      assert WardrikCore.expires_at(agent) == nil
       :ok = WardrikCore.ask(agent, "hi")
       assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
-      assert %{state: :waiting, parked: %{at: %DateTime{}}} = agent_state(agent)
+      assert %{state: :waiting, parked: %{at: at}} = agent_state(agent)
+      assert WardrikCore.expires_at(agent) == DateTime.add(at, 1000, :millisecond)
 
       assert_receive {[:turn, :start],
                       %{agent_id: ^id, kind: :resume, metadata: %{expired: true}}},
@@ -601,6 +603,7 @@ defmodule WardrikCore.AgentTest do
       :ok = WardrikCore.ask(agent, "hi")
       assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
 
+      assert WardrikCore.expires_at(agent) == nil
       send(agent, {:approval_timeout, agent_state(agent).parked.at})
       refute_receive {[:turn, :start], %{agent_id: ^id, kind: :resume}}, 100
       assert %{state: :waiting} = agent_state(agent)

@@ -87,6 +87,67 @@ defmodule Wardrik.Operations.Deployment do
      }}
   end
 
+  @doc """
+  Returns what the deployment is doing: whether an agent is busy, since when what the running
+  agents do last changed, and when work is next due. Work is due when a trigger runs next, and
+  when an agent waiting on a person stops waiting.
+  """
+  @spec activity(Wardrik.Scope.t(), map()) :: {:ok, map()}
+  def activity(%Wardrik.Scope{wardrik: wardrik}, _input) do
+    running = running(wardrik)
+    activities = Enum.map(running, &elem(&1, 1))
+    changes = Enum.map(activities, &since/1)
+    due = due(wardrik, running)
+
+    {:ok,
+     %{
+       "busy" => Enum.any?(activities, &busy?/1),
+       "since" => latest(changes),
+       "next_at" => earliest(due)
+     }}
+  end
+
+  defp running(wardrik) do
+    agents = Wardrik.agents(wardrik)
+    events = Wardrik.events(wardrik)
+
+    for {key, pid} <- WardrikCore.running(agents),
+        do: {pid, Wardrik.EventLog.activity(events, key)}
+  end
+
+  defp busy?(%{"pending" => pending}) when pending > 0, do: true
+  defp busy?(activity), do: Snapshot.status(activity) == "running"
+
+  defp since(%{"since" => since}) do
+    {:ok, at, _offset} = DateTime.from_iso8601(since)
+    at
+  end
+
+  defp due(wardrik, running) do
+    expiries =
+      for {pid, activity} <- running,
+          Snapshot.status(activity) == "parked",
+          do: WardrikCore.expires_at(pid)
+
+    triggers = Wardrik.triggers(wardrik)
+    Enum.reject([Wardrik.Triggers.next_at(triggers) | expiries], &is_nil/1)
+  end
+
+  defp latest(times) do
+    times
+    |> Enum.max(DateTime, fn -> nil end)
+    |> iso8601()
+  end
+
+  defp earliest(times) do
+    times
+    |> Enum.min(DateTime, fn -> nil end)
+    |> iso8601()
+  end
+
+  defp iso8601(nil), do: nil
+  defp iso8601(at), do: DateTime.to_iso8601(at)
+
   @doc "Moves an agent to another node."
   @spec move(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def move(%Wardrik.Scope{wardrik: wardrik} = scope, %{"node" => node} = input) do

@@ -81,6 +81,7 @@ defmodule WardrikCore.Agent do
     do: {:reply, %{state.context | model: state.model, messages: state.messages}, state}
 
   def handle_call(:status, _from, state), do: {:reply, state.state, state}
+  def handle_call(:expires_at, _from, state), do: {:reply, State.expires_at(state), state}
   def handle_call(:stop, _from, state), do: {:stop, :permanent, :ok, state}
 
   def handle_call({:resume, input, metadata}, _from, %State{state: :waiting} = state),
@@ -188,7 +189,9 @@ defmodule WardrikCore.Agent do
   def handle_info({:turn_timeout, _ref}, state), do: {:noreply, state}
 
   def handle_info({:approval_timeout, at}, %State{state: :waiting, parked: %{at: at}} = state) do
-    if expired?(state),
+    expires_at = State.expires_at(state)
+
+    if expired?(expires_at),
       do: {:noreply, expire(state), sync: true},
       else: {:noreply, arm_expiry(state)}
   end
@@ -255,13 +258,13 @@ defmodule WardrikCore.Agent do
     |> State.note_answered(input)
   end
 
-  defp arm_expiry(
-         %State{state: :waiting, parked: %{at: at}, context: %{approval_timeout: ms}} = state
-       )
-       when is_integer(ms) do
+  defp arm_expiry(state), do: arm_expiry(state, State.expires_at(state))
+
+  defp arm_expiry(state, nil), do: state
+
+  defp arm_expiry(%State{parked: %{at: at}} = state, expires_at) do
     delay =
-      at
-      |> DateTime.add(ms, :millisecond)
+      expires_at
       |> DateTime.diff(DateTime.utc_now(), :millisecond)
       |> max(0)
       |> min(@longest)
@@ -270,14 +273,8 @@ defmodule WardrikCore.Agent do
     state
   end
 
-  defp arm_expiry(state), do: state
-
-  defp expired?(%State{context: %{approval_timeout: :infinity}}), do: false
-
-  defp expired?(%State{parked: %{at: at}, context: %{approval_timeout: ms}}) do
-    due = DateTime.add(at, ms, :millisecond)
-    not DateTime.after?(due, DateTime.utc_now())
-  end
+  defp expired?(nil), do: false
+  defp expired?(expires_at), do: not DateTime.after?(expires_at, DateTime.utc_now())
 
   # Nothing is ever approved by waiting: each call still waiting is rejected, and the turn goes on.
   defp expire(%State{context: %{approval_timeout: ms}} = state) do

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `deployment.activity` says whether an agent is busy, since when, and when work is next due: a
+  trigger's next run, or when an agent stops waiting for a person. A host that suspends an idle
+  machine reads it to know when to suspend the machine and when to start it again.
+- `Wardrik.Triggers.next_at/1` returns when the next trigger runs.
 - `agent.cancel` wakes a sleeping agent to cancel the turn it waits on. Before, the turn came back
   with the agent's next message, still asking the same question.
 - Breaking: `servers.put`, `notify_targets.put` and `providers.put` replace `servers.add`,

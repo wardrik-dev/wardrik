@@ -37,6 +37,7 @@ import type {
   Decisions,
   DefinitionRead,
   Deny,
+  DeploymentActivity,
   DocsPage,
   DocsPages,
   Events,
@@ -400,6 +401,13 @@ export const operations = {
     path: "/v1/deployment/reload",
     path_params: [],
     query: ["agents"],
+    body: false,
+  },
+  "deployment.activity": {
+    method: "GET",
+    path: "/v1/deployment/activity",
+    path_params: [],
+    query: [],
     body: false,
   },
   "deployment.nodes": {
@@ -892,6 +900,7 @@ export interface Inputs {
     /** Agent IDs, each listed once. Each includes its conversations. Defaults to every agent you can access. */
     agents?: string[] | undefined;
   };
+  "deployment.activity": {};
   "deployment.nodes": {};
   "deployment.runtime": {
     /** The number of agents to return. Defaults to 20. */
@@ -1077,6 +1086,7 @@ export interface Outputs {
   "agent.trigger_pause": TriggerDefinition;
   "agent.trigger_resume": TriggerDefinition;
   "deployment.reload": Reloaded;
+  "deployment.activity": DeploymentActivity;
   "deployment.nodes": Nodes;
   "deployment.runtime": Runtime;
   "agent.move": AgentAnswer["agent"];
@@ -1849,6 +1859,13 @@ export class DeploymentOperations {
     options: CallOptions = {},
   ): Promise<Outputs["deployment.reload"]> {
     return this.#runner.call("deployment.reload", { ...input }, options);
+  }
+
+  /**
+   * Read what the deployment is doing.
+   */
+  activity(options: CallOptions = {}): Promise<Outputs["deployment.activity"]> {
+    return this.#runner.call("deployment.activity", {}, options);
   }
 
   /**

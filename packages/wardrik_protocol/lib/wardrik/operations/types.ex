@@ -12,6 +12,7 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.Connection
   alias Wardrik.Decision
   alias Wardrik.Definition
+  alias Wardrik.DeploymentActivity
   alias Wardrik.Event
   alias Wardrik.Forgotten
   alias Wardrik.Interrupt
@@ -49,6 +50,7 @@ defmodule Wardrik.Operations.Types do
     "agent.runs" => Runs,
     "agent.policy_replay" => PolicyReplay,
     "agents.forget" => Forgotten,
+    "deployment.activity" => DeploymentActivity,
     "deployment.nodes" => Nodes,
     "deployment.runtime" => Runtime,
     "agent.runtime" => AgentRuntime,

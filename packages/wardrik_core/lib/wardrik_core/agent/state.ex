@@ -167,6 +167,21 @@ defmodule WardrikCore.Agent.State do
     %{state | checkpoint: checkpoint, parked: nil}
   end
 
+  @doc """
+  Returns when the parked turn stops waiting on a person: `approval_timeout` after it parked. It's
+  `nil` while the agent waits on nobody, or waits for as long as it takes.
+  """
+  @spec expires_at(t()) :: DateTime.t() | nil
+  def expires_at(%__MODULE__{
+        state: :waiting,
+        parked: %{at: at},
+        context: %{approval_timeout: ms}
+      })
+      when is_integer(ms),
+      do: DateTime.add(at, ms, :millisecond)
+
+  def expires_at(%__MODULE__{}), do: nil
+
   @doc "Takes what a turn ended with: answered, parked, or failed."
   @spec finish_turn(t(), Wardrik.Middleware.result()) :: t()
   def finish_turn(%__MODULE__{} = state, {:ok, context}),

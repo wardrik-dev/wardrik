@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `WardrikCore.expires_at/1` returns when an agent stops waiting on a person, or `nil`.
 - `Wardrik.Reason` words a model stream that broke by the failure that broke it, such as
   "non-existing domain", where it quoted the failure as an Elixir term before.
 - A turn that waits on a person keeps its run when the agent is woken from storage. Cancelling
