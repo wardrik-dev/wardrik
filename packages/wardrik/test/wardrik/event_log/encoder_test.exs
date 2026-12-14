@@ -578,21 +578,26 @@ defmodule Wardrik.EventLog.EncoderTest do
              } = one(core([:tool_call, :retrying], Map.put(crashed, :call, call)))
     end
 
-    test "cut arguments past 64 KiB short, and say so", %{step: step} do
+    test "arguments past 64 KiB keep their short fields, and say so", %{step: step} do
       call = %ToolCall{
         id: "c1",
         name: "write",
-        arguments: %{"text" => String.duplicate("a", 70_000)}
+        arguments: %{"path" => "notes/a.md", "text" => String.duplicate("a", 70_000)}
       }
 
       assert %{
                "data" => %{
-                 "tool" => %{"call" => %{"truncated" => true, "arguments" => arguments}}
+                 "tool" => %{
+                   "call" => %{
+                     "truncated" => true,
+                     "arguments" => %{"path" => "notes/a.md", "text" => text}
+                   }
+                 }
                }
              } =
                one(core([:step, :start], %{step: {:tool_call, call}, span: step}))
 
-      assert byte_size(arguments) == 64 * 1024
+      assert byte_size(text) == 60 * 1024
     end
 
     test "a named step that waits writes nothing, not a failure", %{step: step} do
@@ -666,14 +671,26 @@ defmodule Wardrik.EventLog.EncoderTest do
 
       decided = %{
         span: step,
-        tool: %{name: "shell__exec", call: %{id: "c9"}},
+        call: %ToolCall{id: "c9", name: "shell__exec", arguments: %{"command" => "ls"}},
+        resources: ["/tmp"],
+        annotations: %{gated: true},
+        labels: ["outside"],
         decision: %{effect: :deny, cause: :rule, rule: "shell/*", message: "No shell."}
       }
 
       assert %{
                "type" => "wardrik.tool_call.decided",
                "subject" => "tool_calls/c9",
-               "data" => %{"decision" => %{"effect" => "deny", "cause" => "rule"}}
+               "data" => %{
+                 "tool" => %{
+                   "name" => "shell__exec",
+                   "call" => %{"id" => "c9", "arguments" => %{"command" => "ls"}}
+                 },
+                 "resources" => ["/tmp"],
+                 "annotations" => %{"gated" => true},
+                 "labels" => ["outside"],
+                 "decision" => %{"effect" => "deny", "cause" => "rule"}
+               }
              } =
                one(event([:wardrik, :tool_call, :decided], decided))
 

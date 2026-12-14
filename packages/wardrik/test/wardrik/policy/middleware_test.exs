@@ -141,7 +141,10 @@ defmodule Wardrik.Policy.MiddlewareTest do
 
       assert_receive {:decided,
                       %{
-                        tool: %{name: "shell__exec", call: %{id: "1"}},
+                        call: %{name: "shell__exec", id: "1"},
+                        resources: [],
+                        annotations: %{},
+                        labels: [],
                         decision: %{
                           effect: :deny,
                           cause: :rule,
@@ -156,6 +159,22 @@ defmodule Wardrik.Policy.MiddlewareTest do
 
       run(context, "books__create_bill")
       assert_receive {:decided, %{decision: %{effect: :ask, rule: "books/*"}}}
+    end
+
+    test "tool_call.decided carries what the policy decided on", %{context: context} do
+      read = %{context | messages: [ReqLLM.Context.user("Hi.", %{labels: ["outside"]})]}
+      run(read, "write_file", %{path: "notes/a"})
+
+      assert_receive {:decided,
+                      %{
+                        call: %{arguments: %{"path" => "notes/a"}},
+                        resources: ["notes/a"],
+                        annotations: %{},
+                        labels: ["outside"]
+                      }}
+
+      run(context, "list_issues")
+      assert_receive {:decided, %{annotations: %{read_only: true}, labels: []}}
     end
 
     test "a call resumed with an answer isn't decided again", %{context: context} do
