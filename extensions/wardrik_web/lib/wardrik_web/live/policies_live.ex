@@ -211,29 +211,24 @@ defmodule WardrikWeb.PoliciesLive do
 
     <div :if={!@error} class="policies">
       <div class="card">
-        <table class="list">
-          <tbody>
-            <tr
-              :for={policy <- @policies}
-              class={[@policy && @policy["name"] == policy["name"] && "on"]}
-            >
-              <td>
-                <.link patch={
-                  path(%{dashboard: @dashboard, page: @page}, %{
-                    "owner" => @owner,
-                    "policy" => policy["name"]
-                  })
-                }>
-                  <code>{policy["name"]}</code>
-                </.link>
-                <div class="sub">{from(policy)}</div>
-                <div :if={policy["agents"] != []} class="sub">
-                  Used by {Enum.map_join(policy["agents"], ", ", & &1["name"])}
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <nav class="policy-list" aria-label="Policies">
+          <.link
+            :for={policy <- @policies}
+            class={[@policy && @policy["name"] == policy["name"] && "on"]}
+            patch={
+              path(%{dashboard: @dashboard, page: @page}, %{
+                "owner" => @owner,
+                "policy" => policy["name"]
+              })
+            }
+          >
+            <code>{policy["name"]}</code>
+            <span class="sub">{from(policy)}</span>
+            <span :if={policy["agents"] != []} class="sub">
+              Used by {Enum.map_join(policy["agents"], ", ", & &1["name"])}
+            </span>
+          </.link>
+        </nav>
         <div :if={@policies == []} class="empty">No policies for {@owner}.</div>
       </div>
 

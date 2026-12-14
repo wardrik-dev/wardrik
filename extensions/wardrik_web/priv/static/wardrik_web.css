@@ -494,7 +494,11 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 
 /* The Policies page: a list beside a YAML editor. */
 .policies { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 16px; align-items: start; }
-.policies tr.on td { background: var(--bg-sunk); }
+.policy-list a { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-left: 2px solid transparent; color: var(--text); text-decoration: none; cursor: pointer; }
+.policy-list a + a { border-top: 1px solid var(--line); }
+.policy-list a:hover { background: var(--bg-sunk); }
+.policy-list a:hover code { color: var(--accent); }
+.policy-list a.on { background: var(--accent-soft); border-left-color: var(--accent); }
 .policies .users a + a::before { content: ", "; color: var(--muted); }
 .policies .problem { color: var(--bad); margin: 10px 0 0; }
 .policies .actions { display: flex; gap: 8px; align-items: center; margin: 12px 0 8px; flex-wrap: wrap; }
