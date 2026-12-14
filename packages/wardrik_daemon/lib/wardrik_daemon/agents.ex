@@ -12,7 +12,9 @@ defmodule WardrikDaemon.Agents do
     * a file can't take a name another agent of its org has, nor change its agent's owner.
     * nodes reloading at once give a new file one agent: the first to claim its name.
 
-  The API can't forget an agent a file declares.
+  The API can't change or forget an agent that a file declares. Reload defines the agent in a
+  scope whose actor is its file, for example `{:declaration, "agents/triage.md"}`. The audit
+  lists that actor in `assumed_by`.
 
   ## Options
 
@@ -77,6 +79,18 @@ defmodule WardrikDaemon.Agents do
   @doc "Returns the scope agents are defined in: the deployment's admin's. See `WardrikDaemon.Config.Access`."
   @spec scope(keyword()) :: Wardrik.Scope.t()
   def scope(opts), do: Wardrik.as(opts[:wardrik], Access.admin())
+
+  defp act_as_file(opts, path) do
+    name = Path.basename(path)
+
+    file =
+      opts[:dir]
+      |> Path.basename()
+      |> Path.join(name)
+
+    scope = scope(opts)
+    %{scope | actor: {:declaration, file}}
+  end
 
   defp files(opts) do
     opts[:dir]
@@ -150,7 +164,7 @@ defmodule WardrikDaemon.Agents do
            AgentRecords.replace_shared_names(opts[:store], record.org, definition),
          {:ok, snapshot} <-
            opts
-           |> scope()
+           |> act_as_file(path)
            |> Wardrik.run("agent.define", Map.put(definition, "agent", record.id)) do
       start_over(snapshot, record, path)
     else

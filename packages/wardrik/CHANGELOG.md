@@ -6,7 +6,12 @@
   server and its tools.
 - MCP connections try IPv6 first, then IPv4, so Wardrik reaches MCP servers at hosts that have
   only an IPv6 address. "Run Wardrik" shows how to do the same for model calls and other requests.
-
+- The API can't change or forget an agent that its `Wardrik.Declarations` declare.
+  `agent.define`, the `*_set` operations, `agent.describe` and `agent.forget` return a conflict.
+  The declarations define the agent in a scope whose actor is `{:declaration, name}`, and the
+  audit lists that actor in `assumed_by`. The API can still change the agent's triggers.
+- `agent.definition` answers `source`. It is `config` for a declared agent, and `runtime` for an
+  agent defined through the API.
 - `policies.list` says which agents use each policy, in `agents`. It lists only the agents that
   the caller may read.
 - An operation that takes an owner takes `"me"` for the scope's principal.

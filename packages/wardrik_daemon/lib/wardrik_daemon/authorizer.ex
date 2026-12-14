@@ -24,6 +24,8 @@ defmodule WardrikDaemon.Authorizer do
       else. See `WardrikDaemon.Authenticator`.
     * Tokens are in no org: only a binding in `"*"` on `token` reaches them. Only the admin makes
       a token for `user:admin`.
+    * An agent file acts with the bindings of the user that reload acts as. Its actor is
+      `{:declaration, name}`, for example `{:declaration, "agents/triage.md"}`.
     * An agent the daemon has no record of is not found. See `WardrikDaemon.AgentRecords`.
 
   Returns `{:error, :not_found}` where no binding reaches the resource's org, and
@@ -163,6 +165,9 @@ defmodule WardrikDaemon.Authorizer do
       _elsewhere -> []
     end
   end
+
+  defp subjects(%Request{actor: {:declaration, _file}} = request, org, opts),
+    do: subjects(%{request | actor: nil}, org, opts)
 
   defp subjects(%Request{actor: nil, principal: principal}, _org, _opts),
     do: ["user:" <> principal.id | for(group <- groups(principal), do: "group:" <> group)]

@@ -7,11 +7,20 @@
   "additionalProperties": false,
   "required": [
     "definition",
-    "missing"
+    "missing",
+    "source"
   ],
   "properties": {
     "definition": {
       "$ref": "urn:wardrik:schema:v1:agent_definition"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "config",
+        "runtime"
+      ],
+      "description": "Where the definition comes from. config means that a file declares the agent. Only the file can change the agent, and the API refuses to change or forget it. runtime means that the agent was defined through the API."
     },
     "missing": {
       "type": "array",
@@ -77,6 +86,7 @@
           "crm/*"
         ]
       },
+      "source": "runtime",
       "missing": [
         "crm/*"
       ]

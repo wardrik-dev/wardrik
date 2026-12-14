@@ -25,7 +25,8 @@ defmodule Wardrik.Operations.Lifecycle do
       |> Map.delete("agent")
       |> Definition.name_triggers()
 
-    with :ok <- put_boundary(wardrik, id, scope.policy),
+    with :ok <- Wardrik.Declarations.check_changeable(scope, id),
+         :ok <- put_boundary(wardrik, id, scope.policy),
          :ok <- write_after(wardrik, id, definition["policy"]) do
       apply_definition(scope, id, definition)
     end
@@ -38,7 +39,8 @@ defmodule Wardrik.Operations.Lifecycle do
   """
   @spec revise(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def revise(%Scope{wardrik: wardrik} = scope, %{"agent" => id} = input) do
-    with {:ok, definition} <- Running.definition(wardrik, id) do
+    with :ok <- Wardrik.Declarations.check_changeable(scope, id),
+         {:ok, definition} <- Running.definition(wardrik, id) do
       apply_definition(scope, id, Map.merge(definition, Map.delete(input, "agent")))
     end
   end
@@ -97,7 +99,8 @@ defmodule Wardrik.Operations.Lifecycle do
 
   @doc """
   Returns the agent's definition, tools it names that aren't there yet, when each of its triggers
-  runs next and last ran, and which are paused.
+  runs next and last ran, and which are paused. `"source"` is `"config"` when the agent's
+  `Wardrik.Declarations` declare it, and `"runtime"` when it was defined through the API.
   """
   @spec definition(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def definition(%Scope{wardrik: wardrik}, %{"agent" => id}) do
@@ -105,6 +108,7 @@ defmodule Wardrik.Operations.Lifecycle do
       {:ok,
        %{
          "definition" => definition,
+         "source" => name_source(wardrik, id),
          "missing" => Wardrik.Resolution.missing(wardrik, id, definition),
          "next_runs" => Snapshot.next_runs(wardrik, id),
          "last_runs" => Snapshot.last_runs(wardrik, id),
@@ -113,11 +117,14 @@ defmodule Wardrik.Operations.Lifecycle do
     end
   end
 
+  defp name_source(wardrik, id),
+    do: if(Wardrik.Declarations.declared?(wardrik, id), do: "config", else: "runtime")
+
   @doc "Stops the agent, and deletes its history, its conversations and its definition."
   @spec forget(Scope.t(), map()) :: {:ok, nil} | {:error, Error.t()}
   def forget(%Scope{wardrik: wardrik} = scope, %{"agent" => id}) do
     with :ok <- Snapshot.check_known(wardrik, {id, nil}),
-         :ok <- check_undeclared(wardrik, id),
+         :ok <- Wardrik.Declarations.check_changeable(scope, id),
          :ok <- forget_agent(wardrik, id) do
       Changes.record(scope, type: "agent.forgotten", agent: id)
       {:ok, nil}
@@ -252,19 +259,6 @@ defmodule Wardrik.Operations.Lifecycle do
   end
 
   defp write_after(_wardrik, _id, _policy), do: :ok
-
-  @doc "Returns `:ok`, or `conflict` if the agent `id` is declared."
-  @spec check_undeclared(Wardrik.t(), String.t()) :: :ok | {:error, Error.t()}
-  def check_undeclared(wardrik, id) do
-    if Wardrik.Declarations.declared?(wardrik, id),
-      do:
-        {:error,
-         Error.new(
-           :conflict,
-           "#{id} is declared by a file. Remove the file and reload to forget it."
-         )},
-      else: :ok
-  end
 
   defp put_boundary(_wardrik, _id, nil), do: :ok
   defp put_boundary(wardrik, id, name), do: Definitions.put_boundary(wardrik, id, name)

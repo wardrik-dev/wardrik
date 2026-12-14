@@ -15,7 +15,8 @@ defmodule Wardrik.Scope do
     * `:server` - the `Wardrik.Server` that runs its operations.
     * `:wardrik` - which Wardrik, by name.
     * `:principal` - the `Wardrik.Principal` it runs for.
-    * `:actor` - `{:agent, id}` or `{:channel, name}` when one acts for the principal, or `nil`.
+    * `:actor` - who acts for the principal, or `nil`: `{:agent, id}`, `{:channel, name}`,
+      `{:app, token_id}`, or `{:declaration, name}` for an agent file. See `Wardrik.Declarations`.
     * `:context` - facts for the authorizer, like a channel's `:asked_by`. `%{}` unless set.
     * `:policy` - in an agent's scope, the policy every agent it defines is held to.
     * `:labels` - in an agent's scope, the labels of what its run has read.

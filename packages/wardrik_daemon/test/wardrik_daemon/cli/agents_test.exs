@@ -49,7 +49,7 @@ defmodule WardrikDaemon.CLI.AgentsTest do
     assert {0, shown} = wardrik(context, ["agent", "show", "growth/leads"])
     assert shown =~ ~r/id\s+#{leads}/
     assert failing(context, ["agent", "cancel", "triage", "nobody"]) =~ "no agent nobody"
-    assert failing(context, ["agent", "rm", "triage"]) =~ "declared by a file"
+    assert failing(context, ["agent", "rm", "triage"]) =~ "because a file declares it"
   end
 
   test "says how each kind of trigger runs, and what it asks", context do

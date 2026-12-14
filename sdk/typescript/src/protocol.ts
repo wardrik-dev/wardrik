@@ -1078,6 +1078,10 @@ export interface Decisions {
 export interface DefinitionRead {
   definition: AgentDefinition;
   /**
+   * Where the definition comes from. config means that a file declares the agent. Only the file can change the agent, and the API refuses to change or forget it. runtime means that the agent was defined through the API.
+   */
+  source: "config" | "runtime";
+  /**
    * The tools the definition names that don't exist yet, such as server/* for an MCP server that its owner hasn't added. They become available once they exist, without defining the agent again.
    */
   missing: string[];

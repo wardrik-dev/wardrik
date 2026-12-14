@@ -3,6 +3,8 @@
 ## Unreleased
 
 - `docs.search` and `docs.read` search and read Wardrik's documentation.
+- `agent.definition()` resolves `source`. It is `config` for an agent that a file declares, and
+  `runtime` for an agent defined through the API.
 - A policy entry has `agents`: the agents that use the policy, each with its `id` and `name`.
 - `wardrik.as(user)`, and the `user` option, act for one of your app's people with an app
   token. The person's ID is sent in the `Wardrik-User` header.
