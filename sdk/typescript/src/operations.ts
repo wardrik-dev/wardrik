@@ -41,6 +41,10 @@ import type {
   NotifyTarget,
   NotifyTargetInput,
   NotifyTargets,
+  Policies,
+  PolicyCheck,
+  PolicyEntry,
+  PolicyInput,
   PolicyReplay,
   PolicyReplayed,
   Provider,
@@ -518,6 +522,35 @@ export const operations = {
     query: [],
     body: false,
   },
+  "policies.list": {
+    method: "GET",
+    path: "/v1/owners/{owner}/policies",
+    path_params: ["owner"],
+    query: [],
+    body: false,
+    unwrap: "policies",
+  },
+  "policies.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/policies/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "policies.remove": {
+    method: "DELETE",
+    path: "/v1/owners/{owner}/policies/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
+  "policies.check": {
+    method: "POST",
+    path: "/v1/owners/{owner}/policies/{name}/check",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
 } as const;
 
 /** An operation's id, as `agent.ask`. */
@@ -855,6 +888,28 @@ export interface Inputs {
     /** The notify target's name. */
     name: string;
   };
+  "policies.list": {
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+  };
+  "policies.put": {
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The policy's name. */
+    name: string;
+  } & PolicyInput;
+  "policies.remove": {
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The policy's name. */
+    name: string;
+  };
+  "policies.check": {
+    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The policy's name. */
+    name: string;
+  } & PolicyInput;
 }
 
 /** What each operation answers, an answer of one property being that property. */
@@ -919,6 +974,10 @@ export interface Outputs {
   "notify_targets.list": NotifyTargets["targets"];
   "notify_targets.add": NotifyTarget;
   "notify_targets.remove": NotifyTarget;
+  "policies.list": Policies["policies"];
+  "policies.put": PolicyEntry;
+  "policies.remove": PolicyEntry;
+  "policies.check": PolicyCheck;
 }
 
 /** The `agent.*` operations. */
@@ -1872,6 +1931,66 @@ export class NotifyTargetsOperations {
   }
 }
 
+/** The `policies.*` operations. */
+export class PoliciesOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List the policies an owner keeps.
+   *
+   * The policies the owner keeps, with their rules. For the deployment, this includes the policies in its configuration.
+   */
+  list(owner: string, options: CallOptions = {}): Promise<Outputs["policies.list"]> {
+    return this.#runner.call("policies.list", { owner }, options);
+  }
+
+  /**
+   * Save a policy for an owner's agents.
+   *
+   * Saves the owner's policy, in place of any it had of that name. Each awake agent whose definition names the policy is held to it from its next turn. A name the deployment's configuration declares returns conflict; save the edit under a new name and name that in the agent's definition. An agent that uses another owner's policy needs policy.use.
+   */
+  put(
+    owner: string,
+    name: string,
+    input: PolicyInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["policies.put"]> {
+    return this.#runner.call("policies.put", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Remove a policy.
+   *
+   * Removes one of the owner's policies. A policy that an agent's definition names, and that the agent uses, returns conflict; name another policy in the definition first.
+   */
+  remove(
+    owner: string,
+    name: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["policies.remove"]> {
+    return this.#runner.call("policies.remove", { owner, name }, options);
+  }
+
+  /**
+   * Check a policy before saving it.
+   *
+   * Answers whether policies.put would save the policy, and if not, why and how to fix it. Saves nothing.
+   */
+  check(
+    owner: string,
+    name: string,
+    input: PolicyInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["policies.check"]> {
+    return this.#runner.call("policies.check", { ...input, owner, name }, options);
+  }
+}
+
 /** Every operation but an agent's, by its namespace. */
 export class Operations {
   /** The `agents.*` operations. */
@@ -1894,6 +2013,8 @@ export class Operations {
   readonly connections: ConnectionsOperations;
   /** The `notify_targets.*` operations. */
   readonly notifyTargets: NotifyTargetsOperations;
+  /** The `policies.*` operations. */
+  readonly policies: PoliciesOperations;
 
   /** @internal */
   constructor(runner: Runner) {
@@ -1907,5 +2028,6 @@ export class Operations {
     this.servers = new ServersOperations(runner);
     this.connections = new ConnectionsOperations(runner);
     this.notifyTargets = new NotifyTargetsOperations(runner);
+    this.policies = new PoliciesOperations(runner);
   }
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `policies.list`, `policies.check`, `policies.put` and `policies.remove`, with `policy_entry`,
+  `policies`, `policy_input` and `policy_check`, and the events `wardrik.policy.saved` and
+  `wardrik.policy.removed`.
 - `agent.policy_replay`, with its input `policy_replay` and its answer `policy_replayed`.
 - `tool_call.decided` can have `resources`, `annotations` and `labels`.
 

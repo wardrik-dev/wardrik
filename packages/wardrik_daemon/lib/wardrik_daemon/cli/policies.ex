@@ -6,11 +6,52 @@ defmodule WardrikDaemon.CLI.Policies do
   alias WardrikDaemon.CLI.Table
 
   @group "Policies"
+  @owner [org: :string, user: :string]
 
   @doc "Returns the commands on policies."
   @spec commands() :: [Command.t()]
   def commands do
     [
+      %Command{
+        name: "policy ls",
+        group: @group,
+        switches: @owner,
+        summary: "the policies an owner's agents can name: policies/ files, and those saved",
+        run: &list/3
+      },
+      %Command{
+        name: "policy check",
+        group: @group,
+        arguments: "FILE",
+        switches: @owner,
+        count: 1,
+        summary: "whether policy save would save FILE, and if not, why",
+        details: ["Saves nothing. Its exit status is 1 when it wouldn't save."],
+        run: &check/3
+      },
+      %Command{
+        name: "policy save",
+        group: @group,
+        arguments: "FILE",
+        switches: @owner,
+        count: 1,
+        summary: "save the policy in FILE for an owner's agents, without a reload",
+        details: [
+          "Its name is the file's, as coding.yaml is coding. Agents use it with policy: coding,",
+          "and those awake are held to each save from their next turn. A name in policies/",
+          "changes only in its file."
+        ],
+        run: &save/3
+      },
+      %Command{
+        name: "policy rm",
+        group: @group,
+        arguments: "NAME",
+        switches: @owner,
+        count: 1,
+        summary: "remove a policy an owner saved",
+        run: &remove/3
+      },
       %Command{
         name: "policy replay",
         group: @group,
@@ -28,6 +69,68 @@ defmodule WardrikDaemon.CLI.Policies do
       }
     ]
   end
+
+  defp list([], flags, cx) do
+    owner = owner(cx, flags)
+
+    with {:ok, %{"policies" => own}} <- Context.call(cx, "policies.list", %{"owner" => owner}),
+         {:ok, deployment} <- list_deployment(cx, owner) do
+      policies = deployment ++ own
+      rows = for policy <- policies, do: [policy["name"], policy["owner"], from(policy)]
+
+      Table.show(cx, %{"policies" => policies},
+        header: ["POLICY", "OWNER", "FROM"],
+        rows: rows,
+        empty: "No policies."
+      )
+    end
+  end
+
+  defp list_deployment(_cx, "deployment"), do: {:ok, []}
+
+  defp list_deployment(cx, _owner) do
+    with {:ok, %{"policies" => policies}} <-
+           Context.call(cx, "policies.list", %{"owner" => "deployment"}),
+         do: {:ok, Enum.filter(policies, &(&1["source"] == "config"))}
+  end
+
+  defp from(%{"source" => "config", "name" => name}), do: "policies/#{name}.yaml"
+  defp from(_saved), do: "saved"
+
+  defp check([file], flags, cx) do
+    with {:ok, input} <- read_input(cx, file, flags),
+         {:ok, answer} <- Context.call(cx, "policies.check", input) do
+      report_check(cx, answer, input["name"])
+    end
+  end
+
+  defp report_check(cx, %{"valid" => true} = answer, name),
+    do: Context.report_done(cx, answer, "#{name} can be saved.")
+
+  defp report_check(_cx, %{"problem" => problem}, _name), do: {:error, problem}
+
+  defp save([file], flags, cx) do
+    with {:ok, input} <- read_input(cx, file, flags),
+         {:ok, answer} <- Context.call(cx, "policies.put", input) do
+      %{"name" => name, "owner" => owner} = input
+      said = "Saved #{name} for #{owner}. Agents use it with policy: #{name}."
+      Context.report_done(cx, answer, said)
+    end
+  end
+
+  defp remove([name], flags, cx) do
+    input = %{"owner" => owner(cx, flags), "name" => name}
+
+    with {:ok, answer} <- Context.call(cx, "policies.remove", input),
+         do: Context.report_done(cx, answer, "Removed #{name}.")
+  end
+
+  defp read_input(cx, file, flags) do
+    with {:ok, policy} <- read_policy(file),
+         do: {:ok, %{"owner" => owner(cx, flags), "name" => name(file), "policy" => policy}}
+  end
+
+  defp owner(cx, flags), do: Context.owner(cx, flags, cx.org)
 
   defp replay([agent, file], flags, cx) do
     with {:ok, id} <- Context.agent(cx, agent),

@@ -1298,6 +1298,49 @@ export interface NotifyTargets {
   targets: NotifyTarget[];
 }
 /**
+ * What policies.list answers: the policies an owner keeps.
+ */
+export interface Policies {
+  policies: PolicyEntry[];
+}
+/**
+ * A policy an owner keeps, which agents' definitions name.
+ */
+export interface PolicyEntry {
+  owner: Owner;
+  /**
+   * What agents' definitions name, as policy: coding.
+   */
+  name: string;
+  source: Source;
+  /**
+   * The policy's rules, as a policy file holds them: allow, ask, deny, default, budget and judge.
+   */
+  policy: {};
+}
+/**
+ * What policies.check answers: whether the owner may save the policy under its name.
+ */
+export interface PolicyCheck {
+  /**
+   * true when policies.put would save it.
+   */
+  valid: boolean;
+  /**
+   * Why it can't be saved, and how to fix it. Present when valid is false.
+   */
+  problem?: string;
+}
+/**
+ * A policy's rules, as a policy file holds them.
+ */
+export interface PolicyInput {
+  /**
+   * allow, ask, deny, default, budget and judge, as a policy file holds them.
+   */
+  policy: {};
+}
+/**
  * One of the agent's policies, edited, to decide the agent's recorded tool calls with.
  */
 export interface PolicyReplay {
@@ -2439,6 +2482,34 @@ export interface NotifyTargetRemovedData {
   assumed_by?: AssumedBy;
 }
 /**
+ * Someone removed a policy an owner kept.
+ */
+export interface PolicyRemovedData {
+  policy: {
+    name: string;
+  };
+  /**
+   * The owner that keeps the policy.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone saved a policy an owner keeps.
+ */
+export interface PolicySavedData {
+  policy: {
+    name: string;
+  };
+  /**
+   * The owner that keeps the policy.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * Questions the person might ask next were suggested. A chat app shows them with the run's reply.
  */
 export interface PromptsSuggestedData {
@@ -2905,6 +2976,8 @@ export interface EventData {
   "wardrik.notice.held": NoticeHeldData;
   "wardrik.notify_target.added": NotifyTargetAddedData;
   "wardrik.notify_target.removed": NotifyTargetRemovedData;
+  "wardrik.policy.removed": PolicyRemovedData;
+  "wardrik.policy.saved": PolicySavedData;
   "wardrik.prompts.suggested": PromptsSuggestedData;
   "wardrik.provider.added": ProviderAddedData;
   "wardrik.provider.removed": ProviderRemovedData;

@@ -87,6 +87,10 @@ wardrik approval deny triage toolu_01 --reason "Not this quarter." --conversatio
 
 | Command | Does |
 | --- | --- |
+| `policy ls [--org ORG \| --user USER]` | lists the policies an owner's agents can name: files in `policies/`, and those saved |
+| `policy check FILE` | says whether `policy save` would save FILE, and if not, why |
+| `policy save FILE` | saves the policy in FILE for an owner's agents, without a reload |
+| `policy rm NAME` | removes a policy an owner saved |
 | `policy replay AGENT FILE [--limit N]` | shows what the edited policy in FILE would decide on the agent's recorded tool calls |
 
 ```sh
@@ -100,6 +104,11 @@ wardrik policy replay triage /tmp/careful.yaml
 - Nothing runs, and the judge's model isn't called. The command reuses the judge's recorded
   answers. A call that needs an answer to a new or reworded question is listed but not decided.
 - `--limit` replays that many of the newest calls. The default is 500.
+- `policy save` takes the policy's name from FILE, as `coding.yaml` is `coding`. It saves for your
+  org unless `--org` or `--user` names another owner. Agents that name the policy use each save
+  from their next turn.
+- A name in `policies/` changes only in its file. To save an edit through the CLI, save it under a
+  new name, and name that policy in the agent's definition.
 
 ## Triggers
 

@@ -38,8 +38,8 @@ defmodule WardrikDaemon.Authorizer do
   @member ~w(ask read events)
   @asker_may ~w(decide approve deny cancel)
 
-  @uses ~w(secret.use provider.use mcp_server.use notify_target.use)
-  @held [:secret, :mcp_server, :notify_target, :provider, :ceiling, :agents]
+  @uses ~w(secret.use provider.use mcp_server.use notify_target.use policy.use)
+  @held [:secret, :mcp_server, :notify_target, :policy, :provider, :ceiling, :agents]
 
   @typedoc """
   The roles and bindings `config.yaml` declares, where agents' records are kept, and the orgs
@@ -118,7 +118,7 @@ defmodule WardrikDaemon.Authorizer do
 
   # The deployment's own is in no org, so no one owns it.
   defp owns?(%Request{actor: nil, principal: %{id: id}, resource: {kind, id} = resource}, opts)
-       when kind in [:secret, :mcp_server, :notify_target, :provider, :agents],
+       when kind in [:secret, :mcp_server, :notify_target, :policy, :provider, :agents],
        do: Owners.org_of(opts.store, resource) != nil
 
   defp owns?(_request, _opts), do: false

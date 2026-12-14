@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Owners save policies for their agents with `policies.*`, at `/v1/owners/{owner}/policies`, as
+  `Wardrik.Policies`. Agents that name a policy use each save from their next turn. The names of
+  the policies in Wardrik's `:policies` stay theirs, for every owner. Your resolver gives agents
+  the policies they reach with `Wardrik.Operations.Policies.list_reached/2`; using another owner's
+  is `policy.use`.
+- **Upgrading:** an authorizer is asked about the `policy` kind: `policy.read`, `policy.put`,
+  `policy.delete` and `policy.use`.
 - `agent.policy_replay` decides an agent's recorded tool calls again with an edited policy, and
   returns the calls whose effect would change. `Wardrik.Policy.replay/2` does the same for
   `Wardrik.Policy.Record` calls, which the `Wardrik.DecisionLog` view reads from a log.

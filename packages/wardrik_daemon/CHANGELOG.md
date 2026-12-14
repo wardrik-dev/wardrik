@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `wardrik policy save FILE` saves a policy for an org's agents without a reload, and
+  `policy ls`, `policy check` and `policy rm` list, check and remove them. The names of the files
+  in `policies/` stay theirs. Roles grant the `policy` kind.
 - `wardrik policy replay AGENT FILE` shows what an edited policy would decide on an agent's
   recorded tool calls, before you change the policy.
 

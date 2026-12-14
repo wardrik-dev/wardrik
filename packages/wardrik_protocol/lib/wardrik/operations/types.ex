@@ -22,6 +22,8 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.NotifyTarget
   alias Wardrik.OAuthApp
   alias Wardrik.Page
+  alias Wardrik.PolicyCheck
+  alias Wardrik.PolicyEntry
   alias Wardrik.PolicyReplay
   alias Wardrik.Runs
   alias Wardrik.Runtime
@@ -58,7 +60,10 @@ defmodule Wardrik.Operations.Types do
     "servers.remove" => MCPServer,
     "connections.connect" => Connecting,
     "notify_targets.add" => NotifyTarget,
-    "notify_targets.remove" => NotifyTarget
+    "notify_targets.remove" => NotifyTarget,
+    "policies.put" => PolicyEntry,
+    "policies.remove" => PolicyEntry,
+    "policies.check" => PolicyCheck
   }
 
   @lists %{
@@ -69,6 +74,7 @@ defmodule Wardrik.Operations.Types do
     "servers.list" => {"servers", MCPServer, :from_json},
     "connections.list" => {"connections", Connection, :from_json},
     "notify_targets.list" => {"targets", NotifyTarget, :from_json},
+    "policies.list" => {"policies", PolicyEntry, :from_json},
     "agent.memory_search" => {"hits", MemoryHit, :from_json},
     "agents.list" => {"agents", Agent, :from_summary},
     "interrupts.list" => {"interrupts", Interrupt, :from_listed}

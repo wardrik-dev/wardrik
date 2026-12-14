@@ -136,3 +136,21 @@ Each call is decided again from what the log recorded: its arguments, the resour
 the labels of content the run had read, and the judge's answers. Budgets aren't replayed. See
 [CLI › Policies](/reference/cli/#policies) and the
 [HTTP API](/reference/http-api/#replay-tool-calls-with-an-edited-policy).
+
+## Save a policy without a reload
+
+The files in `policies/` change when you edit them and reload. To change a policy without a
+reload, as from a script or an editor, save it instead:
+
+```sh
+wardrik policy save coding.yaml
+```
+
+- A saved policy belongs to an owner, such as your org. Its agents name it in their definitions, as
+  `policy: coding`.
+- Agents that name it use each save from their next turn.
+- The names of the files in `policies/` stay theirs. To change `careful` without editing its file,
+  save your edit as `careful-2`, and name `careful-2` in the agent's definition.
+
+See [CLI › Policies](/reference/cli/#policies) and the
+[HTTP API](/reference/http-api/#policies).

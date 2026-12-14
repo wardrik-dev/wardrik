@@ -34,6 +34,7 @@ defmodule WardrikDaemon.Resolver do
          middleware: middleware(opts.store, org, settings.ceilings),
          servers: servers(opts, owner, org),
          notify: targets(opts, owner, org),
+         policies: policies(opts, owner),
          channels: channels(opts, owner),
          workspaces: workspaces(opts.store, opts.config.workspace, record)
        }}
@@ -90,6 +91,13 @@ defmodule WardrikDaemon.Resolver do
       agent in write -> :write
       agent in read -> :read
       true -> nil
+    end
+  end
+
+  defp policies(%{wardrik: wardrik}, owner) do
+    case Wardrik.Instance.fetch(wardrik) do
+      {:ok, running} -> Wardrik.Operations.Policies.list_reached(running, %Principal{id: owner})
+      :error -> %{}
     end
   end
 

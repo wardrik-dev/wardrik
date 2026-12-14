@@ -131,6 +131,7 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `wardrik.secret.stored`, `wardrik.secret.removed` | `secret`, `owner?` (absent for deployment secrets) |
 | `wardrik.server.added`, `wardrik.server.removed` | `server`, `owner` |
 | `wardrik.notify_target.added`, `wardrik.notify_target.removed` | `notify_target`, `owner` |
+| `wardrik.policy.saved`, `wardrik.policy.removed` | `policy` with its `name`, `owner` |
 | `wardrik.provider.added`, `wardrik.provider.removed` | `provider`, `owner` |
 
 ## Shared types

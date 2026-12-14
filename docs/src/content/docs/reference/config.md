@@ -139,7 +139,7 @@ bindings:
 | Rule key | Description |
 | --- | --- |
 | `verbs` | the operation name after the dot (`ask` for `agent.ask`), or `"*"` |
-| `kinds` | `agent`, `ceiling`, `connection`, `deployment`, `mcp_server`, `notify_target`, `provider`, `secret`, `token`, or `"*"` |
+| `kinds` | `agent`, `ceiling`, `connection`, `deployment`, `mcp_server`, `notify_target`, `policy`, `provider`, `secret`, `token`, or `"*"` |
 | `names` | exact resources: agents by name, other kinds by ID; default: all |
 
 | Binding key | Description |

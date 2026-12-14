@@ -1232,6 +1232,78 @@ Removes one of the owner's targets. Returns its last state.
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/notify_targets/ops -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
+## Policies
+
+These routes manage the policies an owner saves for its agents. An agent names one in its
+definition, as `policy: coding`. For each name, an agent uses its owner's policy, otherwise one that
+another owner lets it use, otherwise the deployment's. Using another owner's policy needs a role
+that grants `use` on the `policy` kind.
+
+The names of the policies in the deployment's configuration, such as the files in `policies/`,
+belong to those files. No owner can save a policy under one of them, so a name always means one
+policy.
+
+### List policies
+
+`GET /v1/owners/{owner}/policies`
+
+Lists the owner's policies, with their rules. For `deployment`, the list includes the policies in
+the configuration, with `source` set to `config`.
+
+```sh
+curl $WARDRIK_URL/v1/owners/acme/policies -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"policies": [{"owner": "acme", "name": "coding", "source": "runtime",
+               "policy": {"allow": ["web_search"], "ask": ["shell/*"], "deny": ["secrets/*"]}}]}
+```
+
+### Save a policy
+
+`PUT /v1/owners/{owner}/policies/{name}`
+
+Saves the owner's policy, in place of any it had of that name. Each awake agent whose definition
+names the policy is held to it from its next turn. No reload is needed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `policy` | object, required | `allow`, `ask`, `deny`, `default`, `budget` and `judge`, as a policy file holds them |
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/owners/acme/policies/coding -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"policy": {"ask": ["shell/*"], "deny": ["secrets/*"]}}'
+```
+
+- A name from the configuration returns `409`. Save the edit under a new name, and name that
+  policy in the agent's definition.
+- A policy that doesn't read returns `400`, with what to fix.
+
+### Check a policy
+
+`POST /v1/owners/{owner}/policies/{name}/check`
+
+Answers whether saving the policy would succeed, and if not, why. It takes the same fields as
+saving, and saves nothing.
+
+```json
+{"valid": false, "problem": "The policy doesn't read: ask takes a list of rules"}
+```
+
+### Remove a policy
+
+`DELETE /v1/owners/{owner}/policies/{name}`
+
+Removes one of the owner's policies. Returns its last state.
+
+- A policy that an agent's definition names, and that the agent uses, returns `409`. Name another
+  policy in the agent's definition first.
+- A policy from the configuration can't be removed here. Delete its file and reload.
+
+```sh
+curl -X DELETE $WARDRIK_URL/v1/owners/acme/policies/coding -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
 ## Agents by name
 
 ### Make an agent

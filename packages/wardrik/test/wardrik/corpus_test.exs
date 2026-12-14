@@ -14,6 +14,7 @@ defmodule Wardrik.CorpusTest do
   alias Wardrik.MCP.Server
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.NotifyTargets
+  alias Wardrik.Operations.Policies
   alias Wardrik.Operations.Servers
   alias Wardrik.Policy.Ask
   alias Wardrik.Policy.Spending
@@ -35,6 +36,7 @@ defmodule Wardrik.CorpusTest do
     "wardrik_owned/providers" => Apps,
     "wardrik_owned/servers" => Servers,
     "wardrik_owned/notify_targets" => NotifyTargets,
+    "wardrik_owned/policies" => Policies,
     "wardrik_mcp/servers" => Server,
     "wardrik_mcp/tools" => Format.JSON,
     "durable" => Format.JSON,
@@ -161,9 +163,12 @@ defmodule Wardrik.CorpusTest do
 
     target = %{owner: "acme", name: "ops", url: "https://hooks.test/ops", secret: "SIGNING"}
 
+    policy = %{owner: "acme", name: "coding", fields: %{"ask" => ["shell/*"]}}
+
     :ok = Wardrik.Owned.put(wardrik, Apps, app)
     :ok = Wardrik.Owned.put(wardrik, Servers, server)
     :ok = Wardrik.Owned.put(wardrik, NotifyTargets, target)
+    :ok = Wardrik.Owned.put(wardrik, Policies, policy)
   end
 
   defp mcp(store) do

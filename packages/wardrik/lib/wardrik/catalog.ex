@@ -11,6 +11,7 @@ defmodule Wardrik.Catalog do
   alias Wardrik.Operations.Lifecycle
   alias Wardrik.Operations.NotifyTargets
   alias Wardrik.Operations.Policies
+  alias Wardrik.Operations.PolicyReplay
   alias Wardrik.Operations.Providers
   alias Wardrik.Operations.Resolved
   alias Wardrik.Operations.Runtime
@@ -51,7 +52,7 @@ defmodule Wardrik.Catalog do
         "agent.events" => &Agent.events/2,
         "agent.timeline" => &Agent.timeline/2,
         "agent.runs" => &Agent.runs/2,
-        "agent.policy_replay" => &Policies.replay/2,
+        "agent.policy_replay" => &PolicyReplay.replay/2,
         "agent.define" => &Lifecycle.define/2,
         "agent.definition" => &Lifecycle.definition/2,
         "agent.instructions_set" => &Lifecycle.revise/2,
@@ -88,6 +89,10 @@ defmodule Wardrik.Catalog do
         "notify_targets.list" => &NotifyTargets.list/2,
         "notify_targets.add" => &NotifyTargets.add/2,
         "notify_targets.remove" => &NotifyTargets.remove/2,
+        "policies.list" => &Policies.list/2,
+        "policies.check" => &Policies.check/2,
+        "policies.put" => &Policies.put/2,
+        "policies.remove" => &Policies.remove/2,
         "secrets.list" => &Secrets.list/2,
         "servers.list" => &Servers.list/2,
         "servers.add" => &Servers.add/2,
