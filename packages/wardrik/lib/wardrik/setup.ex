@@ -115,7 +115,7 @@ defmodule Wardrik.Setup do
   @spec agent(Wardrik.t(), keyword()) :: keyword()
   def agent(%Wardrik{} = wardrik, opts) do
     {policy, opts} = Keyword.pop(opts, :policy)
-    policies = Enum.reject([wardrik.policy | policies(policy)], &is_nil/1)
+    policies = governing(wardrik, policy)
 
     opts
     |> Keyword.put(:events, {Wardrik.EventLog, Wardrik.events(wardrik)})
@@ -148,6 +148,18 @@ defmodule Wardrik.Setup do
 
   def policies([%Wardrik.Policy{} | _rest] = policies), do: policies
   def policies(rules), do: [policy(rules)]
+
+  @doc """
+  Returns the policies an agent is held to: the deployment's, then `policy`, the agent's `:policy`
+  start option.
+  """
+  @spec governing(
+          Wardrik.t(),
+          Wardrik.Policy.t() | [Wardrik.Policy.t()] | keyword() | map() | nil
+        ) ::
+          [Wardrik.Policy.t()]
+  def governing(%Wardrik{} = wardrik, policy),
+    do: Enum.reject([wardrik.policy | policies(policy)], &is_nil/1)
 
   @doc "Builds a policy from its rules."
   @spec policy(Wardrik.Policy.t() | keyword() | map() | nil) :: Wardrik.Policy.t() | nil

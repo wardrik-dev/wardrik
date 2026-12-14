@@ -10,6 +10,7 @@ defmodule Wardrik.Catalog do
   alias Wardrik.Operations.Files
   alias Wardrik.Operations.Lifecycle
   alias Wardrik.Operations.NotifyTargets
+  alias Wardrik.Operations.Policies
   alias Wardrik.Operations.Providers
   alias Wardrik.Operations.Resolved
   alias Wardrik.Operations.Runtime
@@ -50,6 +51,7 @@ defmodule Wardrik.Catalog do
         "agent.events" => &Agent.events/2,
         "agent.timeline" => &Agent.timeline/2,
         "agent.runs" => &Agent.runs/2,
+        "agent.policy_replay" => &Policies.replay/2,
         "agent.define" => &Lifecycle.define/2,
         "agent.definition" => &Lifecycle.definition/2,
         "agent.instructions_set" => &Lifecycle.revise/2,

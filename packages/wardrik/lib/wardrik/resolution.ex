@@ -10,12 +10,25 @@ defmodule Wardrik.Resolution do
 
   @rounds 25
 
-  @doc "Returns the agent `id`'s start options, from its definition and what it resolves to."
-  @spec resolve(Wardrik.t(), String.t(), map()) :: {:ok, keyword()} | {:error, Error.t()}
-  def resolve(wardrik, id, definition) do
+  @doc """
+  Returns the agent `id`'s start options, from its definition and what it resolves to.
+
+  ## Options
+
+    * `:policies` - named policies that replace the deployment's and the resolver's policies of
+      the same names, as `%{"coding" => policy}`. `%{}` unless set.
+  """
+  @spec resolve(Wardrik.t(), String.t(), map(), keyword()) ::
+          {:ok, keyword()} | {:error, Error.t()}
+  def resolve(wardrik, id, definition, opts \\ []) do
+    replacing = Keyword.get(opts, :policies, %{})
+
     with {:ok, resolved} <- Resolver.resolve(wardrik, %Request{agent: id, definition: definition}),
          :ok <- record_use(wardrik, resolved),
-         {:ok, opts} <- handle_resolve(within(wardrik, resolved), id, definition, resolved),
+         {:ok, opts} <-
+           wardrik
+           |> within(resolved, replacing)
+           |> handle_resolve(id, definition, resolved),
          do: {:ok, hold(opts, resolved)}
   end
 
@@ -62,10 +75,13 @@ defmodule Wardrik.Resolution do
     |> Keyword.update(:middleware, middleware, &(&1 ++ middleware))
   end
 
-  defp within(wardrik, %Resolved{policies: policies, defaults: defaults}),
+  defp within(wardrik, %Resolved{policies: policies, defaults: defaults}, replacing),
     do: %{
       wardrik
-      | policies: Map.merge(wardrik.policies, policies),
+      | policies:
+          wardrik.policies
+          |> Map.merge(policies)
+          |> Map.merge(replacing),
         defaults: Map.merge(wardrik.defaults, defaults)
     }
 

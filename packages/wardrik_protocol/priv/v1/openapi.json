@@ -700,6 +700,58 @@
         }
       }
     },
+    "/v1/agents/{agent}/policy_replay": {
+      "post": {
+        "operationId": "agent.policy_replay",
+        "summary": "Replay an agent's tool calls with an edited policy",
+        "description": "Decides the agent's recorded tool calls again, with one of its policies replaced by an edited version, and returns the calls whose effect would change. Nothing runs, and the judge's model isn't called: a call that needs an answer the log doesn't have is returned as unanswered. Budgets aren't replayed.",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.events",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "agent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:policy_replay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each recorded call the policy would decide differently, how many it would decide the same, and the calls it can't decide without the judge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:policy_replayed"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/deployment/audit": {
       "get": {
         "operationId": "audit.list",
@@ -2652,6 +2704,60 @@
           }
         },
         "x-wardrik-operation": "agent.runs"
+      }
+    },
+    "/v1/agents/{agent}/conversations/{conversation}/policy_replay": {
+      "post": {
+        "summary": "Replay an agent's tool calls in a conversation with an edited policy",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.events",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "agent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          },
+          {
+            "$ref": "#/components/parameters/conversation"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:policy_replay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each recorded call the policy would decide differently, how many it would decide the same, and the calls it can't decide without the judge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:policy_replayed"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "x-wardrik-operation": "agent.policy_replay"
       }
     },
     "/v1/agents/{agent}/conversations/{conversation}/interrupts/{interrupt}/approve": {

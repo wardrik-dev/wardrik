@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The `agent.policy_replay` operation.
 - `wardrik.tool_call.decided` can have `resources`, `annotations` and `labels`.
 
 ## 0.1.0-rc.19 (2026-12-11)

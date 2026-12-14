@@ -162,6 +162,16 @@ defmodule Wardrik.Policy.Judge do
     answer
   end
 
+  @doc "Returns the text of each question the judge asks about a call to the tool `name`."
+  @spec questions_for(t(), String.t()) :: [String.t()]
+  def questions_for(%__MODULE__{} = judge, name) do
+    call = Call.new(name, [])
+
+    judge
+    |> ask(call)
+    |> Enum.map(& &1.question)
+  end
+
   @doc false
   @spec weigh(Decision.t(), t() | nil, Call.t()) :: Decision.t()
   def weigh(%Decision{effect: :deny} = decision, _judge, _call), do: decision

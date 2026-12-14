@@ -22,6 +22,7 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.NotifyTarget
   alias Wardrik.OAuthApp
   alias Wardrik.Page
+  alias Wardrik.PolicyReplay
   alias Wardrik.Runs
   alias Wardrik.Runtime
   alias Wardrik.SealedSecret
@@ -44,6 +45,7 @@ defmodule Wardrik.Operations.Types do
     "agent.authorization" => Authorization,
     "agent.timeline" => Timeline,
     "agent.runs" => Runs,
+    "agent.policy_replay" => PolicyReplay,
     "agents.forget" => Forgotten,
     "deployment.nodes" => Nodes,
     "deployment.runtime" => Runtime,

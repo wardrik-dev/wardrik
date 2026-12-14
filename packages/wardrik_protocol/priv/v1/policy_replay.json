@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:policy_replay",
+  "title": "An edited policy to replay",
+  "description": "One of the agent's policies, edited, to decide the agent's recorded tool calls with.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "policy"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The name of the agent's policy that the edited policy replaces."
+    },
+    "policy": {
+      "type": "object",
+      "description": "The edited policy, as a policy file holds it: allow, ask, deny, default, budget and judge."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5000,
+      "default": 500,
+      "description": "How many of the newest recorded calls to replay."
+    }
+  }
+}
