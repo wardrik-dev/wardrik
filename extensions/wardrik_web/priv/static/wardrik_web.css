@@ -494,6 +494,7 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 
 /* The Policies page: a list beside a YAML editor. */
 .policies { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 16px; align-items: start; }
+.policy-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .policy-list a { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-left: 2px solid transparent; color: var(--text); text-decoration: none; cursor: pointer; }
 .policy-list a + a { border-top: 1px solid var(--line); }
 .policy-list a:hover { background: var(--bg-sunk); }
