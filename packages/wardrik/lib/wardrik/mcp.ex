@@ -162,7 +162,9 @@ defmodule Wardrik.MCP do
     }
 
     children = [
-      {Finch, name: Connection.finch(opts.name)},
+      {Finch,
+       name: Connection.finch(opts.name),
+       pools: %{default: [conn_opts: [transport_opts: [inet6: true]]]}},
       {Registry, keys: :unique, name: Connection.registry(opts.name)},
       {DynamicSupervisor, name: Connection.supervisor(opts.name)},
       {Servers, settings}

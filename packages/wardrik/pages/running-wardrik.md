@@ -125,6 +125,21 @@ config :req_llm, stream_pool_size: 64
   call one provider at once.
 - Option changes apply from each agent's next turn.
 
+### Hosts with only an IPv6 address
+
+The BEAM connects over IPv4 alone by default, so a model, MCP server or webhook at a host with only
+an IPv6 address fails with `nxdomain`. Fly.io's private `.internal` addresses are like this. To try
+IPv6 first and then IPv4, turn on `inet6` for `ReqLLM`'s pool and for `Req`:
+
+```elixir
+config :req_llm, :finch,
+  pools: %{default: [size: 64, conn_opts: [transport_opts: [inet6: true]]]}
+
+config :req, :default_options, inet6: true
+```
+
+Wardrik's MCP connections already try IPv6 first. The daemon sets both of these for you.
+
 ## Nodes
 
 Each agent runs on one node at a time. Any node reaches it.

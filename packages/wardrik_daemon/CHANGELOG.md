@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Model calls, MCP servers, feeds, webhooks and every other outgoing request try IPv6 first, then
+  IPv4. The daemon now reaches hosts that have only an IPv6 address, such as Fly.io's private
+  `.internal` addresses, where it failed with `nxdomain` before.
+
 - `wardrik mcp serve` serves the daemon to an MCP client over stdio, with the access the
   `wardrik` command has. Connect Claude Code with
   `claude mcp add --scope user wardrik -- wardrik mcp serve`, or Codex with
