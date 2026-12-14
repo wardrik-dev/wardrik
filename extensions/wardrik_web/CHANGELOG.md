@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Policies page shows extension panels under the editor, in its column, so a long list of
+  policies doesn't run into them.
 - A YAML or JSON block with nothing to color, such as one word, no longer freezes the page.
 
 - The Policies page lists each policy and the agents that use it, and edits a policy as YAML. It

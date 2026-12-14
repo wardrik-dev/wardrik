@@ -232,76 +232,77 @@ defmodule WardrikWeb.PoliciesLive do
         <div :if={@policies == []} class="empty">No policies for {@owner}.</div>
       </div>
 
-      <div :if={!@policy && @yaml == ""} class="card">
-        <div class="empty">Choose a policy to read or edit it, or start a new one.</div>
-      </div>
-
-      <form
-        :if={@policy || @yaml != ""}
-        id="policy-form"
-        class="card"
-        phx-change="edit"
-        phx-submit="save"
-      >
-        <header>
-          <span :if={@policy}><code>{@policy["name"]}</code></span>
-          <span :if={!@policy}>New policy</span>
-          <span :if={@policy && @policy["source"] == "config"} class="sub">
-            from {from(@policy)}. Edit it here, then save it under a new name.
-          </span>
-        </header>
-        <div class="body">
-          <div
-            id={"policy-editor-" <> ((@policy && @policy["name"]) || "new")}
-            class="editor"
-            phx-hook="YamlEditor"
-            phx-update="ignore"
-          >
-            <pre class="code" aria-hidden="true"><code class="language-yaml">{@yaml}</code></pre>
-            <textarea name="yaml" spellcheck="false" phx-debounce="300" aria-label="Policy">{@yaml}</textarea>
-          </div>
-          <p :if={@problem} class="problem" role="alert">{@problem}</p>
-          <p :if={!@problem} class="sub">
-            The policy is valid. See the
-            <a href="https://wardrik.tech/reference/policies/" target="_blank" rel="noopener">policy reference</a>
-            for every rule.
-          </p>
-          <div class="actions">
-            <label class="check" for="policy-name">Name</label>
-            <input id="policy-name" type="text" name="name" value={@name} phx-debounce="300" />
-            <button class="btn primary" type="submit" disabled={@problem != nil}>
-              {say_save(@policy, @name)}
-            </button>
-            <button
-              :if={@policy && @policy["source"] == "runtime"}
-              class="btn danger"
-              type="button"
-              phx-click="remove"
-              data-confirm={"Remove #{@policy["name"]}?"}
-            >
-              Remove
-            </button>
-          </div>
-          <div :if={@policy && @policy["agents"] != []} class="sub users">
-            Used by
-            <.link
-              :for={agent <- @policy["agents"]}
-              navigate={WardrikWeb.path(@dashboard, ["agents", agent["id"]])}
-            >
-              {agent["name"]}
-            </.link>
-          </div>
+      <div class="policy-main">
+        <div :if={!@policy && @yaml == ""} class="card">
+          <div class="empty">Choose a policy to read or edit it, or start a new one.</div>
         </div>
-      </form>
-    </div>
 
-    <.panels
-      :if={@policy || @yaml != ""}
-      dashboard={@dashboard}
-      slot={:policy}
-      scope={@scope}
-      assigns={%{policy: @policy, name: @name, edited: @edited}}
-    />
+        <form
+          :if={@policy || @yaml != ""}
+          id="policy-form"
+          class="card"
+          phx-change="edit"
+          phx-submit="save"
+        >
+          <header>
+            <span :if={@policy}><code>{@policy["name"]}</code></span>
+            <span :if={!@policy}>New policy</span>
+            <span :if={@policy && @policy["source"] == "config"} class="sub">
+              from {from(@policy)}. Edit it here, then save it under a new name.
+            </span>
+          </header>
+          <div class="body">
+            <div
+              id={"policy-editor-" <> ((@policy && @policy["name"]) || "new")}
+              class="editor"
+              phx-hook="YamlEditor"
+              phx-update="ignore"
+            >
+              <pre class="code" aria-hidden="true"><code class="language-yaml">{@yaml}</code></pre>
+              <textarea name="yaml" spellcheck="false" phx-debounce="300" aria-label="Policy">{@yaml}</textarea>
+            </div>
+            <p :if={@problem} class="problem" role="alert">{@problem}</p>
+            <p :if={!@problem} class="sub">
+              The policy is valid. See the
+              <a href="https://wardrik.tech/reference/policies/" target="_blank" rel="noopener">policy reference</a>
+              for every rule.
+            </p>
+            <div class="actions">
+              <label class="check" for="policy-name">Name</label>
+              <input id="policy-name" type="text" name="name" value={@name} phx-debounce="300" />
+              <button class="btn primary" type="submit" disabled={@problem != nil}>
+                {say_save(@policy, @name)}
+              </button>
+              <button
+                :if={@policy && @policy["source"] == "runtime"}
+                class="btn danger"
+                type="button"
+                phx-click="remove"
+                data-confirm={"Remove #{@policy["name"]}?"}
+              >
+                Remove
+              </button>
+            </div>
+            <div :if={@policy && @policy["agents"] != []} class="sub users">
+              Used by
+              <.link
+                :for={agent <- @policy["agents"]}
+                navigate={WardrikWeb.path(@dashboard, ["agents", agent["id"]])}
+              >
+                {agent["name"]}
+              </.link>
+            </div>
+          </div>
+        </form>
+        <.panels
+          :if={@policy || @yaml != ""}
+          dashboard={@dashboard}
+          slot={:policy}
+          scope={@scope}
+          assigns={%{policy: @policy, name: @name, edited: @edited}}
+        />
+      </div>
+    </div>
     """
   end
 end
