@@ -73,6 +73,78 @@ await thread.clear();
 * Each conversation has its own history and shares the agent's definition.
 * `define`, `forget`, `spawn` and the trigger methods always act on the agent.
 
+## Chat with the AI SDK
+
+`@wardrik/sdk/ai` serves an agent to the [AI SDK](https://ai-sdk.dev)'s `useChat`. It needs `ai` 7:
+
+```sh
+npm install @wardrik/sdk@0.1.0-rc.19 ai
+```
+
+A Next.js route handler, in `app/api/chat/route.ts`:
+
+```ts
+import { Wardrik } from "@wardrik/sdk";
+import { toUIMessageStreamResponse } from "@wardrik/sdk/ai";
+
+const wardrik = new Wardrik();
+
+export async function POST(request: Request) {
+  const { id, messages } = await request.json();
+  const agent = wardrik.agent("agt_support", { conversation: id });
+  return toUIMessageStreamResponse(agent, messages, { signal: request.signal });
+}
+```
+
+A page that chats with it and answers tool approvals:
+
+```tsx
+"use client";
+import { useChat } from "@ai-sdk/react";
+import { lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
+import type { WardrikUIMessage } from "@wardrik/sdk/ai";
+
+export default function Chat() {
+  const { messages, sendMessage, addToolApprovalResponse } = useChat<WardrikUIMessage>({
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+  });
+
+  return (
+    <>
+      {messages.map((message) =>
+        message.parts.map((part, index) => {
+          if (part.type === "text") return <p key={index}>{part.text}</p>;
+          if (part.type === "dynamic-tool" && part.state === "approval-requested")
+            return (
+              <p key={index}>
+                {part.approval.requestReason}{" "}
+                <button onClick={() => addToolApprovalResponse({ id: part.approval.id, approved: true })}>Approve</button>
+                <button onClick={() => addToolApprovalResponse({ id: part.approval.id, approved: false })}>Deny</button>
+              </p>
+            );
+          return null;
+        }),
+      )}
+      <form onSubmit={(event) => { event.preventDefault(); sendMessage({ text: new FormData(event.currentTarget).get("text") as string }); }}>
+        <input name="text" />
+      </form>
+    </>
+  );
+}
+```
+
+* The chat's `id` is the agent's conversation. The agent keeps the history, so only the last message is sent.
+* Text, reasoning and tool calls stream as the AI SDK's parts. Tool calls are `dynamic-tool` parts.
+* A call that needs approval is a tool part in the `approval-requested` state. The approval or denial is made
+  with the route's token and recorded under it. The agent's approvers decide whether that token may answer.
+* A run that waits for something else, such as an account to connect, has a `data-interrupt` part.
+  Questions the person might ask next arrive as a `data-prompts` part.
+* `loadUIMessages(agent)` reads the conversation as `useChat`'s `messages`, so a reload shows the history and
+  any approval still waiting.
+* A failed run ends the stream with an `error` chunk. Its text is hidden unless you pass `onError`.
+* The route's token can read every conversation of the agent. Check that the person may use the chat `id`
+  before you pass it on.
+
 ## Other operations
 
 The following fragments use the connected `wardrik` client.

@@ -16,6 +16,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./ai": {
+      "types": "./dist/ai.d.ts",
+      "default": "./dist/ai.js"
     }
   },
   "files": [
@@ -33,11 +37,18 @@
     "@modelcontextprotocol/server": "^2.3.1"
   },
   "peerDependencies": {
+    "ai": "^7.1.5",
     "zod": "^4.6.6"
+  },
+  "peerDependenciesMeta": {
+    "ai": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^24.13.6",
     "@types/ws": "^8.18.1",
+    "ai": "^7.1.5",
     "json-schema-to-typescript": "^16.0.0",
     "prettier": "^3.9.9",
     "typescript": "^7.0.2",
