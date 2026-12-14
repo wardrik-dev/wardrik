@@ -43,7 +43,7 @@ defmodule WardrikDaemon.CLI.PoliciesTest do
   test "saves, lists, checks and removes an org's policies, and keeps policies/ for its files",
        context do
     assert {0, listed} = wardrik(context, ["policy", "ls"])
-    assert listed =~ ~r/^careful\s+deployment\s+policies\/careful\.yaml$/m
+    assert listed =~ ~r/^careful\s+deployment\s+policies\/careful\.yaml\s+triage$/m
 
     careful = write_edit(context, "careful.yaml", "allow: [echo]\n")
     refused = failing(context, ["policy", "save", careful])
@@ -57,7 +57,7 @@ defmodule WardrikDaemon.CLI.PoliciesTest do
              wardrik(context, ["policy", "save", renamed])
 
     assert {0, listed} = wardrik(context, ["policy", "ls"])
-    assert listed =~ ~r/^careful-2\s+acme\s+saved$/m
+    assert listed =~ ~r/^careful-2\s+acme\s+saved\s+—$/m
 
     broken = write_edit(context, "careful-3.yaml", "ask: echo\n")
     assert failing(context, ["policy", "check", broken]) =~ "The policy doesn't read"
@@ -73,6 +73,8 @@ defmodule WardrikDaemon.CLI.PoliciesTest do
     assert {0, _reloaded} = wardrik(context, ["reload"])
     assert {0, shown} = wardrik(context, ["agent", "show", "coder"])
     assert shown =~ ~r/policy\s+careful-2/
+    assert {0, listed} = wardrik(context, ["policy", "ls"])
+    assert listed =~ ~r/^careful-2\s+acme\s+saved\s+coder$/m
 
     assert failing(context, ["policy", "rm", "careful-2"]) =~
              "coder uses careful-2. Change coder's definition to name another policy"

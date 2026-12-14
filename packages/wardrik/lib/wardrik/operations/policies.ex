@@ -9,6 +9,7 @@ defmodule Wardrik.Operations.Policies do
   @behaviour Wardrik.Owned
   @behaviour Wardrik.Format
 
+  alias Wardrik.Authorizer
   alias Wardrik.Definitions
   alias Wardrik.Error
   alias Wardrik.Operations.Changes
@@ -34,12 +35,15 @@ defmodule Wardrik.Operations.Policies do
   def load(1, %{"owner" => owner, "name" => name, "fields" => fields}),
     do: {:ok, %{owner: owner, name: name, fields: fields}}
 
-  @doc "Lists the owner's policies. The deployment's include those Wardrik's `:policies` names."
+  @doc """
+  Lists the owner's policies. The deployment's include those Wardrik's `:policies` names. Each
+  policy lists the agents that use it, of those the scope may see.
+  """
   @spec list(Scope.t(), map()) :: {:ok, map()}
-  def list(%Scope{wardrik: wardrik}, %{"owner" => owner}) do
-    declared = if owner == Owned.deployment(), do: declare(wardrik), else: []
+  def list(%Scope{wardrik: wardrik} = scope, %{"owner" => owner}) do
+    declared = if owner == Owned.deployment(), do: declare(scope), else: []
     owned = Owned.own(wardrik, __MODULE__, owner)
-    {:ok, %{"policies" => declared ++ Enum.map(owned, &handle_list/1)}}
+    {:ok, %{"policies" => declared ++ Enum.map(owned, &handle_list(scope, &1))}}
   end
 
   @doc """
@@ -72,7 +76,7 @@ defmodule Wardrik.Operations.Policies do
       change(scope, "policy.saved", {owner, name})
       ids = list_naming(wardrik, name)
       _failed = Resolution.refresh(wardrik, ids)
-      {:ok, handle_list(policy)}
+      {:ok, handle_list(scope, policy)}
     end
   end
 
@@ -92,7 +96,7 @@ defmodule Wardrik.Operations.Policies do
     with :ok <- check_unheld(wardrik, policy) do
       :ok = Owned.delete(wardrik, __MODULE__, owner, name)
       change(scope, "policy.removed", {owner, name})
-      {:ok, handle_list(policy)}
+      {:ok, handle_list(scope, policy)}
     end
   end
 
@@ -113,14 +117,36 @@ defmodule Wardrik.Operations.Policies do
         do: {name, policy}
   end
 
-  defp handle_list(%{owner: owner, name: name, fields: fields}),
-    do: %{"owner" => owner, "name" => name, "source" => "runtime", "policy" => fields}
+  defp handle_list(%Scope{wardrik: wardrik} = scope, %{name: name} = policy) do
+    users = list_users(wardrik, name, &reaches?(wardrik, &1, policy))
 
-  defp declare(wardrik) do
+    %{
+      "owner" => policy.owner,
+      "name" => name,
+      "source" => "runtime",
+      "policy" => policy.fields,
+      "agents" => show_visible(users, scope)
+    }
+  end
+
+  defp declare(%Scope{wardrik: wardrik} = scope) do
     for {name, policy} <- Enum.sort(wardrik.policies) do
-      fields = Wardrik.Policy.to_json(policy)
-      %{"owner" => Owned.deployment(), "name" => name, "source" => "config", "policy" => fields}
+      users = list_users(wardrik, name, fn _resolved -> true end)
+
+      %{
+        "owner" => Owned.deployment(),
+        "name" => name,
+        "source" => "config",
+        "policy" => Wardrik.Policy.to_json(policy),
+        "agents" => show_visible(users, scope)
+      }
     end
+  end
+
+  defp show_visible(users, scope) do
+    for {id, name} <- users,
+        Authorizer.authorize(scope, action: "agent.read", resource: {:agent, id}) == :ok,
+        do: %{"id" => id, "name" => name}
   end
 
   defp decode(fields, name) do
@@ -160,10 +186,9 @@ defmodule Wardrik.Operations.Policies do
 
   defp check_unheld(wardrik, %{name: name} = policy) do
     held =
-      for id <- list_naming(wardrik, name),
-          {:ok, resolved} <- [Resolver.resolve_current(wardrik, id)],
-          reaches?(wardrik, resolved, policy),
-          do: Map.get(resolved.defaults, "display_name", id)
+      wardrik
+      |> list_users(name, &reaches?(wardrik, &1, policy))
+      |> Enum.map(fn {_id, agent} -> agent end)
 
     case held do
       [] -> :ok
@@ -186,6 +211,13 @@ defmodule Wardrik.Operations.Policies do
   defp reaches?(wardrik, %{principal: principal}, %{name: name, owner: owner}) do
     named = for %{name: ^name} = policy <- Owned.all(wardrik, __MODULE__), do: policy
     match?(%{owner: ^owner}, Owned.choose(wardrik, principal, named, @use))
+  end
+
+  defp list_users(wardrik, name, reaches?) do
+    for id <- list_naming(wardrik, name),
+        {:ok, resolved} <- [Resolver.resolve_current(wardrik, id)],
+        reaches?.(resolved),
+        do: {id, Map.get(resolved.defaults, "display_name", id)}
   end
 
   defp list_naming(wardrik, name) do

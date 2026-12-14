@@ -87,7 +87,7 @@ wardrik approval deny triage toolu_01 --reason "Not this quarter." --conversatio
 
 | Command | Does |
 | --- | --- |
-| `policy ls [--org ORG \| --user USER]` | lists the policies in `policies/` and the policies your org saved |
+| `policy ls [--org ORG \| --user USER]` | lists the policies in `policies/` and the policies your org saved, and which agents use each one |
 | `policy check FILE` | checks the policy in FILE without saving it, and prints any problem |
 | `policy save FILE` | saves the policy in FILE, without a reload |
 | `policy rm NAME` | removes a saved policy |

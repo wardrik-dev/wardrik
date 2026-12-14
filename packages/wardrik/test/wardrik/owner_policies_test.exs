@@ -38,6 +38,7 @@ defmodule Wardrik.OwnerPoliciesTest do
       %Request{action: "policy.use", resource: {_, "deployment"}} -> :ok
       %Request{action: "policy.use", principal: %{id: "ana"}, resource: {_, "acme"}} -> :ok
       %Request{action: "policy.use"} -> {:error, :forbidden}
+      %Request{action: "agent.read", resource: {:agent, "acme/hidden"}} -> {:error, :forbidden}
       _request -> :ok
     end
 
@@ -141,6 +142,24 @@ defmodule Wardrik.OwnerPoliciesTest do
     assert {:ask, _because} = Wardrik.Policy.decide(reached["coding"], "shell__exec", [])
   end
 
+  test "lists the agents that use each policy, of those the caller may see", %{scope: scope} do
+    {:ok, _acme} = put(scope, "acme", "coding", %{"ask" => ["shell/*"]})
+    {:ok, _globex} = put(scope, "globex", "coding", %{"allow" => ["*"]})
+    define = &Wardrik.Agent.define(scope, &1, model: @model, tools: ["tools"], policy: &2)
+    {:ok, _coder} = define.("acme/coder", "coding")
+    {:ok, _hidden} = define.("acme/hidden", "coding")
+    {:ok, _helper} = define.("acme/helper", "careful")
+
+    coder = %{"id" => "acme/coder", "name" => "acme/coder"}
+    assert {:ok, [%Wardrik.PolicyEntry{agents: [^coder]}]} = Wardrik.Policies.list(scope, "acme")
+    assert {:ok, [%Wardrik.PolicyEntry{agents: []}]} = Wardrik.Policies.list(scope, "globex")
+
+    helper = %{"id" => "acme/helper", "name" => "acme/helper"}
+
+    assert {:ok, [%Wardrik.PolicyEntry{name: "careful", agents: [^helper]}]} =
+             Wardrik.Policies.list(scope, "deployment")
+  end
+
   test "holds the agents that name a policy to each save, and won't remove one they're held to",
        %{
          fake: fake,
@@ -154,6 +173,7 @@ defmodule Wardrik.OwnerPoliciesTest do
     {:ok, _saved} = put(scope, "acme", "coding", %{"ask" => ["echo"]})
     {:ok, _agent} = define.(policy: "coding")
     assert decide_echo(fake, scope, "call_1") == "ask"
+    until("wardrik.run.interrupted")
     {:ok, [_denied]} = Wardrik.Agent.deny(scope, agent: "acme/coder", interrupt: "call_1")
     until("wardrik.run.completed")
 

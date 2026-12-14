@@ -1256,13 +1256,18 @@ file in `policies/`. Each name refers to one policy.
 Lists the owner's policies and their rules. For the owner `deployment`, the list also includes the
 policies in the configuration, with `source` set to `config`.
 
+Each policy's `agents` lists the agents that use it. An agent uses a policy when its definition
+names the policy and Wardrik picks this owner's policy for that name. The list only includes
+agents that your token can read.
+
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/policies -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
 ```json
 {"policies": [{"owner": "acme", "name": "coding", "source": "runtime",
-               "policy": {"allow": ["web_search"], "ask": ["shell/*"], "deny": ["secrets/*"]}}]}
+               "policy": {"allow": ["web_search"], "ask": ["shell/*"], "deny": ["secrets/*"]},
+               "agents": [{"id": "agt_01JF8X5RQ2", "name": "coder"}]}]}
 ```
 
 ### Save a policy
