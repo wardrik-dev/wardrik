@@ -1,17 +1,31 @@
+/**
+ * Connects a Wardrik agent to the `useChat` hook of the AI SDK, version 7.
+ *
+ * A route in your app answers `useChat` with `toUIMessageStreamResponse`, and the page loads the
+ * conversation's history with `loadUIMessages`. The agent's replies, reasoning and tool calls
+ * stream into the chat as AI SDK message parts. A tool call that waits for approval appears in the
+ * chat, and the person approves it or denies it there.
+ *
+ * [Chat with the AI SDK](https://docs.wardrik.tech/build/ai-sdk/) builds a Next.js app with this
+ * module, step by step.
+ *
+ * @packageDocumentation
+ */
+
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import type { UIMessage, UIMessageChunk } from "ai";
 import { runOf, type Agent } from "./agent.ts";
 import type { Interrupt, Timeline, Tool, WardrikEvent } from "./protocol.ts";
 
-/** The data parts an agent's messages can carry. */
+/** The data parts that an agent's messages can contain, by name. */
 export type WardrikDataParts = {
-  /** Questions the person might ask next, as `wardrik.prompts.suggested` gives them. */
+  /** Questions that the person might ask next. The agent suggests them with a `wardrik.prompts.suggested` event. */
   prompts: { prompts: string[] };
-  /** A call the run waits on that isn't a tool approval, such as an account to connect. */
+  /** Something other than a tool approval that the run waits for, such as an account for the person to connect. */
   interrupt: Interrupt;
 };
 
-/** A message in an agent's conversation, for `useChat<WardrikUIMessage>()`. */
+/** A message in an agent's conversation. Pass this type to `useChat`, as `useChat<WardrikUIMessage>()`. */
 export type WardrikUIMessage = UIMessage<unknown, WardrikDataParts>;
 
 type Chunk = UIMessageChunk<unknown, WardrikDataParts>;
@@ -21,11 +35,11 @@ type TimelineStep = TimelineRun["steps"][number];
 
 /** Options for `toUIMessageStream` and `toUIMessageStreamResponse`. */
 export interface ChatStreamOptions {
-  /** Stops following the run, for example the request's `signal`. */
+  /** An abort signal that stops the stream, such as the `signal` of the route's request. */
   signal?: AbortSignal | undefined;
   /**
-   * Turns an error into the text the browser sees. The AI SDK's default hides the error's
-   * message.
+   * A function that turns an error into the text that the browser shows. By default, the AI SDK
+   * hides the error's text and shows a general message instead.
    */
   onError?: ((error: unknown) => string) | undefined;
 }
@@ -42,24 +56,31 @@ const messageId = (run: string) => `run-${run}`;
 const toolCallId = (call: string) => `tool-${call}`;
 
 /**
- * Answers `useChat`'s request for `agent`, as an AI SDK UI message stream.
+ * Answers a request from `useChat` for `agent`, as an AI SDK UI message stream.
  *
- * - When the last message is the person's, it is sent to the agent, and the stream follows the
- *   run that answers it.
- * - When the last message is the agent's and has tool approvals the person answered, each call
- *   is approved or denied, and the stream follows the run as it continues. An approval's `reason`
- *   is sent as its note, and a denial's as its reason. The model reads both.
+ * - When the last message is from the person, this function sends that message to the agent.
+ *   The stream then follows the run that answers the message.
+ * - When the last message is from the agent and the person has answered the agent's approval
+ *   requests, this function approves or denies each tool call. The stream then follows the run as
+ *   it continues. On an approval, the answer's `reason` is sent to the model as a note. On a
+ *   denial, the answer's `reason` is sent to the model as the reason for the denial.
  *
- * The agent keeps the conversation's history, so only the last message is read. The stream ends
- * when the run ends or waits for a person. A tool approval is sent as a `tool-approval-request`,
- * and any other wait as a `data-interrupt` part. A call a person denied ends `output-denied`, and
- * one the policy refused ends `output-error` with the policy's reason. A failed run, or a failed
- * request to Wardrik, is sent as an `error` chunk whose text `onError` gives.
+ * The agent keeps the conversation's history, so this function reads only the last message.
+ *
+ * The stream ends when the run ends, or when the run waits for a person:
+ *
+ * - A tool call that waits for approval is sent as a `tool-approval-request` chunk.
+ * - A wait for anything other than a tool approval is sent as a `data-interrupt` part.
+ * - A tool call that a person denied ends in the `output-denied` state.
+ * - A tool call that the policy refused ends in the `output-error` state, with the policy's reason
+ *   as the error's text.
+ * - A failed run, or a failed request to Wardrik, ends the stream with an `error` chunk. The
+ *   `onError` option sets the chunk's text.
  *
  * ```ts
  * export async function POST(request: Request) {
  *   const { id, messages } = await request.json();
- *   const agent = wardrik.agent("agt_support", { conversation: id });
+ *   const agent = wardrik.agent(process.env.WARDRIK_AGENT!, { conversation: id });
  *   return toUIMessageStreamResponse(agent, messages, { signal: request.signal });
  * }
  * ```
@@ -78,7 +99,7 @@ export function toUIMessageStream(
   });
 }
 
-/** Like `toUIMessageStream`, as the `Response` a route handler returns. */
+/** Works like `toUIMessageStream`, and returns the stream as a `Response` for a route handler to return. */
 export function toUIMessageStreamResponse(
   agent: Agent,
   messages: WardrikUIMessage[],
@@ -89,13 +110,14 @@ export function toUIMessageStreamResponse(
 }
 
 /**
- * Reads `agent`'s conversation as `useChat`'s initial messages.
+ * Reads the conversation of `agent` as messages for `useChat`. Pass the messages to `useChat` as
+ * its `messages` option, so that a reload shows the conversation's history.
  *
- * A run waiting on a tool approval has that tool part in the `approval-requested` state, so the
- * person can answer it after a reload.
+ * When a run waits for a tool approval, the tool call's part is in the `approval-requested` state.
+ * The person can answer the tool call after a reload, in the same way as before the reload.
  *
  * ```ts
- * const messages = await loadUIMessages(wardrik.agent("agt_support", { conversation: id }));
+ * const messages = await loadUIMessages(wardrik.agent(process.env.WARDRIK_AGENT!, { conversation: id }));
  * ```
  */
 export async function loadUIMessages(agent: Agent, options: { signal?: AbortSignal | undefined } = {}): Promise<WardrikUIMessage[]> {

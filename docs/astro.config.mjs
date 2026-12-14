@@ -4,7 +4,10 @@ import starlight from '@astrojs/starlight';
 import { ExpressiveCodeTheme } from '@astrojs/starlight/expressive-code';
 import { defineConfig } from 'astro/config';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
-import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
+import starlightTypeDoc, { createStarlightTypeDocPlugin, typeDocSidebarGroup } from 'starlight-typedoc';
+
+// `@wardrik/sdk/ai` has a reference of its own, so the SDK reference's URLs stay as they are.
+const [starlightAiSdkTypeDoc, aiSdkSidebarGroup] = createStarlightTypeDocPlugin();
 
 // Code sits on one dark ground, in light and dark alike.
 const terminal = ExpressiveCodeTheme.fromJSONString(
@@ -109,6 +112,7 @@ export default defineConfig({
 											items: ['build/tool-workers', 'build/first-tool', 'build/write-tools', 'build/host-tools'],
 										},
 										'build/http-api',
+										'build/ai-sdk',
 										'build/listen',
 										'build/triggers',
 										'build/skills',
@@ -136,7 +140,7 @@ export default defineConfig({
 							id: 'reference',
 							label: 'Reference',
 							link: '/reference/cli/',
-							items: [{ autogenerate: { directory: 'reference' } }, typeDocSidebarGroup],
+							items: [{ autogenerate: { directory: 'reference' } }, typeDocSidebarGroup, aiSdkSidebarGroup],
 						},
 					],
 					// The SDK reference's index pages are in no sidebar, but in this topic.
@@ -155,6 +159,24 @@ export default defineConfig({
 						name: 'TypeScript SDK',
 						readme: '../sdk/typescript/README.md',
 						plugin: ['./typedoc-readme.mjs'],
+						useCodeBlocks: true,
+						parametersFormat: 'table',
+						interfacePropertiesFormat: 'table',
+						sort: ['source-order'],
+						disableSources: true,
+						skipErrorChecking: true,
+						excludeExternals: true,
+						excludeInternal: true,
+					},
+				}),
+				starlightAiSdkTypeDoc({
+					entryPoints: ['../sdk/typescript/src/ai.ts'],
+					tsconfig: '../sdk/typescript/tsconfig.json',
+					output: 'sdk/typescript-ai',
+					sidebar: { label: '@wardrik/sdk/ai', collapsed: true },
+					typeDoc: {
+						name: '@wardrik/sdk/ai',
+						readme: 'none',
 						useCodeBlocks: true,
 						parametersFormat: 'table',
 						interfacePropertiesFormat: 'table',

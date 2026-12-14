@@ -75,7 +75,8 @@ await thread.clear();
 
 ## Chat with the AI SDK
 
-`@wardrik/sdk/ai` serves an agent to the [AI SDK](https://ai-sdk.dev)'s `useChat`. It needs `ai` 7:
+`@wardrik/sdk/ai` connects a Wardrik agent to the `useChat` hook of the [AI SDK](https://ai-sdk.dev).
+It needs version 7 of the `ai` package:
 
 ```sh
 npm install @wardrik/sdk@0.1.0-rc.19 ai
@@ -91,12 +92,12 @@ const wardrik = new Wardrik();
 
 export async function POST(request: Request) {
   const { id, messages } = await request.json();
-  const agent = wardrik.agent("agt_support", { conversation: id });
+  const agent = wardrik.agent(process.env.WARDRIK_AGENT!, { conversation: id });
   return toUIMessageStreamResponse(agent, messages, { signal: request.signal });
 }
 ```
 
-A page that chats with it and answers tool approvals:
+A page that chats with the agent, and shows Approve and Deny buttons on a tool call that waits for approval:
 
 ```tsx
 "use client";
@@ -133,19 +134,19 @@ export default function Chat() {
 }
 ```
 
-* The chat's `id` is the agent's conversation. The agent keeps the history, so only the last message is sent.
-* Text, reasoning and tool calls stream as the AI SDK's parts. Tool calls are `dynamic-tool` parts.
-* A call that needs approval is a tool part in the `approval-requested` state. The approval or denial is made
-  with the route's token and recorded under it. The agent's approvers decide whether that token may answer.
-  The `reason` given to `addToolApprovalResponse` reaches the model: as a note on an approval, as the reason
-  for a denial.
-* A run that waits for something else, such as an account to connect, has a `data-interrupt` part.
-  Questions the person might ask next arrive as a `data-prompts` part.
-* `loadUIMessages(agent)` reads the conversation as `useChat`'s `messages`, so a reload shows the history and
-  any approval still waiting.
-* A failed run ends the stream with an `error` chunk. Its text is hidden unless you pass `onError`.
-* The route's token can read every conversation of the agent. Check that the person may use the chat `id`
-  before you pass it on.
+* The chat's `id` is used as the ID of the agent's conversation, so each chat has its own history.
+  Wardrik keeps the history, so the route sends only the person's last message to the agent.
+* The agent's text, reasoning and tool calls stream into the chat as AI SDK message parts. Each
+  tool call is a `dynamic-tool` part.
+* When the agent's policy holds a tool call for approval, the tool call's part is in the
+  `approval-requested` state. The route approves or denies the call with the route's own token.
+* `loadUIMessages(agent)` reads the conversation as messages for `useChat`, so that a reload shows
+  the conversation's history.
+* The route's token can read every conversation of the agent. Before the route passes a chat ID to
+  Wardrik, check that the signed-in person is allowed to use that chat.
+
+[Chat with the AI SDK](https://docs.wardrik.tech/build/ai-sdk/) explains each part, approvals,
+errors and limitations.
 
 ## Other operations
 
@@ -272,4 +273,6 @@ npm run build     # dist/
 - [HTTP API and SDK guide](https://docs.wardrik.tech/build/http-api/)
 - [Tools in your app](https://docs.wardrik.tech/build/tool-workers/)
 - [Events reference](https://docs.wardrik.tech/reference/events/)
+- [Chat with the AI SDK](https://docs.wardrik.tech/build/ai-sdk/)
 - [SDK reference](https://docs.wardrik.tech/sdk/typescript/readme/)
+- [`@wardrik/sdk/ai` reference](https://docs.wardrik.tech/sdk/typescript-ai/readme/)
