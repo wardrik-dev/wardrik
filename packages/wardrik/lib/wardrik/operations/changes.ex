@@ -34,8 +34,13 @@ defmodule Wardrik.Operations.Changes do
         {Keyword.fetch!(args, :type), Keyword.fetch!(args, :subject), Keyword.fetch!(args, :data)}
       )
 
-  defp handle_record(%Scope{wardrik: wardrik, principal: principal}, change) do
+  defp handle_record(%Scope{wardrik: wardrik, principal: principal, actor: actor}, change) do
     events = Wardrik.events(wardrik)
-    :ok = Wardrik.EventLog.record(events, change, actor: principal)
+
+    :ok =
+      Wardrik.EventLog.record(events, change, actor: principal, assumed_by: list_assumers(actor))
   end
+
+  defp list_assumers(nil), do: []
+  defp list_assumers({kind, id}), do: [%Wardrik.Principal{id: "#{kind}:#{id}"}]
 end

@@ -413,7 +413,7 @@
         "name": "owner",
         "in": "path",
         "required": true,
-        "description": "The owner, as acme for an org, acme%2F%40jon for a person, or deployment.",
+        "description": "The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller.",
         "schema": {
           "type": "string"
         }
@@ -719,8 +719,8 @@
           },
           "subject": {
             "type": "string",
-            "pattern": "^(user|agent):[^\\s]+$",
-            "description": "The user or agent the token acts as. For a user, use user:ORG/@NAME, for example user:acme/@ana. For an agent, use agent:ID."
+            "pattern": "^(user|agent|app):[^\\s]+$",
+            "description": "The user, agent or app the token acts as. For a user, use user:ORG/@NAME, for example user:acme/@ana. For an agent, use agent:ID. For an app that acts for the people of an org, use app:ORG, for example app:acme. Each request with an app token names the person in the Wardrik-User header."
           },
           "groups": {
             "type": "array",

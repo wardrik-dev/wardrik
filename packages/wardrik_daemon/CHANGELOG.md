@@ -4,6 +4,11 @@
 
 - The Configuration page colors `config.yaml` and the policy files.
 - `wardrik policy ls` has a USED BY column, which names the agents that use each policy.
+- An app token, `app:ORG`, lets your app act for the people of an org with one token. Each
+  request names the person in the `Wardrik-User` header, by their ID in your app, and reaches
+  only what that person owns. Give your app's users an org of their own, and make one with
+  `wardrik token create NAME --subject app:shop-customers`.
+- `me` names the caller wherever an owner goes, as `/v1/owners/me/agents`.
 - `wardrik policy save FILE` saves a policy for an org's agents without a reload. `policy ls`,
   `policy check` and `policy rm` list, check and remove saved policies. You can't save a policy
   with the same name as a file in `policies/`.

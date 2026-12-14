@@ -822,45 +822,45 @@ export interface Inputs {
     conversation?: string | undefined;
   } & Node;
   "secrets.list": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "secrets.put": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The secret's name, as GITHUB_TOKEN. */
     name: string;
   } & SecretInput;
   "secrets.delete": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The secret's name, as GITHUB_TOKEN. */
     name: string;
   };
   "providers.list": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "providers.add": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   } & ProviderInput;
   "providers.remove": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The OAuth app's name. */
     name: string;
   };
   "servers.list": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "servers.add": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   } & ServerInput;
   "servers.remove": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The server's name. */
     name: string;
@@ -875,37 +875,37 @@ export interface Inputs {
     provider: string;
   };
   "notify_targets.list": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "notify_targets.add": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   } & NotifyTargetInput;
   "notify_targets.remove": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The notify target's name. */
     name: string;
   };
   "policies.list": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
   "policies.put": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The policy's name. */
     name: string;
   } & PolicyInput;
   "policies.remove": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The policy's name. */
     name: string;
   };
   "policies.check": {
-    /** The owner, URL-encoded: an org, a person, or deployment. The deployment's access rules decide who may act for the owner. */
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
     /** The policy's name. */
     name: string;

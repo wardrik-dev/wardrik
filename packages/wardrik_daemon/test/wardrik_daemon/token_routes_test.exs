@@ -168,6 +168,68 @@ defmodule WardrikDaemon.TokenRoutesTest do
              Client.run(ana, "agent.definition", %{"agent" => helper})
   end
 
+  test "an app token acts for the person of its org that Wardrik-User names", context do
+    theirs = agent(context, "growth/@cust_42", "assistant-42")
+    others = agent(context, "growth/@cust_43", "assistant-43")
+
+    {:ok, %{"secret" => secret}} = create(client(context, "user:payments/@ops"), "app:growth")
+    app = %Client{url: context.url, secret: secret}
+    acting = fn person -> %{app | req_options: [headers: [{"wardrik-user", person}]]} end
+    cust_42 = acting.("cust_42")
+    cust_44 = acting.("cust_44")
+    stranger = acting.("../payments")
+
+    assert {:ok, %{"definition" => _definition}} =
+             Client.run(cust_42, "agent.definition", %{"agent" => theirs})
+
+    assert {:error, "not_found", _message} =
+             Client.run(cust_42, "agent.definition", %{"agent" => others})
+
+    assert {:ok, %{"agents" => [%{"id" => ^theirs}]}} =
+             Client.run(cust_42, "agents.find", %{
+               "owner" => "me",
+               "name" => "assistant-42"
+             })
+
+    assert {:ok, %{"id" => made}} =
+             Client.run(cust_44, "agents.create", %{
+               "owner" => "me",
+               "name" => "assistant-44",
+               "model" => model()
+             })
+
+    assert {:ok, %{"agents" => [%{"id" => ^made, "owner" => "growth/@cust_44"}]}} =
+             Client.run(cust_44, "agents.find", %{
+               "owner" => "me",
+               "name" => "assistant-44"
+             })
+
+    assert {:error, "unauthorized", message} = Client.run(app, "agents.list", %{})
+    assert message =~ "Name them in Wardrik-User"
+
+    assert {:error, "unauthorized", _message} =
+             Client.run(stranger, "agents.list", %{})
+
+    ops = %{
+      client(context, "user:payments/@ops")
+      | req_options: [headers: [{"wardrik-user", "cust_42"}]]
+    }
+
+    assert {:error, "unauthorized", message} = Client.run(ops, "agents.list", %{})
+    assert message =~ "Only an app token"
+  end
+
+  test "an app token names an org", context do
+    ops = client(context, "user:payments/@ops")
+
+    assert {:error, "invalid_request", _message} = create(ops, "app:")
+
+    for subject <- ["app:growth/@ana", "app:deployment", "app:growth/x"] do
+      assert {:error, "invalid_request", message} = create(ops, subject)
+      assert message =~ "or an app, as app:acme"
+    end
+  end
+
   # A token for an org would act as the org, owning its agents and secrets.
   test "refuses a user that isn't a person in an org", context do
     ops = client(context, "user:payments/@ops")

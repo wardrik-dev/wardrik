@@ -5,8 +5,8 @@ defmodule WardrikDaemon.Tokens do
               type: {:custom, __MODULE__, :subject, []},
               required: true,
               doc:
-                "Who it authenticates as: a user, as `user:acme/@ana`, or `agent:ID` for an " <>
-                  "agent's own."
+                "Who it authenticates as: a user, as `user:acme/@ana`, `agent:ID` for an " <>
+                  "agent's own, or `app:ORG` for an app that acts for the people of an org."
             ],
             groups: [
               type: {:list, :string},
@@ -184,10 +184,18 @@ defmodule WardrikDaemon.Tokens do
   end
 
   def subject("agent:" <> id = subject) when id != "", do: {:ok, subject}
+
+  # An app acts for the people of one org, so it names the org.
+  def subject("app:" <> org = subject),
+    do: if(Owners.org?(org), do: {:ok, subject}, else: refuse(subject))
+
   def subject(other), do: refuse(other)
 
   defp refuse(subject),
-    do: {:error, "expected a user, as user:acme/@ana, or agent:ID, got: #{inspect(subject)}"}
+    do:
+      {:error,
+       "expected a user, as user:acme/@ana, agent:ID, or an app, as app:acme, got: " <>
+         inspect(subject)}
 
   defp hash(secret), do: :crypto.hash(:sha256, secret)
 

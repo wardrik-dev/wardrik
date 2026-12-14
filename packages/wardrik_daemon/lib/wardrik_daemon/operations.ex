@@ -160,7 +160,8 @@ defmodule WardrikDaemon.Operations do
   @doc "Runs the operation `id` with `input`. Returns its output, `nil` for none."
   @spec run(t(), String.t(), map()) :: {:ok, term()} | {:error, Error.t()}
   def run(%__MODULE__{} = operations, id, input) do
-    with {:ok, input} <- validate_input(id, input), do: perform(operations, id, input)
+    with {:ok, input} <- validate_input(id, input),
+         do: perform(operations, id, Wardrik.name_owner(operations.scope, input))
   end
 
   defp validate_input(id, input) do

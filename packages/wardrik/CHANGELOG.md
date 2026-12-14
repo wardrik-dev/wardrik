@@ -4,6 +4,10 @@
 
 - `policies.list` says which agents use each policy, in `agents`. It lists only the agents that
   the caller may read.
+- An operation that takes an owner takes `"me"` for the scope's principal.
+  `Wardrik.name_owner/2` names the owner in an operation's input.
+- The audit lists the scope's actor in `assumed_by`, as `agent:ID`, `channel:NAME` or
+  `app:TOKEN`, when one acted for the principal.
 - Owners can save policies for their agents with the `policies.*` operations, at
   `/v1/owners/{owner}/policies`, or with `Wardrik.Policies`. Running agents that use a policy apply
   each saved version from their next turn.

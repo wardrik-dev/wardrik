@@ -9,21 +9,33 @@ export interface Request {
   accept?: number[];
 }
 
+/** Who a request is from: a bearer token, and for an app's token, the person it acts for. */
+export interface Credentials {
+  token: string;
+  user?: string | undefined;
+}
+
 /** Makes requests to one server with one bearer credential. */
 export class Http {
   readonly url: string;
   readonly token: string;
+  readonly #user: string | undefined;
   readonly #fetch: typeof fetch;
 
-  constructor(url: string, token: string, fetcher: typeof fetch) {
+  constructor(url: string, credentials: Credentials, fetcher: typeof fetch) {
     this.url = url.replace(/\/+$/, "");
-    this.token = token;
+    this.token = credentials.token;
+    this.#user = credentials.user;
     this.#fetch = fetcher;
   }
 
   /** Sends `method` to `path`. Throws a `WardrikError` for a status of 400 or above. */
   async send(method: string, path: string, request: Request = {}): Promise<Response> {
-    const headers: Record<string, string> = { authorization: `Bearer ${this.token}`, ...request.headers };
+    const headers: Record<string, string> = {
+      authorization: `Bearer ${this.token}`,
+      ...(this.#user === undefined ? {} : { "wardrik-user": this.#user }),
+      ...request.headers,
+    };
 
     let body: string | undefined;
     if (request.body !== undefined) {

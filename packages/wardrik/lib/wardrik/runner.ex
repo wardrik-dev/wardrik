@@ -31,6 +31,7 @@ defmodule Wardrik.Runner do
     with {:ok, operation, root} <- operation(catalog, id),
          {:ok, handler} <- handler(catalog, kind, id),
          {:ok, input} <- validate(input, root),
+         input = Wardrik.name_owner(scope, input),
          :ok <- authorize(scope, operation, input) do
       handler.(%{scope | operation: operation}, input)
     end
