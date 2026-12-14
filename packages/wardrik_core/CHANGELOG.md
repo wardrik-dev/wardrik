@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.22 (2026-12-13)
 
 - `WardrikCore.configure/2` returns `{:error, :not_running}` for an agent that stopped before it
   answered. Before, it exited.

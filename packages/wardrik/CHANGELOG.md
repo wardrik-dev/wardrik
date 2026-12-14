@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.34 (2026-12-13)
 
 - Clearing an agent, or waking it, starts it again when a lookup still finds it just after it
   stopped, as one deleted on another node of a cluster. Before, `agent clear` failed with an

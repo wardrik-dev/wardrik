@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.9 (2026-12-13)
 
 - The dashboard's Documentation link goes to wardrik.tech.
 
