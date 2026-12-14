@@ -108,19 +108,24 @@ defmodule WardrikCore.Agent.Stored do
 
   def resolve(%State{deferred: json, context: %Context{} = context} = state) do
     formats = formats(context)
+    parked = json["parked"] && read_parked(json["parked"], formats)
 
     %{
       state
       | deferred: nil,
         context: %{context | private: read_private(json["private"], formats)},
         checkpoint: json["checkpoint"] && read_checkpoint(json["checkpoint"], formats),
-        parked: json["parked"] && read_parked(json["parked"], formats)
+        parked: parked,
+        span: turn_span(parked, state.span)
     }
   rescue
     error in @malformed -> unreadable(json, describe_malformed(error))
   catch
     {:unreadable, reason} -> unreadable(json, reason)
   end
+
+  defp turn_span(%{span: span}, _span), do: span
+  defp turn_span(nil, span), do: span
 
   # Whatever a saved state holds, reading it never stops the agent, let alone others.
   defp unreadable(json, reason) when is_map(json),

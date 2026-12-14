@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `agent.cancel` wakes a sleeping agent to cancel the turn it waits on. Before, the turn came back
+  with the agent's next message, still asking the same question.
 - `Wardrik.HTTP.MCP.serve/3` takes `:instructions`, what the client's model reads about the
   server and its tools.
 - MCP connections try IPv6 first, then IPv4, so Wardrik reaches MCP servers at hosts that have

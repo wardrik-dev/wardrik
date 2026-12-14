@@ -107,8 +107,9 @@ defmodule Wardrik.Operations.Agent do
   def cancel(scope, input) do
     key = Running.key(input)
 
-    with :ok <- Snapshot.check_known(scope.wardrik, key) do
-      cancel_current(scope, key, Running.whereis(scope.wardrik, key))
+    with :ok <- Snapshot.check_known(scope.wardrik, key),
+         {:ok, pid} <- Running.ensure_awake(scope.wardrik, key) do
+      cancel_current(scope, key, pid)
       {:ok, nil}
     end
   end

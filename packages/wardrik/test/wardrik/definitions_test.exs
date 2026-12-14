@@ -739,7 +739,7 @@ defmodule Wardrik.DefinitionsTest do
 
       assert %{"data" => %{"error" => %{"message" => message}}} = until("wardrik.run.failed")
       refute message =~ "unknown options"
-      assert message =~ "econnrefused"
+      assert message =~ "connection refused"
     end
 
     test "refuses a definition's option that isn't a safe one", %{scope: scope} do
@@ -803,6 +803,37 @@ defmodule Wardrik.DefinitionsTest do
       assert asked["message"] =~ "The model failed once"
       run!(scope, "agent.approve", %{"agent" => "acme/patient", "interrupt" => "model"})
       until("wardrik.run.completed")
+    end
+
+    test "says why the model failed in plain words, and a cancel drops the question, asleep too",
+         %{
+           scope: scope
+         } do
+      {:ok, calls} = Agent.start_link(fn -> 0 end)
+      down = %Finch.TransportError{reason: :nxdomain, phase: :connect}
+      broke = %ReqLLM.Error.API.Stream{reason: "Stream failed: #{inspect(down)}", cause: down}
+
+      stub(ReqLLM, :stream_text, fn _model, _messages, _opts ->
+        case Agent.get_and_update(calls, &{&1, &1 + 1}) do
+          0 -> {:error, broke}
+          _later -> {:ok, answer("Here.")}
+        end
+      end)
+
+      define(scope, "acme/patient", %{"model" => @model, "retries" => %{"attempts" => 0}})
+      run!(scope, "agent.ask", %{"agent" => "acme/patient", "content" => "Hi"})
+
+      assert %{"data" => %{"interrupts" => [asked]}} = until("wardrik.run.interrupted")
+      assert asked["message"] == "The model failed once: non-existing domain. Try again?"
+
+      run!(scope, "agent.stop", %{"agent" => "acme/patient"})
+      run!(scope, "agent.cancel", %{"agent" => "acme/patient"})
+      run!(scope, "agent.ask", %{"agent" => "acme/patient", "content" => "Again."})
+
+      assert %{"data" => %{"messages" => [%{"parts" => [%{"content" => "Here."}]}]}} =
+               until("wardrik.run.completed")
+
+      assert %{"interrupts" => []} = run!(scope, "agent.read", %{"agent" => "acme/patient"})
     end
   end
 

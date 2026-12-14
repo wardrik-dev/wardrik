@@ -18,6 +18,9 @@ defmodule Wardrik.Reason do
       iex> Wardrik.Reason.message(:not_found)
       "not found"
 
+  A model's stream that broke gets the words of the failure that broke it, such as "connection
+  refused", not ReqLLM's message, which quotes that failure as an Elixir term.
+
   To choose the words for a reason of your own, make it an exception, or a struct or map with a
   `message` string.
 
@@ -32,6 +35,10 @@ defmodule Wardrik.Reason do
   @doc "Returns the words for `reason`."
   @spec message(term()) :: String.t()
   def message(reason) when is_binary(reason), do: reason
+
+  # ReqLLM's stream error quotes the failure it wraps as an Elixir term. The failure has the words.
+  def message(%ReqLLM.Error.API.Stream{cause: cause}) when not is_nil(cause), do: message(cause)
+
   def message(%{__exception__: true} = exception), do: Exception.message(exception)
   def message(%{message: message}) when is_binary(message), do: message
   def message(%{error: error}) when is_binary(error), do: error
