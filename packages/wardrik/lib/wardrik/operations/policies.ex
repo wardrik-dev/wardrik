@@ -5,7 +5,7 @@ defmodule Wardrik.Operations.Policies do
   alias Wardrik.Error
   alias Wardrik.Operations.Running
   alias Wardrik.Operations.Snapshot
-  alias Wardrik.Policy.Recorded
+  alias Wardrik.Policy.Record
   alias Wardrik.Policy.Replay.Change
   alias Wardrik.Resolution
   alias Wardrik.Setup
@@ -63,23 +63,23 @@ defmodule Wardrik.Operations.Policies do
     }
   end
 
-  defp render_change(%Change{recorded: recorded, decision: decision}) do
+  defp render_change(%Change{record: record, decision: decision}) do
     replayed = render_decision(decision)
 
-    recorded
+    record
     |> render_call()
     |> Map.put("replayed", replayed)
   end
 
-  defp render_call(%Recorded{} = recorded) do
-    decision = render_decision(recorded.decision)
+  defp render_call(%Record{} = record) do
+    decision = render_decision(record.decision)
 
     %{
-      "tool" => recorded.name,
-      "call_id" => recorded.id,
-      "time" => recorded.time,
+      "tool" => record.name,
+      "call_id" => record.id,
+      "time" => record.time,
       "decision" => decision,
-      "truncated" => recorded.truncated
+      "truncated" => record.truncated
     }
   end
 

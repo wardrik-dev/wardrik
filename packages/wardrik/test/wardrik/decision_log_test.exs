@@ -5,7 +5,7 @@ defmodule Wardrik.DecisionLogTest do
   alias Wardrik.EventLog.CloudEvent
   alias Wardrik.EventLog.View
   alias Wardrik.Policy.Decision
-  alias Wardrik.Policy.Recorded
+  alias Wardrik.Policy.Record
   alias WardrikCore.Span
 
   @question "Does this command download anything?"
@@ -51,9 +51,10 @@ defmodule Wardrik.DecisionLogTest do
 
     decisions = View.fold([build_decided("c1", first), build_decided("c2", second)], DecisionLog)
 
-    assert %DecisionLog{calls: [%Recorded{id: "c2"}, %Recorded{} = call], skipped: 0} = decisions
+    assert %DecisionLog{calls: [%Record{id: "c2"}, %Record{} = call], skipped: 0} =
+             decisions
 
-    assert %Recorded{
+    assert %Record{
              id: "c1",
              name: "shell__exec",
              arguments: %{"command" => "ls"},
@@ -82,7 +83,7 @@ defmodule Wardrik.DecisionLogTest do
         judged
       )
 
-    assert %DecisionLog{calls: [%Recorded{answers: %{@question => 0.4}}], answers: answers} =
+    assert %DecisionLog{calls: [%Record{answers: %{@question => 0.4}}], answers: answers} =
              View.fold([evaluation, build_decided("c1", call)], DecisionLog)
 
     assert answers == %{}
@@ -113,7 +114,7 @@ defmodule Wardrik.DecisionLogTest do
       }
     }
 
-    assert %DecisionLog{calls: [%Recorded{arguments: %{}, truncated: true}]} =
+    assert %DecisionLog{calls: [%Record{arguments: %{}, truncated: true}]} =
              View.fold([build_decided("c1", Span.root(), cut)], DecisionLog)
   end
 end

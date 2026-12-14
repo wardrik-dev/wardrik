@@ -5,13 +5,13 @@ defmodule Wardrik.Policy.Replay do
 
     * `:changed` - each call whose effect would change, as a `Wardrik.Policy.Replay.Change`.
     * `:unchanged` - how many calls would have the same effect.
-    * `:unanswered` - each `Wardrik.Policy.Recorded` call that needs a judge's answer the log
+    * `:unanswered` - each `Wardrik.Policy.Record` call that needs a judge's answer the log
       doesn't have, such as an answer to a new question.
   """
 
   alias Wardrik.Policy
   alias Wardrik.Policy.Judge
-  alias Wardrik.Policy.Recorded
+  alias Wardrik.Policy.Record
   alias Wardrik.Policy.Replay.Change
 
   defstruct changed: [], unchanged: 0, unanswered: []
@@ -19,14 +19,14 @@ defmodule Wardrik.Policy.Replay do
   @type t() :: %__MODULE__{
           changed: [Change.t()],
           unchanged: non_neg_integer(),
-          unanswered: [Recorded.t()]
+          unanswered: [Record.t()]
         }
 
   @doc false
-  @spec build([Policy.t()], [Recorded.t()]) :: t()
-  def build(policies, recorded) do
+  @spec build([Policy.t()], [Record.t()]) :: t()
+  def build(policies, records) do
     replay =
-      Enum.reduce(recorded, %__MODULE__{}, fn call, replay ->
+      Enum.reduce(records, %__MODULE__{}, fn call, replay ->
         policies
         |> decide(call)
         |> add(replay, call)
@@ -81,7 +81,7 @@ defmodule Wardrik.Policy.Replay do
     if decision.effect == call.decision.effect do
       %{replay | unchanged: replay.unchanged + 1}
     else
-      change = %Change{recorded: call, decision: decision}
+      change = %Change{record: call, decision: decision}
       %{replay | changed: [change | replay.changed]}
     end
   end

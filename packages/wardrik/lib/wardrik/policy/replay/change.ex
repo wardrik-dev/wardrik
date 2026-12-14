@@ -2,15 +2,15 @@ defmodule Wardrik.Policy.Replay.Change do
   @moduledoc """
   A recorded call that a policy would decide differently.
 
-    * `:recorded` - the `Wardrik.Policy.Recorded` call, with the decision it had.
+    * `:record` - the `Wardrik.Policy.Record` of the call, with the decision it had.
     * `:decision` - the `Wardrik.Policy.Decision` the policy would make now.
   """
 
-  @enforce_keys [:recorded, :decision]
+  @enforce_keys [:record, :decision]
   defstruct @enforce_keys
 
   @type t() :: %__MODULE__{
-          recorded: Wardrik.Policy.Recorded.t(),
+          record: Wardrik.Policy.Record.t(),
           decision: Wardrik.Policy.Decision.t()
         }
 end

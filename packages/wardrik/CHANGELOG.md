@@ -4,7 +4,7 @@
 
 - `agent.policy_replay` decides an agent's recorded tool calls again with an edited policy, and
   returns the calls whose effect would change. `Wardrik.Policy.replay/2` does the same for
-  `Wardrik.Policy.Recorded` calls, which the `Wardrik.EventLog.Decisions` view reads from a log.
+  `Wardrik.Policy.Record` calls, which the `Wardrik.DecisionLog` view reads from a log.
 - `wardrik.tool_call.decided` carries what the policy decided on: the call's arguments and
   `resources`, the tool's `annotations` that are `true`, and the run's `labels`. The
   `[:wardrik, :tool_call, :decided]` event's metadata has the tool `call` in place of `tool`.

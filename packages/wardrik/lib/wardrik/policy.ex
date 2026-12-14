@@ -223,7 +223,7 @@ defmodule Wardrik.Policy do
 
       replay = Wardrik.Policy.replay([edited], decisions.calls)
       replay.changed
-      #=> [%Wardrik.Policy.Replay.Change{recorded: %Wardrik.Policy.Recorded{...}, decision: ...}]
+      #=> [%Wardrik.Policy.Replay.Change{recorded: %Wardrik.Policy.Record{...}, decision: ...}]
 
   Each call is decided the way a live call is, from what the log recorded: its arguments,
   resources and annotations, the run's labels, and the judge's answers.
@@ -235,11 +235,11 @@ defmodule Wardrik.Policy do
     * A call whose arguments the log cut short has `truncated: true`. A rule's condition on a long
       text field may decide it differently than the full arguments would.
   """
-  @spec replay(t() | [t()], [Wardrik.Policy.Recorded.t()]) :: Wardrik.Policy.Replay.t()
-  def replay(policies, recorded) do
+  @spec replay(t() | [t()], [Wardrik.Policy.Record.t()]) :: Wardrik.Policy.Replay.t()
+  def replay(policies, records) do
     policies
     |> List.wrap()
-    |> Wardrik.Policy.Replay.build(recorded)
+    |> Wardrik.Policy.Replay.build(records)
   end
 
   defp verdict(policy, call) do

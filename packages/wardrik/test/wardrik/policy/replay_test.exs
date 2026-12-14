@@ -3,7 +3,7 @@ defmodule Wardrik.Policy.ReplayTest do
 
   alias Wardrik.Policy
   alias Wardrik.Policy.Decision
-  alias Wardrik.Policy.Recorded
+  alias Wardrik.Policy.Record
   alias Wardrik.Policy.Replay
   alias Wardrik.Policy.Replay.Change
 
@@ -14,7 +14,7 @@ defmodule Wardrik.Policy.ReplayTest do
     decision = %Decision{effect: effect, cause: :rule}
 
     struct!(
-      Recorded,
+      Record,
       [id: "c_#{name}", name: name, time: "2026-12-13T12:00:00Z", decision: decision] ++ fields
     )
   end
@@ -26,7 +26,7 @@ defmodule Wardrik.Policy.ReplayTest do
     edited = Policy.new!([ask: ["shell/*"]], name: "coding")
 
     assert %Replay{
-             changed: [%Change{recorded: %{name: "shell__exec"}, decision: %{effect: :ask}}],
+             changed: [%Change{record: %{name: "shell__exec"}, decision: %{effect: :ask}}],
              unchanged: 1,
              unanswered: []
            } = Policy.replay(edited, calls)
@@ -68,7 +68,7 @@ defmodule Wardrik.Policy.ReplayTest do
 
     edited = build_judged([[question: @download, ask: 0.65], [question: @secrets, deny: 0.5]])
 
-    assert %Replay{unanswered: [%Recorded{name: "shell__exec"}], unchanged: 0} =
+    assert %Replay{unanswered: [%Record{name: "shell__exec"}], unchanged: 0} =
              Policy.replay(edited, [call])
   end
 

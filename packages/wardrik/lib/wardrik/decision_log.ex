@@ -4,9 +4,9 @@ defmodule Wardrik.DecisionLog do
 
       {decisions, _cursor} = Wardrik.EventLog.view(MyApp.Events, "agt_1", Wardrik.DecisionLog)
       decisions.calls
-      #=> [%Wardrik.Policy.Recorded{name: "shell__exec", decision: %Wardrik.Policy.Decision{...}}, ...]
+      #=> [%Wardrik.Policy.Record{name: "shell__exec", decision: %Wardrik.Policy.Decision{...}}, ...]
 
-  Each call is a `Wardrik.Policy.Recorded`, with the judge's answers about it. Give the calls to
+  Each call is a `Wardrik.Policy.Record`, with the judge's answers about it. Give the calls to
   `Wardrik.Policy.replay/2` to see what an edited policy would decide.
 
     * `:calls` - the newest calls, up to `:limit`.
@@ -21,12 +21,12 @@ defmodule Wardrik.DecisionLog do
 
   alias Wardrik.EventLog.CloudEvent
   alias Wardrik.Policy.Decision
-  alias Wardrik.Policy.Recorded
+  alias Wardrik.Policy.Record
 
   defstruct calls: [], skipped: 0, answers: %{}, limit: 500
 
   @type t() :: %__MODULE__{
-          calls: [Recorded.t()],
+          calls: [Record.t()],
           skipped: non_neg_integer(),
           answers: %{String.t() => %{String.t() => float()}},
           limit: pos_integer()
@@ -72,7 +72,7 @@ defmodule Wardrik.DecisionLog do
   defp read_call(%{"time" => time, "data" => data}, answers) do
     %{"tool" => %{"name" => name, "call" => call}} = data
 
-    %Recorded{
+    %Record{
       id: call["id"],
       name: name,
       time: time,

@@ -1,7 +1,7 @@
-defmodule Wardrik.Policy.Recorded do
+defmodule Wardrik.Policy.Record do
   @moduledoc """
-  A tool call that a policy decided, as an agent's log records it. `Wardrik.Policy.replay/2`
-  decides it again.
+  The record of a tool call that a policy decided, with what it was decided on, as an agent's log
+  holds it. `Wardrik.Policy.replay/2` decides the call again and compares the two decisions.
 
   `Wardrik.DecisionLog` reads these from a log.
 
