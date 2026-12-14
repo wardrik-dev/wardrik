@@ -4,13 +4,12 @@ import { runOf, type Agent } from "./agent.ts";
 import type { Interrupt, Timeline, WardrikEvent } from "./protocol.ts";
 
 /** The data parts an agent's messages can carry. */
-export interface WardrikDataParts {
-  [key: string]: unknown;
+export type WardrikDataParts = {
   /** Questions the person might ask next, as `wardrik.prompts.suggested` gives them. */
   prompts: { prompts: string[] };
   /** A call the run waits on that isn't a tool approval, such as an account to connect. */
   interrupt: Interrupt;
-}
+};
 
 /** A message in an agent's conversation, for `useChat<WardrikUIMessage>()`. */
 export type WardrikUIMessage = UIMessage<unknown, WardrikDataParts>;

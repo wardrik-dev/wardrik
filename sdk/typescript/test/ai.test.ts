@@ -294,3 +294,8 @@ function sse(): TransformStream<Uint8Array, unknown> {
     },
   });
 }
+
+test("narrow data parts by type", () => {
+  const part = { type: "data-interrupt", id: "int_2", data: { id: "int_2", reason: "authorization", message: "Connect Square." } } as WardrikUIMessage["parts"][number];
+  if (part.type === "data-interrupt") assert.equal(part.data.message, "Connect Square.");
+});
