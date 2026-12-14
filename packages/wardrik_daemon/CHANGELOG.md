@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `docs.search` and `docs.read` search and read Wardrik's documentation, at `GET /v1/docs` and
+  `GET /v1/docs/page`. Every caller with a token may use them. MCP clients get them as
+  `docs_search` and `docs_read`.
+- MCP clients get instructions that say what Wardrik is, which tools to use, and to read the
+  documentation before writing an agent definition, a policy or a trigger.
 - Model calls, MCP servers, feeds, webhooks and every other outgoing request try IPv6 first, then
   IPv4. The daemon now reaches hosts that have only an IPv6 address, where it failed with
   `nxdomain` before.

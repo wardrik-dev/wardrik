@@ -8,6 +8,7 @@ defmodule WardrikDaemon.HTTP do
        store: store,
        orgs: orgs,
        config: config,
+       docs: %WardrikDaemon.Docs{},
        port: 4747}
 
   | Route | Does |
@@ -17,7 +18,8 @@ defmodule WardrikDaemon.HTTP do
   | `POST /v1/connections/{provider}/pair` | finishes a browser sign-in with its code |
   | `GET`, `POST /v1/tokens`, `DELETE /v1/tokens/{id}` | tokens |
   | `POST /v1/tokens/web` | a sign-in link for the dashboard |
-  | `POST /mcp` | Wardrik's operations and these, as MCP tools; see `Wardrik.HTTP.MCP` |
+  | `GET /v1/docs`, `GET /v1/docs/page` | searches and reads Wardrik's documentation; see `WardrikDaemon.Docs` |
+  | `POST /mcp` | Wardrik's operations and these, as MCP tools, with `priv/mcp_instructions.md` as the server's instructions; see `Wardrik.HTTP.MCP` |
   | `/web` | the dashboard; see `WardrikDaemon.Web` |
   | `GET /oauth/callback` | shows the code that finishes a browser sign-in |
 
@@ -34,6 +36,8 @@ defmodule WardrikDaemon.HTTP do
     * `:orgs` - required. Where `WardrikDaemon.Orgs` reads orgs from.
     * `:config` - required. The `WardrikDaemon.Config`.
     * `:web` - the dashboard's secret key base, or `nil` while it's off. See `WardrikDaemon.Web`.
+    * `:docs` - required. Where the `docs` operations read the documentation, as a
+      `WardrikDaemon.Docs`.
     * `:retry` - milliseconds between tries for a port another node on this machine holds, as
       `WardrikDaemon.Listener` takes it. Without it, a port that's taken fails the start.
 
@@ -48,8 +52,11 @@ defmodule WardrikDaemon.HTTP do
   alias WardrikDaemon.Connections
   alias WardrikDaemon.Operations
 
-  @own [:wardrik, :authenticator, :store, :orgs, :config, :web]
+  @own [:wardrik, :authenticator, :store, :orgs, :config, :web, :docs]
   @request_id Plug.RequestId.init(http_header: "request-id")
+  @instructions_path Application.app_dir(:wardrik_daemon, "priv/mcp_instructions.md")
+  @external_resource @instructions_path
+  @instructions File.read!(@instructions_path)
   @openapi_path Application.app_dir(:wardrik_daemon, "priv/openapi.json")
   @external_resource @openapi_path
   @openapi @openapi_path
@@ -102,6 +109,7 @@ defmodule WardrikDaemon.HTTP do
       orgs: Keyword.fetch!(opts, :orgs),
       config: Keyword.fetch!(opts, :config),
       web: Keyword.get(opts, :web),
+      docs: Keyword.fetch!(opts, :docs),
       http: Wardrik.HTTP.init(wardrik: wardrik, authenticator: authenticator)
     }
   end
@@ -123,6 +131,14 @@ defmodule WardrikDaemon.HTTP do
 
   post "/v1/connections/:provider/pair" do
     run_operation(conn, "connections.pair", %{"provider" => provider})
+  end
+
+  get "/v1/docs" do
+    run_operation(conn, "docs.search", %{})
+  end
+
+  get "/v1/docs/page" do
+    run_operation(conn, "docs.read", %{})
   end
 
   get "/v1/tokens" do
@@ -153,7 +169,8 @@ defmodule WardrikDaemon.HTTP do
           |> Operations.new(scope)
           |> Operations.build_tools()
 
-        MCP.serve(conn, MCP.build_tools(scope) ++ own)
+        tools = MCP.build_tools(scope) ++ own
+        MCP.serve(conn, tools, instructions: @instructions)
 
       {:error, %Error{} = error} ->
         Response.error(conn, error)

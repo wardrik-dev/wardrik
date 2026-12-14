@@ -19,7 +19,8 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 - Bodies are JSON, up to 8 MB. Webhook and chat app routes accept bodies in any format.
 - Responses include a `request-id` header. If the request includes one, the server returns the same value.
 - `GET /v1/openapi.json` returns an OpenAPI 3.1 document for the agent routes. It doesn't cover
-  the routes under `/v1/owners`, `/v1/connections` and `/v1/tokens`, which this page describes.
+  the routes under `/v1/owners`, `/v1/connections`, `/v1/tokens` and `/v1/docs`, which this page
+  describes.
 - `POST /mcp` serves every route as an MCP tool. See [Manage from an MCP client](/run/mcp-clients/).
 - See [Use the HTTP API](/build/http-api/) for a step-by-step guide.
 
@@ -1442,6 +1443,42 @@ Revokes the token immediately. Returns `204`.
 
 ```sh
 curl -X DELETE $WARDRIK_URL/v1/tokens/mzxw6ytboi -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+## Documentation
+
+Any token can search and read Wardrik's documentation. The daemon reads it from
+docs.wardrik.tech, which describes the latest release, and keeps it for an hour.
+
+### Search the documentation
+
+`GET /v1/docs?query=QUERY`
+
+Returns the five pages that best match the query, best first. Returns `503` if the documentation
+can't be loaded and the daemon has no copy of it.
+
+```sh
+curl "$WARDRIK_URL/v1/docs?query=triggers" -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"pages": [{"title": "Triggers", "url": "https://docs.wardrik.tech/build/triggers/",
+            "description": "Start an agent on a clock, a feed or a webhook."}]}
+```
+
+### Read a page
+
+`GET /v1/docs/page?url=URL`
+
+Returns the page at a URL that a search returned, as Markdown. Returns `404` for any other URL.
+
+```sh
+curl "$WARDRIK_URL/v1/docs/page?url=https://docs.wardrik.tech/build/triggers/" \
+  -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"title": "Triggers", "url": "https://docs.wardrik.tech/build/triggers/", "markdown": "..."}
 ```
 
 ## Tool workers

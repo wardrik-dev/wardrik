@@ -37,6 +37,8 @@ import type {
   Decisions,
   DefinitionRead,
   Deny,
+  DocsPage,
+  DocsPages,
   Events,
   Forgotten,
   Interrupts,
@@ -616,6 +618,21 @@ export const operations = {
     body: true,
     unwrap: "url",
   },
+  "docs.search": {
+    method: "GET",
+    path: "/v1/docs",
+    path_params: [],
+    query: ["query"],
+    body: false,
+    unwrap: "pages",
+  },
+  "docs.read": {
+    method: "GET",
+    path: "/v1/docs/page",
+    path_params: [],
+    query: ["url"],
+    body: false,
+  },
 } as const;
 
 /** An operation's id, as `agent.ask`. */
@@ -1000,6 +1017,14 @@ export interface Inputs {
     id: string;
   };
   "tokens.web": WebInput;
+  "docs.search": {
+    /** What to look for, such as triggers or edit an agent file. */
+    query: string;
+  };
+  "docs.read": {
+    /** The page's URL, as docs.search gave it. */
+    url: string;
+  };
 }
 
 /** What each operation answers, an answer of one property being that property. */
@@ -1076,6 +1101,8 @@ export interface Outputs {
   "tokens.create": TokenCreated;
   "tokens.revoke": void;
   "tokens.web": WebLink["url"];
+  "docs.search": DocsPages["pages"];
+  "docs.read": DocsPage;
 }
 
 /** The `agent.*` operations. */
@@ -2212,6 +2239,50 @@ export class TokensOperations {
   }
 }
 
+/** The `docs.*` operations. */
+export class DocsOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * Search Wardrik's documentation.
+   *
+   * Answers the five pages that best match the query, each with its title, URL and description. Read a page with docs.read. Every caller with a token may search.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  search(
+    input: {
+      /** What to look for, such as triggers or edit an agent file. */
+      query: string;
+    },
+    options: CallOptions = {},
+  ): Promise<Outputs["docs.search"]> {
+    return this.#runner.call("docs.search", { ...input }, options);
+  }
+
+  /**
+   * Read a page of Wardrik's documentation.
+   *
+   * Answers the page at the URL docs.search gave, as Markdown. Every caller with a token may read.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  read(
+    input: {
+      /** The page's URL, as docs.search gave it. */
+      url: string;
+    },
+    options: CallOptions = {},
+  ): Promise<Outputs["docs.read"]> {
+    return this.#runner.call("docs.read", { ...input }, options);
+  }
+}
+
 /** Every operation but an agent's, by its namespace. */
 export class Operations {
   /** The `agents.*` operations. */
@@ -2240,6 +2311,8 @@ export class Operations {
   readonly ceilings: CeilingsOperations;
   /** The `tokens.*` operations. */
   readonly tokens: TokensOperations;
+  /** The `docs.*` operations. */
+  readonly docs: DocsOperations;
 
   /** @internal */
   constructor(runner: Runner) {
@@ -2256,5 +2329,6 @@ export class Operations {
     this.policies = new PoliciesOperations(runner);
     this.ceilings = new CeilingsOperations(runner);
     this.tokens = new TokensOperations(runner);
+    this.docs = new DocsOperations(runner);
   }
 }

@@ -16,6 +16,7 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.Ceiling
   alias WardrikDaemon.Connections
   alias WardrikDaemon.CreateAgent
+  alias WardrikDaemon.Docs
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Tokens
 
@@ -209,6 +210,11 @@ defmodule WardrikDaemon.Operations do
            ),
          do: Connections.pair(daemon, scope.principal, {provider, code})
   end
+
+  defp perform(%{daemon: daemon}, "docs.search", %{"query" => query}),
+    do: Docs.search(daemon.docs, query)
+
+  defp perform(%{daemon: daemon}, "docs.read", %{"url" => url}), do: Docs.read(daemon.docs, url)
 
   defp perform(%{daemon: daemon, scope: scope}, "tokens.list", _input) do
     with :ok <- Allowed.check_authorized(scope, "token.read", {:token, "*"}) do

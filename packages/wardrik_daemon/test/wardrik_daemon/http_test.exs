@@ -30,7 +30,12 @@ defmodule WardrikDaemon.HTTPTest do
     assert Enum.sort(WardrikDaemon.HTTP.routes()) == Enum.sort(spec_routes())
 
     for {_method, path} <- spec_routes() do
-      assert String.starts_with?(path, ["/v1/owners/{owner}/", "/v1/tokens", "/v1/connections"])
+      assert String.starts_with?(path, [
+               "/v1/owners/{owner}/",
+               "/v1/tokens",
+               "/v1/connections",
+               "/v1/docs"
+             ])
     end
   end
 
@@ -109,11 +114,57 @@ defmodule WardrikDaemon.HTTPTest do
     assert response.status == 401
   end
 
-  defp admin_secret(context) do
+  test "searches and reads the documentation for every caller with a token", context do
+    person = %Client{url: context.url, secret: secret(context, "user:payments/@ana")}
+
+    assert {:ok, %{"pages" => [%{"title" => "Triggers", "url" => url} | _rest]}} =
+             Client.run(person, "docs.search", %{"query" => "triggers"})
+
+    assert {:ok, %{"markdown" => "A trigger starts a run." <> _rest}} =
+             Client.run(person, "docs.read", %{"url" => url})
+
+    assert {:error, "not_found", _message} =
+             Client.run(person, "docs.read", %{"url" => "https://nowhere/"})
+
+    assert {:error, "invalid_request", _message} = Client.run(person, "docs.search", %{})
+  end
+
+  test "gives MCP clients the daemon's instructions and the documentation's tools", context do
+    response =
+      Req.post!(context.url <> "/mcp",
+        json: %{
+          "jsonrpc" => "2.0",
+          "id" => 1,
+          "method" => "initialize",
+          "params" => %{"protocolVersion" => "2025-06-18"}
+        },
+        auth: {:bearer, secret(context, "user:payments/@ana")},
+        retry: false
+      )
+
+    instructions = response.body["result"]["instructions"]
+    assert instructions =~ "Wardrik runs AI agents for the people of an organization."
+    assert instructions =~ "docs_search"
+
+    listed =
+      Req.post!(context.url <> "/mcp",
+        json: %{"jsonrpc" => "2.0", "id" => 2, "method" => "tools/list"},
+        auth: {:bearer, secret(context, "user:payments/@ana")},
+        retry: false
+      )
+
+    names = for tool <- listed.body["result"]["tools"], do: tool["name"]
+    assert "docs_search" in names
+    assert "docs_read" in names
+  end
+
+  defp admin_secret(context), do: secret(context, "user:admin")
+
+  defp secret(context, subject) do
     {:ok, %{secret: secret}} =
       WardrikDaemon.Tokens.create(context.daemon_store,
         name: "test",
-        subject: "user:admin",
+        subject: subject,
         expires: DateTime.add(DateTime.utc_now(), 1, :hour)
       )
 

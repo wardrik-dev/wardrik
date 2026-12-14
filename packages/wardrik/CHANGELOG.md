@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Wardrik.HTTP.MCP.serve/3` takes `:instructions`, what the client's model reads about the
+  server and its tools.
 - MCP connections try IPv6 first, then IPv4, so Wardrik reaches MCP servers at hosts that have
   only an IPv6 address. "Run Wardrik" shows how to do the same for model calls and other requests.
 

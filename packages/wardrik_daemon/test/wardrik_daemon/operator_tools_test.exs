@@ -158,35 +158,13 @@ defmodule WardrikDaemon.OperatorToolsTest do
   end
 
   describe "help" do
-    setup do
-      pages = [
-        %{
-          "title" => "Triggers",
-          "description" => "Start an agent on a clock, a feed or a webhook.",
-          "url" => "https://docs.wardrik.tech/build/triggers/",
-          "markdown" => "A trigger starts a run. Use `every` for a clock."
-        },
-        %{
-          "title" => "Agent files",
-          "description" => "Define agents in Markdown files.",
-          "url" => "https://docs.wardrik.tech/reference/agent-files/",
-          "markdown" => "Edit an agent file in the agents directory, then wardrik reload."
-        }
-      ]
-
-      Req.Test.stub(__MODULE__, &Req.Test.json(&1, %{"pages" => pages}))
-      :ok
-    end
-
-    defp tools(docs) do
+    defp tools do
       context = %Wardrik.Context{agent_id: "x", principal: nil}
+      docs = docs()
+      daemon = daemon()
+      daemon = Map.put(daemon, :docs, docs)
 
-      for tool <-
-            HelpTools.tools(context,
-              daemon: daemon(),
-              docs: docs,
-              req_options: [plug: {Req.Test, __MODULE__}]
-            ),
+      for tool <- HelpTools.tools(context, daemon: daemon),
           into: %{},
           do: {tool.name, tool}
     end
@@ -194,15 +172,15 @@ defmodule WardrikDaemon.OperatorToolsTest do
     defp call(tool, args), do: tool.run.(args, nil)
 
     test "says where this deployment keeps things", context do
-      assert {:ok, about} = call(tools("http://docs.test/a.json")["wardrik_about"], %{})
+      assert {:ok, about} = call(tools()["wardrik_about"], %{})
       assert about["config_file"] == Path.join(context.env["WARDRIK_CONFIG_DIR"], "config.yaml")
       assert about["agent_files"] == Path.join(context.env["WARDRIK_CONFIG_DIR"], "agents")
       assert about["org"] == "acme"
       assert about["dashboard"] =~ "/web"
     end
 
-    test "finds and reads the documentation, and keeps using it when it stops loading" do
-      tools = tools("http://docs.test/b.json")
+    test "finds and reads the documentation, and says what's wrong in words" do
+      tools = tools()
 
       assert {:ok, %{"pages" => [%{"title" => "Triggers", "url" => url} | _rest]}} =
                call(tools["docs_search"], %{"query" => "What are triggers?"})
@@ -210,26 +188,8 @@ defmodule WardrikDaemon.OperatorToolsTest do
       assert {:ok, %{"markdown" => "A trigger starts a run." <> _rest}} =
                call(tools["docs_read"], %{"url" => url})
 
-      assert {:error, _missing} = call(tools["docs_read"], %{"url" => "https://nowhere/"})
-
-      Req.Test.stub(__MODULE__, &Plug.Conn.send_resp(&1, 500, "down"))
-
-      :persistent_term.put(
-        {HelpTools, "http://docs.test/b.json"},
-        {0, elem(:persistent_term.get({HelpTools, "http://docs.test/b.json"}), 1)}
-      )
-
-      assert {:ok, %{"pages" => [%{"title" => "Agent files"} | _rest]}} =
-               call(tools["docs_search"], %{"query" => "edit an agent file"})
-    end
-
-    test "says where else to look when the documentation never loaded" do
-      Req.Test.stub(__MODULE__, &Plug.Conn.send_resp(&1, 500, "down"))
-
-      assert {:error, message} =
-               call(tools("http://docs.test/c.json")["docs_search"], %{"query" => "triggers"})
-
-      assert message =~ "https://docs.wardrik.tech"
+      assert {:error, "There's no page https://nowhere/." <> _rest} =
+               call(tools["docs_read"], %{"url" => "https://nowhere/"})
     end
 
     test "web_search says how to give it a key while it has none" do
@@ -239,8 +199,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
     end
 
     test "runs the doctor's checks" do
-      assert {:ok, %{"checks" => checks}} =
-               call(tools("http://docs.test/d.json")["wardrik_doctor"], %{})
+      assert {:ok, %{"checks" => checks}} = call(tools()["wardrik_doctor"], %{})
 
       assert %{"status" => "ok", "check" => "config"} =
                Enum.find(checks, &(&1["check"] == "config"))

@@ -20,8 +20,9 @@ defmodule Wardrik.HTTP.MCP do
       answer `405`.
     * It speaks MCP 2025-03-26, 2025-06-18, 2025-11-25 and 2026-07-28.
 
-  To serve more tools, call `serve/2` from your own router with `build_tools/1` and your own
-  `Wardrik.HTTP.MCP.Tool`s.
+  To serve more tools, call `serve/3` from your own router with `build_tools/1` and your own
+  `Wardrik.HTTP.MCP.Tool`s. To tell clients what your tools are for, pass `:instructions`. A client
+  such as Claude Code gives them to its model.
   """
 
   import Plug.Conn
@@ -57,16 +58,28 @@ defmodule Wardrik.HTTP.MCP do
         do: Tool.new(operation, &Wardrik.Scope.run(scope, id, &1))
   end
 
-  @doc "Answers the MCP request in `conn` with `tools`. Authenticate the request first."
-  @spec serve(Plug.Conn.t(), [Tool.t()]) :: Plug.Conn.t()
-  def serve(%Plug.Conn{method: "POST"} = conn, tools) do
+  @doc """
+  Answers the MCP request in `conn` with `tools`. Authenticate the request first.
+
+  ## Options
+
+    * `:instructions` - what the client's model reads about the server and when to use its
+      tools. Unless set, it says that each tool runs one Wardrik operation as the caller.
+  """
+  @spec serve(Plug.Conn.t(), [Tool.t()], keyword()) :: Plug.Conn.t()
+  def serve(conn, tools, opts \\ [])
+
+  def serve(%Plug.Conn{method: "POST"} = conn, tools, opts) do
+    instructions = Keyword.get(opts, :instructions, @instructions)
+    server = %{tools: tools, instructions: instructions}
+
     case Input.read_json(conn) do
-      {:ok, message, conn} -> respond_to_message(conn, message, tools)
+      {:ok, message, conn} -> respond_to_message(conn, message, server)
       {:error, %Error{message: message}} -> respond_with_error(conn, nil, {@parse_error, message})
     end
   end
 
-  def serve(conn, _tools) do
+  def serve(conn, _tools, _opts) do
     conn
     |> put_resp_header("allow", "POST")
     |> Response.json(405, %{"error" => "Send MCP requests as POST."})
@@ -75,12 +88,12 @@ defmodule Wardrik.HTTP.MCP do
   defp respond_to_message(
          conn,
          %{"jsonrpc" => "2.0", "method" => method, "id" => id} = request,
-         tools
+         server
        ) do
     params = Map.get(request, "params", %{})
 
     with {:ok, era} <- detect_era(params),
-         {:ok, result} <- handle_request(method, params, era, tools) do
+         {:ok, result} <- handle_request(method, params, era, server) do
       Response.json(conn, 200, %{
         "jsonrpc" => "2.0",
         "id" => id,
@@ -96,12 +109,12 @@ defmodule Wardrik.HTTP.MCP do
   end
 
   # Notifications, and answers to requests this server never sends.
-  defp respond_to_message(conn, %{"jsonrpc" => "2.0"} = message, _tools)
+  defp respond_to_message(conn, %{"jsonrpc" => "2.0"} = message, _server)
        when is_map_key(message, "method") or is_map_key(message, "result") or
               is_map_key(message, "error"),
        do: send_resp(conn, 202, "")
 
-  defp respond_to_message(conn, _message, _tools),
+  defp respond_to_message(conn, _message, _server),
     do: respond_with_error(conn, nil, {@invalid_request, "Send one JSON-RPC 2.0 message.", nil})
 
   defp respond_with_error(conn, id, {code, message}),
@@ -129,42 +142,42 @@ defmodule Wardrik.HTTP.MCP do
 
   defp detect_era(_params), do: {:ok, :legacy}
 
-  defp handle_request("initialize", params, :legacy, _tools) do
+  defp handle_request("initialize", params, :legacy, server) do
     {:ok,
      %{
        "protocolVersion" => negotiate_version(params["protocolVersion"]),
        "capabilities" => @capabilities,
        "serverInfo" => build_server_info(),
-       "instructions" => @instructions
+       "instructions" => server.instructions
      }}
   end
 
-  defp handle_request("server/discover", _params, _era, _tools) do
+  defp handle_request("server/discover", _params, _era, server) do
     {:ok,
      %{
        "supportedVersions" => @stateless,
        "capabilities" => @capabilities,
-       "instructions" => @instructions
+       "instructions" => server.instructions
      }}
   end
 
-  defp handle_request("ping", _params, _era, _tools), do: {:ok, %{}}
+  defp handle_request("ping", _params, _era, _server), do: {:ok, %{}}
 
-  defp handle_request("tools/list", _params, _era, tools),
-    do: {:ok, %{"tools" => Enum.map(tools, &Tool.encode/1)}}
+  defp handle_request("tools/list", _params, _era, server),
+    do: {:ok, %{"tools" => Enum.map(server.tools, &Tool.encode/1)}}
 
-  defp handle_request("tools/call", %{"name" => name} = params, _era, tools) do
-    case {Enum.find(tools, &(&1.name == name)), Map.get(params, "arguments", %{})} do
+  defp handle_request("tools/call", %{"name" => name} = params, _era, server) do
+    case {Enum.find(server.tools, &(&1.name == name)), Map.get(params, "arguments", %{})} do
       {nil, _arguments} -> {:error, {@invalid_params, "There's no tool #{name}.", nil}}
       {tool, %{} = arguments} -> {:ok, encode_tool_result(tool.run.(arguments))}
       {_tool, _arguments} -> {:error, {@invalid_params, "Send arguments as an object.", nil}}
     end
   end
 
-  defp handle_request("tools/call", _params, _era, _tools),
+  defp handle_request("tools/call", _params, _era, _server),
     do: {:error, {@invalid_params, "Name the tool to call.", nil}}
 
-  defp handle_request(method, _params, _era, _tools),
+  defp handle_request(method, _params, _era, _server),
     do: {:error, {@no_method, "There's no method #{method}.", nil}}
 
   defp negotiate_version(version) when version in @versions, do: version

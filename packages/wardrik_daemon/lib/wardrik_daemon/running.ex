@@ -34,7 +34,7 @@ defmodule WardrikDaemon.Running do
 
   @impl Supervisor
   def init(opts) do
-    %{name: name, dirs: dirs, env: env, store: store, keys: keys} = Map.new(opts)
+    %{name: name, dirs: dirs, env: env, store: store, keys: keys, docs: docs} = Map.new(opts)
 
     read = fn -> read(dirs, env, build_sealed_vault(store, keys)) end
     {config, policies} = started = WardrikDaemon.ok!(read.())
@@ -51,7 +51,8 @@ defmodule WardrikDaemon.Running do
       config: config,
       dirs: dirs,
       env: env,
-      web: web
+      web: web,
+      docs: docs
     }
 
     agents = [
@@ -129,6 +130,7 @@ defmodule WardrikDaemon.Running do
              orgs: orgs,
              config: config,
              web: web,
+             docs: docs,
              port: config.port,
              ip: config.ip
            ] ++ build_cluster_opts(config.cluster) ++ drain(opts[:shutdown_timeout])},

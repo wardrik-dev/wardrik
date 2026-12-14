@@ -167,9 +167,16 @@ defmodule WardrikDaemon.Test do
     record.id
   end
 
+  @doc "Returns docs read from `WardrikDaemon.Test.DocsSite`, at a URL of their own."
+  def docs do
+    url = "http://docs.test/#{System.unique_integer([:positive])}.json"
+    %WardrikDaemon.Docs{url: url, req_options: [plug: &WardrikDaemon.Test.DocsSite.call/1]}
+  end
+
   def start_daemon(context) do
     name = :"wardrik #{context.test}"
     store = store(context)
+    docs = docs()
     ref = :telemetry_test.attach_event_handlers(self(), [[:wardrik_daemon, :started]])
 
     {_pid, log} =
@@ -181,6 +188,7 @@ defmodule WardrikDaemon.Test do
              name: name,
              store: store,
              capabilities: [echo: WardrikDaemon.Test.Tools],
+             docs: docs,
              shutdown_timeout: 100}
           )
 
@@ -197,11 +205,34 @@ defmodule WardrikDaemon.Test do
 
     Map.merge(context, %{
       wardrik: name,
+      docs: docs,
       admin: admin,
       daemon_store: Wardrik.Store.scope(store, "wardrik_daemon"),
       log: log
     })
   end
+end
+
+defmodule WardrikDaemon.Test.DocsSite do
+  @moduledoc "A documentation site with two pages, served to `Req` as a plug."
+
+  @pages [
+    %{
+      "title" => "Triggers",
+      "description" => "Start an agent on a clock, a feed or a webhook.",
+      "url" => "https://docs.wardrik.tech/build/triggers/",
+      "markdown" => "A trigger starts a run. Use `every` for a clock."
+    },
+    %{
+      "title" => "Agent files",
+      "description" => "Define agents in Markdown files.",
+      "url" => "https://docs.wardrik.tech/reference/agent-files/",
+      "markdown" => "Edit an agent file in the agents directory, then wardrik reload."
+    }
+  ]
+
+  @doc "Answers every request with the pages."
+  def call(conn), do: Req.Test.json(conn, %{"pages" => @pages})
 end
 
 defmodule WardrikDaemon.Test.Tools do
