@@ -91,7 +91,7 @@ defmodule WardrikWeb.Components do
           To turn it on, implement <code>{inspect(@behaviour)}</code>
           in your app. Then add it to the dashboard in your router:
         </p>
-        <pre class="json">{snippet(@key)}</pre>
+        <pre class="code">{snippet(@key)}</pre>
       </div>
     </div>
     """
@@ -110,13 +110,26 @@ defmodule WardrikWeb.Components do
   def message(%{message: message}), do: message
   def message(message) when is_binary(message), do: message
 
-  @doc "A JSON value, pretty-printed."
+  @doc "A JSON value, pretty-printed and colored."
   attr :value, :any, required: true
 
   @spec json(map()) :: Phoenix.LiveView.Rendered.t()
   def json(assigns) do
     ~H"""
-    <pre class="json">{Jason.encode!(@value, pretty: true)}</pre>
+    <.code text={Jason.encode!(@value, pretty: true)} language="json" />
+    """
+  end
+
+  @doc """
+  A block of code. The dashboard colors JSON and YAML, when `:language` is `"json"` or `"yaml"`.
+  """
+  attr :text, :string, required: true
+  attr :language, :string, required: true
+
+  @spec code(map()) :: Phoenix.LiveView.Rendered.t()
+  def code(assigns) do
+    ~H"""
+    <pre class="code"><code class={"language-" <> @language}>{@text}</code></pre>
     """
   end
 

@@ -7,11 +7,11 @@ defmodule WardrikWeb.Assets do
   @static Application.app_dir(:wardrik_web, "priv/static")
   @phoenix Application.app_dir(:phoenix, "priv/static/phoenix.min.js")
   @live_view Application.app_dir(:phoenix_live_view, "priv/static/phoenix_live_view.min.js")
+  @scripts [@phoenix, @live_view, "#{@static}/prism.min.js", "#{@static}/wardrik_web.js"]
 
-  for path <- [@phoenix, @live_view, "#{@static}/wardrik_web.js", "#{@static}/wardrik_web.css"],
-      do: @external_resource(path)
+  for path <- [@static <> "/wardrik_web.css" | @scripts], do: @external_resource(path)
 
-  @js Enum.map_join([@phoenix, @live_view, "#{@static}/wardrik_web.js"], "\n", &File.read!/1)
+  @js Enum.map_join(@scripts, "\n", &File.read!/1)
   @css File.read!("#{@static}/wardrik_web.css")
 
   @assets %{
