@@ -18,8 +18,8 @@ export type Reply =
 
 const ends = new Set(["wardrik.run.completed", "wardrik.run.failed", "wardrik.run.cancelled"]);
 
-/** The run an event belongs to: the trace id of its `traceparent`. */
-const runOf = (event: WardrikEvent): string | undefined => event.traceparent.split("-")[1];
+/** @internal The run an event belongs to: the trace id of its `traceparent`. */
+export const runOf = (event: WardrikEvent): string | undefined => event.traceparent.split("-")[1];
 
 const asked = (input: string | Ask, id: string): Ask => (typeof input === "string" ? { id, content: input } : { ...input, id });
 
