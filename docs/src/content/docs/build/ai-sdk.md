@@ -232,9 +232,23 @@ export async function POST(request: Request) {
 This example assumes your app's own `signedInUser` function, and that your app saved each
 person's agent ID when it created their agent.
 
-Agent names are unique in an org, so give each person's agent a name of its own, such as
-`assistant-cust_42`, and set its `display_name` to the name people see, such as `Assistant`.
-[App tokens](/run/orgs/#app-tokens-act-for-your-own-users) shows how to create a person's agent.
+Create a person's agent once, when they sign up, and save its ID with the person:
+
+```ts
+const agent = await wardrik.as(user.id).agents.create("me", {
+  name: `assistant-${user.id}`,
+  display_name: "Assistant",
+  model: "anthropic:claude-sonnet-5",
+  instructions: "You help this customer with their orders.",
+});
+
+await saveAgentId(user.id, agent.id);
+```
+
+- `"me"` makes the person the agent's owner.
+- Agent names are unique in an org, so each person's agent needs a name of its own, such as
+  `assistant-cust_42`. `display_name` is the name people see.
+- `saveAgentId` stands for your app's own code that stores the ID.
 
 - `wardrik.as(user.id)` sends the person's ID in the `Wardrik-User` header with every request.
 - The person approves or denies their own agent's tool calls in the chat, and Wardrik records

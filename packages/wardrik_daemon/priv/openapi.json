@@ -369,17 +369,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "url"
-                  ],
-                  "properties": {
-                    "url": {
-                      "type": "string",
-                      "description": "Open it in a browser to sign in."
-                    }
-                  }
+                  "$ref": "#/components/schemas/web_link"
                 }
               }
             }
@@ -917,6 +907,21 @@
             "agent": "agt_01M7HHGAYF5142VSEWRFD839P0"
           }
         ]
+      },
+      "web_link": {
+        "title": "A sign-in link",
+        "description": "A link that signs a person in to the dashboard once.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Open it in a browser to sign in."
+          }
+        }
       }
     }
   }

@@ -34,8 +34,29 @@ const wardrik = new Wardrik();
 
 ## Agents
 
+Make an agent with `agents.create`. It takes the owner and the agent's name and definition, and
+returns the agent's record. The daemon generates the agent's ID:
+
 ```ts
-const agent = wardrik.agent("agt_support");
+const { id } = await wardrik.agents.create("acme", {
+  name: "support",
+  display_name: "Support",
+  model: "anthropic:claude-sonnet-4-5",
+});
+
+const [support] = await wardrik.agents.find("acme", { name: "support" });
+```
+
+* An agent's name is unique in its org. `display_name` is the name people see.
+* `"me"` names the caller as the owner, as in `wardrik.agents.create("me", ...)`.
+* `agents.create` and `agents.find` are served by the Wardrik daemon and Wardrik Cloud. So are
+  `tokens.*`, `ceilings.list` and `connections.pair`. An app that embeds Wardrik and serves its
+  routes itself doesn't serve them.
+
+Then use the agent by its ID:
+
+```ts
+const agent = wardrik.agent(id);
 
 await agent.define({
   model: "anthropic:claude-sonnet-4-5",

@@ -204,6 +204,21 @@ describe("many agents", () => {
       ],
     );
   });
+
+  test("are made and found by owner and name, the daemon's operations", async () => {
+    const record = { id: "agt_b", name: "assistant-cust_42", org: "shop-customers", owner: "shop-customers/@cust_42" };
+    server.on("POST", "/v1/owners/me/agents", (_request, response) => json(response, 201, record));
+    server.on("GET", "/v1/owners/me/agents", (_request, response) => json(response, 200, { agents: [record] }));
+
+    const made = await wardrik.agents.create("me", { name: "assistant-cust_42", display_name: "Assistant", model: "anthropic:claude-sonnet-5" });
+    assert.deepEqual(made, record);
+    assert.deepEqual(await wardrik.agents.find("me", { name: "assistant-cust_42" }), [record]);
+
+    assert.deepEqual(sent(), [
+      ["POST", "/v1/owners/me/agents", { name: "assistant-cust_42", display_name: "Assistant", model: "anthropic:claude-sonnet-5" }],
+      ["GET", "/v1/owners/me/agents?name=assistant-cust_42", undefined],
+    ]);
+  });
 });
 
 describe("events", () => {
