@@ -455,10 +455,10 @@ export const operations = {
     body: false,
     unwrap: "providers",
   },
-  "providers.add": {
-    method: "POST",
-    path: "/v1/owners/{owner}/providers",
-    path_params: ["owner"],
+  "providers.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/providers/{name}",
+    path_params: ["owner", "name"],
     query: [],
     body: true,
   },
@@ -477,10 +477,10 @@ export const operations = {
     body: false,
     unwrap: "servers",
   },
-  "servers.add": {
-    method: "POST",
-    path: "/v1/owners/{owner}/servers",
-    path_params: ["owner"],
+  "servers.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/servers/{name}",
+    path_params: ["owner", "name"],
     query: [],
     body: true,
   },
@@ -521,10 +521,10 @@ export const operations = {
     body: false,
     unwrap: "targets",
   },
-  "notify_targets.add": {
-    method: "POST",
-    path: "/v1/owners/{owner}/notify_targets",
-    path_params: ["owner"],
+  "notify_targets.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/notify_targets/{name}",
+    path_params: ["owner", "name"],
     query: [],
     body: true,
   },
@@ -923,9 +923,11 @@ export interface Inputs {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
-  "providers.add": {
+  "providers.put": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
+    /** The OAuth app's name. */
+    name: string;
   } & ProviderInput;
   "providers.remove": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
@@ -937,9 +939,11 @@ export interface Inputs {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
-  "servers.add": {
+  "servers.put": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
+    /** The server's name. */
+    name: string;
   } & ServerInput;
   "servers.remove": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
@@ -960,9 +964,11 @@ export interface Inputs {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
   };
-  "notify_targets.add": {
+  "notify_targets.put": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
+    /** The notify target's name. */
+    name: string;
   } & NotifyTargetInput;
   "notify_targets.remove": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
@@ -1078,16 +1084,16 @@ export interface Outputs {
   "secrets.put": void;
   "secrets.delete": void;
   "providers.list": Providers["providers"];
-  "providers.add": Provider;
+  "providers.put": Provider;
   "providers.remove": Provider;
   "servers.list": Servers["servers"];
-  "servers.add": ServerAdded;
+  "servers.put": ServerAdded;
   "servers.remove": Server;
   "connections.list": Connections["connections"];
   "connections.connect": Connecting;
   "connections.disconnect": void;
   "notify_targets.list": NotifyTargets["targets"];
-  "notify_targets.add": NotifyTarget;
+  "notify_targets.put": NotifyTarget;
   "notify_targets.remove": NotifyTarget;
   "policies.list": Policies["policies"];
   "policies.put": PolicyEntry;
@@ -1933,16 +1939,17 @@ export class ProvidersOperations {
   }
 
   /**
-   * Add an OAuth app for an owner's people.
+   * Add or replace an OAuth app for an owner's people.
    *
-   * Adds an OAuth app for the owner. A sign-in names the app by its owner and name. Another owner's app is used only where the caller is allowed provider.use. Adding an app with the same name as one of the owner's apps returns conflict. The client secret is read from the owner's vault, sealed for client_secret, each time it's needed. Each URL must pass the deployment's egress check.
+   * Adds an OAuth app for the owner, or replaces the owner's app with the same name. A sign-in names the app by its owner and name. Another owner's app is used only where the caller is allowed provider.use. The client secret is read from the owner's vault, sealed for client_secret, each time it's needed. Each URL must pass the deployment's egress check. People keep the accounts they connected with a replaced app. You can't replace an app in the deployment's configuration.
    */
-  add(
+  put(
     owner: string,
+    name: string,
     input: ProviderInput,
     options: CallOptions = {},
-  ): Promise<Outputs["providers.add"]> {
-    return this.#runner.call("providers.add", { ...input, owner }, options);
+  ): Promise<Outputs["providers.put"]> {
+    return this.#runner.call("providers.put", { ...input, owner, name }, options);
   }
 
   /**
@@ -1978,16 +1985,17 @@ export class ServersOperations {
   }
 
   /**
-   * Add an MCP server for an owner's agents.
+   * Add or replace an MCP server for an owner's agents.
    *
-   * Adds an MCP server for the owner. The server starts on every node. Agents that the deployment gives the server to get its tools from their next turn. An agent that uses another owner's server needs mcp_server.use. The URL must pass the deployment's egress check.
+   * Adds an MCP server for the owner, or replaces the owner's server with the same name. The server starts on every node, and a replaced server's connections close. Agents that the deployment gives the server to get its tools from their next turn. An agent that uses another owner's server needs mcp_server.use. The URL must pass the deployment's egress check. People stay signed in to a replaced server while it signs in the same way. You can't replace a server in the deployment's configuration.
    */
-  add(
+  put(
     owner: string,
+    name: string,
     input: ServerInput,
     options: CallOptions = {},
-  ): Promise<Outputs["servers.add"]> {
-    return this.#runner.call("servers.add", { ...input, owner }, options);
+  ): Promise<Outputs["servers.put"]> {
+    return this.#runner.call("servers.put", { ...input, owner, name }, options);
   }
 
   /**
@@ -2078,16 +2086,17 @@ export class NotifyTargetsOperations {
   }
 
   /**
-   * Add a webhook for an owner's agents' notices.
+   * Add or replace a webhook for an owner's agents' notices.
    *
-   * Adds a webhook that receives notices from the owner's agents. An agent that sends to another owner's target needs notify_target.use. Adding a target with the same name as one of the owner's targets returns conflict. The URL must pass the deployment's egress check when the target is added and before each notice.
+   * Adds a webhook that receives notices from the owner's agents, or replaces the owner's webhook with the same name. An agent that sends to another owner's target needs notify_target.use. The URL must pass the deployment's egress check when the target is saved and before each notice. You can't replace a target in the deployment's configuration.
    */
-  add(
+  put(
     owner: string,
+    name: string,
     input: NotifyTargetInput,
     options: CallOptions = {},
-  ): Promise<Outputs["notify_targets.add"]> {
-    return this.#runner.call("notify_targets.add", { ...input, owner }, options);
+  ): Promise<Outputs["notify_targets.put"]> {
+    return this.#runner.call("notify_targets.put", { ...input, owner, name }, options);
   }
 
   /**

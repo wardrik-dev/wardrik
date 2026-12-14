@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:provider.added",
   "title": "wardrik.provider.added",
-  "description": "Someone added an OAuth app for an owner's people to sign in with.",
+  "description": "Someone added or replaced an OAuth app for an owner's people to sign in with.",
   "type": "object",
   "properties": {
     "provider": {

@@ -885,7 +885,7 @@ defmodule Wardrik do
   @doc """
   Returns the name of the instance's `Wardrik.MCP`.
 
-      Wardrik.MCP.add(Wardrik.mcp(MyApp.AgentRuntime), "acme:linear", opts)
+      Wardrik.MCP.put(Wardrik.mcp(MyApp.AgentRuntime), "acme:linear", opts)
   """
   @spec mcp(atom() | t()) :: atom()
   def mcp(%__MODULE__{name: name}), do: mcp(name)

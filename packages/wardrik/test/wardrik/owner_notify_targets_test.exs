@@ -47,10 +47,10 @@ defmodule Wardrik.OwnerNotifyTargetsTest do
 
   defp add(scope, owner, name, extra \\ %{}) do
     input = %{"owner" => owner, "name" => name, "url" => "https://hooks.test/" <> name}
-    Wardrik.run(scope, "notify_targets.add", Map.merge(input, extra))
+    Wardrik.run(scope, "notify_targets.put", Map.merge(input, extra))
   end
 
-  test "adds, lists and removes an owner's webhooks, and lists the deployment's", %{
+  test "adds, replaces, lists and removes an owner's webhooks, and lists the deployment's", %{
     scope: scope
   } do
     assert {:error, %Wardrik.Error{message: "acme holds no secret HOOK" <> _}} =
@@ -67,10 +67,13 @@ defmodule Wardrik.OwnerNotifyTargetsTest do
     assert {:ok, %{"name" => "ops", "secret" => %{"name" => "HOOK"}}} =
              add(scope, "acme", "ops", %{"secret" => %{"name" => "HOOK"}})
 
-    assert {:error, %Wardrik.Error{type: :conflict}} = add(scope, "acme", "ops")
+    assert {:ok, %{"name" => "ops", "url" => "https://hooks.test/ops"} = replaced} =
+             add(scope, "acme", "ops")
+
+    refute Map.has_key?(replaced, "secret")
     assert {:error, %Wardrik.Error{type: :conflict}} = add(scope, "deployment", "audit")
 
-    assert {:ok, [%Wardrik.NotifyTarget{name: "ops", url: "https://hooks.test/ops"}]} =
+    assert {:ok, [%Wardrik.NotifyTarget{name: "ops", secret: nil}]} =
              Wardrik.NotifyTargets.list(scope, "acme")
 
     assert {:ok, [%Wardrik.NotifyTarget{name: "audit", source: :config, kind: "notified"}]} =

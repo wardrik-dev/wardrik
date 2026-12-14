@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Breaking: `servers.put(owner, name, input)`, `notifyTargets.put(owner, name, input)` and
+  `providers.put(owner, name, input)` replace `add(owner, input)`. Each adds the item, or
+  replaces the owner's item with that name.
 - `docs.search` and `docs.read` search and read Wardrik's documentation.
 - `agent.definition()` resolves `source`. It is `config` for an agent that a file declares, and
   `runtime` for an agent defined through the API.

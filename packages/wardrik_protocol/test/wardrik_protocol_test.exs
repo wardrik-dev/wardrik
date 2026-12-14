@@ -121,7 +121,7 @@ defmodule WardrikProtocolTest do
                audit.list channel.deliver connections.connect connections.disconnect connections.list
                deployment.nodes deployment.reload deployment.runtime events.head events.list
                hook.broker hook.deliver
-               hook.deliver_with_secret interrupts.list notify_targets.add notify_targets.list notify_targets.remove policies.check policies.list policies.put policies.remove providers.add providers.list providers.remove secrets.delete secrets.list secrets.put servers.add servers.list servers.remove
+               hook.deliver_with_secret interrupts.list notify_targets.list notify_targets.put notify_targets.remove policies.check policies.list policies.put policies.remove providers.list providers.put providers.remove secrets.delete secrets.list secrets.put servers.list servers.put servers.remove
              )
 
       assert WardrikProtocol.operation("agent.unknown") == nil

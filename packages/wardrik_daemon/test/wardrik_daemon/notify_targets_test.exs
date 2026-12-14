@@ -52,7 +52,7 @@ defmodule WardrikDaemon.NotifyTargetsTest do
       targets:
         audit: {webhook: {url: "http://127.0.0.1:#{hooks}/audit"}}
     roles:
-      adder: {rules: [{verbs: [add, read], kinds: [notify_target]}]}
+      adder: {rules: [{verbs: [put, read], kinds: [notify_target]}]}
       remover: {rules: [{verbs: [delete, read], kinds: [notify_target]}]}
     bindings:
       - {org: payments, role: operator, subjects: [user:payments/@ana]}
@@ -84,7 +84,7 @@ defmodule WardrikDaemon.NotifyTargetsTest do
     do: Map.merge(%{"name" => name, "url" => "#{context.hooks}/#{name}"}, fields)
 
   defp add(client, owner, input),
-    do: Client.run(client, "notify_targets.add", Map.put(input, "owner", owner))
+    do: Client.run(client, "notify_targets.put", Map.put(input, "owner", owner))
 
   defp list(client, owner), do: Client.run(client, "notify_targets.list", %{"owner" => owner})
 
@@ -144,7 +144,7 @@ defmodule WardrikDaemon.NotifyTargetsTest do
            ]
   end
 
-  test "a token bound in one org can't add, list or remove another org's targets", context do
+  test "a token bound in one org can't save, list or remove another org's targets", context do
     admin = client(context, "user:admin")
     ana = client(context, "user:payments/@ana")
     {:ok, _added} = add(admin, "growth", target(context, "ops"))
@@ -220,7 +220,8 @@ defmodule WardrikDaemon.NotifyTargetsTest do
     refute_received {:hooked, "/moved", _headers, _body}
   end
 
-  test "refuses a target that doesn't read, one it holds, and one config.yaml starts", context do
+  test "refuses a target that doesn't read, and one config.yaml starts, and replaces one it holds",
+       context do
     admin = client(context, "user:admin")
 
     target = target(context, "x")
@@ -235,7 +236,7 @@ defmodule WardrikDaemon.NotifyTargetsTest do
     end
 
     {:ok, _added} = add(admin, "growth", target(context, "ops"))
-    assert {:error, "conflict", _message} = add(admin, "growth", target(context, "ops"))
+    assert {:ok, %{"name" => "ops"}} = add(admin, "growth", target(context, "ops"))
     assert {:error, "conflict", _message} = add(admin, "deployment", target(context, "audit"))
     assert {:error, "invalid_request", _message} = remove(admin, "deployment", "audit")
     assert {:error, "not_found", _message} = remove(admin, "growth", "nope")

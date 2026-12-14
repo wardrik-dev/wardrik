@@ -6,7 +6,7 @@ defmodule Wardrik.MCP.ServersTest do
       listen()
 
       assert :ok =
-               Wardrik.MCP.add(@mcp, "added", transport: @stub, only: ["echo"], prefix: "extra")
+               Wardrik.MCP.put(@mcp, "added", transport: @stub, only: ["echo"], prefix: "extra")
 
       assert_receive {:tools, @mcp, "added", %{count: 1}}, 10_000
 
@@ -20,17 +20,30 @@ defmodule Wardrik.MCP.ServersTest do
       assert {:error, :not_found} = Wardrik.MCP.remove(@mcp, "added")
     end
 
+    test "replaces a server it added, with the options given last" do
+      listen()
+      assert :ok = Wardrik.MCP.put(@mcp, "replaced", transport: @stub, prefix: "old")
+      assert_receive {:tools, @mcp, "replaced", %{}}, 10_000
+
+      assert :ok =
+               Wardrik.MCP.put(@mcp, "replaced", transport: @stub, only: ["echo"], prefix: "new")
+
+      assert_receive {:tools, @mcp, "replaced", %{count: 1}}, 10_000
+      replaced = tools("replaced")
+      assert ["new__echo"] = Enum.map(replaced, & &1.name)
+    end
+
     test "says why it can't add or remove a server" do
-      assert {:error, "stub is a server already"} =
-               Wardrik.MCP.add(@mcp, "stub", transport: @stub)
+      assert {:error, "stub is a server the app starts with"} =
+               Wardrik.MCP.put(@mcp, "stub", transport: @stub)
 
       assert {:error, "stub is a server the app starts with"} = Wardrik.MCP.remove(@mcp, "stub")
 
       assert {:error, "unknown options [:colour]" <> _} =
-               Wardrik.MCP.add(@mcp, "odd", transport: @stub, colour: "blue")
+               Wardrik.MCP.put(@mcp, "odd", transport: @stub, colour: "blue")
 
       assert {:error, "a server added as the app runs takes its options as data"} =
-               Wardrik.MCP.add(@mcp, "priced", transport: @stub, cost: &Map.new/1)
+               Wardrik.MCP.put(@mcp, "priced", transport: @stub, cost: &Map.new/1)
     end
 
     test "reaches what another node added, through the store they share" do
@@ -43,7 +56,7 @@ defmodule Wardrik.MCP.ServersTest do
       end
 
       assert :ok =
-               Wardrik.MCP.add(Wardrik.MCPCase.One, "shared", transport: @stub, only: ["echo"])
+               Wardrik.MCP.put(Wardrik.MCPCase.One, "shared", transport: @stub, only: ["echo"])
 
       assert :ok = Wardrik.MCP.reconcile(Wardrik.MCPCase.Two)
 
@@ -63,7 +76,7 @@ defmodule Wardrik.MCP.ServersTest do
       port = Wardrik.MCP.HTTPStub.start(self(), path)
       url = "http://127.0.0.1:#{port}" <> if(path == "/", do: "", else: path)
 
-      :ok = Wardrik.MCP.add(@mcp, name, transport: {:streamable_http, url: url})
+      :ok = Wardrik.MCP.put(@mcp, name, transport: {:streamable_http, url: url})
       on_exit(fn -> Wardrik.MCP.remove(@mcp, name) end)
       connect(name)
 
@@ -76,7 +89,7 @@ defmodule Wardrik.MCP.ServersTest do
 
   test "refuses a server over HTTP without an http or https URL" do
     transport = {:streamable_http, url: "mcp.example.com/mcp"}
-    assert {:error, _reason} = Wardrik.MCP.add(@mcp, "bad", transport: transport)
+    assert {:error, _reason} = Wardrik.MCP.put(@mcp, "bad", transport: transport)
   end
 
   describe "a server whose headers name secrets" do
@@ -112,7 +125,7 @@ defmodule Wardrik.MCP.ServersTest do
       url: url
     } do
       server = secure(url, "acme", ["Bearer ", {:secret, "KEY"}])
-      assert :ok = Wardrik.MCP.add(Wardrik.MCPCase.Secrets, "crm", server)
+      assert :ok = Wardrik.MCP.put(Wardrik.MCPCase.Secrets, "crm", server)
 
       assert_receive {:read, "acme", "KEY"}
       assert_receive {:authorization, "Bearer one"}, 5_000
@@ -140,7 +153,7 @@ defmodule Wardrik.MCP.ServersTest do
 
       log =
         ExUnit.CaptureLog.capture_log(fn ->
-          :ok = Wardrik.MCP.add(Wardrik.MCPCase.Secrets, "theirs", theirs)
+          :ok = Wardrik.MCP.put(Wardrik.MCPCase.Secrets, "theirs", theirs)
           assert_receive {:read, "globex", "KEY"}
           :ok = Wardrik.MCP.remove(Wardrik.MCPCase.Secrets, "theirs")
         end)
@@ -170,7 +183,7 @@ defmodule Wardrik.MCP.ServersTest do
       url = "https://mcp.example.com/mcp"
 
       assert :ok =
-               Wardrik.MCP.add(Wardrik.MCPCase.Checked, "remote",
+               Wardrik.MCP.put(Wardrik.MCPCase.Checked, "remote",
                  transport: {:streamable_http, url: url}
                )
 
@@ -178,14 +191,14 @@ defmodule Wardrik.MCP.ServersTest do
       assert_receive {:checked, ^url}
 
       assert {:error, "https://mcp.example.com/mcp can't be reached: it's private"} =
-               Wardrik.MCP.add(Wardrik.MCPCase.Checked, "again",
+               Wardrik.MCP.put(Wardrik.MCPCase.Checked, "again",
                  transport: {:streamable_http, url: url}
                )
     end
 
     test "reaches a server added as the app runs over HTTP alone" do
       assert {:error, "a server added as the app runs is reached over HTTP"} =
-               Wardrik.MCP.add(Wardrik.MCPCase.Checked, "local", transport: @stub)
+               Wardrik.MCP.put(Wardrik.MCPCase.Checked, "local", transport: @stub)
     end
   end
 
@@ -197,7 +210,7 @@ defmodule Wardrik.MCP.ServersTest do
     {:stdio, opts} = @stub
 
     :ok =
-      Wardrik.MCP.add(@mcp, "isolated",
+      Wardrik.MCP.put(@mcp, "isolated",
         transport: {:stdio, [env: %{"STUB_SETTING" => "set"}] ++ opts}
       )
 

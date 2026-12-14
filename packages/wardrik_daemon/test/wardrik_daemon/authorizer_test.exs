@@ -232,7 +232,7 @@ defmodule WardrikDaemon.AuthorizerTest do
           {"agent.define", {:agent, "growth/@jon/notes"}},
           {"agent.forget", {:agent, "growth/@jon/notes"}},
           {"agent.create", {:agents, "growth/@jon"}},
-          {"provider.add", {:provider, "growth/@jon"}}
+          {"provider.put", {:provider, "growth/@jon"}}
         ],
         do: assert(decide(access, jon ++ [action: action, resource: resource]) == :ok)
 

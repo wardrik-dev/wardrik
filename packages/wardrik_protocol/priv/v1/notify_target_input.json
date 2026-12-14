@@ -6,15 +6,9 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "name",
     "url"
   ],
   "properties": {
-    "name": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$",
-      "description": "The target's name. An agent sends to this target when its definition sets notify to this name, for example notify: ops. Use up to 32 letters, digits, - and _."
-    },
     "url": {
       "type": "string",
       "description": "The HTTPS URL that notifications are posted to. Wardrik checks the URL when you add the target and before each notification. It doesn't follow redirects."
@@ -36,7 +30,6 @@
   },
   "examples": [
     {
-      "name": "ops",
       "url": "https://hooks.acme.example/wardrik",
       "secret": {
         "name": "OPS_HOOK_SECRET"

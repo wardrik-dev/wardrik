@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Breaking: `servers.put`, `notify_targets.put` and `providers.put` replace `servers.add`,
+  `notify_targets.add` and `providers.add`. They are `PUT /v1/owners/{owner}/servers/{name}`,
+  `PUT /v1/owners/{owner}/notify_targets/{name}` and `PUT /v1/owners/{owner}/providers/{name}`,
+  and answer `200`. The name is in the path, so `server_input`, `notify_target_input` and
+  `provider_input` no longer have `name`. The actions are `mcp_server.put`, `notify_target.put`
+  and `provider.put`.
 - `agent.definition` answers `source`. It is `config` for an agent that a file declares, and
   `runtime` for an agent defined through the API.
 - A policy entry has `agents`: the agents that use the policy, each with its `id` and `name`.

@@ -4,6 +4,14 @@
 
 - `agent.cancel` wakes a sleeping agent to cancel the turn it waits on. Before, the turn came back
   with the agent's next message, still asking the same question.
+- Breaking: `servers.put`, `notify_targets.put` and `providers.put` replace `servers.add`,
+  `notify_targets.add` and `providers.add`. Each adds the item, or replaces the owner's item with
+  the same name, where the old operation returned a conflict. An item that Wardrik starts with
+  still can't be replaced. A replaced server keeps its sign-ins while it signs in the same way.
+  A replaced OAuth app keeps the accounts that people connected with it, and Wardrik forgets the
+  client it registered for the old app.
+- Breaking: `Wardrik.MCP.put/3` replaces `Wardrik.MCP.add/3`. It adds a server, or replaces the
+  server with that name and closes its connections.
 - `Wardrik.HTTP.MCP.serve/3` takes `:instructions`, what the client's model reads about the
   server and its tools.
 - MCP connections try IPv6 first, then IPv4, so Wardrik reaches MCP servers at hosts that have

@@ -51,7 +51,7 @@ defmodule Wardrik.ConnectionsTest do
     admin = Wardrik.as(wardrik.name, "admin")
 
     {:ok, _app} =
-      Wardrik.run(admin, "providers.add", %{
+      Wardrik.run(admin, "providers.put", %{
         "owner" => "acme",
         "name" => "linear",
         "authorization_endpoint" => "https://linear.test/authorize",

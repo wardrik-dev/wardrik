@@ -46,20 +46,27 @@ defmodule Wardrik.Operations.Servers do
   end
 
   @doc """
-  Adds the server `input` describes for the owner, and starts it on every node. Answers whether
-  agents can call it now, or where the owner signs in first.
-  """
-  @spec add(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
-  def add(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name} = input) do
-    key = Owned.reference(owner, name)
+  Adds the server `input` describes for the owner, or replaces the owner's server with the same
+  name, and starts it on every node. Answers whether agents can call it now, or where the owner
+  signs in first.
 
-    with :ok <- check_unused(wardrik, owner, name),
+  People stay signed in to a replaced server while it signs in the same way. A replaced server
+  that signed in with its own OAuth app, and now signs in another way, forgets that app and the
+  accounts connected with it.
+  """
+  @spec put(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def put(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name} = input) do
+    key = Owned.reference(owner, name)
+    replaced = Owned.get(wardrik, __MODULE__, key)
+
+    with :ok <- check_undeclared(wardrik, owner, name),
          :ok <- reachable(wardrik, input["url"]),
          {:ok, reached, auth} <- signs_in(wardrik, owner, input),
          opts = options(owner, input, reached),
          :ok <- start(wardrik, key, opts),
-         :ok <- Owned.put(wardrik, __MODULE__, record(owner, input, auth, opts)) do
-      :ok = :erpc.multicast(Node.list(), Wardrik.MCP, :add, [Wardrik.mcp(wardrik), key, opts])
+         :ok <- Owned.put(wardrik, __MODULE__, record(owner, input, auth, opts)),
+         :ok <- forget_replaced(wardrik, replaced, opts[:credential_name]) do
+      :ok = :erpc.multicast(Node.list(), Wardrik.MCP, :put, [Wardrik.mcp(wardrik), key, opts])
       change(scope, "server.added", {owner, name, %{"url" => input["url"]}})
       answer(wardrik, owner, opts[:credential_name], name)
     end
@@ -150,16 +157,11 @@ defmodule Wardrik.Operations.Servers do
   defp headers?({:streamable_http, http}), do: Enum.any?(http[:headers] || %{})
   defp headers?(_stdio), do: false
 
-  defp check_unused(wardrik, owner, name) do
-    cond do
-      Owned.get(wardrik, __MODULE__, Owned.reference(owner, name)) != nil -> conflict(owner, name)
-      owner == Owned.deployment() and declared?(wardrik, name) -> conflict(owner, name)
-      true -> :ok
-    end
+  defp check_undeclared(wardrik, owner, name) do
+    if owner == Owned.deployment() and declared?(wardrik, name),
+      do: {:error, Error.new(:conflict, "#{name} is an MCP server Wardrik starts with.")},
+      else: :ok
   end
-
-  defp conflict(owner, name),
-    do: {:error, Error.new(:conflict, "#{owner} has a server #{name} already.")}
 
   defp not_removed(wardrik, owner, name) do
     if owner == Owned.deployment() and declared?(wardrik, name),
@@ -237,7 +239,7 @@ defmodule Wardrik.Operations.Servers do
   defp start(wardrik, key, opts) do
     mcp = Wardrik.mcp(wardrik)
 
-    case Wardrik.MCP.add(mcp, key, opts) do
+    case Wardrik.MCP.put(mcp, key, opts) do
       :ok -> :ok
       {:error, why} -> {:error, Error.new(:invalid_request, "The server doesn't read: #{why}")}
     end
@@ -302,6 +304,12 @@ defmodule Wardrik.Operations.Servers do
   end
 
   defp forget_sign_ins(_wardrik, _record), do: :ok
+
+  defp forget_replaced(wardrik, %{credential: credential} = replaced, kept)
+       when credential != kept,
+       do: forget_sign_ins(wardrik, replaced)
+
+  defp forget_replaced(_wardrik, _replaced, _kept), do: :ok
 
   defp change(scope, type, {owner, name, data}),
     do:

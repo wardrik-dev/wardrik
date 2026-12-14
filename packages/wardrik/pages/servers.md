@@ -69,7 +69,7 @@ Add a server while Wardrik runs, then configure access through your resolver:
 
 ```elixir
 :ok =
-  Wardrik.MCP.add(Wardrik.mcp(MyApp.AgentRuntime), "acme:linear",
+  Wardrik.MCP.put(Wardrik.mcp(MyApp.AgentRuntime), "acme:linear",
     transport: {:streamable_http, url: "https://mcp.linear.app/mcp"},
     prefix: "linear"
   )

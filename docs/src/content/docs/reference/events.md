@@ -134,6 +134,9 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `wardrik.policy.saved`, `wardrik.policy.removed` | `policy` (its `name`), `owner` |
 | `wardrik.provider.added`, `wardrik.provider.removed` | `provider`, `owner` |
 
+Wardrik records `server.added`, `notify_target.added` and `provider.added` both when someone adds
+the item and when someone replaces it.
+
 ## Shared types
 
 | Type | Fields |

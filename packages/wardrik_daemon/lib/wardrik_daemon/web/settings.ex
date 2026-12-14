@@ -17,7 +17,7 @@ defmodule WardrikDaemon.Web.Settings do
 
   @impl true
   def list(scope, owner, opts) do
-    with {:ok, items} <- Settings.list(daemon(), scope, opts[:kind], owner),
+    with {:ok, items} <- Settings.list(scope, opts[:kind], owner),
          do: {:ok, Enum.map(items, &fix/1)}
   end
 
@@ -32,13 +32,13 @@ defmodule WardrikDaemon.Web.Settings do
 
   @impl true
   def add(scope, owner, input, opts) do
-    with {:ok, added} <- Settings.add(daemon(), scope, opts[:kind], owner, input),
-         do: {:ok, fix(added)}
+    with {:ok, saved} <- Settings.put(scope, opts[:kind], owner, input),
+         do: {:ok, fix(saved)}
   end
 
   @impl true
   def remove(scope, owner, name, opts),
-    do: Settings.remove(daemon(), scope, opts[:kind], owner, name)
+    do: Settings.remove(scope, opts[:kind], owner, name)
 
   defp fix(%{"source" => "config"} = item), do: Map.put(item, "fixed", "Set in config.yaml")
   defp fix(item), do: item

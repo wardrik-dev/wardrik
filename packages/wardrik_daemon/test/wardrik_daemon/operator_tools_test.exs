@@ -20,7 +20,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
       workers:
         rules:
           - {verbs: [read, events], kinds: [agent]}
-          - {verbs: [read, add], kinds: [mcp_server, notify_target, provider]}
+          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider]}
           - {verbs: [read], kinds: [secret]}
       observer:
         rules:
@@ -31,7 +31,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
       - {org: deployment, role: observer, subjects: [agent:assistant]}
     """)
 
-    write(context, "policies/sets.yaml", "allow: [notify_target_add]\n")
+    write(context, "policies/sets.yaml", "allow: [notify_target_save]\n")
 
     write(context, "agents/assistant.md", """
     ---
@@ -90,7 +90,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
     answers([
       calling([
         {"c1", "settings_list", %{"kind" => "notify_targets"}},
-        {"c2", "notify_target_add", %{"name" => "ops", "url" => "http://127.0.0.1:9/ops"}},
+        {"c2", "notify_target_save", %{"name" => "ops", "url" => "http://127.0.0.1:9/ops"}},
         {"c3", "secret_request", %{"name" => "GITHUB_TOKEN", "purpose" => "api_key"}},
         {"c4", "agent_runs", %{"agent" => aide}},
         {"c5", "deployment_nodes", %{}}
@@ -116,7 +116,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
 
     answers([
       calling([
-        {"c1", "notify_target_add",
+        {"c1", "notify_target_save",
          %{"owner" => "deployment", "name" => "ops", "url" => "http://127.0.0.1:9/ops"}},
         {"c2", "settings_list", %{"kind" => "secrets"}}
       ]),

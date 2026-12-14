@@ -6,16 +6,10 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "name",
     "url",
     "auth"
   ],
   "properties": {
-    "name": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$",
-      "description": "The server's name. To give an agent this server's tools, add name/* to the agent's tools. Each tool is named name__tool. Use up to 32 letters, digits, - and _. Don't use __."
-    },
     "url": {
       "type": "string",
       "description": "The server's full HTTPS URL. The server must support Streamable HTTP."
@@ -237,7 +231,6 @@
   },
   "examples": [
     {
-      "name": "social",
       "url": "https://mcp.social.example/mcp",
       "auth": {
         "oauth": {
@@ -248,7 +241,6 @@
       }
     },
     {
-      "name": "crm",
       "url": "https://mcp.crm.example/mcp",
       "auth": {
         "secret": {
@@ -257,7 +249,6 @@
       }
     },
     {
-      "name": "docs",
       "url": "https://docs.example.com/mcp",
       "auth": {
         "none": {}
@@ -267,7 +258,6 @@
       ]
     },
     {
-      "name": "github",
       "url": "https://api.githubcopilot.com/mcp/",
       "auth": {
         "oauth": {
@@ -283,7 +273,6 @@
       }
     },
     {
-      "name": "ads",
       "url": "https://mcp.ads.example/mcp",
       "auth": {
         "oauth": {

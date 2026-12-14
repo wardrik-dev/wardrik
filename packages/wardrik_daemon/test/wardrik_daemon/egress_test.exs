@@ -53,7 +53,7 @@ defmodule WardrikDaemon.EgressTest do
 
   defp server(context, url, auth \\ %{"none" => %{}}),
     do:
-      Client.run(context.admin, "servers.add", %{
+      Client.run(context.admin, "servers.put", %{
         "owner" => "growth",
         "name" => "s#{System.unique_integer([:positive])}",
         "url" => url,
@@ -62,7 +62,7 @@ defmodule WardrikDaemon.EgressTest do
 
   defp target(context, url),
     do:
-      Client.run(context.admin, "notify_targets.add", %{
+      Client.run(context.admin, "notify_targets.put", %{
         "owner" => "growth",
         "name" => "t#{System.unique_integer([:positive])}",
         "url" => url

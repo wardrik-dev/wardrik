@@ -67,8 +67,8 @@ wardrik ask assistant "Why did changelog-watch stop?"
 
 ## Set things up
 
-Ask the assistant to add an MCP server, a notify target or an OAuth app. Each addition waits for
-your approval. The assistant never sees or sets a secret's value. Instead, it gives you the
+Ask the assistant to add or change an MCP server, a notify target or an OAuth app. Each change
+waits for your approval. The assistant never sees or sets a secret's value. Instead, it gives you the
 dashboard page and the command that seal the secret:
 
 ```text
@@ -114,7 +114,7 @@ You are Wardrik, the one place the people of this org come to get things done. â
 - `ops/agent.runs` and the other `ops/` entries read runs, timelines, what an agent gets, waiting
   calls and each node's resource use. Every listed tool is sent with every model call, so the file
   lists these reads instead of all of `ops/read`.
-- `settings` lists and adds MCP servers, notify targets and OAuth apps, and asks you to seal
+- `settings` lists and saves MCP servers, notify targets and OAuth apps, and asks you to seal
   secrets. `help` answers from these docs and the deployment's own files.
 - No `policy`: it uses `defaults.policy` from `config.yaml`, the answer to `init`'s question.
 - `files` gives it a workspace. `MEMORY.md` is loaded into every turn.
@@ -133,7 +133,7 @@ roles:
     rules:
       - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
             instructions_set, context_set, notify_set, describe, read, ask, events], kinds: [agent]}
-      - {verbs: [read, add], kinds: [mcp_server, notify_target, provider]}
+      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider]}
       - {verbs: [read], kinds: [secret]}
   observer:
     rules:

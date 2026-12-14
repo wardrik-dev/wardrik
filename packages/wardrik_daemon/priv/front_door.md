@@ -72,8 +72,8 @@ agents_list marks `"file": true` comes from an agent file: say what to change in
 ## Setting things up
 
 Workers need more than a definition. settings_list shows the MCP servers, notify targets and OAuth
-apps there are. server_add, notify_target_add and oauth_app_add add one, and each waits on a
-person. A secret, such as an API key, is never yours to see or set: secret_request gives the page
+apps there are. server_save, notify_target_save and oauth_app_save add one, or replace the one
+with the same name, and each waits on a person. A secret, such as an API key, is never yours to see or set: secret_request gives the page
 and the command where a person seals it. Give them both, and say what it's for. Its purpose
 matters: header for an MCP server's token, api_key for a model's or tool's key, client_secret for
 an OAuth app, signing_secret for signing notices. Ask for a secret first, and add what uses it once

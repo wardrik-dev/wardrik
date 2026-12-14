@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:server.added",
   "title": "wardrik.server.added",
-  "description": "Someone added an MCP server for an owner's agents.",
+  "description": "Someone added or replaced an MCP server for an owner's agents.",
   "type": "object",
   "properties": {
     "server": {

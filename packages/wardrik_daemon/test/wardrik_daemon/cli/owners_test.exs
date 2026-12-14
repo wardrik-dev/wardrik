@@ -4,17 +4,17 @@ defmodule WardrikDaemon.CLI.OwnersTest do
   setup :start_daemon
 
   test "adds and removes an MCP server, and says which accounts are offered", context do
-    assert {0, "Added docs. Agents reach it as docs/*.\n"} =
-             wardrik(context, ["server", "add", "docs", "--url", "http://127.0.0.1:1/mcp"])
+    assert {0, "Saved docs. Agents reach it as docs/*.\n"} =
+             wardrik(context, ["server", "save", "docs", "--url", "http://127.0.0.1:1/mcp"])
 
     assert {0, listed} = wardrik(context, ["server", "ls"])
     assert listed =~ ~r/docs\s+http:\/\/127.0.0.1:1\/mcp\s+none/
     assert {0, "Removed docs.\n"} = wardrik(context, ["server", "rm", "docs"])
 
-    assert {0, "Added wiki. Agents reach it as wiki/*.\n"} =
+    assert {0, "Saved wiki. Agents reach it as wiki/*.\n"} =
              wardrik(context, [
                "server",
-               "add",
+               "save",
                "wiki",
                "--url",
                "http://127.0.0.1:1/mcp",
@@ -24,11 +24,11 @@ defmodule WardrikDaemon.CLI.OwnersTest do
 
     assert {0, "Removed wiki.\n"} = wardrik(context, ["server", "rm", "wiki"])
 
-    assert failing(context, ["server", "add", "docs"]) =~ "Give the server's --url"
+    assert failing(context, ["server", "save", "docs"]) =~ "Give the server's --url"
 
     assert failing(context, [
              "server",
-             "add",
+             "save",
              "crm",
              "--url",
              "http://127.0.0.1:1/mcp",
@@ -45,10 +45,10 @@ defmodule WardrikDaemon.CLI.OwnersTest do
   test "adds, lists and removes an owner's OAuth apps", context do
     assert {0, "No OAuth apps.\n"} = wardrik(context, ["provider", "ls"])
 
-    assert {0, "Added linear. People sign in to linear with it.\n"} =
+    assert {0, "Saved linear. People sign in to linear with it.\n"} =
              wardrik(context, [
                "provider",
-               "add",
+               "save",
                "linear",
                "--authorization-endpoint",
                "https://linear.test/authorize",
@@ -70,7 +70,7 @@ defmodule WardrikDaemon.CLI.OwnersTest do
 
     assert failing(context, [
              "provider",
-             "add",
+             "save",
              "crm",
              "--issuer",
              "https://crm.test",
@@ -90,18 +90,18 @@ defmodule WardrikDaemon.CLI.OwnersTest do
   test "adds, lists and removes an owner's notify targets", context do
     assert {0, "No notify targets.\n"} = wardrik(context, ["notify", "ls"])
 
-    assert {0, "Added ops. Agents route to it with notify: ops.\n"} =
-             wardrik(context, ["notify", "add", "ops", "--url", "http://127.0.0.1:1/hook"])
+    assert {0, "Saved ops. Agents route to it with notify: ops.\n"} =
+             wardrik(context, ["notify", "save", "ops", "--url", "http://127.0.0.1:1/hook"])
 
     assert {0, listed} = wardrik(context, ["notify", "ls"])
     assert listed =~ ~r/ops\s+webhook\s+http:\/\/127.0.0.1:1\/hook/
     assert {0, "Removed ops.\n"} = wardrik(context, ["notify", "rm", "ops"])
 
-    assert failing(context, ["notify", "add", "ops"]) =~ "Give the webhook's --url"
+    assert failing(context, ["notify", "save", "ops"]) =~ "Give the webhook's --url"
 
     assert failing(context, [
              "notify",
-             "add",
+             "save",
              "signed",
              "--url",
              "http://127.0.0.1:1/hook",

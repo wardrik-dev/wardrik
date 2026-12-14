@@ -121,7 +121,7 @@ An org or user can add a webhook for their own agents:
 
 ```sh
 echo "$SECRET" | wardrik vault put HOOK_SECRET --org acme --for signing_secret
-wardrik notify add alerts --org acme --url https://hooks.acme.example/wardrik --secret HOOK_SECRET
+wardrik notify save alerts --org acme --url https://hooks.acme.example/wardrik --secret HOOK_SECRET
 ```
 
 Reference the webhook in an agent file with `notify: alerts`.
