@@ -356,6 +356,23 @@ defmodule WardrikCore.TurnTest do
 
       assert {:error, %ReqLLM.Error.API.Request{status: 400}} = Turn.run(context)
     end
+
+    test "isn't tried again when the provider rejects it as the stream opens", %{
+      context: context,
+      calls: calls
+    } do
+      rejected = %ReqLLM.Error.API.Request{reason: "Prompt is too long", status: 400}
+      opened = %ReqLLM.Error.API.Stream{reason: "Stream failed", cause: rejected}
+      broke = %ReqLLM.Error.API.Stream{reason: "Stream processing failed", cause: opened}
+
+      stub(ReqLLM, :stream_text, fn _model, _messages, _opts ->
+        Agent.update(calls, &(&1 + 1))
+        {:error, broke}
+      end)
+
+      assert {:error, ^rejected} = Turn.run(context)
+      assert Agent.get(calls, & &1) == 1
+    end
   end
 
   describe "checkpoints" do

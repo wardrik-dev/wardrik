@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- If a provider rejects a prompt as too long, the history is summarised and the model is called once
+  more. Before, the turn failed.
 - `compaction` takes `model`, the model that writes the summaries, and `model_options`, the options
   for its calls. For example, `compaction: {model: "anthropic:claude-haiku-4-5"}` writes the
   summaries with a cheaper model than the agent's.
