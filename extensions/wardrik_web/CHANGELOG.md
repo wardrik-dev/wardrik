@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- The chat page no longer freezes on a long conversation while an answer streams in. The timeline
+  is a LiveView stream, and a tool's arguments and result are colored when you open them.
+- A long answer no longer slows the page as it streams in. The page draws new text at most every
+  100 ms, and renders only the block of markdown being written.
+- The dashboard's pages no longer redraw themselves on every event. The audit log and
+  a followed operation's events are LiveView streams, shown by the new
+  `WardrikWeb.Components.event_stream/1`.
+- The dashboard turns the 1Password extension off on its pages. The extension scans every element
+  a page changes, which slowed a long chat. It no longer fills fields on the dashboard.
+- The chat page's sidebar scrolls, shows each conversation on one line, and folds all but the 10
+  newest. A thread from a channel is named by the channel and the time it started, in UTC.
+- On the page that lists the agents to chat with, you can click anywhere in an agent's row.
+- Breaking: `WardrikWeb.Timeline.timeline/1` takes the page's `@streams.items`. Call
+  `WardrikWeb.Timeline.init/1` when the page mounts, and `put_items/2` with the items
+  `agent.timeline` returns. The new `WardrikWeb.Drafts` component takes the place of the `drafts`
+  and `doing` attributes.
+
 ## 0.1.0 (2026-12-14)
 
 - The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.

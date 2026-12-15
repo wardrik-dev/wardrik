@@ -4,7 +4,9 @@ defmodule WardrikWeb.ChatTest do
   import Phoenix.ConnTest
   import Phoenix.LiveViewTest
 
+  alias WardrikWeb.Drafts
   alias WardrikWeb.Test.Server
+  alias WardrikWeb.Timeline
 
   @endpoint WardrikWeb.Test.Endpoint
 
@@ -98,41 +100,123 @@ defmodule WardrikWeb.ChatTest do
 
   test "says what the agent does while it works, and asks in plain words" do
     html =
-      render_component(&WardrikWeb.Timeline.timeline/1,
+      render_component(&Timeline.timeline/1,
         items: [
-          %{
-            "kind" => "run",
-            "status" => "waiting",
-            "interrupts" => [
-              %{"id" => "c1", "name" => "claude__execute", "arguments" => %{"command" => "ls ~"}}
-            ]
-          }
+          {"item-r1",
+           %{
+             "kind" => "run",
+             "status" => "waiting",
+             "interrupts" => [
+               %{"id" => "c1", "name" => "claude__execute", "arguments" => %{"command" => "ls ~"}}
+             ]
+           }}
         ],
-        drafts: %{},
-        chat: true,
-        doing: %{
-          "since" => "2026-11-16T18:00:00Z",
-          "doing" => [%{"type" => "wardrik.tool_call.started", "tool" => %{"name" => "claude"}}]
-        }
+        chat: true
       )
 
-    assert html =~ "Using claude"
-    assert html =~ ~s(data-since="2026-11-16T18:00:00Z")
     assert html =~ "Allow claude/execute?"
     assert html =~ "<dt>command</dt>"
     assert html =~ "<code>ls ~</code>"
 
+    using = %{
+      "since" => "2026-11-16T18:00:00Z",
+      "doing" => [%{"type" => "wardrik.tool_call.started", "tool" => %{"name" => "claude"}}]
+    }
+
+    html = render_component(Drafts, id: "drafts", doing: using)
+    assert html =~ "Using claude"
+    assert html =~ ~s(data-since="2026-11-16T18:00:00Z")
+
     thinking = %{"doing" => [%{"type" => "wardrik.message.started"}]}
+    assert render_component(Drafts, id: "drafts", doing: thinking) =~ "Thinking"
+  end
 
-    html =
-      render_component(&WardrikWeb.Timeline.timeline/1, items: [], drafts: %{}, doing: thinking)
+  test "shows items that are new or changed, and replaces them all once one is gone" do
+    ask = %{"id" => "m1", "kind" => "user", "text" => "Hi"}
+    run = %{"id" => "r1", "kind" => "run", "status" => "running"}
+    done = %{run | "status" => "completed"}
 
-    assert html =~ "Thinking"
+    socket =
+      %Phoenix.LiveView.Socket{
+        private: %{live_temp: %{}, lifecycle: %Phoenix.LiveView.Lifecycle{}}
+      }
+      |> Timeline.init()
+      |> Timeline.put_items([ask, run])
+
+    assert list_inserted(socket) == [ask, run]
+
+    socket =
+      socket
+      |> mark_sent()
+      |> Timeline.put_items([ask, done])
+
+    assert list_inserted(socket) == [done]
+    refute socket.assigns.streams.items.reset?
+
+    socket =
+      socket
+      |> mark_sent()
+      |> Timeline.put_items([done])
+
+    assert list_inserted(socket) == [done]
+    assert socket.assigns.streams.items.reset?
+  end
+
+  defp list_inserted(socket) do
+    socket.assigns.streams.items.inserts
+    |> Enum.reverse()
+    |> Enum.map(&elem(&1, 2))
+  end
+
+  defp mark_sent(socket),
+    do: update_in(socket.assigns.streams.items, &Phoenix.LiveView.LiveStream.prune/1)
+
+  test "draws the pieces of an answer together, and drops it once complete", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage")
+    message = %{"message" => %{"id" => "m9"}}
+
+    for delta <- ["One.\n\n", "Tw", "o."] do
+      data = Map.put(message, "delta", delta)
+      event = %{"type" => "wardrik.message.delta", "data" => data}
+      send(view.pid, {WardrikWeb.Follow, {:event, event}})
+    end
+
+    send(view.pid, {Timeline, :draw})
+    render(view)
+    assert has_element?(view, "#draft-m9 p", "One.")
+    assert has_element?(view, "#draft-m9 p", "Two.")
+
+    event = %{"type" => "wardrik.message.completed", "data" => message}
+    send(view.pid, {WardrikWeb.Follow, {:event, event}})
+    render(view)
+    refute has_element?(view, "#draft-m9")
+  end
+
+  test "splits markdown into blocks, and keeps code and lists whole" do
+    code = "```elixir\na\n\nb\n```"
+
+    assert Drafts.split_blocks("") == []
+    assert Drafts.split_blocks("One.\n\nTwo") == [{"One.\n\n", 0}, {"Two", 1}]
+
+    assert Drafts.split_blocks("One.\n\n#{code}\n\nTwo") ==
+             [{"One.\n\n", 0}, {code <> "\n\n", 1}, {"Two", 2}]
+
+    assert Drafts.split_blocks("```\na\n\nb") == [{"```\na\n\nb", 0}]
+    assert Drafts.split_blocks("1. a\n\n2. b\n\n   c") == [{"1. a\n\n2. b\n\n   c", 0}]
+  end
+
+  test "folds older conversations, and names a channel's threads by when they started", %{
+    conn: conn
+  } do
+    {:ok, _view, html} = live(conn, "/ops/chat/digest")
+
+    assert html =~ "slack 2026-11-16 00:00"
+    assert html =~ "2 older"
   end
 
   test "drops raw HTML and unsafe links from markdown" do
     html =
-      render_component(&WardrikWeb.Timeline.markdown/1,
+      render_component(&Timeline.markdown/1,
         text: "**bold** <script>alert(1)</script> [x](javascript:alert(1))"
       )
 

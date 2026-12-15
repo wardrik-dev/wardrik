@@ -4,8 +4,16 @@ defmodule WardrikWeb.Timeline do
   calls that wait on a person, and the answer as it streams in. The agent page and the chat page
   both show it.
 
-  A page that shows it assigns `:scope`, `:input` (the agent and conversation) and `:drafts`, and
-  passes its events here:
+  A page that shows it assigns `:scope` and `:input` (the agent and conversation). It calls
+  `init/1` when it mounts, and `put_items/2` each time it reads `agent.timeline`:
+
+      def mount(_params, _session, socket), do: {:ok, socket |> WardrikWeb.Timeline.init() |> load()}
+
+      <WardrikWeb.Timeline.timeline items={@streams.items} />
+      <.live_component module={WardrikWeb.Drafts} id="drafts" />
+
+  The items are a LiveView stream: the server doesn't keep them, and the browser updates only the
+  items that changed. `WardrikWeb.Drafts` shows the answer being written. The page passes its events here:
 
       def handle_event(event, params, socket) when event in ~w(ask approve deny),
         do: {:noreply, WardrikWeb.Timeline.handle_event(event, params, socket, &load/1)}
@@ -16,14 +24,79 @@ defmodule WardrikWeb.Timeline do
 
   use Phoenix.Component
 
-  import Phoenix.LiveView, only: [clear_flash: 1, push_event: 3, put_flash: 3]
+  import Phoenix.LiveView,
+    only: [
+      clear_flash: 1,
+      push_event: 3,
+      send_update: 2,
+      put_flash: 3,
+      stream: 3,
+      stream: 4,
+      stream_configure: 3,
+      attach_hook: 4
+    ]
+
   import WardrikWeb.Components
+
+  @draw_every 100
 
   @markdown [
     extension: [strikethrough: true, table: true, autolink: true, tasklist: true],
     render: [hardbreaks: true],
     sanitize: MDEx.Document.default_sanitize_options()
   ]
+
+  @doc "Prepares the socket to show a conversation, with no items and no drafts yet."
+  @spec init(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def init(socket) do
+    socket
+    |> stream_configure(:items, dom_id: &"item-#{&1["id"]}")
+    |> stream(:items, [])
+    |> assign(shown: [], received: %{}, draw_due: false)
+    |> attach_hook(:draw_drafts, :handle_info, &draw_drafts/2)
+  end
+
+  @doc """
+  Forgets which items the browser has, so the next `put_items/2` sends all of them.
+
+  Call it before the page shows the timeline again after hiding it.
+  """
+  @spec forget_shown(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def forget_shown(socket), do: assign(socket, :shown, [])
+
+  @doc """
+  Shows `items`, as `agent.timeline` returns them. Sends the browser the items that are new or
+  changed since the last call.
+
+  When an item it showed before is gone, as after the conversation is cleared, it replaces them all.
+  """
+  @spec put_items(Phoenix.LiveView.Socket.t(), [map()]) :: Phoenix.LiveView.Socket.t()
+  def put_items(socket, items) do
+    shown = Enum.map(items, &{&1["id"], :erlang.phash2(&1)})
+    before = socket.assigns.shown
+    socket = assign(socket, :shown, shown)
+
+    if continues?(shown, before),
+      do: stream(socket, :items, list_changed(items, shown, before)),
+      else: stream(socket, :items, items, reset: true)
+  end
+
+  defp continues?(shown, before) do
+    before_ids = Enum.map(before, &elem(&1, 0))
+
+    shown
+    |> Enum.map(&elem(&1, 0))
+    |> List.starts_with?(before_ids)
+  end
+
+  defp list_changed(items, shown, before) do
+    before = MapSet.new(before)
+
+    items
+    |> Enum.zip(shown)
+    |> Enum.reject(fn {_item, version} -> version in before end)
+    |> Enum.map(&elem(&1, 0))
+  end
 
   @doc """
   Runs the page's `"ask"`, `"approve"` or `"deny"` event on the agent, then calls `reload` with
@@ -80,7 +153,11 @@ defmodule WardrikWeb.Timeline do
   defp put_present(map, _key, value) when value in [nil, ""], do: map
   defp put_present(map, key, value), do: Map.put(map, key, value)
 
-  @doc "Adds a streamed piece of an answer to `:drafts`, and drops the answer once it's complete."
+  @doc """
+  Adds a streamed piece of an answer, and drops the answer once it's complete.
+
+  `WardrikWeb.Drafts` shows the pieces at most once every #{@draw_every} ms.
+  """
   @spec add_draft(map(), Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
   def add_draft(
         %{
@@ -88,106 +165,99 @@ defmodule WardrikWeb.Timeline do
           "data" => %{"message" => %{"id" => id}, "delta" => delta}
         },
         socket
-      ),
-      do: update(socket, :drafts, &Map.update(&1, id, delta, fn text -> text <> delta end))
+      ) do
+    socket
+    |> update(:received, &Map.update(&1, id, delta, fn text -> text <> delta end))
+    |> schedule_draw()
+  end
 
   def add_draft(
         %{"type" => "wardrik.message.completed", "data" => %{"message" => %{"id" => id}}},
         socket
-      ),
-      do: update(socket, :drafts, &Map.delete(&1, id))
+      ) do
+    socket
+    |> update(:received, &Map.delete(&1, id))
+    |> draw()
+  end
 
   def add_draft(_event, socket), do: socket
 
+  defp schedule_draw(%{assigns: %{draw_due: true}} = socket), do: socket
+
+  defp schedule_draw(socket) do
+    Process.send_after(self(), {__MODULE__, :draw}, @draw_every)
+    assign(socket, :draw_due, true)
+  end
+
+  defp draw_drafts({__MODULE__, :draw}, socket) do
+    socket = assign(socket, :draw_due, false)
+    {:halt, draw(socket)}
+  end
+
+  defp draw_drafts(_message, socket), do: {:cont, socket}
+
+  defp draw(socket) do
+    send_update(WardrikWeb.Drafts, id: "drafts", drafts: socket.assigns.received)
+    socket
+  end
+
   @doc """
-  The conversation, oldest first, with the answers being written at its end.
+  The conversation's messages and runs, oldest first.
 
   `chat` shows it as a chat: no run headers, costs or models, and thinking folded away.
   """
-  attr :items, :list, required: true
-  attr :drafts, :map, required: true
+  attr :items, :any, required: true, doc: "The page's `@streams.items`."
   attr :chat, :boolean, default: false
   attr :empty, :string, default: "No messages yet."
-
-  attr :doing, :map,
-    default: nil,
-    doc: "The agent's activity while a run goes, as `agent.read` gives it. Shown at the end."
 
   @spec timeline(map()) :: Phoenix.LiveView.Rendered.t()
   def timeline(assigns) do
     ~H"""
-    <div class={["timeline", @chat && "chat"]} id="timeline" phx-hook="FollowEnd">
-      <div :if={@items == [] and @drafts == %{}} class="card empty">{@empty}</div>
-      <%= for item <- @items do %>
-        <article :if={item["kind"] == "user"} class="msg user">
-          <header :if={!@chat}>
-            <b>{item["sender"] || "user"}</b><span>{ago(item["at"])}</span>
-          </header>
-          <div class="text">{item["text"]}</div>
-        </article>
-        <article :if={item["kind"] == "run"} class="msg">
-          <header :if={!@chat}>
-            <span><b>Run</b> <span :if={item["model"]} class="mono">{item["model"]}</span></span>
-            <span class="actions">
-              <span>{micro_usd(item["cost_micro_usd"])}</span>
-              <span>{ago(item["started_at"])}</span>
-              <.status value={item["status"]} />
-            </span>
-          </header>
-          <.step :for={step <- item["steps"] || []} step={step} chat={@chat} />
-          <div :if={item["error"]} class="step">
-            <span class="pill error">error</span> {item["error"]}
-          </div>
-          <.ask
-            :for={interrupt <- item["interrupts"] || []}
-            :if={item["status"] == "waiting"}
-            interrupt={interrupt}
-          />
-        </article>
-      <% end %>
-      <article :for={{id, text} <- @drafts} class="msg" id={"draft-#{id}"}>
-        <header :if={!@chat}><b>Generating…</b><span class="pill running">running</span></header>
-        <div class="step"><.markdown text={text} /></div>
-      </article>
-      <.working :if={@doing} doing={@doing} />
+    <div class={["timeline", @chat && "chat"]} id="timeline" phx-hook="FollowEnd" phx-update="stream">
+      <div class="card empty" id="timeline-empty">{@empty}</div>
+      <.item :for={{id, item} <- @items} id={id} item={item} chat={@chat} />
     </div>
     """
   end
 
-  attr :doing, :map, required: true
+  attr :id, :string, required: true
+  attr :item, :map, required: true
+  attr :chat, :boolean, required: true
 
-  # A line saying what the agent does now, with how long it has been at it.
-  defp working(assigns) do
-    assigns = assign(assigns, :label, working_label(assigns.doing["doing"] || []))
-
+  defp item(%{item: %{"kind" => "user"}} = assigns) do
     ~H"""
-    <div class="working" role="status">
-      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span>{@label}</span>
-      <span
-        :if={@doing["since"]}
-        class="sub"
-        id="working-elapsed"
-        phx-hook="Elapsed"
-        phx-update="ignore"
-        data-since={@doing["since"]}
-      ></span>
-    </div>
+    <article id={@id} class="msg user">
+      <header :if={!@chat}>
+        <b>{@item["sender"] || "user"}</b><span>{ago(@item["at"])}</span>
+      </header>
+      <div class="text">{@item["text"]}</div>
+    </article>
     """
   end
 
-  @running ~w(wardrik.tool_call.started wardrik.tool_call.retrying)
-
-  defp working_label(doing) do
-    case Enum.filter(doing, &(&1["type"] in @running)) do
-      [] -> step_label(List.last(doing))
-      calls -> "Using " <> Enum.map_join(calls, ", ", &tool_name(&1["tool"]["name"]))
-    end
+  defp item(%{item: %{"kind" => "run"}} = assigns) do
+    ~H"""
+    <article id={@id} class="msg">
+      <header :if={!@chat}>
+        <span><b>Run</b> <span :if={@item["model"]} class="mono">{@item["model"]}</span></span>
+        <span class="actions">
+          <span>{micro_usd(@item["cost_micro_usd"])}</span>
+          <span>{ago(@item["started_at"])}</span>
+          <.status value={@item["status"]} />
+        </span>
+      </header>
+      <.step :for={step <- @item["steps"] || []} step={step} chat={@chat} />
+      <div :if={@item["error"]} class="step">
+        <span class="pill error">error</span> {@item["error"]}
+      </div>
+      <.ask
+        :for={interrupt <- @item["interrupts"] || []}
+        :if={@item["status"] == "waiting"}
+        interrupt={interrupt}
+      />
+    </article>
+    """
   end
-
-  defp step_label(%{"type" => "wardrik.message.retrying"}), do: "Trying the model again"
-  defp step_label(%{"type" => "wardrik.message.started"}), do: "Thinking"
-  defp step_label(_step), do: "Working"
 
   @doc """
   The name a person reads for tool `name`: an MCP tool's `server__tool` as `server/tool`, as

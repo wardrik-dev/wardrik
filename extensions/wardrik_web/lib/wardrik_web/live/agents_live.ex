@@ -13,6 +13,7 @@ defmodule WardrikWeb.AgentsLive do
     socket =
       socket
       |> assign(page_title: "Agents", query: "", only: "", agents: [], error: nil)
+      |> assign(shown: [], statuses: @statuses)
       |> load()
       |> Follow.agents()
 
@@ -21,7 +22,10 @@ defmodule WardrikWeb.AgentsLive do
 
   @impl true
   def handle_event("filter", params, socket) do
-    {:noreply, assign(socket, query: params["query"] || "", only: params["only"] || "")}
+    {:noreply,
+     socket
+     |> assign(query: params["query"] || "", only: params["only"] || "")
+     |> filter()}
   end
 
   @impl true
@@ -30,10 +34,18 @@ defmodule WardrikWeb.AgentsLive do
 
   defp load(socket) do
     case Wardrik.Scope.run(socket.assigns.scope, "agents.list", %{}) do
-      {:ok, %{"agents" => agents}} -> assign(socket, agents: agents, error: nil)
-      {:error, error} -> assign(socket, error: error.message)
+      {:ok, %{"agents" => agents}} ->
+        socket
+        |> assign(agents: agents, error: nil)
+        |> filter()
+
+      {:error, error} ->
+        assign(socket, error: error.message)
     end
   end
+
+  defp filter(%{assigns: %{agents: agents, query: query, only: only}} = socket),
+    do: assign(socket, :shown, show(agents, query, only))
 
   defp show(agents, query, only) do
     query = String.downcase(query)
@@ -57,12 +69,6 @@ defmodule WardrikWeb.AgentsLive do
 
   @impl true
   def render(assigns) do
-    assigns =
-      assign(assigns,
-        statuses: @statuses,
-        shown: show(assigns.agents, assigns.query, assigns.only)
-      )
-
     ~H"""
     <.head title="Agents" lead="All agents and conversations you can access.">
       <:actions>
@@ -110,7 +116,7 @@ defmodule WardrikWeb.AgentsLive do
           </tr>
         </thead>
         <tbody>
-          <tr :for={agent <- @shown}>
+          <tr :for={agent <- @shown} :key={label(agent)}>
             <td class="lead">
               <.link navigate={link_to(@dashboard, agent)}>{agent["id"]}</.link>
               <div :if={agent["conversation"]} class="sub">{agent["conversation"]}</div>

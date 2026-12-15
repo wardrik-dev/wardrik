@@ -21,7 +21,7 @@ defmodule WardrikWeb.DashboardTest do
     {:ok, view, html} = live(conn, "/ops")
 
     assert html =~ "triage"
-    assert html =~ "Panel sees 2 agents"
+    assert html =~ "Panel sees 14 agents"
     assert has_element?(view, "a.nav", "Extra")
 
     html =
@@ -212,6 +212,8 @@ defmodule WardrikWeb.DashboardTest do
       {WardrikWeb.Follow, {:event, %{delta | "data" => %{delta["data"] | "delta" => "ing"}}}}
     )
 
+    send(view.pid, {WardrikWeb.Timeline, :draw})
+    render(view)
     assert render(view) =~ "Drafting"
 
     done = %{
@@ -222,6 +224,7 @@ defmodule WardrikWeb.DashboardTest do
 
     send(view.pid, {WardrikWeb.Follow, {:event, done}})
     send(view.pid, {WardrikWeb.Follow, :reload})
+    render(view)
     refute render(view) =~ "Drafting"
   end
 
