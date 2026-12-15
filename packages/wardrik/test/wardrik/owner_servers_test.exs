@@ -82,8 +82,10 @@ defmodule Wardrik.OwnerServersTest do
     servers = Wardrik.MCP.Servers.all(mcp)
     assert Map.has_key?(servers, "acme:crm")
 
-    assert {:ok, [%Wardrik.MCPServer{name: "crm", url: "http://127.0.0.1:1/other"}]} =
+    assert {:ok, [%Wardrik.MCPServer{name: "crm", url: "http://127.0.0.1:1/other"} = crm]} =
              Wardrik.Servers.list(scope, "acme")
+
+    assert crm.settings == %{"url" => "http://127.0.0.1:1/other", "auth" => %{"none" => %{}}}
 
     assert {:ok, [%Wardrik.MCPServer{name: "wiki", source: :config}]} =
              Wardrik.Servers.list(scope, "deployment")
@@ -101,6 +103,44 @@ defmodule Wardrik.OwnerServersTest do
 
     assert Enum.map(events, & &1["type"]) ==
              ~w(wardrik.server.added wardrik.server.added wardrik.server.removed)
+  end
+
+  test "keeps what a server was saved with, and recovers what it can from a version 1 record" do
+    saved = %{
+      "url" => "https://crm.test/mcp",
+      "auth" => %{"secret" => %{"name" => "CRM_KEY"}},
+      "only" => ["search"]
+    }
+
+    record = %{
+      owner: "acme",
+      name: "crm",
+      url: "https://crm.test/mcp",
+      auth: "secret",
+      provider: nil,
+      credential: nil,
+      settings: saved
+    }
+
+    kept =
+      record
+      |> Servers.dump()
+      |> JSON.encode!()
+      |> JSON.decode!()
+
+    assert {:ok, %{settings: ^saved}} = Servers.load(Servers.version(), kept)
+
+    old = Map.drop(kept, ["settings"])
+    assert {:ok, %{settings: %{"url" => "https://crm.test/mcp"} = secret}} = Servers.load(1, old)
+    refute Map.has_key?(secret, "auth")
+
+    assert {:ok, %{settings: %{"auth" => %{"none" => %{}}}}} =
+             Servers.load(1, %{old | "auth" => "none"})
+
+    named = %{old | "auth" => "oauth", "provider" => "linear", "credential" => "acme:linear"}
+
+    assert {:ok, %{settings: %{"auth" => %{"oauth" => %{"provider" => "linear"}}}}} =
+             Servers.load(1, named)
   end
 
   test "reaches an agent's own server, else one it may use, else the deployment's", %{

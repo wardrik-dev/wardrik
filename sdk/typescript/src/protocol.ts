@@ -1911,6 +1911,18 @@ export interface Server {
    * How its agents sign in to it.
    */
   auth: "oauth" | "secret" | "none";
+  /**
+   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only and except. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
+   */
+  settings?: {
+    url?: string;
+    /**
+     * As servers.put takes it.
+     */
+    auth?: {};
+    only?: string[];
+    except?: string[];
+  };
 }
 /**
  * What servers.put answers: that the owner's agents can call the server now, or where someone signs in to it first.

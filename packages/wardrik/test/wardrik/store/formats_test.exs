@@ -39,7 +39,8 @@ defmodule Wardrik.Store.FormatsTest do
       url: "https://crm.example/mcp",
       auth: "oauth",
       provider: nil,
-      credential: "acme:server:crm"
+      credential: "acme:server:crm",
+      settings: %{"url" => "https://crm.example/mcp", "auth" => %{"oauth" => %{}}}
     }
 
     target = %{owner: "acme", name: "ops", url: "https://hooks.example/ops", secret: nil}

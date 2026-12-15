@@ -11,7 +11,7 @@ defmodule WardrikWeb.Test.Servers do
         "owner" => "acme",
         "name" => "github",
         "url" => "https://gh.test/mcp",
-        "fixed" => "Set in config.yaml"
+        "source" => "config"
       },
       %{
         "owner" => "acme",
@@ -49,11 +49,16 @@ defmodule WardrikWeb.Test.Servers do
     }
 
   @impl true
-  def add(_scope, _owner, %{"name" => "bad"}, _opts), do: {:error, "That name is taken."}
+  def put(_scope, _owner, %{"name" => "bad"}, _opts), do: {:error, "That name is taken."}
 
-  def add(_scope, owner, input, _opts) do
+  def put(_scope, owner, input, _opts) do
     item = Map.merge(%{"owner" => owner}, Map.delete(input, "token"))
-    Agent.update(__MODULE__, &(&1 ++ [item]))
+
+    kept = fn items ->
+      Enum.reject(items, &(&1["owner"] == owner and &1["name"] == item["name"]))
+    end
+
+    Agent.update(__MODULE__, &(kept.(&1) ++ [item]))
     {:ok, item}
   end
 
@@ -100,7 +105,7 @@ defmodule WardrikWeb.Test.Secrets do
   def common(_opts), do: ~w(name purpose value)
 
   @impl true
-  def add(_scope, _owner, input, _opts), do: {:ok, Map.delete(input, "value")}
+  def put(_scope, _owner, input, _opts), do: {:ok, Map.delete(input, "value")}
 
   @impl true
   def remove(_scope, _owner, _name, _opts), do: :ok

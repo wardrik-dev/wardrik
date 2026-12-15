@@ -4,6 +4,10 @@
 
 - `wardrik agent follow` says "Following" once it follows the agent. Before, it could say so
   first, and miss what the agent did right after.
+- The dashboard edits MCP servers, secrets, notify targets and OAuth apps in place. An entry from
+  `config.yaml` opens read-only, with "Save as new" to save a copy under a new name.
+- The dashboard opens an agent from `agents/` read-only, with "Save as new agent". The new agent
+  gets the definition, but not the triggers.
 - Breaking: `wardrik server save`, `wardrik notify save` and `wardrik provider save` replace
   `server add`, `notify add` and `provider add`. Each adds the item, or replaces the owner's item
   with the same name.

@@ -108,6 +108,8 @@ defmodule WardrikWeb.Form do
     }
   end
 
+  defp params(kind, _schema, _value) when kind in [:object, :list], do: nil
+
   defp params(:lines, _schema, value) when is_list(value), do: Enum.join(value, "\n")
   defp params(:checks, _schema, value) when is_list(value), do: value
   defp params(:const, _schema, _value), do: nil

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Breaking: `WardrikWeb.Settings` has `c:put/4` in place of `add/4`, and an item's `"source"`
+  of `"config"` in place of `"fixed"`. The settings pages open each item in the form that adds
+  one, read-only for an item from your configuration or another owner, with "Save as new". An
+  item's `"input"` gives the values the form opens with.
+- The agent page opens an agent that a file defines read-only, with "Save as new agent". The new
+  agent doesn't get the triggers.
 - The Policies page shows extension panels under the editor, in its column, so a long list of
   policies doesn't run into them.
 - A YAML or JSON block with nothing to color, such as one word, no longer freezes the page.

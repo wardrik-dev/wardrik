@@ -231,6 +231,7 @@ defmodule WardrikWeb.AgentLive do
           id="definition"
           scope={@scope}
           agent={@agent}
+          dashboard={@dashboard}
         />
         <.live_component
           :if={@tab == "triggers"}

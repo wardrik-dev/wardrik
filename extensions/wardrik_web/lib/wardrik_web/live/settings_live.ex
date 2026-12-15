@@ -21,7 +21,9 @@ defmodule WardrikWeb.SettingsLive do
         owner: nil,
         items: [],
         params: %{},
-        added: nil,
+        name: "",
+        opened: nil,
+        saved: nil,
         error: nil
       )
 
@@ -49,7 +51,14 @@ defmodule WardrikWeb.SettingsLive do
 
   def handle_params(params, _uri, socket) do
     owner = params["owner"] || List.first(socket.assigns.owners)
-    {:noreply, load(assign(socket, :owner, owner))}
+
+    socket =
+      socket
+      |> assign(owner: owner)
+      |> close()
+      |> load()
+
+    {:noreply, socket}
   end
 
   @impl true
@@ -60,20 +69,39 @@ defmodule WardrikWeb.SettingsLive do
     {:noreply, push_patch(socket, to: to)}
   end
 
-  def handle_event("change", %{"input" => params}, socket),
-    do: {:noreply, assign(socket, :params, params)}
+  def handle_event("change", changed, socket)
+      when is_map_key(changed, "input") or is_map_key(changed, "name"),
+      do:
+        {:noreply,
+         assign(socket,
+           params: changed["input"] || %{},
+           name: changed["name"] || socket.assigns.name
+         )}
 
-  def handle_event("dismiss", _params, socket), do: {:noreply, assign(socket, :added, nil)}
+  def handle_event("dismiss", _params, socket), do: {:noreply, assign(socket, :saved, nil)}
 
-  def handle_event("add", %{"input" => params}, socket) do
+  def handle_event("open", %{"name" => name}, socket) do
+    item = Enum.find(socket.assigns.items, &(&1["name"] == name))
+    {:noreply, open(socket, item)}
+  end
+
+  def handle_event("copy", _params, socket),
+    do: {:noreply, assign(socket, opened: :copy, name: socket.assigns.name <> "-2")}
+
+  def handle_event("close", _params, socket), do: {:noreply, close(socket)}
+
+  def handle_event("save", form, socket) do
     %{source: {module, opts}, scope: scope, owner: owner, schema: schema} = socket.assigns
+    name = String.trim(form["name"] || socket.assigns.name)
+    params = Map.put(form["input"] || %{}, "name", name)
 
     with {:ok, input} <- read(schema, params, socket.assigns.page.noun),
-         {:ok, added} <- module.add(scope, owner, input, opts) do
+         {:ok, saved} <- module.put(scope, owner, input, opts) do
       {:noreply,
        socket
-       |> assign(params: %{}, added: added)
-       |> put_flash(:info, "Added #{input["name"]}.")
+       |> close()
+       |> assign(saved: saved)
+       |> put_flash(:info, "Saved #{name}.")
        |> load()}
     else
       {:error, error} -> {:noreply, put_flash(socket, :error, message(error))}
@@ -92,6 +120,22 @@ defmodule WardrikWeb.SettingsLive do
   def handle_event(event, value, socket),
     do: {:noreply, assign(socket, :params, Form.handle(event, value, socket.assigns.params))}
 
+  defp open(socket, item) do
+    %{schema: schema, owner: owner} = socket.assigns
+    values = item["input"] || Map.take(item, Map.keys(schema["properties"]))
+
+    assign(socket,
+      opened: if(changeable?(item, owner), do: :edit, else: :view),
+      name: item["name"],
+      params: Form.params(schema, values) || %{}
+    )
+  end
+
+  defp close(socket), do: assign(socket, opened: nil, name: "", params: %{})
+
+  defp changeable?(item, owner),
+    do: item["source"] != "config" and (item["owner"] || owner) == owner
+
   defp read(schema, params, noun) do
     case Form.read(schema, params) do
       :none -> {:error, "Fill in the #{noun}'s required fields."}
@@ -106,13 +150,14 @@ defmodule WardrikWeb.SettingsLive do
     end
   end
 
-  defp removable?(item, owner), do: !item["fixed"] and (item["owner"] || owner) == owner
-
   defp more?(schema, common) do
     schema["properties"]
     |> Map.keys()
     |> Enum.any?(&(&1 not in common))
   end
+
+  defp title(opened, _name, noun) when opened in [nil, :copy], do: "New #{noun}"
+  defp title(_opened, name, _noun), do: name
 
   defp cell(value) when is_list(value), do: Enum.join(value, " ")
   defp cell(nil), do: "—"
@@ -150,9 +195,12 @@ defmodule WardrikWeb.SettingsLive do
             </td>
             <td :for={{label, key} <- @columns} data-label={label}>{cell(item[key])}</td>
             <td class="num">
-              <span :if={item["fixed"]} class="sub">{item["fixed"]}</span>
+              <span :if={item["source"] == "config"} class="sub">Set in configuration</span>
+              <button class="btn small" phx-click="open" phx-value-name={item["name"]}>
+                {if changeable?(item, @owner), do: "Edit", else: "View"}
+              </button>
               <button
-                :if={removable?(item, @owner)}
+                :if={changeable?(item, @owner)}
                 class="btn small danger"
                 phx-click="remove"
                 phx-value-name={item["name"]}
@@ -167,22 +215,46 @@ defmodule WardrikWeb.SettingsLive do
       <div :if={@items == []} class="empty">No {@page.noun}s{@owner && " for #{@owner}"}.</div>
     </div>
 
-    <div :if={@added} class="card">
+    <div :if={@saved} class="card">
       <header>
-        Added <button class="btn small" phx-click="dismiss">Done</button>
+        Saved <button class="btn small" phx-click="dismiss">Done</button>
       </header>
-      <div class="body"><.json value={@added} /></div>
+      <div class="body"><.json value={@saved} /></div>
     </div>
 
-    <form :if={!@error} id="settings-form" class="card" phx-change="change" phx-submit="add">
-      <header>New {@page.noun}</header>
+    <form :if={!@error} id="settings-form" class="card" phx-change="change" phx-submit="save">
+      <header>
+        {title(@opened, @name, @page.noun)}
+        <button :if={@opened} type="button" class="btn small" phx-click="close">Close</button>
+      </header>
       <div class="body">
-        <Form.fields schema={@schema} params={@params} only={@common} />
-        <details :if={more?(@schema, @common)} class="group">
-          <summary><b>More settings</b></summary>
-          <Form.fields schema={@schema} params={@params} except={@common} />
-        </details>
-        <button class="btn primary">Add {@page.noun}</button>
+        <p :if={@opened == :view} class="sub">
+          You can't change {@name} here. Save a copy under a new name instead.
+        </p>
+        <fieldset disabled={@opened == :view}>
+          <div class="field">
+            <label for="f-setting-name"><code>name</code><span class="req">required</span></label>
+            <input
+              id="f-setting-name"
+              type="text"
+              name="name"
+              value={@name}
+              readonly={@opened == :edit}
+              autocomplete="off"
+            />
+          </div>
+          <Form.fields schema={@schema} params={@params} only={@common -- ["name"]} />
+          <details :if={more?(@schema, @common)} class="group">
+            <summary><b>More settings</b></summary>
+            <Form.fields schema={@schema} params={@params} except={["name" | @common]} />
+          </details>
+        </fieldset>
+        <button :if={@opened == :view} type="button" class="btn primary" phx-click="copy">
+          Save as new
+        </button>
+        <button :if={@opened != :view} class="btn primary">
+          {if @opened == :edit, do: "Save", else: "Save #{@page.noun}"}
+        </button>
       </div>
     </form>
     """

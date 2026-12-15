@@ -31,17 +31,20 @@ defmodule WardrikWeb.SettingsTest do
     assert html =~ "This page is off"
   end
 
-  test "lists an owner's servers, with the ones it can't remove", %{conn: conn} do
+  test "lists an owner's servers, with the ones it can't change", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/servers")
 
     assert html =~ "MCP servers"
     assert html =~ "https://crm.test/mcp"
     assert html =~ "a b"
-    assert html =~ "Set in config.yaml"
+    assert html =~ "Set in configuration"
     assert html =~ "Belongs to deployment"
-    assert has_element?(view, "button[phx-value-name=crm]", "Remove")
-    refute has_element?(view, "button[phx-value-name=github]")
-    refute has_element?(view, "button[phx-value-name=search]")
+    assert has_element?(view, "button[phx-click=remove][phx-value-name=crm]")
+    assert has_element?(view, "button[phx-click=open][phx-value-name=crm]", "Edit")
+    assert has_element?(view, "button[phx-click=open][phx-value-name=github]", "View")
+    assert has_element?(view, "button[phx-click=open][phx-value-name=search]", "View")
+    refute has_element?(view, "button[phx-click=remove][phx-value-name=github]")
+    refute has_element?(view, "button[phx-click=remove][phx-value-name=search]")
     assert has_element?(view, "input[type=password][name='input[token]']")
 
     view
@@ -57,29 +60,29 @@ defmodule WardrikWeb.SettingsTest do
     {:ok, view, _html} = live(conn, "/ops/servers")
 
     view
-    |> form("#settings-form", %{"input" => %{"name" => ""}})
+    |> form("#settings-form", %{"name" => ""})
     |> render_change()
 
     html =
       view
-      |> form("#settings-form", %{"input" => %{"name" => ""}})
+      |> form("#settings-form", %{"name" => ""})
       |> render_submit()
 
     assert html =~ "Fill in the server&#39;s required fields."
 
     html =
       view
-      |> form("#settings-form", %{"input" => %{"name" => "bad"}})
+      |> form("#settings-form", %{"name" => "bad"})
       |> render_submit()
 
     assert html =~ "That name is taken."
 
     html =
       view
-      |> form("#settings-form", %{"input" => %{"name" => "jira", "url" => "https://jira.test"}})
+      |> form("#settings-form", %{"name" => "jira", "input" => %{"url" => "https://jira.test"}})
       |> render_submit()
 
-    assert html =~ "Added jira."
+    assert html =~ "Saved jira."
     assert html =~ "https://jira.test"
 
     html =
@@ -91,11 +94,53 @@ defmodule WardrikWeb.SettingsTest do
 
     html =
       view
-      |> element("button[phx-value-name=jira]")
+      |> element("button[phx-click=remove][phx-value-name=jira]")
       |> render_click()
 
     assert html =~ "Removed jira."
     refute render(view) =~ "jira.test"
+  end
+
+  test "changes a server in place, and copies one it can't change", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/servers")
+
+    view
+    |> element("button[phx-click=open][phx-value-name=crm]")
+    |> render_click()
+
+    assert has_element?(view, "#f-setting-name[readonly][value=crm]")
+    assert has_element?(view, "input[name='input[url]'][value='https://crm.test/mcp']")
+
+    html =
+      view
+      |> form("#settings-form", %{"input" => %{"url" => "https://crm.test/v2"}})
+      |> render_submit()
+
+    assert html =~ "Saved crm."
+    assert html =~ "https://crm.test/v2"
+    refute html =~ "https://crm.test/mcp"
+
+    view
+    |> element("button[phx-click=open][phx-value-name=github]")
+    |> render_click()
+
+    assert has_element?(view, "#settings-form fieldset[disabled]")
+    assert render(view) =~ "You can&#39;t change github here."
+
+    view
+    |> element("button", "Save as new")
+    |> render_click()
+
+    refute has_element?(view, "#settings-form fieldset[disabled]")
+    assert has_element?(view, "#f-setting-name[value=github-2]")
+
+    html =
+      view
+      |> form("#settings-form")
+      |> render_submit()
+
+    assert html =~ "Saved github-2."
+    assert html =~ "https://gh.test/mcp"
   end
 
   test "shows the error a source returns", %{conn: conn} do
@@ -117,10 +162,10 @@ defmodule WardrikWeb.SettingsTest do
 
     html =
       view
-      |> form("#settings-form", %{"input" => %{"name" => "TOKEN", "value" => "s3cret"}})
+      |> form("#settings-form", %{"name" => "TOKEN", "input" => %{"value" => "s3cret"}})
       |> render_submit()
 
-    assert html =~ "Added TOKEN."
+    assert html =~ "Saved TOKEN."
     refute html =~ "s3cret"
   end
 

@@ -158,7 +158,8 @@ defmodule Wardrik.CorpusTest do
       url: "https://crm.test/mcp",
       auth: "oauth",
       provider: nil,
-      credential: "acme:server:crm"
+      credential: "acme:server:crm",
+      settings: %{"url" => "https://crm.test/mcp", "auth" => %{"oauth" => %{}}}
     }
 
     target = %{owner: "acme", name: "ops", url: "https://hooks.test/ops", secret: "SIGNING"}

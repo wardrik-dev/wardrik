@@ -37,7 +37,7 @@ defmodule WardrikDaemon.Web.SecretSettings do
     }
 
   @impl true
-  def add(scope, owner, %{"name" => name, "purpose" => purpose, "value" => value}, _opts) do
+  def put(scope, owner, %{"name" => name, "purpose" => purpose, "value" => value}, _opts) do
     input = %{
       "owner" => owner,
       "name" => String.trim(name),
@@ -49,7 +49,7 @@ defmodule WardrikDaemon.Web.SecretSettings do
          do: {:ok, %{"name" => input["name"], "purpose" => purpose}}
   end
 
-  def add(_scope, _owner, _input, _opts), do: {:error, "Enter a name, a purpose and a value."}
+  def put(_scope, _owner, _input, _opts), do: {:error, "Enter a name, a purpose and a value."}
 
   @impl true
   def remove(scope, owner, name, _opts) do

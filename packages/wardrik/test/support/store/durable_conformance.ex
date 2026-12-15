@@ -148,7 +148,7 @@ defmodule Wardrik.Store.DurableConformance do
               assert {:error, {:unreadable, ^why}} = Durable.try_claim(backend, key, stored)
             end)
 
-          assert [_once] = Regex.scan(~r/can't be read/, log)
+          assert [_once] = Regex.scan(~r/#{Regex.escape(key)} can't be read/, log)
           assert {:ok, ^why} = Durable.fetch_unreadable_reason(store, key)
           assert :ok = Durable.discard(store, key)
           assert :error = Durable.fetch_unreadable_reason(store, key)
