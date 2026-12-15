@@ -691,6 +691,58 @@
         "cause"
       ],
       "description": "What a policy decided about a call, and why."
+    },
+    "model_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The sampling temperature."
+        },
+        "top_p": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "Top-p sampling. The model samples from the most likely tokens whose probabilities add up to this value."
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The maximum number of tokens in one model response."
+        },
+        "reasoning_effort": {
+          "type": "string",
+          "enum": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "default"
+          ],
+          "description": "The reasoning effort for models that support it."
+        },
+        "receive_timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Seconds a model call waits for a response. Defaults to 300."
+        },
+        "stream_idle_timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Seconds a model's stream may be idle. Defaults to 300."
+        },
+        "total_timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The maximum length of one model call, in seconds. Defaults to the turn's timeout."
+        }
+      },
+      "description": "Options for a model call. Only these keys are accepted. The server sets all other model options."
     }
   }
 }

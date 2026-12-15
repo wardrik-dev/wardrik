@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `compaction` takes `model`, the model that writes the summaries, and `model_options`, the options
+  for its calls. For example, `compaction: {model: "anthropic:claude-haiku-4-5"}` writes the
+  summaries with a cheaper model than the agent's.
+- Compaction is skipped while the history it would summarise is no longer than the part it keeps,
+  unless the prompt fills 90% of the window. Before, an agent whose instructions and tools were
+  longer than `at` wrote a summary before almost every model call.
+- A run's token usage counts each summary once. Before, it counted each summary's tokens twice.
+  Budgets always counted them once.
+
 ## 0.1.0 (2026-12-14)
 
 - The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.

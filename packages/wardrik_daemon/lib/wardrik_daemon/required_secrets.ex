@@ -3,8 +3,8 @@ defmodule WardrikDaemon.RequiredSecrets do
   The secrets a deployment needs, read from its files as they're written:
 
     * each `${NAME}` in `config.yaml` that the vault may hold;
-    * the API key of each model provider that `defaults`, the gateway's fallbacks, an agent file or
-      a judge names, unless `models.endpoints` serves the model;
+    * the API key of each model provider that `defaults`, the gateway's fallbacks, an agent file,
+      its `compaction` or a judge names, unless `models.endpoints` serves the model;
     * `BRAVE_API_KEY`, when an agent has `web_search` and `config.yaml` gives it no key.
 
   Each is a `WardrikDaemon.RequiredSecrets.Secret`, with where to get one from
@@ -128,7 +128,9 @@ defmodule WardrikDaemon.RequiredSecrets do
       |> Enum.flat_map(fn {model, others} -> [model | List.wrap(others)] end)
       |> Enum.map(&{&1, "the gateway's fallbacks"})
 
-    [{default, "the default model"} | fallback_uses]
+    compaction = read_compaction_model(config["defaults"])
+
+    [{default, "the default model"}, {compaction, "the default compaction"} | fallback_uses]
   end
 
   defp list_agent_models({name, fields}) do
@@ -139,8 +141,16 @@ defmodule WardrikDaemon.RequiredSecrets do
       |> Enum.filter(&(is_map(&1) and is_map(&1["judge"])))
       |> Enum.map(&{read_judge_model(&1["judge"]), "agent #{name}'s notify judge"})
 
-    [{fields["model"], "agent #{name}"} | notify_judges]
+    compaction = read_compaction_model(fields)
+
+    [
+      {fields["model"], "agent #{name}"},
+      {compaction, "agent #{name}'s compaction"} | notify_judges
+    ]
   end
+
+  defp read_compaction_model(%{"compaction" => %{"model" => model}}), do: model
+  defp read_compaction_model(_fields), do: nil
 
   defp list_policy_models({name, %{"judge" => judge}}) when is_map(judge),
     do: [{read_judge_model(judge), "policy #{name}'s judge"}]

@@ -29,6 +29,7 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
     ---
     model: anthropic:claude-sonnet-4-5
     tools: [web_search]
+    compaction: {model: "groq:llama-3.1-8b-instant"}
     notify: {to: [ops], judge: {question: Would they want this now?}}
     ---
     You scout.
@@ -60,6 +61,10 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
              secrets["ANTHROPIC_API_KEY"]
 
     assert %Secret{uses: ["policy judged's judge, openai:gpt-5"]} = secrets["OPENAI_API_KEY"]
+
+    assert %Secret{uses: ["agent scout's compaction, groq:llama-3.1-8b-instant"]} =
+             secrets["GROQ_API_KEY"]
+
     # The test model is served by models.endpoints, so the default model needs no key.
     assert %Secret{
              uses: ["agent scout's notify judge, typesafe:jev-latest"],
@@ -95,14 +100,14 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
     typing = put_in(context.env["WARDRIK_INPUT"], "1")
     here = %{typing | env: Map.put(typing.env, "BRAVE_API_KEY", "brave-here")}
 
-    # GITHUB_TOKEN, LINEAR_SECRET, ANTHROPIC_API_KEY, TYPESAFE_API_KEY, OPENAI_API_KEY, in order.
-    assert {0, output} = wardrik(here, ~w(vault setup), "ghp-typed\n\nsk-ant\n\n\n")
+    # GITHUB_TOKEN, LINEAR_SECRET, then the Anthropic, Groq, TypeSafe and OpenAI keys, in order.
+    assert {0, output} = wardrik(here, ~w(vault setup), "ghp-typed\n\nsk-ant\n\n\n\n")
     assert output =~ "GITHUB_TOKEN, not shown as you type, or Enter to skip:"
     refute output =~ "ghp-typed"
     assert output =~ "Sealed GITHUB_TOKEN."
     assert output =~ "BRAVE_API_KEY is set here, so it's sealed in the vault for the daemon."
     assert output =~ "The daemon reads config.yaml's secrets as it starts. Restart it."
-    assert output =~ "Skipped LINEAR_SECRET, TYPESAFE_API_KEY, OPENAI_API_KEY."
+    assert output =~ "Skipped LINEAR_SECRET, GROQ_API_KEY, TYPESAFE_API_KEY, OPENAI_API_KEY."
 
     assert {0, held} = wardrik(context, ~w(vault ls))
     assert held =~ ~r/GITHUB_TOKEN\s+header/

@@ -103,6 +103,7 @@ defmodule Wardrik.Resolution do
         ),
       channels: channels(wardrik, Map.get(definition, "channels", [])),
       notify: Wardrik.Notify.check(wardrik, resolved.notify, definition),
+      compaction: compaction(wardrik, definition["compaction"]),
       policy: policy(wardrik, definition["policy"]),
       boundary: policy(wardrik, Wardrik.Definitions.boundary(wardrik, id))
     ]
@@ -114,7 +115,7 @@ defmodule Wardrik.Resolution do
          model: got.model,
          instructions: definition["instructions"],
          capabilities: got.capabilities ++ got.workspace[:capabilities],
-         middleware: got.workspace[:middleware] ++ compaction(definition["compaction"]),
+         middleware: got.workspace[:middleware] ++ got.compaction,
          retries: retries(definition["retries"]),
          model_options: model_options(definition["model_options"]),
          principal: resolved.principal,
@@ -411,15 +412,25 @@ defmodule Wardrik.Resolution do
   @efforts ~w(none minimal low medium high xhigh max default)
   defp effort(value) when value in @efforts, do: String.to_existing_atom(value)
 
-  defp compaction(false), do: []
-  defp compaction(nil), do: [{Wardrik.Compaction, []}]
+  defp compaction(_wardrik, false), do: {:ok, []}
+  defp compaction(_wardrik, nil), do: {:ok, [{Wardrik.Compaction, []}]}
 
-  defp compaction(settings),
-    do: [{Wardrik.Compaction, for({key, value} <- settings, do: {compaction_key(key), value})}]
+  defp compaction(wardrik, %{"model" => _model} = settings) do
+    with {:ok, _model} <- model(wardrik, settings), do: {:ok, read_compaction(settings)}
+  end
 
-  defp compaction_key("at"), do: :at
-  defp compaction_key("keep"), do: :keep
-  defp compaction_key("window"), do: :window
+  defp compaction(_wardrik, settings), do: {:ok, read_compaction(settings)}
+
+  defp read_compaction(settings),
+    do: [{Wardrik.Compaction, Enum.map(settings, &compaction_option/1)}]
+
+  defp compaction_option({"at", at}), do: {:at, at}
+  defp compaction_option({"keep", keep}), do: {:keep, keep}
+  defp compaction_option({"window", window}), do: {:window, window}
+  defp compaction_option({"model", model}), do: {:model, model}
+
+  defp compaction_option({"model_options", options}),
+    do: {:model_options, model_options(options)}
 
   defp gating(nil), do: Wardrik.Policy.new!(default: [gated: :ask])
 

@@ -182,7 +182,11 @@ model_options: {temperature: 0.2, max_tokens: 4000, receive_timeout: 600}
 ## compaction
 
 ```yaml
-compaction: {at: 0.5, keep: 0.15}
+compaction:
+  at: 0.5
+  keep: 0.15
+  model: anthropic:claude-haiku-4-5
+  model_options: {reasoning_effort: low}
 ```
 
 | Key | Default | Description |
@@ -190,9 +194,18 @@ compaction: {at: 0.5, keep: 0.15}
 | `at` | `0.5` | fraction of the context window that triggers a summary |
 | `keep` | `0.15` | fraction of the window kept verbatim |
 | `window` | the model catalog's window, up to `200000`; `128000` for a model the catalog doesn't list | the context window in tokens |
+| `model` | the agent's model | the model that writes the summary, such as a faster or cheaper one |
+| `model_options` | the agent's | options for the summary's model call, with the same keys as [`model_options`](#model_options). They merge over the agent's |
 
 - Wardrik checks before each model call whether to compact. It uses the token count that the
   last model call reported.
+- Instructions and tools count towards `at`, but a summary can't shorten them. Wardrik skips the
+  summary while the history it would replace is no longer than `keep`. Once the prompt fills 90% of
+  the window, Wardrik writes the summary however short that history is.
+- The summary's `model` receives the agent's instructions, tools and older history. Its provider
+  needs an API key, as the agent's does.
+- If the summary fails, the agent carries on with its full history, and Wardrik tries again before
+  the next model call.
 - When the older history is too long for one summary, Wardrik summarises it in pieces.
 - The person's latest message is always kept word for word.
 - Each summary is a model call, and counts towards the agent's budget.

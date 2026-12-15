@@ -140,55 +140,7 @@
       "description": "How a turn retries a failed model call. Each retry waits a random delay of up to one second, doubling each time, or the provider's Retry-After, capped at max_wait. 4xx responses other than 408, 425 and 429 are not retried. The server's defaults apply if this is not set."
     },
     "model_options": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "temperature": {
-          "type": "number",
-          "minimum": 0,
-          "description": "The sampling temperature."
-        },
-        "top_p": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "maximum": 1,
-          "description": "Top-p sampling. The model samples from the most likely tokens whose probabilities add up to this value."
-        },
-        "max_tokens": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "The maximum number of tokens in one model response."
-        },
-        "reasoning_effort": {
-          "type": "string",
-          "enum": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max",
-            "default"
-          ],
-          "description": "The reasoning effort for models that support it."
-        },
-        "receive_timeout": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Seconds a model call waits for a response. Defaults to 300."
-        },
-        "stream_idle_timeout": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Seconds a model's stream may be idle. Defaults to 300."
-        },
-        "total_timeout": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "The maximum length of one model call, in seconds. Defaults to the turn's timeout."
-        }
-      },
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/model_options",
       "description": "Options for the agent's model calls. Only these keys are accepted. The server sets all other model options."
     },
     "compaction": {
@@ -203,16 +155,27 @@
             "at": {
               "type": "number",
               "exclusiveMinimum": 0,
-              "exclusiveMaximum": 1
+              "exclusiveMaximum": 1,
+              "description": "The fraction of the context window that starts a summary. Defaults to 0.5."
             },
             "keep": {
               "type": "number",
               "exclusiveMinimum": 0,
-              "exclusiveMaximum": 1
+              "exclusiveMaximum": 1,
+              "description": "The fraction of the context window kept word for word. Defaults to 0.15."
             },
             "window": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "description": "The context window, in tokens. Defaults to the model catalog's window, up to 200000."
+            },
+            "model": {
+              "type": "string",
+              "description": "The model that writes the summary, such as a cheaper one. Defaults to the agent's model."
+            },
+            "model_options": {
+              "$ref": "urn:wardrik:schema:v1:defs#/$defs/model_options",
+              "description": "Options for the summary's model call. They merge over the agent's model_options."
             }
           }
         }

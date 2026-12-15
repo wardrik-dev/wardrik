@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- An agent definition's `compaction` takes `model` and `model_options`. `ModelOptions` is exported
+  as a type.
+
 ## 0.1.0 (2026-12-14)
 
 - The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.

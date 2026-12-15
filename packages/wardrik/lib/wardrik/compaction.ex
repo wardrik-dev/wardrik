@@ -10,6 +10,9 @@ defmodule Wardrik.Compaction do
     * `:keep` - the share kept word for word. `0.15` unless set.
     * `:window` - the window in tokens. Unless set, it's the catalog's window up to `200_000`, or
       `128_000` for a model the catalog doesn't have.
+    * `:model` - the model that writes the summary. The agent's own model unless set.
+    * `:model_options` - options for the summary's model call, such as `[reasoning_effort: :low]`.
+      They merge over the agent's `:model_options`.
 
   ## Notes
 
@@ -20,10 +23,15 @@ defmodule Wardrik.Compaction do
       messages added since that call. Before a turn's first model call, it estimates the history
       alone. A host's middleware may send fewer tools than the agent holds, so only a reported
       count includes them.
-    * The agent's own model writes the summary. Policy and budgets apply.
+    * Compaction is skipped while the history it would summarise is no longer than the part it
+      keeps, because a summary would save little. Instructions and tools can't be summarised, so
+      an agent with many tools can pass `:at` with a short history. Once the prompt fills 90% of
+      the window, compaction runs however short the history is.
+    * Policy and budgets apply to the summary's model call.
+    * A `:model` with a smaller window than the agent's gets the history in smaller pieces.
     * The summary call sends the agent's instructions, tools and older history unchanged, and
       asks for the summary last. Providers that cache prompts can then reuse the cached start of
-      the last call.
+      the last call. A different `:model` can't reuse that cache.
     * It cuts the history before a person's message or before a model's answer. A tool call and
       its result always stay together.
     * When the older history is too long for one summary, it is summarised in pieces, in order.
@@ -43,6 +51,7 @@ defmodule Wardrik.Compaction do
   @keep 0.15
   @window 128_000
   @largest_window 200_000
+  @nearly_full 0.9
   @bytes_per_token 4
   @instructions """
   Summarise the conversation so far for yourself, to carry on from in place of it. Keep what was \
@@ -59,26 +68,14 @@ defmodule Wardrik.Compaction do
   def call(context, next, _opts), do: next.(context)
 
   defp compact(context, opts) do
-    spec = Context.spec(context, context.model)
-    window = opts[:window] || find_window(spec)
-    at = Keyword.get(opts, :at, @at) * window
+    limits = read_limits(context, opts)
+    count = count_tokens(context)
 
-    if count_tokens(context) > at,
-      do: handle_summarize(context, Keyword.get(opts, :keep, @keep) * window, at),
-      else: context
-  end
-
-  defp find_window(spec) do
-    case WardrikCore.context_window(spec) do
-      nil -> @window
-      window -> min(window, @largest_window)
-    end
-  end
-
-  defp handle_summarize(context, keep, piece) do
-    with {[_ | _] = older, kept} <- split(context.messages, keep),
-         pieces = split_pieces(older, piece),
-         {:ok, summarized} <- summarize(context, pieces) do
+    with true <- count > limits.at,
+         {[_ | _] = older, kept} <- split(context.messages, limits.keep),
+         true <- worth_summarizing?(older, count, limits),
+         pieces = split_pieces(older, limits.piece),
+         {:ok, summarized} <- summarize(context, pieces, opts) do
       summary = summary(summarized.response, older)
       request = pin_request(older, kept)
       replace(context, summarized, [summary | request] ++ kept)
@@ -86,6 +83,40 @@ defmodule Wardrik.Compaction do
       _unchanged -> context
     end
   end
+
+  defp read_limits(context, opts) do
+    window = opts[:window] || find_window(context, context.model)
+    at = Keyword.get(opts, :at, @at)
+    keep = Keyword.get(opts, :keep, @keep)
+    summary_window = find_summary_window(context, opts[:model], window)
+
+    %{
+      at: at * window,
+      keep: keep * window,
+      nearly_full: @nearly_full * window,
+      piece: at * summary_window
+    }
+  end
+
+  defp find_summary_window(_context, nil, window), do: window
+
+  defp find_summary_window(context, model, window) do
+    context
+    |> find_window(model)
+    |> min(window)
+  end
+
+  defp find_window(context, model) do
+    spec = Context.spec(context, model)
+
+    case WardrikCore.context_window(spec) do
+      nil -> @window
+      window -> min(window, @largest_window)
+    end
+  end
+
+  defp worth_summarizing?(older, count, limits),
+    do: estimate_tokens(older) > limits.keep or count > limits.nearly_full
 
   defp split(messages, keep) do
     cut = find_cut(messages, keep)
@@ -141,12 +172,13 @@ defmodule Wardrik.Compaction do
   defp replace(context, summarized, messages) do
     emit(context, messages)
 
-    %{
-      context
-      | messages: messages,
-        private: summarized.private,
-        measurements: summarized.measurements
-    }
+    gain = compute_gain(context.measurements, summarized.measurements)
+
+    Context.add_reported(%{context | messages: messages, private: summarized.private}, gain)
+  end
+
+  defp compute_gain(before, measured) do
+    Map.new(measured, fn {key, amount} -> {key, amount - Map.get(before, key, 0)} end)
   end
 
   defp pin_request(older, kept) do
@@ -161,10 +193,12 @@ defmodule Wardrik.Compaction do
     |> Enum.take(-1)
   end
 
-  defp summarize(context, pieces) do
+  defp summarize(context, pieces, opts) do
     summarizing = %{
       context
       | response: nil,
+        model: opts[:model] || context.model,
+        model_options: Keyword.merge(context.model_options, opts[:model_options] || []),
         middleware:
           Enum.reject(context.middleware, &match?({__MODULE__, _opts}, Context.entry(&1)))
     }
