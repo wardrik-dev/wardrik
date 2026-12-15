@@ -23,11 +23,28 @@
         const area = this.el.querySelector("textarea")
         const pre = this.el.querySelector("pre")
         const code = pre.querySelector("code")
+        const mark = document.createElement("span")
+        mark.className = "problem-mark"
+        pre.appendChild(mark)
+        const place = () => {
+          mark.hidden = !this.at
+          if (!this.at) return
+          const lines = area.value.split("\n")
+          const index = Math.min(this.at.line, lines.length) - 1
+          const text = lines[index]
+          const column = Math.min(this.at.column, text.length + 1) - 1
+          mark.style.top = `${12 + index * 20 + 17}px`
+          mark.style.left = `calc(14px + ${column}ch)`
+          mark.style.width = `${Math.max(text.length - column, 1)}ch`
+        }
         const sync = () => {
           code.textContent = area.value + "\n"
           Prism.highlightElement(code)
           code.dataset.colored = code.textContent
+          place()
         }
+        // The server says where the YAML stops reading, as line and column from 1, or nothing.
+        this.handleEvent("yaml-problem", (at) => { this.at = at.line ? at : null; place() })
         area.addEventListener("input", sync)
         area.addEventListener("scroll", () => { pre.scrollTop = area.scrollTop; pre.scrollLeft = area.scrollLeft })
         area.addEventListener("keydown", (e) => {

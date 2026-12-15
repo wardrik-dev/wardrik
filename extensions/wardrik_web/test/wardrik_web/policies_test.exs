@@ -31,8 +31,16 @@ defmodule WardrikWeb.PoliciesTest do
     assert has_element?(view, "a[href='/ops/agents/triage']", "Triage desk")
 
     assert change(view, %{"name" => "careful"}) =~ "careful comes from the configuration."
+
     assert change(view, %{"yaml" => "ask: [", "name" => "x"}) =~ "This isn&#39;t valid YAML."
+    assert_push_event(view, "yaml-problem", %{})
+
+    assert change(view, %{"yaml" => "allow:\n  - a\n b: c\n", "name" => "x"}) =~
+             "This isn&#39;t valid YAML at line 3, column 2."
+
+    assert_push_event(view, "yaml-problem", %{line: 3, column: 2})
     assert change(view, %{"yaml" => "ask: echo", "name" => "x"}) =~ "ask takes a list"
+    assert_push_event(view, "yaml-problem", %{})
 
     view
     |> form("#policy-form", %{"yaml" => "deny: [echo]\n", "name" => "careful-2"})
