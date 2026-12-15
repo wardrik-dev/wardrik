@@ -68,33 +68,27 @@ defmodule Wardrik.Compaction do
   def call(context, next, _opts), do: next.(context)
 
   defp compact(context, opts) do
-    limits = read_limits(context, opts)
-    count = count_tokens(context)
+    settings = read_settings(context, opts)
 
-    with true <- count > limits.at,
-         {[_ | _] = older, kept} <- split(context.messages, limits.keep),
-         true <- worth_summarizing?(older, count, limits),
-         pieces = split_pieces(older, limits.piece),
-         {:ok, summarized} <- summarize(context, pieces, opts) do
-      summary = summary(summarized.response, older)
-      request = pin_request(older, kept)
-      replace(context, summarized, [summary | request] ++ kept)
-    else
-      _unchanged -> context
-    end
+    if count_tokens(context) > settings.at,
+      do: shorten(context, settings),
+      else: context
   end
 
-  defp read_limits(context, opts) do
+  defp read_settings(context, opts) do
     window = opts[:window] || find_window(context, context.model)
+    summary_window = find_summary_window(context, opts[:model], window)
     at = Keyword.get(opts, :at, @at)
     keep = Keyword.get(opts, :keep, @keep)
-    summary_window = find_summary_window(context, opts[:model], window)
+    model_options = Keyword.get(opts, :model_options, [])
 
     %{
       at: at * window,
       keep: keep * window,
       nearly_full: @nearly_full * window,
-      piece: at * summary_window
+      piece: at * summary_window,
+      model: opts[:model] || context.model,
+      model_options: Keyword.merge(context.model_options, model_options)
     }
   end
 
@@ -115,8 +109,32 @@ defmodule Wardrik.Compaction do
     end
   end
 
-  defp worth_summarizing?(older, count, limits),
-    do: estimate_tokens(older) > limits.keep or count > limits.nearly_full
+  defp shorten(context, settings) do
+    {older, kept} = split(context.messages, settings.keep)
+
+    if worth_summarizing?(context, older, settings),
+      do: replace_older(context, older, kept, settings),
+      else: context
+  end
+
+  defp worth_summarizing?(context, older, settings),
+    do:
+      estimate_tokens(older) > settings.keep or
+        count_tokens(context) > settings.nearly_full
+
+  defp replace_older(context, [], _kept, _settings), do: context
+
+  defp replace_older(context, older, kept, settings) do
+    case summarize(context, older, settings) do
+      {:ok, summarized} ->
+        summary = build_summary(summarized.response, older)
+        request = pin_request(older, kept)
+        replace(context, summarized, [summary | request] ++ kept)
+
+      _failed ->
+        context
+    end
+  end
 
   defp split(messages, keep) do
     cut = find_cut(messages, keep)
@@ -193,17 +211,19 @@ defmodule Wardrik.Compaction do
     |> Enum.take(-1)
   end
 
-  defp summarize(context, pieces, opts) do
+  defp summarize(context, older, settings) do
     summarizing = %{
       context
       | response: nil,
-        model: opts[:model] || context.model,
-        model_options: Keyword.merge(context.model_options, opts[:model_options] || []),
+        model: settings.model,
+        model_options: settings.model_options,
         middleware:
           Enum.reject(context.middleware, &match?({__MODULE__, _opts}, Context.entry(&1)))
     }
 
-    Enum.reduce_while(pieces, {:ok, summarizing}, &summarize_piece/2)
+    older
+    |> split_pieces(settings.piece)
+    |> Enum.reduce_while({:ok, summarizing}, &summarize_piece/2)
   end
 
   defp summarize_piece(piece, {:ok, summarizing}) do
@@ -230,7 +250,7 @@ defmodule Wardrik.Compaction do
     [ReqLLM.Context.user("The summary of the conversation so far:\n\n" <> text)]
   end
 
-  defp summary(response, older) do
+  defp build_summary(response, older) do
     text = ReqLLM.Response.text(response)
     labels = Context.labels(older)
 
