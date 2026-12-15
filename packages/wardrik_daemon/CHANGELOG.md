@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-15)
 
+- The dashboard's chat page stays responsive on a long conversation while an answer streams in. Its
+  sidebar scrolls, and shows the 10 newest conversations until you open the rest.
+- The dashboard turns the 1Password extension off on its pages, so it no longer fills fields there.
 - Releases no longer include a build for Macs with an Intel processor. Version 0.1.0 is the last with one.
   On those Macs, run the Docker image.
 - If a provider rejects a prompt as too long, the history is summarised and the model is called once

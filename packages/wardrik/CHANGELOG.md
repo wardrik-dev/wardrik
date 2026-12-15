@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-15)
 
+- Requires `wardrik_core` and `wardrik_protocol` 0.1.1.
 - If a provider rejects a prompt as too long, the history is summarised and the model is called once
   more. Before, the turn failed.
 - `compaction` takes `model`, the model that writes the summaries, and `model_options`, the options

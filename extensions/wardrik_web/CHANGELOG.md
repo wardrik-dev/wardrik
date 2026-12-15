@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-15)
 
 - The chat page no longer freezes on a long conversation while an answer streams in. The timeline
   is a LiveView stream, and a tool's arguments and result are colored when you open them.
