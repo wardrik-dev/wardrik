@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-15)
 
 - An agent definition's `compaction` takes `model` and `model_options`. `ModelOptions` is exported
   as a type.

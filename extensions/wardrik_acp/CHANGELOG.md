@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-15)
+
+- No changes. Every package is released at 0.1.1 together.
+
 ## 0.1.0 (2026-12-14)
 
 - The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.

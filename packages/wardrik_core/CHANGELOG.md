@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-15)
 
 - A model call that the provider rejects as its stream opens isn't retried when a retry can't help,
   such as after a 400. After a 429, the retry waits as long as the provider's `Retry-After` says.
