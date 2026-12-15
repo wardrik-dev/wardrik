@@ -1,8 +1,8 @@
 name: Daemon
 
 # A wardrik_daemon-v* tag builds the daemon's release tarball and image on Linux, x86_64 and
-# aarch64, and its tarball on macOS, Apple silicon and Intel, each on a runner of its own. It
-# boots each one, installs the Homebrew formula from the macOS tarballs, and publishes them: the
+# aarch64, and its tarball on macOS, Apple silicon, each on a runner of its own. It
+# boots each one, installs the Homebrew formula from the macOS tarball, and publishes them: the
 # tarballs, their SHA256SUMS and install.sh as a GitHub release, a pre-release
 # for a version such as 0.1.0-rc.1, and the image as
 # ghcr.io/wardrik-dev/wardrik:<version>, with :latest unless it's a
@@ -175,14 +175,8 @@ jobs:
   # own runtime and links only to the system's libraries, which is checked, so it runs without
   # Homebrew's.
   macos:
-    name: build (macos-${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - {arch: aarch64, runner: macos-15}
-          - {arch: x86_64, runner: macos-15-intel}
+    name: build (macos-aarch64)
+    runs-on: macos-15
     env:
       MIX_ENV: prod
       WARDRIK_HEX: "1"
@@ -204,7 +198,7 @@ jobs:
           mix local.rebar --force
           mix deps.get --only prod
           mix release --overwrite
-          name="wardrik-$version-macos-${{ matrix.arch }}.tar.gz"
+          name="wardrik-$version-macos-aarch64.tar.gz"
           mv "_build/prod/wardrikd-$version.tar.gz" "$GITHUB_WORKSPACE/$name"
           {
             echo "version=$version"
