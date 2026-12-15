@@ -102,7 +102,6 @@ defmodule WardrikComputer.SpritesTest do
       assert Plug.Conn.get_req_header(conn, "sprites-api-version") == ["2026-12-01"]
 
       assert %{
-               "labels" => ["wardrik"],
                "config" => %{"image_url" => "node:24", "max_cpus" => 2, "max_ram_gb" => 4}
              } = JSON.decode!(body)
 

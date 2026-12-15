@@ -198,7 +198,6 @@ defmodule WardrikComputer.Sprites do
   defp create_sprite(client, prepared, template) do
     body = %{
       name: name_sprite(client, prepared),
-      labels: [client.prefix],
       config: %{
         image_url: template.image,
         max_cpus: template.cpus,
