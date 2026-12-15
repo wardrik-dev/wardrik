@@ -1,15 +1,26 @@
 ---
 title: Install
-description: "Install the Wardrik daemon and CLI on Linux, or run Wardrik in Docker."
+description: "Install the Wardrik daemon and CLI on macOS or Linux, or run Wardrik in Docker."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Wardrik runs on Linux (x86_64 or arm64, glibc 2.35+). On macOS or Windows, use Docker.
+Wardrik runs on macOS 15 or later (Apple silicon or Intel) and on Linux (x86_64 or arm64, glibc 2.35+). On
+Windows, install it in [WSL](https://learn.microsoft.com/windows/wsl/install) with the install
+script, or use Docker.
 
 ## 1. Install
 
 <Tabs>
+	<TabItem label="Homebrew">
+
+```sh
+brew install wardrik-dev/tap/wardrik
+```
+
+Homebrew installs `wardrik` and its alias `rik`. Upgrade with `brew upgrade wardrik`.
+
+	</TabItem>
 	<TabItem label="Install script">
 
 ```sh
@@ -36,8 +47,8 @@ docker exec -it wardrik wardrik init
 
 ## 2. Configure Wardrik
 
-When it runs in a terminal, the install script then runs `wardrik init`. In Docker, or when you
-set `WARDRIK_NO_INIT=1`, run it yourself:
+When it runs in a terminal, the install script then runs `wardrik init`. After Homebrew, in Docker,
+or when you set `WARDRIK_NO_INIT=1`, run it yourself:
 
 ```sh
 wardrik init
@@ -73,6 +84,9 @@ Open the chat in your browser? [Yn]:
 - The CLI authenticates automatically with a local admin token.
 - `init` offers to open the chat with the assistant in your browser. Later, `wardrik web` opens it.
 - The install script skips `init` when `config.yaml` exists, so an upgrade keeps your setup.
+- `init` starts the daemon. On Linux, it offers to run the daemon as a systemd user service. With
+  Homebrew, run the daemon as a service that starts again at login with
+  `wardrik stop && brew services start wardrik`.
 
 For non-interactive setup, pass flags instead:
 
@@ -99,6 +113,10 @@ wardrik doctor
 wardrik uninstall           # keeps the config, keys and store
 wardrik uninstall --purge   # deletes them too
 ```
+
+With Homebrew, run `brew services stop wardrik` if the service runs, then
+`brew uninstall wardrik`. Your config, keys and store stay in `~/.config/wardrik` and
+`~/.local/share/wardrik`.
 
 Next: the [Quickstart](/getting-started/quickstart/). Daemon commands are in the
 [CLI reference](/reference/cli/#daemon). Secrets are in [the vault](/build/vault/).

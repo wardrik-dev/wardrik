@@ -105,6 +105,10 @@ case "${1:-help}" in
     exec tail -n 100 -F "$state_dir"/log/erlang.log.*
     ;;
   service)
+    if [ "$(uname -s)" = Darwin ]; then
+      echo "$WARDRIK_PROGRAM: service runs the daemon under systemd, which macOS doesn't have. Installed with Homebrew, run: brew services start wardrik" >&2
+      exit 1
+    fi
     case "${2:-}" in
       install)
         # Through install.sh's current link, so the service runs the release installed last.

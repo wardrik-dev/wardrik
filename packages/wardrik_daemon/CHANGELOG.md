@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Releases include macOS builds, for macOS 15 or later on Apple silicon and Intel. `install.sh` installs them, and
+  Homebrew does too: `brew install wardrik-dev/tap/wardrik`. Each release that isn't a
+  pre-release updates the formula in wardrik-dev/homebrew-tap. `brew services start wardrik`
+  runs the daemon as a service; on macOS, `wardrik service` says so in place of systemd.
+
 ## 0.1.0-rc.40 (2026-12-14)
 
 - The assistant `wardrik init` writes turns limits stated in plain words into policies for its
