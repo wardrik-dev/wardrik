@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A wait on a person is timed again from the clock when the clock jumps, as after the machine
+  slept, so it ends on time. Before, it ended late by the time the machine slept. A reloaded
+  agent no longer arms a second timer for the same wait.
 - `WardrikCore.expires_at/1` returns when an agent stops waiting on a person, or `nil`.
 - `Wardrik.Reason` words a model stream that broke by the failure that broke it, such as
   "non-existing domain", where it quoted the failure as an Elixir term before.
