@@ -90,6 +90,7 @@ defmodule WardrikDaemon.MixProject do
       sibling(:wardrik_research, "~> 0.1.0"),
       sibling(:wardrik_acp, "~> 0.1.0"),
       sibling(:wardrik_rest, "~> 0.1.0"),
+      sibling(:wardrik_computer, "~> 0.1.0"),
       sibling(:wardrik_web, "~> 0.1.1"),
       {:phoenix, "~> 1.8"},
       {:phoenix_live_view, "~> 1.2"},

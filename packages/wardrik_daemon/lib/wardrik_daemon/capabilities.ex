@@ -14,7 +14,8 @@ defmodule WardrikDaemon.Capabilities do
     * `help` - answers from the documentation and this deployment's files, and runs the doctor's
       checks. See `WardrikDaemon.HelpTools`.
 
-  `config.yaml`'s `harnesses` add a tool each, by name. See `WardrikDaemon.Harnesses`.
+  `config.yaml`'s `harnesses` add a tool each, by name, and its `computers` a tool group each. See
+  `WardrikDaemon.Harnesses` and `WardrikDaemon.Computers`.
   """
 
   @doc """

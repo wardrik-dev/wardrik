@@ -47,6 +47,10 @@ defmodule WardrikDaemon.RequiredSecrets.Hints do
       ask: "A Brave Search API key, for web_search.",
       link: "https://brave.com/search/api/"
     },
+    "SPRITES_TOKEN" => %{
+      ask: "A Sprites access token, for computers. `fly tokens create sprites` makes one.",
+      link: "https://docs.fly.io/sprites"
+    },
     "SLACK_BOT_TOKEN" => %{
       ask: "Your Slack app's bot token, xoxb-..., from its OAuth & Permissions page.",
       link: "https://api.slack.com/apps"

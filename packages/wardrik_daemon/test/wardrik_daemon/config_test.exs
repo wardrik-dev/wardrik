@@ -430,6 +430,43 @@ defmodule WardrikDaemon.ConfigTest do
            }
   end
 
+  test "reads computers, what they start as and the secrets their commands get", context do
+    assert {:ok, config} =
+             read(
+               context,
+               """
+               oauth:
+                 providers:
+                   github: {issuer: https://github.com/login/oauth, client_id: x, flow: device}
+               sprites: {token: "${SPRITES_TOKEN}", prefix: acme}
+               computers:
+                 app:
+                   image: node:24
+                   setup: [npm install -g pnpm]
+                   cpus: 4
+                   network: [github.com]
+                   secrets: {GH_TOKEN: {credential: github}, NPM_TOKEN: {key: NPM}}
+                 open: {image: alpine, network: open}
+               """,
+               %{"SPRITES_TOKEN" => "t0k"}
+             )
+
+    assert {WardrikComputer.Sprites, sprites} = config.computers.adapter
+    assert Map.new(sprites) == %{token: "t0k", prefix: "acme"}
+    computers = Map.new(config.computers.templates)
+    app = computers["app"]
+    assert app[:image] == "node:24"
+    assert app[:setup] == ["npm install -g pnpm"]
+    assert app[:cpus] == 4
+    assert app[:network] == ["github.com"]
+    assert computers["open"][:network] == :open
+
+    assert %{"GH_TOKEN" => {:credential, github}, "NPM_TOKEN" => {:key, "NPM"}} = app[:secrets]
+
+    assert github ==
+             Wardrik.OAuth.Apps.reference(%{owner: Wardrik.Owned.deployment(), name: "github"})
+  end
+
   test "signs an API's and a server's credential in with the provider of that name", context do
     assert {:ok, config} =
              read(context, """
@@ -550,6 +587,13 @@ defmodule WardrikDaemon.ConfigTest do
       {"harnesses: {c: {command: x, timeout: soon}}", "harnesses.c: invalid value for :timeout"},
       {"harnesses: {c: {command: x, zzz_colour: red}}",
        "harnesses.c.zzz_colour: isn't an option"},
+      {"computers: {a: {image: x}}", "computers: need sprites, with a token, to run on"},
+      {"sprites: {token: t}\ncomputers: {a: 1}",
+       "computers.a: is a computer's keys, with an image"},
+      {"sprites: {token: t}\ncomputers: {a: {cpus: 1}}",
+       "computers.a: required :image option not found"},
+      {"sprites: {token: t}\ncomputers: {a: {image: x, secrets: {T: plain}}}",
+       "computers.a.secrets.T: is {credential: NAME} or {key: NAME}"},
       {"harnesses: {c: 1}", "harnesses.c: is a harness's keys, with a command"},
       {"checkouts: {c: 1}", "checkouts.c: is a repository's path"},
       {"rest: {a: {base_url: https://a.test}}", "rest.a: is an API's keys, with one discovery"},

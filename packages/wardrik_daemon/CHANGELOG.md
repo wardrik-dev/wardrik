@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `computers` in `config.yaml` names computers for agents to work in, on Sprites. Each is a tool
+  group of the same name, so an agent file lists `tools: [app]` and gets `app__run`,
+  `app__write`, `app__view`, `app__serve` and `app__delete`. `sprites.token` is the
+  access token. See `WardrikDaemon.Config.Computers`.
+- A computer's `secrets` gives its commands environment variables from credentials and sealed keys,
+  as `{GH_TOKEN: {credential: github}}`.
+- `orgs.<org>.computers` gives a computer to an org. A computer no org lists is the deployment's
+  org's.
+- `wardrik doctor` checks that Sprites accepts the token.
+
 ## 0.1.1 (2026-12-15)
 
 - The dashboard's chat page stays responsive on a long conversation while an answer streams in. Its

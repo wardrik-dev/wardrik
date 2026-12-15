@@ -266,6 +266,24 @@ defmodule WardrikDaemon.DoctorTest do
              find_check(checks, "checkout based")
   end
 
+  test "says whether Sprites takes the token", context do
+    write(context, "config.yaml", "sprites: {token: t0k}\ncomputers: {app: {image: node}}\n")
+
+    for {status, body, check} <- [
+          {200, %{sprites: [], has_more: false}, {:ok, "answers, with 0 Sprites"}},
+          {401, %{error: "Bad token."}, {:fail, "refuses sprites.token: Bad token."}},
+          {503, %{error: "Down."}, {:fail, "Sprites answered 503: Down."}}
+        ] do
+      Req.Test.stub(__MODULE__, fn conn ->
+        conn
+        |> Plug.Conn.put_status(status)
+        |> Req.Test.json(body)
+      end)
+
+      assert find_check(run(context.env), "sprites") == [check]
+    end
+  end
+
   test "says where everything is kept, and whether Postgres answers", context do
     write(context, "config.yaml", "org: acme\n")
 

@@ -147,6 +147,25 @@ defmodule WardrikComputer.SpritesTest do
              ]
     end
 
+    test "a template's secrets don't reach its preparation, or change which Sprite it uses",
+         context do
+      template = %{context.computer.template | secrets: %{"GH_TOKEN" => {:key, "GH_TOKEN"}}}
+
+      answer(context, fn
+        "GET", _path -> none()
+        "POST", _fork -> accept_fork()
+      end)
+
+      [one, two] =
+        for computer <- [context.computer, %{context.computer | template: template}] do
+          assert Sprites.open(computer, context.opts) == :ok
+          assert_received {"POST", _path, _body, conn}
+          conn.request_path
+        end
+
+      assert one == two
+    end
+
     test "waits for the computer another call is creating", context do
       for code <- ["already_exists", "idempotency_conflict"] do
         sprite = answer_in_turn([none(), {200, %{status: "running"}}])

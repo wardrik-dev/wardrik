@@ -89,17 +89,34 @@ defmodule WardrikDaemon.Doctor do
   def pluralize(count, thing), do: "#{count} #{thing}s"
 
   defp checks(config, dirs, env, opts) do
+    req_options = req_options(opts)
+
     [storage(config, dirs), vault(config, dirs, env), brave(config)] ++
       check_broker(config.wardrik[:broker]) ++
-      Enum.map(config.mcp, &WardrikDaemon.Doctor.MCP.check(&1, req_options(opts))) ++
+      Enum.map(config.mcp, &WardrikDaemon.Doctor.MCP.check(&1, req_options)) ++
       Enum.map(config.harnesses, &harness/1) ++
       Enum.map(config.checkouts, &checkout/1) ++
-      Enum.map(config.channels, &channel(&1, req_options(opts))) ++
+      sprites(config.computers.adapter, req_options) ++
+      Enum.map(config.channels, &channel(&1, req_options)) ++
       oauth(config) ++
       Enum.map(config.warnings, &{:warn, "config", &1}) ++
       WardrikDaemon.Doctor.Agents.check(config, dirs) ++
-      save(dirs, req_options(opts)) ++
+      save(dirs, req_options) ++
       assistant(config, dirs)
+  end
+
+  defp sprites(nil, _req_options), do: []
+
+  defp sprites({adapter, sprites}, req_options) do
+    case adapter.list([req_options: req_options] ++ sprites) do
+      {:ok, entries} ->
+        [{:ok, "sprites", "answers, with #{pluralize(length(entries), "Sprite")}"}]
+
+      {:error, why} ->
+        [{:fail, "sprites", "refuses sprites.token: #{why}"}]
+    end
+  rescue
+    error in WardrikComputer.Unavailable -> [{:fail, "sprites", Exception.message(error)}]
   end
 
   defp req_options(opts), do: Keyword.get(opts, :req_options, [])

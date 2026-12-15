@@ -200,7 +200,7 @@ defmodule WardrikComputer.Sprites do
   end
 
   defp name_prepared(template) do
-    fields = Map.delete(template, :name)
+    fields = Map.drop(template, [:name, :secrets])
     "prepared-" <> Computer.digest(fields)
   end
 

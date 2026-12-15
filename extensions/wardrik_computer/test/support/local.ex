@@ -13,9 +13,12 @@ defmodule WardrikComputer.Test.Local do
 
   @impl true
   def run(id, command, opts) do
-    [program | args] = command.argv
-    env = Map.put(command.env, "HOME", home(id, opts))
-    {text, status} = System.cmd(program, args, env: env, stderr_to_stdout: true)
+    own = %{"HOME" => home(id, opts), "PATH" => System.get_env("PATH")}
+
+    env =
+      for {name, value} <- Map.merge(command.env, own), do: name <> "=" <> value
+
+    {text, status} = System.cmd("env", ["-i" | env] ++ command.argv, stderr_to_stdout: true)
     send(opts[:test], {:ran, command})
     {:ok, %Output{status: status, text: text}}
   end
