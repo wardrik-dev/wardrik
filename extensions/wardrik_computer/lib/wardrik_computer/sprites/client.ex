@@ -4,10 +4,10 @@ defmodule WardrikComputer.Sprites.Client do
   alias WardrikComputer.File
   alias WardrikComputer.Unavailable
 
-  @enforce_keys [:req, :prefix]
+  @enforce_keys [:req, :prefix, :wait]
   defstruct @enforce_keys
 
-  @type t() :: %__MODULE__{req: Req.Request.t(), prefix: String.t()}
+  @type t() :: %__MODULE__{req: Req.Request.t(), prefix: String.t(), wait: pos_integer()}
   @type failure() :: {:error, {code :: String.t(), message :: String.t()}}
 
   @version "2026-12-01"
@@ -27,7 +27,7 @@ defmodule WardrikComputer.Sprites.Client do
       |> Req.new()
       |> Req.merge(opts[:req_options])
 
-    %__MODULE__{req: req, prefix: opts[:prefix]}
+    %__MODULE__{req: req, prefix: opts[:prefix], wait: opts[:wait]}
   end
 
   @spec get(t(), String.t(), keyword()) :: {:ok, map()} | failure()

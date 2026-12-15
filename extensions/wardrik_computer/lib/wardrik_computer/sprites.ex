@@ -7,6 +7,12 @@ defmodule WardrikComputer.Sprites do
                doc:
                  "What its Sprites' names start with: up to 16 lowercase letters, digits and single hyphens. Every Sprite whose name starts with it is deleted when it's unused, so give each deployment in an organization its own."
              ],
+             wait: [
+               type: :pos_integer,
+               default: :timer.minutes(1),
+               doc:
+                 "The most milliseconds to wait for a Sprite that another call is creating or deleting."
+             ],
              base_url: [
                type: :string,
                default: "https://api.sprites.dev",
@@ -29,13 +35,13 @@ defmodule WardrikComputer.Sprites do
   The organization needs Sprites 2 with custom images. Create a token with
   `fly tokens create sprites --org ORG --expiry 720h`. Sprites doesn't let a token made with
   `--name-prefix` choose an image, so such a token can't create computers.
-  `--max-sprites` counts every Sprite the token ever creates, so a token made with it stops creating
-  computers in the end.
+  `--max-sprites` counts every attempt to create a Sprite for as long as the token lives, so a token
+  made with it stops creating computers in the end.
 
     * The first computer for a template prepares a Sprite: it pulls the image, runs `setup`, sets
       the network rules and saves a checkpoint. Each computer is a fork of that checkpoint, so later
-      ones start in seconds. Changing the template prepares another. Two calls may prepare the same
-      Sprite at once: each step is safe to run twice, so both finish.
+      ones start in seconds. Changing the template prepares another.
+    * Calls that need the same new computer at once all get it. One creates it, and the others wait.
     * A Sprite sleeps about 30 seconds after the last command or connection, and the next call
       wakes it. Its processes are kept while it sleeps. After a long sleep, Sprites may keep only
       the files. Apps started with `computer_serve` then start again.
@@ -61,19 +67,14 @@ defmodule WardrikComputer.Sprites do
   alias WardrikComputer.Unavailable
 
   @checkpoint "ready"
-  @forked ["already_exists", "idempotency_conflict"]
+  @pause 1_000
   @most_output 10_485_760
   @setup_timeout :timer.minutes(30)
 
   @impl true
   def open(%Computer{} = computer, opts) do
     client = new_client(opts)
-
-    case Client.get(client, sprite_path(client, computer.id)) do
-      {:ok, sprite} -> check_status(sprite)
-      {:error, {"not_found", _message}} -> create(client, computer, opts)
-      {:error, {_code, message}} -> {:error, message}
-    end
+    open(client, computer, opts, div(client.wait, @pause))
   end
 
   @impl true
@@ -141,6 +142,29 @@ defmodule WardrikComputer.Sprites do
     |> list_pages(nil, [])
   end
 
+  defp open(client, computer, opts, tries) do
+    case find_or_create(client, computer, opts) do
+      :busy when tries > 0 ->
+        Process.sleep(@pause)
+        open(client, computer, opts, tries - 1)
+
+      :busy ->
+        raise Unavailable,
+              "The computer #{computer.id} is still being created or deleted by another call."
+
+      result ->
+        result
+    end
+  end
+
+  defp find_or_create(client, computer, opts) do
+    case Client.get(client, sprite_path(client, computer.id)) do
+      {:ok, sprite} -> check_status(sprite)
+      {:error, {"not_found", _message}} -> create(client, computer, opts)
+      {:error, {_code, message}} -> {:error, message}
+    end
+  end
+
   defp new_client(opts) do
     opts
     |> NimbleOptions.validate!(@options)
@@ -150,8 +174,7 @@ defmodule WardrikComputer.Sprites do
   defp sprite_path(client, id), do: "/v1/sprites/" <> name_sprite(client, id)
   defp name_sprite(client, id), do: client.prefix <> "-" <> id
 
-  defp check_status(%{"status" => "deleting", "name" => name}),
-    do: raise(Unavailable, "The computer #{name} is still being deleted.")
+  defp check_status(%{"status" => "deleting"}), do: :busy
 
   defp check_status(%{"status" => "error"} = sprite),
     do:
@@ -168,11 +191,11 @@ defmodule WardrikComputer.Sprites do
         with :ok <- prepare(client, prepared, computer.template, opts) do
           client
           |> fork(prepared, computer.id)
-          |> accept(@forked)
+          |> check_fork()
         end
 
       result ->
-        accept(result, @forked)
+        check_fork(result)
     end
   end
 
@@ -186,13 +209,19 @@ defmodule WardrikComputer.Sprites do
     Client.stream(client, sprite_path(client, prepared) <> "/fork", body)
   end
 
+  defp check_fork({:error, {code, _message}})
+       when code in ["already_exists", "idempotency_conflict"],
+       do: :busy
+
+  defp check_fork(result), do: drop_result(result)
+
   defp prepare(client, prepared, template, opts) do
     with :ok <- create_sprite(client, prepared, template),
          :ok <- set_up(client, prepared, template, opts),
          :ok <- limit_network(client, prepared, template.network) do
       client
       |> Client.stream(sprite_path(client, prepared) <> "/checkpoint", %{id: @checkpoint})
-      |> accept(["checkpoint_already_exists"])
+      |> accept("checkpoint_already_exists")
     end
   end
 
@@ -209,7 +238,7 @@ defmodule WardrikComputer.Sprites do
 
     client
     |> Client.post("/v1/sprites", body)
-    |> accept(["already_exists"])
+    |> accept("already_exists")
   end
 
   defp set_up(client, prepared, template, opts) do
@@ -250,15 +279,14 @@ defmodule WardrikComputer.Sprites do
   defp limit_network(client, prepared, domains) do
     rules = for domain <- domains, do: %{domain: domain, action: "allow"}
 
-    client
-    |> Client.post(sprite_path(client, prepared) <> "/policy/network", %{rules: rules})
-    |> drop_result()
+    case Client.post(client, sprite_path(client, prepared) <> "/policy/network", %{rules: rules}) do
+      {:error, {_code, "network_policy_update_in_progress"}} -> :busy
+      result -> drop_result(result)
+    end
   end
 
-  defp accept({:error, {code, message}}, codes),
-    do: if(code in codes, do: :ok, else: {:error, message})
-
-  defp accept({:ok, _result}, _codes), do: :ok
+  defp accept({:error, {code, _message}}, code), do: :ok
+  defp accept(result, _code), do: drop_result(result)
 
   defp drop_result({:ok, _result}), do: :ok
   defp drop_result({:error, {_code, message}}), do: {:error, message}

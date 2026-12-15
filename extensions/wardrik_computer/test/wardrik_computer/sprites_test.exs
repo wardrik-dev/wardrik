@@ -147,10 +147,28 @@ defmodule WardrikComputer.SpritesTest do
              ]
     end
 
-    test "another call doing the same at once is no failure", context do
-      template = %{context.computer.template | network: :open}
-      computer = %{context.computer | template: template}
-      fork = answer_in_turn([none(), refuse(409, "already_exists")])
+    test "waits for the computer another call is creating", context do
+      for code <- ["already_exists", "idempotency_conflict"] do
+        sprite = answer_in_turn([none(), {200, %{status: "running"}}])
+
+        answer(context, fn
+          "GET", _path -> sprite.()
+          "POST", "/v1/sprites/wardrik-prepared/fork" -> refuse(409, code)
+        end)
+
+        assert Sprites.open(context.computer, context.opts) == :ok
+        assert List.last(requests()) == "GET /v1/sprites/wardrik-fix"
+      end
+    end
+
+    test "prepares a template along with another call, and sets its rules first", context do
+      fork = answer_in_turn([none(), none(), accept_fork()])
+
+      rules =
+        answer_in_turn([
+          {409, %{error: "network_policy_update_in_progress"}},
+          {200, %{rules: []}}
+        ])
 
       answer(context, fn
         "GET", _path ->
@@ -162,23 +180,39 @@ defmodule WardrikComputer.SpritesTest do
         "POST", "/v1/sprites/wardrik-prepared/exec" ->
           exec(0, "finished 0\n")
 
+        "POST", "/v1/sprites/wardrik-prepared/policy/network" ->
+          rules.()
+
         "POST", "/v1/sprites/wardrik-prepared/checkpoint" ->
-          {200,
-           [%{type: "error", error: %{code: "checkpoint_already_exists", message: "Taken."}}]}
+          refuse(409, "checkpoint_already_exists")
 
         "POST", "/v1/sprites/wardrik-prepared/fork" ->
           fork.()
       end)
 
-      assert Sprites.open(computer, context.opts) == :ok
-      refute "POST /v1/sprites/wardrik-prepared/policy/network" in requests()
+      assert Sprites.open(context.computer, context.opts) == :ok
+
+      assert Enum.take(requests(), -3) == [
+               "POST /v1/sprites/wardrik-prepared/policy/network",
+               "POST /v1/sprites/wardrik-prepared/checkpoint",
+               "POST /v1/sprites/wardrik-prepared/fork"
+             ]
+    end
+
+    test "a template open to every domain sets no rules", context do
+      computer = context.computer
+      computer = %{computer | template: %{computer.template | network: :open}}
+      fork = answer_in_turn([none(), accept_fork()])
 
       answer(context, fn
         "GET", _path -> none()
-        "POST", _fork -> refuse(409, "idempotency_conflict")
+        "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, "finished 0\n")
+        "POST", "/v1/sprites/wardrik-prepared/fork" -> fork.()
+        "POST", _path -> {200, %{}}
       end)
 
       assert Sprites.open(computer, context.opts) == :ok
+      refute "POST /v1/sprites/wardrik-prepared/policy/network" in requests()
     end
 
     test "a failed setup says why, and the next call starts over", context do
@@ -229,8 +263,8 @@ defmodule WardrikComputer.SpritesTest do
     test "raises what a retry may fix", context do
       answer(context, fn "GET", _path -> {200, %{name: "x", status: "deleting"}} end)
 
-      assert_raise Unavailable, ~r/being deleted/, fn ->
-        Sprites.open(context.computer, context.opts)
+      assert_raise Unavailable, ~r/created or deleted/, fn ->
+        Sprites.open(context.computer, [wait: 1] ++ context.opts)
       end
 
       answer(context, fn
