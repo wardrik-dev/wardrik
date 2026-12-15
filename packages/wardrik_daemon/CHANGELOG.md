@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Releases include macOS builds, for Apple silicon and Intel. `install.sh` installs them, and
+- Releases include macOS builds, for macOS 15 or later on Apple silicon and Intel. `install.sh` installs them, and
   Homebrew does too: `brew install wardrik-dev/tap/wardrik`. Each release that isn't a
   pre-release updates the formula in wardrik-dev/homebrew-tap. `brew services start wardrik`
   runs the daemon as a service; on macOS, `wardrik service` says so in place of systemd.

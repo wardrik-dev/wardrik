@@ -26,7 +26,7 @@
 #
 # A tarball is checked against the SHA256SUMS published with it before anything
 # is unpacked, and the release is run once before wardrik points at it. The
-# release runs on macOS, on Apple silicon or Intel, and on Linux on x86_64 or aarch64 with glibc
+# release runs on macOS 15 or later, on Apple silicon or Intel, and on Linux on x86_64 or aarch64 with glibc
 # 2.35 or later and OpenSSL 3: Ubuntu 22.04 or later, or Debian 12 or later. Elsewhere, the Docker
 # image runs.
 set -eu

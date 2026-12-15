@@ -38,6 +38,8 @@ class Wardrik < Formula
   license "Apache-2.0"
 
   on_macos do
+    depends_on macos: :sequoia
+
     on_arm do
 $(tarball macos-aarch64 "$macos_arm")
     end
