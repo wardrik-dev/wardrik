@@ -15,7 +15,7 @@ end
 ## Usage
 
 You need a [Sprites](https://docs.fly.io/sprites) access token, from an organization that has
-Sprites 2 with custom images. Set `SPRITES_TOKEN` and `ANTHROPIC_API_KEY` before starting a fresh
+Sprites 2 with custom images. `fly tokens create sprites --org ORG --expiry 720h` creates one. Set `SPRITES_TOKEN` and `ANTHROPIC_API_KEY` before starting a fresh
 IEx session.
 
 ```elixir
