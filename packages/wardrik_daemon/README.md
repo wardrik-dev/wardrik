@@ -4,12 +4,14 @@ Run Wardrik agents from Markdown files, configure the daemon with YAML, and send
 
 ## Install
 
-Requires Linux x86_64 or aarch64 with glibc 2.35+.
+Runs on macOS, Apple silicon or Intel, and on Linux x86_64 or aarch64 with glibc 2.35+.
 
 ```sh
 curl -fsSL https://wardrik.tech/install.sh | sh
 wardrik ask assistant "Summarize this note: The release is scheduled for Friday."
 ```
+
+On macOS, Homebrew installs it too: `brew install wardrik-dev/tap/wardrik`, then `wardrik init`.
 
 - At a terminal, the install goes on to `wardrik init`, which prompts for a model provider, model,
   and API key, and offers to open the chat in your browser. `WARDRIK_NO_INIT=1` skips it; then run

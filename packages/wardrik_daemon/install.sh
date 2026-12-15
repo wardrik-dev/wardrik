@@ -26,8 +26,9 @@
 #
 # A tarball is checked against the SHA256SUMS published with it before anything
 # is unpacked, and the release is run once before wardrik points at it. The
-# release runs on Linux on x86_64 or aarch64 with glibc 2.35 or later and OpenSSL 3: Ubuntu
-# 22.04 or later, or Debian 12 or later. Elsewhere, the Docker image runs.
+# release runs on macOS, on Apple silicon or Intel, and on Linux on x86_64 or aarch64 with glibc
+# 2.35 or later and OpenSSL 3: Ubuntu 22.04 or later, or Debian 12 or later. Elsewhere, the Docker
+# image runs.
 set -eu
 
 repo=${WARDRIK_REPO:-wardrik-dev/wardrik}
@@ -44,16 +45,21 @@ needs() {
 # The platform the release must have been built for, or why there is none.
 platform() {
   case "$(uname -s)" in
-    Linux) ;;
-    Darwin) die "there is no macOS build yet; the Docker image runs there: docker run -p 127.0.0.1:4747:4747 -v wardrik:/data $image" ;;
+    Linux) os=Linux ;;
+    Darwin) os=macOS ;;
     *) die "there is no build for $(uname -s); the Docker image runs anywhere Docker does: $image" ;;
   esac
 
   case "$(uname -m)" in
     x86_64 | amd64) arch=x86_64 ;;
     aarch64 | arm64) arch=aarch64 ;;
-    *) die "there is no build for Linux on $(uname -m), only x86_64 and aarch64; the Docker image may run there: $image" ;;
+    *) die "there is no build for $os on $(uname -m), only x86_64 and aarch64; the Docker image may run there: $image" ;;
   esac
+
+  if [ "$os" = macOS ]; then
+    echo "macos-$arch"
+    return
+  fi
 
   # musl, as Alpine has, answers nothing here.
   libc=$(getconf GNU_LIBC_VERSION 2> /dev/null || true)
