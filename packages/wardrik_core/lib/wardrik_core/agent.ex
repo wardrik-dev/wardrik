@@ -200,8 +200,6 @@ defmodule WardrikCore.Agent do
 
   def handle_info({:timeout, _timer, :approval_timeout}, state), do: {:noreply, state}
 
-  # Timers count only the time the machine runs. When the clock jumps, as after the machine slept,
-  # the wait on a person is timed again from the clock.
   def handle_info({:CHANGE, _monitor, :time_offset, :clock_service, _offset}, state),
     do: {:noreply, arm_expiry(state)}
 

@@ -75,8 +75,6 @@ defmodule Wardrik.Triggers.Scheduler do
     {:noreply, reconcile(state)}
   end
 
-  # Timers count only the time the machine runs. When the clock jumps, as after the machine slept,
-  # each trigger is armed again from the clock.
   def handle_info({:CHANGE, _monitor, :time_offset, :clock_service, _offset}, state),
     do: {:noreply, reconcile(state)}
 
