@@ -219,7 +219,9 @@ jobs:
           tar -xzf "$NAME" -C "$unpacked"
           outside=$(find "$unpacked" -type f | while read -r file; do
             file "$file" | grep -q Mach-O || continue
+            own=$(otool -D "$file" | tail -n +2)
             otool -L "$file" | tail -n +2 | awk '{ print $1 }' |
+              grep -vxF -e "${own:-/}" |
               grep -vE '^(/usr/lib/|/System/|@rpath/|@loader_path/|@executable_path/)' |
               sed "s|^|${file#"$unpacked"/}: |"
           done)
