@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0 (2026-12-14)
+
+- The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.
+- The docs for a server's `only` and `except` say that they take globs.
+
 ## 0.1.0-rc.20 (2026-12-14)
 
 - `deployment.activity` says whether an agent is busy, since when, and when work is next due.

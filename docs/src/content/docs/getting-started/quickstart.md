@@ -14,6 +14,14 @@ curl -fsSL https://wardrik.tech/install.sh | sh
 The install script then runs `wardrik init`. Choose a model provider, enter your API key, and
 choose how much agents do without asking you. `init` creates the configuration, starts the daemon,
 and offers to open the chat in your browser.
+
+On macOS, you can install Wardrik with Homebrew instead, then run `wardrik init` yourself:
+
+```sh
+brew install wardrik-dev/tap/wardrik
+wardrik init
+```
+
 For Docker or non-interactive setup, see [Install](/getting-started/install/).
 
 ## 2. Create an agent

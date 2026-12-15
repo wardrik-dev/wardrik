@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-14)
 
+- The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.
 - An MCP server's `only` and `except` take globs, as `gated` does. For example,
   `except: ["delete_*"]` leaves out every tool whose name starts with `delete_`. Before, a glob in
   `except` matched no tool, so the agent was still offered the tools it was meant to leave out.
+- Requires `wardrik_core` and `wardrik_protocol` 0.1.0.
 
 ## 0.1.0-rc.35 (2026-12-14)
 

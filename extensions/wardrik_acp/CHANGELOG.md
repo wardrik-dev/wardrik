@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0 (2026-12-14)
+
+- The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.
+- Requires `wardrik_core` 0.1.0.
+
 ## 0.1.0-rc.8 (2026-12-09)
 
 - The docs show setup with Wardrik first.

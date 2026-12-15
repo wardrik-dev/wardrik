@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0 (2026-12-14)
+
+- The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.
+
 ## 0.1.0-rc.23 (2026-12-14)
 
 - A wait on a person is timed again from the clock when the clock jumps, as after the machine

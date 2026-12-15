@@ -21,13 +21,20 @@ wardrik version
 - If `wardrik service install` ran on 0.1.0-rc.23 or earlier, the service keeps running that
   release. Run `wardrik service install` once so the service runs the newest release.
 
+With Homebrew, upgrade the formula and restart the service:
+
+```sh
+brew upgrade wardrik
+brew services restart wardrik
+```
+
 In Docker, start a new container with the same volumes:
 
 ```sh
-docker pull ghcr.io/wardrik-dev/wardrik:0.1.0-rc.40
+docker pull ghcr.io/wardrik-dev/wardrik:0.1.0
 docker rm -f wardrik
 docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
-  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0-rc.40
+  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0
 ```
 
 A release reads everything that 0.1.0-rc.14 or a later release stored. Upgrading from those
