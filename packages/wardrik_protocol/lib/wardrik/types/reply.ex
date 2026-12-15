@@ -2,8 +2,8 @@ defmodule Wardrik.Reply do
   @moduledoc """
   An agent's answer: its `text`, the `message` it answers, and the `run` that wrote it.
 
-  An agent answers `NO_REPLY` when a run finds nothing worth a reply. It notifies none of its
-  notify targets.
+  An agent answers `NO_REPLY` when a run finds nothing worth a reply. Wardrik then notifies none
+  of the agent's notify targets. See `quiet?/1`.
   """
 
   @enforce_keys [:message, :run, :text]
@@ -27,13 +27,21 @@ defmodule Wardrik.Reply do
   end
 
   @doc """
-  Returns `true` if `text` is `NO_REPLY`, alone, even in code or bold.
+  Returns `true` if the last line of `text` is `NO_REPLY` and nothing else, even in code or bold.
+
+  Models often write notes before they answer `NO_REPLY`, so the lines above it don't count.
 
       Wardrik.Reply.quiet?("`NO_REPLY`")
       #=> true
+
+      Wardrik.Reply.quiet?("Nothing new in the feeds.\n\nNO_REPLY")
+      #=> true
+
+      Wardrik.Reply.quiet?("The site is down. NO_REPLY")
+      #=> false
   """
   @spec quiet?(String.t()) :: boolean()
-  def quiet?(text), do: Regex.match?(~r/\A[\s`*.]*NO_REPLY[\s`*.]*\z/, text)
+  def quiet?(text), do: Regex.match?(~r/^[ \t`*.]*NO_REPLY[\s`*.]*\z/m, text)
 
   defp read_text(message) do
     message

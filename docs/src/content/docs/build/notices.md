@@ -82,7 +82,9 @@ triggers:
 ```
 
 - The answer stays in the agent's history.
-- `NO_REPLY` must be the whole answer. Wardrik ignores code or bold formatting around it.
+- `NO_REPLY` must be alone on the last line of the answer. Wardrik ignores code or bold
+  formatting around it. If the agent writes notes above that line, they aren't sent either.
+- An answer that mentions `NO_REPLY` anywhere else is sent.
 - The answer is the text of the turn's last step. Text that the agent writes before a tool call
   is not part of the answer.
 - `NO_REPLY` costs nothing extra and works with any model. To weigh whether an answer is worth

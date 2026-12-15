@@ -40,7 +40,8 @@ defmodule Wardrik.Notify do
     * `on` defaults to `["parked", "failed"]`.
     * `finished` notifies of turns nobody asked for: those a trigger or another agent's notice
       started. A turn a person or agent asked for already answered them, so it notifies no one.
-    * A finished turn that answers `NO_REPLY` notifies no one. See `Wardrik.Reply.quiet?/1`.
+    * A finished turn whose answer ends in a line with only `NO_REPLY` notifies no one. See
+      `Wardrik.Reply.quiet?/1`.
     * `judge` asks `model` (default `"typesafe:jev-latest"`) the `question` about each finished
       turn's answer and the conversation's digest. The answer is sent if the probability of yes is
       at least `send` (default `0.5`). Otherwise it is held and `wardrik.notice.held` is recorded.
