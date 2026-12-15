@@ -2026,11 +2026,11 @@ export interface ServerInput {
         };
       };
   /**
-   * The tools to include, by the names the server uses. Defaults to all tools.
+   * The tools to include, by the names the server uses or by glob, such as search_*. Defaults to all tools.
    */
   only?: string[];
   /**
-   * The tools to exclude, by the names the server uses.
+   * The tools to exclude, by the names the server uses or by glob, such as delete_*. A tool in both only and except is excluded.
    */
   except?: string[];
 }

@@ -38,9 +38,12 @@ defmodule Wardrik.MCP.Server do
             only: [
               type: {:list, :string},
               doc:
-                "The server's tool names to offer, as `[\"search_issues\"]`. Every tool unless set."
+                "The server's tools to offer, by name or glob, as `[\"search_*\"]`. Every tool unless set."
             ],
-            except: [type: {:list, :string}, doc: "The server's tool names to leave out."],
+            except: [
+              type: {:list, :string},
+              doc: "The server's tools to leave out, by name or glob, as `[\"delete_*\"]`."
+            ],
             prefix: [
               type: :string,
               doc: """
@@ -428,7 +431,10 @@ defmodule Wardrik.MCP.Server do
     end
   end
 
-  @doc "Returns whether the server offers its tool `name`, given `only` and `except`."
+  @doc """
+  Returns whether the server offers its tool `name`, given `only` and `except`, which hold names
+  and globs. A tool in both isn't offered.
+  """
   @spec offers?(t(), String.t()) :: boolean()
   def offers?(%__MODULE__{only: only, except: except}, name),
     do: listed?(only, name, true) and not listed?(except, name, false)
@@ -437,7 +443,7 @@ defmodule Wardrik.MCP.Server do
   @spec gated?(t(), String.t(), boolean()) :: boolean()
   def gated?(%__MODULE__{gated: nil}, _name, read_only), do: not read_only
   def gated?(%__MODULE__{gated: gated}, _name, _read_only) when is_boolean(gated), do: gated
-  def gated?(%__MODULE__{gated: names}, name, _read_only), do: Enum.any?(names, &glob?(&1, name))
+  def gated?(%__MODULE__{gated: names}, name, _read_only), do: listed?(names, name, false)
 
   @doc "Returns the labels on the server's answers: `[\"outside\"]`, or `[]` if it's trusted."
   @spec labels(t()) :: [String.t()]
@@ -520,5 +526,5 @@ defmodule Wardrik.MCP.Server do
   end
 
   defp listed?(nil, _name, unset), do: unset
-  defp listed?(names, name, _unset), do: name in names
+  defp listed?(names, name, _unset), do: Enum.any?(names, &glob?(&1, name))
 end

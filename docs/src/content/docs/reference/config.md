@@ -222,7 +222,7 @@ mcp:
 | --- | --- |
 | `url`, `headers` | a Streamable HTTP endpoint, used as given; `url` may be left out when a [broker](/build/accounts/#a-credential-broker) gives it with `credential` |
 | `command`, `args`, `env` | a program run over stdio; not with `url` |
-| `only`, `except` | tool names to include or exclude |
+| `only`, `except` | the tools to include or exclude, by name or glob; a tool in both is excluded |
 | `prefix` | the tool name prefix; default: the server's name |
 | `credential` | the secret or connected account name used for each owner |
 | `credential_header`, `credential_scheme` | the header and scheme that carry the credential; default `authorization` and `Bearer` |
