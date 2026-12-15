@@ -83,6 +83,22 @@ assistant asks for a secret before it adds the server, target or app that uses i
 The assistant can't remove a server, target or app. Remove them in the
 [dashboard](/run/dashboard/) or with the CLI.
 
+## Limits in plain words
+
+Tell the assistant a limit in plain words, such as "ask me before it emails a customer" or "at
+most $2 a day". The assistant writes a [policy](/reference/policies/) for the workers the limit is
+about, checks it, and replays it against a worker's recent calls to say what it would have held.
+Saving the policy and giving it to the workers each wait for your approval.
+
+A worker's policy only adds rules to the assistant's policy: a worker can ask or refuse more often,
+but can never run a call that the assistant's policy asks about. To let such a call through, change
+that policy yourself, in the [dashboard](/run/dashboard/) or in its file. The assistant can't
+remove a policy.
+
+A `config.yaml` that an earlier `init` wrote doesn't let the assistant save policies. Add `policy`
+to the kinds of the `workers` role's `[read, put]` rule, as shown in
+[Assistant configuration](#assistant-configuration).
+
 ## The check
 
 Every 6 hours, its `check` trigger looks at its workers' runs, the calls waiting on a person, the
@@ -98,7 +114,9 @@ the trigger to stop it, or change `every`.
 ---
 description: "Turns what people ask for into work that runs."
 tools: [self/*, agents/*, agent_create, ops/agent.runs, ops/agent.timeline, ops/agent.resolved,
-  ops/interrupts.list, ops/deployment.runtime, settings, help, files, web_search, run_lua]
+  ops/interrupts.list, ops/deployment.runtime, ops/agent.trigger_pause, ops/agent.trigger_resume,
+  ops/policies.list, ops/policies.check, ops/policies.put, ops/agent.policy_replay, settings, help,
+  files, web_search, run_lua]
 context: [MEMORY.md]
 idle_timeout: infinity
 triggers:
@@ -111,9 +129,14 @@ You are Wardrik, the one place the people of this org come to get things done. â
 ```
 
 - `agents/*` reads, messages and redefines the org's agents. `agent_create` creates another agent.
-- `ops/agent.runs` and the other `ops/` entries read runs, timelines, what an agent gets, waiting
-  calls and each node's resource use. Every listed tool is sent with every model call, so the file
-  lists these reads instead of all of `ops/read`.
+- `ops/agent.runs`, `ops/agent.timeline`, `ops/agent.resolved`, `ops/interrupts.list` and
+  `ops/deployment.runtime` read runs, timelines, what an agent gets, waiting calls and each node's
+  resource use. Every listed tool is sent with every model call, so the file lists these reads
+  instead of all of `ops/read`.
+- `ops/agent.trigger_pause` and `ops/agent.trigger_resume` pause and resume a worker's triggers.
+- `ops/policies.list`, `ops/policies.check`, `ops/policies.put` and `ops/agent.policy_replay`
+  turn limits you state in plain words into policies for its workers. See
+  [Limits in plain words](#limits-in-plain-words).
 - `settings` lists and saves MCP servers, notify targets and OAuth apps, and asks you to seal
   secrets. `help` answers from these docs and the deployment's own files.
 - No `policy`: it uses `defaults.policy` from `config.yaml`, the answer to `init`'s question.
@@ -133,7 +156,7 @@ roles:
     rules:
       - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
             instructions_set, context_set, notify_set, describe, read, ask, events], kinds: [agent]}
-      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider]}
+      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy]}
       - {verbs: [read], kinds: [secret]}
   observer:
     rules:
