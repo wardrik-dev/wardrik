@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.23 (2026-12-14)
 
 - A wait on a person is timed again from the clock when the clock jumps, as after the machine
   slept, so it ends on time. Before, it ended late by the time the machine slept. A reloaded

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.35 (2026-12-14)
 
 - Triggers are armed again from the clock when the clock jumps, as after the machine slept, so a
   trigger that came due meanwhile runs as the machine wakes. "Run Wardrik" says how to turn on

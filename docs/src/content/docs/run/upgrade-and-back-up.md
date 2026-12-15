@@ -24,16 +24,36 @@ wardrik version
 In Docker, start a new container with the same volumes:
 
 ```sh
-docker pull ghcr.io/wardrik-dev/wardrik:0.1.0-rc.39
+docker pull ghcr.io/wardrik-dev/wardrik:0.1.0-rc.40
 docker rm -f wardrik
 docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
-  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0-rc.39
+  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.0-rc.40
 ```
 
 A release reads everything that 0.1.0-rc.14 or a later release stored. Upgrading from those
 releases doesn't require emptying the store.
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
+
+### To 0.1.0-rc.40: saving servers, notify targets and OAuth apps
+
+Servers, notify targets and OAuth apps are saved with a `put`, which adds the item or replaces
+the one with the same name. Three names changed with it:
+
+- In `config.yaml`, a role that allows `add` on `mcp_server`, `notify_target` or `provider`
+  needs `put` instead:
+
+  ```yaml title="~/.config/wardrik/config.yaml"
+  roles:
+    workers:
+      rules:
+        - {verbs: [read, put], kinds: [mcp_server, notify_target, provider]}
+  ```
+
+- An agent file or a policy that names the tools `server_add`, `notify_target_add` or
+  `oauth_app_add` needs `server_save`, `notify_target_save` and `oauth_app_save`.
+- The commands `wardrik server add`, `wardrik notify add` and `wardrik provider add` are now
+  `wardrik server save`, `wardrik notify save` and `wardrik provider save`.
 
 ### To 0.1.0-rc.31: roles that change triggers
 

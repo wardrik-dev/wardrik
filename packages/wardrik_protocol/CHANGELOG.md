@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.23 (2026-12-14)
 
 - `deployment.activity` (`GET /v1/deployment/activity`) answers `busy`, `since` and `next_at`,
   as `Wardrik.DeploymentActivity`.
