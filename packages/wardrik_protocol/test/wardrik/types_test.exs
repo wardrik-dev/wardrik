@@ -46,10 +46,18 @@ defmodule Wardrik.TypesTest do
   end
 
   test "takes NO_REPLY alone, in code or bold, as an answer to tell no one" do
-    for text <- ["NO_REPLY", " `NO_REPLY`\n", "**NO_REPLY**", "NO_REPLY."],
+    for text <- ["NO_REPLY", " `NO_REPLY`\n", "**NO_REPLY**", "NO_REPLY.", "```\nNO_REPLY\n```"],
         do: assert(Wardrik.Reply.quiet?(text))
 
     for text <- ["", "No reply.", "NO_REPLY: the site is down.", "Down. NO_REPLY"],
+        do: refute(Wardrik.Reply.quiet?(text))
+  end
+
+  test "takes NO_REPLY on the last line, under notes, as an answer to tell no one" do
+    for text <- ["Nothing new.\n\nNO_REPLY", "Nothing new.\r\n**NO_REPLY**\n"],
+        do: assert(Wardrik.Reply.quiet?(text))
+
+    for text <- ["NO_REPLY\n\nThe site is down.", "The site is down.\nI won't say NO_REPLY"],
         do: refute(Wardrik.Reply.quiet?(text))
   end
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `Wardrik.Reply.quiet?/1` returns `true` when the last line of an answer is `NO_REPLY` and nothing
+  else. Before, `NO_REPLY` had to be the whole answer, so an agent that wrote notes above it still
+  notified its notify targets.
+
 ## 0.1.0-rc.23 (2026-12-14)
 
 - `deployment.activity` (`GET /v1/deployment/activity`) answers `busy`, `since` and `next_at`,
