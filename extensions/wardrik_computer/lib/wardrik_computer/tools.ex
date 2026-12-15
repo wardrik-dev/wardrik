@@ -1,0 +1,269 @@
+defmodule WardrikComputer.Tools do
+  @moduledoc false
+
+  alias ReqLLM.Message.ContentPart
+  alias Wardrik.Context
+  alias WardrikComputer.Command
+  alias WardrikComputer.Computer
+  alias WardrikComputer.File
+  alias WardrikComputer.Job
+  alias WardrikComputer.Output
+  alias WardrikComputer.Service
+  alias WardrikComputer.Template
+
+  @outside ["outside"]
+  @command_seconds 600
+  @open_margin :timer.minutes(60)
+  @view_timeout :timer.seconds(60)
+  @largest_image 2_000_000
+  @service_name ~r/\A[a-z0-9]+(-[a-z0-9]+)*\z/
+
+  @read_image ~S"""
+  size=$(wc -c < "$1") || exit 1
+  if [ "$size" -gt "$2" ]; then echo "$1 has $size bytes. The most is $2."; exit 1; fi
+  base64 < "$1"
+  """
+
+  @work [
+    type: :string,
+    required: true,
+    doc:
+      "A short name for this piece of work, such as fix-login. The same name finds the same computer."
+  ]
+
+  @run """
+  Run a shell command in this work's computer, and get its exit status and output.
+
+  Each piece of work has a Linux computer of its own. The first call with a new `work` name creates it. Its files, and anything you install, stay until you delete it. Use it to clone a repository, install dependencies, run tests, and use git.
+
+  Commands start in the same directory each time, and a `cd` doesn't carry over to the next command. A command gets no input, so pass flags that skip questions, such as `-y`.
+
+  To start an app that answers HTTP, use `computer_serve`. To start another program that keeps running, such as a database, end its command with `&`. It stops if the computer restarts.
+  """
+
+  @write "Write a text file in this work's computer. It replaces a file that's already there, and creates the directories it needs."
+
+  @view "Look at an image in this work's computer, such as a screenshot you took with a headless browser. Reads PNG, JPEG, GIF and WebP up to 2 MB. Check a screenshot this way before you share it."
+
+  @serve "Start an app in this work's computer and keep it running, and get its URL. The app must answer HTTP on `port`, on all interfaces (0.0.0.0). It starts again if the computer restarts. Calling this again with the same `name` replaces it. Check that the app works with `computer_run`, such as with `curl localhost:PORT`."
+
+  @delete "Delete this work's computer and everything in it. This can't be undone. Do it when the work is finished, such as when its pull request is merged or closed. Push anything worth keeping first."
+
+  @spec new(map(), Template.t()) :: [Wardrik.Tool.t()]
+  def new(settings, template) do
+    [
+      run_tool(settings, template),
+      write_tool(settings, template),
+      view_tool(settings, template),
+      serve_tool(settings, template),
+      delete_tool(settings, template)
+    ]
+  end
+
+  defp run_tool(%{adapter: adapter, longest_command: longest}, template) do
+    most_seconds = div(longest, 1000)
+
+    Wardrik.Tool.new!(
+      name: "computer_run",
+      description: @run,
+      schema: [
+        work: @work,
+        command: [type: :string, required: true, doc: "The shell command to run"],
+        timeout_seconds: [
+          type: :pos_integer,
+          default: min(@command_seconds, most_seconds),
+          doc: "How long it may run. It's stopped after that. The most is #{most_seconds}."
+        ]
+      ],
+      run: fn args, context ->
+        timeout = min(:timer.seconds(args.timeout_seconds), longest)
+        run(args, context, adapter, template, timeout)
+      end,
+      annotations: [
+        idempotent: true,
+        open_world: true,
+        labels: @outside,
+        timeout: longest + @open_margin,
+        resources: fn args -> [args["command"]] end
+      ]
+    )
+  end
+
+  defp write_tool(%{adapter: {module, opts}}, template) do
+    Wardrik.Tool.new!(
+      name: "computer_write",
+      description: @write,
+      schema: [
+        work: @work,
+        path: path_option(template, "The file's path"),
+        content: [type: :string, required: true, doc: "The file's whole text"]
+      ],
+      run: fn args, context ->
+        path = Path.absname(args.path, template.directory)
+        computer = Computer.new(context, template, args.work)
+
+        with :ok <- module.open(computer, opts),
+             :ok <- module.write(computer.id, %File{path: path, content: args.content}, opts),
+             do: {:ok, %{"path" => path, "bytes" => byte_size(args.content)}}
+      end,
+      annotations: [
+        idempotent: true,
+        timeout: @open_margin,
+        resources: fn args -> [args["path"]] end
+      ]
+    )
+  end
+
+  defp view_tool(%{adapter: {module, opts}}, template) do
+    Wardrik.Tool.new!(
+      name: "computer_view",
+      description: @view,
+      schema: [work: @work, path: path_option(template, "The image's path")],
+      run: fn args, context ->
+        path = Path.absname(args.path, template.directory)
+        computer = Computer.new(context, template, args.work)
+
+        with :ok <- module.open(computer, opts),
+             {:ok, output} <- module.run(computer.id, read_image(path), opts),
+             {:ok, image} <- decode_image(output, path),
+             do: {:ok, [image]}
+      end,
+      annotations: [
+        read_only: true,
+        labels: @outside,
+        timeout: @open_margin,
+        resources: fn args -> [args["path"]] end
+      ]
+    )
+  end
+
+  defp serve_tool(%{adapter: {module, opts}}, template) do
+    Wardrik.Tool.new!(
+      name: "computer_serve",
+      description: @serve,
+      schema: [
+        work: @work,
+        command: [
+          type: :string,
+          required: true,
+          doc: "The shell command that starts the app and doesn't return, such as npm start"
+        ],
+        port: [type: {:in, 1..65_535}, required: true, doc: "The port the app answers HTTP on"],
+        name: [
+          type: :string,
+          default: "app",
+          doc: "A name for the app, with lowercase letters, digits and hyphens"
+        ]
+      ],
+      run: fn args, context ->
+        computer = Computer.new(context, template, args.work)
+
+        with {:ok, service} <- build_service(args, template),
+             :ok <- module.open(computer, opts),
+             {:ok, url} <- module.serve(computer.id, service, opts),
+             do: {:ok, %{"url" => url}}
+      end,
+      annotations: [
+        idempotent: true,
+        timeout: @open_margin,
+        resources: fn args -> [args["command"]] end
+      ]
+    )
+  end
+
+  defp delete_tool(%{adapter: {module, opts}}, template) do
+    Wardrik.Tool.new!(
+      name: "computer_delete",
+      description: @delete,
+      schema: [work: @work],
+      run: fn args, context ->
+        computer = Computer.new(context, template, args.work)
+        with :ok <- module.delete(computer.id, opts), do: {:ok, %{"deleted" => args.work}}
+      end,
+      annotations: [
+        idempotent: true,
+        destructive: true,
+        resources: fn args -> [args["work"]] end
+      ]
+    )
+  end
+
+  defp path_option(template, doc),
+    do: [
+      type: :string,
+      required: true,
+      doc: "#{doc}, absolute or relative to #{template.directory}"
+    ]
+
+  defp run(args, %Context{step: {:tool_call, call}} = context, adapter, template, timeout) do
+    {module, opts} = adapter
+    computer = Computer.new(context, template, args.work)
+
+    job = %Job{
+      key: Computer.digest({call.id, args.command}),
+      script: args.command,
+      directory: template.directory,
+      timeout: timeout
+    }
+
+    with :ok <- module.open(computer, opts) do
+      job
+      |> Job.run(computer.id, adapter)
+      |> answer(timeout)
+    end
+  end
+
+  defp answer({:finished, %Output{status: status, text: text}}, _timeout),
+    do: {:ok, %{"status" => status, "output" => text}}
+
+  defp answer({:expired, text}, timeout) do
+    {:error,
+     "The command was stopped after #{div(timeout, 1000)} seconds. Give it a longer timeout_seconds, or start it in the background with &. It wrote:\n\n#{text}"}
+  end
+
+  defp answer({:lost, text}, _timeout) do
+    {:error,
+     "The computer restarted while the command ran, so it didn't finish. Check what it did before you run it again. It wrote:\n\n#{text}"}
+  end
+
+  defp answer({:error, message}, _timeout), do: {:error, message}
+
+  defp read_image(path) do
+    %Command{
+      argv: ["sh", "-c", @read_image, "sh", path, Integer.to_string(@largest_image)],
+      timeout: @view_timeout
+    }
+  end
+
+  defp decode_image(%Output{status: 0, text: text}, path) do
+    with {:ok, data} <- Base.decode64(text, ignore: :whitespace),
+         {:ok, media_type} <- detect_type(data) do
+      {:ok, ContentPart.image(data, media_type)}
+    else
+      :error -> {:error, "#{path} isn't a PNG, JPEG, GIF or WebP image."}
+    end
+  end
+
+  defp decode_image(%Output{text: text}, _path), do: {:error, text}
+
+  defp detect_type(<<0x89, "PNG\r\n", 0x1A, "\n", _rest::binary>>), do: {:ok, "image/png"}
+  defp detect_type(<<0xFF, 0xD8, 0xFF, _rest::binary>>), do: {:ok, "image/jpeg"}
+  defp detect_type(<<"GIF8", _rest::binary>>), do: {:ok, "image/gif"}
+  defp detect_type(<<"RIFF", _size::32, "WEBP", _rest::binary>>), do: {:ok, "image/webp"}
+  defp detect_type(_data), do: :error
+
+  defp build_service(args, template) do
+    if args.name =~ @service_name do
+      {:ok,
+       %Service{
+         name: args.name,
+         argv: Command.shell(args.command),
+         directory: template.directory,
+         port: args.port
+       }}
+    else
+      {:error,
+       "The name #{args.name} has other characters than lowercase letters, digits and single hyphens."}
+    end
+  end
+end

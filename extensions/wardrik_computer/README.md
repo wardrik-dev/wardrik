@@ -1,0 +1,135 @@
+# WardrikComputer
+
+Gives [Wardrik](https://hexdocs.pm/wardrik) agents computers. Each piece of work gets a Linux
+computer of its own, where the agent runs commands, starts an app, checks it in a browser, and
+deletes everything when the work is done.
+
+```elixir
+def deps do
+  [
+    {:wardrik_computer, "~> 0.1.0"}
+  ]
+end
+```
+
+## Usage
+
+You need a [Sprites](https://docs.fly.io/sprites) access token, from an organization that has
+Sprites 2 with custom images. Set `SPRITES_TOKEN` and `ANTHROPIC_API_KEY` before starting a fresh
+IEx session.
+
+```elixir
+Mix.install([{:wardrik_computer, "~> 0.1.0"}])
+
+children = [
+  {WardrikCore.Backends.MemoryStore, name: :agents},
+  {WardrikCore, backend: {WardrikCore.Backends.MemoryStore, name: :agents}},
+  {WardrikComputer,
+   name: MyApp.Computers,
+   adapter: {WardrikComputer.Sprites, token: System.fetch_env!("SPRITES_TOKEN")},
+   templates: [
+     app: [
+       image: "mcr.microsoft.com/playwright:v1.66.0-noble",
+       setup: ["apt-get update && apt-get install -y postgresql"],
+       cpus: 4,
+       memory_gb: 8
+     ]
+   ]}
+]
+
+{:ok, _supervisor} = Supervisor.start_link(children, strategy: :rest_for_one)
+
+{:ok, agent} =
+  WardrikCore.start_agent(
+    agent_id: "agt_builder",
+    model: "anthropic:claude-haiku-4-5",
+    capabilities: [{WardrikComputer, name: MyApp.Computers, template: :app}]
+  )
+```
+
+## With Wardrik
+
+Start `WardrikComputer` before your runtime, and register the capability in `config/runtime.exs`:
+
+```elixir
+config :my_app, MyApp.AgentRuntime,
+  capabilities: [computer: {WardrikComputer, name: MyApp.Computers, template: :app}]
+```
+
+Enable `computer` in the agent's definition. Use the scope returned by your runtime's `as/2`:
+
+```elixir
+scope = MyApp.AgentRuntime.as("maria")
+
+Wardrik.Agent.define(scope, "agt_builder",
+  model: "anthropic:claude-haiku-4-5",
+  tools: ["computer"]
+)
+```
+
+See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime setup.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `computer_run` | Runs a shell command. Returns its exit status and output. |
+| `computer_write` | Writes a text file. |
+| `computer_view` | Shows the model a PNG, JPEG, GIF or WebP image of up to 2 MB, such as a screenshot. |
+| `computer_serve` | Starts an app that answers HTTP, and returns its URL. |
+| `computer_delete` | Deletes the computer and its files. |
+
+Every tool takes `work`, a short name such as `fix-login`. The same name in the same conversation
+finds the same computer. The first call with a new name creates it from the template.
+
+## Templates
+
+A template is what a computer starts as: an image, the commands that set it up, its size, and the
+domains it reaches. `setup` runs once, and every computer starts from the result.
+
+```elixir
+templates: [
+  app: [
+    image: "node:24-bookworm",
+    setup: ["npm install -g pnpm"],
+    network: ["github.com", "registry.npmjs.org"]
+  ]
+]
+```
+
+All options are in `WardrikComputer.Template`.
+
+## Restarts and cleanup
+
+- If Wardrik restarts while a command runs, the command keeps running, and the call waits for it
+  again. The command doesn't run twice.
+- If the computer itself restarts while a command runs, the call fails and says so. The model decides
+  what to do next.
+- A computer not used for 7 days is deleted, with its files. Change this with `:unused`.
+
+## Security
+
+- The agent can read everything in its computer, including any credential a command gets. Give it
+  narrow credentials that expire soon.
+- A [policy](https://hexdocs.pm/wardrik_core) rule can match the text of a command, but the model can
+  write the same command another way. To limit what a computer reaches, use the template's
+  `:network`.
+- Output and images carry the label `"outside"`, so a policy can require approval for what the agent
+  does after it reads them.
+
+## Other providers
+
+`WardrikComputer.Adapter` has six callbacks: open, run, write, serve, delete and list. Implement them
+to run computers somewhere else, and pass your module as `adapter: {MyApp.Machines, opts}`.
+
+## Related
+
+- [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) sets up the runtime that agents run
+  in.
+- [WardrikACP](https://hexdocs.pm/wardrik_acp) lets agents use coding agents on the machine Wardrik
+  runs on.
+- [WardrikLua](https://hexdocs.pm/wardrik_lua) runs an agent's Lua scripts without a computer.
+
+## License
+
+Apache-2.0

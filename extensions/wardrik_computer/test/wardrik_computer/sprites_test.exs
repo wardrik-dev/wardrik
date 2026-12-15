@@ -1,0 +1,353 @@
+defmodule WardrikComputer.SpritesTest do
+  use ExUnit.Case, async: true
+
+  alias Wardrik.Context
+  alias WardrikComputer.Command
+  alias WardrikComputer.Computer
+  alias WardrikComputer.Entry
+  alias WardrikComputer.Output
+  alias WardrikComputer.Service
+  alias WardrikComputer.Sprites
+  alias WardrikComputer.Template
+  alias WardrikComputer.Unavailable
+
+  setup context do
+    name = Module.concat(__MODULE__, "T#{context.line}")
+    template = Template.new!(:app, image: "node:24", setup: ["npm i"], network: ["github.com"])
+    agent = Context.new(agent_id: "acme/builder")
+    computer = Computer.new(agent, template, "fix")
+    %{stub: name, opts: [token: "t0k", req_options: [plug: {Req.Test, name}]], computer: computer}
+  end
+
+  defp answer(context, respond) do
+    test = self()
+
+    Req.Test.stub(context.stub, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      conn = Plug.Conn.fetch_query_params(conn)
+      path = String.replace(conn.request_path, ~r/prepared-[0-9a-f]{16}/, "prepared")
+      path = String.replace(path, context.computer.id, "fix")
+      send(test, {conn.method, path, body, conn})
+      respond(conn, respond.(conn.method, path))
+    end)
+  end
+
+  defp respond(conn, {status, events}) when is_list(events) do
+    body = Enum.map_join(events, "\n", &JSON.encode!/1)
+
+    conn
+    |> Plug.Conn.put_resp_content_type("application/x-ndjson")
+    |> Plug.Conn.send_resp(status, body)
+  end
+
+  defp respond(conn, {status, body}) do
+    conn
+    |> Plug.Conn.put_status(status)
+    |> Req.Test.json(body)
+  end
+
+  defp respond(conn, :closed), do: Req.Test.transport_error(conn, :closed)
+
+  defp requests(seen \\ []) do
+    receive do
+      {method, path, _body, _conn} -> requests([method <> " " <> path | seen])
+    after
+      0 -> Enum.reverse(seen)
+    end
+  end
+
+  defp exec(status, stdout),
+    do:
+      {200,
+       [%{type: "exec_status"}, %{type: "exec", exit_status: status, stdout: stdout, stderr: ""}]}
+
+  defp none, do: {404, %{error: %{code: "not_found", message: "No such Sprite."}}}
+
+  describe "open" do
+    test "prepares the template once, then forks it", context do
+      answer(context, fn
+        "GET", _path -> none()
+        "POST", "/v1/sprites" -> {201, %{name: "x"}}
+        "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, "finished 0\ndone\n")
+        "POST", "/v1/sprites/wardrik-prepared/policy/network" -> {200, %{rules: []}}
+        "POST", "/v1/sprites/wardrik-prepared/checkpoint" -> {200, [%{type: "complete"}]}
+        "POST", "/v1/sprites/wardrik-prepared/fork" -> {200, [%{type: "fork"}]}
+      end)
+
+      assert Sprites.open(context.computer, context.opts) == :ok
+
+      assert requests() == [
+               "GET /v1/sprites/wardrik-fix",
+               "GET /v1/sprites/wardrik-prepared/checkpoints/ready",
+               "POST /v1/sprites",
+               "POST /v1/sprites/wardrik-prepared/exec",
+               "POST /v1/sprites/wardrik-prepared/policy/network",
+               "POST /v1/sprites/wardrik-prepared/checkpoint",
+               "POST /v1/sprites/wardrik-prepared/fork"
+             ]
+    end
+
+    test "sends the template's image, size, network and the token", context do
+      answer(context, fn
+        "GET", _path -> none()
+        "POST", "/v1/sprites" -> {201, %{}}
+        "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, "finished 0\n")
+        "POST", _path -> {200, [%{type: "complete"}]}
+      end)
+
+      assert Sprites.open(context.computer, context.opts) == :ok
+
+      assert_received {"POST", "/v1/sprites", body, conn}
+      assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer t0k"]
+      assert Plug.Conn.get_req_header(conn, "sprites-api-version") == ["2026-12-01"]
+
+      assert %{
+               "labels" => ["wardrik"],
+               "config" => %{"image_url" => "node:24", "max_cpus" => 2, "max_ram_gb" => 4}
+             } = JSON.decode!(body)
+
+      assert_received {"POST", "/v1/sprites/wardrik-prepared/policy/network", body, _conn}
+
+      assert JSON.decode!(body) == %{
+               "rules" => [%{"domain" => "github.com", "action" => "allow"}]
+             }
+
+      assert_received {"POST", "/v1/sprites/wardrik-prepared/fork", body, _conn}
+      name = "wardrik-" <> context.computer.id
+      assert JSON.decode!(body) == %{"id" => "ready", "new_sprite_name" => name}
+    end
+
+    test "does nothing for a computer that's there, and forks a prepared one", context do
+      answer(context, fn "GET", _path -> {200, %{name: "x", status: "suspended"}} end)
+      assert Sprites.open(context.computer, context.opts) == :ok
+      assert requests() == ["GET /v1/sprites/wardrik-fix"]
+
+      answer(context, fn
+        "GET", "/v1/sprites/wardrik-fix" -> none()
+        "GET", _checkpoint -> {200, %{id: "ready"}}
+        "POST", _fork -> {200, [%{type: "fork"}]}
+      end)
+
+      assert Sprites.open(context.computer, context.opts) == :ok
+      assert List.last(requests()) == "POST /v1/sprites/wardrik-prepared/fork"
+    end
+
+    test "another call doing the same at once is no failure", context do
+      template = %{context.computer.template | network: :open}
+      computer = %{context.computer | template: template}
+
+      answer(context, fn
+        "GET", _path ->
+          none()
+
+        "POST", "/v1/sprites" ->
+          {409, %{error: %{code: "already_exists", message: "Taken."}}}
+
+        "POST", "/v1/sprites/wardrik-prepared/exec" ->
+          exec(0, "finished 0\n")
+
+        "POST", "/v1/sprites/wardrik-prepared/checkpoint" ->
+          {200,
+           [%{type: "error", error: %{code: "checkpoint_already_exists", message: "Taken."}}]}
+
+        "POST", "/v1/sprites/wardrik-prepared/fork" ->
+          {409, %{error: %{code: "already_exists", message: "Taken."}}}
+      end)
+
+      assert Sprites.open(computer, context.opts) == :ok
+      refute "POST /v1/sprites/wardrik-prepared/policy/network" in requests()
+    end
+
+    test "a failed setup says why, and the next call starts over", context do
+      for {text, said} <- [
+            {"finished 1\nE404\n", "exited with status 1:\n\nE404"},
+            {"lost\nhalf\n", "restarted while it ran"}
+          ] do
+        answer(context, fn
+          "GET", _path -> none()
+          "POST", "/v1/sprites" -> {201, %{}}
+          "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, text)
+          "DELETE", "/v1/sprites/wardrik-prepared" -> {204, %{}}
+        end)
+
+        assert {:error, message} = Sprites.open(context.computer, context.opts)
+        assert message =~ "The template's setup failed at `npm i`."
+        assert message =~ said
+        assert List.last(requests()) == "DELETE /v1/sprites/wardrik-prepared"
+      end
+    end
+
+    test "says what's wrong with the image, the token or the computer", context do
+      answer(context, fn
+        "GET", _path -> none()
+        "POST", _path -> {422, %{error: %{code: "image_not_found", message: "No such image."}}}
+      end)
+
+      assert Sprites.open(context.computer, context.opts) == {:error, "No such image."}
+
+      answer(context, fn _method, _path -> {401, %{error: "Bad token."}} end)
+      assert Sprites.open(context.computer, context.opts) == {:error, "Bad token."}
+
+      answer(context, fn _method, _path -> {403, %{}} end)
+
+      assert Sprites.open(context.computer, context.opts) ==
+               {:error, "Sprites answered 403 without saying why."}
+
+      answer(context, fn "GET", _path ->
+        {200, %{name: "x", status: "error", last_error_message: "Disk full."}}
+      end)
+
+      assert {:error, "The computer failed: Disk full." <> _rest} =
+               Sprites.open(context.computer, context.opts)
+    end
+
+    test "raises what a retry may fix", context do
+      answer(context, fn "GET", _path -> {200, %{name: "x", status: "deleting"}} end)
+
+      assert_raise Unavailable, ~r/being deleted/, fn ->
+        Sprites.open(context.computer, context.opts)
+      end
+
+      answer(context, fn
+        "GET", "/v1/sprites/wardrik-fix" ->
+          none()
+
+        "GET", _checkpoint ->
+          {200, %{id: "ready"}}
+
+        "POST", _fork ->
+          {200, [%{type: "error", code: "fork_source_busy", error: "Busy."}]}
+      end)
+
+      assert_raise Unavailable, "Busy.", fn -> Sprites.open(context.computer, context.opts) end
+    end
+  end
+
+  describe "run" do
+    @command %Command{argv: ["echo", "hi"], timeout: 5_000, env: %{"A" => "b"}}
+
+    test "returns the exit status and what it wrote", context do
+      answer(context, fn "POST", "/v1/sprites/wardrik-pc/exec" ->
+        {200, [%{type: "exec", exit_status: 3, stdout: "out", stderr: "err"}]}
+      end)
+
+      assert Sprites.run("pc", @command, context.opts) ==
+               {:ok, %Output{status: 3, text: "outerr"}}
+
+      assert_received {"POST", _path, body, _conn}
+
+      assert %{"argv" => ["echo", "hi"], "env" => %{"A" => "b"}, "timeout_ms" => 5000} =
+               JSON.decode!(body)
+    end
+
+    test "returns what Sprites says went wrong", context do
+      answer(context, fn _method, _path ->
+        {200, [%{type: "error", error: %{code: "exec_timeout", message: "Timed out."}}]}
+      end)
+
+      assert Sprites.run("pc", @command, context.opts) == {:error, "Timed out."}
+    end
+
+    test "raises when Sprites is busy, fails, drops or ends early", context do
+      for {response, said} <- [
+            {{429, %{error: "Slow down."}}, "Sprites answered 429: Slow down."},
+            {{503, [%{error: %{code: "busy", message: "Later."}}]},
+             "Sprites answered 503: Later."},
+            {:closed, "Sprites didn't answer: socket closed"},
+            {{200, [%{type: "exec_status"}]}, "Sprites ended the command's answer early."}
+          ] do
+        answer(context, fn _method, _path -> response end)
+        assert_raise Unavailable, said, fn -> Sprites.run("pc", @command, context.opts) end
+      end
+
+      Req.Test.stub(context.stub, &Plug.Conn.send_resp(&1, 200, ~s({"type":"exec_st)))
+
+      assert_raise Unavailable, "Sprites ended its answer early.", fn ->
+        Sprites.run("pc", @command, context.opts)
+      end
+    end
+  end
+
+  test "writes a file's bytes", context do
+    answer(context, fn "PUT", "/v1/sprites/wardrik-pc/fs/write" -> {200, %{size: 2}} end)
+    file = %WardrikComputer.File{path: "/w/a b", content: <<0, 255>>}
+    assert Sprites.write("pc", file, context.opts) == :ok
+    assert_received {"PUT", _path, <<0, 255>>, conn}
+    assert conn.query_params == %{"path" => "/w/a b"}
+    assert Plug.Conn.get_req_header(conn, "content-type") == ["application/octet-stream"]
+  end
+
+  test "serves an app, and returns its URL", context do
+    service = %Service{name: "app", argv: ["npm", "start"], directory: "/w", port: 3000}
+
+    answer(context, fn
+      "PUT", "/v1/sprites/wardrik-pc/services/app" -> {200, [%{type: "sprite"}]}
+      "GET", "/v1/sprites/wardrik-pc/services/app" -> {200, %{public_url: "https://app.test"}}
+    end)
+
+    assert Sprites.serve("pc", service, context.opts) == {:ok, "https://app.test"}
+    assert_received {"PUT", _path, body, _conn}
+
+    assert JSON.decode!(body) == %{
+             "endpoint" => %{"port" => 3000, "protocol" => "http"},
+             "process" => %{"argv" => ["npm", "start"], "cwd" => "/w"},
+             "restart" => "always"
+           }
+
+    answer(context, fn _method, _path -> {200, %{type: "sprite"}} end)
+    assert Sprites.serve("pc", service, context.opts) == {:error, "Sprites gave no URL for app."}
+
+    answer(context, fn "PUT", _path -> {400, %{error: "Bad name."}} end)
+    assert Sprites.serve("pc", service, context.opts) == {:error, "Bad name."}
+  end
+
+  test "deletes a computer, there or not", context do
+    for {response, result} <- [
+          {{204, %{}}, :ok},
+          {none(), :ok},
+          {{403, %{error: "Not yours."}}, {:error, "Not yours."}}
+        ] do
+      answer(context, fn "DELETE", "/v1/sprites/wardrik-pc" -> response end)
+      assert Sprites.delete("pc", context.opts) == result
+    end
+  end
+
+  test "lists every page, with when each computer was last used", context do
+    Req.Test.stub(context.stub, fn conn ->
+      conn = Plug.Conn.fetch_query_params(conn)
+      assert %{"prefix" => "dev-"} = conn.query_params
+
+      case conn.query_params do
+        %{"continuation_token" => "two"} ->
+          Req.Test.json(conn, %{
+            sprites: [%{name: "dev-c", status: "running"}],
+            has_more: false
+          })
+
+        _first ->
+          Req.Test.json(conn, %{
+            sprites: [
+              %{name: "dev-a", status: "cold", last_running_at: "2026-12-01T00:00:00Z"},
+              %{
+                name: "dev-b",
+                status: "cold",
+                last_running_at: nil,
+                created_at: "2026-12-02T00:00:00Z"
+              }
+            ],
+            has_more: true,
+            next_continuation_token: "two"
+          })
+      end
+    end)
+
+    assert {:ok, [a, b, c]} = Sprites.list([prefix: "dev"] ++ context.opts)
+    assert a == %Entry{id: "a", used_at: ~U[2026-12-01 00:00:00Z]}
+    assert b == %Entry{id: "b", used_at: ~U[2026-12-02 00:00:00Z]}
+    assert c.id == "c"
+    assert DateTime.diff(DateTime.utc_now(), c.used_at) < 60
+
+    answer(context, fn _method, _path -> {401, %{error: "Bad token."}} end)
+    assert Sprites.list(context.opts) == {:error, "Bad token."}
+  end
+end
