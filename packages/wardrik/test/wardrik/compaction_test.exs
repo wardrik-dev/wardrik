@@ -141,7 +141,8 @@ defmodule Wardrik.CompactionTest do
   test "counts the tokens the last model call reported" do
     expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("Earlier.")} end)
     last = %{answer("d") | usage: %{input_tokens: 90, output_tokens: 20}}
-    [first | _rest] = build_history()
+    long = String.duplicate("a", 200)
+    first = ReqLLM.Context.user(long)
     small = [first, ReqLLM.Context.assistant("d"), ReqLLM.Context.user("What now?")]
 
     context = build_context(small, response: last)
@@ -164,6 +165,70 @@ defmodule Wardrik.CompactionTest do
     context = build_context(short, instructions: long, tools: [tool])
 
     assert {:ok, %{messages: ^short}} = run(context, window: 200)
+  end
+
+  test "skips a summary that would save little, until the prompt nearly fills the window" do
+    test = self()
+
+    stub(ReqLLM, :stream_text, fn _model, _messages, _opts ->
+      send(test, :summarising)
+      {:ok, answer("Earlier.")}
+    end)
+
+    history = build_history()
+    opts = [at: 0.25, window: 1000]
+
+    most_is_tools = %{answer("d") | usage: %{input_tokens: 600, output_tokens: 0}}
+    context = build_context(history, response: most_is_tools)
+    assert {:ok, %{messages: ^history}} = run(context, opts)
+    refute_received :summarising
+
+    nearly_full = %{answer("d") | usage: %{input_tokens: 950, output_tokens: 0}}
+    hi = ReqLLM.Context.user("Hi.")
+    short = List.duplicate(hi, 100)
+    context = build_context(history ++ short, response: nearly_full)
+    assert {:ok, %{messages: [_summary | _kept]}} = run(context, [keep: 0.1] ++ opts)
+    assert_received :summarising
+  end
+
+  test "summarises with its own model and options, then answers with the agent's" do
+    test = self()
+
+    expect(ReqLLM, :stream_text, fn model, _messages, opts ->
+      send(test, {:summarising, model, opts})
+      {:ok, answer("Earlier.")}
+    end)
+
+    history = build_history()
+    context = build_context(history, model_options: [temperature: 0.9, max_tokens: 100])
+
+    opts = [
+      window: 200,
+      model: "openai:gpt-5-mini",
+      model_options: [temperature: 0.2, reasoning_effort: :low]
+    ]
+
+    assert {:ok, compacted} = run(context, opts)
+    assert [%{role: :user} | _kept] = compacted.messages
+    assert compacted.model == "anthropic:claude-haiku-4-5"
+    assert compacted.model_options == [temperature: 0.9, max_tokens: 100]
+
+    assert_receive {:summarising, "openai:gpt-5-mini", sent}
+    assert sent[:temperature] == 0.2
+    assert sent[:reasoning_effort] == :low
+    assert sent[:max_tokens] == 100
+  end
+
+  test "leaves the summary's tokens, which its own event reports, out of the answer's event" do
+    summary = %{answer("They talked.") | usage: %{input_tokens: 100, output_tokens: 3}}
+    expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, summary} end)
+
+    history = build_history()
+    context = build_context(history, measurements: %{input_tokens: 5})
+    assert {:ok, compacted} = run(context, window: 200)
+
+    assert %{input_tokens: 105, output_tokens: 3} = compacted.measurements
+    assert %{input_tokens: 5, output_tokens: 0} = Context.drop_reported(compacted.measurements)
   end
 
   test "summarises without itself, so the summary never compacts" do
@@ -247,7 +312,7 @@ defmodule Wardrik.CompactionTest do
 
   test "counts a catalog window above 200,000 tokens as 200,000" do
     test = self()
-    last = %{answer("d") | usage: %{input_tokens: 150_000, output_tokens: 20}}
+    last = %{answer("d") | usage: %{input_tokens: 190_000, output_tokens: 20}}
 
     expect(ReqLLM, :stream_text, fn _model, _messages, _opts ->
       send(test, :summarising)
@@ -287,6 +352,25 @@ defmodule Wardrik.CompactionTest do
     tuned = Map.put(base, "compaction", %{"at" => 0.5, "keep" => 0.2, "window" => 1000})
     assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/a", tuned)
     assert {Compaction, [at: 0.5, keep: 0.2, window: 1000]} in opts[:middleware]
+
+    cheaper = %{
+      "model" => "openai:gpt-5-mini",
+      "model_options" => %{"reasoning_effort" => "low", "receive_timeout" => 60}
+    }
+
+    routed = Map.put(base, "compaction", cheaper)
+    assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/a", routed)
+    assert {Compaction, settings} = List.keyfind(opts[:middleware], Compaction, 0)
+    assert settings[:model] == "openai:gpt-5-mini"
+
+    assert Enum.sort(settings[:model_options]) == [
+             reasoning_effort: :low,
+             receive_timeout: 60_000
+           ]
+
+    unknown = Map.put(base, "compaction", %{"model" => "nowhere:small"})
+    assert {:error, error} = Wardrik.Resolution.resolve(wardrik, "acme/a", unknown)
+    assert Exception.message(error) =~ "there's no provider nowhere"
 
     off = Map.put(base, "compaction", false)
     assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/a", off)

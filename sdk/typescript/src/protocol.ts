@@ -366,6 +366,39 @@ export interface Decision {
   policy?: string;
 }
 /**
+ * Options for a model call. Only these keys are accepted. The server sets all other model options.
+ */
+export interface ModelOptions {
+  /**
+   * The sampling temperature.
+   */
+  temperature?: number;
+  /**
+   * Top-p sampling. The model samples from the most likely tokens whose probabilities add up to this value.
+   */
+  top_p?: number;
+  /**
+   * The maximum number of tokens in one model response.
+   */
+  max_tokens?: number;
+  /**
+   * The reasoning effort for models that support it.
+   */
+  reasoning_effort?: "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "default";
+  /**
+   * Seconds a model call waits for a response. Defaults to 300.
+   */
+  receive_timeout?: number;
+  /**
+   * Seconds a model's stream may be idle. Defaults to 300.
+   */
+  stream_idle_timeout?: number;
+  /**
+   * The maximum length of one model call, in seconds. Defaults to the turn's timeout.
+   */
+  total_timeout?: number;
+}
+/**
  * One agent or conversation of agents.list.
  */
 export interface AgentSummary {
@@ -488,48 +521,30 @@ export interface AgentDefinition {
      */
     on_exhausted?: "ask" | "fail";
   };
-  /**
-   * Options for the agent's model calls. Only these keys are accepted. The server sets all other model options.
-   */
-  model_options?: {
-    /**
-     * The sampling temperature.
-     */
-    temperature?: number;
-    /**
-     * Top-p sampling. The model samples from the most likely tokens whose probabilities add up to this value.
-     */
-    top_p?: number;
-    /**
-     * The maximum number of tokens in one model response.
-     */
-    max_tokens?: number;
-    /**
-     * The reasoning effort for models that support it.
-     */
-    reasoning_effort?: "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "default";
-    /**
-     * Seconds a model call waits for a response. Defaults to 300.
-     */
-    receive_timeout?: number;
-    /**
-     * Seconds a model's stream may be idle. Defaults to 300.
-     */
-    stream_idle_timeout?: number;
-    /**
-     * The maximum length of one model call, in seconds. Defaults to the turn's timeout.
-     */
-    total_timeout?: number;
-  };
+  model_options?: ModelOptions;
   /**
    * When the agent summarizes older history. The values are fractions of the model's context window. Set to false to turn off summarizing.
    */
   compaction?:
     | false
     | {
+        /**
+         * The fraction of the context window that starts a summary. Defaults to 0.5.
+         */
         at?: number;
+        /**
+         * The fraction of the context window kept word for word. Defaults to 0.15.
+         */
         keep?: number;
+        /**
+         * The context window, in tokens. Defaults to the model catalog's window, up to 200000.
+         */
         window?: number;
+        /**
+         * The model that writes the summary, such as a cheaper one. Defaults to the agent's model.
+         */
+        model?: string;
+        model_options?: ModelOptions;
       };
   /**
    * Triggers that run the agent. Each trigger has a prompt or a prompt_file. Defining the agent again replaces all its triggers. To change one trigger, use PUT or DELETE /v1/agents/{key}/triggers/{trigger}. A scheduled trigger has every and an optional timezone. A feed trigger has feed. A webhook trigger has webhook, with its secret and verification method. It receives requests at POST /v1/hooks/{key}/{trigger}.

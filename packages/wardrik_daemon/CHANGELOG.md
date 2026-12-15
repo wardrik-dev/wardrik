@@ -4,6 +4,13 @@
 
 - Releases no longer include a build for Macs with an Intel processor. Version 0.1.0 is the last with one.
   On those Macs, run the Docker image.
+- `compaction` takes `model`, the model that writes the summaries, and `model_options`, the options
+  for its calls. For example, `compaction: {model: "anthropic:claude-haiku-4-5"}` writes the
+  summaries with a cheaper model than the agent's.
+- Compaction is skipped while the history it would summarise is no longer than the part it keeps,
+  unless the prompt fills 90% of the window. Before, an agent whose instructions and tools were
+  longer than `at` wrote a summary before almost every model call.
+- `wardrik vault setup` asks for the API key of a `compaction` model's provider.
 
 ## 0.1.0 (2026-12-14)
 
