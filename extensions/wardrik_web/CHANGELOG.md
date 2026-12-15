@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The policy editor says at which line and column a policy's YAML stops reading, and marks
+  that line with a wavy underline.
 - Breaking: `WardrikWeb.Settings` has `c:put/4` in place of `add/4`, and an item's `"source"`
   of `"config"` in place of `"fixed"`. The settings pages open each item in the form that adds
   one, read-only for an item from your configuration or another owner, with "Save as new". An

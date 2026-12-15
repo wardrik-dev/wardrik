@@ -150,19 +150,41 @@ defmodule WardrikWeb.PoliciesLive do
 
   defp check(%{assigns: %{yaml: yaml}} = socket) do
     case read_yaml(yaml) do
-      {:ok, rules} -> ask_check(assign(socket, :edited, rules), rules)
-      {:error, problem} -> assign(socket, edited: nil, problem: problem)
+      {:ok, rules} ->
+        socket
+        |> mark(%{})
+        |> assign(:edited, rules)
+        |> ask_check(rules)
+
+      {:error, problem, at} ->
+        socket
+        |> mark(at)
+        |> assign(edited: nil, problem: problem)
     end
   end
 
   defp read_yaml(yaml) do
     case YamlElixir.read_from_string(yaml) do
-      {:ok, rules} when is_map(rules) -> {:ok, rules}
-      {:ok, nil} -> {:ok, %{}}
-      {:ok, _other} -> {:error, "A policy is a set of rules, such as allow: [web_search]."}
-      {:error, _error} -> {:error, "This isn't valid YAML. Check the indentation and brackets."}
+      {:ok, rules} when is_map(rules) ->
+        {:ok, rules}
+
+      {:ok, nil} ->
+        {:ok, %{}}
+
+      {:ok, _other} ->
+        {:error, "A policy is a set of rules, such as allow: [web_search].", %{}}
+
+      {:error, %{line: line, column: column}} when is_integer(line) ->
+        {:error,
+         "This isn't valid YAML at line #{line}, column #{column}. Check the indentation and brackets.",
+         %{line: line, column: column}}
+
+      {:error, _error} ->
+        {:error, "This isn't valid YAML. Check the indentation and brackets.", %{}}
     end
   end
+
+  defp mark(socket, at), do: push_event(socket, "yaml-problem", at)
 
   defp ask_check(%{assigns: %{name: ""}} = socket, _rules),
     do: assign(socket, :problem, "Give the policy a name.")
