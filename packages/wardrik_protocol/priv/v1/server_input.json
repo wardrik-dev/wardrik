@@ -219,14 +219,14 @@
       "items": {
         "type": "string"
       },
-      "description": "The tools to include, by the names the server uses. Defaults to all tools."
+      "description": "The tools to include, by the names the server uses or by glob, such as search_*. Defaults to all tools."
     },
     "except": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "The tools to exclude, by the names the server uses."
+      "description": "The tools to exclude, by the names the server uses or by glob, such as delete_*. A tool in both only and except is excluded."
     }
   },
   "examples": [

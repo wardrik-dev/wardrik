@@ -33,7 +33,8 @@ tools: [linear/*, notes/*]
 ```
 
 - A policy names one tool as `linear/search_issues`.
-- `only` and `except` filter a server's tools.
+- `only` and `except` filter a server's tools, by name or glob. For example,
+  `except: [delete_*]` leaves out every tool whose name starts with `delete_`.
 - `headers` and `env` are deployment credentials, shared by every org that uses the server. To
   call a server as each user, set `credential`. See [Connect accounts](/build/accounts/).
 - See all settings in [`config.yaml` › mcp](/reference/config/#mcp).

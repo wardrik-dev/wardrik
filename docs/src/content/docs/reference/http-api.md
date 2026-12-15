@@ -1100,8 +1100,8 @@ without `__`. Agents list the server's tools as `name/*`.
 | --- | --- | --- |
 | `url` | string, required | the server's `https` Streamable HTTP URL |
 | `auth` | object, required | `{"none": {}}`, `{"secret": {"name": ..., "header": ..., "scheme": ...}}`, or `{"oauth": {...}}` |
-| `only` | array | tool names to include |
-| `except` | array | tool names to exclude |
+| `only` | array | the tools to include, by name or glob |
+| `except` | array | the tools to exclude, by name or glob |
 
 `oauth` takes `scopes`, plus either `provider` (an OAuth app's name) or `issuer`, `client_id` and
 `client_secret`. When `oauth` is empty, the daemon discovers the server's OAuth metadata.

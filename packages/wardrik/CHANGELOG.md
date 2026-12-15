@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- An MCP server's `only` and `except` take globs, as `gated` does. For example,
+  `except: ["delete_*"]` leaves out every tool whose name starts with `delete_`. Before, a glob in
+  `except` matched no tool, so the agent was still offered the tools it was meant to leave out.
+
 ## 0.1.0-rc.35 (2026-12-14)
 
 - Triggers are armed again from the clock when the clock jumps, as after the machine slept, so a

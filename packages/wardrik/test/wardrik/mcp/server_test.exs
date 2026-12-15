@@ -130,6 +130,22 @@ defmodule Wardrik.MCP.ServerTest do
     assert Server.prefix(gh) == "github"
   end
 
+  test "offers the tools only names and except doesn't, by name or glob" do
+    stdio = {:stdio, command: "x"}
+    excluding = Server.new!("a", transport: stdio, except: ["ADMIN_*", "delete"])
+
+    assert Server.offers?(excluding, "search")
+    assert Server.offers?(excluding, "delete_draft")
+    refute Server.offers?(excluding, "delete")
+    refute Server.offers?(excluding, "ADMIN_EXECUTE")
+
+    both = Server.new!("a", transport: stdio, only: ["issues_*"], except: ["*_delete"])
+
+    assert Server.offers?(both, "issues_list")
+    refute Server.offers?(both, "issues_delete")
+    refute Server.offers?(both, "pulls_list")
+  end
+
   test "refuses a transport it can't start" do
     for transport <- [{:stdio, args: ["stdio"]}, {:stdio, command: "x", cwd: "/"}, {:ssh, []}] do
       assert_raise NimbleOptions.ValidationError, ~r/:transport/, fn ->
