@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.20 (2026-12-14)
 
 - `deployment.activity` says whether an agent is busy, since when, and when work is next due.
 - A server in `servers.list` has `settings`: what it was saved with, as `servers.put` takes it.

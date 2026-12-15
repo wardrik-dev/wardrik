@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.40 (2026-12-14)
 
 - The assistant `wardrik init` writes turns limits stated in plain words into policies for its
   workers: it checks a policy, replays it against a worker's recent calls, and saves it with your

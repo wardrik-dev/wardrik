@@ -26,7 +26,7 @@ You need the following:
 Install the packages:
 
 ```sh
-npm install @wardrik/sdk@0.1.0-rc.19 ai @ai-sdk/react
+npm install @wardrik/sdk@0.1.0-rc.20 ai @ai-sdk/react
 ```
 
 Put the daemon's URL, the API token and the agent's ID in the app's `.env.local` file:

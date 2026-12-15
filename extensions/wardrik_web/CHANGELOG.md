@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.10 (2026-12-14)
 
 - The policy editor says at which line and column a policy's YAML stops reading, and marks
   that line with a wavy underline.

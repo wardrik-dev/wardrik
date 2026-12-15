@@ -89,11 +89,37 @@ defmodule WardrikDaemon.Test do
     end
   end
 
+  @doc """
+  Returns a port no other test of this run gets, and that nothing listens on now.
+
+  Ports come from a counter below the system's ephemeral range, so neither another test nor an
+  outgoing connection takes the port before the test's daemon listens on it.
+  """
   def free_port do
-    {:ok, socket} = :gen_tcp.listen(0, [])
-    {:ok, port} = :inet.port(socket)
-    :gen_tcp.close(socket)
-    port
+    port =
+      __MODULE__.Ports
+      |> :persistent_term.get()
+      |> :atomics.add_get(1, 1)
+
+    case :gen_tcp.listen(port, []) do
+      {:ok, socket} ->
+        :ok = :gen_tcp.close(socket)
+        port
+
+      {:error, :eaddrinuse} ->
+        free_port()
+    end
+  end
+
+  @doc """
+  Sets up `free_port/0`. Its ports start at a place this OS process picks, so two test runs on
+  one machine seldom meet.
+  """
+  def start_ports do
+    ports = :atomics.new(1, [])
+    pid = List.to_integer(:os.getpid())
+    :ok = :atomics.put(ports, 1, 20_000 + rem(pid, 50) * 200)
+    :persistent_term.put(__MODULE__.Ports, ports)
   end
 
   @doc "Starts the Postgres store the suite shares, where `DATABASE_URL` is set."
