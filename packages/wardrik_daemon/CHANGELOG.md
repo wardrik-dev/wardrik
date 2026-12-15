@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-14)
 
+- The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.
 - Releases include macOS builds, for macOS 15 or later on Apple silicon and Intel. `install.sh` installs them, and
   Homebrew does too: `brew install wardrik-dev/tap/wardrik`. Each release that isn't a
   pre-release updates the formula in wardrik-dev/homebrew-tap. `brew services start wardrik`

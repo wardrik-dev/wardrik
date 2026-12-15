@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0 (2026-12-14)
+
+- The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.
+- Requires `wardrik_core` 0.1.0.
+
 ## 0.1.0-rc.6 (2026-12-10)
 
 - A script calls the agent's tools as Lua functions. The agent's policy decides each call, as it

@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-14)
 
+- The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.
 - `Wardrik.Reply.quiet?/1` returns `true` when the last line of an answer is `NO_REPLY` and nothing
   else. Before, `NO_REPLY` had to be the whole answer, so an agent that wrote notes above it still
   notified its notify targets.
+- Requires `wardrik_core` 0.1.0.
 
 ## 0.1.0-rc.23 (2026-12-14)
 
