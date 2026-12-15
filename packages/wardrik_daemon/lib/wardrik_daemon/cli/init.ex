@@ -504,7 +504,7 @@ defmodule WardrikDaemon.CLI.Init do
         rules:
           - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
             instructions_set, context_set, notify_set, describe, read, ask, events], kinds: [agent]}
-          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider]}
+          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy]}
           - {verbs: [read], kinds: [secret]}
       # It reads the deployment's nodes, resource use and audit, to say how things run, and lists
       # the deployment's secrets by name.
@@ -543,7 +543,9 @@ defmodule WardrikDaemon.CLI.Init do
 
   # Named reads in place of ops/read: each tool goes into every model call.
   @tools ~w(self/* agents/* agent_create ops/agent.runs ops/agent.timeline ops/agent.resolved
-            ops/interrupts.list ops/deployment.runtime settings help files web_search run_lua)
+            ops/interrupts.list ops/deployment.runtime ops/agent.trigger_pause
+            ops/agent.trigger_resume ops/policies.list ops/policies.check ops/policies.put
+            ops/agent.policy_replay settings help files web_search run_lua)
   @listed Enum.join(@tools, ", ")
 
   @doc "Returns the tools the assistant `init` writes has. The doctor names any a file leaves out."

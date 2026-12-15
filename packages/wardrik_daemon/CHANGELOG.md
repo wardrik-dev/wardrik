@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The assistant `wardrik init` writes turns limits stated in plain words into policies for its
+  workers: it checks a policy, replays it against a worker's recent calls, and saves it with your
+  approval. It also pauses and resumes a worker's triggers. Its tools gain
+  `ops/agent.trigger_pause`, `ops/agent.trigger_resume`, `ops/policies.list`,
+  `ops/policies.check`, `ops/policies.put` and `ops/agent.policy_replay`, and its `workers` role
+  gains `read` and `put` on `policy`. `wardrik doctor` names the tools an existing assistant file
+  leaves out; add `policy` to the role's kinds in `config.yaml` by hand.
 - `wardrik agent follow` says "Following" once it follows the agent. Before, it could say so
   first, and miss what the agent did right after.
 - The dashboard edits MCP servers, secrets, notify targets and OAuth apps in place. An entry from
