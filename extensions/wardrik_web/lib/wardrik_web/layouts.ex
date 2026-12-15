@@ -5,7 +5,14 @@ defmodule WardrikWeb.Layouts do
   alias Phoenix.LiveView.JS
   alias WardrikWeb.Dashboard
 
-  @doc "The HTML document: assets, CSRF token and socket path."
+  @recent 10
+
+  @doc """
+  The HTML document: assets, CSRF token and socket path.
+
+  `data-1p-ignore` on the body turns the 1Password extension off on the page. The extension scans
+  every element the page adds or removes, which slows a chat while an answer streams in.
+  """
   @spec root(map()) :: Phoenix.LiveView.Rendered.t()
   def root(assigns) do
     {js, css} = WardrikWeb.Assets.names()
@@ -24,7 +31,7 @@ defmodule WardrikWeb.Layouts do
         <script defer src={WardrikWeb.path(@dashboard, ["assets", @js])}>
         </script>
       </head>
-      <body>
+      <body data-1p-ignore>
         {@inner_content}
       </body>
     </html>
@@ -34,8 +41,6 @@ defmodule WardrikWeb.Layouts do
   @doc "The layout of each dashboard page: navigation and flash messages."
   @spec app(map()) :: Phoenix.LiveView.Rendered.t()
   def app(assigns) do
-    assigns = assign(assigns, :pages, Dashboard.pages(assigns.dashboard))
-
     ~H"""
     <.shell dashboard={@dashboard} flash={@flash} label="operators" home={[]} content={@inner_content}>
       <.nav dashboard={@dashboard} here={@here} to={["chat"]} label="Chat" />
@@ -53,9 +58,9 @@ defmodule WardrikWeb.Layouts do
         label={page.label}
         off={!Map.has_key?(@dashboard.settings, page.key)}
       />
-      <div :if={@pages != []} class="group">More</div>
+      <div :if={Dashboard.pages(@dashboard) != []} class="group">More</div>
       <.nav
-        :for={page <- @pages}
+        :for={page <- Dashboard.pages(@dashboard)}
         dashboard={@dashboard}
         here={@here}
         to={["x", page.path]}
@@ -72,7 +77,8 @@ defmodule WardrikWeb.Layouts do
   The layout of the chat page: the agents to chat with, and the open agent's conversations.
 
   It reads `@chats`, `@agent`, `@conversation` and `@waiting`, the calls waiting on a person, from
-  the page. Each agent and conversation shows how many of them are its own.
+  the page. Each agent and conversation shows how many of them are its own. The newest #{@recent}
+  conversations are listed, and the older ones are folded under them.
   """
   @spec chat(map()) :: Phoenix.LiveView.Rendered.t()
   def chat(assigns) do
@@ -93,26 +99,76 @@ defmodule WardrikWeb.Layouts do
           aria-current={chat.id == @agent && !@conversation && "page"}
           title={chat.id}
         >
-          {chat.name}
+          <span class="name">{chat.name}</span>
           <.waiting count={waits(@waiting, chat.id)} />
         </.link>
-        <.link
-          :for={conversation <- chat.conversations}
+        <.conversations
           :if={chat.id == @agent}
-          class={["nav", "sub", conversation == @conversation && "on"]}
-          navigate={WardrikWeb.path(@dashboard, ["chat", chat.id], %{"conversation" => conversation})}
-          aria-current={conversation == @conversation && "page"}
-          title={conversation}
-        >
-          {chat_label(conversation)}
-          <.waiting count={waits(@waiting, chat.id, conversation)} />
-        </.link>
+          dashboard={@dashboard}
+          agent={chat.id}
+          conversations={chat.conversations}
+          open={@conversation}
+          waiting={@waiting}
+        />
       <% end %>
       <:foot>
         <.link navigate={WardrikWeb.path(@dashboard, [])}>Dashboard</.link>
         <a href="https://wardrik.tech" target="_blank" rel="noopener">Documentation ↗</a>
       </:foot>
     </.shell>
+    """
+  end
+
+  attr :dashboard, Dashboard, required: true
+  attr :agent, :string, required: true
+  attr :conversations, :list, required: true
+  attr :open, :string, required: true
+  attr :waiting, :list, required: true
+
+  defp conversations(assigns) do
+    {recent, older} = Enum.split(assigns.conversations, @recent)
+    assigns = assign(assigns, recent: recent, older: older)
+
+    ~H"""
+    <.conversation
+      :for={conversation <- @recent}
+      dashboard={@dashboard}
+      agent={@agent}
+      conversation={conversation}
+      open={@open}
+      waiting={@waiting}
+    />
+    <details :if={@older != []} class="older" open={@open in @older}>
+      <summary phx-click={%JS{}}>{length(@older)} older</summary>
+      <.conversation
+        :for={conversation <- @older}
+        dashboard={@dashboard}
+        agent={@agent}
+        conversation={conversation}
+        open={@open}
+        waiting={@waiting}
+      />
+    </details>
+    """
+  end
+
+  attr :dashboard, Dashboard, required: true
+  attr :agent, :string, required: true
+  attr :conversation, :string, required: true
+  attr :open, :string, required: true
+  attr :waiting, :list, required: true
+
+  defp conversation(assigns) do
+    ~H"""
+    <.link
+      class={["nav", "sub", @conversation == @open && "on"]}
+      navigate={WardrikWeb.path(@dashboard, ["chat", @agent], %{"conversation" => @conversation})}
+      aria-current={@conversation == @open && "page"}
+      title={@conversation}
+    >
+      <span class="name">{label_chat(@conversation)}</span>
+      <.waiting count={waits(@waiting, @agent, @conversation)} />
+    </.link>
     """
   end
 
@@ -130,15 +186,28 @@ defmodule WardrikWeb.Layouts do
   defp waits(waiting, agent, conversation),
     do: Enum.count(waiting, &(&1["agent"]["id"] == agent and &1["conversation"] == conversation))
 
-  # The chat page names a chat it starts by when, as "web 2026-11-16 06:38:01 k3fq".
-  defp chat_label("web " <> <<stamp::binary-size(16), _rest::binary>> = conversation) do
+  # The chat page names a chat it starts by when, as "web 2026-11-16 06:38:01 k3fq". A channel's
+  # thread can end in the Unix time it started, as "slack.T0123.C024BE91L.1696000000.123400".
+  defp label_chat("web " <> <<stamp::binary-size(16), _rest::binary>> = conversation) do
     case NaiveDateTime.from_iso8601(stamp <> ":00") do
       {:ok, _at} -> stamp
       {:error, _not_ours} -> conversation
     end
   end
 
-  defp chat_label(conversation), do: conversation
+  defp label_chat(conversation) do
+    case Regex.run(~r/^(\w+)\..+\.(\d{10})\.\d{6}$/, conversation) do
+      [_all, channel, seconds] -> "#{channel} #{format_unix(seconds)}"
+      nil -> conversation
+    end
+  end
+
+  defp format_unix(seconds) do
+    seconds
+    |> String.to_integer()
+    |> DateTime.from_unix!()
+    |> Calendar.strftime("%Y-%m-%d %H:%M")
+  end
 
   attr :dashboard, Dashboard, required: true
   attr :flash, :map, required: true

@@ -11,7 +11,9 @@ defmodule WardrikWeb.AuditLive do
     do:
       {:ok,
        socket
-       |> assign(page_title: "Audit", events: [], next: nil, done: false, error: nil)
+       |> stream_configure(:events, dom_id: &event_dom_id/1)
+       |> stream(:events, [])
+       |> assign(page_title: "Audit", next: nil, done: false, error: nil)
        |> more()}
 
   @impl true
@@ -25,11 +27,9 @@ defmodule WardrikWeb.AuditLive do
 
     case Wardrik.Scope.run(socket.assigns.scope, "audit.list", input) do
       {:ok, %{"events" => events} = page} ->
-        assign(socket,
-          events: socket.assigns.events ++ events,
-          next: page["next"],
-          done: length(events) < @page
-        )
+        socket
+        |> stream(:events, events)
+        |> assign(next: page["next"], done: length(events) < @page)
 
       {:error, error} ->
         assign(socket, error: error.message)
@@ -41,8 +41,8 @@ defmodule WardrikWeb.AuditLive do
     ~H"""
     <.head title="Audit" lead="The audit log. The oldest entries are at the top." />
     <div :if={@error} class="flash error">{@error}</div>
-    <.events
-      events={@events}
+    <.event_stream
+      events={@streams.events}
       empty="No audit events yet."
       dashboard={@dashboard}
       agent

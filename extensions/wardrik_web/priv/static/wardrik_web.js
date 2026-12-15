@@ -97,9 +97,10 @@
     params: { _csrf_token: meta("csrf-token") },
     hooks,
     // A <details> the reader opened or closed stays that way when the page updates. Until then,
-    // the page decides.
+    // the page decides. A colored code block whose text is unchanged stays as it is.
     dom: {
       onBeforeElUpdated(from, to) {
+        if (from.tagName === "CODE" && from.dataset.colored === to.textContent) return false
         if (from.tagName === "DETAILS" && from.dataset.toggled) {
           to.open = from.open
           to.dataset.toggled = "1"
@@ -109,16 +110,32 @@
   })
   // Colors the JSON and YAML code blocks with Prism, when one appears and when its text changes.
   // Each block remembers the text it was colored for: text with nothing to color has no tokens,
-  // so checking for tokens would color it again on every change Prism makes.
-  const highlight = () => {
-    for (const code of document.querySelectorAll("code.language-json, code.language-yaml, code.language-yml")) {
-      if (code.dataset.colored === code.textContent) continue
-      Prism.highlightElement(code)
-      code.dataset.colored = code.textContent
-    }
+  // so checking for tokens would color it again on every change Prism makes. A block in a closed
+  // <details> is colored when the reader opens it: coloring makes an element for each token, and
+  // a long chat would hold more than the page can update.
+  const blocks = "code.language-json, code.language-yaml, code.language-yml"
+  const highlight = (code) => {
+    if (code.dataset.colored === code.textContent || code.closest("details:not([open])")) return
+    Prism.highlightElement(code)
+    code.dataset.colored = code.textContent
   }
-  new MutationObserver(highlight).observe(document.body, { childList: true, subtree: true, characterData: true })
-  highlight()
+  const highlightIn = (element) => element.querySelectorAll(blocks).forEach(highlight)
+  new MutationObserver((changes) => {
+    const changed = new Set()
+    for (const { target, addedNodes } of changes) {
+      const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement
+      const block = element && element.closest(blocks)
+      if (block) { changed.add(block); continue }
+      for (const node of addedNodes) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue
+        if (node.matches(blocks)) changed.add(node)
+        node.querySelectorAll(blocks).forEach((code) => changed.add(code))
+      }
+    }
+    changed.forEach(highlight)
+  }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  document.addEventListener("toggle", (e) => { if (e.target.open) highlightIn(e.target) }, true)
+  highlightIn(document)
   document.addEventListener("click", (e) => {
     const summary = e.target.closest("summary")
     if (summary && summary.parentElement.tagName === "DETAILS") summary.parentElement.dataset.toggled = "1"

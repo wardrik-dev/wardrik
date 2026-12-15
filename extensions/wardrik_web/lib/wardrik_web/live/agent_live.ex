@@ -33,7 +33,8 @@ defmodule WardrikWeb.AgentLive do
         conversation: params["conversation"],
         input: input
       )
-      |> assign(tab: "timeline", read: nil, data: nil, drafts: %{}, error: nil)
+      |> assign(tabs: tabs(), tab: "timeline", read: nil, data: nil, error: nil)
+      |> Timeline.init()
       |> assign(runtime: nil, runtime_at: nil, work: nil)
       |> assign(:nodes, nodes(socket.assigns.scope))
 
@@ -43,11 +44,15 @@ defmodule WardrikWeb.AgentLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    tab = if params["tab"] in Enum.map(tabs(), &elem(&1, 0)), do: params["tab"], else: "timeline"
+    tab =
+      if params["tab"] in Enum.map(socket.assigns.tabs, &elem(&1, 0)),
+        do: params["tab"],
+        else: "timeline"
 
     socket =
       socket
       |> assign(:tab, tab)
+      |> Timeline.forget_shown()
       |> load()
 
     {:noreply, if(socket.assigns[:live] == nil, do: follow(socket), else: socket)}
@@ -112,11 +117,21 @@ defmodule WardrikWeb.AgentLive do
 
     with {:ok, read} <- Wardrik.Scope.run(scope, "agent.read", socket.assigns.input),
          {:ok, data} <- tab(scope, socket.assigns.tab, socket.assigns.input) do
-      assign(socket, read: read, data: data, error: nil)
+      socket
+      |> assign(read: read, error: nil)
+      |> put_data(data)
     else
       {:error, error} -> assign(socket, error: error.message)
     end
   end
+
+  defp put_data(%{assigns: %{tab: "timeline"}} = socket, %{"items" => items}) do
+    socket
+    |> assign(:data, %{})
+    |> Timeline.put_items(items)
+  end
+
+  defp put_data(socket, data), do: assign(socket, :data, data)
 
   # Older servers don't have agent.runtime. A sleeping agent has no runtime.
   defp runtime(socket) do
@@ -175,17 +190,15 @@ defmodule WardrikWeb.AgentLive do
       else: List.keydelete(@tabs, "access", 0)
   end
 
-  defp tab_path(assigns, tab),
+  defp tab_path(dashboard, agent, conversation, tab),
     do:
-      WardrikWeb.path(assigns.dashboard, ["agents", assigns.agent], %{
-        "conversation" => assigns.conversation,
+      WardrikWeb.path(dashboard, ["agents", agent], %{
+        "conversation" => conversation,
         "tab" => if(tab == "timeline", do: nil, else: tab)
       })
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, :tabs, tabs())
-
     ~H"""
     <.head title={@agent} lead={@conversation && "Conversation #{@conversation}"}>
       <:badge :if={@read}><.status value={@read["status"]} /></:badge>
@@ -216,12 +229,17 @@ defmodule WardrikWeb.AgentLive do
     <div :if={@error} class="flash error">{@error}</div>
 
     <nav class="tabs" aria-label="Agent">
-      <.link :for={{tab, label} <- @tabs} patch={tab_path(assigns, tab)} class={tab == @tab && "on"}>{label}</.link>
+      <.link
+        :for={{tab, label} <- @tabs}
+        patch={tab_path(@dashboard, @agent, @conversation, tab)}
+        class={tab == @tab && "on"}
+      >{label}</.link>
     </nav>
 
     <div class="layout">
       <div>
-        <Timeline.timeline :if={@tab == "timeline" && @data} items={@data["items"]} drafts={@drafts} />
+        <Timeline.timeline :if={@tab == "timeline" && @data} items={@streams.items} />
+        <.live_component :if={@tab == "timeline"} module={WardrikWeb.Drafts} id="drafts" />
         <Timeline.composer :if={@tab == "timeline"} />
         <.runs :if={@tab == "runs" && @data} runs={@data["runs"]} totals={@data["totals"]} />
         <.calls :if={@tab == "calls" && @data} calls={@data["calls"]} />
@@ -360,7 +378,7 @@ defmodule WardrikWeb.AgentLive do
           </tr>
         </thead>
         <tbody>
-          <tr :for={run <- @runs}>
+          <tr :for={run <- @runs} :key={run["id"]}>
             <td class="lead" title={run["started_at"]}>
               <span class="when">{ago(run["started_at"])}</span>
               <div class="sub">
@@ -519,7 +537,7 @@ defmodule WardrikWeb.AgentLive do
           </tr>
         </thead>
         <tbody>
-          <tr :for={call <- @calls}>
+          <tr :for={call <- @calls} :key={call["id"]}>
             <td class="mono">{call["id"]}</td>
             <td class="mono">{call["name"]}</td>
             <td class="num">{Float.round(call["elapsed_ms"] / 1000, 1)}s</td>

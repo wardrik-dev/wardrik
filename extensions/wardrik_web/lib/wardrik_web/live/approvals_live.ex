@@ -68,7 +68,11 @@ defmodule WardrikWeb.ApprovalsLive do
     </.head>
     <div :if={@error} class="flash error">{@error}</div>
     <div :if={@interrupts == []} class="card empty">No pending approvals.</div>
-    <div :for={%{"agent" => agent, "interrupt" => interrupt} = waiting <- @interrupts} class="card">
+    <div
+      :for={%{"agent" => agent, "interrupt" => interrupt} = waiting <- @interrupts}
+      :key={{agent["id"], waiting["conversation"], interrupt["id"]}}
+      class="card"
+    >
       <header>
         <span>
           <.link navigate={

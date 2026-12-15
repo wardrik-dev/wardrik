@@ -149,22 +149,77 @@ defmodule WardrikWeb.Components do
     ~H"""
     <div class="rows">
       <div :if={@events == []} class="card empty">{@empty}</div>
-      <details :for={event <- @events} class="row" id={"event-" <> (event["id"] || "")}>
-        <summary>
-          <span class="when" title={event["time"]}>{ago(event["time"])}</span>
-          <code class="type">{String.replace_prefix(event["type"] || "", "wardrik.", "")}</code>
-          <.link
-            :if={@agent && @dashboard && event["agent"]}
-            class="agent"
-            navigate={WardrikWeb.path(@dashboard, ["agents", event["agent"]])}
-          >
-            {event["agent"]}
-          </.link>
-          <span class="preview">{preview(event["data"], event["agent"])}</span>
-        </summary>
-        <div class="row-body"><.json value={event} /></div>
-      </details>
+      <.event_row
+        :for={event <- @events}
+        :key={event["id"]}
+        id={event_dom_id(event)}
+        event={event}
+        dashboard={@dashboard}
+        agent={@agent}
+      />
     </div>
+    """
+  end
+
+  @doc """
+  A list of events that grows, such as one that follows a stream. It takes a LiveView stream, so
+  the server doesn't keep the events and the browser adds only the new ones.
+
+      socket
+      |> stream_configure(:events, dom_id: &WardrikWeb.Components.event_dom_id/1)
+      |> stream(:events, events)
+
+      <.event_stream events={@streams.events} />
+
+  The other attributes are those of `events/1`. A page can show one of these.
+  """
+  attr :events, :any, required: true
+  attr :empty, :string, default: "No events."
+  attr :dashboard, :any, default: nil
+  attr :agent, :boolean, default: false
+
+  @spec event_stream(map()) :: Phoenix.LiveView.Rendered.t()
+  def event_stream(assigns) do
+    ~H"""
+    <div class="rows" id="events" phx-update="stream">
+      <div class="card empty" id="events-empty">{@empty}</div>
+      <.event_row
+        :for={{id, event} <- @events}
+        id={id}
+        event={event}
+        dashboard={@dashboard}
+        agent={@agent}
+      />
+    </div>
+    """
+  end
+
+  @doc "Returns the DOM ID of an event's row."
+  @spec event_dom_id(map()) :: String.t()
+  def event_dom_id(event), do: "event-#{event["id"]}"
+
+  attr :id, :string, required: true
+  attr :event, :map, required: true
+  attr :dashboard, :any, required: true
+  attr :agent, :boolean, required: true
+
+  defp event_row(assigns) do
+    ~H"""
+    <details class="row" id={@id}>
+      <summary>
+        <span class="when" title={@event["time"]}>{ago(@event["time"])}</span>
+        <code class="type">{String.replace_prefix(@event["type"] || "", "wardrik.", "")}</code>
+        <.link
+          :if={@agent && @dashboard && @event["agent"]}
+          class="agent"
+          navigate={WardrikWeb.path(@dashboard, ["agents", @event["agent"]])}
+        >
+          {@event["agent"]}
+        </.link>
+        <span class="preview">{preview(@event["data"], @event["agent"])}</span>
+      </summary>
+      <div class="row-body"><.json value={@event} /></div>
+    </details>
     """
   end
 

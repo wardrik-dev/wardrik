@@ -20,13 +20,15 @@ defmodule WardrikWeb.OperationLive do
 
       operation ->
         {:ok,
-         assign(socket,
+         socket
+         |> stream_configure(:events, dom_id: &event_dom_id/1)
+         |> stream(:events, [])
+         |> assign(
            page_title: id,
            operation: operation,
            params: %{},
            result: nil,
            error: nil,
-           events: [],
            live: nil,
            stopped: nil
          )}
@@ -57,7 +59,8 @@ defmodule WardrikWeb.OperationLive do
       {:ok, input} ->
         {:noreply,
          socket
-         |> assign(events: [], error: nil)
+         |> stream(:events, [], reset: true)
+         |> assign(:error, nil)
          |> Follow.start(socket.assigns.operation.id, input)}
 
       {:error, message} ->
@@ -79,7 +82,7 @@ defmodule WardrikWeb.OperationLive do
   def handle_info({Follow, _message} = message, socket),
     do: {:noreply, Follow.handle(message, socket, & &1, on_event: &keep/2)}
 
-  defp keep(event, socket), do: update(socket, :events, &Enum.take([event | &1], @kept))
+  defp keep(event, socket), do: stream_insert(socket, :events, event, at: 0, limit: @kept)
 
   @impl true
   def render(assigns) do
@@ -135,7 +138,12 @@ defmodule WardrikWeb.OperationLive do
         <div :if={@live != nil} class="card">
           <header>Events <.live live={@live} stopped={@stopped} /></header>
           <div class="body">
-            <.events events={@events} empty="Waiting for events." dashboard={@dashboard} agent />
+            <.event_stream
+              events={@streams.events}
+              empty="Waiting for events."
+              dashboard={@dashboard}
+              agent
+            />
           </div>
         </div>
       </div>

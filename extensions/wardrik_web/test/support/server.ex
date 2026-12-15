@@ -115,7 +115,7 @@ defmodule WardrikWeb.Test.Server do
     reply(id, input)
   end
 
-  defp reply("agents.list", _input), do: {:ok, %{"agents" => @agents}}
+  defp reply("agents.list", _input), do: {:ok, %{"agents" => @agents ++ list_threads()}}
 
   defp reply("interrupts.list", _input),
     do: {:ok, %{"interrupts" => [%{"agent" => %{"id" => "triage"}, "interrupt" => @interrupt}]}}
@@ -378,6 +378,14 @@ defmodule WardrikWeb.Test.Server do
   end
 
   defp reply(_id, _input), do: {:error, Wardrik.Error.new(:forbidden, "Not in this test.")}
+
+  defp list_threads do
+    for day <- 0..11 do
+      started = 1_794_787_200 - day * 86_400
+      digest = List.last(@agents)
+      Map.put(digest, "conversation", "slack.T0123.C024BE91L.#{started}.000100")
+    end
+  end
 
   @impl true
   def stream(%Request{}),

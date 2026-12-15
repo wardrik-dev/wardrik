@@ -19,7 +19,8 @@ defmodule WardrikWeb.ChatLive do
     socket =
       socket
       |> assign(agent: params["agent"], conversation: params["conversation"])
-      |> assign(read: nil, items: [], drafts: %{}, waiting: [])
+      |> assign(read: nil, waiting: [])
+      |> Timeline.init()
       |> refresh()
 
     {:ok, open(socket), layout: {WardrikWeb.Layouts, :chat}}
@@ -91,7 +92,8 @@ defmodule WardrikWeb.ChatLive do
          {:ok, %{"items" => items}} <-
            Wardrik.Scope.run(scope, "agent.timeline", socket.assigns.input) do
       socket
-      |> assign(read: read, items: items)
+      |> assign(:read, read)
+      |> Timeline.put_items(items)
       |> refresh()
     else
       {:error, error} -> put_flash(socket, :error, error.message)
@@ -160,7 +162,7 @@ defmodule WardrikWeb.ChatLive do
       There's no agent to chat with yet.
     </div>
     <div :if={@chats != []} class="card">
-      <table class="list">
+      <table class="list pick">
         <tbody>
           <tr :for={chat <- @chats}>
             <td class="lead">
@@ -200,12 +202,11 @@ defmodule WardrikWeb.ChatLive do
         </:actions>
       </.head>
       <Timeline.timeline
-        items={@items}
-        drafts={@drafts}
+        items={@streams.items}
         chat={true}
-        doing={doing(@read, @drafts)}
         empty={"Ask #{@name} anything."}
       />
+      <.live_component module={WardrikWeb.Drafts} id="drafts" chat={true} doing={doing(@read)} />
       <div class="dock">
         <.elsewhere
           waiting={elsewhere(@waiting, @agent, @conversation)}
@@ -226,11 +227,9 @@ defmodule WardrikWeb.ChatLive do
     """
   end
 
-  # What the agent does while a run goes and no answer is streaming in.
-  defp doing(%{"status" => "running", "activity" => activity}, drafts) when drafts == %{},
-    do: activity
-
-  defp doing(_read, _drafts), do: nil
+  # What the agent does while a run goes.
+  defp doing(%{"status" => "running", "activity" => activity}), do: activity
+  defp doing(_read), do: nil
 
   defp elsewhere(waiting, agent, conversation),
     do: Enum.reject(waiting, &(&1["agent"]["id"] == agent and &1["conversation"] == conversation))
