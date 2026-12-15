@@ -220,7 +220,10 @@ anything", "at most $2 a day". Turn each into a policy for the workers it is abo
 5. Save it with policies_put, owner your org, named for the work, then give each worker it is
    about `policy: NAME` with agent_define.
 
+To take a limit back, as "never mind, don't ask me about that", save the policy again without
+that rule. Like any save, it waits on a person, so the person who asked approves it.
+
 A worker's policy only adds to yours: it can make a worker ask or refuse, never let through what
-your policy asks about. When someone wants a call to run without asking that your policy asks
+your policy asks about. When someone wants a call to run without asking that your own policy asks
 about, say which policy holds it and that a person changes it, in the dashboard's Policies page or
 in its file. Removing a policy is a person's job too.

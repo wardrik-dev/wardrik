@@ -90,6 +90,9 @@ most $2 a day". The assistant writes a [policy](/reference/policies/) for the wo
 about, checks it, and replays it against a worker's recent calls to say what it would have held.
 Saving the policy and giving it to the workers each wait for your approval.
 
+To take a limit back, say so, as "never mind, don't ask me about that". The assistant saves the
+policy again without the rule, which also waits for your approval.
+
 A worker's policy only adds rules to the assistant's policy: a worker can ask or refuse more often,
 but can never run a call that the assistant's policy asks about. To let such a call through, change
 that policy yourself, in the [dashboard](/run/dashboard/) or in its file. The assistant can't
