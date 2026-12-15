@@ -39,6 +39,8 @@ defmodule Wardrik.Compaction do
     * If none of the kept messages is from a person, the person's latest message is kept word for
       word after the summary. The model still sees what it was asked.
     * The summary keeps the labels of what it replaces, such as `"outside"`.
+    * If the provider rejects the prompt as too long, the history is summarised, however short it
+      is, and the model is called once more. If that call fails too, the turn gets its error.
     * If a summary fails or comes back empty, the model call runs with the history as it was.
     * Emits `[:wardrik, :conversation, :compacted]`.
   """
@@ -53,6 +55,8 @@ defmodule Wardrik.Compaction do
   @largest_window 200_000
   @nearly_full 0.9
   @bytes_per_token 4
+  @too_long_codes ["context_length_exceeded", "1261"]
+  @too_long_phrases ["prompt is too long", "prompt exceeds max length", "maximum context length"]
   @instructions """
   Summarise the conversation so far for yourself, to carry on from in place of it. Keep what was \
   asked and decided, what you did and found, the names, numbers and paths that matter, and what is \
@@ -61,15 +65,49 @@ defmodule Wardrik.Compaction do
 
   @impl Wardrik.Middleware
   def call(%Context{step: :generate} = context, next, opts) do
-    compacted = compact(context, opts)
-    next.(compacted)
+    settings = read_settings(context, opts)
+    compacted = compact(context, settings)
+
+    compacted
+    |> next.()
+    |> retry_if_too_long(compacted, next, settings)
   end
 
   def call(context, next, _opts), do: next.(context)
 
-  defp compact(context, opts) do
-    settings = read_settings(context, opts)
+  defp retry_if_too_long({:error, reason} = failed, context, next, settings) do
+    if too_long?(reason),
+      do: retry_with_summary(failed, context, next, settings),
+      else: failed
+  end
 
+  defp retry_if_too_long(answered, _context, _next, _settings), do: answered
+
+  defp retry_with_summary(failed, context, next, settings) do
+    {older, kept} = split(context.messages, settings.keep)
+
+    case replace_older(context, older, kept, settings) do
+      ^context -> failed
+      shortened -> next.(shortened)
+    end
+  end
+
+  defp too_long?(%ReqLLM.Error.API.Request{kind: :context_length_exceeded}), do: true
+  defp too_long?(%ReqLLM.Error.API.Request{status: 413}), do: true
+
+  defp too_long?(%ReqLLM.Error.API.Request{provider_code: code})
+       when code in @too_long_codes,
+       do: true
+
+  defp too_long?(%ReqLLM.Error.API.Request{status: 400, reason: reason}) when is_binary(reason) do
+    reason
+    |> String.downcase()
+    |> String.contains?(@too_long_phrases)
+  end
+
+  defp too_long?(_reason), do: false
+
+  defp compact(context, settings) do
     if count_tokens(context) > settings.at,
       do: shorten(context, settings),
       else: context

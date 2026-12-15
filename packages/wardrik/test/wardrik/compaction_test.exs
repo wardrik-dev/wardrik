@@ -295,6 +295,48 @@ defmodule Wardrik.CompactionTest do
     refute_received {:compacted, _metadata}
   end
 
+  test "summarises and calls the model once more when the provider says the prompt is too long" do
+    stub(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("Earlier.")} end)
+    test = self()
+    history = build_history()
+    context = build_context(history)
+
+    rejections = [
+      %ReqLLM.Error.API.Request{reason: "Too long", kind: :context_length_exceeded},
+      %ReqLLM.Error.API.Request{reason: "Request too large", status: 413},
+      %ReqLLM.Error.API.Request{reason: "Over", status: 400, provider_code: "1261"},
+      %ReqLLM.Error.API.Request{reason: "prompt is too long: 9 tokens > 8", status: 400}
+    ]
+
+    for rejected <- rejections do
+      next = fn %{messages: messages} = called ->
+        send(test, {:called, messages})
+        if messages == history, do: {:error, rejected}, else: {:ok, called}
+      end
+
+      assert {:ok, %{messages: [_summary | _kept]}} = Compaction.call(context, next, [])
+      assert_received {:called, ^history}
+      assert_received {:called, [%{content: [%{text: "A summary of" <> _rest}]} | _kept]}
+
+      always = fn _called -> {:error, rejected} end
+      assert {:error, ^rejected} = Compaction.call(context, always, [])
+    end
+  end
+
+  test "passes on an error it can't fix by summarising" do
+    reject(&ReqLLM.stream_text/3)
+    broken = %ReqLLM.Error.API.Request{reason: "Bad request", status: 400}
+    long = %{broken | kind: :context_length_exceeded}
+
+    history = build_history()
+    context = build_context(history)
+    assert {:error, ^broken} = Compaction.call(context, fn _called -> {:error, broken} end, [])
+
+    hi = ReqLLM.Context.user("Hi.")
+    context = build_context([hi])
+    assert {:error, ^long} = Compaction.call(context, fn _called -> {:error, long} end, [])
+  end
+
   test "leaves the history as it was when the summary fails" do
     expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:error, :timeout} end)
     history = build_history()

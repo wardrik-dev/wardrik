@@ -304,8 +304,19 @@ defmodule WardrikCore.Turn do
         )
 
       {:ok, append_messages(context, [response.message])}
+    else
+      {:error, reason} -> {:error, unwrap_rejection(reason)}
     end
   end
+
+  defp unwrap_rejection(%ReqLLM.Error.API.Stream{cause: cause} = broken) do
+    case unwrap_rejection(cause) do
+      %ReqLLM.Error.API.Request{} = rejected -> rejected
+      _broke -> broken
+    end
+  end
+
+  defp unwrap_rejection(reason), do: reason
 
   defp names_for_model(messages), do: Enum.map(messages, &message_names_for_model/1)
 

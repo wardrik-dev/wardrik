@@ -204,6 +204,8 @@ compaction:
   the window, Wardrik writes the summary however short that history is.
 - The summary's `model` receives the agent's instructions, tools and older history. Its provider
   needs an API key, as the agent's does.
+- If the provider rejects a prompt as too long, Wardrik summarises the history and calls the model
+  once more.
 - If the summary fails, the agent carries on with its full history, and Wardrik tries again before
   the next model call.
 - When the older history is too long for one summary, Wardrik summarises it in pieces.

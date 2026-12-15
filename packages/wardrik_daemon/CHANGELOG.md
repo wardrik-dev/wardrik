@@ -4,6 +4,11 @@
 
 - Releases no longer include a build for Macs with an Intel processor. Version 0.1.0 is the last with one.
   On those Macs, run the Docker image.
+- If a provider rejects a prompt as too long, the history is summarised and the model is called once
+  more. Before, the turn failed.
+- A model call that the provider rejects as its stream opens isn't retried when a retry can't help,
+  such as after a 400. After a 429, the retry waits as long as the provider's `Retry-After` says.
+  Before, the rejection was retried like a broken connection.
 - `compaction` takes `model`, the model that writes the summaries, and `model_options`, the options
   for its calls. For example, `compaction: {model: "anthropic:claude-haiku-4-5"}` writes the
   summaries with a cheaper model than the agent's.
