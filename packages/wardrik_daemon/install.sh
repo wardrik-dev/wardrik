@@ -12,7 +12,7 @@
 # wardrik at the new one, and keeps the one before it. It writes nothing else:
 # the daemon makes its own directories the first time it starts.
 #
-#   WARDRIK_VERSION        the release to install, such as 0.1.0; by default the newest,
+#   WARDRIK_VERSION        the release to install, such as 0.1.0-rc.8; by default the newest,
 #                          pre-releases included
 #   WARDRIK_INSTALL_DIR    where the releases go
 #   WARDRIK_BIN_DIR        where wardrik goes
