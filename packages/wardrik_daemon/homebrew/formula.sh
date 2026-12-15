@@ -21,12 +21,11 @@ sum() {
 }
 
 tarball() {
-  printf '      url "%s/wardrik-%s-%s.tar.gz"\n' "$url" "$version" "$1"
-  printf '      sha256 "%s"\n' "$2"
+  printf '%surl "%s/wardrik-%s-%s.tar.gz"\n' "$3" "$url" "$version" "$1"
+  printf '%ssha256 "%s"\n' "$3" "$2"
 }
 
 macos_arm=$(sum macos-aarch64)
-macos_intel=$(sum macos-x86_64)
 linux_arm=$(sum linux-aarch64)
 linux_intel=$(sum linux-x86_64)
 
@@ -38,22 +37,18 @@ class Wardrik < Formula
   license "Apache-2.0"
 
   on_macos do
-    depends_on macos: :sequoia
+$(tarball macos-aarch64 "$macos_arm" "    ")
 
-    on_arm do
-$(tarball macos-aarch64 "$macos_arm")
-    end
-    on_intel do
-$(tarball macos-x86_64 "$macos_intel")
-    end
+    depends_on arch: :arm64
+    depends_on macos: :sequoia
   end
 
   on_linux do
     on_arm do
-$(tarball linux-aarch64 "$linux_arm")
+$(tarball linux-aarch64 "$linux_arm" "      ")
     end
     on_intel do
-$(tarball linux-x86_64 "$linux_intel")
+$(tarball linux-x86_64 "$linux_intel" "      ")
     end
   end
 

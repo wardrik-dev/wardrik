@@ -4,7 +4,7 @@ Run Wardrik agents from Markdown files, configure the daemon with YAML, and send
 
 ## Install
 
-Runs on macOS 15 or later, Apple silicon or Intel, and on Linux x86_64 or aarch64 with glibc 2.35+.
+Runs on macOS 15 or later on Apple silicon, and on Linux x86_64 or aarch64 with glibc 2.35+.
 
 ```sh
 curl -fsSL https://wardrik.tech/install.sh | sh

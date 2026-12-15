@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Releases no longer include a build for Macs with an Intel processor. Version 0.1.0 is the last with one.
+  On those Macs, run the Docker image.
+
 ## 0.1.0 (2026-12-14)
 
 - The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.
