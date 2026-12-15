@@ -47,8 +47,11 @@ the one with the same name. Three names changed with it:
   roles:
     workers:
       rules:
-        - {verbs: [read, put], kinds: [mcp_server, notify_target, provider]}
+        - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy]}
   ```
+
+  `policy` is new in this release: with it, the assistant can save the policies it writes for
+  its workers. `wardrik doctor` names the tools an existing assistant file leaves out.
 
 - An agent file or a policy that names the tools `server_add`, `notify_target_add` or
   `oauth_app_add` needs `server_save`, `notify_target_save` and `oauth_app_save`.
