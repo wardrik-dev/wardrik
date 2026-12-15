@@ -170,7 +170,8 @@ defmodule WardrikDaemon.CLI.AgentsTest do
     screen("Following triage")
 
     answers(context, [calling("call_1", "echo", %{"text" => "hi"})])
-    assert {0, _waiting} = wardrik(context, ["ask", "triage", "Echo hi"])
+    ask = %{"agent" => id(context, "acme", "triage"), "content" => "Echo hi"}
+    assert {:ok, _asked} = Wardrik.run(context.admin, "agent.ask", ask)
     screen("call_1")
 
     Proxy.cut(proxy)
