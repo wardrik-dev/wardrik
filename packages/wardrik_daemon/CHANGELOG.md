@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 (2026-12-16)
+
+- `wardrik init` returns once the daemon has the assistant, so `wardrik ls` lists it and
+  `wardrik ask assistant` finds it straight away. In 0.1.2 they could say there was no such agent
+  for a few seconds. That release has no Docker image or download.
+
 ## 0.1.2 (2026-12-16)
 
 - An agent's page on the dashboard has a Files tab, which shows, searches, edits, uploads and
