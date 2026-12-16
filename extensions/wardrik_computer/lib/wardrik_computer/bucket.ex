@@ -99,11 +99,14 @@ defmodule WardrikComputer.Bucket do
     end
   end
 
-  @doc "Returns how many shared files the bucket holds."
-  @spec count_files(keyword()) :: {:ok, non_neg_integer()} | {:error, String.t()}
-  def count_files(opts) do
+  @impl Storage
+  def check(opts) do
     opts = NimbleOptions.validate!(opts, @options)
-    with {:ok, objects} <- list(opts, nil, []), do: {:ok, Enum.count(objects, &ours?(&1, opts))}
+
+    with {:ok, objects} <- list(opts, nil, []) do
+      count = Enum.count(objects, &ours?(&1, opts))
+      {:ok, "answers, with #{count} shared #{if count == 1, do: "file", else: "files"}"}
+    end
   end
 
   @doc "Returns `url` signed for `method`, so the request needs no other key for #{@upload_seconds} seconds."

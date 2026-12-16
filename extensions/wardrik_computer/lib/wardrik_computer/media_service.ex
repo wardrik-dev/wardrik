@@ -1,0 +1,106 @@
+defmodule WardrikComputer.MediaService do
+  @schema [
+    url: [
+      type: :string,
+      required: true,
+      doc: "The service's address, such as `https://media.example.com/uploads`."
+    ],
+    token: [type: :string, required: true, doc: "The bearer token that the service accepts."],
+    req_options: [
+      type: :keyword_list,
+      default: [],
+      doc: "Merged into every `Req` request."
+    ]
+  ]
+
+  @options NimbleOptions.new!(@schema)
+
+  # The moduledoc lists the options from the schema above.
+  # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
+  @moduledoc """
+  Asks an HTTP service where to keep the images and videos agents share. Use it when the deployment
+  shouldn't hold a bucket's keys.
+
+      storage:
+        {WardrikComputer.MediaService,
+         url: "https://media.acme.com/uploads",
+         token: System.fetch_env!("MEDIA_TOKEN")}
+
+  Each request has the token in its `authorization` header, as `Bearer TOKEN`. The service answers
+  two requests at `url`:
+
+    * `POST` creates an upload. The body is the file's name, media type and size:
+
+          {"name": "login.png", "type": "image/png", "bytes": 48213}
+
+      The service answers `200` or `201` with the fields of `WardrikComputer.Upload`:
+
+          {"url": "https://...", "headers": {"content-type": "image/png"}, "link": "https://..."}
+
+      The computer sends the file to `url` in a `PUT` request with `headers`. People open the file at
+      `link`, without signing in. To refuse a file, the service answers another status. If that
+      answer has an `error` text, the agent reads it.
+
+    * `GET` checks the token. The service answers `200` if it accepts the token.
+
+  The service deletes old files itself.
+
+  ## Options
+
+  #{NimbleOptions.docs(@options)}
+  """
+
+  @behaviour WardrikComputer.Storage
+
+  alias WardrikComputer.Media
+  alias WardrikComputer.Storage
+  alias WardrikComputer.Upload
+
+  @doc "Returns the options' schema."
+  @spec schema() :: keyword()
+  def schema, do: @schema
+
+  @impl Storage
+  def create_upload(%Media{} = media, opts) do
+    with {:ok, body} <- request(opts, method: :post, json: Map.from_struct(media)),
+         do: parse_upload(body)
+  end
+
+  @impl Storage
+  def delete_expired(_opts), do: {:ok, 0}
+
+  @impl Storage
+  def check(opts) do
+    with {:ok, _body} <- request(opts, method: :get), do: {:ok, "answers"}
+  end
+
+  defp request(opts, request) do
+    opts = NimbleOptions.validate!(opts, @options)
+
+    [url: opts[:url], auth: {:bearer, opts[:token]}, redirect: false]
+    |> Keyword.merge(request)
+    |> Keyword.merge(opts[:req_options])
+    |> Req.request()
+    |> parse_answer()
+  end
+
+  defp parse_answer({:ok, %Req.Response{status: status, body: body}}) when status in [200, 201],
+    do: {:ok, body}
+
+  defp parse_answer({:ok, %Req.Response{status: status, body: %{"error" => why}}})
+       when is_binary(why),
+       do: {:error, "The media service answered #{status}: #{why}"}
+
+  defp parse_answer({:ok, %Req.Response{status: status}}),
+    do: {:error, "The media service answered #{status}."}
+
+  defp parse_answer({:error, error}),
+    do: {:error, "The media service didn't answer: #{Exception.message(error)}"}
+
+  defp parse_upload(%{"url" => url, "link" => link} = body)
+       when is_binary(url) and is_binary(link),
+       do: {:ok, %Upload{url: url, link: link, headers: Enum.to_list(body["headers"] || %{})}}
+
+  defp parse_upload(_body),
+    do: {:error, "The media service's answer has no url and link for the file."}
+end

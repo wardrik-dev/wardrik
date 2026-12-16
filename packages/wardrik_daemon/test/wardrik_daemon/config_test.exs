@@ -490,6 +490,15 @@ defmodule WardrikDaemon.ConfigTest do
     assert media[:prefix] == "wardrik-media"
   end
 
+  test "reads media, the service that gives out upload links", context do
+    yaml = "media: {url: https://media.acme.test/uploads, token: \"${MEDIA_TOKEN}\"}\n"
+    assert {:ok, config} = read(context, yaml, %{"MEDIA_TOKEN" => "t0ken"})
+
+    assert {WardrikComputer.MediaService, media} = config.computers.storage
+    assert media[:url] == "https://media.acme.test/uploads"
+    assert media[:token] == "t0ken"
+  end
+
   test "signs an API's and a server's credential in with the provider of that name", context do
     assert {:ok, config} =
              read(context, """
@@ -618,6 +627,9 @@ defmodule WardrikDaemon.ConfigTest do
       {"sprites: {token: t}\ncomputers: {a: {image: x, secrets: {T: plain}}}",
        "computers.a.secrets.T: is {credential: NAME} or {key: NAME}"},
       {"media: {bucket: b, colour: red}", "media: unknown options [:colour]"},
+      {"media: {url: https://m.test}", "media: required :token option not found"},
+      {"media: {url: https://m.test, token: t, bucket: b}", "media: unknown options [:bucket]"},
+      {"media: {}", "media: is a bucket's keys, or a service's url and token"},
       {"harnesses: {c: 1}", "harnesses.c: is a harness's keys, with a command"},
       {"checkouts: {c: 1}", "checkouts.c: is a repository's path"},
       {"rest: {a: {base_url: https://a.test}}", "rest.a: is an API's keys, with one discovery"},
