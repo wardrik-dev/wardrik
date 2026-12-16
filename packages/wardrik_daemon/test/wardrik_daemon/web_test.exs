@@ -267,6 +267,41 @@ defmodule WardrikDaemon.WebTest do
     assert render_click(tokens, "revoke", %{"id" => id}) =~ "Revoked the token."
   end
 
+  test "uploads, searches and edits an agent's files", context do
+    context = daemon(context, true)
+    conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
+    {:ok, %{"agents" => [%{"id" => id}]}} = Client.run(context.admin, "agents.list", %{})
+    {:ok, view, html} = live(conn, "/web/agents/#{id}?tab=files")
+    assert html =~ "No files yet."
+
+    view
+    |> file_input("#upload-form", :files, [%{name: "brief.md", content: "# Launch brief"}])
+    |> render_upload("brief.md")
+
+    assert render(view) =~ "Uploaded brief.md."
+
+    view
+    |> form("#file-search", %{"query" => "launch"})
+    |> render_change()
+
+    html =
+      view
+      |> element(".file-list a", "brief.md")
+      |> render_click()
+
+    assert html =~ "<h1>Launch brief</h1>"
+
+    view
+    |> element(".files button", "Edit")
+    |> render_click()
+
+    view
+    |> form("#file-form", %{"content" => "# Final brief"})
+    |> render_submit()
+
+    assert render(view) =~ "<h1>Final brief</h1>"
+  end
+
   test "lists notify targets, OAuth apps, connections, ceilings and the configuration", context do
     context = daemon(context, true)
     write(context, "policies/plan.yaml", "budget: {usd: 20.00, per: month}\n")

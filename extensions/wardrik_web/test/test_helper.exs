@@ -5,10 +5,14 @@ Logger.configure(level: :warning)
 {:ok, _servers} = WardrikWeb.Test.Servers.start()
 {:ok, _connections} = WardrikWeb.Test.Connections.start()
 
+{:ok, _pubsub} =
+  Supervisor.start_link([{Phoenix.PubSub, name: WardrikWeb.Test.PubSub}], strategy: :one_for_one)
+
 {:ok, _endpoint} =
   WardrikWeb.Test.Endpoint.start_link(
     secret_key_base: String.duplicate("k", 64),
     live_view: [signing_salt: "test-live-salt"],
+    pubsub_server: WardrikWeb.Test.PubSub,
     server: false
   )
 

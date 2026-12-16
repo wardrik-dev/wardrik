@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The agent page has a Files tab. It lists, searches, edits, adds, uploads and deletes the files in
+  the agent's workspace. Markdown files show as formatted pages. Uploads need `:pubsub_server` in
+  your endpoint's configuration, which new Phoenix apps have.
+
 ## 0.1.1 (2026-12-15)
 
 - The chat page no longer freezes on a long conversation while an answer streams in. The timeline

@@ -274,6 +274,41 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("agent.ask", _input), do: {:ok, %{"message" => %{"id" => "m2", "cursor" => "c2"}}}
 
+  @files %{
+    "notes/launch.md" =>
+      "---\nkind: plan\n---\n# Launch\n\n- [x] Draft\n\nSee [the log](../log.txt) and [docs](https://wardrik.tech).\n\n<script>alert(1)</script>\n",
+    "log.txt" => "# not a heading",
+    "data.json" => "{\"a\": 1}"
+  }
+
+  defp reply("agent.files", _input) do
+    files = for {path, content} <- @files, do: describe_file(path, content)
+    {:ok, %{"files" => files}}
+  end
+
+  defp reply("agent.file", %{"path" => path}) when is_map_key(@files, path) do
+    content = @files[path]
+    {:ok, %{"file" => describe_file(path, content), "content" => content}}
+  end
+
+  defp reply("agent.file", %{"path" => path}),
+    do: {:error, Wardrik.Error.new(:not_found, "triage has no file #{path}.")}
+
+  defp reply("agent.file_put", %{"content" => "late"}),
+    do: {:error, Wardrik.Error.new(:conflict, "It changed since it was read.")}
+
+  defp reply("agent.file_put", %{"path" => path, "content" => content}),
+    do: {:ok, describe_file(path, content)}
+
+  defp reply("agent.file_delete", _input), do: {:ok, nil}
+
+  defp reply("agent.memory_search", %{"query" => "nothing"}), do: {:ok, %{"hits" => []}}
+
+  defp reply("agent.memory_search", _input) do
+    hit = %{"path" => "log.txt", "line" => 1, "excerpt" => "Posted the launch.", "score" => 2.1}
+    {:ok, %{"hits" => [hit]}}
+  end
+
   defp reply("deployment.nodes", _input),
     do:
       {:ok,
@@ -378,6 +413,16 @@ defmodule WardrikWeb.Test.Server do
   end
 
   defp reply(_id, _input), do: {:error, Wardrik.Error.new(:forbidden, "Not in this test.")}
+
+  defp describe_file(path, content),
+    do: %{
+      "path" => path,
+      "version" => "v1",
+      "bytes" => byte_size(content),
+      "by" => "triage",
+      "at" => "2026-11-10T18:00:00Z",
+      "labels" => []
+    }
 
   defp list_threads do
     for day <- 0..11 do

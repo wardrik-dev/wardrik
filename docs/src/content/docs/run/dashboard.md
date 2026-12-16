@@ -36,7 +36,7 @@ see [From another machine](#from-another-machine).
 | Page | Shows |
 | --- | --- |
 | Chat | chat with an agent, approve its calls as they come up, and start new chats; each chat is a conversation of its own |
-| Agents | every agent and its status, conversations and runs; send a message, edit the definition, move or delete an agent. An agent from `agents/` can't be changed here, but you can save its definition as a new agent, which doesn't get its triggers |
+| Agents | every agent and its status, conversations and runs; send a message, edit the definition, move or delete an agent. The Files tab shows the agent's [files](#files). An agent from `agents/` can't be changed here, but you can save its definition as a new agent, which doesn't get its triggers |
 | Approvals | calls waiting for a person; approve or deny each |
 | Audit | who changed what |
 | Nodes | each node's memory, processes and load, what runs on it, and the agents that use the most memory |
@@ -49,6 +49,17 @@ see [From another machine](#from-another-machine).
 | Configuration | `config.yaml` as the daemon read it, with secrets hidden; edit the file to change it |
 
 Changes made on a settings page apply at once, as they do through the HTTP API.
+
+### Files
+
+The Files tab on an agent's page lists the files in the agent's workspace. Markdown files open as
+formatted pages, and a link from one file to another opens that file. You can search, edit, add,
+upload and delete files.
+
+- If the agent changes a file while you edit it, the page doesn't save your version over it. It
+  tells you, and keeps what you typed.
+- An upload or a new file never replaces a file that has the same path.
+- You can upload text files of up to 4 MiB each.
 
 ## From another machine
 
