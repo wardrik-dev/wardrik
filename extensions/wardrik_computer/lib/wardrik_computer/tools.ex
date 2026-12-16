@@ -137,7 +137,8 @@ defmodule WardrikComputer.Tools do
         command: [
           type: :string,
           required: true,
-          doc: "The shell command that starts the app and doesn't return, such as npm start"
+          doc:
+            "The shell command that starts the app and doesn't return, such as npm start. It starts in the same directory as other commands, so an app in a directory of its own needs a cd first."
         ],
         port: [type: {:in, 1..65_535}, required: true, doc: "The port the app answers HTTP on"],
         name: [

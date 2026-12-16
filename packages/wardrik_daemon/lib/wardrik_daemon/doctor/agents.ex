@@ -122,7 +122,8 @@ defmodule WardrikDaemon.Doctor.Agents do
           web: nil
         }) ++
           WardrikDaemon.Harnesses.capabilities(WardrikDaemon.Doctor, daemon, config) ++
-          WardrikDaemon.Rest.capabilities(WardrikDaemon.Doctor, daemon, config),
+          WardrikDaemon.Rest.capabilities(WardrikDaemon.Doctor, daemon, config) ++
+          WardrikDaemon.Computers.capabilities(WardrikDaemon.Doctor, daemon, config),
       mcp: config.mcp,
       channels: config.channels,
       notify: config.notify,

@@ -266,6 +266,20 @@ defmodule WardrikDaemon.DoctorTest do
              find_check(checks, "checkout based")
   end
 
+  test "reads an agent file that lists a computer", context do
+    write(context, "config.yaml", "sprites: {token: t0k}\ncomputers: {app: {image: node}}\n")
+
+    write(
+      context,
+      "agents/builder.md",
+      "---\nmodel: anthropic:claude-haiku-4-5\ntools: [app]\n---\nBuild.\n"
+    )
+
+    Req.Test.stub(__MODULE__, &Req.Test.json(&1, %{sprites: [], has_more: false}))
+
+    assert [{:ok, "1 agent file" <> _rest}] = find_check(run(context.env), "agents")
+  end
+
   test "says whether Sprites takes the token", context do
     write(context, "config.yaml", "sprites: {token: t0k}\ncomputers: {app: {image: node}}\n")
 

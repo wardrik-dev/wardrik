@@ -50,7 +50,10 @@ defmodule Wardrik.EventLog.Encoder.Value do
   def principal(%Principal{id: id, attributes: attributes}),
     do: put(%{"id" => id}, "name", attributes[:name])
 
-  @doc "Encodes any term as JSON. Maps get string keys, atoms become strings and structs become maps."
+  @doc """
+  Encodes any term as JSON. Maps get string keys, atoms become strings and structs become maps.
+  Content parts are encoded as in a message, so an image has its type but not its data.
+  """
   @spec json(term()) :: term()
   def json(%Principal{} = principal), do: principal(principal)
   def json(%DateTime{} = time), do: DateTime.to_iso8601(time)
@@ -62,6 +65,7 @@ defmodule Wardrik.EventLog.Encoder.Value do
   end
 
   def json(%{} = map), do: Map.new(map, fn {key, value} -> {json_key(key), json(value)} end)
+  def json([%ContentPart{} | _parts] = parts), do: Enum.flat_map(parts, &part/1)
   def json(list) when is_list(list), do: Enum.map(list, &json/1)
   def json(value) when is_boolean(value) or is_nil(value), do: value
   def json(value) when is_atom(value), do: Atom.to_string(value)

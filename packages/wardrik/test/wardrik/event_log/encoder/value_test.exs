@@ -135,4 +135,16 @@ defmodule Wardrik.EventLog.Encoder.ValueTest do
       assert byte_size(text) == 64 * 1024
     end
   end
+
+  test "a tool's image has its type, not its data, and its text is kept" do
+    image = ReqLLM.Message.ContentPart.image(<<137, "PNG", 0, 255>>, "image/png")
+    text = ReqLLM.Message.ContentPart.text("The page.")
+
+    assert Value.put_capped(%{}, "result", [text, image]) == %{
+             "result" => [
+               %{"type" => "text", "content" => "The page."},
+               %{"type" => "blob", "modality" => "image", "mime_type" => "image/png"}
+             ]
+           }
+  end
 end

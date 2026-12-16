@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A tool can answer with an image or a file's bytes. Before, the call failed, because its event
+  couldn't hold them. The event now has the type of each, without its data.
+
 ## 0.1.1 (2026-12-15)
 
 - Requires `wardrik_core` and `wardrik_protocol` 0.1.1.
