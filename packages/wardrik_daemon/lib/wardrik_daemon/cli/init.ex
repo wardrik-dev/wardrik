@@ -63,7 +63,9 @@ defmodule WardrikDaemon.CLI.Init do
          {:ok, set_up, commands} <- set_up(cx, given, flags, asked),
          cx = %{Context.new(cx.env) | terminal: cx.terminal},
          seal = fn -> seal(cx, variable, key) end,
-         :ok <- daemon(flags, cx, wrote ++ set_up, seal, key != nil or flags[:no_ask] != true),
+         needed? = key != nil or flags[:no_ask] != true,
+         :ok <- daemon(flags, cx, wrote ++ set_up, seal, needed?),
+         :ok <- if(needed?, do: await_assistant(cx), else: :ok),
          :ok <- ask(flags, cx, variable),
          :ok <- browse(cx) do
       next(cx, commands)
@@ -460,13 +462,16 @@ defmodule WardrikDaemon.CLI.Init do
 
   defp ask(_flags, cx, variable) do
     Context.puts(cx, "Asking the assistant: #{@question}")
-    with {:ok, id} <- find_assistant(cx), do: ask_assistant(cx, id, variable)
+    with {:ok, id} <- Context.agent(cx, "assistant"), do: ask_assistant(cx, id, variable)
   end
 
-  defp find_assistant(cx) do
-    Terminal.spinning(cx.terminal, "Waiting for the assistant", fn ->
-      retry(15, fn -> Context.agent(cx, "assistant") end)
-    end)
+  defp await_assistant(cx) do
+    found =
+      Terminal.spinning(cx.terminal, "Waiting for the assistant", fn ->
+        retry(60, fn -> Context.agent(cx, "assistant") end)
+      end)
+
+    with {:ok, _id} <- found, do: :ok
   end
 
   defp ask_assistant(cx, id, variable) do
