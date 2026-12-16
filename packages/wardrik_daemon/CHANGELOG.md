@@ -16,6 +16,8 @@
 - `wardrik stop` returns once the daemon's process has ended, so `wardrik stop && wardrik start`
   works. `wardrik start` says when the daemon is already running.
 - A command run while the daemon starts up or stops says so, and gives its pid.
+- The dashboard works behind a proxy that ends TLS and sends `x-forwarded-proto`. Its pages used to
+  load there but never connect.
 
 ## 0.1.1 (2026-12-15)
 
