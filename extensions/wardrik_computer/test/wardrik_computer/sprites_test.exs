@@ -318,6 +318,26 @@ defmodule WardrikComputer.SpritesTest do
                JSON.decode!(body)
     end
 
+    test "sends an argument over 8 KB in pieces that the computer joins", context do
+      answer(context, fn _method, _path -> exec(0, "") end)
+      long = String.duplicate("é", 9_000) <> "$HOME \"'\n"
+      command = %{@command | argv: ["printf", "%s|", long, "", "a b"]}
+
+      assert {:ok, _output} = Sprites.run("pc", command, context.opts)
+
+      assert_received {"POST", _path, body, _conn}
+      %{"argv" => [program | arguments] = argv} = JSON.decode!(body)
+      assert Enum.all?(argv, &(byte_size(&1) <= 8_192))
+      assert System.cmd(program, arguments) == {"#{long}||a b|", 0}
+    end
+
+    test "refuses an argument that's too long for Linux", context do
+      command = %{@command | argv: ["echo", String.duplicate("a", 131_072)]}
+
+      assert {:error, "The command is over 128 KB." <> _rest} =
+               Sprites.run("pc", command, context.opts)
+    end
+
     test "returns what Sprites says went wrong", context do
       answer(context, fn _method, _path ->
         {200, [%{type: "error", error: %{code: "exec_timeout", message: "Timed out."}}]}
