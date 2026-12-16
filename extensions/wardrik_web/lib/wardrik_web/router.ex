@@ -13,6 +13,8 @@ defmodule WardrikWeb.Router do
       does both.
     * The endpoint must serve the LiveView socket with the session:
       `socket "/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session_options]]`.
+    * The endpoint must have a `:pubsub_server`, which new Phoenix apps have. Uploading a file
+      to an agent needs it.
   """
 
   @schema NimbleOptions.new!(

@@ -11,6 +11,7 @@ defmodule WardrikWeb.AgentLive do
     {"timeline", "Timeline"},
     {"runs", "Runs"},
     {"calls", "Running calls"},
+    {"files", "Files"},
     {"triggers", "Triggers"},
     {"definition", "Definition"},
     {"access", "Access"},
@@ -33,7 +34,7 @@ defmodule WardrikWeb.AgentLive do
         conversation: params["conversation"],
         input: input
       )
-      |> assign(tabs: tabs(), tab: "timeline", read: nil, data: nil, error: nil)
+      |> assign(tabs: tabs(), tab: "timeline", file: nil, read: nil, data: nil, error: nil)
       |> Timeline.init()
       |> assign(runtime: nil, runtime_at: nil, work: nil)
       |> assign(:nodes, nodes(socket.assigns.scope))
@@ -51,7 +52,7 @@ defmodule WardrikWeb.AgentLive do
 
     socket =
       socket
-      |> assign(:tab, tab)
+      |> assign(tab: tab, file: params["file"])
       |> Timeline.forget_shown()
       |> load()
 
@@ -158,8 +159,8 @@ defmodule WardrikWeb.AgentLive do
   defp tab(scope, "runs", input), do: Wardrik.Scope.run(scope, "agent.runs", input)
   defp tab(scope, "calls", input), do: Wardrik.Scope.run(scope, "agent.calls", input)
 
-  # These tabs' components load the definition themselves.
-  defp tab(_scope, tab, _input) when tab in ["definition", "triggers"], do: {:ok, nil}
+  # These tabs' components load what they show themselves.
+  defp tab(_scope, tab, _input) when tab in ["definition", "files", "triggers"], do: {:ok, nil}
 
   defp tab(scope, "events", input), do: newest(scope, input)
 
@@ -196,6 +197,9 @@ defmodule WardrikWeb.AgentLive do
         "conversation" => conversation,
         "tab" => if(tab == "timeline", do: nil, else: tab)
       })
+
+  defp link_files(dashboard, agent),
+    do: &WardrikWeb.path(dashboard, ["agents", agent], %{"tab" => "files", "file" => &1})
 
   @impl true
   def render(assigns) do
@@ -236,7 +240,17 @@ defmodule WardrikWeb.AgentLive do
       >{label}</.link>
     </nav>
 
-    <div class="layout">
+    <.live_component
+      :if={@tab == "files"}
+      module={WardrikWeb.FilesComponent}
+      id="files"
+      scope={@scope}
+      agent={@agent}
+      path={@file}
+      link={link_files(@dashboard, @agent)}
+    />
+
+    <div :if={@tab != "files"} class="layout">
       <div>
         <Timeline.timeline :if={@tab == "timeline" && @data} items={@streams.items} />
         <.live_component :if={@tab == "timeline"} module={WardrikWeb.Drafts} id="drafts" />

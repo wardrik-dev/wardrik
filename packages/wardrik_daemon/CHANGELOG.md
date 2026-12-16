@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An agent's page on the dashboard has a Files tab, which shows, searches, edits, uploads and
+  deletes the files in its workspace. Markdown files show as formatted pages.
 - `computers` in `config.yaml` names computers for agents to work in, on Sprites. Each is a tool
   group of the same name, so an agent file lists `tools: [app]` and gets `app__run`,
   `app__write`, `app__view`, `app__serve` and `app__delete`. `sprites.token` is the

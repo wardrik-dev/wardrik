@@ -10,7 +10,8 @@ defmodule WardrikDaemon.Running do
        is set. Agents look each up by name, so one that crashes restarts alone.
     2. Wardrik, with `WardrikDaemon.Authorizer`, and what restarts with it:
         * `WardrikDaemon.Pairings`.
-        * `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`.
+        * `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`. Before it
+          starts the `Phoenix.PubSub` that file uploads need.
         * `WardrikDaemon.CLIToken`, which writes `cli_token`. Making a new token revokes the last,
           so it comes before the port opens. A command sent on the last token would lose its
           stream.
@@ -189,12 +190,14 @@ defmodule WardrikDaemon.Running do
 
   defp dashboard(key, daemon),
     do: [
+      {Phoenix.PubSub, name: WardrikDaemon.Web.PubSub},
       {
         WardrikDaemon.Web.Endpoint,
         # WardrikDaemon.HTTP forwards requests to it. It doesn't open its own port.
         secret_key_base: key,
         daemon: daemon,
         server: false,
+        pubsub_server: WardrikDaemon.Web.PubSub,
         live_view: [signing_salt: "wardrik web live"],
         render_errors: [formats: [html: WardrikDaemon.Web.ErrorHTML], layout: false]
       }
