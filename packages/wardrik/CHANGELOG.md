@@ -11,6 +11,8 @@
 - You can set model prices while Wardrik runs, with `Wardrik.Prices` or at `/v1/deployment/prices`.
   Running agents use a new price from their next turn. A model that the `:prices` option names keeps
   that price.
+- If an agent is too busy to confirm a message within 5 seconds, `agent.ask` returns `unavailable`,
+  which is `503` over HTTP. Before, it crashed, which was a `500`.
 
 ## 0.1.1 (2026-12-15)
 

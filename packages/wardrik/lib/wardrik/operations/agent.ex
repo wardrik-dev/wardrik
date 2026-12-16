@@ -42,14 +42,13 @@ defmodule Wardrik.Operations.Agent do
   @spec ask(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def ask(scope, input) do
     key = Running.key(input)
+    message_id = input["id"] || message_id()
+    events = Wardrik.events(scope.wardrik)
 
-    with {:ok, pid} <- Running.ensure_awake(scope.wardrik, key) do
-      message_id = input["id"] || message_id()
-      events = Wardrik.events(scope.wardrik)
-      cursor = Wardrik.EventLog.head(events, [key])
-      :ok = WardrikCore.ask(pid, text(input), metadata(scope, message_id))
-      {:ok, %{"message" => %{"id" => message_id, "cursor" => cursor}}}
-    end
+    with {:ok, pid} <- Running.ensure_awake(scope.wardrik, key),
+         cursor = Wardrik.EventLog.head(events, [key]),
+         :ok <- queue(pid, key, text(input), metadata(scope, message_id)),
+         do: {:ok, %{"message" => %{"id" => message_id, "cursor" => cursor}}}
   end
 
   @doc "Approves or rejects the calls the agent waits on, all at once."
@@ -176,6 +175,16 @@ defmodule Wardrik.Operations.Agent do
        "totals" => JSON.json(totals),
        "cursor" => Cursor.encode(cursor)
      }}
+  end
+
+  defp queue(pid, key, text, metadata) do
+    WardrikCore.ask(pid, text, metadata)
+  catch
+    :exit, {:timeout, {GenServer, :call, _call}} ->
+      why =
+        "#{Running.describe(key)} is too busy to confirm the message, but may still answer it."
+
+      {:error, Error.new(:unavailable, why)}
   end
 
   defp text(%{"content" => content}), do: content
