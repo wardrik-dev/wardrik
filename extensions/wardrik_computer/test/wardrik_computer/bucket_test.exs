@@ -50,6 +50,7 @@ defmodule WardrikComputer.BucketTest do
              ~r"\Ahttps://media.acme.test/wardrik-media/[a-z2-7]{32}/log-in-1-.png\z"
 
     assert one.link != two.link
+    assert DateTime.diff(one.expires_at, DateTime.utc_now(), :day) in 29..30
     assert one.headers == [{"content-type", "image/png"}]
     assert one.url =~ "https://account.r2.example/media/wardrik-media/"
     assert one.url =~ "X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost"

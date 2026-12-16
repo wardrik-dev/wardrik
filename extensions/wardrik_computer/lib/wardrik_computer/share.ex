@@ -19,7 +19,7 @@ defmodule WardrikComputer.Share do
          {:ok, upload} <- storage.create_upload(media, storage_opts),
          {:ok, %Output{status: 0}} <- module.run(id, send_media(path, upload), opts),
          :ok <- check_link(upload.link, storage_opts) do
-      {:ok, %{"url" => upload.link, "markdown" => write_markdown(media, upload.link)}}
+      {:ok, %{"url" => upload.link, "markdown" => write_markdown(media, upload)}}
     else
       {:ok, %Output{text: text}} -> {:error, "The file couldn't be uploaded: #{text}"}
       {:error, message} -> {:error, message}
@@ -78,10 +78,18 @@ defmodule WardrikComputer.Share do
       {:error,
        "The file was uploaded, but #{link} didn't answer: #{Exception.message(error)} Tell the person who runs Wardrik."}
 
-  defp write_markdown(%Media{type: "image/" <> _kind} = media, link),
+  defp write_markdown(media, upload),
+    do: write_embed(media, upload.link) <> write_expiry(upload.expires_at)
+
+  defp write_embed(%Media{type: "image/" <> _kind} = media, link),
     do: "!" <> write_link(media, link)
 
-  defp write_markdown(media, link), do: write_link(media, link)
+  defp write_embed(media, link), do: write_link(media, link)
+
+  defp write_expiry(nil), do: ""
+
+  defp write_expiry(time),
+    do: "\n\n*Available until #{Calendar.strftime(time, "%B %-d, %Y")}.*"
 
   defp write_link(media, link), do: "[#{String.replace(media.name, ["[", "]"], "")}](#{link})"
 end

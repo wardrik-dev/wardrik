@@ -144,7 +144,8 @@ the computer to your S3 bucket, and returns Markdown for the pull request.
 - **Anyone with a link can open the file**, without signing in. GitHub shows an image in a pull
   request only if that's so. Nobody can guess a link. To have a person approve each file first, use
   a policy rule for `computer_share`.
-- Files are deleted after 30 days. Change this with `keep_days`.
+- Files are deleted after 30 days. Change this with `keep_days`. The Markdown gives the date under each
+  file, so people who read the pull request know how long it stays.
 - A cache in front of the bucket may serve a deleted file for a while longer, such as four hours on a
   Cloudflare custom domain. To remove a file at once, also purge it from the cache.
 - The bucket needs public reads, at an address that nothing else uses, such as a custom domain on

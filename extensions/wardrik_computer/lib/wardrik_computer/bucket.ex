@@ -77,11 +77,13 @@ defmodule WardrikComputer.Bucket do
     opts = NimbleOptions.validate!(opts, @options)
     key = build_key(media, opts)
     headers = [{"content-length", to_string(media.bytes)}, {"content-type", media.type}]
+    now = DateTime.utc_now()
 
     upload = %Upload{
-      url: sign_url(:put, object_url(opts, key), headers, DateTime.utc_now(), opts),
+      url: sign_url(:put, object_url(opts, key), headers, now, opts),
       headers: [{"content-type", media.type}],
-      link: String.trim_trailing(opts[:public_url], "/") <> "/" <> key
+      link: String.trim_trailing(opts[:public_url], "/") <> "/" <> key,
+      expires_at: DateTime.add(now, opts[:keep_days], :day)
     }
 
     {:ok, upload}

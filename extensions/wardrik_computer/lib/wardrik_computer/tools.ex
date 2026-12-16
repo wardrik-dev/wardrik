@@ -33,7 +33,7 @@ defmodule WardrikComputer.Tools do
 
   @view "Look at an image in this work's computer, such as one from `wardrik-app-screenshot`. Reads PNG, JPEG, GIF and WebP up to 2 MB."
 
-  @share "Share an image or video from this work's computer, such as a screenshot for a pull request, and get a link to it. Anyone with the link can open it without signing in, so look at the file first and don't share private data. Takes PNG, JPEG, GIF, WebP, MP4 and WebM up to 100 MB. Returns `markdown` to paste into a pull request or comment."
+  @share "Share an image or video from this work's computer, such as a screenshot for a pull request, and get a link to it. Anyone with the link can open it without signing in, so look at the file first and don't share private data. Takes PNG, JPEG, GIF, WebP, MP4 and WebM up to 100 MB. Returns `markdown` to paste into a pull request or comment. If it says until when the file is available, keep that line, because the file is deleted afterwards."
 
   @delete "Delete this work's computer and everything in it. This can't be undone. Do it when the work is finished, such as when its pull request is merged or closed. Push anything worth keeping first."
 

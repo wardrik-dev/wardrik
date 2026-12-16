@@ -38,8 +38,11 @@ defmodule WardrikComputer.MediaService do
           {"url": "https://...", "headers": {"content-type": "image/png"}, "link": "https://..."}
 
       The computer sends the file to `url` in a `PUT` request with `headers`. People open the file at
-      `link`, without signing in. To refuse a file, the service answers another status. If that
-      answer has an `error` text, the agent reads it.
+      `link`, without signing in. If the service deletes the file later, its answer also has
+      `expires_at`, such as `"2027-01-14T09:30:00Z"`. The agent's Markdown then gives that date.
+
+      To refuse a file, the service answers another status. If that answer has an `error` text, the
+      agent reads it.
 
     * `GET` checks the token. The service answers `200` if it accepts the token.
 
@@ -98,9 +101,22 @@ defmodule WardrikComputer.MediaService do
     do: {:error, "The media service didn't answer: #{Exception.message(error)}"}
 
   defp parse_upload(%{"url" => url, "link" => link} = body)
-       when is_binary(url) and is_binary(link),
-       do: {:ok, %Upload{url: url, link: link, headers: Enum.to_list(body["headers"] || %{})}}
+       when is_binary(url) and is_binary(link) do
+    with {:ok, expires_at} <- parse_time(body["expires_at"]) do
+      headers = Enum.to_list(body["headers"] || %{})
+      {:ok, %Upload{url: url, link: link, headers: headers, expires_at: expires_at}}
+    end
+  end
 
   defp parse_upload(_body),
     do: {:error, "The media service's answer has no url and link for the file."}
+
+  defp parse_time(nil), do: {:ok, nil}
+
+  defp parse_time(text) do
+    case DateTime.from_iso8601(text) do
+      {:ok, time, _offset} -> {:ok, time}
+      {:error, _reason} -> {:error, "The media service's expires_at isn't an ISO 8601 time."}
+    end
+  end
 end

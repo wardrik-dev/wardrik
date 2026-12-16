@@ -22,7 +22,8 @@ defmodule WardrikComputer.ShareTest do
        %Upload{
          url: "file://#{opts[:root]}/#{media.name}",
          headers: [{"content-type", media.type}, {"x-two", "words here"}],
-         link: "https://media.test/#{media.name}"
+         link: "https://media.test/#{media.name}",
+         expires_at: opts[:expires_at]
        }}
     end
 
@@ -43,7 +44,13 @@ defmodule WardrikComputer.ShareTest do
     shared = Path.join(root, "shared")
     Enum.each([directory, shared], &File.mkdir_p!/1)
     plug = &Plug.Conn.send_resp(&1, opts[:status] || 200, "")
-    storage = [root: shared, test: self(), req_options: [plug: plug]]
+
+    storage = [
+      root: shared,
+      test: self(),
+      expires_at: opts[:expires_at],
+      req_options: [plug: plug]
+    ]
 
     start_supervised!(
       {WardrikComputer,
@@ -91,6 +98,15 @@ defmodule WardrikComputer.ShareTest do
     assert started.shared
            |> Path.join("it's-one.png")
            |> File.read!() == @png
+  end
+
+  test "the Markdown says until when the file is available", context do
+    started = start(context, expires_at: ~U[2027-01-04 09:30:00Z])
+
+    assert {:ok, %{"markdown" => markdown}} = share(started, "one.png", @png)
+
+    assert markdown ==
+             "![one.png](https://media.test/one.png)\n\n*Available until January 4, 2027.*"
   end
 
   test "a video gets a link", context do
