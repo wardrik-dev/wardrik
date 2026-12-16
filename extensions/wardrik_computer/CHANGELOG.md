@@ -9,8 +9,9 @@
 - A template's `secrets` gives commands environment variables from the agent's credentials and keys,
   such as a GitHub token.
 - `storage` adds `computer_share`, which gives a screenshot or video a link for a pull request.
-  `WardrikComputer.Bucket` keeps the files in an S3 bucket for 30 days. Write a
-  `WardrikComputer.Storage` to keep them elsewhere.
+  `WardrikComputer.Bucket` keeps the files in an S3 bucket for 30 days.
+  `WardrikComputer.MediaService` asks an HTTP service for each upload link instead. Write a
+  `WardrikComputer.Storage` to keep the files elsewhere.
 - Computers have the commands `wardrik-app-screenshot` and `wardrik-app-record`, which take pictures
   of a page with Playwright.
 - Requires `wardrik_core` 0.1.0.

@@ -122,9 +122,9 @@ defmodule WardrikDaemon.Doctor do
 
   defp media(nil, _req_options), do: []
 
-  defp media({bucket, media}, req_options) do
-    case bucket.count_files([req_options: req_options] ++ media) do
-      {:ok, count} -> [{:ok, "media", "answers, with #{pluralize(count, "shared file")}"}]
+  defp media({storage, media}, req_options) do
+    case storage.check([req_options: req_options] ++ media) do
+      {:ok, found} -> [{:ok, "media", found}]
       {:error, why} -> [{:fail, "media", why}]
     end
   end

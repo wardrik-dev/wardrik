@@ -31,6 +31,9 @@ defmodule WardrikComputer.ShareTest do
       send(opts[:test], :expired)
       opts[:expired] || {:ok, 1}
     end
+
+    @impl true
+    def check(_opts), do: {:ok, "answers"}
   end
 
   defp start(context, opts \\ []) do

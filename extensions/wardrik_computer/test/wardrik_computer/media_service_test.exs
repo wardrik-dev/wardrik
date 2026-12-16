@@ -1,0 +1,84 @@
+defmodule WardrikComputer.MediaServiceTest do
+  use ExUnit.Case, async: true
+
+  alias WardrikComputer.Media
+  alias WardrikComputer.MediaService
+  alias WardrikComputer.Upload
+
+  @media %Media{name: "login.png", type: "image/png", bytes: 9}
+
+  defp stub(respond),
+    do: [
+      url: "https://media.test/uploads",
+      token: "t0ken",
+      req_options: [plug: respond, retry: false]
+    ]
+
+  defp answer(status, body) do
+    stub(fn conn ->
+      conn
+      |> Plug.Conn.put_status(status)
+      |> Req.Test.json(body)
+    end)
+  end
+
+  test "asks the service for an upload, with the token and what the file is" do
+    test = self()
+
+    opts =
+      stub(fn conn ->
+        send(
+          test,
+          {conn.method, conn.request_path, Plug.Conn.get_req_header(conn, "authorization")}
+        )
+
+        body = Req.Test.raw_body(conn)
+        send(test, {:body, JSON.decode!(body)})
+
+        Req.Test.json(conn, %{
+          url: "https://bucket.test/put",
+          headers: %{"content-type" => "image/png"},
+          link: "https://media.test/login.png"
+        })
+      end)
+
+    assert MediaService.create_upload(@media, opts) ==
+             {:ok,
+              %Upload{
+                url: "https://bucket.test/put",
+                headers: [{"content-type", "image/png"}],
+                link: "https://media.test/login.png"
+              }}
+
+    assert_received {"POST", "/uploads", ["Bearer t0ken"]}
+    assert_received {:body, %{"name" => "login.png", "type" => "image/png", "bytes" => 9}}
+  end
+
+  test "an upload needs no headers" do
+    opts = answer(201, %{url: "https://bucket.test/put", link: "https://media.test/a.png"})
+    assert {:ok, %Upload{headers: []}} = MediaService.create_upload(@media, opts)
+  end
+
+  test "says why the service gives no upload" do
+    for {opts, message} <- [
+          {answer(422, %{error: "The file is too large."}),
+           "The media service answered 422: The file is too large."},
+          {answer(302, %{}), "The media service answered 302."},
+          {answer(200, %{link: "https://media.test/a.png"}),
+           "The media service's answer has no url and link for the file."},
+          {stub(&Req.Test.transport_error(&1, :econnrefused)),
+           "The media service didn't answer: connection refused"}
+        ] do
+      assert MediaService.create_upload(@media, opts) == {:error, message}
+    end
+  end
+
+  test "checks the token, and leaves old files to the service" do
+    accepting = answer(200, %{})
+    refusing = answer(401, %{})
+
+    assert MediaService.check(accepting) == {:ok, "answers"}
+    assert MediaService.check(refusing) == {:error, "The media service answered 401."}
+    assert MediaService.delete_expired(refusing) == {:ok, 0}
+  end
+end

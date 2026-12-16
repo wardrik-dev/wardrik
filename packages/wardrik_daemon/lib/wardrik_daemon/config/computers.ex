@@ -14,8 +14,8 @@ defmodule WardrikDaemon.Config.Computers do
 
     * Each is a tool group of the same name: an agent file lists `tools: [app]` and gets
       `app__run`, `app__write`, `app__view`, `app__serve` and `app__delete`. Each piece of the agent's work gets a computer of its own.
-    * With `media`, a bucket, it also gets `app__share`, which gives an image or video a link for a
-      pull request. Anyone with the link can open it. See `WardrikComputer.Bucket`.
+    * With `media`, it also gets `app__share`, which gives an image or video a link for a pull
+      request. Anyone with the link can open it. See `WardrikDaemon.Config.Media`.
     * It takes `WardrikComputer.Template`'s options.
     * `secrets` gives each command environment variables: `{credential: NAME}`, a token of the
       person the agent acts for, or `{key: NAME}`, a key sealed `--for api_key`. See
@@ -24,7 +24,6 @@ defmodule WardrikDaemon.Config.Computers do
     * A computer no entry in `orgs` lists is the deployment's org's.
   """
 
-  alias WardrikComputer.Bucket
   alias WardrikComputer.Template
   alias WardrikDaemon.Config.Options
   alias WardrikDaemon.Config.Sources
@@ -44,29 +43,27 @@ defmodule WardrikDaemon.Config.Computers do
   def none, do: %__MODULE__{adapter: nil, templates: []}
 
   @doc """
-  Returns the computers `section` names, the `sprites` they run on and the `media` bucket, or the
-  key that doesn't read.
+  Returns the computers `section` names, the `sprites` they run on and the `storage` for what
+  agents share, or the key that doesn't read.
   """
-  @spec read(map(), keyword() | nil, keyword() | nil) :: {:ok, t()} | {:error, String.t()}
-  def read(section, nil, media) when map_size(section) == 0,
-    do: {:ok, %{none() | storage: storage(media)}}
+  @spec read(map(), keyword() | nil, {module(), keyword()} | nil) ::
+          {:ok, t()} | {:error, String.t()}
+  def read(section, nil, storage) when map_size(section) == 0,
+    do: {:ok, %{none() | storage: storage}}
 
-  def read(_section, nil, _media),
+  def read(_section, nil, _storage),
     do: {:error, "computers: need sprites, with a token, to run on"}
 
-  def read(section, sprites, media) do
+  def read(section, sprites, storage) do
     with {:ok, templates} <- Options.each(section, &read_computer/2) do
       {:ok,
        %__MODULE__{
          adapter: {WardrikComputer.Sprites, sprites},
          templates: templates,
-         storage: storage(media)
+         storage: storage
        }}
     end
   end
-
-  defp storage(nil), do: nil
-  defp storage(media), do: {Bucket, media}
 
   @doc "Replaces each credential a computer's `secrets` names with its reference in `references`."
   @spec refer(t(), %{String.t() => String.t()}) :: t()

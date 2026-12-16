@@ -6,6 +6,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Config.Computers
   alias WardrikDaemon.Config.Harnesses
   alias WardrikDaemon.Config.MCP
+  alias WardrikDaemon.Config.Media
   alias WardrikDaemon.Config.Notify
   alias WardrikDaemon.Config.OAuth
   alias WardrikDaemon.Config.Options
@@ -140,10 +141,9 @@ defmodule WardrikDaemon.Config do
               doc: "Computers agents work in. See `WardrikDaemon.Config.Computers`."
             ],
             media: [
-              type: :keyword_list,
+              type: {:map, :string, :any},
               doc:
-                "The bucket that keeps the images and videos agents share from their computers. See `WardrikComputer.Bucket`.",
-              keys: Keyword.delete(WardrikComputer.Bucket.schema(), :req_options)
+                "Where the images and videos agents share from their computers are kept. See `WardrikDaemon.Config.Media`."
             ],
             sprites: [
               type: :keyword_list,
@@ -591,7 +591,8 @@ defmodule WardrikDaemon.Config do
          {:ok, harnesses} <- Harnesses.read(opts[:harnesses]),
          {:ok, rest} <- Rest.read(opts[:rest]),
          {:ok, checkouts} <- Harnesses.checkouts(opts[:checkouts]),
-         {:ok, computers} <- Computers.read(opts[:computers], opts[:sprites], opts[:media]),
+         {:ok, media} <- Media.read(opts[:media]),
+         {:ok, computers} <- Computers.read(opts[:computers], opts[:sprites], media),
          {:ok, channels} <- Channels.read(opts[:channels], org),
          {:ok, notify} <- Notify.read(opts[:notify], Enum.map(channels, &elem(&1, 0))),
          {:ok, orgs} <-

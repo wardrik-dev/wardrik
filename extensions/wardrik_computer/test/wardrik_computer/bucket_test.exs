@@ -86,7 +86,7 @@ defmodule WardrikComputer.BucketTest do
           end
       end)
 
-    assert Bucket.count_files(opts) == {:ok, 3}
+    assert Bucket.check(opts) == {:ok, "answers, with 3 shared files"}
     assert Bucket.delete_expired(opts) == {:ok, 2}
     assert_received {:deleted, "/media/wardrik-media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a.png"}
     assert_received {:deleted, "/media/wardrik-media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b.png"}
@@ -98,6 +98,6 @@ defmodule WardrikComputer.BucketTest do
     assert Bucket.delete_expired(refusing) == {:error, "The bucket media answered 403."}
 
     silent = stub(&Req.Test.transport_error(&1, :econnrefused))
-    assert {:error, "The bucket media didn't answer: " <> _why} = Bucket.count_files(silent)
+    assert {:error, "The bucket media didn't answer: " <> _why} = Bucket.check(silent)
   end
 end

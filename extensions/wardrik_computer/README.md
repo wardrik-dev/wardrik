@@ -152,7 +152,16 @@ the computer to your S3 bucket, and returns Markdown for the pull request.
 - The computer uploads the file with `curl`, and never holds the bucket's key. A template with
   `:network` rules must also name the host of the bucket's `endpoint`.
 
-`WardrikComputer.Storage` has two callbacks. Implement them to keep files somewhere else.
+If this deployment shouldn't hold a bucket's keys, use `WardrikComputer.MediaService` as the storage. It
+asks an HTTP service of yours for each upload link:
+
+```elixir
+storage:
+  {WardrikComputer.MediaService,
+   url: "https://media.acme.com/uploads", token: System.fetch_env!("MEDIA_TOKEN")}
+```
+
+Implement `WardrikComputer.Storage` to keep files somewhere else.
 
 ### Pictures of a page
 

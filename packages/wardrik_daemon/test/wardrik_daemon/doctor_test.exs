@@ -314,6 +314,18 @@ defmodule WardrikDaemon.DoctorTest do
     end
   end
 
+  test "says whether the service for shared media accepts its token", context do
+    write(context, "config.yaml", "media: {url: https://m.test/uploads, token: t}\n")
+
+    for {status, check} <- [
+          {200, {:ok, "answers"}},
+          {401, {:fail, "The media service answered 401."}}
+        ] do
+      Req.Test.stub(__MODULE__, &Plug.Conn.send_resp(&1, status, ""))
+      assert find_check(run(context.env), "media") == [check]
+    end
+  end
+
   test "says where everything is kept, and whether Postgres answers", context do
     write(context, "config.yaml", "org: acme\n")
 
