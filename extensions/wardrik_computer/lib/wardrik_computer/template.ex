@@ -29,6 +29,23 @@ defmodule WardrikComputer.Template do
                default: :open,
                doc:
                  "The domains a computer reaches once it's prepared, such as `[\"github.com\", \"*.npmjs.org\"]`, or `:open` for all of them. `setup` always runs with an open network."
+             ],
+             secrets: [
+               type:
+                 {:map, :string,
+                  {:or,
+                   [
+                     {:tuple, [{:in, [:credential]}, :string]},
+                     {:tuple, [{:in, [:key]}, :string]}
+                   ]}},
+               default: %{},
+               doc: """
+               Environment variables that each `computer_run` command gets, by name, such as
+               `%{"GH_TOKEN" => {:credential, "github"}}`. `{:credential, name}` is the token of
+               whoever the turn acts for, from `Wardrik.Credentials`. `{:key, name}` is a key from
+               `Wardrik.Keys`. Each is fetched again for each command. `setup` and apps that
+               `computer_serve` starts don't get them.
+               """
              ]
            )
 
@@ -49,8 +66,11 @@ defmodule WardrikComputer.Template do
   #{NimbleOptions.docs(@options)}
   """
 
-  @enforce_keys [:name, :image, :setup, :directory, :cpus, :memory_gb, :network]
+  @enforce_keys [:name, :image, :setup, :directory, :cpus, :memory_gb, :network, :secrets]
   defstruct @enforce_keys
+
+  @typedoc "Where a secret comes from."
+  @type source() :: {:credential, String.t()} | {:key, String.t()}
 
   @type t() :: %__MODULE__{
           name: String.t(),
@@ -59,8 +79,13 @@ defmodule WardrikComputer.Template do
           directory: String.t(),
           cpus: pos_integer(),
           memory_gb: pos_integer(),
-          network: :open | [String.t()]
+          network: :open | [String.t()],
+          secrets: %{String.t() => source()}
         }
+
+  @doc false
+  @spec schema() :: keyword()
+  def schema, do: @options.schema
 
   @doc "Builds the template named `name`. Raises if an option is invalid."
   @spec new!(atom() | String.t(), keyword()) :: t()

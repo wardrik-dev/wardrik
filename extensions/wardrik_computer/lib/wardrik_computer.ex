@@ -137,6 +137,8 @@ defmodule WardrikComputer do
 
     * `:name` - required. The `WardrikComputer` name.
     * `:template` - required. The name of the template the agent's computers start from.
+    * `:prefix` - what each tool's name starts with. `"computer_"` unless set. Give an agent with
+      computers from two templates a different one for each.
   """
   @impl Wardrik.Capability
   def tools(_context, opts) do
@@ -150,7 +152,8 @@ defmodule WardrikComputer do
       |> Keyword.fetch!(:template)
       |> to_string()
 
-    Tools.new(settings, Map.fetch!(settings.templates, name))
+    prefix = Keyword.get(opts, :prefix, "computer_")
+    Tools.new(settings, Map.fetch!(settings.templates, name), prefix)
   end
 
   @doc """

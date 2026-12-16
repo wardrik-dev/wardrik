@@ -70,6 +70,15 @@ defmodule WardrikComputer.ToolsTest do
     assert Path.basename(three) =~ ~r/\Awork-[0-9a-f]{16}\n\z/
   end
 
+  test "a prefix names the tools, and they name each other by it", context do
+    computers = Module.concat(__MODULE__, "T#{context.line}")
+    tools = WardrikComputer.tools(nil, name: computers, template: :app, prefix: "app__")
+
+    assert Enum.map(tools, & &1.name) == ~w(app__run app__write app__view app__serve app__delete)
+    refute Enum.any?(tools, &(&1.description =~ "computer_"))
+    assert hd(tools).description =~ "`app__serve`"
+  end
+
   test "stops a command at timeout_seconds, and says what to do", context do
     args = %{"work" => "w", "command" => "echo begun; tail -f /dev/null", "timeout_seconds" => 1}
     assert {:error, message} = call(context, "computer_run", args)

@@ -8,6 +8,7 @@ defmodule WardrikComputer.Tools do
   alias WardrikComputer.File
   alias WardrikComputer.Job
   alias WardrikComputer.Output
+  alias WardrikComputer.Secrets
   alias WardrikComputer.Service
   alias WardrikComputer.Template
 
@@ -31,26 +32,16 @@ defmodule WardrikComputer.Tools do
       "A short name for this piece of work, such as fix-login. The same name finds the same computer."
   ]
 
-  @run """
-  Run a shell command in this work's computer, and get its exit status and output.
-
-  Each piece of work has a Linux computer of its own. The first call with a new `work` name creates it. Its files, and anything you install, stay until you delete it. Use it to clone a repository, install dependencies, run tests, and use git.
-
-  Commands start in the same directory each time, and a `cd` doesn't carry over to the next command. A command gets no input, so pass flags that skip questions, such as `-y`.
-
-  To start an app that answers HTTP, use `computer_serve`. To start another program that keeps running, such as a database, end its command with `&`. It stops if the computer restarts.
-  """
-
   @write "Write a text file in this work's computer. It replaces a file that's already there, and creates the directories it needs."
 
   @view "Look at an image in this work's computer, such as a screenshot you took with a headless browser. Reads PNG, JPEG, GIF and WebP up to 2 MB. Check a screenshot this way before you share it."
 
-  @serve "Start an app in this work's computer and keep it running, and get its URL. The app must answer HTTP on `port`, on all interfaces (0.0.0.0). It starts again if the computer restarts. Calling this again with the same `name` replaces it. Check that the app works with `computer_run`, such as with `curl localhost:PORT`."
-
   @delete "Delete this work's computer and everything in it. This can't be undone. Do it when the work is finished, such as when its pull request is merged or closed. Push anything worth keeping first."
 
-  @spec new(map(), Template.t()) :: [Wardrik.Tool.t()]
-  def new(settings, template) do
+  @spec new(map(), Template.t(), String.t()) :: [Wardrik.Tool.t()]
+  def new(settings, template, prefix) do
+    settings = Map.put(settings, :prefix, prefix)
+
     [
       run_tool(settings, template),
       write_tool(settings, template),
@@ -60,12 +51,12 @@ defmodule WardrikComputer.Tools do
     ]
   end
 
-  defp run_tool(%{adapter: adapter, longest_command: longest}, template) do
+  defp run_tool(%{adapter: adapter, longest_command: longest, prefix: prefix}, template) do
     most_seconds = div(longest, 1000)
 
     Wardrik.Tool.new!(
-      name: "computer_run",
-      description: @run,
+      name: prefix <> "run",
+      description: describe_run(prefix),
       schema: [
         work: @work,
         command: [type: :string, required: true, doc: "The shell command to run"],
@@ -89,9 +80,9 @@ defmodule WardrikComputer.Tools do
     )
   end
 
-  defp write_tool(%{adapter: {module, opts}}, template) do
+  defp write_tool(%{adapter: {module, opts}, prefix: prefix}, template) do
     Wardrik.Tool.new!(
-      name: "computer_write",
+      name: prefix <> "write",
       description: @write,
       schema: [
         work: @work,
@@ -114,9 +105,9 @@ defmodule WardrikComputer.Tools do
     )
   end
 
-  defp view_tool(%{adapter: {module, opts}}, template) do
+  defp view_tool(%{adapter: {module, opts}, prefix: prefix}, template) do
     Wardrik.Tool.new!(
-      name: "computer_view",
+      name: prefix <> "view",
       description: @view,
       schema: [work: @work, path: path_option(template, "The image's path")],
       run: fn args, context ->
@@ -137,16 +128,17 @@ defmodule WardrikComputer.Tools do
     )
   end
 
-  defp serve_tool(%{adapter: {module, opts}}, template) do
+  defp serve_tool(%{adapter: {module, opts}, prefix: prefix}, template) do
     Wardrik.Tool.new!(
-      name: "computer_serve",
-      description: @serve,
+      name: prefix <> "serve",
+      description: describe_serve(prefix),
       schema: [
         work: @work,
         command: [
           type: :string,
           required: true,
-          doc: "The shell command that starts the app and doesn't return, such as npm start"
+          doc:
+            "The shell command that starts the app and doesn't return, such as npm start. It starts in the same directory as other commands, so an app in a directory of its own needs a cd first."
         ],
         port: [type: {:in, 1..65_535}, required: true, doc: "The port the app answers HTTP on"],
         name: [
@@ -171,9 +163,9 @@ defmodule WardrikComputer.Tools do
     )
   end
 
-  defp delete_tool(%{adapter: {module, opts}}, template) do
+  defp delete_tool(%{adapter: {module, opts}, prefix: prefix}, template) do
     Wardrik.Tool.new!(
-      name: "computer_delete",
+      name: prefix <> "delete",
       description: @delete,
       schema: [work: @work],
       run: fn args, context ->
@@ -187,6 +179,22 @@ defmodule WardrikComputer.Tools do
       ]
     )
   end
+
+  defp describe_run(prefix) do
+    """
+    Run a shell command in this work's computer, and get its exit status and output.
+
+    Each piece of work has a Linux computer of its own. The first call with a new `work` name creates it. Its files, and anything you install, stay until you delete it. Use it to clone a repository, install dependencies, run tests, and use git.
+
+    Commands start in the same directory each time, and a `cd` doesn't carry over to the next command. A command gets no input, so pass flags that skip questions, such as `-y`.
+
+    To start an app that answers HTTP, use `#{prefix}serve`. To start another program that keeps running, such as a database, end its command with `&`. It stops if the computer restarts.
+    """
+  end
+
+  defp describe_serve(prefix),
+    do:
+      "Start an app in this work's computer and keep it running, and get its URL. The app must answer HTTP on `port`, on all interfaces (0.0.0.0). It starts again if the computer restarts. Calling this again with the same `name` replaces it. Check that the app works with `#{prefix}run`, such as with `curl localhost:PORT`."
 
   defp path_option(template, doc),
     do: [
@@ -206,9 +214,11 @@ defmodule WardrikComputer.Tools do
       timeout: timeout
     }
 
-    with :ok <- module.open(computer, opts) do
-      job
+    with {:ok, secrets} <- Secrets.fetch(context, template.secrets),
+         :ok <- module.open(computer, opts) do
+      %{job | env: secrets}
       |> Job.run(computer.id, adapter)
+      |> Secrets.hide(secrets)
       |> answer(timeout)
     end
   end

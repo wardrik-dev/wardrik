@@ -99,6 +99,27 @@ templates: [
 
 All options are in `WardrikComputer.Template`.
 
+### Secrets
+
+`secrets` gives commands environment variables, such as a GitHub token. Each one is fetched again for
+each command, from the agent's [credentials or keys](https://hexdocs.pm/wardrik_core), so a token may
+expire soon.
+
+```elixir
+templates: [
+  app: [
+    image: "my-registry.example.com/node-with-gh:24",
+    setup: ["gh auth setup-git --hostname github.com --force"],
+    secrets: %{"GH_TOKEN" => {:credential, "github"}}
+  ]
+]
+```
+
+`gh` reads `GH_TOKEN`. After that `setup` command, `git` does too, so an agent can clone a private
+repository, push a branch and open a pull request. To limit an agent to one repository, have your
+[credential broker](https://hexdocs.pm/wardrik/Wardrik.Credentials.Broker.html) answer with a GitHub
+App installation token for that repository. The broker is told which agent asks.
+
 ## Restarts and cleanup
 
 - If Wardrik restarts while a command runs, the command keeps running, and the call waits for it
@@ -109,8 +130,9 @@ All options are in `WardrikComputer.Template`.
 
 ## Security
 
-- The agent can read everything in its computer, including any credential a command gets. Give it
-  narrow credentials that expire soon.
+- The agent can read everything in its computer, including the secrets its commands get. Give it
+  narrow credentials that expire soon. A secret's value is replaced with its name in what a command
+  prints, but a command can encode it, write it to a file or send it somewhere.
 - A [policy](https://hexdocs.pm/wardrik_core) rule can match the text of a command, but the model can
   write the same command another way. To limit what a computer reaches, use the template's
   `:network`.

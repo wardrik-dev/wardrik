@@ -15,13 +15,14 @@ defmodule WardrikComputer.Job do
   alias WardrikComputer.Unavailable
 
   @enforce_keys [:key, :script, :directory, :timeout]
-  defstruct @enforce_keys
+  defstruct [:key, :script, :directory, :timeout, env: %{}]
 
   @type t() :: %__MODULE__{
           key: String.t(),
           script: String.t(),
           directory: String.t(),
-          timeout: pos_integer()
+          timeout: pos_integer(),
+          env: %{String.t() => String.t()}
         }
 
   @typedoc """
@@ -131,7 +132,8 @@ defmodule WardrikComputer.Job do
         job.script,
         Integer.to_string(seconds)
       ],
-      timeout: :timer.seconds(seconds) + @margin
+      timeout: :timer.seconds(seconds) + @margin,
+      env: job.env
     }
   end
 

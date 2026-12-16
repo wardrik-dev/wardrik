@@ -25,6 +25,7 @@ defmodule WardrikDaemon.Config.Rest do
   """
 
   alias WardrikDaemon.Config.Options
+  alias WardrikDaemon.Config.Sources
 
   @managed [:name, :egress, :req_options]
 
@@ -67,12 +68,12 @@ defmodule WardrikDaemon.Config.Rest do
     schema = Options.public(WardrikRest.API.schema(), @managed)
 
     with {:ok, opts} <- Options.convert(api, schema, path),
-         {:ok, auth} <- sources(Keyword.get(opts, :auth, %{}), "#{path}.auth", &source/1),
-         {:ok, headers} <- sources(Keyword.get(opts, :headers, %{}), "#{path}.headers", &header/1),
+         {:ok, opts} <- Sources.put(opts, :auth, path),
+         {:ok, opts} <- Sources.put(opts, :headers, path, &header/1),
          {:ok, schemes} <- places(Keyword.get(opts, :schemes, %{}), "#{path}.schemes"),
          opts =
            opts
-           |> Keyword.merge(auth: auth, headers: headers, schemes: schemes)
+           |> Keyword.put(:schemes, schemes)
            |> Enum.map(&option/1),
          {:ok, opts} <- Options.validate_schema(opts, schema, path) do
       {:ok, %__MODULE__{reader: reader, location: location, options: opts}}
@@ -96,24 +97,8 @@ defmodule WardrikDaemon.Config.Rest do
   defp place(%{"query" => name}) when is_binary(name), do: {:ok, {:query, name}}
   defp place(_other), do: :error
 
-  defp sources(map, path, read) when is_map(map) do
-    with {:ok, read} <- Options.each(map, &read_source(&1, read.(&2), path)),
-         do: {:ok, Map.new(read)}
-  end
-
-  defp sources(_other, path, _read), do: {:error, "#{path}: is a source for each name"}
-
-  defp read_source(_name, {:ok, source}, _path), do: {:ok, source}
-
-  defp read_source(name, :error, path),
-    do: {:error, "#{path}.#{name}: is {credential: NAME} or {key: NAME}"}
-
-  defp source(%{"credential" => name}) when is_binary(name), do: {:ok, {:credential, name}}
-  defp source(%{"key" => name}) when is_binary(name), do: {:ok, {:key, name}}
-  defp source(_other), do: :error
-
   defp header(value) when is_binary(value), do: {:ok, value}
-  defp header(value), do: source(value)
+  defp header(value), do: Sources.parse(value)
 
   defp option({:timeout, seconds}) when is_number(seconds), do: {:timeout, round(seconds * 1000)}
   defp option(option), do: option

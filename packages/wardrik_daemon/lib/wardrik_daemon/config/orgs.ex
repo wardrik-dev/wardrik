@@ -3,6 +3,7 @@ defmodule WardrikDaemon.Config.Orgs do
     mcp: [type: {:list, :string}, default: [], doc: "The servers its agents use."],
     harnesses: [type: {:list, :string}, default: [], doc: "The coding agents its agents use."],
     rest: [type: {:list, :string}, default: [], doc: "The HTTP APIs its agents use."],
+    computers: [type: {:list, :string}, default: [], doc: "The computers its agents use."],
     channels: [type: {:list, :string}, default: [], doc: "The channels its agents use."],
     notify: [type: {:list, :string}, default: [], doc: "The targets its agents use."],
     policy: [type: :string, doc: "The policy in `policies/` its agents are held to."]
@@ -29,7 +30,7 @@ defmodule WardrikDaemon.Config.Orgs do
   #{NimbleOptions.docs(NimbleOptions.new!(@schema))}
 
     * `"*"` is every org: every org uses what it lists, and is held to its policy.
-    * A server, harness, API, channel or target no entry lists is the deployment's org's.
+    * A server, harness, API, computer, channel or target no entry lists is the deployment's org's.
     * A channel serves one org, or every org if `"*"` lists it.
   """
 
@@ -41,14 +42,15 @@ defmodule WardrikDaemon.Config.Orgs do
           mcp: [String.t()],
           harnesses: [String.t()],
           rest: [String.t()],
+          computers: [String.t()],
           channels: [String.t()],
           notify: [String.t()],
           policy: String.t() | nil
         }
 
   @doc """
-  Returns each org's entry. `defined` holds the names `mcp`, `harnesses`, `rest`, `channels` and
-  `notify` define.
+  Returns each org's entry. `defined` holds the names `mcp`, `harnesses`, `rest`, `computers`,
+  `channels` and `notify` define.
   """
   @spec read(map(), %{String.t() => [String.t()]}) ::
           {:ok, %{String.t() => entry()}} | {:error, String.t()}
@@ -110,6 +112,7 @@ defmodule WardrikDaemon.Config.Orgs do
          :ok <- list(opts, :mcp, defined, path),
          :ok <- list(opts, :harnesses, defined, path),
          :ok <- list(opts, :rest, defined, path),
+         :ok <- list(opts, :computers, defined, path),
          :ok <- list(opts, :channels, defined, path),
          :ok <- list(opts, :notify, defined, path) do
       {:ok,
@@ -117,6 +120,7 @@ defmodule WardrikDaemon.Config.Orgs do
          mcp: opts[:mcp],
          harnesses: opts[:harnesses],
          rest: opts[:rest],
+         computers: opts[:computers],
          channels: opts[:channels],
          notify: opts[:notify],
          policy: opts[:policy]

@@ -3,6 +3,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Cluster
   alias WardrikDaemon.Config.Access
   alias WardrikDaemon.Config.Channels
+  alias WardrikDaemon.Config.Computers
   alias WardrikDaemon.Config.Harnesses
   alias WardrikDaemon.Config.MCP
   alias WardrikDaemon.Config.Notify
@@ -10,6 +11,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Config.Options
   alias WardrikDaemon.Config.Orgs
   alias WardrikDaemon.Config.Rest
+  alias WardrikDaemon.Config.Sources
   alias WardrikDaemon.Dirs
 
   @wardrik [
@@ -131,6 +133,26 @@ defmodule WardrikDaemon.Config do
               default: %{},
               doc:
                 "Git repositories coding agents work in, by name. See `WardrikDaemon.Config.Harnesses`."
+            ],
+            computers: [
+              type: {:map, :string, :any},
+              default: %{},
+              doc: "Computers agents work in. See `WardrikDaemon.Config.Computers`."
+            ],
+            sprites: [
+              type: :keyword_list,
+              doc: "Sprites, which `computers` run on. See `WardrikComputer.Sprites`.",
+              keys: [
+                token: [type: :string, required: true, doc: "A Sprites access token."],
+                prefix: [
+                  type: :string,
+                  default: "wardrik",
+                  doc:
+                    "What its Sprites' names start with. A Sprite with this prefix is deleted " <>
+                      "once it's unused for a week, so deployments that share a Fly " <>
+                      "organization each need their own."
+                ]
+              ]
             ],
             oauth: [
               type: {:map, :string, :any},
@@ -312,6 +334,7 @@ defmodule WardrikDaemon.Config do
             harnesses: [],
             rest: [],
             checkouts: [],
+            computers: Computers.none(),
             oauth: nil,
             channels: [],
             notify: [],
@@ -347,6 +370,7 @@ defmodule WardrikDaemon.Config do
           harnesses: [{String.t(), keyword()}],
           rest: [{String.t(), Rest.t()}],
           checkouts: [{String.t(), keyword()}],
+          computers: Computers.t(),
           oauth: keyword() | nil,
           channels: keyword(),
           notify: keyword(),
@@ -561,6 +585,7 @@ defmodule WardrikDaemon.Config do
          {:ok, harnesses} <- Harnesses.read(opts[:harnesses]),
          {:ok, rest} <- Rest.read(opts[:rest]),
          {:ok, checkouts} <- Harnesses.checkouts(opts[:checkouts]),
+         {:ok, computers} <- Computers.read(opts[:computers], opts[:sprites]),
          {:ok, channels} <- Channels.read(opts[:channels], org),
          {:ok, notify} <- Notify.read(opts[:notify], Enum.map(channels, &elem(&1, 0))),
          {:ok, orgs} <-
@@ -570,6 +595,7 @@ defmodule WardrikDaemon.Config do
                mcp: mcp,
                harnesses: harnesses,
                rest: rest,
+               computers: computers.templates,
                channels: channels,
                notify: notify[:targets]
              )
@@ -599,6 +625,7 @@ defmodule WardrikDaemon.Config do
         harnesses: harnesses,
         rest: rest,
         checkouts: checkouts,
+        computers: computers,
         channels: channels,
         notify: notify,
         workspace: workspace,
@@ -633,7 +660,8 @@ defmodule WardrikDaemon.Config do
     %{
       config
       | mcp: Enum.map(config.mcp, &refer_server(&1, references)),
-        rest: Enum.map(config.rest, &refer_api(&1, references))
+        rest: Enum.map(config.rest, &refer_api(&1, references)),
+        computers: Computers.refer(config.computers, references)
     }
   end
 
@@ -644,20 +672,11 @@ defmodule WardrikDaemon.Config do
   defp refer_api({name, %Rest{options: opts} = api}, references) do
     opts =
       Enum.reduce([:auth, :headers], opts, fn key, opts ->
-        Keyword.replace_lazy(
-          opts,
-          key,
-          &Map.new(&1, fn source -> refer_source(source, references) end)
-        )
+        Keyword.replace_lazy(opts, key, &Sources.refer(&1, references))
       end)
 
     {name, %{api | options: opts}}
   end
-
-  defp refer_source({place, {:credential, name}}, references),
-    do: {place, {:credential, Map.get(references, name, name)}}
-
-  defp refer_source(source, _references), do: source
 
   defp declare(orgs, org), do: [org | Map.keys(orgs) -- ["*"]]
 

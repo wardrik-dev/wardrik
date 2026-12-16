@@ -5,7 +5,8 @@ defmodule WardrikDaemon.Running do
   It reads `config.yaml` and `policies/`, then starts:
 
     1. `WardrikBrave`, for `web_search`, `WardrikGateway`, which every model call goes
-       through, `WardrikACP`, and `WardrikDaemon.Rest`, which reads `rest`'s APIs.
+       through, `WardrikACP`, `WardrikDaemon.Rest`, which reads `rest`'s APIs, and
+       `WardrikComputer`, if `computers` names any.
     2. Wardrik, with `WardrikDaemon.Authorizer`.
     3. `WardrikDaemon.Pairings`.
     4. `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`.
@@ -71,6 +72,7 @@ defmodule WardrikDaemon.Running do
             WardrikDaemon.Capabilities.all(own) ++
               WardrikDaemon.Harnesses.capabilities(name, daemon, config) ++
               WardrikDaemon.Rest.capabilities(name, daemon, config) ++
+              WardrikDaemon.Computers.capabilities(name, daemon, config) ++
               (opts[:capabilities] || []),
           store: store,
           vault_keys: keys,
@@ -116,10 +118,13 @@ defmodule WardrikDaemon.Running do
          name: WardrikDaemon.Rest.name(name),
          apis: config.rest,
          dir: dirs.config,
-         egress: WardrikDaemon.Egress.check(config)},
-        {Wardrik, wardrik},
-        {WardrikDaemon.Pairings, name: WardrikDaemon.Pairings.name(name)}
+         egress: WardrikDaemon.Egress.check(config)}
       ] ++
+        WardrikDaemon.Computers.children(name, config) ++
+        [
+          {Wardrik, wardrik},
+          {WardrikDaemon.Pairings, name: WardrikDaemon.Pairings.name(name)}
+        ] ++
         dashboard(web, own) ++
         [
           {WardrikDaemon.HTTP,

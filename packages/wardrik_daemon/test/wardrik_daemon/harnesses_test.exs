@@ -73,5 +73,6 @@ defmodule WardrikDaemon.HarnessesTest do
     assert Map.keys(tool.schema["properties"]) == ["task", "work"]
   end
 
-  defp entry, do: %{mcp: [], harnesses: [], rest: [], channels: [], notify: [], policy: nil}
+  defp entry,
+    do: %{mcp: [], harnesses: [], rest: [], computers: [], channels: [], notify: [], policy: nil}
 end

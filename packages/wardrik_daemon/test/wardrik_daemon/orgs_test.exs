@@ -89,6 +89,16 @@ defmodule WardrikDaemon.OrgsTest do
     assert message =~ "orgs.payments.harnesses: names nope, which harnesses doesn't define"
   end
 
+  test "gives each computer to the orgs that list it", context do
+    computers = "sprites: {token: t}\ncomputers: {app: {image: node}, api: {image: node}}\n"
+    assert {:ok, config} = read(context, computers <> "orgs: {payments: {computers: [app]}}\n")
+    assert Orgs.serves?(config, kind: :computers, name: "app", org: "payments")
+    refute Orgs.serves?(config, kind: :computers, name: "api", org: "payments")
+
+    assert {:error, message} = read(context, computers <> "orgs: {payments: {computers: [web]}}")
+    assert message =~ "orgs.payments.computers: names web, which computers doesn't define"
+  end
+
   test "refuses an org that names what isn't defined, a channel two orgs list, or a key it doesn't take",
        context do
     assert {:error, message} = read(context, "orgs: {payments: {mcp: [nope]}}")
