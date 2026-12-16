@@ -1,7 +1,7 @@
 defmodule WardrikDaemon.Console.Ansi do
   @moduledoc false
 
-  @doc "Returns `data` as chardata: with its styles as escape sequences if `colour?`, or plain if not."
+  @doc "Returns `data` as chardata: with its styles as escape sequences if `colour?`, or plain if not. Plain text gives a link's URL after its words."
   @spec chardata(Owl.Data.t(), boolean()) :: IO.chardata()
   def chardata(data, false), do: plain(data)
 
@@ -13,7 +13,9 @@ defmodule WardrikDaemon.Console.Ansi do
 
   # Owl.Data.untag/1 leaves a tag inside another tag's list, so every one is
   # taken off here.
-  defp plain(%Owl.Tag{data: data}), do: plain(data)
+  defp plain(%Owl.Tag{data: data, sequences: sequences}),
+    do: [plain(data) | for({:hyperlink, url} when url != data <- sequences, do: [" (", url, ")"])]
+
   defp plain(list) when is_list(list), do: Enum.map(list, &plain/1)
   defp plain(text), do: text
 
