@@ -8,6 +8,8 @@ sidebar:
 Agents spend most of their time waiting for models, so a small machine runs many of them. Memory
 sets how many agents a node keeps running. CPU sets how quickly many of them answer at once.
 
+[Wardrik Cloud](https://cloud.wardrik.tech) runs the machine for you.
+
 ## Choose a size
 
 Start with the row that matches your busiest moment. Then set `max_per_node`, so that a busy day

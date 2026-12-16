@@ -4,6 +4,7 @@ Runs agents with tool policies, approval checks, spending limits, and event logs
 
 - [Docs](https://docs.wardrik.tech)
 - [Install the daemon](packages/wardrik_daemon#readme)
+- [Wardrik Cloud](https://cloud.wardrik.tech), which hosts your agents for you
 
 ## Layout
 
