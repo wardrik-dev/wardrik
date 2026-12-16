@@ -135,6 +135,12 @@ defmodule WardrikDaemon.Console.MarkdownTest do
       assert render("[](https://example.com)") == "https://example.com"
     end
 
+    test "an image stays as written, to copy into a pull request" do
+      image = "![a_b.gif](https://example.com/a_b_c.gif)"
+      assert render("The recording: " <> image) == "The recording: " <> image
+      assert sequences(Markdown.line(image)) == []
+    end
+
     test "inline markers work inside bullets and headings" do
       assert render("- a **bold** point") == "• a bold point"
       assert render("## a `code` heading") == "a code heading"

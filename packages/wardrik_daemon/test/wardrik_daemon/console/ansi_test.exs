@@ -21,10 +21,15 @@ defmodule WardrikDaemon.Console.AnsiTest do
     assert text(data, true) == "a \e[1mb \e[31mc\e[0m\e[1m d\e[0m e\e[0m"
   end
 
-  test "a hyperlink is opened and closed on its own, and plain text keeps only its words" do
+  test "a hyperlink is opened and closed on its own, and plain text gives its URL" do
     data = Owl.Data.tag("docs", [{:hyperlink, "https://example.com"}, :underline])
 
     assert text(data, true) == "\e]8;;https://example.com\e\\\e[4mdocs\e]8;;\e\\\e[0m\e[0m"
-    assert text(data, false) == "docs"
+    assert text(data, false) == "docs (https://example.com)"
+  end
+
+  test "plain text gives a URL that's its own words once" do
+    url = "https://example.com"
+    assert text(Owl.Data.tag(url, [{:hyperlink, url}, :underline]), false) == url
   end
 end

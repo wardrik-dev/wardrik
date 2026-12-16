@@ -25,9 +25,10 @@ defmodule WardrikDaemon.Console.Markdown do
   @bold "\\*\\*(?!\\s)(?:[^*]*[^\\s*])?\\*\\*"
   @emphasis "\\*(?!\\s)(?:[^*]*[^\\s*])?\\*"
   @underscored "_(?!\\s)(?:[^_]*[^\\s_])?_"
+  @image "!\\[[^\\]]*\\]\\([^)]+\\)"
   @link "\\[[^\\]]*\\]\\([^)]+\\)"
 
-  @inline ~r/(#{@code}|#{@bold}|#{@emphasis}|#{@underscored}|#{@link})/
+  @inline ~r/(#{@code}|#{@image}|#{@bold}|#{@emphasis}|#{@underscored}|#{@link})/
 
   @doc "Returns an empty buffer."
   @spec new() :: t()

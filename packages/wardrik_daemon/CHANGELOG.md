@@ -18,6 +18,8 @@
 - `wardrik doctor` checks that Sprites accepts the token.
 - A message sent just after the daemon starts keeps its stream. The daemon used to revoke the
   command's token moments after it opened its port, which ended the stream.
+- Replies keep the address of an image, as `![name](url)`. Output that isn't a terminal also gives
+  each link's URL after its words.
 - `wardrik restart` stops the daemon and starts it again. It restarts the systemd service if that
   runs the daemon.
 - `wardrik stop` returns once the daemon's process has ended, so `wardrik stop && wardrik start`
