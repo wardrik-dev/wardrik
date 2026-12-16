@@ -32,6 +32,27 @@ you only while you are connected.
 - `dataschema` names the JSON Schema of `data`. The schemas are in the `priv/v1/` directory of the
   `wardrik_protocol` package.
 
+## Receive events at a URL
+
+To receive the events of every agent as they happen, set [`events`](/reference/config/#events) in
+`config.yaml`. The daemon sends each batch of events as a `POST` request:
+
+| Part | Value |
+| --- | --- |
+| Body | a JSON array of 1 to 100 CloudEvents |
+| `content-type` | `application/cloudevents-batch+json` |
+| `x-wardrik-signature` | `sha256=<hex>`, the HMAC-SHA256 of the raw body with your `secret`. Check it as you do for a [notice](/build/notices/#webhook-payload) |
+
+- Return a `2xx` status once you have stored the events. The daemon waits 10 seconds for an answer.
+- If a request fails, the daemon sends it again up to 6 times within about a minute. After that, it
+  drops those events and logs how many it dropped.
+- The same event can arrive twice. Use its `id` to ignore the second one.
+- Each agent's events arrive in order. In a cluster, each node sends the events of the agents it
+  runs.
+- If the daemon stops, it doesn't send the events that were still waiting. To fill a gap, read the
+  agent's events with [`GET /v1/events`](/reference/http-api/#read-events).
+- Live events aren't sent.
+
 ## Envelope
 
 | Field | Type | Description |

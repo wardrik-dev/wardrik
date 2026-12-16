@@ -468,6 +468,18 @@ defmodule WardrikDaemon.ConfigTest do
              Wardrik.OAuth.Apps.reference(%{owner: Wardrik.Owned.deployment(), name: "github"})
   end
 
+  test "reads events, with every stored event unless types names some", context do
+    events = "events: {url: https://e.test, secret: s"
+    assert {:ok, config} = read(context, events <> ", types: [wardrik.run.completed]}")
+
+    assert Map.new(config.events) ==
+             %{url: "https://e.test", secret: "s", types: ["wardrik.run.completed"]}
+
+    assert {:ok, config} = read(context, events <> "}")
+    assert "wardrik.agent.defined" in config.events[:types]
+    refute "wardrik.message.delta" in config.events[:types]
+  end
+
   test "reads media, the bucket for what agents share", context do
     assert {:ok, config} =
              read(
@@ -626,6 +638,9 @@ defmodule WardrikDaemon.ConfigTest do
        "computers.a: required :image option not found"},
       {"sprites: {token: t}\ncomputers: {a: {image: x, secrets: {T: plain}}}",
        "computers.a.secrets.T: is {credential: NAME} or {key: NAME}"},
+      {"events: {url: https://e.test}", "events: required :secret option not found"},
+      {"events: {url: https://e.test, secret: s, types: [wardrik.run.done]}",
+       "events: invalid list in :types option"},
       {"media: {bucket: b, colour: red}", "media: unknown options [:colour]"},
       {"media: {url: https://m.test}", "media: required :token option not found"},
       {"media: {url: https://m.test, token: t, bucket: b}", "media: unknown options [:bucket]"},
