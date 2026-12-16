@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-16)
 
+- Requires `wardrik_core` 0.1.3.
 - If an agent is too busy to confirm a message within 5 seconds, `agent.ask` returns `unavailable`,
   which is `503` over HTTP. Before, it crashed, which was a `500`.
 - If you send a message again with the same ID, the agent ignores it, as the documentation says. The

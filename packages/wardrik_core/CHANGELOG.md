@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-16)
 
 - An agent ignores a message with the ID of one of its last 100 messages, and `WardrikCore.ask/3`
   returns `{:error, :already_asked}`. Before, it answered the message again.
