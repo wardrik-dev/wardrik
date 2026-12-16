@@ -22,6 +22,7 @@ defmodule WardrikWeb.Test.Extension do
 
   @impl WardrikWeb.Extension
   def panels(:agents), do: [WardrikWeb.Test.Panel]
+  def panels(:secrets), do: [WardrikWeb.Test.OwnerPanel]
   def panels(_slot), do: []
 end
 
@@ -37,6 +38,13 @@ defmodule WardrikWeb.Test.Panel do
   use Phoenix.LiveComponent
 
   def render(assigns), do: ~H"<p>Panel sees {length(@agents)} agents</p>"
+end
+
+defmodule WardrikWeb.Test.OwnerPanel do
+  @moduledoc false
+  use Phoenix.LiveComponent
+
+  def render(assigns), do: ~H"<p>Panel for {@owner}'s secrets</p>"
 end
 
 defmodule WardrikWeb.Test.Router do

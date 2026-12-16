@@ -31,10 +31,12 @@ defmodule WardrikWeb.Extension do
   | `:agents` | Above the agents list | `@agents`: the result of `agents.list` |
   | `:agent` | Next to an agent's timeline | `@agent`: the agent ID. `@conversation`: the conversation ID. `@read`: the result of `agent.read` |
   | `:policy` | Below the policy editor | `@policy`: the policy as `policies.list` lists it, or `nil` for a new one. `@name`: the name it would be saved as. `@edited`: the edited rules, or `nil` while the YAML doesn't read |
+  | `:servers`, `:secrets`, `:notify_targets`, `:oauth_apps` | Below the form on that settings page | `@owner`: whose settings the page shows |
   """
 
   @typedoc "Where a panel is shown."
-  @type slot() :: :agents | :agent | :policy
+  @type slot() ::
+          :agents | :agent | :policy | :servers | :secrets | :notify_targets | :oauth_apps
 
   @doc "Returns the pages the extension adds. Defaults to `[]`."
   @callback pages() :: [WardrikWeb.Page.t()]

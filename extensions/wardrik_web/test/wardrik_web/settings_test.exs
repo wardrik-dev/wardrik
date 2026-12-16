@@ -154,6 +154,7 @@ defmodule WardrikWeb.SettingsTest do
 
   test "keeps a secret's value out of the page", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/secrets")
+    assert html =~ "&#39;s secrets</p>"
 
     assert html =~ "API_KEY"
     refute has_element?(view, "#owner-picker")
