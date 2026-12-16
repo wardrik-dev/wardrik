@@ -178,7 +178,7 @@ defmodule WardrikWeb.ChatTest do
     for delta <- ["One.\n\n", "Tw", "o."] do
       data = Map.put(message, "delta", delta)
       event = %{"type" => "wardrik.message.delta", "data" => data}
-      send(view.pid, {WardrikWeb.Follow, {:event, event}})
+      send(view.pid, {WardrikWeb.Follow, {:event, event, nil}})
     end
 
     send(view.pid, {Timeline, :draw})
@@ -187,7 +187,7 @@ defmodule WardrikWeb.ChatTest do
     assert has_element?(view, "#draft-m9 p", "Two.")
 
     event = %{"type" => "wardrik.message.completed", "data" => message}
-    send(view.pid, {WardrikWeb.Follow, {:event, event}})
+    send(view.pid, {WardrikWeb.Follow, {:event, event, nil}})
     render(view)
     refute has_element?(view, "#draft-m9")
   end

@@ -106,7 +106,9 @@ defmodule WardrikWeb.Test.Server do
     ]
   }
 
-  def list_asks, do: Agent.get(__MODULE__, &Enum.reverse/1)
+  def list_asks, do: for({id, input} <- list_requests(), do: {id, input})
+  def list_streams, do: for({:stream, id, input} <- list_requests(), do: {id, input})
+  defp list_requests, do: Agent.get(__MODULE__, &Enum.reverse/1)
   def start, do: Agent.start_link(fn -> [] end, name: __MODULE__)
 
   @impl true
@@ -433,14 +435,16 @@ defmodule WardrikWeb.Test.Server do
   end
 
   @impl true
-  def stream(%Request{}),
-    do:
-      {:ok,
-       [
-         {%{"id" => "e1", "type" => "wardrik.message.delta", "data" => %{"text" => "Hi"}}, "c1"},
-         {%{"id" => "e2", "type" => "wardrik.run.started"}, "c2"},
-         {%{"id" => "e3", "type" => "wardrik.run.completed"}, "c3"}
-       ]}
+  def stream(%Request{operation: id, input: input}) do
+    Agent.update(__MODULE__, &[{:stream, id, input} | &1])
+
+    {:ok,
+     [
+       {%{"id" => "e1", "type" => "wardrik.message.delta", "data" => %{"text" => "Hi"}}, "c1"},
+       {%{"id" => "e2", "type" => "wardrik.run.started"}, "c2"},
+       {%{"id" => "e3", "type" => "wardrik.run.completed"}, "c3"}
+     ]}
+  end
 
   @impl true
   def follow(_follow, _opts), do: []

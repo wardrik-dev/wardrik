@@ -47,6 +47,13 @@ defmodule WardrikWeb.Test.OwnerPanel do
   def render(assigns), do: ~H"<p>Panel for {@owner}'s secrets</p>"
 end
 
+defmodule WardrikWeb.Test.Sidebar do
+  @moduledoc false
+  use Phoenix.Component
+
+  def top(assigns), do: ~H"<b>Project of {@scope.principal.id}</b>"
+end
+
 defmodule WardrikWeb.Test.Router do
   @moduledoc false
   use Phoenix.Router
@@ -72,6 +79,13 @@ defmodule WardrikWeb.Test.Router do
         connections: {WardrikWeb.Test.Connections, []}
       ],
       sign_in: "/sign-in"
+    )
+
+    wardrik_dashboard("/projects/:project/ops",
+      resolver: {WardrikWeb.Test.Resolver, WardrikWeb.Test.Server},
+      live_session: :project,
+      sidebar: {WardrikWeb.Test.Sidebar, :top},
+      pause_after: :timer.minutes(10)
     )
   end
 end

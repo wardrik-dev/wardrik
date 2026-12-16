@@ -169,7 +169,7 @@ defmodule WardrikWeb.DashboardTest do
     assert html =~ "wait on a person"
     refute html =~ "agents running"
     assert render_click(view, "reload", %{}) =~ "Reloaded agent definitions."
-    send(view.pid, :tick)
+    send(view.pid, :refresh)
     assert render(view) =~ "wardrik@box1"
   end
 
@@ -205,11 +205,11 @@ defmodule WardrikWeb.DashboardTest do
       "data" => %{"message" => %{"id" => "m9"}, "delta" => "Draft"}
     }
 
-    send(view.pid, {WardrikWeb.Follow, {:event, delta}})
+    send(view.pid, {WardrikWeb.Follow, {:event, delta, nil}})
 
     send(
       view.pid,
-      {WardrikWeb.Follow, {:event, %{delta | "data" => %{delta["data"] | "delta" => "ing"}}}}
+      {WardrikWeb.Follow, {:event, %{delta | "data" => %{delta["data"] | "delta" => "ing"}}, nil}}
     )
 
     send(view.pid, {WardrikWeb.Timeline, :draw})
@@ -222,7 +222,7 @@ defmodule WardrikWeb.DashboardTest do
       "data" => %{"message" => %{"id" => "m9"}}
     }
 
-    send(view.pid, {WardrikWeb.Follow, {:event, done}})
+    send(view.pid, {WardrikWeb.Follow, {:event, done, nil}})
     send(view.pid, {WardrikWeb.Follow, :reload})
     render(view)
     refute render(view) =~ "Drafting"
@@ -250,7 +250,7 @@ defmodule WardrikWeb.DashboardTest do
     assert html =~ "No application"
     assert html =~ "data-tip="
 
-    send(view.pid, :tick)
+    send(view.pid, :refresh)
     html = render(view)
     assert html =~ "<polyline"
     assert html =~ "/s" or html =~ "Work per second"
@@ -259,7 +259,7 @@ defmodule WardrikWeb.DashboardTest do
   test "shows a running agent's memory and mailbox", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/agents/triage")
     assert html =~ "1.8 MB"
-    send(view.pid, :runtime)
+    send(view.pid, :refresh)
     assert render(view) =~ "0/s"
   end
 

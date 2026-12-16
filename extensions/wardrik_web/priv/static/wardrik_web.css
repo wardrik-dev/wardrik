@@ -334,6 +334,7 @@ details[open] > summary { margin-bottom: 6px; }
 .flash:hover .close { opacity: 1; }
 .flash.info { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 .flash.error { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+.flash.paused { color: var(--wait); background: var(--wait-soft); border-color: transparent; align-items: center; }
 .ops { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
 .op { display: block; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; text-decoration: none; background: var(--bg-raised); }
 .op:hover { border-color: var(--accent); }

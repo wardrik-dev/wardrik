@@ -12,7 +12,14 @@ defmodule WardrikWeb.AgentsLive do
   def mount(_params, _session, socket) do
     socket =
       socket
-      |> assign(page_title: "Agents", query: "", only: "", agents: [], error: nil)
+      |> assign(
+        page_title: "Agents",
+        query: "",
+        only: "",
+        agents: [],
+        agent_names: %{},
+        error: nil
+      )
       |> assign(shown: [], statuses: @statuses)
       |> load()
       |> Follow.agents()
@@ -35,8 +42,15 @@ defmodule WardrikWeb.AgentsLive do
   defp load(socket) do
     case Wardrik.Scope.run(socket.assigns.scope, "agents.list", %{}) do
       {:ok, %{"agents" => agents}} ->
+        ids =
+          agents
+          |> Enum.map(& &1["id"])
+          |> Enum.uniq()
+
+        names = socket.assigns.names.(ids)
+
         socket
-        |> assign(agents: agents, error: nil)
+        |> assign(agents: agents, agent_names: names, error: nil)
         |> filter()
 
       {:error, error} ->
@@ -44,16 +58,22 @@ defmodule WardrikWeb.AgentsLive do
     end
   end
 
-  defp filter(%{assigns: %{agents: agents, query: query, only: only}} = socket),
-    do: assign(socket, :shown, show(agents, query, only))
+  defp filter(%{assigns: %{agents: agents, only: only} = assigns} = socket) do
+    query = String.downcase(assigns.query)
 
-  defp show(agents, query, only) do
-    query = String.downcase(query)
+    shown =
+      Enum.filter(
+        agents,
+        &((only == "" or &1["status"] == only) and matches?(&1, assigns.agent_names, query))
+      )
 
-    Enum.filter(agents, fn agent ->
-      (only == "" or agent["status"] == only) and
-        (query == "" or String.contains?(String.downcase(label(agent)), query))
-    end)
+    assign(socket, :shown, shown)
+  end
+
+  defp matches?(agent, names, query) do
+    "#{names[agent["id"]]} #{label(agent)}"
+    |> String.downcase()
+    |> String.contains?(query)
   end
 
   defp label(%{"id" => id, "conversation" => conversation}), do: "#{id} · #{conversation}"
@@ -118,7 +138,11 @@ defmodule WardrikWeb.AgentsLive do
         <tbody>
           <tr :for={agent <- @shown} :key={label(agent)}>
             <td class="lead">
-              <.link navigate={link_to(@dashboard, agent)}>{agent["id"]}</.link>
+              <.link navigate={link_to(@dashboard, agent)} title={agent["id"]}>{Map.get(
+                @agent_names,
+                agent["id"],
+                agent["id"]
+              )}</.link>
               <div :if={agent["conversation"]} class="sub">{agent["conversation"]}</div>
             </td>
             <td data-label="Status"><.status value={agent["status"]} /></td>

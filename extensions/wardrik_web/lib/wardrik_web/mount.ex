@@ -18,7 +18,8 @@ defmodule WardrikWeb.Mount do
           Phoenix.LiveView.Socket.t()
         ) ::
           {:cont | :halt, Phoenix.LiveView.Socket.t()}
-  def on_mount(%Dashboard{resolver: {resolver, opts}} = dashboard, _params, session, socket) do
+  def on_mount(%Dashboard{resolver: {resolver, opts}} = dashboard, params, session, socket) do
+    dashboard = %{dashboard | prefix: fill_prefix(dashboard.prefix, params)}
     request = %Request{session: session, endpoint: socket.endpoint, assigns: socket.assigns}
 
     case resolver.scope(request, opts) do
@@ -30,12 +31,22 @@ defmodule WardrikWeb.Mount do
           |> assign(:dashboard, dashboard)
           |> assign(:here, dashboard.prefix)
           |> attach_hook(:here, :handle_params, &here/3)
+          |> WardrikWeb.Pause.attach(dashboard)
 
         {:cont, socket}
 
       {:error, _why} ->
         {:halt, redirect(socket, to: dashboard.sign_in)}
     end
+  end
+
+  defp fill_prefix(prefix, params) do
+    prefix
+    |> String.split("/")
+    |> Enum.map_join("/", fn
+      ":" <> name -> URI.encode(params[name], &URI.char_unreserved?/1)
+      segment -> segment
+    end)
   end
 
   defp names(resolver, request, opts) do

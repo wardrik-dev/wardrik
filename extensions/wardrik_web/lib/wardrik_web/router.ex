@@ -55,6 +55,23 @@ defmodule WardrikWeb.Router do
               default: "/",
               doc: "The path to redirect to when the resolver refuses access."
             ],
+            sidebar: [
+              type: {:or, [{:tuple, [:atom, :atom]}, nil]},
+              default: nil,
+              doc: """
+              The function component to show at the top of the sidebar in place of the Wardrik
+              wordmark, as `{module, function}`. It gets the page's assigns.
+              """
+            ],
+            pause_after: [
+              type: {:or, [:pos_integer, nil]},
+              default: nil,
+              doc: """
+              How long a page that nobody uses stays live, in milliseconds. The page then sends no
+              requests until the person clicks or returns to the browser window. Set it if your
+              Wardrik server sleeps when it's idle, because an open page would keep it awake.
+              """
+            ],
             live_session: [
               type: :atom,
               default: :wardrik_web,
@@ -65,6 +82,9 @@ defmodule WardrikWeb.Router do
 
   @doc """
   Mounts the dashboard at `path`.
+
+  The path, and the scopes around it, can have parameters such as `:project`. The dashboard's links
+  keep the values from the page's URL, and your `:on_mount` hooks get them as params.
 
   ## Options
 
