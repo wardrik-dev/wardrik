@@ -262,7 +262,8 @@ defmodule WardrikComputer.Sprites do
 
   defp check_setup(outcome, script, client, prepared) do
     _deleted = Client.delete(client, sprite_path(client, prepared))
-    {:halt, {:error, "The template's setup failed at `#{script}`. #{describe(outcome)}"}}
+    [line | _rest] = String.split(script, "\n")
+    {:halt, {:error, "The template's setup failed at `#{line}`. #{describe(outcome)}"}}
   end
 
   defp describe({:finished, %Output{status: status, text: text}}),

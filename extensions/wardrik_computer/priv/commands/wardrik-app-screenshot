@@ -1,0 +1,5 @@
+#!/bin/sh
+# summary: Take a screenshot of a page, after the steps given.
+# args: <URL> <file.png> [steps]
+
+exec node "$(dirname "$0")/wardrik-browser.js" screenshot "$@"

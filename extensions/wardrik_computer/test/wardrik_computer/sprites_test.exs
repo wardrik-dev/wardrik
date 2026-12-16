@@ -91,6 +91,7 @@ defmodule WardrikComputer.SpritesTest do
                "POST /v1/sprites/wardrik-prepared/fork",
                "POST /v1/sprites",
                "POST /v1/sprites/wardrik-prepared/exec",
+               "POST /v1/sprites/wardrik-prepared/exec",
                "POST /v1/sprites/wardrik-prepared/policy/network",
                "POST /v1/sprites/wardrik-prepared/checkpoint",
                "POST /v1/sprites/wardrik-prepared/fork"
@@ -239,11 +240,13 @@ defmodule WardrikComputer.SpritesTest do
             {"finished 1\nE404\n", "exited with status 1:\n\nE404"},
             {"lost\nhalf\n", "restarted while it ran"}
           ] do
+        setup = answer_in_turn([exec(0, "finished 0\n"), exec(0, text)])
+
         answer(context, fn
           "GET", _path -> none()
           "POST", "/v1/sprites" -> {201, %{}}
           "POST", "/v1/sprites/wardrik-prepared/fork" -> none()
-          "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, text)
+          "POST", "/v1/sprites/wardrik-prepared/exec" -> setup.()
           "DELETE", "/v1/sprites/wardrik-prepared" -> {204, %{}}
         end)
 

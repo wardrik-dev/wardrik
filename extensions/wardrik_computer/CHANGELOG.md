@@ -11,4 +11,6 @@
 - `storage` adds `computer_share`, which gives a screenshot or video a link for a pull request.
   `WardrikComputer.Bucket` keeps the files in an S3 bucket for 30 days. Write a
   `WardrikComputer.Storage` to keep them elsewhere.
+- Computers have the commands `wardrik-app-screenshot` and `wardrik-app-record`, which take pictures
+  of a page with Playwright.
 - Requires `wardrik_core` 0.1.0.

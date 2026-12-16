@@ -47,7 +47,7 @@ defmodule WardrikComputer.MixProject do
       links: %{
         "GitHub" => "https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_computer"
       },
-      files: ~w(lib priv/scripts mix.exs README.md CHANGELOG.md LICENSE)
+      files: ~w(lib priv/scripts priv/commands mix.exs README.md CHANGELOG.md LICENSE)
     ]
   end
 
