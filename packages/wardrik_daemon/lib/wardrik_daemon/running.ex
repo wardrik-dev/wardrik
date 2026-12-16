@@ -10,8 +10,10 @@ defmodule WardrikDaemon.Running do
     2. Wardrik, with `WardrikDaemon.Authorizer`.
     3. `WardrikDaemon.Pairings`.
     4. `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`.
-    5. `WardrikDaemon.HTTP`. Nodes of a cluster share its port; see `WardrikDaemon.Cluster`.
-    6. A task that starts added MCP servers, defines the agents, writes `cli_token`, and emits
+    5. `WardrikDaemon.CLIToken`, which writes `cli_token`. Making a new token revokes the last, so
+       it comes before the port opens. A command sent on the last token would lose its stream.
+    6. `WardrikDaemon.HTTP`. Nodes of a cluster share its port; see `WardrikDaemon.Cluster`.
+    7. A task that starts added MCP servers, defines the agents, and emits
        `[:wardrik_daemon, :started]`.
 
   A reload that finds `config.yaml` or `policies/` changed restarts it. If they don't read, it
@@ -127,6 +129,8 @@ defmodule WardrikDaemon.Running do
         ] ++
         dashboard(web, own) ++
         [
+          {CLIToken,
+           store: daemon, path: Dirs.data_home(dirs, "cli_token"), url: Config.url(config)},
           {WardrikDaemon.HTTP,
            [
              wardrik: name,
@@ -141,7 +145,7 @@ defmodule WardrikDaemon.Running do
            ] ++ build_cluster_opts(config.cluster) ++ drain(opts[:shutdown_timeout])},
           %{
             id: :started,
-            start: {Task, :start_link, [fn -> start(agents, dirs, config) end]},
+            start: {Task, :start_link, [fn -> start(agents, config) end]},
             restart: :transient
           }
         ]
@@ -210,10 +214,9 @@ defmodule WardrikDaemon.Running do
   # config.yaml's providers are the deployment's apps, which Wardrik.OAuth.Apps gives.
   defp oauth(%Config{oauth: oauth}, _daemon), do: [oauth: oauth]
 
-  defp start(agents, dirs, config) do
+  defp start(agents, config) do
     Enum.each(config.warnings, &Logger.warning("config.yaml: #{&1}"))
     _problems = Agents.reload(agents)
-    :ok = CLIToken.issue(agents[:store], Dirs.data_home(dirs, "cli_token"), Config.url(config))
     :telemetry.execute([:wardrik_daemon, :started], %{}, %{wardrik: agents[:wardrik]})
   end
 end

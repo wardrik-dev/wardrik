@@ -287,6 +287,26 @@ defmodule WardrikDaemon.ServerTest do
     assert CLIToken.read(none) == :error
   end
 
+  test "makes the wardrik command's token before the port opens", context do
+    path = Path.join(context.env["WARDRIK_DATA_HOME"], "cli_token")
+    test = self()
+
+    :telemetry.attach(
+      context.test,
+      [:thousand_island, :listener, :start],
+      fn _event, _measurements, _metadata, _config ->
+        send(test, {:opened, CLIToken.read(path)})
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(context.test) end)
+    start_daemon(context)
+
+    {:ok, token} = CLIToken.read(path)
+    assert_received {:opened, {:ok, ^token}}
+  end
+
   test "finds the deployment's secrets in the vault before it opens", context do
     store = Wardrik.Store.ETS.new(name: :"sealed #{context.test}")
     start_supervised!({Wardrik.Store, store})

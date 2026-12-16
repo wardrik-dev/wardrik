@@ -4,6 +4,18 @@ defmodule WardrikDaemon.CLIToken do
   alias WardrikDaemon.Config.Access
   alias WardrikDaemon.Tokens
 
+  @doc "Returns a child spec that issues a token, with `:store`, `:path` and `:url`."
+  @spec child_spec(keyword()) :: Supervisor.child_spec()
+  def child_spec(opts), do: %{id: __MODULE__, start: {__MODULE__, :start_link, [opts]}}
+
+  @doc "Issues the token while its supervisor starts, then leaves nothing running."
+  @spec start_link(keyword()) :: :ignore
+  def start_link(opts) do
+    %{store: store, path: path, url: url} = Map.new(opts)
+    :ok = issue(store, path, url)
+    :ignore
+  end
+
   @doc "Revokes the token at `path`, makes a new one in `store`, and writes it to `path` with `url`."
   @spec issue(Wardrik.Store.t(), Path.t(), String.t()) :: :ok
   def issue(store, path, url) do
