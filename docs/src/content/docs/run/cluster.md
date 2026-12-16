@@ -27,6 +27,7 @@ agents:
   hibernate_after: 60  # seconds idle before an agent frees unused memory
 ```
 
+- [Size a machine](/run/size-a-machine/) helps you choose these numbers.
 - A node at `max_per_node`, or above `max_memory` or `max_cpu`, accepts no new agents.
 - Without placement limits, an agent starts on the node that defined it.
 - Reserve capacity for failover. Three nodes with a 5,000-agent limit each can support 10,000
