@@ -12,6 +12,7 @@ defmodule WardrikComputer.Job do
   alias WardrikComputer.Adapter
   alias WardrikComputer.Command
   alias WardrikComputer.Output
+  alias WardrikComputer.Script
   alias WardrikComputer.Unavailable
 
   @enforce_keys [:key, :script, :directory, :timeout]
@@ -37,54 +38,6 @@ defmodule WardrikComputer.Job do
 
   @wait_seconds 45
   @margin :timer.seconds(45)
-
-  @attend Command.set_home() <>
-            ~S"""
-            jobs="$HOME/.wardrik/jobs"
-            job="$jobs/$1"
-            boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
-            failure=$(mkdir -p "$jobs" "$2" 2>&1 && cd "$2" 2>&1) || { echo failed; echo "$failure"; exit 0; }
-            cd "$2"
-
-            if mkdir "$job" 2>/dev/null; then
-              printf %s "$boot" > "$job/boot"
-              setsid sh -c '
-                echo $$ > "$1/pid"
-                if command -v bash >/dev/null 2>&1; then bash -c "$2"; else sh -c "$2"; fi
-                echo $? > "$1/status.new"
-                mv "$1/status.new" "$1/status"
-              ' sh "$job" "$3" > "$job/output" 2>&1 < /dev/null &
-            fi
-
-            end=$(( $(date +%s) + $4 ))
-            state=
-            while [ ! -f "$job/status" ] && [ -z "$state" ]; do
-              pid=$(cat "$job/pid" 2>/dev/null)
-              if [ -n "$pid" ] && [ "$(cat "$job/boot")" != "$boot" ]; then state=lost
-              elif [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then state=lost
-              elif [ "$(date +%s)" -ge "$end" ]; then state=running
-              else sleep 0.2
-              fi
-            done
-
-            if [ -f "$job/status" ]; then echo "finished $(cat "$job/status")"; else echo "$state"; fi
-            size=$(wc -c < "$job/output")
-            if [ "$size" -le 60000 ]; then cat "$job/output"
-            else
-              head -c 45000 "$job/output"
-              printf '\n\n[%s bytes are left out here. The whole output is in %s.]\n\n' "$((size - 60000))" "$job/output"
-              tail -c 15000 "$job/output"
-            fi
-            """
-
-  @stop Command.set_home() <>
-          ~S"""
-          pid=$(cat "$HOME/.wardrik/jobs/$1/pid") || exit 0
-          kill -s TERM -- "-$pid" 2>/dev/null
-          sleep 1
-          kill -s KILL -- "-$pid" 2>/dev/null
-          exit 0
-          """
 
   @doc """
   Runs the job in the computer `id`, or waits for it if it already runs there.
@@ -123,17 +76,16 @@ defmodule WardrikComputer.Job do
       |> max(0)
       |> min(@wait_seconds)
 
+    args = [
+      job.key,
+      job.directory,
+      job.script,
+      Integer.to_string(seconds),
+      Script.read("job-start")
+    ]
+
     %Command{
-      argv: [
-        "sh",
-        "-c",
-        @attend,
-        "sh",
-        job.key,
-        job.directory,
-        job.script,
-        Integer.to_string(seconds)
-      ],
+      argv: Script.build_argv("job-run", args),
       timeout: :timer.seconds(seconds) + @margin,
       env: job.env
     }
@@ -154,7 +106,7 @@ defmodule WardrikComputer.Job do
   end
 
   defp stop(job, id, {module, opts}, text) do
-    command = %Command{argv: ["sh", "-c", @stop, "sh", job.key], timeout: @margin}
+    command = %Command{argv: Script.build_argv("job-stop", [job.key]), timeout: @margin}
 
     with {:ok, _output} <- module.run(id, command, opts), do: {:expired, text}
   end
