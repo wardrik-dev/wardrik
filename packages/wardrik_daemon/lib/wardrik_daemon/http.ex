@@ -16,6 +16,7 @@ defmodule WardrikDaemon.HTTP do
   | `GET`, `POST /v1/owners/{owner}/agents` | finds agents by `?name=`; makes one |
   | `GET /v1/owners/{owner}/ceilings` | an org's spend against each ceiling |
   | `POST /v1/connections/{provider}/pair` | finishes a browser sign-in with its code |
+  | `GET`, `PUT /v1/config` | the settings saved on the dashboard; see `WardrikDaemon.ConfigEditor` |
   | `GET`, `POST /v1/tokens`, `DELETE /v1/tokens/{id}` | tokens |
   | `POST /v1/tokens/web` | a sign-in link for the dashboard |
   | `GET /v1/docs`, `GET /v1/docs/page` | searches and reads Wardrik's documentation; see `WardrikDaemon.Docs` |
@@ -35,6 +36,7 @@ defmodule WardrikDaemon.HTTP do
     * `:store` - required. The daemon's scope of the store.
     * `:orgs` - required. Where `WardrikDaemon.Orgs` reads orgs from.
     * `:config` - required. The `WardrikDaemon.Config`.
+    * `:editor` - required. The `WardrikDaemon.ConfigEditor` that reads and saves settings.
     * `:web` - the dashboard's secret key base, or `nil` while it's off. See `WardrikDaemon.Web`.
     * `:docs` - required. Where the `docs` operations read the documentation, as a
       `WardrikDaemon.Docs`.
@@ -52,7 +54,7 @@ defmodule WardrikDaemon.HTTP do
   alias WardrikDaemon.Connections
   alias WardrikDaemon.Operations
 
-  @own [:wardrik, :authenticator, :store, :orgs, :config, :web, :docs]
+  @own [:wardrik, :authenticator, :store, :orgs, :config, :web, :docs, :editor]
   @request_id Plug.RequestId.init(http_header: "request-id")
   @instructions_path Application.app_dir(:wardrik_daemon, "priv/mcp_instructions.md")
   @external_resource @instructions_path
@@ -110,6 +112,7 @@ defmodule WardrikDaemon.HTTP do
       config: Keyword.fetch!(opts, :config),
       web: Keyword.get(opts, :web),
       docs: Keyword.fetch!(opts, :docs),
+      editor: Keyword.fetch!(opts, :editor),
       http: Wardrik.HTTP.init(wardrik: wardrik, authenticator: authenticator)
     }
   end
@@ -133,6 +136,14 @@ defmodule WardrikDaemon.HTTP do
 
   post "/v1/connections/:provider/pair" do
     run_operation(conn, "connections.pair", %{"provider" => provider})
+  end
+
+  get "/v1/config" do
+    run_operation(conn, "config.read", %{})
+  end
+
+  put "/v1/config" do
+    run_operation(conn, "config.save", %{})
   end
 
   get "/v1/docs" do

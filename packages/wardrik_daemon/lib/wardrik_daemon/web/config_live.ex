@@ -60,7 +60,9 @@ defmodule WardrikDaemon.Web.ConfigLive do
     <div :if={!@error} class="card">
       <div class="body">
         <p style="margin: 0">
-          To change a setting, edit the file on the server, then run <code>wardrik reload</code>.
+          You can change many of these settings on the
+          <.link navigate={WardrikWeb.path(@dashboard, ["x", "settings"])}>Settings</.link>
+          page. To change the others, edit the file on the server, then run <code>wardrik reload</code>.
         </p>
         <p style="margin: 8px 0 0">
           Secrets written directly in a file are hidden here. To keep them out of the file, write

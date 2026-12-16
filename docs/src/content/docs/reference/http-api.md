@@ -19,7 +19,7 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 - Bodies are JSON, up to 8 MB. Webhook and chat app routes accept bodies in any format.
 - Responses include a `request-id` header. If the request includes one, the server returns the same value.
 - `GET /v1/openapi.json` returns an OpenAPI 3.1 document for the agent routes. It doesn't cover
-  the routes under `/v1/owners`, `/v1/connections`, `/v1/tokens` and `/v1/docs`, which this page
+  the routes under `/v1/owners`, `/v1/connections`, `/v1/config`, `/v1/tokens` and `/v1/docs`, which this page
   describes.
 - `POST /mcp` serves every route as an MCP tool. See [Manage from an MCP client](/run/mcp-clients/).
 - See [Use the HTTP API](/build/http-api/) for a step-by-step guide.
@@ -1458,6 +1458,50 @@ curl $WARDRIK_URL/v1/owners/acme/ceilings -H "Authorization: Bearer $WARDRIK_TOK
 {"ceilings": [{"ceiling": "plan", "per": "month", "on_exhausted": "ask", "limit": {"usd": 20.0},
                "spent": {"usd": 12.4, "tokens": 81200}, "granted": {}, "starts_over": "2026-11-01"}]}
 ```
+
+## Settings
+
+The [settings](/run/dashboard/#change-settings) that can change while the daemon runs, with the keys
+of [`config.yaml`](/reference/config/). A caller needs a role on the deployment.
+
+### Read the settings
+
+`GET /v1/config`
+
+```sh
+curl $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"saved": {"agents": {"max_per_node": 200}}, "config": {"defaults": {"model": "openai:gpt-5"}}}
+```
+
+- `saved` holds the saved settings. `config` holds those `config.yaml` sets, which win.
+- `problem` is there when Wardrik can't use the saved settings, and says why.
+
+### Save the settings
+
+`PUT /v1/config`
+
+Replaces the saved settings, so send every setting you want to keep. Returns the settings as
+`GET /v1/config` does.
+
+| Field | Settings |
+| --- | --- |
+| `agents` | `max_per_node`, `max_memory`, `max_cpu`, `hibernate_after` |
+| `idle_timeout`, `approval_timeout`, `retention` | a number, or `"infinity"` |
+| `defaults` | `model` |
+| `models.options` | `temperature`, `max_tokens`, `reasoning_effort` |
+| `models.gateway` | every [gateway setting](/run/model-gateway/#settings) |
+| `models.endpoints` | [endpoints](/reference/config/#models) by name |
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"agents": {"max_per_node": 200}, "models": {"gateway": {"max_per_provider": 128}}}'
+```
+
+If a setting changed, Wardrik restarts on every node, which takes a few seconds. Settings that don't
+work return `400` with the reason, and nothing changes.
 
 ## Tokens
 

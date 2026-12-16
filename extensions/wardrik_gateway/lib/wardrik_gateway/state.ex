@@ -173,7 +173,15 @@ defmodule WardrikGateway.State do
     end
   end
 
-  defp full?(state, model) do
+  defp full?(state, model), do: model_full?(state, model) or provider_full?(state, model)
+
+  defp provider_full?(state, model) do
+    provider = provider(model)
+    in_flight = for {other, count} <- state.in_flight, provider(other) == provider, do: count
+    Enum.sum(in_flight) >= state.settings.max_per_provider
+  end
+
+  defp model_full?(state, model) do
     case Map.fetch(state.settings.max_concurrency, model) do
       {:ok, most} -> Map.get(state.in_flight, model, 0) >= most
       :error -> false

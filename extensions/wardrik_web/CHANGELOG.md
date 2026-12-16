@@ -17,6 +17,8 @@
 - Saving a setting clears the error from an earlier try.
 - A Model prices page sets what models cost. Turn it on with `prices: {module, opts}` in the
   router's `:settings`, where `module` is a `WardrikWeb.Settings`. It has the slot `:prices`.
+- The Nodes page shows the problems that a reload finds.
+- In a form, a repeatable group shows its required fields first.
 
 ## 0.1.1 (2026-12-15)
 

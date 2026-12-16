@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 (2026-12-16)
+
+- An agent that can't start because every node is at its limit of agents says so. Before, the error
+  said that Wardrik had no words for the reason.
+
 ## 0.1.1 (2026-12-15)
 
 - A model call that the provider rejects as its stream opens isn't retried when a retry can't help,

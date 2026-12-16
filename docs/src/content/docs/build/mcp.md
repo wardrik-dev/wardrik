@@ -124,4 +124,4 @@ no tools yet as `missing`.
 - Tools from an unavailable server cannot be called. The daemon keeps reconnecting, and waits up
   to a minute between attempts.
 - A server added at runtime must be `https` at a public address, unless `allow_private_urls: true`.
-- `wardrik reload` rereads agent files, not `config.yaml`.
+- `wardrik reload` applies a change to `config.yaml`.

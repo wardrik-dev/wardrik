@@ -29,6 +29,8 @@ import type {
   Calls,
   Cancelled,
   Ceilings,
+  Config,
+  ConfigInput,
   Connecting,
   Connection,
   Connections,
@@ -651,6 +653,8 @@ export const operations = {
     body: true,
     unwrap: "url",
   },
+  "config.read": { method: "GET", path: "/v1/config", path_params: [], query: [], body: false },
+  "config.save": { method: "PUT", path: "/v1/config", path_params: [], query: [], body: true },
   "docs.search": {
     method: "GET",
     path: "/v1/docs",
@@ -1066,6 +1070,8 @@ export interface Inputs {
     id: string;
   };
   "tokens.web": WebInput;
+  "config.read": {};
+  "config.save": ConfigInput;
   "docs.search": {
     /** What to look for, such as triggers or edit an agent file. */
     query: string;
@@ -1154,6 +1160,8 @@ export interface Outputs {
   "tokens.create": TokenCreated;
   "tokens.revoke": void;
   "tokens.web": WebLink["url"];
+  "config.read": Config;
+  "config.save": Config;
   "docs.search": DocsPages["pages"];
   "docs.read": DocsPage;
 }
@@ -2343,6 +2351,38 @@ export class TokensOperations {
   }
 }
 
+/** The `config.*` operations. */
+export class ConfigOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * Read the settings.
+   *
+   * Returns the settings that can be changed while the daemon runs: those saved, and those config.yaml sets.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  read(options: CallOptions = {}): Promise<Outputs["config.read"]> {
+    return this.#runner.call("config.read", {}, options);
+  }
+
+  /**
+   * Save the settings.
+   *
+   * Saves the settings in place of those saved before, so send every setting you want to keep. A setting in config.yaml wins over a saved one. If a setting changed, Wardrik restarts on every node to use it. This takes a few seconds.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  save(input: ConfigInput = {}, options: CallOptions = {}): Promise<Outputs["config.save"]> {
+    return this.#runner.call("config.save", { ...input }, options);
+  }
+}
+
 /** The `docs.*` operations. */
 export class DocsOperations {
   readonly #runner: Runner;
@@ -2417,6 +2457,8 @@ export class Operations {
   readonly ceilings: CeilingsOperations;
   /** The `tokens.*` operations. */
   readonly tokens: TokensOperations;
+  /** The `config.*` operations. */
+  readonly config: ConfigOperations;
   /** The `docs.*` operations. */
   readonly docs: DocsOperations;
 
@@ -2436,6 +2478,7 @@ export class Operations {
     this.policies = new PoliciesOperations(runner);
     this.ceilings = new CeilingsOperations(runner);
     this.tokens = new TokensOperations(runner);
+    this.config = new ConfigOperations(runner);
     this.docs = new DocsOperations(runner);
   }
 }

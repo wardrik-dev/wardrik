@@ -1,0 +1,205 @@
+defmodule WardrikDaemon.Web.SettingsLive do
+  @moduledoc false
+  use Phoenix.LiveView
+
+  import WardrikWeb.Components
+
+  alias WardrikDaemon.Operations
+  alias WardrikDaemon.Web.SettingsForm
+  alias WardrikWeb.Form
+
+  @sections [
+    %{
+      id: "capacity",
+      title: "Capacity",
+      fields: ~w(max_per_node max_memory max_cpu hibernate_after)
+    },
+    %{
+      id: "timeouts",
+      title: "Timeouts and history",
+      fields: ~w(idle_timeout approval_timeout retention)
+    },
+    %{
+      id: "defaults",
+      title: "Agent defaults",
+      fields: ~w(model temperature max_tokens reasoning_effort)
+    },
+    %{
+      id: "traffic",
+      title: "Model traffic",
+      fields: ~w(max_per_provider max_concurrency limits fallbacks wait failures within open_for)
+    },
+    %{id: "endpoints", title: "Model endpoints", fields: ~w(endpoints)}
+  ]
+
+  @restarted "/web/x/settings?restarted=true"
+
+  @impl true
+  def mount(_params, _session, socket) do
+    form = SettingsForm.new(Operations.get("config.save").input)
+
+    {:ok,
+     socket
+     |> assign(page_title: "Settings", form: form, params: %{}, saved: %{})
+     |> assign(config: %{}, problem: nil, error: nil, notice: nil)
+     |> load()}
+  end
+
+  @impl true
+  def handle_params(%{"restarted" => _}, _uri, %{assigns: %{notice: nil}} = socket) do
+    notice = {:info, "Saved. Wardrik restarted, and uses the new settings."}
+    {:noreply, assign(socket, notice: notice)}
+  end
+
+  def handle_params(_params, _uri, socket), do: {:noreply, socket}
+
+  defp load(socket) do
+    case run(socket, "config.read", %{}) do
+      {:ok, settings} -> show(socket, settings)
+      {:error, error} -> assign(socket, error: error.message)
+    end
+  end
+
+  defp show(%{assigns: %{form: form}} = socket, settings) do
+    config =
+      form
+      |> SettingsForm.list(settings["config"])
+      |> Map.new()
+
+    assign(socket,
+      saved: settings["saved"],
+      params: SettingsForm.fill(form, settings["saved"]),
+      config: config,
+      problem: settings["problem"]
+    )
+  end
+
+  defp run(socket, operation, input) do
+    daemon = socket.endpoint.config(:daemon)
+
+    daemon
+    |> Operations.new(socket.assigns.scope)
+    |> Operations.run(operation, input)
+  end
+
+  @impl true
+  def handle_event("change", params, socket),
+    do: {:noreply, assign(socket, params: params["input"] || %{}, notice: nil)}
+
+  def handle_event("save", params, socket) do
+    params = params["input"] || %{}
+    socket = assign(socket, params: params)
+
+    case SettingsForm.read(socket.assigns.form, params) do
+      {:ok, settings} -> {:noreply, save(socket, settings)}
+      {:error, why} -> {:noreply, assign(socket, notice: {:error, why})}
+    end
+  end
+
+  def handle_event("reload", _params, socket) do
+    case Wardrik.run(socket.assigns.scope, "deployment.reload", %{}) do
+      {:ok, %{"problems" => []}} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :info,
+           "Read the files again. If config.yaml or a policy changed, Wardrik is restarting."
+         )}
+
+      {:ok, %{"problems" => problems}} ->
+        {:noreply, put_flash(socket, :error, Enum.map_join(problems, " ", &"Wardrik #{&1}"))}
+
+      {:error, error} ->
+        {:noreply, put_flash(socket, :error, error.message)}
+    end
+  end
+
+  def handle_event(event, value, socket),
+    do: {:noreply, assign(socket, params: Form.handle(event, value, socket.assigns.params))}
+
+  defp save(%{assigns: %{saved: saved}} = socket, saved),
+    do: assign(socket, notice: {:info, "Nothing changed, so Wardrik keeps running."})
+
+  defp save(socket, settings) do
+    case run(socket, "config.save", settings) do
+      {:ok, settings} ->
+        socket
+        |> show(settings)
+        |> assign(notice: {:info, "Saved. Wardrik is restarting to use the new settings."})
+        |> push_patch(to: @restarted)
+
+      {:error, error} ->
+        assign(socket, notice: {:error, error.message})
+    end
+  end
+
+  defp list_editable(section, config),
+    do: Enum.reject(section.fields, &(is_map_key(config, &1) and not SettingsForm.rows?(&1)))
+
+  defp list_fixed(section, config),
+    do: for(field <- section.fields, is_map_key(config, field), do: {field, config[field]})
+
+  defp format(rows) when is_list(rows), do: Enum.map_join(rows, ", ", &format_row/1)
+  defp format(value), do: to_string(value)
+
+  defp format_row(row), do: Enum.map_join(row, " ", &format_column/1)
+
+  defp format_column({key, value}) do
+    values = List.wrap(value)
+    "#{key}: #{Enum.join(values, ", ")}"
+  end
+
+  @impl true
+  def render(assigns) do
+    assigns = assign(assigns, :sections, @sections)
+
+    ~H"""
+    <.head
+      title="Settings"
+      lead="How much this deployment takes on, and how its agents call models. Wardrik reads these settings as it starts, so saving a change restarts it on every node. That takes a few seconds, and agents then go on with their work."
+    >
+      <:actions>
+        <button
+          :if={!@error}
+          class="btn"
+          phx-click="reload"
+          data-confirm="Read config.yaml, policies and agent files again? If config.yaml or a policy changed, Wardrik restarts."
+        >
+          Reload files
+        </button>
+      </:actions>
+    </.head>
+    <div :if={@error} class="flash error" role="alert">{@error}</div>
+    <div :if={@problem} id="settings-problem" class="flash error" role="alert">
+      Wardrik runs without the settings saved here, because {@problem}
+    </div>
+
+    <form :if={!@error} id="settings-form" phx-change="change" phx-submit="save">
+      <section :for={section <- @sections} id={"settings-" <> section.id} class="card">
+        <header>{section.title}</header>
+        <div class="body">
+          <Form.fields
+            schema={@form.schema}
+            params={@params}
+            only={list_editable(section, @config)}
+          />
+          <div :for={{field, value} <- list_fixed(section, @config)} class="field">
+            <label><code>{field}</code></label>
+            <div>{format(value)}</div>
+            <div class="hint">Set in configuration. To change it, edit config.yaml.</div>
+          </div>
+        </div>
+      </section>
+      <div
+        :if={@notice}
+        id="settings-notice"
+        class={["flash", to_string(elem(@notice, 0))]}
+        role={if(elem(@notice, 0) == :error, do: "alert", else: "status")}
+      >
+        {elem(@notice, 1)}
+      </div>
+      <button class="btn primary">Save and restart</button>
+    </form>
+    """
+  end
+end

@@ -5,9 +5,10 @@ defmodule WardrikDaemon.Running do
   It reads `config.yaml` and `policies/`, then starts two groups:
 
     1. Extensions, each on its own: `WardrikBrave`, for `web_search`, `WardrikGateway`, which every
-       model call goes through, `WardrikACP`, `WardrikDaemon.Rest`, which reads `rest`'s APIs,
-       `WardrikComputer`, if `computers` names any, and `WardrikDaemon.EventWebhook`, if `events`
-       is set. Agents look each up by name, so one that crashes restarts alone.
+       model call goes through, `WardrikACP`,
+       `WardrikDaemon.Rest`, which reads `rest`'s APIs, `WardrikComputer`, if `computers` names
+       any, and `WardrikDaemon.EventWebhook`, if `events` is set. Agents look each up by name, so
+       one that crashes restarts alone.
     2. Wardrik, with `WardrikDaemon.Authorizer`, and what restarts with it:
         * `WardrikDaemon.Pairings`.
         * `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`. Before it
@@ -20,8 +21,12 @@ defmodule WardrikDaemon.Running do
         * A task that starts added MCP servers, defines the agents, and emits
           `[:wardrik_daemon, :started]`.
 
-  A reload that finds `config.yaml` or `policies/` changed restarts it. If they don't read, it
-  keeps running and logs why.
+  It reads `config.yaml` with the settings saved on the dashboard. See `WardrikDaemon.SavedConfig`.
+  An edit to the file can make the saved settings wrong. It then starts without them and logs why,
+  so that someone can correct them on the dashboard.
+
+  A reload that finds `config.yaml`, `policies/` or the saved settings changed restarts it. If they
+  don't read, it keeps running and the reload says why.
   """
 
   use Supervisor
@@ -30,25 +35,53 @@ defmodule WardrikDaemon.Running do
   alias WardrikDaemon.Agents
   alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Config
+  alias WardrikDaemon.ConfigEditor
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
   alias WardrikDaemon.Policies
+  alias WardrikDaemon.SavedConfig
 
   require Logger
 
+  @max_per_provider 64
+
   @doc "Starts it, with the options `WardrikDaemon.Server` passes."
   @spec start_link(keyword()) :: Supervisor.on_start()
-  def start_link(opts), do: Supervisor.start_link(__MODULE__, opts)
+  def start_link(opts) do
+    name = running(opts[:name])
+    Supervisor.start_link(__MODULE__, opts, name: name)
+  end
+
+  @doc """
+  Restarts what runs for the daemon `name` on this node, so that it reads its configuration again.
+  Returns at once.
+  """
+  @spec restart(atom()) :: :ok
+  def restart(name) do
+    running = running(name)
+    # It stops the tree that would supervise it.
+    # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
+    _stopper = spawn(fn -> Supervisor.stop(running, :shutdown) end)
+    :ok
+  end
 
   @impl Supervisor
   def init(opts) do
     %{name: name, dirs: dirs, env: env, store: store, keys: keys, docs: docs} = Map.new(opts)
 
-    read = fn -> read(dirs, env, build_sealed_vault(store, keys)) end
-    {config, policies} = started = WardrikDaemon.ok!(read.())
-    running = self()
-    orgs = %{org: config.org, orgs: config.orgs, policies: policies}
+    vault = build_sealed_vault(store, keys)
     daemon = Wardrik.Store.scope(store, "wardrik_daemon")
+
+    editor = %ConfigEditor{
+      wardrik: name,
+      store: daemon,
+      dirs: dirs,
+      read_config: &Config.read(dirs, env, vault, &1)
+    }
+
+    read = fn -> read(editor) end
+    {config, policies} = started = WardrikDaemon.ok!(read.())
+    orgs = %{org: config.org, orgs: config.orgs, policies: policies}
     gateway = gateway(name)
     web = if config.web[:enabled], do: WardrikDaemon.Web.key(keys)
     events = event_webhooks(name, config.events)
@@ -61,14 +94,15 @@ defmodule WardrikDaemon.Running do
       dirs: dirs,
       env: env,
       web: web,
-      docs: docs
+      docs: docs,
+      editor: editor
     }
 
     agents = [
       wardrik: name,
       dir: Dirs.config(dirs, "agents"),
       config: config,
-      restart: fn -> restart(running, read.(), started) end,
+      restart: fn -> restart(name, read.(), started) end,
       store: daemon
     ]
 
@@ -117,7 +151,8 @@ defmodule WardrikDaemon.Running do
          name: WardrikDaemon.Capabilities.brave(name),
          api_key: config.brave,
          key_help: WardrikDaemon.Capabilities.brave_help()},
-        {WardrikGateway, [name: gateway] ++ config.gateway},
+        {WardrikGateway,
+         Keyword.merge([name: gateway, max_per_provider: @max_per_provider], config.gateway)},
         {WardrikACP,
          name: WardrikDaemon.Harnesses.acp(name),
          worktrees: Dirs.data_home(dirs, "worktrees"),
@@ -139,6 +174,7 @@ defmodule WardrikDaemon.Running do
         config: config,
         web: web,
         docs: docs,
+        editor: editor,
         port: config.port,
         ip: config.ip
       ] ++ build_cluster_opts(config.cluster) ++ drain(opts[:shutdown_timeout])
@@ -176,6 +212,8 @@ defmodule WardrikDaemon.Running do
     options = [name: Module.concat(name, part), strategy: strategy]
     %{id: part, type: :supervisor, start: {Supervisor, :start_link, [children, options]}}
   end
+
+  defp running(name), do: Module.concat(name, Running)
 
   defp gateway(name), do: Module.concat(name, Gateway)
 
@@ -221,28 +259,37 @@ defmodule WardrikDaemon.Running do
     end
   end
 
-  defp read(dirs, env, vault) do
-    path = Dirs.config(dirs, "policies")
+  defp read(editor) do
+    path = Dirs.config(editor.dirs, "policies")
 
-    with {:ok, config} <- Config.read(dirs, env, vault),
+    with {:ok, config} <- read_config(editor),
          {:ok, policies} <- Policies.read(path),
          do: {:ok, {config, policies}}
   end
 
-  defp restart(_running, {:ok, same}, same), do: false
+  defp read_config(editor) do
+    saved = SavedConfig.read(editor.store)
 
-  defp restart(running, {:ok, _changed}, _started) do
-    Logger.info("Wardrik restarts to read config.yaml and policies/ as they are now.")
-    # It stops the tree that would supervise it.
-    # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
-    _stopper = spawn(fn -> Supervisor.stop(running, :shutdown) end)
-    true
+    with {:error, why} <- editor.read_config.(saved),
+         {:ok, config} <- editor.read_config.(%{}) do
+      warning = "the settings saved on the dashboard aren't used, because #{why}"
+      {:ok, %{config | warnings: [warning | config.warnings]}}
+    end
   end
 
-  defp restart(_running, {:error, why}, _started) do
-    Logger.warning("Wardrik kept config.yaml and policies/ as they read at start. #{why}")
-    false
+  defp restart(_name, {:ok, same}, same), do: {:ok, :unchanged}
+
+  defp restart(name, {:ok, _changed}, _started) do
+    Logger.info(
+      "Wardrik restarts to read config.yaml, policies/ and saved settings as they are now."
+    )
+
+    :ok = restart(name)
+    {:ok, :restarting}
   end
+
+  defp restart(_name, {:error, why}, _started),
+    do: {:error, "kept config.yaml and policies/ as they read at start. #{why}"}
 
   defp oauth(%Config{oauth: nil}, _daemon), do: []
 

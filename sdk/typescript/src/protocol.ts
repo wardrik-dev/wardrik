@@ -62,6 +62,12 @@ export type AgentInput = AgentDefinition & {
    */
   name: string;
 };
+export type ANumber = number;
+export type Never = "infinity";
+export type ANumber1 = number;
+export type Never1 = "infinity";
+export type ANumber2 = number;
+export type Never2 = "infinity";
 
 /**
  * A message in OpenTelemetry's GenAI shape. On message.started and message.delta only its id is given.
@@ -2351,6 +2357,19 @@ export interface CallKilledData {
   assumed_by?: AssumedBy;
 }
 /**
+ * Someone saved the deployment's settings.
+ */
+export interface ConfigSavedData {
+  config: {
+    /**
+     * The settings that changed, such as agents.max_per_node.
+     */
+    changed: string[];
+  };
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * The conversation was emptied, and its outside label was cleared.
  */
 export interface ConversationClearedData {
@@ -3254,6 +3273,168 @@ export interface DocsPage {
    */
   markdown: string;
 }
+/**
+ * Settings with the keys of config.yaml. A setting you leave out uses its default, or the value in config.yaml.
+ */
+export interface ConfigInput {
+  /**
+   * How much each node takes on.
+   */
+  agents?: {
+    /**
+     * The most agents and conversations a node runs at once. No limit unless set.
+     */
+    max_per_node?: number;
+    /**
+     * A node above this percentage of the machine's memory takes no new agents. No limit unless set.
+     */
+    max_memory?: number;
+    /**
+     * A node above this CPU percentage takes no new agents. No limit unless set.
+     */
+    max_cpu?: number;
+    /**
+     * The seconds an agent stays idle before Wardrik shrinks its memory use. Never unless set.
+     */
+    hibernate_after?: number;
+  };
+  /**
+   * The seconds an agent stays idle before it sleeps. 900 unless set. A sleeping agent uses no memory, and wakes when something asks it.
+   */
+  idle_timeout?: ANumber | Never;
+  /**
+   * The seconds a turn waits for a person's decision before its pending calls are rejected. 259200, which is 3 days, unless set.
+   */
+  approval_timeout?: ANumber1 | Never1;
+  /**
+   * The days to keep events. 30 unless set.
+   */
+  retention?: ANumber2 | Never2;
+  /**
+   * What agents use when their definition doesn't say.
+   */
+  defaults?: {
+    /**
+     * The model for agents that don't name one, as provider:model or the name of a model endpoint.
+     */
+    model?: string;
+  };
+  /**
+   * How agents call models.
+   */
+  models?: {
+    /**
+     * Options for every model call. An agent's model_options win over them.
+     */
+    options?: {
+      /**
+       * How much the model varies its answers, from 0 to 2. The provider's default unless set.
+       */
+      temperature?: number;
+      /**
+       * The most tokens a model writes in one answer.
+       */
+      max_tokens?: number;
+      /**
+       * How much a reasoning model thinks before it answers.
+       */
+      reasoning_effort?: "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
+    };
+    /**
+     * Limits and fallbacks for every model call.
+     */
+    gateway?: {
+      /**
+       * The most calls a node makes to one provider at the same time. More calls go to a fallback or wait their turn. 64 unless set.
+       */
+      max_per_provider?: number;
+      /**
+       * The most calls a node makes to a model at the same time, by model.
+       */
+      max_concurrency?: {
+        [k: string]: number;
+      };
+      /**
+       * The most a node sends to a provider each minute, by provider, such as anthropic.
+       */
+      limits?: {
+        [k: string]: {
+          /**
+           * The most calls a minute.
+           */
+          requests_per_minute?: number;
+          /**
+           * The most input and output tokens a minute.
+           */
+          tokens_per_minute?: number;
+        };
+      };
+      /**
+       * The models to call, in order, when a model fails or is full.
+       */
+      fallbacks?: {
+        /**
+         * @minItems 1
+         */
+        [k: string]: string[];
+      };
+      /**
+       * When to stop calling a model that keeps failing.
+       */
+      breaker?: {
+        /**
+         * The failures after which calls skip the model. 5 unless set.
+         */
+        failures?: number;
+        /**
+         * The seconds the failures are counted over. 30 unless set.
+         */
+        within?: number;
+        /**
+         * The seconds before one call tests the model again. 30 unless set.
+         */
+        open_for?: number;
+      };
+      /**
+       * The most seconds a call waits for a model that has room. 600 unless set.
+       */
+      wait?: number;
+    };
+    /**
+     * Models on servers of your own, by name. An agent uses one when its model is the name.
+     */
+    endpoints?: {
+      [k: string]: {
+        /**
+         * The model to call, as provider:model. Its price applies.
+         */
+        model: string;
+        /**
+         * The URL of a server with the provider's API, or an OpenAI-compatible one.
+         */
+        base_url: string;
+        /**
+         * The name of the saved API key to send. No key is sent unless set.
+         */
+        key?: string;
+      };
+    };
+  };
+}
+export interface Config {
+  /**
+   * The saved settings, with the keys of config.yaml.
+   */
+  saved: {};
+  /**
+   * The settings config.yaml has, which win over saved ones. A ${NAME} is returned as it's written.
+   */
+  config: {};
+  /**
+   * Why the daemon can't use the saved settings. It runs without them until you save settings that work.
+   */
+  problem?: string;
+}
 
 /** Each event type, and the data its events carry. */
 export interface EventData {
@@ -3268,6 +3449,7 @@ export interface EventData {
   "wardrik.agent.stopped": AgentStoppedData;
   "wardrik.agents.reloaded": AgentsReloadedData;
   "wardrik.call.killed": CallKilledData;
+  "wardrik.config.saved": ConfigSavedData;
   "wardrik.conversation.cleared": ConversationClearedData;
   "wardrik.conversation.compacted": ConversationCompactedData;
   "wardrik.evaluation.completed": EvaluationCompletedData;

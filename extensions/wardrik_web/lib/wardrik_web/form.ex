@@ -15,6 +15,7 @@ defmodule WardrikWeb.Form do
       {:ok, input} = WardrikWeb.Form.read(schema, params["input"])
 
     * Fields are named `input[...]`. The submitted params hold them under `"input"`.
+    * A repeatable group shows its required fields first, in the order that `required` lists them.
     * `params/2` fills the form with an existing value, for example a saved definition.
     * If the form has repeatable groups, handle the `"form-add"` and `"form-remove"` events with
       `handle/3`. Update `@params` on `phx-change`.
@@ -389,7 +390,15 @@ defmodule WardrikWeb.Form do
     groups =
       Enum.sort_by(assigns.params || %{}, fn {index, _group} -> String.to_integer(index) end)
 
-    assigns = assign(assigns, groups: groups, item: assigns.schema["items"])
+    item = assigns.schema["items"]
+    required = Map.get(item, "required", [])
+
+    properties =
+      Enum.sort_by(item["properties"], fn {name, _schema} ->
+        {Enum.find_index(required, &(&1 == name)) || length(required), name}
+      end)
+
+    assigns = assign(assigns, groups: groups, properties: properties, required_in: required)
 
     ~H"""
     <div class="field">
@@ -409,11 +418,11 @@ defmodule WardrikWeb.Form do
           </button>
         </legend>
         <.field
-          :for={{name, schema} <- @item["properties"]}
+          :for={{name, schema} <- @properties}
           schema={schema}
           path={@path ++ [index, name]}
           label={name}
-          required={name in Map.get(@item, "required", [])}
+          required={name in @required_in}
           params={(group || %{})[name]}
           target={@target}
         />

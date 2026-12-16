@@ -145,7 +145,7 @@ defmodule Wardrik.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      sibling(:wardrik_core, "~> 0.1.1"),
+      sibling(:wardrik_core, "~> 0.1.2"),
       sibling(:wardrik_protocol, "~> 0.1.2"),
       {:durable_server, "~> 0.1.9"},
       {:req, "~> 0.7"},

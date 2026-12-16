@@ -34,6 +34,7 @@ defmodule WardrikDaemon.HTTPTest do
                "/v1/owners/{owner}/",
                "/v1/tokens",
                "/v1/connections",
+               "/v1/config",
                "/v1/docs"
              ])
     end
