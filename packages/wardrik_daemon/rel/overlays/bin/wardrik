@@ -1,8 +1,8 @@
 #!/bin/sh
-# The command you run, also as rik. serve, start, stop, pid, logs, service and uninstall run
-# here; every other command is the CLI, which reaches the daemon over its HTTP API. serve, start,
-# stop, pid, logs and service take --node NAME, the node of a cluster they act on, as WARDRIK_NODE
-# sets it.
+# The command you run, also as rik. serve, start, stop, restart, pid, logs, service and uninstall
+# run here; every other command is the CLI, which reaches the daemon over its HTTP API. serve,
+# start, stop, restart, pid, logs and service take --node NAME, the node of a cluster they act on,
+# as WARDRIK_NODE sets it.
 set -e
 
 readlink_f () {
@@ -42,7 +42,7 @@ if [ -r "$env_file" ]; then
 fi
 
 case "${1:-}" in
-  serve | start | stop | pid | logs | service)
+  serve | start | stop | restart | pid | logs | service)
     command="$1"
     shift
     args=""
@@ -87,16 +87,63 @@ export WARDRIK_PROGRAM="${WARDRIK_PROGRAM:-$(basename "$0")}"
 export WARDRIK_SCRIPT="$root/bin/wardrik"
 if [ -t 0 ]; then export WARDRIK_INPUT=1; else unset WARDRIK_INPUT; fi
 
+daemon_pid () {
+  "$node" pid 2> /dev/null
+}
+
+# The process the systemd service runs, or nothing.
+service_pid () {
+  systemctl --user show --property MainPID --value "$service" 2> /dev/null || true
+}
+
+start_daemon () {
+  WARDRIK_SERVE=1 "$node" daemon
+  echo "Wardrik is starting. See what it logs with: $WARDRIK_PROGRAM logs"
+}
+
+# The node answers before its process ends, and until then its name and port are taken.
+stop_daemon () {
+  "$node" stop
+  waited=0
+  while kill -0 "$1" 2> /dev/null; do
+    if [ "$waited" -ge 60 ]; then
+      echo "$WARDRIK_PROGRAM: the daemon (pid $1) is still stopping after 60 seconds" >&2
+      exit 1
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
 case "${1:-help}" in
   serve)
     WARDRIK_SERVE=1 exec "$node" start
     ;;
   start)
-    WARDRIK_SERVE=1 "$node" daemon
-    echo "Wardrik is starting. See what it logs with: $WARDRIK_PROGRAM logs"
+    if pid="$(daemon_pid)"; then
+      echo "Wardrik is already running (pid $pid)."
+    else
+      start_daemon
+    fi
     ;;
   stop)
-    exec "$node" stop
+    if ! pid="$(daemon_pid)"; then
+      echo "$WARDRIK_PROGRAM: no daemon answers here, so there's nothing to stop" >&2
+      exit 1
+    fi
+    stop_daemon "$pid"
+    echo "Wardrik stopped."
+    ;;
+  restart)
+    if ! pid="$(daemon_pid)"; then
+      start_daemon
+    elif [ "$pid" = "$(service_pid)" ]; then
+      systemctl --user restart "$service"
+      echo "Wardrik is starting again, as the service $service. See what it logs with: journalctl --user -u $service"
+    else
+      stop_daemon "$pid"
+      start_daemon
+    fi
     ;;
   pid)
     exec "$node" pid

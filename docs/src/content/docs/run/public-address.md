@@ -27,7 +27,7 @@ base_url: https://agents.example.com
 ```
 
 ```sh
-systemctl --user restart wardrik
+wardrik restart
 wardrik doctor
 # ok    oauth          https://agents.example.com/oauth reaches the daemon
 ```

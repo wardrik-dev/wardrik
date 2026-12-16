@@ -9,12 +9,26 @@ defmodule WardrikDaemon.Client do
   """
 
   @enforce_keys [:url, :secret]
-  defstruct [:url, :secret, req_options: []]
+  defstruct [:url, :secret, req_options: [], explain: &__MODULE__.explain_silence/1]
 
-  @type t() :: %__MODULE__{url: String.t(), secret: String.t(), req_options: keyword()}
+  @typedoc """
+  A daemon to call, at `url`. `explain` gets the URL when nothing answers there, and returns the
+  error's message.
+  """
+  @type t() :: %__MODULE__{
+          url: String.t(),
+          secret: String.t(),
+          req_options: keyword(),
+          explain: (String.t() -> String.t())
+        }
 
   @typedoc "Why an operation failed: the protocol's error type, and its message."
   @type error() :: {:error, String.t(), String.t()}
+
+  @doc "Returns the message for a daemon that doesn't answer at `url`."
+  @spec explain_silence(String.t()) :: String.t()
+  def explain_silence(url),
+    do: "Nothing answers at #{url}. Start the daemon with `wardrik start`."
 
   @doc "Runs the operation `id` with `input`. Returns its answer, or `nil` if it answers nothing."
   @spec run(t(), String.t(), map()) :: {:ok, map() | nil} | error()
@@ -213,10 +227,7 @@ defmodule WardrikDaemon.Client do
     end
   end
 
-  defp unreachable(client),
-    do:
-      {:error, "unavailable",
-       "Nothing answers at #{client.url}. Start the daemon with `wardrik start`."}
+  defp unreachable(client), do: {:error, "unavailable", client.explain.(client.url)}
 
   defp chunk(response, chunks) do
     if :done in chunks do

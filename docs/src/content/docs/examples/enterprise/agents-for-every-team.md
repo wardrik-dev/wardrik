@@ -72,7 +72,7 @@ Store each team's credentials under its org, then restart:
 echo "$PAYMENTS_STRIPE_KEY" | wardrik vault put stripe --org payments --for header
 echo "$PAYMENTS_GITHUB_TOKEN" | wardrik vault put github --org payments --for header
 echo "$GROWTH_GITHUB_TOKEN" | wardrik vault put github --org growth --for header
-systemctl --user restart wardrik
+wardrik restart
 wardrik doctor
 ```
 

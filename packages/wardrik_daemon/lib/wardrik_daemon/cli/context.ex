@@ -3,6 +3,7 @@ defmodule WardrikDaemon.CLI.Context do
   What every command runs with: directories, environment, orgs, terminal, and `--json`.
   """
 
+  alias WardrikDaemon.CLI.Occupant
   alias WardrikDaemon.CLI.Terminal
   alias WardrikDaemon.Client
   alias WardrikDaemon.CLIToken
@@ -80,11 +81,22 @@ defmodule WardrikDaemon.CLI.Context do
 
     case CLIToken.read(path) do
       {:ok, %{url: url, secret: secret}} ->
-        {:ok, %Client{url: url, secret: secret}}
+        {:ok, %Client{url: url, secret: secret, explain: &explain_silence(cx, &1)}}
 
       :error ->
         {:error,
-         "The daemon hasn't started here yet, so there's no token to reach it with. Start it with `#{cx.program} start`."}
+         explain_running(cx) ||
+           "The daemon hasn't started here yet, so there's no token to reach it with. Start it with `#{cx.program} start`."}
+    end
+  end
+
+  defp explain_silence(cx, url), do: explain_running(cx) || Client.explain_silence(url)
+
+  defp explain_running(cx) do
+    occupant = Occupant.find(cx.env)
+
+    if occupant && Occupant.serves?(occupant, cx.env) do
+      "Wardrik is running (pid #{occupant.pid}) but doesn't answer yet. It's starting up, or stopping. Try again in a few seconds, or see what it logs with `#{cx.program} logs`."
     end
   end
 

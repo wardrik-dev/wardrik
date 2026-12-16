@@ -90,7 +90,7 @@ Use VENDORS.md to map vendors to expense accounts. Update it when accountants co
 ```sh
 echo "$QUICKBOOKS_CLIENT_ID" | wardrik vault put QUICKBOOKS_CLIENT_ID --for api_key
 # ...and the other QuickBooks keys, the Slack token and signing secret
-systemctl --user restart wardrik
+wardrik restart
 wardrik ask books 'Enter the March invoice from Northwind Freight: $640 for deliveries.'
 ```
 

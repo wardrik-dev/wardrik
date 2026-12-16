@@ -24,7 +24,7 @@ bindings:
 ```
 
 ```sh
-systemctl --user restart wardrik
+wardrik restart
 wardrik token create ana-laptop --subject user:payments/@ana --groups payments-eng --expires 30d
 ```
 

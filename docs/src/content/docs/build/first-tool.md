@@ -73,7 +73,7 @@ bindings:
 ```
 
 ```sh
-systemctl --user restart wardrik
+wardrik restart
 wardrik token create statuspage --subject user:default/@statuspage
 ```
 

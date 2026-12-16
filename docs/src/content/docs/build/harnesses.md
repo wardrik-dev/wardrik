@@ -48,7 +48,7 @@ checkouts:
 ```
 
 ```sh
-systemctl --user restart wardrik
+wardrik restart
 wardrik doctor            # checks the command and each checkout
 ```
 

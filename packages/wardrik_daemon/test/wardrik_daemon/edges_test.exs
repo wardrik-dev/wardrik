@@ -67,6 +67,52 @@ defmodule WardrikDaemon.EdgesTest do
         assert stderr =~ "Nothing answers at http://127.0.0.1:"
       end
     end
+
+    test "says it's starting up while its process runs", context do
+      pid = run_node(context, context.env)
+
+      for argv <- [["ls"], ["status"], ["ask", "triage", "hi"]] do
+        stderr = capture_io(:stderr, fn -> assert CLI.main(argv, env: context.env) == 1 end)
+
+        assert stderr =~
+                 "Wardrik is running (pid #{pid}) but doesn't answer yet. It's starting up"
+      end
+    end
+
+    test "says it's starting up before it has written a token", context do
+      context.env["WARDRIK_DATA_HOME"]
+      |> Path.join("cli_token")
+      |> File.rm!()
+
+      pid = run_node(context, context.env)
+
+      stderr = capture_io(:stderr, fn -> assert CLI.main(["ls"], env: context.env) == 1 end)
+      assert stderr =~ "Wardrik is running (pid #{pid})"
+    end
+
+    test "says nothing answers when the process is another home's daemon", context do
+      run_node(context, %{context.env | "WARDRIK_DATA_HOME" => "/elsewhere"})
+
+      stderr = capture_io(:stderr, fn -> assert CLI.main(["ls"], env: context.env) == 1 end)
+      assert stderr =~ "Nothing answers at http://127.0.0.1:"
+    end
+
+    defp run_node(context, env) do
+      path = Path.join(context.root, "beam.smp")
+      File.write!(path, "#!/bin/sh\necho ready\nread -r _line\n")
+      File.chmod!(path, 0o755)
+
+      port =
+        Port.open({:spawn_executable, path}, [
+          :binary,
+          args: ["--", "-root", "/opt/wardrik", "-sname", env["RELEASE_NODE"]],
+          env: for({name, value} <- env, do: {to_charlist(name), to_charlist(value)})
+        ])
+
+      assert_receive {^port, {:data, "ready\n"}}, 5_000
+      {:os_pid, pid} = Port.info(port, :os_pid)
+      pid
+    end
   end
 
   describe "a daemon that answers" do

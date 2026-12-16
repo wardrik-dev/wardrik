@@ -11,7 +11,7 @@ Install the release, restart the daemon, and check the running version:
 
 ```sh
 curl -fsSL https://wardrik.tech/install.sh | sh
-systemctl --user restart wardrik
+wardrik restart
 wardrik version
 ```
 

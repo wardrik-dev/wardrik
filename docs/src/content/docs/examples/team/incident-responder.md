@@ -118,7 +118,7 @@ You are the first responder for Acme's production systems. When paged:
 echo "$PAGERDUTY_API_KEY" | wardrik vault put PAGERDUTY_API_KEY --for header
 # ...and DD_API_KEY, DD_APPLICATION_KEY, GITHUB_TOKEN, LINEAR_API_KEY, the Slack token and secret
 openssl rand -hex 32 | tee hook.secret | wardrik vault put PAGERDUTY_HOOK_SECRET --org acme --for signing_secret
-systemctl --user restart wardrik
+wardrik restart
 wardrik doctor
 wardrik agent show oncall           # note its ID, agt_...
 ```

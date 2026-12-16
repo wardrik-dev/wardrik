@@ -11,6 +11,11 @@
 - `orgs.<org>.computers` gives a computer to an org. A computer no org lists is the deployment's
   org's.
 - `wardrik doctor` checks that Sprites accepts the token.
+- `wardrik restart` stops the daemon and starts it again. It restarts the systemd service if that
+  runs the daemon.
+- `wardrik stop` returns once the daemon's process has ended, so `wardrik stop && wardrik start`
+  works. `wardrik start` says when the daemon is already running.
+- A command run while the daemon starts up or stops says so, and gives its pid.
 
 ## 0.1.1 (2026-12-15)
 

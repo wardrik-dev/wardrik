@@ -121,7 +121,7 @@ export async function answer(customer: { id: string; agentId?: string }, text: s
 ## Try it
 
 ```sh
-systemctl --user restart wardrik
+wardrik restart
 wardrik token create shop-app --subject user:shop/@app     # your app's WARDRIK_TOKEN
 npm install @wardrik/sdk@0.1.1 zod
 ```

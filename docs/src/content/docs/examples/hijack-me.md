@@ -79,7 +79,7 @@ last issue you triaged in TRIAGE.md.
 echo "$GITHUB_TOKEN" | wardrik vault put GITHUB_TOKEN --for header
 echo "$SLACK_BOT_TOKEN" | wardrik vault put SLACK_BOT_TOKEN --for api_key
 echo "$SLACK_SIGNING_SECRET" | wardrik vault put SLACK_SIGNING_SECRET --for signing_secret
-systemctl --user restart wardrik
+wardrik restart
 wardrik agent show issues
 ```
 

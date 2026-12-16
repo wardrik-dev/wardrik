@@ -83,7 +83,7 @@ a date, add it to the family calendar. Then post a summary.
 ## Try it
 
 ```sh
-systemctl --user restart wardrik
+wardrik restart
 wardrik ask inbox "Write ME.md: I'm Jo. The family calendar is family08a2@group.calendar.google.com."
 wardrik ask inbox "Triage my inbox now."
 ```
