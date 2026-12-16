@@ -83,6 +83,7 @@ defmodule WardrikWeb.SettingsTest do
       |> render_submit()
 
     assert html =~ "Saved jira."
+    refute html =~ "That name is taken."
     assert html =~ "https://jira.test"
 
     html =

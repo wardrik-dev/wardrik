@@ -15,6 +15,7 @@ defmodule Wardrik.CorpusTest do
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.NotifyTargets
   alias Wardrik.Operations.Policies
+  alias Wardrik.Operations.Prices
   alias Wardrik.Operations.Servers
   alias Wardrik.Policy.Ask
   alias Wardrik.Policy.Spending
@@ -37,6 +38,7 @@ defmodule Wardrik.CorpusTest do
     "wardrik_owned/servers" => Servers,
     "wardrik_owned/notify_targets" => NotifyTargets,
     "wardrik_owned/policies" => Policies,
+    "wardrik_owned/prices" => Prices,
     "wardrik_mcp/servers" => Server,
     "wardrik_mcp/tools" => Format.JSON,
     "durable" => Format.JSON,
@@ -170,6 +172,14 @@ defmodule Wardrik.CorpusTest do
     :ok = Wardrik.Owned.put(wardrik, Servers, server)
     :ok = Wardrik.Owned.put(wardrik, NotifyTargets, target)
     :ok = Wardrik.Owned.put(wardrik, Policies, policy)
+
+    price = %{
+      owner: "deployment",
+      name: "zai_coding_plan:glm-5.1",
+      price: %{"priced_as" => "zai:glm-5.1", "markup" => 0.1}
+    }
+
+    :ok = Wardrik.Owned.put(wardrik, Prices, price)
   end
 
   defp mcp(store) do

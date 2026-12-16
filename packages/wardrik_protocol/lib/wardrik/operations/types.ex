@@ -26,6 +26,7 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.PolicyCheck
   alias Wardrik.PolicyEntry
   alias Wardrik.PolicyReplay
+  alias Wardrik.Price
   alias Wardrik.Runs
   alias Wardrik.Runtime
   alias Wardrik.SealedSecret
@@ -65,7 +66,9 @@ defmodule Wardrik.Operations.Types do
     "notify_targets.remove" => NotifyTarget,
     "policies.put" => PolicyEntry,
     "policies.remove" => PolicyEntry,
-    "policies.check" => PolicyCheck
+    "policies.check" => PolicyCheck,
+    "prices.put" => Price,
+    "prices.remove" => Price
   }
 
   @lists %{
@@ -77,6 +80,7 @@ defmodule Wardrik.Operations.Types do
     "connections.list" => {"connections", Connection, :from_json},
     "notify_targets.list" => {"targets", NotifyTarget, :from_json},
     "policies.list" => {"policies", PolicyEntry, :from_json},
+    "prices.list" => {"prices", Price, :from_json},
     "agent.memory_search" => {"hits", MemoryHit, :from_json},
     "agents.list" => {"agents", Agent, :from_summary},
     "interrupts.list" => {"interrupts", Interrupt, :from_listed}

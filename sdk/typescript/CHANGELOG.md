@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `prices.list`, `prices.put` and `prices.remove` read and change what models cost.
+
 ## 0.1.1 (2026-12-15)
 
 - An agent definition's `compaction` takes `model` and `model_options`. `ModelOptions` is exported

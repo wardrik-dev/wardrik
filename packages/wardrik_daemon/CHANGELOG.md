@@ -44,6 +44,9 @@
   load there but never connect.
 - A crash in web search, the model gateway, a coding agent, a REST API, a computer or `events`
   restarts that part alone. Before, it restarted every agent.
+- The dashboard has a Model prices page. Use it to set what a model costs when the catalog has no
+  price for it, such as `zai_coding_plan:glm-5.3-flash`, so that its runs record a cost. Prices in
+  `config.yaml` stay as they are, and open read-only.
 
 ## 0.1.1 (2026-12-15)
 

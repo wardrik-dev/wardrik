@@ -14,6 +14,9 @@
 - The agent page has a Files tab. It lists, searches, edits, adds, uploads and deletes the files in
   the agent's workspace. Markdown files show as formatted pages. Uploads need `:pubsub_server` in
   your endpoint's configuration, which new Phoenix apps have.
+- Saving a setting clears the error from an earlier try.
+- A Model prices page sets what models cost. Turn it on with `prices: {module, opts}` in the
+  router's `:settings`, where `module` is a `WardrikWeb.Settings`. It has the slot `:prices`.
 
 ## 0.1.1 (2026-12-15)
 

@@ -189,13 +189,15 @@ models:
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `prices` | `{}` | prices for models not in the catalog, in dollars per million tokens |
+| `prices` | `{}` | model prices to use instead of the catalog's, in dollars per million tokens |
 | `options` | `{}` | options for every model call |
 | `endpoints` | `{}` | models by name, each called at its own `base_url` |
 | `gateway` | breakers only | fallbacks, limits and breakers every model call goes through; see [Model gateway](/run/model-gateway/) |
 
 - A price takes `input`, `output`, `cache_read`, `cache_write`, or `priced_as` another model; each
   with an optional `markup`.
+- To change prices without a restart, use the dashboard's [Model prices](/run/dashboard/) page or the
+  [HTTP API](/reference/http-api/#model-prices). They can't change a model that `prices` names.
 - `options` accepts the options that [ReqLLM](https://hexdocs.pm/req_llm) supports, such as
   `base_url`. Timeouts are in milliseconds. Agent-level [`model_options`](/reference/agent-files/#model_options) override these defaults.
 - An endpoint takes `model`, a model spec; `base_url`, an OpenAI-compatible or provider URL; and

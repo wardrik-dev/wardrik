@@ -153,6 +153,7 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `wardrik.server.added`, `wardrik.server.removed` | `server`, `owner` |
 | `wardrik.notify_target.added`, `wardrik.notify_target.removed` | `notify_target`, `owner` |
 | `wardrik.policy.saved`, `wardrik.policy.removed` | `policy` (its `name`), `owner` |
+| `wardrik.price.saved`, `wardrik.price.removed` | `price` (its `model`) |
 | `wardrik.provider.added`, `wardrik.provider.removed` | `provider`, `owner` |
 
 Wardrik records `server.added`, `notify_target.added` and `provider.added` both when someone adds

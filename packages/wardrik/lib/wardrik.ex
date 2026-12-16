@@ -276,7 +276,10 @@ defmodule Wardrik do
             prices: [
               type: {:map, {:or, [:atom, :string]}, :keyword_list},
               default: %{},
-              doc: "Model prices the catalog lacks. See `Wardrik.Setup.price/2`."
+              doc: """
+              Model prices to use instead of the catalog's. See `Wardrik.Setup.price/2`. To set
+              prices while Wardrik runs, use `Wardrik.Prices`.
+              """
             ],
             model_options: [
               type: :keyword_list,
@@ -721,7 +724,11 @@ defmodule Wardrik do
            Wardrik.Resolver.resolve(wardrik, %Wardrik.Resolver.Request{
              agent: Keyword.fetch!(opts, :agent_id)
            }) do
-      held = Wardrik.Resolution.hold(opts, resolved)
+      held =
+        opts
+        |> Keyword.put_new_lazy(:prices, fn -> Wardrik.Operations.Prices.all(wardrik) end)
+        |> Wardrik.Resolution.hold(resolved)
+
       agents = agents(wardrik)
       WardrikCore.start_agent(agents, Setup.agent(wardrik, held))
     end

@@ -12,6 +12,7 @@ defmodule Wardrik.Catalog do
   alias Wardrik.Operations.NotifyTargets
   alias Wardrik.Operations.Policies
   alias Wardrik.Operations.PolicyReplay
+  alias Wardrik.Operations.Prices
   alias Wardrik.Operations.Providers
   alias Wardrik.Operations.Resolved
   alias Wardrik.Operations.Runtime
@@ -94,6 +95,9 @@ defmodule Wardrik.Catalog do
         "policies.check" => &Policies.check/2,
         "policies.put" => &Policies.put/2,
         "policies.remove" => &Policies.remove/2,
+        "prices.list" => &Prices.list/2,
+        "prices.put" => &Prices.put/2,
+        "prices.remove" => &Prices.remove/2,
         "secrets.list" => &Secrets.list/2,
         "servers.list" => &Servers.list/2,
         "servers.put" => &Servers.put/2,

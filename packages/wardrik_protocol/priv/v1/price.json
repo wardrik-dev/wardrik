@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:price",
+  "title": "A model price",
+  "description": "What a model costs. It's used instead of the model catalog's price.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "model",
+    "source",
+    "price"
+  ],
+  "properties": {
+    "model": {
+      "type": "string",
+      "description": "The model, as agents' definitions name it, for example zai_coding_plan:glm-5.3-flash."
+    },
+    "source": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/source"
+    },
+    "price": {
+      "$ref": "urn:wardrik:schema:v1:price_input"
+    },
+    "rates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input",
+        "output"
+      ],
+      "description": "What model calls are charged, in dollars per million tokens, after priced_as and markup are applied. Omitted when the catalog no longer has a price for the priced_as model. The model then has no price.",
+      "properties": {
+        "input": {
+          "type": "number"
+        },
+        "output": {
+          "type": "number"
+        },
+        "cache_read": {
+          "type": "number"
+        },
+        "cache_write": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "model": "zai_coding_plan:glm-5.3-flash",
+      "source": "runtime",
+      "price": {
+        "priced_as": "zai:glm-5.3-flash",
+        "markup": 0.1
+      },
+      "rates": {
+        "input": 0.165,
+        "output": 0.55
+      }
+    },
+    {
+      "model": "acme:model-1",
+      "source": "config",
+      "price": {
+        "input": 0.5,
+        "output": 1.5
+      },
+      "rates": {
+        "input": 0.5,
+        "output": 1.5
+      }
+    }
+  ]
+}
