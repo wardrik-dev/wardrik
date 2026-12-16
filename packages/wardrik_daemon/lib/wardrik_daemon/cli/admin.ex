@@ -39,6 +39,7 @@ defmodule WardrikDaemon.CLI.Admin do
       script("serve", "run the daemon here, logging to the terminal"),
       script("start", "run the daemon in the background"),
       script("stop", "stop the daemon"),
+      script("restart", "stop the daemon and start it again, as after a change to config.yaml"),
       script("pid", "the daemon's process id"),
       script("logs", "follow what the daemon logs"),
       script("service install", "run the daemon as a systemd user service"),

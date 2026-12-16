@@ -78,7 +78,7 @@ in seconds, or set it to `infinity` to keep the agent running.
 - Edit the file, then `wardrik reload`. Conversations are kept.
 - Delete the file, then `wardrik reload`, to remove the agent.
 - `wardrik agent rm triage` removes an agent created through the HTTP API.
-- Restart the daemon after you change `config.yaml` or `policies/`.
+- Run `wardrik restart` after you change `config.yaml` or `policies/`.
 
 ## Durable runs
 

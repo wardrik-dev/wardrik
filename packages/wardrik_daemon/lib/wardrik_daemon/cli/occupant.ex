@@ -4,6 +4,8 @@ defmodule WardrikDaemon.CLI.Occupant do
   # A Wardrik node already running on this machine under the node name a new daemon would take,
   # and what to tell someone about it.
 
+  alias WardrikDaemon.Dirs
+
   @enforce_keys [:pid, :root, :env]
   defstruct @enforce_keys ++ [service?: false]
 
@@ -39,6 +41,14 @@ defmodule WardrikDaemon.CLI.Occupant do
         |> then(fn {out, status} -> {String.trim(out), status} end)
       )
   end
+
+  @doc """
+  Returns whether `occupant` is the daemon the CLI run with `env` uses: the one that writes the
+  token the CLI reads. One whose environment is unknown counts as that daemon.
+  """
+  @spec serves?(t(), %{String.t() => String.t()}) :: boolean()
+  def serves?(%{env: started}, _env) when started == %{}, do: true
+  def serves?(occupant, env), do: Dirs.new(occupant.env).data_home == Dirs.new(env).data_home
 
   @doc "Returns the pid and release root of the node named `node` in `ps`'s output."
   @spec running(String.t(), String.t()) :: {String.t(), String.t()} | nil

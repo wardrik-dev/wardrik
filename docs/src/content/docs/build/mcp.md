@@ -22,7 +22,7 @@ mcp:
 
 ```sh
 echo "$LINEAR_TOKEN" | wardrik vault put LINEAR_TOKEN --for header   # keeps the secret out of the file
-systemctl --user restart wardrik
+wardrik restart
 wardrik doctor                                                       # checks each server
 ```
 

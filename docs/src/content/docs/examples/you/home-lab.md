@@ -65,7 +65,7 @@ recreate it from its image. If everything is fine, answer "All good."
 ## Try it
 
 ```sh
-systemctl --user restart wardrik    # reads config.yaml and policies/
+wardrik restart    # reads config.yaml and policies/
 docker stop jellyfin
 wardrik ask homelab "Check every container."
 ```

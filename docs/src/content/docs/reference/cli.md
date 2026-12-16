@@ -238,6 +238,7 @@ wardrik token revoke mzxw6ytboi
 | `serve` | runs the daemon in the foreground, logging to the terminal |
 | `start` | starts the daemon in the background |
 | `stop` | stops the daemon |
+| `restart` | stops the daemon and starts it again, through systemd if that runs it |
 | `pid` | prints the daemon's process ID |
 | `logs` | tails the daemon's logs |
 | `service install` | installs the systemd user service |

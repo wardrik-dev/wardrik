@@ -36,7 +36,7 @@ For local testing, use [Socket Mode](#testing-with-socket-mode).
 5. Restart the daemon, and check the channel:
 
    ```sh
-   wardrik stop && wardrik start
+   wardrik restart
    wardrik doctor
    ```
 

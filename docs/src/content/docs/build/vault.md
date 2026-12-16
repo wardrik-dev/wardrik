@@ -95,7 +95,7 @@ vault:
 
 ## Details
 
-- Restart the daemon after changing a key.
+- Run `wardrik restart` after changing a key.
 - A key is 32 random bytes, base64-encoded: `openssl rand -base64 32`.
 - Back up the key separately from the store. Together they decrypt every secret.
 - If no vault key is available, Wardrik cannot store secrets, and calls requiring a connected account fail.

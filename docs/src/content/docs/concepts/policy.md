@@ -36,7 +36,7 @@ policy:
 
 - The strictest rule wins: `deny`, then `ask`, then `allow`.
 - A rule's message is shown to the approver, or returned to the model on a denial.
-- The daemon reads `policies/` at startup. Restart it after a change.
+- The daemon reads `policies/` at startup. Run `wardrik restart` after a change.
 - An org's policy (`orgs.<org>.policy` in `config.yaml`) also applies to every agent in the org.
 
 ## Writing rules

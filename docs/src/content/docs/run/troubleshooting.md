@@ -35,12 +35,12 @@ ok    agents         2 agent files and 1 policy read
 
 - **The daemon does not start.** Run `wardrik doctor`. For configuration parse errors, it reports
   the file and line number.
-- **A `${NAME}` is unset.** Set it in `~/.config/wardrik/env` and restart. `vault put` needs a
+- **A `${NAME}` is unset.** Set it in `~/.config/wardrik/env` and run `wardrik restart`. `vault put` needs a
   running daemon.
 - **An agent file has an error.** Run `wardrik doctor`, fix the reported error, then run `wardrik reload`.
 - **An agent is missing a server's tools.** A new server in `config.yaml` needs a restart. A server
   that's down has no tools.
-- **A policy change has no effect.** The daemon reads `policies/` at startup. Restart it.
+- **A policy change has no effect.** The daemon reads `policies/` at startup. Run `wardrik restart`.
 - **The HTTP API doesn't respond.** Another process may be using port 4747. Set `http.port`.
 - **An agent stopped replying.** `wardrik approval ls` lists its pending calls.
   `wardrik agent history AGENT` shows how its turns ended.

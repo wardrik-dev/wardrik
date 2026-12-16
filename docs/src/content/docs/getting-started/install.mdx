@@ -86,7 +86,8 @@ Open the chat in your browser? [Yn]:
 - The install script skips `init` when `config.yaml` exists, so an upgrade keeps your setup.
 - `init` starts the daemon. On Linux, it offers to run the daemon as a systemd user service. With
   Homebrew, run the daemon as a service that starts again at login with
-  `wardrik stop && brew services start wardrik`.
+  `wardrik stop && brew services start wardrik`. Restart that service with
+  `brew services restart wardrik`, not `wardrik restart`.
 
 For non-interactive setup, pass flags instead:
 
