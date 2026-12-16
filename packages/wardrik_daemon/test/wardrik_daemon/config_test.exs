@@ -453,6 +453,7 @@ defmodule WardrikDaemon.ConfigTest do
 
     assert {WardrikComputer.Sprites, sprites} = config.computers.adapter
     assert Map.new(sprites) == %{token: "t0k", prefix: "acme"}
+    assert config.computers.storage == nil
     computers = Map.new(config.computers.templates)
     app = computers["app"]
     assert app[:image] == "node:24"
@@ -465,6 +466,28 @@ defmodule WardrikDaemon.ConfigTest do
 
     assert github ==
              Wardrik.OAuth.Apps.reference(%{owner: Wardrik.Owned.deployment(), name: "github"})
+  end
+
+  test "reads media, the bucket for what agents share", context do
+    assert {:ok, config} =
+             read(
+               context,
+               """
+               media:
+                 bucket: acme-media
+                 endpoint: https://account.r2.example
+                 access_key_id: id
+                 secret_access_key: "${MEDIA_SECRET}"
+                 public_url: https://media.acme.test
+                 keep_days: 7
+               """,
+               %{"MEDIA_SECRET" => "s3cret"}
+             )
+
+    assert {WardrikComputer.Bucket, media} = config.computers.storage
+    assert media[:secret_access_key] == "s3cret"
+    assert media[:keep_days] == 7
+    assert media[:prefix] == "wardrik-media"
   end
 
   test "signs an API's and a server's credential in with the provider of that name", context do
@@ -594,6 +617,7 @@ defmodule WardrikDaemon.ConfigTest do
        "computers.a: required :image option not found"},
       {"sprites: {token: t}\ncomputers: {a: {image: x, secrets: {T: plain}}}",
        "computers.a.secrets.T: is {credential: NAME} or {key: NAME}"},
+      {"media: {bucket: b, colour: red}", "media: unknown options [:colour]"},
       {"harnesses: {c: 1}", "harnesses.c: is a harness's keys, with a command"},
       {"checkouts: {c: 1}", "checkouts.c: is a repository's path"},
       {"rest: {a: {base_url: https://a.test}}", "rest.a: is an API's keys, with one discovery"},

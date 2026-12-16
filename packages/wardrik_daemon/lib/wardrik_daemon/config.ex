@@ -139,6 +139,12 @@ defmodule WardrikDaemon.Config do
               default: %{},
               doc: "Computers agents work in. See `WardrikDaemon.Config.Computers`."
             ],
+            media: [
+              type: :keyword_list,
+              doc:
+                "The bucket that keeps the images and videos agents share from their computers. See `WardrikComputer.Bucket`.",
+              keys: Keyword.delete(WardrikComputer.Bucket.schema(), :req_options)
+            ],
             sprites: [
               type: :keyword_list,
               doc: "Sprites, which `computers` run on. See `WardrikComputer.Sprites`.",
@@ -585,7 +591,7 @@ defmodule WardrikDaemon.Config do
          {:ok, harnesses} <- Harnesses.read(opts[:harnesses]),
          {:ok, rest} <- Rest.read(opts[:rest]),
          {:ok, checkouts} <- Harnesses.checkouts(opts[:checkouts]),
-         {:ok, computers} <- Computers.read(opts[:computers], opts[:sprites]),
+         {:ok, computers} <- Computers.read(opts[:computers], opts[:sprites], opts[:media]),
          {:ok, channels} <- Channels.read(opts[:channels], org),
          {:ok, notify} <- Notify.read(opts[:notify], Enum.map(channels, &elem(&1, 0))),
          {:ok, orgs} <-

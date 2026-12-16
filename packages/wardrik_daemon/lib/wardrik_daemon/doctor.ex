@@ -97,6 +97,7 @@ defmodule WardrikDaemon.Doctor do
       Enum.map(config.harnesses, &harness/1) ++
       Enum.map(config.checkouts, &checkout/1) ++
       sprites(config.computers.adapter, req_options) ++
+      media(config.computers.storage, req_options) ++
       Enum.map(config.channels, &channel(&1, req_options)) ++
       oauth(config) ++
       Enum.map(config.warnings, &{:warn, "config", &1}) ++
@@ -117,6 +118,15 @@ defmodule WardrikDaemon.Doctor do
     end
   rescue
     error in WardrikComputer.Unavailable -> [{:fail, "sprites", Exception.message(error)}]
+  end
+
+  defp media(nil, _req_options), do: []
+
+  defp media({bucket, media}, req_options) do
+    case bucket.count_files([req_options: req_options] ++ media) do
+      {:ok, count} -> [{:ok, "media", "answers, with #{pluralize(count, "shared file")}"}]
+      {:error, why} -> [{:fail, "media", why}]
+    end
   end
 
   defp req_options(opts), do: Keyword.get(opts, :req_options, [])

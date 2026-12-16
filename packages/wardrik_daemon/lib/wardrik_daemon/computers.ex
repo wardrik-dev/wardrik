@@ -24,7 +24,10 @@ defmodule WardrikDaemon.Computers do
   def children(wardrik, %Config{computers: computers}) do
     [
       {WardrikComputer,
-       name: name(wardrik), adapter: computers.adapter, templates: computers.templates}
+       name: name(wardrik),
+       adapter: computers.adapter,
+       templates: computers.templates,
+       storage: computers.storage}
     ]
   end
 
