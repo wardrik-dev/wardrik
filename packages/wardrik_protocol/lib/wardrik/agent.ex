@@ -127,6 +127,8 @@ defmodule Wardrik.Agent do
   defp send_to(scope, agent, input, pid, opts) do
     ref = make_ref()
 
+    # It isn't linked to the caller, who may end before the reply does. This package has no tree.
+    # credo:disable-for-lines:2 Wardrik.Credo.Check.SupervisedProcesses
     {:ok, _task} =
       Task.start(fn ->
         scope

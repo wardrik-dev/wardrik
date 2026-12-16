@@ -31,6 +31,8 @@ defmodule WardrikDaemon.Doctor.Agents do
     store = Wardrik.Store.ETS.new(name: :"wardrik doctor #{System.unique_integer([:positive])}")
     ulid = if Process.whereis(WardrikDaemon.ULID), do: [], else: [WardrikDaemon.ULID]
 
+    # A command has no tree. This is stopped once the agent files are checked.
+    # credo:disable-for-lines:2 Wardrik.Credo.Check.SupervisedProcesses
     {:ok, running} =
       Supervisor.start_link([{Wardrik.Store, store} | ulid], strategy: :one_for_one)
 

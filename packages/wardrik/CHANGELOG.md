@@ -4,6 +4,10 @@
 
 - A tool can answer with an image or a file's bytes. Before, the call failed, because its event
   couldn't hold them. The event now has the type of each, without its data.
+- A crash in the vault, an MCP server, a notice, a trigger or a channel restarts that part alone.
+  Before, some of these restarted every agent. `Wardrik.Children` describes the supervision tree.
+- If the event log loses its subscribers, they restart with it. Before, idle agents stopped sleeping,
+  and answers stopped reaching the agents and chats that waited for them.
 
 ## 0.1.1 (2026-12-15)
 

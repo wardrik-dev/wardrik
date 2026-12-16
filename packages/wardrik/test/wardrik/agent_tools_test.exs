@@ -301,7 +301,8 @@ defmodule Wardrik.AgentToolsTest do
       "policy" => %{"allow" => ["agent_ask"]}
     })
 
-    :ok = Supervisor.terminate_child(scope.wardrik, Wardrik.Delegation)
+    followers = Module.concat(scope.wardrik, Followers)
+    :ok = Supervisor.terminate_child(followers, Wardrik.Delegation)
     run!(scope, "agent.ask", %{"agent" => "acme/front", "content" => "Ask the worker"})
 
     assert_receive {Wardrik.EventLog, {"acme/worker", nil}, %{"type" => "wardrik.run.completed"}},
@@ -309,7 +310,7 @@ defmodule Wardrik.AgentToolsTest do
 
     refute_received {:prompted, "From agent" <> _rest}
 
-    {:ok, _pid} = Supervisor.restart_child(scope.wardrik, Wardrik.Delegation)
+    {:ok, _pid} = Supervisor.restart_child(followers, Wardrik.Delegation)
 
     assert_receive {:prompted, "From agent acme/worker:\nIn answer to your message msg_" <> rest},
                    5_000

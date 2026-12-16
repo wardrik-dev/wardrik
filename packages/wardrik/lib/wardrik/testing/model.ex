@@ -96,6 +96,8 @@ defmodule Wardrik.Testing.Model do
 
   @impl GenServer
   def init(answers) do
+    # It is linked to this process, and the port it gets is kept here.
+    # credo:disable-for-lines:2 Wardrik.Credo.Check.SupervisedProcesses
     {:ok, server} =
       Bandit.start_link(
         plug: {__MODULE__.Plug, {:model, self()}},

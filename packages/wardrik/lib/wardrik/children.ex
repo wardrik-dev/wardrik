@@ -1,26 +1,64 @@
 defmodule Wardrik.Children do
-  @moduledoc false
+  @moduledoc """
+  Wardrik's supervision tree, in start order. Everything needs the store, so the store is first and
+  everything restarts with it.
+
+      rest_for_one                the store, then everything else
+        one_for_one Parts
+          one_for_one Services    the vault, OAuth, MCP servers, tool workers, notices
+          rest_for_one Runtime    the event log, the agents, then Followers
+            one_for_one Followers triggers, the sleeper, channels, listeners, delegation
+
+    * Agents look each service up by name when they need it, so a service restarts alone.
+    * The followers subscribe to the event log as they start, so they restart with it.
+    * A supervisor gives up after 3 restarts in 5 seconds, OTP's default, and its own supervisor
+      restarts the group.
+  """
 
   @doc "Returns Wardrik's children, in start order."
   @spec children(Wardrik.t()) :: [Supervisor.child_spec() | {module(), term()}]
-  def children(wardrik),
-    do:
-      [{Wardrik.Store, wardrik.store}] ++
-        vault(wardrik) ++
+  def children(wardrik) do
+    services =
+      vault(wardrik) ++
         oauth(wardrik) ++
         build_broker_children(wardrik) ++
-        mcp(wardrik) ++
-        [
-          events(wardrik),
-          {Wardrik.Notify.Server, wardrik},
-          workers(wardrik),
-          agents(wardrik),
-          triggers(wardrik),
-          {Wardrik.Sleeper, wardrik}
-        ] ++
-        channels(wardrik) ++
-        listeners(wardrik) ++
-        [{Wardrik.Delegation, wardrik}]
+        [mcp_spec(wardrik), workers(wardrik), notifier(wardrik)]
+
+    followers =
+      [triggers(wardrik), sleeper(wardrik)] ++
+        channels(wardrik) ++ listeners(wardrik) ++ [{Wardrik.Delegation, wardrik}]
+
+    runtime = [
+      events(wardrik),
+      agents(wardrik),
+      supervisor(wardrik, Followers, followers, :one_for_one)
+    ]
+
+    parts = [
+      supervisor(wardrik, Services, services, :one_for_one),
+      supervisor(wardrik, Runtime, runtime, :rest_for_one)
+    ]
+
+    [{Wardrik.Store, wardrik.store}, supervisor(wardrik, Parts, parts, :one_for_one)]
+  end
+
+  defp supervisor(wardrik, part, children, strategy) do
+    name = Module.concat(wardrik.name, part)
+    group = {Wardrik.Children.Group, {children, name: name, strategy: strategy}}
+    Supervisor.child_spec(group, id: part)
+  end
+
+  defp notifier(wardrik) do
+    tasks = Wardrik.Notify.Server.tasks(wardrik.name)
+    children = [{Task.Supervisor, name: tasks}, {Wardrik.Notify.Server, wardrik}]
+    supervisor(wardrik, Notifier, children, :one_for_all)
+  end
+
+  defp sleeper(wardrik) do
+    tasks = Wardrik.Sleeper.tasks(wardrik.name)
+    children = [{Task.Supervisor, name: tasks}, {Wardrik.Sleeper, wardrik}]
+    supervisor(wardrik, SleeperSupervisor, children, :one_for_all)
+  end
 
   defp build_broker_children(%Wardrik{broker: nil}), do: []
   defp build_broker_children(wardrik), do: [{Wardrik.Credentials.Broker, wardrik}]
@@ -55,8 +93,6 @@ defmodule Wardrik.Children do
 
     [{Wardrik.OAuth, options ++ oauth}]
   end
-
-  defp mcp(wardrik), do: [mcp_spec(wardrik)]
 
   # The deployment's servers read the deployment's secrets, each owner's server its owner's.
   @doc false
