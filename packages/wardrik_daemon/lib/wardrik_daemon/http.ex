@@ -114,6 +114,8 @@ defmodule WardrikDaemon.HTTP do
     }
   end
 
+  @proxied Plug.RewriteOn.init([:x_forwarded_proto])
+
   plug :match
   plug :dispatch
 
@@ -204,8 +206,13 @@ defmodule WardrikDaemon.HTTP do
   # The dashboard's pages, assets and socket. When the dashboard is off, /web returns not_found.
   match "/web/*_rest" do
     case conn.assigns.daemon.web do
-      nil -> Wardrik.HTTP.call(conn, conn.assigns.daemon.http)
-      _key -> WardrikDaemon.Web.Endpoint.call(conn, WardrikDaemon.Web.Endpoint.init([]))
+      nil ->
+        Wardrik.HTTP.call(conn, conn.assigns.daemon.http)
+
+      _key ->
+        conn
+        |> Plug.RewriteOn.call(@proxied)
+        |> WardrikDaemon.Web.Endpoint.call([])
     end
   end
 

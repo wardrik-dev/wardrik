@@ -55,4 +55,6 @@ machines, and `/web/*` for the [dashboard](/run/dashboard/#from-another-machine)
   Keep the daemon’s HTTP port off the public network.
 - In a container, listen on `0.0.0.0`, and publish `-p 127.0.0.1:4747:4747`.
 - Any proxy that terminates TLS and preserves the path works, such as a load balancer or a tunnel.
+- The dashboard needs the proxy to keep the `Host` header and send `X-Forwarded-Proto: https`.
+  Caddy does both by default; nginx needs `proxy_set_header` for each.
 - Providers with `flow: device` need no callback.

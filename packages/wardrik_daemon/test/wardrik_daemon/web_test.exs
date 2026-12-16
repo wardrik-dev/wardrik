@@ -53,6 +53,42 @@ defmodule WardrikDaemon.WebTest do
         headers: if(cookie, do: [cookie: cookie], else: [])
       )
 
+  test "connects the page's socket behind a proxy that ends TLS, and refuses other sites",
+       context do
+    %{url: url} = daemon(context, true)
+    proxied = [{"host", "agents.acme.example"}, {"x-forwarded-proto", "https"}]
+
+    assert handshake(url, [{"origin", "https://agents.acme.example"} | proxied]) == 101
+    assert handshake(url, [{"origin", "https://other.example"} | proxied]) == 403
+    assert handshake(url, [{"origin", "http://agents.acme.example"} | proxied]) == 403
+  end
+
+  defp handshake(url, headers) do
+    %{port: port} = URI.parse(url)
+
+    key =
+      16
+      |> :crypto.strong_rand_bytes()
+      |> Base.encode64()
+
+    headers =
+      headers ++
+        [
+          {"connection", "upgrade"},
+          {"upgrade", "websocket"},
+          {"sec-websocket-version", "13"},
+          {"sec-websocket-key", key}
+        ]
+
+    lines = Enum.map(headers, fn {name, value} -> [name, ": ", value, "\r\n"] end)
+    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false])
+    path = "/web/live/websocket?vsn=2.0.0"
+    :ok = :gen_tcp.send(socket, ["GET ", path, " HTTP/1.1\r\n", lines, "\r\n"])
+    {:ok, "HTTP/1.1 " <> <<status::binary-size(3)>> <> _rest} = :gen_tcp.recv(socket, 0, 5_000)
+    :gen_tcp.close(socket)
+    String.to_integer(status)
+  end
+
   test "signs in with a link, serves the dashboard and its pages, and signs out", context do
     context = daemon(context, true)
 
