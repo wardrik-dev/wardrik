@@ -120,6 +120,10 @@ defmodule WardrikWeb.SettingsLive do
   def handle_event(event, value, socket),
     do: {:noreply, assign(socket, :params, Form.handle(event, value, socket.assigns.params))}
 
+  @impl true
+  def handle_info({WardrikWeb.Components, :flash, kind, message}, socket),
+    do: {:noreply, put_flash(socket, kind, message)}
+
   defp open(socket, item) do
     %{schema: schema, owner: owner} = socket.assigns
     values = item["input"] || Map.take(item, Map.keys(schema["properties"]))
@@ -257,6 +261,14 @@ defmodule WardrikWeb.SettingsLive do
         </button>
       </div>
     </form>
+
+    <.panels
+      :if={!@error}
+      dashboard={@dashboard}
+      slot={@page.key}
+      scope={@scope}
+      assigns={%{owner: @owner}}
+    />
     """
   end
 end

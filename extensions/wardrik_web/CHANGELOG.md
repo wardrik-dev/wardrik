@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An extension can add panels to the MCP servers, Secrets, Notify targets and OAuth apps pages, in
+  the slots `:servers`, `:secrets`, `:notify_targets` and `:oauth_apps`.
 - The agent page has a Files tab. It lists, searches, edits, adds, uploads and deletes the files in
   the agent's workspace. Markdown files show as formatted pages. Uploads need `:pubsub_server` in
   your endpoint's configuration, which new Phoenix apps have.

@@ -329,6 +329,49 @@ defmodule WardrikDaemon.WebTest do
     assert render_async(health, 20_000) =~ "web_search has a key"
   end
 
+  test "imports the chosen variables of a pasted .env file", context do
+    context = daemon(context, true)
+    write(context, "agents/finder.md", "---\ntools: [web_search]\n---\nYou find.\n")
+    conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
+    {:ok, secrets, _html} = live(conn, "/web/secrets?owner=deployment")
+    paste = &render_submit(form(secrets, "#env-paste", %{"text" => &1}))
+
+    assert paste.("# nothing\nEMPTY=\n") =~ "That sets no variables."
+
+    html = paste.("export BRAVE_API_KEY='s3cret'\nHOOK_SECRET=h00k\nDATABASE_URL=postgres://x\n")
+    assert html =~ "agent finder&#39;s web_search"
+    refute html =~ "s3cret"
+    assert has_element?(secrets, "input[value=BRAVE_API_KEY][checked]")
+    refute has_element?(secrets, "input[value=DATABASE_URL][checked]")
+
+    secrets
+    |> form("#env-choose", %{
+      "chosen" => ["BRAVE_API_KEY", "HOOK_SECRET"],
+      "purpose" => %{"HOOK_SECRET" => "signing_secret"}
+    })
+    |> render_submit()
+
+    assert render(secrets) =~ "Saved BRAVE_API_KEY, HOOK_SECRET."
+
+    {:ok, %{"secrets" => saved}} =
+      Client.run(context.admin, "secrets.list", %{"owner" => "deployment"})
+
+    assert %{"BRAVE_API_KEY" => "api_key", "HOOK_SECRET" => "signing_secret"} ==
+             Map.new(saved, &{&1["name"], &1["purpose"]})
+
+    assert paste.("HOOK_SECRET=new") =~ "Replaces the saved one"
+
+    assert secrets
+           |> form("#env-choose", %{"chosen" => []})
+           |> render_submit() =~ "Choose the variables to save."
+
+    secrets
+    |> element("#env-import button", "Cancel")
+    |> render_click()
+
+    assert has_element?(secrets, "#env-paste")
+  end
+
   test "hides the checks from a person who may not read the configuration", context do
     context = daemon(context, true)
 

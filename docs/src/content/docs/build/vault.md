@@ -32,6 +32,9 @@ wardrik vault setup           # asks for each missing secret and hides what you 
 wardrik vault import .env     # seals each variable in .env that the deployment needs
 ```
 
+On the [dashboard](/run/dashboard/), the Health page asks for each missing secret, and the Secrets
+page imports a pasted `.env` file.
+
 Illustrative output of `--check`:
 
 ```text

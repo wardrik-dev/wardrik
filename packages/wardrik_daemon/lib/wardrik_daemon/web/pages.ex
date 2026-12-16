@@ -2,7 +2,7 @@ defmodule WardrikDaemon.Web.Pages do
   @moduledoc """
   The daemon's own pages in the dashboard: health, ceilings, tokens and the configuration. The
   dashboard's settings pages read the daemon's servers, secrets, notify targets, OAuth apps and
-  connections.
+  connections. The Secrets page has a panel that imports an `.env` file.
   """
   use WardrikWeb.Extension
 
@@ -16,4 +16,8 @@ defmodule WardrikDaemon.Web.Pages do
       %Page{path: "tokens", label: "Tokens", live: WardrikDaemon.Web.TokensLive},
       %Page{path: "config", label: "Configuration", live: WardrikDaemon.Web.ConfigLive}
     ]
+
+  @impl WardrikWeb.Extension
+  def panels(:secrets), do: [WardrikDaemon.Web.EnvImport]
+  def panels(_slot), do: []
 end

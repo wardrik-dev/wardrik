@@ -7,7 +7,7 @@ defmodule WardrikDaemon.EnvFile do
     case File.read(path) do
       {:ok, text} ->
         text
-        |> variables()
+        |> parse()
         |> Map.merge(env)
 
       {:error, _reason} ->
@@ -31,7 +31,9 @@ defmodule WardrikDaemon.EnvFile do
     trimmed != "" and not String.starts_with?(trimmed, "#") and variable(line) == []
   end
 
-  defp variables(text) do
+  @doc "Returns the variables an env file's `text` sets."
+  @spec parse(String.t()) :: %{String.t() => String.t()}
+  def parse(text) do
     text
     |> String.split(["\r\n", "\n"])
     |> Enum.flat_map(&variable/1)
