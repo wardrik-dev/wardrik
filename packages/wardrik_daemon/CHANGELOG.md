@@ -15,6 +15,9 @@
 - `media` can name an HTTP service instead of a bucket, as `{url: ..., token: ...}`. The service gives
   out the upload links, so the daemon doesn't hold the bucket's keys. See
   `WardrikComputer.MediaService`.
+- `events` in `config.yaml` posts every agent's events, and the changes the audit records, to a URL
+  as they happen. Requests are signed, and hold up to 100 CloudEvents. `types` picks which events
+  to send. See `WardrikDaemon.EventWebhook`.
 - Agents with a computer say in a pull request what they checked, and what they didn't test.
 - `orgs.<org>.computers` gives a computer to an org. A computer no org lists is the deployment's
   org's.

@@ -77,6 +77,7 @@ notify:
 | [`broker`](#broker) | none | a service of your own that gives credentials |
 | [`channels`](#channels) | `{}` | chat apps |
 | [`notify`](#notify) | `{}` | notice targets |
+| [`events`](#events) | none | a URL that receives every agent's events |
 | [`workspace`](#workspace) | none | which agents can mount which workspaces |
 | `brave.api_key` | none | the API key for `web_search` |
 | `vault.keys` | `[]` | vault keys; default: `WARDRIK_VAULT_KEY` or a generated `vault_key` file |
@@ -415,6 +416,24 @@ notify:
 - A target name can't contain `:`.
 - `retries` sets how a failed notice is retried; default `{attempts: 3, max_wait: 10000}`.
 - Orgs and users add their own webhooks over the [HTTP API](/reference/http-api/#save-a-notify-target).
+
+## events
+
+```yaml
+events:
+  url: https://example.com/wardrik/events
+  secret: "${EVENTS_SECRET}"
+  types: [wardrik.run.completed, wardrik.run.interrupted]
+```
+
+The daemon posts each agent's [events](/reference/events/), and the changes in the audit log, to
+`url` about a second after they happen.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `url` | required | the URL that receives the events |
+| `secret` | required | signs each request; see [Receive events at a URL](/reference/events/#receive-events-at-a-url) |
+| `types` | every stored event | the event types to send |
 
 ## workspace
 

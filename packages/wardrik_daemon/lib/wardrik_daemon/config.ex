@@ -14,6 +14,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Config.Rest
   alias WardrikDaemon.Config.Sources
   alias WardrikDaemon.Dirs
+  alias WardrikDaemon.EventWebhook
 
   @wardrik [
     :deployment,
@@ -173,6 +174,12 @@ defmodule WardrikDaemon.Config do
               type: {:map, :string, :any},
               default: %{},
               doc: "Where agents' notices go. See `WardrikDaemon.Config.Notify`."
+            ],
+            events: [
+              type: :keyword_list,
+              doc:
+                "Where agents' events and the audit's changes go. See `WardrikDaemon.EventWebhook`.",
+              keys: EventWebhook.schema()
             ],
             workspace: [
               type: {:map, :string, :any},
@@ -344,14 +351,14 @@ defmodule WardrikDaemon.Config do
             oauth: nil,
             channels: [],
             notify: [],
+            events: nil,
             workspace: [],
             brave: nil,
             keys: [],
             port: 4747,
             ip: {127, 0, 0, 1},
             trusted_workers: false,
-            web: true,
-            web_session_days: 30,
+            web: [enabled: true, session_days: 30],
             storage: nil,
             cluster: nil,
             wardrik: [],
@@ -380,14 +387,14 @@ defmodule WardrikDaemon.Config do
           oauth: keyword() | nil,
           channels: keyword(),
           notify: keyword(),
+          events: keyword() | nil,
           workspace: [shared: %{String.t() => %{read: [String.t()], write: [String.t()]}}],
           brave: String.t() | nil,
           keys: [String.t()],
           port: :inet.port_number(),
           ip: :inet.ip_address(),
           trusted_workers: boolean(),
-          web: boolean(),
-          web_session_days: pos_integer(),
+          web: [enabled: boolean(), session_days: pos_integer()],
           storage: storage(),
           cluster: Cluster.t() | nil,
           wardrik: keyword(),
@@ -635,14 +642,14 @@ defmodule WardrikDaemon.Config do
         computers: computers,
         channels: channels,
         notify: notify,
+        events: opts[:events],
         workspace: workspace,
         brave: opts[:brave][:api_key],
         keys: opts[:vault][:keys],
         port: opts[:http][:port],
         ip: opts[:http][:ip],
         trusted_workers: opts[:http][:trusted_workers],
-        web: opts[:web][:enabled],
-        web_session_days: opts[:web][:session_days],
+        web: opts[:web],
         storage: storage,
         cluster: cluster,
         wardrik: Keyword.take(opts, @wardrik)

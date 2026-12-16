@@ -88,7 +88,7 @@ defmodule WardrikDaemon.Web do
           name: "web dashboard",
           subject: link.subject,
           groups: link.groups,
-          expires: DateTime.add(DateTime.utc_now(), daemon.config.web_session_days, :day)
+          expires: DateTime.add(DateTime.utc_now(), daemon.config.web[:session_days], :day)
         )
 
       {:ok, session, chat(agent)}
@@ -103,7 +103,7 @@ defmodule WardrikDaemon.Web do
   """
   @spec renew(map(), String.t()) :: :ok
   def renew(daemon, secret) do
-    days = daemon.config.web_session_days
+    days = daemon.config.web[:session_days]
     half = DateTime.add(DateTime.utc_now(), days * 12, :hour)
     Tokens.renew(daemon.store, secret, half, DateTime.add(DateTime.utc_now(), days, :day))
   end

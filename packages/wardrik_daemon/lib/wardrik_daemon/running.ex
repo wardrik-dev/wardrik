@@ -6,7 +6,8 @@ defmodule WardrikDaemon.Running do
 
     1. `WardrikBrave`, for `web_search`, `WardrikGateway`, which every model call goes
        through, `WardrikACP`, `WardrikDaemon.Rest`, which reads `rest`'s APIs, and
-       `WardrikComputer`, if `computers` names any.
+       `WardrikComputer`, if `computers` names any, and `WardrikDaemon.EventWebhook`, if `events`
+       is set.
     2. Wardrik, with `WardrikDaemon.Authorizer`.
     3. `WardrikDaemon.Pairings`.
     4. `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`.
@@ -27,6 +28,7 @@ defmodule WardrikDaemon.Running do
   alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Config
   alias WardrikDaemon.Dirs
+  alias WardrikDaemon.EventWebhook
   alias WardrikDaemon.Policies
 
   require Logger
@@ -45,7 +47,8 @@ defmodule WardrikDaemon.Running do
     orgs = %{org: config.org, orgs: config.orgs, policies: policies}
     daemon = Wardrik.Store.scope(store, "wardrik_daemon")
     gateway = gateway(name)
-    web = if config.web, do: WardrikDaemon.Web.key(keys)
+    web = if config.web[:enabled], do: WardrikDaemon.Web.key(keys)
+    events = event_webhooks(name, config.events)
 
     own = %{
       wardrik: name,
@@ -86,6 +89,7 @@ defmodule WardrikDaemon.Running do
               config.org
             ),
           notify: config.notify,
+          sinks: events,
           defaults: config.defaults,
           prices: config.prices,
           model_options: config.model_options,
@@ -123,6 +127,7 @@ defmodule WardrikDaemon.Running do
          egress: WardrikDaemon.Egress.check(config)}
       ] ++
         WardrikDaemon.Computers.children(name, config) ++
+        events ++
         [
           {Wardrik, wardrik},
           {WardrikDaemon.Pairings, name: WardrikDaemon.Pairings.name(name)}
@@ -154,6 +159,13 @@ defmodule WardrikDaemon.Running do
   end
 
   defp gateway(name), do: Module.concat(name, Gateway)
+
+  defp event_webhooks(_name, nil), do: []
+
+  defp event_webhooks(name, opts) do
+    webhook = Module.concat(name, EventWebhook)
+    [{EventWebhook, [name: webhook] ++ opts}]
+  end
 
   defp dashboard(nil, _daemon), do: []
 
