@@ -130,7 +130,11 @@ defmodule WardrikDaemon.Config.Options do
 
   defp value(spec, text, _path) when is_binary(text), do: {:ok, choose(spec[:type], text)}
   defp value(spec, list, _path) when is_list(list), do: {:ok, list(spec[:type], list)}
+  defp value(spec, number, _path) when is_integer(number), do: {:ok, widen(spec[:type], number)}
   defp value(_spec, value, _path), do: {:ok, value}
+
+  defp widen(:float, number), do: number / 1
+  defp widen(_type, number), do: number
 
   defp keyword?(type) when type in [:keyword_list, :non_empty_keyword_list], do: true
   defp keyword?({:or, types}), do: Enum.any?(types, &keyword?/1)

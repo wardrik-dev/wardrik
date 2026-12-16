@@ -128,6 +128,7 @@ used for the request).
 | `wardrik.agent.cleared` | `agent` | the agent's conversation was cleared |
 | `wardrik.agent.forgotten` | `agent`, `resource?` | the agent was removed |
 | `wardrik.agents.reloaded` | `nodes` | the agent files were reloaded |
+| `wardrik.config.saved` | `config.changed` | the deployment's settings were saved; `changed` lists those that changed |
 | `wardrik.conversation.cleared` | `messages_before` | the conversation was cleared |
 | `wardrik.conversation.compacted` | `messages_before`, `messages_after`, `tokens_before`, `tokens_after` | older history was summarised |
 | `wardrik.trigger.set` | `agent`, `trigger` | a trigger was set |

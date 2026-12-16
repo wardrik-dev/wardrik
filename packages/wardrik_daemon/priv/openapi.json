@@ -45,6 +45,10 @@
       "description": "The tokens the HTTP API is reached with."
     },
     {
+      "name": "Configuration",
+      "description": "The settings that can be changed while the daemon runs."
+    },
+    {
       "name": "Docs",
       "description": "Wardrik's documentation, from docs.wardrik.tech."
     }
@@ -396,6 +400,90 @@
                 "$ref": "#/components/schemas/web_input"
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/config": {
+      "get": {
+        "operationId": "config.read",
+        "summary": "Read the settings",
+        "description": "Returns the settings that can be changed while the daemon runs: those saved, and those config.yaml sets.",
+        "tags": [
+          "Configuration"
+        ],
+        "x-wardrik-action": "config.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-resource": "deployment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/config"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "operationId": "config.save",
+        "summary": "Save the settings",
+        "description": "Saves the settings in place of those saved before, so send every setting you want to keep. A setting in config.yaml wins over a saved one. If a setting changed, Wardrik restarts on every node to use it. This takes a few seconds.",
+        "tags": [
+          "Configuration"
+        ],
+        "x-wardrik-action": "config.save",
+        "x-wardrik-effect": "change",
+        "x-wardrik-resource": "deployment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/config_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings, as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/config"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -1069,6 +1157,278 @@
           "markdown": {
             "type": "string",
             "description": "The page, as Markdown."
+          }
+        }
+      },
+      "config_input": {
+        "title": "The settings to save",
+        "description": "Settings with the keys of config.yaml. A setting you leave out uses its default, or the value in config.yaml.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "type": "object",
+            "description": "How much each node takes on.",
+            "additionalProperties": false,
+            "properties": {
+              "max_per_node": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The most agents and conversations a node runs at once. No limit unless set."
+              },
+              "max_memory": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "A node above this percentage of the machine's memory takes no new agents. No limit unless set."
+              },
+              "max_cpu": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "A node above this CPU percentage takes no new agents. No limit unless set."
+              },
+              "hibernate_after": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The seconds an agent stays idle before Wardrik shrinks its memory use. Never unless set."
+              }
+            }
+          },
+          "idle_timeout": {
+            "oneOf": [
+              {
+                "title": "A number",
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "title": "Never",
+                "const": "infinity"
+              }
+            ],
+            "description": "The seconds an agent stays idle before it sleeps. 900 unless set. A sleeping agent uses no memory, and wakes when something asks it."
+          },
+          "approval_timeout": {
+            "oneOf": [
+              {
+                "title": "A number",
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "title": "Never",
+                "const": "infinity"
+              }
+            ],
+            "description": "The seconds a turn waits for a person's decision before its pending calls are rejected. 259200, which is 3 days, unless set."
+          },
+          "retention": {
+            "oneOf": [
+              {
+                "title": "A number",
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "title": "Never",
+                "const": "infinity"
+              }
+            ],
+            "description": "The days to keep events. 30 unless set."
+          },
+          "defaults": {
+            "type": "object",
+            "description": "What agents use when their definition doesn't say.",
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The model for agents that don't name one, as provider:model or the name of a model endpoint."
+              }
+            }
+          },
+          "models": {
+            "type": "object",
+            "description": "How agents call models.",
+            "additionalProperties": false,
+            "properties": {
+              "options": {
+                "type": "object",
+                "description": "Options for every model call. An agent's model_options win over them.",
+                "additionalProperties": false,
+                "properties": {
+                  "temperature": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 2,
+                    "description": "How much the model varies its answers, from 0 to 2. The provider's default unless set."
+                  },
+                  "max_tokens": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The most tokens a model writes in one answer."
+                  },
+                  "reasoning_effort": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "minimal",
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh"
+                    ],
+                    "description": "How much a reasoning model thinks before it answers."
+                  }
+                }
+              },
+              "gateway": {
+                "type": "object",
+                "description": "Limits and fallbacks for every model call.",
+                "additionalProperties": false,
+                "properties": {
+                  "max_per_provider": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1024,
+                    "description": "The most calls a node makes to one provider at the same time. More calls go to a fallback or wait their turn. 64 unless set."
+                  },
+                  "max_concurrency": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "description": "The most calls a node makes to a model at the same time, by model."
+                  },
+                  "limits": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "minProperties": 1,
+                      "properties": {
+                        "requests_per_minute": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The most calls a minute."
+                        },
+                        "tokens_per_minute": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The most input and output tokens a minute."
+                        }
+                      }
+                    },
+                    "description": "The most a node sends to a provider each minute, by provider, such as anthropic."
+                  },
+                  "fallbacks": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 1
+                    },
+                    "description": "The models to call, in order, when a model fails or is full."
+                  },
+                  "breaker": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "When to stop calling a model that keeps failing.",
+                    "properties": {
+                      "failures": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The failures after which calls skip the model. 5 unless set."
+                      },
+                      "within": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "The seconds the failures are counted over. 30 unless set."
+                      },
+                      "open_for": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "The seconds before one call tests the model again. 30 unless set."
+                      }
+                    }
+                  },
+                  "wait": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "The most seconds a call waits for a model that has room. 600 unless set."
+                  }
+                }
+              },
+              "endpoints": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "model",
+                    "base_url"
+                  ],
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The model to call, as provider:model. Its price applies."
+                    },
+                    "base_url": {
+                      "type": "string",
+                      "pattern": "^https?://",
+                      "description": "The URL of a server with the provider's API, or an OpenAI-compatible one."
+                    },
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The name of the saved API key to send. No key is sent unless set."
+                    }
+                  }
+                },
+                "description": "Models on servers of your own, by name. An agent uses one when its model is the name."
+              }
+            }
+          }
+        },
+        "examples": [
+          {
+            "agents": {
+              "max_per_node": 200
+            },
+            "models": {
+              "gateway": {
+                "max_per_provider": 128
+              }
+            }
+          }
+        ]
+      },
+      "config": {
+        "title": "The settings",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "saved",
+          "config"
+        ],
+        "properties": {
+          "saved": {
+            "type": "object",
+            "description": "The saved settings, with the keys of config.yaml."
+          },
+          "config": {
+            "type": "object",
+            "description": "The settings config.yaml has, which win over saved ones. A ${NAME} is returned as it's written."
+          },
+          "problem": {
+            "type": "string",
+            "description": "Why the daemon can't use the saved settings. It runs without them until you save settings that work."
           }
         }
       }

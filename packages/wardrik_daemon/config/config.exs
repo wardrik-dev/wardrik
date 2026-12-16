@@ -6,10 +6,16 @@ config :logger, level: if(config_env() == :test, do: :warning, else: :info)
 # IPv6 address. Connections use IPv4 alone by default.
 config :req, :default_options, inet6: true
 
-# Connections for agents' model calls: 64 per provider host, where ReqLLM keeps 8 by default.
+# The most connections to one provider host. They open as calls need them, and
+# `models.gateway.max_per_provider` sets how many calls run at once.
 config :req_llm, :finch,
   pools: %{
-    default: [protocols: [:http1], size: 64, count: 1, conn_opts: [transport_opts: [inet6: true]]]
+    default: [
+      protocols: [:http1],
+      size: 1024,
+      count: 1,
+      conn_opts: [transport_opts: [inet6: true]]
+    ]
   }
 
 # Local, fine-tuned and endpoint models are often missing from ReqLLM's catalog, which would

@@ -17,7 +17,8 @@ defmodule WardrikGateway do
   With `WardrikCore` alone, pass the same entry in an agent's `:middleware`.
 
     * A model with an open breaker is skipped. The call goes to the next model in `fallbacks`.
-    * A call to a model at its `max_concurrency` goes to the next model in `fallbacks` at once.
+    * A call to a model at its `max_concurrency`, or to a provider at `max_per_provider`, goes to
+      the next model in `fallbacks` at once.
     * A call to a provider at its limit goes to the next model whose provider has room. With none,
       it's delayed until the provider has capacity.
     * A call that no model can take waits. A freed slot goes to the oldest waiting call it fits.

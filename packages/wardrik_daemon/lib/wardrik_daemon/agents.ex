@@ -4,7 +4,9 @@ defmodule WardrikDaemon.Agents do
 
   On reload:
 
-    * if `config.yaml` or `policies/` changed, the daemon restarts.
+    * if `config.yaml`, `policies/` or a saved setting changed, the daemon restarts.
+    * if `config.yaml` or a policy doesn't read, the daemon keeps what it read at start, and the
+      reload's problems say why.
     * a changed file's agent gets its new definition and keeps its ID.
     * a removed file's agent is forgotten.
     * agents made from a file's agent, as members' own are, are defined again from it.
@@ -21,7 +23,8 @@ defmodule WardrikDaemon.Agents do
     * `:wardrik` - the Wardrik.
     * `:dir` - the `agents/` directory.
     * `:config` - the `WardrikDaemon.Config`.
-    * `:restart` - restarts the daemon if `config.yaml` or `policies/` changed. Returns whether it did.
+    * `:restart` - restarts the daemon if its configuration changed. Returns `{:ok, :restarting}` if
+      it does, `{:ok, :unchanged}`, or `{:error, why}` if the configuration doesn't read.
     * `:store` - where it keeps agents' records.
   """
 
@@ -43,8 +46,13 @@ defmodule WardrikDaemon.Agents do
 
   @impl Wardrik.Declarations
   def reload(opts) do
-    restart = opts[:restart] || fn -> false end
-    if restart.(), do: [], else: define_all(opts)
+    restart = opts[:restart] || fn -> {:ok, :unchanged} end
+
+    case restart.() do
+      {:ok, :restarting} -> []
+      {:ok, :unchanged} -> define_all(opts)
+      {:error, why} -> [log(why) | define_all(opts)]
+    end
   end
 
   defp define_all(opts) do

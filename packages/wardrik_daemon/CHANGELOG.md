@@ -47,6 +47,16 @@
 - The dashboard has a Model prices page. Use it to set what a model costs when the catalog has no
   price for it, such as `zai_coding_plan:glm-5.3-flash`, so that its runs record a cost. Prices in
   `config.yaml` stay as they are, and open read-only.
+- The dashboard has a Settings page. It sets how many agents a node runs, timeouts, how long events
+  are kept, the agents' default model, the model gateway and model endpoints. Saving a change
+  restarts Wardrik on every node to use it. A setting in `config.yaml` wins over a saved one.
+- `GET /v1/config` and `PUT /v1/config` read and save the same settings.
+- `models.gateway.max_per_provider` sets how many calls a node makes to one provider at the same
+  time, which is 64 unless set. Calls over it go to a fallback, or wait their turn. Before, a call
+  over 64 always waited, and the number was fixed.
+- If `config.yaml` or a policy doesn't read, the answer to a reload says why in `problems`. Before,
+  only the log did.
+- A whole number works for a setting that takes a decimal, such as `temperature: 1`.
 
 ## 0.1.1 (2026-12-15)
 

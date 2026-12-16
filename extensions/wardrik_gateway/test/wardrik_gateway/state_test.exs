@@ -50,6 +50,18 @@ defmodule WardrikGateway.StateTest do
     |> State.serve(now)
   end
 
+  test "sends calls over a provider's most to a fallback, or queues them" do
+    state = state(max_per_provider: 2)
+    {{:go, @turbo, _admission}, held, state} = ask(state, [@turbo], 0, 1_000)
+    {{:go, @glm, _admission}, _held, state} = ask(state, [@glm], 0, 1_000)
+
+    assert {{:go, @mini, %{full: [@flash]}}, _ref, state} = ask(state, [@flash, @mini], 0, 1_000)
+    assert {:waiting, queued, state} = ask(state, [@flash], 0, 1_000)
+
+    {answers, _state} = free(state, held, 10)
+    assert {:go, @flash, %{queued: 10}} = answer(answers, queued)
+  end
+
   test "plans a model's fallbacks after it" do
     state = state(fallbacks: %{@haiku => [@mini]})
     assert {[@haiku, @mini], 600_000} = State.plan(state, @haiku)

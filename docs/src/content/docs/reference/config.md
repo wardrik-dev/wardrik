@@ -50,9 +50,11 @@ notify:
 ```
 
 - The file is `config.yaml` in the [config directory](#directories). If it's missing, every key uses its default.
+- The dashboard's [Settings](/run/dashboard/#change-settings) page changes many of these settings
+  while the daemon runs. A setting in `config.yaml` wins over a saved one.
 - `wardrik reload` applies a change. `wardrik doctor` validates the file without starting the daemon.
 - An unknown key or invalid value prevents startup, and the error names the setting. On a reload,
-  the daemon keeps running with the previous settings and logs the error.
+  the daemon keeps running with the previous settings, and the reload reports the error.
 - The keys `tools`, `tokens` and `ssh` are reserved. The daemon skips them with a warning.
 - `${NAME}` resolves from the environment, then the [env file](#directories), then the deployment's vault
   secret `NAME` (`wardrik vault put NAME`). `vault`, `http` and `storage` resolve from the environment only.
@@ -525,6 +527,9 @@ agents:
 | `max_memory` | none | percent of the machine's memory above which a node takes no new agents |
 | `max_cpu` | none | percent of the machine's CPU above which a node takes no new agents |
 | `hibernate_after` | none | the seconds an agent stays idle before Wardrik shrinks its memory use |
+
+When every node is at a limit, a message to an agent that isn't running returns `503` and says why.
+An agent that sleeps after its `idle_timeout` makes room for another.
 
 New agents start on the node with the most available capacity. See
 [Spread agents](/run/cluster/#spread-agents).

@@ -24,6 +24,15 @@ defmodule WardrikGateway.Settings do
               Models not listed are unlimited.
               """
             ],
+            max_per_provider: [
+              type: {:or, [:pos_integer, {:in, [:infinity]}]},
+              default: :infinity,
+              doc: """
+              The most concurrent calls to any one provider, over all its models. A call to a full
+              provider does as a call to a full model does. Your HTTP client needs as many
+              connections for each provider's host.
+              """
+            ],
             limits: [
               type: {:custom, __MODULE__, :limits, []},
               default: %{},
@@ -70,6 +79,7 @@ defmodule WardrikGateway.Settings do
     %{
       fallbacks: opts[:fallbacks],
       max_concurrency: opts[:max_concurrency],
+      max_per_provider: opts[:max_per_provider],
       limits: opts[:limits],
       breaker: Map.new(opts[:breaker]),
       wait: opts[:wait]

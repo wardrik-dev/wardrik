@@ -15,6 +15,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Config.Sources
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
+  alias WardrikDaemon.SavedConfig
 
   @wardrik [
     :deployment,
@@ -105,8 +106,9 @@ defmodule WardrikDaemon.Config do
                   type: {:map, :string, :any},
                   default: %{},
                   doc: """
-                  What every model call goes through: `fallbacks` and `max_concurrency`, the most
-                  concurrent calls by model, `limits` by provider (`requests_per_minute`,
+                  What every model call goes through: `fallbacks`, `max_concurrency`, the most
+                  concurrent calls by model, `max_per_provider`, the most concurrent calls to any
+                  one provider, which is 64 unless set, `limits` by provider (`requests_per_minute`,
                   `tokens_per_minute`), `breaker` (`failures`, and `within` and `open_for` in
                   seconds), and `wait`, the longest a call waits, in seconds. See
                   `WardrikGateway`.
@@ -407,11 +409,12 @@ defmodule WardrikDaemon.Config do
   @doc """
   Reads `config.yaml` from the config directory, filling `${NAME}` from `env`, then `vault`.
 
-  A missing file reads as the defaults.
+  A missing file reads as the defaults. `saved` fills in the settings that the file leaves out. See
+  `WardrikDaemon.SavedConfig`.
   """
-  @spec read(Dirs.t(), %{String.t() => String.t()}, vault() | nil) ::
+  @spec read(Dirs.t(), %{String.t() => String.t()}, vault() | nil, SavedConfig.settings()) ::
           {:ok, t()} | {:error, String.t()}
-  def read(dirs, env, vault \\ nil) do
+  def read(dirs, env, vault \\ nil, saved \\ %{}) do
     path = Dirs.config(dirs, "config.yaml")
 
     with {:ok, yaml} <- yaml(path, env),
@@ -420,6 +423,7 @@ defmodule WardrikDaemon.Config do
          {:ok, opts} <-
            early
            |> Map.merge(late)
+           |> SavedConfig.fill(saved)
            |> Options.validate(@schema, nil),
          {:ok, config} <- sections(opts) do
       {:ok, %{config | warnings: later(yaml)}}
