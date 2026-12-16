@@ -22,6 +22,10 @@ defmodule WardrikWeb.NodesLive do
   @impl true
   def handle_event("reload", _params, socket) do
     case Wardrik.Scope.run(socket.assigns.scope, "deployment.reload", %{}) do
+      {:ok, %{"problems" => [_problem | _others] = problems}} ->
+        {:noreply,
+         load(put_flash(socket, :error, Enum.map_join(problems, " ", &"Wardrik #{&1}")))}
+
       {:ok, _answer} ->
         {:noreply, load(put_flash(socket, :info, "Reloaded agent definitions."))}
 
@@ -196,7 +200,11 @@ defmodule WardrikWeb.NodesLive do
       lead="The nodes in the cluster, their resource use, and the agents that use the most memory. This page refreshes every 5 seconds."
     >
       <:actions>
-        <button class="btn" phx-click="reload" data-confirm="Reload all agent definitions?">Reload definitions</button>
+        <button
+          class="btn"
+          phx-click="reload"
+          data-confirm="Reload all agent definitions? If the configuration changed too, Wardrik restarts."
+        >Reload definitions</button>
       </:actions>
     </.head>
     <div :if={@error} class="flash error">{@error}</div>

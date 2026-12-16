@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `max_per_provider`: the most concurrent calls to any one provider, over all its models. Calls over
+  it go to a fallback, or wait their turn. Unlimited unless set.
+
 ## 0.1.0 (2026-12-14)
 
 - The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.

@@ -18,6 +18,9 @@ defmodule Wardrik.Reason do
       iex> Wardrik.Reason.message(:not_found)
       "not found"
 
+      iex> Wardrik.Reason.message({:capacity_limit, :no_available_nodes})
+      "Every node runs as many agents as its limits allow. Try again once some agents sleep, or raise the limits."
+
   A model's stream that broke gets the words of the failure that broke it, such as "connection
   refused", not ReqLLM's message, which quotes that failure as an Elixir term.
 
@@ -48,6 +51,11 @@ defmodule Wardrik.Reason do
 
   def message({%{__exception__: true} = exception, stacktrace}) when is_list(stacktrace),
     do: Exception.message(exception)
+
+  def message({:capacity_limit, _reason}),
+    do:
+      "Every node runs as many agents as its limits allow. Try again once some agents sleep, or " <>
+        "raise the limits."
 
   def message({:http, status}) when is_integer(status), do: "HTTP #{status}"
 

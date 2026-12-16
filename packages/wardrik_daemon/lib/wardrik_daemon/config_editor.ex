@@ -1,0 +1,138 @@
+defmodule WardrikDaemon.ConfigEditor do
+  @moduledoc """
+  Reads and saves the settings that people can change while the daemon runs: how much each node
+  takes on, timeouts, the model gateway, model endpoints and the defaults for agents.
+
+      {:ok, %{"saved" => saved, "config" => _file}} = ConfigEditor.read(editor)
+      saved = put_in(saved, ["agents"], %{"max_per_node" => 200})
+      {:ok, _settings} = ConfigEditor.save(editor, scope, saved)
+
+  `WardrikDaemon.SavedConfig` keeps the settings, and `config.yaml` wins over them. Saving a change
+  restarts Wardrik on every node of the cluster, because Wardrik reads its settings as it starts.
+  """
+
+  alias Wardrik.Error
+  alias Wardrik.Operations.Changes
+  alias Wardrik.Scope
+  alias WardrikDaemon.Config
+  alias WardrikDaemon.Running
+  alias WardrikDaemon.SavedConfig
+
+  @enforce_keys [:wardrik, :store, :dirs, :read_config]
+  defstruct @enforce_keys
+
+  @typedoc """
+  The daemon's name, the store it keeps its settings in, its directories, and a function that reads
+  `config.yaml` with the saved settings it's given.
+  """
+  @type t() :: %__MODULE__{
+          wardrik: atom(),
+          store: Wardrik.Store.t(),
+          dirs: WardrikDaemon.Dirs.t(),
+          read_config: (SavedConfig.settings() -> {:ok, Config.t()} | {:error, String.t()})
+        }
+
+  @doc """
+  Returns the `"saved"` settings, and those that `"config"` sets, which `config.yaml` is. `"problem"`
+  says why the daemon can't use the saved settings, and is there only when it can't.
+  """
+  @spec read(t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def read(%__MODULE__{} = editor, schema) do
+    with {:ok, yaml} <- read_file(editor.dirs) do
+      saved = SavedConfig.read(editor.store)
+      settings = %{"saved" => saved, "config" => take(yaml, schema)}
+      {:ok, add_problem(settings, editor.read_config.(saved))}
+    end
+  end
+
+  @doc """
+  Saves `settings` in place of those saved before, and restarts Wardrik if they changed. Returns the
+  settings as `read/2` does.
+  """
+  @spec save(t(), Scope.t(), settings: SavedConfig.settings(), schema: map()) ::
+          {:ok, map()} | {:error, Error.t()}
+  def save(%__MODULE__{} = editor, %Scope{} = scope, opts) do
+    settings = Keyword.fetch!(opts, :settings)
+    schema = Keyword.fetch!(opts, :schema)
+    changed = list_changes(SavedConfig.read(editor.store), settings, schema)
+
+    with {:ok, config} <- check(editor, settings),
+         :ok <- check_default_model(settings["defaults"], config),
+         :ok <- apply_changes(editor, scope, {settings, changed}),
+         do: read(editor, schema)
+  end
+
+  @doc """
+  Returns the path of each setting in `schema`.
+
+      [["agents", "max_per_node"], ["models", "gateway", "wait"]]
+  """
+  @spec list_paths(map()) :: [[String.t()]]
+  def list_paths(%{"properties" => properties}) do
+    for {key, schema} <- properties, path <- list_paths(schema), do: [key | path]
+  end
+
+  def list_paths(_setting), do: [[]]
+
+  defp read_file(dirs) do
+    with {:error, why} <- Config.read_yaml(dirs),
+         do: {:error, Error.new(:conflict, "config.yaml #{why}")}
+  end
+
+  defp take(yaml, schema) do
+    for path <- list_paths(schema),
+        {:ok, value} <- [fetch(yaml, path)],
+        reduce: %{},
+        do: (settings -> put_in(settings, Enum.map(path, &Access.key(&1, %{})), value))
+  end
+
+  defp add_problem(settings, {:ok, _config}), do: settings
+  defp add_problem(settings, {:error, why}), do: Map.put(settings, "problem", why)
+
+  defp check(editor, settings) do
+    with {:error, why} <- editor.read_config.(settings),
+         do: {:error, Error.new(:invalid_request, "These settings don't work. #{why}")}
+  end
+
+  defp check_default_model(%{"model" => model}, config) do
+    if Map.has_key?(config.endpoints, model) or match?({:ok, _model}, ReqLLM.model(model)),
+      do: :ok,
+      else:
+        {:error,
+         Error.new(
+           :invalid_request,
+           "#{model} isn't a model. Name a model as provider:model, such as " <>
+             "anthropic:claude-haiku-4-5, or name one of the model endpoints."
+         )}
+  end
+
+  defp check_default_model(_defaults, _config), do: :ok
+
+  defp list_changes(before, settings, schema) do
+    for path <- list_paths(schema),
+        fetch(before, path) != fetch(settings, path),
+        do: Enum.join(path, ".")
+  end
+
+  defp fetch(setting, []), do: {:ok, setting}
+
+  defp fetch(%{} = settings, [key | path]) when is_map_key(settings, key),
+    do: fetch(settings[key], path)
+
+  defp fetch(_settings, _path), do: :error
+
+  defp apply_changes(_editor, _scope, {_settings, []}), do: :ok
+
+  defp apply_changes(editor, scope, {settings, changed}) do
+    {:ok, wardrik} = Wardrik.Instance.fetch(editor.wardrik)
+    :ok = SavedConfig.put(editor.store, settings)
+
+    Changes.record_deployment(%{scope | wardrik: wardrik},
+      type: "config.saved",
+      subject: "config",
+      data: %{"config" => %{"changed" => changed}}
+    )
+
+    :erpc.multicast([node() | Node.list()], Running, :restart, [editor.wardrik])
+  end
+end

@@ -48,9 +48,26 @@ see [From another machine](#from-another-machine).
 | Health | the checks [`wardrik doctor`](/reference/cli/) runs, with failures first, and a field for each secret the deployment needs and doesn't have |
 | Ceilings | spending ceilings, and what each has spent |
 | Tokens | create and revoke API tokens |
+| Settings | how many agents a node runs, timeouts, how long events are kept, the agents' default model, the model gateway and model endpoints. See [Change settings](#change-settings) |
 | Configuration | `config.yaml` as the daemon read it, with secrets hidden; edit the file to change it |
 
-Changes made on a settings page apply at once, as they do through the HTTP API.
+Changes made on these pages apply at once, as they do through the HTTP API. Changes on the Settings
+page restart Wardrik first.
+
+### Change settings
+
+The Settings page changes a running deployment without editing `config.yaml`.
+
+- Saving a change restarts Wardrik on every node of the cluster, because Wardrik reads these settings
+  as it starts. It takes a few seconds. Agents then go on with their work.
+- A setting in `config.yaml` wins. The page shows it, and you change it in the file.
+- Saved settings are kept in the [store](/reference/config/#storage), so they're part of its backups.
+- If an edit to `config.yaml` makes the saved settings invalid, Wardrik starts without them. The page
+  says why.
+- **Reload files** does what [`wardrik reload`](/reference/cli/) does.
+
+Scripts can read and save the same settings with the
+[HTTP API](/reference/http-api/#settings).
 
 ### Files
 

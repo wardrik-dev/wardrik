@@ -14,6 +14,7 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.AgentRecords
   alias WardrikDaemon.Allowed
   alias WardrikDaemon.Ceiling
+  alias WardrikDaemon.ConfigEditor
   alias WardrikDaemon.Connections
   alias WardrikDaemon.CreateAgent
   alias WardrikDaemon.Docs
@@ -211,6 +212,16 @@ defmodule WardrikDaemon.Operations do
          do: Connections.pair(daemon, scope.principal, {provider, code})
   end
 
+  defp perform(%{daemon: daemon, scope: scope}, "config.read", _input) do
+    with :ok <- Allowed.check_authorized(scope, "config.read", {:deployment, "config"}),
+         do: ConfigEditor.read(daemon.editor, config_schema())
+  end
+
+  defp perform(%{daemon: daemon, scope: scope}, "config.save", settings) do
+    with :ok <- Allowed.check_authorized(scope, "config.save", {:deployment, "config"}),
+         do: ConfigEditor.save(daemon.editor, scope, settings: settings, schema: config_schema())
+  end
+
   defp perform(%{daemon: daemon}, "docs.search", %{"query" => query}),
     do: Docs.search(daemon.docs, query)
 
@@ -243,6 +254,8 @@ defmodule WardrikDaemon.Operations do
     with {:ok, url} <- WardrikDaemon.Web.sign_in(daemon, scope, agent: input["agent"]),
          do: {:ok, %{"url" => url}}
   end
+
+  defp config_schema, do: Map.fetch!(@operations, "config.save").input
 
   defp encode_record(record),
     do: %{"id" => record.id, "name" => record.name, "org" => record.org, "owner" => record.owner}

@@ -247,7 +247,10 @@ defmodule WardrikDaemon.ServerTest do
 
     log =
       capture_log(fn ->
-        assert {:ok, %{"problems" => [_broken]}} = Context.call(cx, "deployment.reload", %{})
+        assert {:ok, %{"problems" => [kept | _broken]}} =
+                 Context.call(cx, "deployment.reload", %{})
+
+        assert kept =~ "kept config.yaml and policies/ as they read at start"
       end)
 
     assert log =~ "kept config.yaml and policies/ as they read at start"
