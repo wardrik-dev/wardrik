@@ -25,6 +25,8 @@
   each link's URL after its words.
 - `wardrik restart` stops the daemon and starts it again. It restarts the systemd service if that
   runs the daemon.
+- `wardrik init` waits for a running daemon to restart before it asks the assistant its first
+  question. It used to ask too early, and then blame the model provider's key.
 - `wardrik stop` returns once the daemon's process has ended, so `wardrik stop && wardrik start`
   works. `wardrik start` says when the daemon is already running.
 - A command run while the daemon starts up or stops says so, and gives its pid.
