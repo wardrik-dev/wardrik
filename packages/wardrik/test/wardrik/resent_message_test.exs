@@ -1,4 +1,4 @@
-defmodule Wardrik.BusyAgentTest do
+defmodule Wardrik.ResentMessageTest do
   use ExUnit.Case, async: true
 
   import Wardrik.Test.LLM
@@ -54,5 +54,34 @@ defmodule Wardrik.BusyAgentTest do
     assert %{"data" => %{"run" => run}} = until("wardrik.run.started")
     assert run["message_ids"] == ["m1"]
     until("wardrik.run.completed")
+  end
+
+  test "ignores a message it already has, and returns the cursor its answer follows",
+       %{fake: fake, scope: scope, wardrik: wardrik} do
+    Wardrik.Testing.Model.answer(fake, [answer("One."), answer("Two.")])
+    message = %{"agent" => "acme/shop", "content" => "Hello", "id" => "m1"}
+
+    assert %{"message" => %{"cursor" => cursor}} = run!(scope, "agent.ask", message)
+    until("wardrik.run.completed")
+
+    assert %{"message" => %{"id" => "m1", "cursor" => again}} =
+             run!(scope, "agent.ask", message)
+
+    assert list_types(wardrik, again) == list_types(wardrik, cursor)
+    assert "wardrik.run.completed" in list_types(wardrik, again)
+
+    run!(scope, "agent.ask", %{message | "id" => "m2"})
+    assert %{"data" => %{"run" => run}} = until("wardrik.run.started")
+    assert run["message_ids"] == ["m2"]
+    until("wardrik.run.completed")
+  end
+
+  defp list_types(wardrik, cursor) do
+    {:ok, %{events: events}} =
+      wardrik
+      |> Wardrik.events()
+      |> Wardrik.EventLog.page([{"acme/shop", nil}], after: cursor)
+
+    Enum.map(events, & &1["type"])
   end
 end

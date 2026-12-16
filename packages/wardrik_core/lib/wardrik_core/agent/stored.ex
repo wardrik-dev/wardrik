@@ -46,7 +46,8 @@ defmodule WardrikCore.Agent.Stored do
       "state" => Atom.to_string(kept.state),
       "messages" => Message.dump(state.messages),
       "pending" => Message.dump(kept.pending_messages),
-      "in_flight" => Message.dump(kept.in_flight)
+      "in_flight" => Message.dump(kept.in_flight),
+      "asked" => state.asked
     }
 
     Map.merge(core, defer(state))
@@ -89,6 +90,7 @@ defmodule WardrikCore.Agent.Stored do
       messages: Message.load_messages(json["messages"]),
       pending_messages: Message.load_messages(json["pending"]),
       in_flight: Message.load_messages(json["in_flight"]),
+      asked: Map.get(json, "asked", []),
       deferred: json
     }
   rescue

@@ -38,17 +38,27 @@ defmodule Wardrik.Operations.Agent do
     end
   end
 
-  @doc "Sends the agent a message. Returns its ID and the cursor its answer follows."
+  @doc """
+  Sends the agent a message. Returns its ID and the cursor its answer follows.
+
+  A message the agent already has isn't sent again. The cursor is then the one from before the
+  agent got it, so whoever sends it again can still read the answer.
+  """
   @spec ask(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def ask(scope, input) do
     key = Running.key(input)
-    message_id = input["id"] || message_id()
-    events = Wardrik.events(scope.wardrik)
+    metadata = metadata(scope, input["id"] || message_id())
 
     with {:ok, pid} <- Running.ensure_awake(scope.wardrik, key),
-         cursor = Wardrik.EventLog.head(events, [key]),
-         :ok <- queue(pid, key, text(input), metadata(scope, message_id)),
-         do: {:ok, %{"message" => %{"id" => message_id, "cursor" => cursor}}}
+         message = %{text: text(input), metadata: metadata, cursor: head(scope.wardrik, key)},
+         {:ok, cursor} <- queue(scope.wardrik, pid, key, message),
+         do: {:ok, %{"message" => %{"id" => metadata.id, "cursor" => cursor}}}
+  end
+
+  defp head(wardrik, key) do
+    wardrik
+    |> Wardrik.events()
+    |> Wardrik.EventLog.head([key])
   end
 
   @doc "Approves or rejects the calls the agent waits on, all at once."
@@ -177,14 +187,26 @@ defmodule Wardrik.Operations.Agent do
      }}
   end
 
-  defp queue(pid, key, text, metadata) do
-    WardrikCore.ask(pid, text, metadata)
+  defp queue(wardrik, pid, key, message) do
+    case WardrikCore.ask(pid, message.text, message.metadata) do
+      :ok -> {:ok, message.cursor}
+      {:error, :already_asked} -> {:ok, find_cursor(wardrik, key, message)}
+    end
   catch
     :exit, {:timeout, {GenServer, :call, _call}} ->
       why =
         "#{Running.describe(key)} is too busy to confirm the message, but may still answer it."
 
       {:error, Error.new(:unavailable, why)}
+  end
+
+  defp find_cursor(wardrik, key, message) do
+    events = Wardrik.events(wardrik)
+
+    case Wardrik.EventLog.find_message(events, key, message.metadata.id) do
+      {:ok, cursor} -> cursor
+      :error -> message.cursor
+    end
   end
 
   defp text(%{"content" => content}), do: content

@@ -155,6 +155,21 @@ defmodule Wardrik.EventLog.Reader do
     |> Stream.concat()
   end
 
+  @doc "Streams every kept entry of `log`, newest first."
+  @spec all_back(map(), Wardrik.EventLog.log()) :: Enumerable.t(entry())
+  def all_back(settings, log) do
+    nil
+    |> Stream.unfold(&chunk_back(settings, log, &1))
+    |> Stream.concat()
+  end
+
+  defp chunk_back(settings, log, before) do
+    case page_back(settings, [log], before: before, limit: @chunk) do
+      {[], _before} -> nil
+      page -> page
+    end
+  end
+
   @doc "Returns `cursor` moved past each of `entries`."
   @spec advance_cursor(Cursor.t(), [entry()]) :: Cursor.t()
   def advance_cursor(cursor, entries) do
