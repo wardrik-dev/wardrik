@@ -138,4 +138,23 @@ defmodule WardrikDaemon.EventWebhookTest do
 
     assert log =~ "Dropped 3 events, because more than 10000 were waiting."
   end
+
+  test "posts later events after posting crashes", context do
+    url = receive_events()
+    opts = start_webhook(context, url)
+    poster = Module.concat(opts[:name], "Poster")
+    tasks = Module.concat(opts[:name], "Tasks")
+    ref = Process.monitor(tasks)
+
+    poster
+    |> GenServer.whereis()
+    |> Process.exit(:kill)
+
+    assert_receive {:DOWN, ^ref, :process, _tasks, :shutdown}
+    assert %{active: 2} = Supervisor.count_children(opts[:name])
+
+    send_event(opts, 1)
+    assert_receive {:request, 204, body, _headers}, 5_000
+    assert ids(body) == ["1"]
+  end
 end
