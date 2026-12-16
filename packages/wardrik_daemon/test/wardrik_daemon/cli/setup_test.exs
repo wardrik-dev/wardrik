@@ -53,12 +53,7 @@ defmodule WardrikDaemon.CLI.SetupTest do
   test "offers Claude Code where it finds it, and takes the answer without a terminal", context do
     {context, _log} = script(context)
     write(context, "env", "ANTHROPIC_API_KEY=sk\n")
-    bin = Path.join(context.root, "bin")
-    File.mkdir_p!(bin)
-    claude = Path.join(bin, "claude")
-    File.write!(claude, "#!/bin/sh\n")
-    File.chmod!(claude, 0o755)
-    context = put_in(context.env["PATH"], bin)
+    context = install_claude(context)
     config = Path.join(context.env["WARDRIK_CONFIG_DIR"], "config.yaml")
 
     assert {0, output} = wardrik(context, init() ++ ~w(--no-service --set codng.claude=yes))
@@ -75,6 +70,34 @@ defmodule WardrikDaemon.CLI.SetupTest do
              YamlElixir.read_from_file(config)
 
     assert failing(context, init() ++ ~w(--set coding)) =~ "--set coding: is KEY=VALUE"
+  end
+
+  test "asks the assistant once a running daemon has restarted to read what init wrote",
+       context do
+    write(context, "env", "ANTHROPIC_API_KEY=sk\n")
+
+    context =
+      context
+      |> install_claude()
+      |> start_daemon()
+
+    answers(context, [answer("I watch things for you.")])
+
+    ExUnit.CaptureLog.capture_log(fn ->
+      assert {0, output} =
+               wardrik(context, ~w(init --provider anthropic --set coding.claude=yes))
+
+      assert output =~ "I watch things for you."
+    end)
+  end
+
+  defp install_claude(context) do
+    bin = Path.join(context.root, "bin")
+    File.mkdir_p!(bin)
+    claude = Path.join(bin, "claude")
+    File.write!(claude, "#!/bin/sh\n")
+    File.chmod!(claude, 0o755)
+    put_in(context.env["PATH"], bin)
   end
 
   test "won't start a daemon where another holds its name, and says how to use or replace it",

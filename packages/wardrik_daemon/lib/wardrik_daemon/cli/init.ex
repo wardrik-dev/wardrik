@@ -10,6 +10,7 @@ defmodule WardrikDaemon.CLI.Init do
   alias WardrikDaemon.CLI.Occupant
   alias WardrikDaemon.CLI.Terminal
   alias WardrikDaemon.CLI.Web
+  alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EnvFile
   alias WardrikDaemon.Setup
@@ -329,7 +330,43 @@ defmodule WardrikDaemon.CLI.Init do
   end
 
   defp running(_cx, []), do: :ok
-  defp running(cx, _wrote), do: reload(cx, Context.call(cx, "deployment.reload", %{}))
+
+  defp running(cx, wrote) do
+    token = read_token(cx)
+    answer = Context.call(cx, "deployment.reload", %{})
+
+    with :ok <- reload(cx, answer),
+         do: if(restarts?(cx, wrote), do: await_restart(cx, token), else: :ok)
+  end
+
+  defp restarts?(cx, wrote) do
+    wrote
+    |> Enum.map(&Path.relative_to(&1, cx.dirs.config))
+    |> Enum.any?(&(&1 == "config.yaml" or String.starts_with?(&1, "policies/")))
+  end
+
+  defp await_restart(cx, token) do
+    _restarted =
+      Terminal.spinning(cx.terminal, "Waiting for the daemon to restart", fn ->
+        retry(60, fn -> find_new_token(cx, token) end)
+      end)
+
+    answer(cx)
+  end
+
+  defp find_new_token(cx, last) do
+    case read_token(cx) do
+      ^last -> {:error, "The daemon hasn't restarted."}
+      :error -> {:error, "The daemon has no token."}
+      {:ok, token} -> {:ok, token}
+    end
+  end
+
+  defp read_token(cx) do
+    cx.dirs
+    |> Dirs.data_home("cli_token")
+    |> CLIToken.read()
+  end
 
   defp reload(cx, {:ok, answer}) do
     Context.puts(cx, "The daemon runs, and read what init wrote.")
@@ -373,23 +410,24 @@ defmodule WardrikDaemon.CLI.Init do
       )
   end
 
-  defp answer(cx),
-    do:
+  defp answer(cx) do
+    answered =
       Terminal.spinning(cx.terminal, "Waiting for the daemon to answer", fn ->
-        answering(cx, 60)
+        retry(60, fn -> Context.call(cx, "deployment.nodes", %{}) end)
       end)
 
-  defp answering(cx, 0),
-    do: {:error, "The daemon didn't answer in a minute. #{log(cx)}"}
+    case answered do
+      {:ok, _nodes} -> :ok
+      {:error, _silent} -> {:error, "The daemon didn't answer in a minute. #{log(cx)}"}
+    end
+  end
 
-  defp answering(cx, tries) do
-    case Context.call(cx, "deployment.nodes", %{}) do
-      {:ok, _nodes} ->
-        :ok
+  defp retry(1, check), do: check.()
 
-      {:error, _starting} ->
-        Process.sleep(1_000)
-        answering(cx, tries - 1)
+  defp retry(tries, check) do
+    with {:error, _why} <- check.() do
+      Process.sleep(1_000)
+      retry(tries - 1, check)
     end
   end
 
@@ -422,20 +460,21 @@ defmodule WardrikDaemon.CLI.Init do
 
   defp ask(_flags, cx, variable) do
     Context.puts(cx, "Asking the assistant: #{@question}")
+    with {:ok, id} <- find_assistant(cx), do: ask_assistant(cx, id, variable)
+  end
 
-    answered =
-      with {:ok, id} <- Context.agent(cx, "assistant"),
-           do: Follow.turn(cx, agent: id, name: "assistant", text: @question)
+  defp find_assistant(cx) do
+    Terminal.spinning(cx.terminal, "Waiting for the assistant", fn ->
+      retry(15, fn -> Context.agent(cx, "assistant") end)
+    end)
+  end
 
-    case answered do
-      :ok ->
-        :ok
-
-      {:error, why} ->
-        {:error,
-         "The assistant didn't answer: #{why} The usual reason is its key, which " <>
-           "#{cx.program} vault put #{variable} --for api_key seals again."}
-    end
+  defp ask_assistant(cx, id, variable) do
+    with {:error, why} <- Follow.turn(cx, agent: id, name: "assistant", text: @question),
+         do:
+           {:error,
+            "The assistant didn't answer: #{why} The usual reason is its key, which " <>
+              "#{cx.program} vault put #{variable} --for api_key seals again."}
   end
 
   # Offered to a person at a terminal, where a browser opens.
