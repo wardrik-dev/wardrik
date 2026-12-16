@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 (2026-12-16)
+
+- If you send a message again with the same ID, the agent ignores it, and the response's cursor still
+  leads to the first message's reply. Before, the agent answered the message again.
+- If an agent is too busy to confirm a message within 5 seconds, the API answers `503`. Before, it
+  answered `500`.
+
 ## 0.1.3 (2026-12-16)
 
 - `wardrik init` returns once the daemon has the assistant, so `wardrik ls` lists it and
