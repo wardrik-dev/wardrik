@@ -319,7 +319,7 @@ Queues a message for the agent. Returns `202`.
 | --- | --- | --- |
 | `content` | string | the text |
 | `parts` | array | the text as parts, in place of `content` |
-| `id` | string | a message ID that you choose; a repeated request with the same ID is ignored |
+| `id` | string | a message ID that you choose; the agent ignores a message with the ID of one of its last 100 |
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/messages -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -331,6 +331,9 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/messages -H "Authorization: Bearer $W
 ```
 
 Read the reply from the [events](#read-events) after `cursor`.
+
+To send a message again safely, such as after a `503` or a lost connection, use the same `id`. The
+response has the `cursor` from before the first message, so you can still read its reply.
 
 ### Cancel a turn
 

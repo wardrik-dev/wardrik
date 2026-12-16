@@ -189,6 +189,26 @@ defmodule Wardrik.EventLog do
   end
 
   @doc """
+  Returns the cursor before the agent got the message `id`, or `:error` if no kept event has it.
+  The events after the cursor include the run that answers it.
+
+      {:ok, cursor} = Wardrik.EventLog.find_message(MyApp.Events, {"agt_1", "C1"}, "msg_01")
+  """
+  @spec find_message(atom(), log(), String.t()) :: {:ok, String.t()} | :error
+  def find_message(events, log, id) do
+    entry =
+      events
+      |> settings()
+      |> Reader.all_back(log)
+      |> Enum.find(&match?({_log, _sequence, %{"data" => %{"message" => %{"id" => ^id}}}}, &1))
+
+    case entry do
+      {^log, sequence, _event} -> {:ok, Cursor.encode(%{log => sequence - 1})}
+      nil -> :error
+    end
+  end
+
+  @doc """
   Returns a page of kept events, oldest first, or newest first with `order: :newest`.
 
       {:ok, %{events: events, next: next}} = Wardrik.EventLog.page(MyApp.Events, ["agt_1"], limit: 100)

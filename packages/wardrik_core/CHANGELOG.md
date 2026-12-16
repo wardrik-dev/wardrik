@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- An agent ignores a message with the ID of one of its last 100 messages, and `WardrikCore.ask/3`
+  returns `{:error, :already_asked}`. Before, it answered the message again.
+
 ## 0.1.2 (2026-12-16)
 
 - An agent that can't start because every node is at its limit of agents says so. Before, the error

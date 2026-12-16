@@ -8,6 +8,8 @@ defmodule WardrikCore.Agent.State do
   @type t() :: %__MODULE__{}
   @type state :: :idle | :due | :running | :waiting
 
+  @remembered 100
+
   defstruct [
     :agent_id,
     :conversation,
@@ -27,6 +29,7 @@ defmodule WardrikCore.Agent.State do
     messages: [],
     pending_messages: [],
     in_flight: [],
+    asked: [],
     calls: %{},
     answered: [],
     answers: []
@@ -57,10 +60,14 @@ defmodule WardrikCore.Agent.State do
   defp endpoints(%Wardrik.Context{endpoints: endpoints}), do: endpoints
   defp endpoints(nil), do: %{}
 
-  @doc "Adds a message to the queue."
+  @doc "Adds a message to the queue, and remembers its ID. It remembers the last #{@remembered}."
   @spec queue(t(), ReqLLM.Message.t()) :: t()
-  def queue(%__MODULE__{} = state, message),
-    do: %{state | pending_messages: state.pending_messages ++ [message]}
+  def queue(%__MODULE__{} = state, %{metadata: %{id: id}} = message),
+    do: %{
+      state
+      | pending_messages: state.pending_messages ++ [message],
+        asked: Enum.take([id | state.asked], @remembered)
+    }
 
   @doc "Takes the next batch off the queue, as the messages in flight."
   @spec take_batch(t()) :: {[ReqLLM.Message.t()], t()}

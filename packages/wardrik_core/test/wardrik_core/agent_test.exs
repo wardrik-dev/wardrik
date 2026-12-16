@@ -248,6 +248,8 @@ defmodule WardrikCore.AgentTest do
     assert_receive {[:agent, :start], %{agent_id: ^id}}, 5_000
     restored = WardrikCore.whereis(SameRequest, id)
 
+    assert {:error, :already_asked} = WardrikCore.ask(restored, "hi", %{id: "msg_1"})
+
     WardrikCore.ask(restored, "again", %{id: "msg_2", sent_at: ~U[2026-11-13 12:01:00Z]})
     assert_receive {:request, ^model, second, tools_again}, 1_000
 

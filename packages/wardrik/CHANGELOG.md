@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- If you send a message again with the same ID, the agent ignores it, as the documentation says. The
+  cursor in the response still leads to the first message's reply. Before, the agent answered the
+  message again.
+- `Wardrik.EventLog.find_message/3` returns the cursor before an agent got a message.
+
 ## 0.1.2 (2026-12-16)
 
 - Requires `wardrik_core` and `wardrik_protocol` 0.1.2.
