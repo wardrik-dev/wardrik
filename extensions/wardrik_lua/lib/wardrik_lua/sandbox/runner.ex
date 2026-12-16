@@ -21,6 +21,8 @@ defmodule WardrikLua.Sandbox.Runner do
   @doc "Runs `fun` under `limits`. Returns its result, or an error naming the limit that stopped it."
   @spec run((-> result()), Limits.t()) :: result()
   def run(fun, %Limits{} = limits) when is_function(fun, 0) do
+    # It lives as long as this run, and is stopped with it.
+    # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
     {:ok, supervisor} = Task.Supervisor.start_link()
 
     result =

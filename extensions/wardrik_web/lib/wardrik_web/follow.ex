@@ -51,6 +51,8 @@ defmodule WardrikWeb.Follow do
   def start(socket, id, input) do
     if Phoenix.LiveView.connected?(socket) do
       {lv, scope} = {self(), socket.assigns.scope}
+      # It is linked to the page, and ends with it.
+      # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
       {:ok, _task} = Task.start_link(fn -> follow(lv, scope, id, input) end)
 
       socket

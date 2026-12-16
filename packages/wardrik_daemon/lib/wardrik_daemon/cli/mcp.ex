@@ -83,6 +83,8 @@ defmodule WardrikDaemon.CLI.MCP do
   end
 
   defp serve([], _flags, cx) do
+    # A command has no tree. This lives as long as the command.
+    # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
     {:ok, relays} = Task.Supervisor.start_link()
     messages = read_messages()
 

@@ -78,6 +78,8 @@ defmodule WardrikCore.Subagent do
   end
 
   defp turn(context, timeout) do
+    # It lives as long as this turn, and is stopped with it.
+    # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
     {:ok, supervisor} = Task.Supervisor.start_link()
 
     try do

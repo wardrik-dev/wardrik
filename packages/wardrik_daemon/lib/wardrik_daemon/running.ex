@@ -2,20 +2,22 @@ defmodule WardrikDaemon.Running do
   @moduledoc """
   Runs the daemon once its store is up. `WardrikDaemon.Server` starts it.
 
-  It reads `config.yaml` and `policies/`, then starts:
+  It reads `config.yaml` and `policies/`, then starts two groups:
 
-    1. `WardrikBrave`, for `web_search`, `WardrikGateway`, which every model call goes
-       through, `WardrikACP`, `WardrikDaemon.Rest`, which reads `rest`'s APIs, and
+    1. Extensions, each on its own: `WardrikBrave`, for `web_search`, `WardrikGateway`, which every
+       model call goes through, `WardrikACP`, `WardrikDaemon.Rest`, which reads `rest`'s APIs,
        `WardrikComputer`, if `computers` names any, and `WardrikDaemon.EventWebhook`, if `events`
-       is set.
-    2. Wardrik, with `WardrikDaemon.Authorizer`.
-    3. `WardrikDaemon.Pairings`.
-    4. `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`.
-    5. `WardrikDaemon.CLIToken`, which writes `cli_token`. Making a new token revokes the last, so
-       it comes before the port opens. A command sent on the last token would lose its stream.
-    6. `WardrikDaemon.HTTP`. Nodes of a cluster share its port; see `WardrikDaemon.Cluster`.
-    7. A task that starts added MCP servers, defines the agents, and emits
-       `[:wardrik_daemon, :started]`.
+       is set. Agents look each up by name, so one that crashes restarts alone.
+    2. Wardrik, with `WardrikDaemon.Authorizer`, and what restarts with it:
+        * `WardrikDaemon.Pairings`.
+        * `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`.
+        * `WardrikDaemon.CLIToken`, which writes `cli_token`. Making a new token revokes the last,
+          so it comes before the port opens. A command sent on the last token would lose its
+          stream.
+        * `WardrikDaemon.HTTP`. Tool workers connected to it offer their tools to Wardrik. Nodes of
+          a cluster share its port; see `WardrikDaemon.Cluster`.
+        * A task that starts added MCP servers, defines the agents, and emits
+          `[:wardrik_daemon, :started]`.
 
   A reload that finds `config.yaml` or `policies/` changed restarts it. If they don't read, it
   keeps running and logs why.
@@ -108,7 +110,7 @@ defmodule WardrikDaemon.Running do
         ] ++ config.wardrik ++ oauth(config, %{wardrik: name, config: config, store: daemon})
       )
 
-    children =
+    extensions =
       [
         {WardrikBrave,
          name: WardrikDaemon.Capabilities.brave(name),
@@ -125,37 +127,53 @@ defmodule WardrikDaemon.Running do
          apis: config.rest,
          dir: dirs.config,
          egress: WardrikDaemon.Egress.check(config)}
-      ] ++
-        WardrikDaemon.Computers.children(name, config) ++
-        events ++
-        [
-          {Wardrik, wardrik},
-          {WardrikDaemon.Pairings, name: WardrikDaemon.Pairings.name(name)}
-        ] ++
+      ] ++ WardrikDaemon.Computers.children(name, config) ++ events
+
+    http =
+      [
+        wardrik: name,
+        authenticator: {WardrikDaemon.Authenticator, daemon},
+        store: daemon,
+        orgs: orgs,
+        config: config,
+        web: web,
+        docs: docs,
+        port: config.port,
+        ip: config.ip
+      ] ++ build_cluster_opts(config.cluster) ++ drain(opts[:shutdown_timeout])
+
+    surfaces =
+      [{WardrikDaemon.Pairings, name: WardrikDaemon.Pairings.name(name)}] ++
         dashboard(web, own) ++
         [
           {CLIToken,
            store: daemon, path: Dirs.data_home(dirs, "cli_token"), url: Config.url(config)},
-          {WardrikDaemon.HTTP,
-           [
-             wardrik: name,
-             authenticator: {WardrikDaemon.Authenticator, daemon},
-             store: daemon,
-             orgs: orgs,
-             config: config,
-             web: web,
-             docs: docs,
-             port: config.port,
-             ip: config.ip
-           ] ++ build_cluster_opts(config.cluster) ++ drain(opts[:shutdown_timeout])},
-          %{
-            id: :started,
-            start: {Task, :start_link, [fn -> start(agents, config) end]},
-            restart: :transient
-          }
+          {WardrikDaemon.HTTP, http}
         ]
 
-    Supervisor.init(children, strategy: :rest_for_one)
+    started = %{
+      id: :started,
+      start: {Task, :start_link, [fn -> start(agents, config) end]},
+      restart: :transient
+    }
+
+    serving = [
+      {Wardrik, wardrik},
+      supervisor(name, Surfaces, surfaces, :one_for_one),
+      started
+    ]
+
+    children = [
+      supervisor(name, Extensions, extensions, :one_for_one),
+      supervisor(name, Serving, serving, :rest_for_one)
+    ]
+
+    Supervisor.init(children, strategy: :one_for_one)
+  end
+
+  defp supervisor(name, part, children, strategy) do
+    options = [name: Module.concat(name, part), strategy: strategy]
+    %{id: part, type: :supervisor, start: {Supervisor, :start_link, [children, options]}}
   end
 
   defp gateway(name), do: Module.concat(name, Gateway)
@@ -212,6 +230,8 @@ defmodule WardrikDaemon.Running do
 
   defp restart(running, {:ok, _changed}, _started) do
     Logger.info("Wardrik restarts to read config.yaml and policies/ as they are now.")
+    # It stops the tree that would supervise it.
+    # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
     _stopper = spawn(fn -> Supervisor.stop(running, :shutdown) end)
     true
   end

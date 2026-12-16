@@ -35,6 +35,8 @@
 - A command run while the daemon starts up or stops says so, and gives its pid.
 - The dashboard works behind a proxy that ends TLS and sends `x-forwarded-proto`. Its pages used to
   load there but never connect.
+- A crash in web search, the model gateway, a coding agent, a REST API, a computer or `events`
+  restarts that part alone. Before, it restarted every agent.
 
 ## 0.1.1 (2026-12-15)
 

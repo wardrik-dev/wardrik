@@ -17,6 +17,10 @@ defmodule Wardrik.Sleeper do
   def start_link(wardrik),
     do: GenServer.start_link(__MODULE__, wardrik, name: Module.concat(wardrik.name, Sleeper))
 
+  @doc "Returns the name of the `Task.Supervisor` that writes the digests."
+  @spec tasks(atom()) :: atom()
+  def tasks(name), do: Module.concat(name, SleeperTasks)
+
   @doc "Starts the idle timer for the newly defined agent `id`."
   @spec watch(Wardrik.t(), String.t()) :: :ok
   def watch(wardrik, id) do
@@ -26,7 +30,7 @@ defmodule Wardrik.Sleeper do
 
   @impl GenServer
   def init(wardrik) do
-    {:ok, tasks} = Task.Supervisor.start_link()
+    tasks = tasks(wardrik.name)
     {:ok, %{wardrik: wardrik, tasks: tasks, timers: %{}, digests: %{}}, {:continue, :subscribe}}
   end
 

@@ -31,6 +31,8 @@ defmodule WardrikCore.ToolRunner do
   end
 
   defp run_each(context, calls, opts) do
+    # It lives as long as these calls, and is stopped with them.
+    # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
     {:ok, supervisor} = Task.Supervisor.start_link()
 
     try do

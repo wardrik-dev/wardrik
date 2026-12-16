@@ -23,9 +23,13 @@ defmodule Wardrik.Notify.Server do
   @spec name(atom()) :: atom()
   def name(name), do: Module.concat(name, Notify)
 
+  @doc "Returns the name of the `Task.Supervisor` that its deliveries run under."
+  @spec tasks(atom()) :: atom()
+  def tasks(name), do: Module.concat(name, NotifyTasks)
+
   @impl GenServer
   def init(wardrik) do
-    {:ok, tasks} = Task.Supervisor.start_link()
+    tasks = tasks(wardrik.name)
     {:ok, %{wardrik: wardrik, tasks: tasks, sent: MapSet.new(), asked: MapSet.new()}}
   end
 

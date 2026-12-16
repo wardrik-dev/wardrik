@@ -45,6 +45,8 @@ defmodule WardrikDaemon.Listener do
   def terminate(_reason, %{server: server}), do: Supervisor.stop(server, :shutdown, :infinity)
 
   defp listen(state, attempt) do
+    # This process supervises the port: it traps the exit, and tries again after `retry`.
+    # credo:disable-for-lines:2 Wardrik.Credo.Check.SupervisedProcesses
     with :ok <- free(state.bandit),
          {:ok, server} <- Bandit.start_link([startup_log: false] ++ drain(state.bandit)) do
       Logger.info("The HTTP API listens on port #{state.bandit[:port]}")

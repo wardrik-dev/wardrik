@@ -98,6 +98,8 @@ defmodule WardrikSlack.Socket do
   defp connect(%{channel: channel} = state) do
     token = Keyword.fetch!(channel.options, :app_token)
 
+    # This process supervises the connection: it traps the exit, and connects again.
+    # credo:disable-for-lines:7 Wardrik.Credo.Check.SupervisedProcesses
     with {:ok, %{"url" => url}} <-
            API.post("apps.connections.open",
              token: token,

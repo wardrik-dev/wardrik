@@ -117,6 +117,8 @@ defmodule Wardrik.Chat.Replies.Server do
   defp listen(state) do
     :ok = stop(state.follower)
 
+    # It is linked to this process, which replaces it as conversations are added.
+    # credo:disable-for-lines:2 Wardrik.Credo.Check.SupervisedProcesses
     {:ok, follower} =
       Wardrik.EventLog.Follower.start_link(Follower, %{cursor: nil, options: [server: self()]},
         events: state.channel.events,

@@ -297,6 +297,8 @@ defmodule Wardrik.MCP.Connection do
 
   # The server comes with its secrets read, which are never kept in the state.
   defp start_client(%{who: who, slot: slot}, server, token) do
+    # This process supervises the client: it traps the exit, and connects again.
+    # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
     Anubis.Client.start_link(
       name: client(server, who),
       transport_name: {:via, Registry, {registry(server.mcp), {:transport, server.name, who}}},

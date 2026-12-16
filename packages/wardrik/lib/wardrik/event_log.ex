@@ -379,13 +379,16 @@ defmodule Wardrik.EventLog do
       group: Module.concat(name, "Group")
     }
 
-    children = [
-      {Heads, settings},
-      {Group, name: settings.group, log: false}
-      | retention(settings)
-    ]
+    # The group holds the subscriptions, and a new one has none. Without it the event log stops, so
+    # its supervisor restarts the subscribers too.
+    group =
+      Supervisor.child_spec({Group, name: settings.group, log: false},
+        restart: :temporary,
+        significant: true
+      )
 
-    Supervisor.init(children, strategy: :one_for_one)
+    children = [{Heads, settings}, group | retention(settings)]
+    Supervisor.init(children, strategy: :one_for_one, auto_shutdown: :any_significant)
   end
 
   defp retention(%{retention: :infinity}), do: []
