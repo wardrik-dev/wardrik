@@ -31,7 +31,7 @@ defmodule WardrikComputer.Tools do
 
   @write "Write a text file in this work's computer. It replaces a file that's already there, and creates the directories it needs."
 
-  @view "Look at an image in this work's computer, such as a screenshot you took with a headless browser. Reads PNG, JPEG, GIF and WebP up to 2 MB. Check a screenshot this way before you share it."
+  @view "Look at an image in this work's computer, such as a screenshot you took with a headless browser. Reads PNG, JPEG, GIF and WebP up to 2 MB."
 
   @share "Share an image or video from this work's computer, such as a screenshot for a pull request, and get a link to it. Anyone with the link can open it without signing in, so look at the file first and don't share private data. Takes PNG, JPEG, GIF, WebP, MP4 and WebM up to 100 MB. Returns `markdown` to paste into a pull request or comment."
 
@@ -110,10 +110,10 @@ defmodule WardrikComputer.Tools do
     )
   end
 
-  defp view_tool(%{adapter: {module, opts}, prefix: prefix}, template) do
+  defp view_tool(%{adapter: {module, opts}, prefix: prefix} = settings, template) do
     Wardrik.Tool.new!(
       name: prefix <> "view",
-      description: @view,
+      description: describe_view(settings),
       schema: [work: @work, path: path_option(template, "The image's path")],
       run: fn args, context ->
         path = Path.absname(args.path, template.directory)
@@ -221,7 +221,7 @@ defmodule WardrikComputer.Tools do
 
     To start an app that answers HTTP, use `#{prefix}serve`. To start another program that keeps running, such as a database, end its command with `&`. It stops if the computer restarts.
 
-    When you open a pull request, say in its description what you checked: what you ran, what you saw, and what you didn't test.#{describe_proof(prefix, storage)}
+    When you open a pull request, its description must show that the change works. Say what you ran, what you saw, and what you didn't test.#{describe_proof(prefix, storage)}
     """
   end
 
@@ -229,7 +229,12 @@ defmodule WardrikComputer.Tools do
 
   defp describe_proof(prefix, _storage),
     do:
-      " If the change can be seen, also add a screenshot or a short video of it working, with the `markdown` that `#{prefix}share` returns."
+      " If people can see the change, such as on a page, the description must also show it: share a screenshot or a short video with `#{prefix}share` before you open the pull request, and put the `markdown` it returns in the description. Describing a screenshot in words isn't enough."
+
+  defp describe_view(%{storage: nil}), do: @view
+
+  defp describe_view(%{prefix: prefix}),
+    do: @view <> " To show it in a pull request, share it with `#{prefix}share`."
 
   defp describe_serve(prefix),
     do:

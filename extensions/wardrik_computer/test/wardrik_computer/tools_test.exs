@@ -77,6 +77,7 @@ defmodule WardrikComputer.ToolsTest do
     assert Enum.map(tools, & &1.name) == ~w(app__run app__write app__view app__serve app__delete)
     refute Enum.any?(tools, &(&1.description =~ "computer_"))
     assert hd(tools).description =~ "`app__serve`"
+    refute Enum.any?(tools, &(&1.description =~ "share"))
   end
 
   test "stops a command at timeout_seconds, and says what to do", context do

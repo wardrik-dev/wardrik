@@ -112,7 +112,9 @@ defmodule WardrikComputer.ShareTest do
 
   test "agents are told to show their change, if they can share", context do
     started = start(context)
-    assert hd(started.tools).description =~ "`computer_share` returns"
+    told = Map.new(started.tools, &{&1.name, &1.description})
+    assert told["computer_run"] =~ "with `computer_share` before you open the pull request"
+    assert told["computer_view"] =~ "share it with `computer_share`"
   end
 
   test "each sweep deletes old files, even when computers are kept", context do

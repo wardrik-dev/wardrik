@@ -145,6 +145,8 @@ the computer to your S3 bucket, and returns Markdown for the pull request.
   request only if that's so. Nobody can guess a link. To have a person approve each file first, use
   a policy rule for `computer_share`.
 - Files are deleted after 30 days. Change this with `keep_days`.
+- A cache in front of the bucket may serve a deleted file for a while longer, such as four hours on a
+  Cloudflare custom domain. To remove a file at once, also purge it from the cache.
 - The bucket needs public reads, at an address that nothing else uses, such as a custom domain on
   Cloudflare R2. Its key needs to read, write, list and delete objects in this bucket only.
 - The computer uploads the file with `curl`, and never holds the bucket's key. A template with
