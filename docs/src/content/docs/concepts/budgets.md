@@ -25,7 +25,9 @@ the next model call requires approval:
 - Tool costs count toward spending, but the budget does not block tool calls.
 - Approving adds the amount in `grant`. `on_exhausted: deny` ends the turn instead.
 - An agent's conversations share its budget. An org policy's budget is shared by the org's agents.
-- Prices come from the provider, then the model catalog, then `config.yaml`'s `models`.
+- A model costs the price you set in `config.yaml`'s [`models`](/reference/config/#models) or on the
+  dashboard's Model prices page. If you set none, it costs the model catalog's price. A model with
+  neither records no cost.
 - `wardrik ls` shows each agent's spend today. Each `message.completed` and `tool_call.completed`
   [event](/concepts/events/) has a `cost`.
 

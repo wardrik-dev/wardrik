@@ -137,7 +137,7 @@ wardrik_dashboard "/wardrik",
   ]
 ```
 
-`:servers`, `:secrets`, `:notify_targets` and `:oauth_apps` take a `WardrikWeb.Settings`.
+`:servers`, `:secrets`, `:notify_targets`, `:oauth_apps` and `:prices` take a `WardrikWeb.Settings`.
 `:connections` takes a `WardrikWeb.Connections`.
 
 ## Add pages and panels

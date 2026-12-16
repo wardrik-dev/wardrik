@@ -419,6 +419,24 @@ defmodule WardrikDaemon.WebTest do
     assert render(oauth) =~ "google"
     assert render_click(oauth, "remove", %{"name" => "google"}) =~ "Removed google."
 
+    {:ok, prices, html} = live(conn, "/web/prices")
+    assert html =~ "Model prices"
+
+    html =
+      prices
+      |> form("#settings-form", %{
+        "name" => "zai_coding_plan:glm-4.7",
+        "input" => %{"input" => "1.4", "output" => "4.40", "markup" => "0.1"}
+      })
+      |> render_submit()
+
+    assert html =~ "Saved zai_coding_plan:glm-4.7."
+    assert html =~ "$1.54"
+    assert html =~ "$4.84"
+
+    assert render_click(prices, "remove", %{"name" => "zai_coding_plan:glm-4.7"}) =~
+             "Removed zai_coding_plan:glm-4.7."
+
     {:ok, connections, html} = live(conn, "/web/connections")
     assert html =~ "Connections"
     assert render_click(connections, "connect", %{"provider" => "nope"}) =~ "flash error"

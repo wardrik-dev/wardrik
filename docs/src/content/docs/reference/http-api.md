@@ -942,6 +942,49 @@ curl "$WARDRIK_URL/v1/deployment/audit?starting_after=11" -H "Authorization: Bea
 
 Each entry is a CloudEvent, like an agent's [events](/reference/events/).
 
+### Model prices
+
+A model's price decides what its calls cost, and dollar budgets and ceilings depend on it. Set a
+price for a model that the catalog has no price for, such as a coding plan's, or to use a price other
+than the catalog's. A price applies to every agent.
+
+These requests need a role that grants `read`, `put` or `delete` on the `deployment` kind.
+
+`GET /v1/deployment/prices`
+
+Lists the prices in `config.yaml`'s [`models`](/reference/config/#models), with `source` set to
+`config`, and the prices saved since, with `source` set to `runtime`. `rates` is what calls are
+charged, in dollars per million tokens, after `priced_as` and `markup` are applied.
+
+```json
+{"prices": [{"model": "zai_coding_plan:glm-5.1", "source": "runtime",
+             "price": {"priced_as": "zai:glm-5.1", "markup": 0.5},
+             "rates": {"input": 2.1, "output": 6.6, "cache_read": 0.39}}]}
+```
+
+`PUT /v1/deployment/prices/{model}`
+
+Sets a model's price, or replaces it. Set either `priced_as`, or both `input` and `output`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `priced_as` | string | another model, whose catalog price is used |
+| `input`, `output` | number | dollars per million tokens |
+| `cache_read`, `cache_write` | number | dollars per million cached input tokens; the `input` rate unless set |
+| `markup` | number | a share added to the price; `0.1` adds 10% |
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/deployment/prices/zai_coding_plan%3Aglm-5.1 \
+  -H "Authorization: Bearer $WARDRIK_TOKEN" --json '{"priced_as": "zai:glm-5.1"}'
+```
+
+- Running agents use the new price from their next turn. Costs already recorded don't change.
+- If `config.yaml` prices the model, the request returns `409`. Change the price in the file.
+
+`DELETE /v1/deployment/prices/{model}`
+
+Removes a saved price, and returns it as it was. The model then has the catalog's price, or no price.
+
 ## Secrets
 
 These routes manage an owner's secrets, which are encrypted in the vault. The owner is

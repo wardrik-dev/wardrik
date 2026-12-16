@@ -8,6 +8,9 @@
   Before, some of these restarted every agent. `Wardrik.Children` describes the supervision tree.
 - If the event log loses its subscribers, they restart with it. Before, idle agents stopped sleeping,
   and answers stopped reaching the agents and chats that waited for them.
+- You can set model prices while Wardrik runs, with `Wardrik.Prices` or at `/v1/deployment/prices`.
+  Running agents use a new price from their next turn. A model that the `:prices` option names keeps
+  that price.
 
 ## 0.1.1 (2026-12-15)
 

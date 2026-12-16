@@ -56,6 +56,9 @@ import type {
   PolicyInput,
   PolicyReplay,
   PolicyReplayed,
+  Price,
+  PriceInput,
+  Prices,
   Provider,
   ProviderInput,
   Providers,
@@ -422,6 +425,28 @@ export const operations = {
     path: "/v1/deployment/runtime",
     path_params: [],
     query: ["limit"],
+    body: false,
+  },
+  "prices.list": {
+    method: "GET",
+    path: "/v1/deployment/prices",
+    path_params: [],
+    query: [],
+    body: false,
+    unwrap: "prices",
+  },
+  "prices.put": {
+    method: "PUT",
+    path: "/v1/deployment/prices/{model}",
+    path_params: ["model"],
+    query: [],
+    body: true,
+  },
+  "prices.remove": {
+    method: "DELETE",
+    path: "/v1/deployment/prices/{model}",
+    path_params: ["model"],
+    query: [],
     body: false,
   },
   "agent.move": {
@@ -906,6 +931,15 @@ export interface Inputs {
     /** The number of agents to return. Defaults to 20. */
     limit?: number | undefined;
   };
+  "prices.list": {};
+  "prices.put": {
+    /** The model, URL-encoded as one path segment, for example zai_coding_plan:glm-5.3-flash. */
+    model: string;
+  } & PriceInput;
+  "prices.remove": {
+    /** The model, URL-encoded as one path segment, for example zai_coding_plan:glm-5.3-flash. */
+    model: string;
+  };
   "agent.move": {
     /** The agent ID, URL-encoded as one path segment. */
     agent: string;
@@ -1089,6 +1123,9 @@ export interface Outputs {
   "deployment.activity": DeploymentActivity;
   "deployment.nodes": Nodes;
   "deployment.runtime": Runtime;
+  "prices.list": Prices["prices"];
+  "prices.put": Price;
+  "prices.remove": Price;
   "agent.move": AgentAnswer["agent"];
   "secrets.list": Secrets["secrets"];
   "secrets.put": void;
@@ -1891,6 +1928,47 @@ export class DeploymentOperations {
   }
 }
 
+/** The `prices.*` operations. */
+export class PricesOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List model prices.
+   *
+   * The prices set for models, in the deployment's configuration or since. A model that isn't listed has the model catalog's price, if the catalog has one.
+   */
+  list(options: CallOptions = {}): Promise<Outputs["prices.list"]> {
+    return this.#runner.call("prices.list", {}, options);
+  }
+
+  /**
+   * Set a model's price.
+   *
+   * Sets what a model costs, or replaces its price. Running agents use the new price from their next turn. Costs already recorded don't change. You can't change a price in the deployment's configuration.
+   */
+  put(
+    model: string,
+    input: PriceInput = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["prices.put"]> {
+    return this.#runner.call("prices.put", { ...input, model }, options);
+  }
+
+  /**
+   * Remove a model's price.
+   *
+   * Removes a model's price. Running agents use the model catalog's price from their next turn. If the catalog has no price, the model's calls record no cost.
+   */
+  remove(model: string, options: CallOptions = {}): Promise<Outputs["prices.remove"]> {
+    return this.#runner.call("prices.remove", { model }, options);
+  }
+}
+
 /** The `secrets.*` operations. */
 export class SecretsOperations {
   readonly #runner: Runner;
@@ -2321,6 +2399,8 @@ export class Operations {
   readonly audit: AuditOperations;
   /** The `deployment.*` operations. */
   readonly deployment: DeploymentOperations;
+  /** The `prices.*` operations. */
+  readonly prices: PricesOperations;
   /** The `secrets.*` operations. */
   readonly secrets: SecretsOperations;
   /** The `providers.*` operations. */
@@ -2347,6 +2427,7 @@ export class Operations {
     this.events = new EventsOperations(runner);
     this.audit = new AuditOperations(runner);
     this.deployment = new DeploymentOperations(runner);
+    this.prices = new PricesOperations(runner);
     this.secrets = new SecretsOperations(runner);
     this.providers = new ProvidersOperations(runner);
     this.servers = new ServersOperations(runner);

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:price_input",
+  "title": "A model price to save",
+  "description": "What a model costs: its own rates, or the catalog price of another model.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "priced_as": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Another model whose catalog price to use, for example zai:glm-5.3-flash. Don't set input, output, cache_read or cache_write with it."
+    },
+    "input": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Dollars per million input tokens. Required without priced_as."
+    },
+    "output": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Dollars per million output tokens. Required without priced_as."
+    },
+    "cache_read": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Dollars per million input tokens read from the provider's cache. Defaults to input."
+    },
+    "cache_write": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Dollars per million input tokens written to the provider's cache. Defaults to input."
+    },
+    "markup": {
+      "type": "number",
+      "minimum": 0,
+      "description": "A share to add to the price. For example, 0.1 adds 10%. Defaults to 0."
+    }
+  },
+  "examples": [
+    {
+      "priced_as": "zai:glm-5.3-flash"
+    },
+    {
+      "input": 0.6,
+      "output": 2.2,
+      "cache_read": 0.11
+    }
+  ]
+}

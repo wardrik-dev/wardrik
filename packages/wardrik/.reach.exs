@@ -71,6 +71,7 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
       "Wardrik.Operations.*",
       "Wardrik.OperationTools",
       "Wardrik.OperationTools.*",
+      "Wardrik.Rates",
       "Wardrik.Resolution",
       "Wardrik.Resolution.*",
       "Wardrik.Resolved",

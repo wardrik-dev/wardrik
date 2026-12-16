@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:prices",
+  "title": "Model prices",
+  "description": "What prices.list answers: the deployment's model prices.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "prices"
+  ],
+  "properties": {
+    "prices": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:wardrik:schema:v1:price"
+      }
+    }
+  },
+  "examples": [
+    {
+      "prices": [
+        {
+          "model": "zai_coding_plan:glm-5.3-flash",
+          "source": "runtime",
+          "price": {
+            "priced_as": "zai:glm-5.3-flash",
+            "markup": 0.1
+          },
+          "rates": {
+            "input": 0.165,
+            "output": 0.55
+          }
+        },
+        {
+          "model": "acme:model-1",
+          "source": "config",
+          "price": {
+            "input": 0.5,
+            "output": 1.5
+          },
+          "rates": {
+            "input": 0.5,
+            "output": 1.5
+          }
+        }
+      ]
+    }
+  ]
+}

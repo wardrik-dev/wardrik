@@ -28,7 +28,7 @@ defmodule WardrikProtocolTest do
     do: match?({:ok, _value}, JSV.validate(value, JSV.build!(WardrikProtocol.schema(name))))
 
   test "lists every event's type" do
-    assert Enum.count(WardrikProtocol.types()) == 63
+    assert Enum.count(WardrikProtocol.types()) == 65
     assert "wardrik.run.started" in WardrikProtocol.types()
 
     assert WardrikProtocol.dataschema("wardrik.run.started") ==
@@ -121,7 +121,7 @@ defmodule WardrikProtocolTest do
                audit.list channel.deliver connections.connect connections.disconnect connections.list
                deployment.activity deployment.nodes deployment.reload deployment.runtime events.head events.list
                hook.broker hook.deliver
-               hook.deliver_with_secret interrupts.list notify_targets.list notify_targets.put notify_targets.remove policies.check policies.list policies.put policies.remove providers.list providers.put providers.remove secrets.delete secrets.list secrets.put servers.list servers.put servers.remove
+               hook.deliver_with_secret interrupts.list notify_targets.list notify_targets.put notify_targets.remove policies.check policies.list policies.put policies.remove prices.list prices.put prices.remove providers.list providers.put providers.remove secrets.delete secrets.list secrets.put servers.list servers.put servers.remove
              )
 
       assert WardrikProtocol.operation("agent.unknown") == nil

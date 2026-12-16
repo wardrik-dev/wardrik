@@ -69,44 +69,10 @@ defmodule Wardrik.Setup do
   """
   @spec price(String.t(), keyword()) :: WardrikCore.price()
   def price(spec, price) do
-    {markup, price} = Keyword.pop(price, :markup, 0)
-    for {kind, rate} <- apply_price(spec, price), do: {kind, rate * (1 + mark_up(spec, markup))}
-  end
-
-  defp mark_up(_spec, markup) when is_number(markup), do: markup
-  defp mark_up(spec, _markup), do: raise(ArgumentError, "#{spec}'s markup is a number.")
-
-  defp apply_price(spec, price) do
-    case Keyword.split(price, [:priced_as]) do
-      {[], rates} ->
-        rate(spec, rates)
-
-      {[priced_as: model], []} ->
-        twin(spec, model)
-
-      {_priced_as, _rates} ->
-        raise ArgumentError, "#{spec}'s price is another model's or its own."
+    case Wardrik.Rates.read(spec, price) do
+      {:ok, rates} -> rates
+      {:error, message} -> raise ArgumentError, message
     end
-  end
-
-  defp twin(spec, model) do
-    case WardrikCore.price(model) do
-      nil -> raise ArgumentError, "#{model} has no price in dollars to price #{spec} as."
-      price -> price
-    end
-  end
-
-  defp rate(spec, rates) do
-    case Keyword.split(rates, [:input, :output, :cache_read, :cache_write]) do
-      {rates, []} -> both(spec, rates)
-      {_rates, [{key, _value} | _rest]} -> raise ArgumentError, "#{spec}'s price has no #{key}."
-    end
-  end
-
-  defp both(spec, rates) do
-    if Keyword.has_key?(rates, :input) and Keyword.has_key?(rates, :output),
-      do: rates,
-      else: raise(ArgumentError, "#{spec}'s price gives its input and output.")
   end
 
   @doc """

@@ -1,6 +1,7 @@
 defmodule WardrikWeb.Settings do
   @moduledoc """
-  Gives a settings page its data: MCP servers, secrets, notify targets or OAuth apps.
+  Gives a settings page its data: MCP servers, secrets, notify targets, OAuth apps or
+  model prices.
 
   Your app keeps these settings. Wardrik reads them through your `Wardrik.Resolver`. Implement
   this behaviour to list, save and remove them from the dashboard, then turn the page on in the
@@ -60,6 +61,9 @@ defmodule WardrikWeb.Settings do
 
   `c:columns/1` names the other keys to show.
 
+  On the model prices page, `"name"` is the model, and `c:owners/2` can return `[]`: the owner is
+  then `nil`.
+
   The page opens an item in the same form that adds one. Saving it calls `c:put/4` with the
   same name, so `c:put/4` replaces the item.
 
@@ -82,7 +86,8 @@ defmodule WardrikWeb.Settings do
   @callback owners(Wardrik.Scope.t(), opts()) :: [String.t()]
 
   @doc "Returns the owner's items."
-  @callback list(Wardrik.Scope.t(), owner :: String.t(), opts()) :: {:ok, [item()]} | error()
+  @callback list(Wardrik.Scope.t(), owner :: String.t() | nil, opts()) ::
+              {:ok, [item()]} | error()
 
   @doc "Returns the columns to show after the name, as `{label, key}`."
   @callback columns(opts()) :: [{String.t(), String.t()}]
@@ -94,11 +99,11 @@ defmodule WardrikWeb.Settings do
   @callback schema(opts()) :: map()
 
   @doc "Adds an item to the owner, or replaces the item with the same name."
-  @callback put(Wardrik.Scope.t(), owner :: String.t(), input :: map(), opts()) ::
+  @callback put(Wardrik.Scope.t(), owner :: String.t() | nil, input :: map(), opts()) ::
               {:ok, item()} | error()
 
   @doc "Removes the owner's item `name`."
-  @callback remove(Wardrik.Scope.t(), owner :: String.t(), name :: String.t(), opts()) ::
+  @callback remove(Wardrik.Scope.t(), owner :: String.t() | nil, name :: String.t(), opts()) ::
               :ok | error()
 
   @doc """

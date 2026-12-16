@@ -1458,6 +1458,61 @@ export interface PolicyReplayed {
   skipped: number;
 }
 /**
+ * What a model costs. It's used instead of the model catalog's price.
+ */
+export interface Price {
+  /**
+   * The model, as agents' definitions name it, for example zai_coding_plan:glm-5.3-flash.
+   */
+  model: string;
+  source: Source;
+  price: PriceInput;
+  /**
+   * What model calls are charged, in dollars per million tokens, after priced_as and markup are applied. Omitted when the catalog no longer has a price for the priced_as model. The model then has no price.
+   */
+  rates?: {
+    input: number;
+    output: number;
+    cache_read?: number;
+    cache_write?: number;
+  };
+}
+/**
+ * What a model costs: its own rates, or the catalog price of another model.
+ */
+export interface PriceInput {
+  /**
+   * Another model whose catalog price to use, for example zai:glm-5.3-flash. Don't set input, output, cache_read or cache_write with it.
+   */
+  priced_as?: string;
+  /**
+   * Dollars per million input tokens. Required without priced_as.
+   */
+  input?: number;
+  /**
+   * Dollars per million output tokens. Required without priced_as.
+   */
+  output?: number;
+  /**
+   * Dollars per million input tokens read from the provider's cache. Defaults to input.
+   */
+  cache_read?: number;
+  /**
+   * Dollars per million input tokens written to the provider's cache. Defaults to input.
+   */
+  cache_write?: number;
+  /**
+   * A share to add to the price. For example, 0.1 adds 10%. Defaults to 0.
+   */
+  markup?: number;
+}
+/**
+ * What prices.list answers: the deployment's model prices.
+ */
+export interface Prices {
+  prices: Price[];
+}
+/**
  * An OAuth app people sign in with: who holds it, where it came from, and the service's app. Never its client secret.
  */
 export interface Provider {
@@ -2562,6 +2617,26 @@ export interface PolicySavedData {
   assumed_by?: AssumedBy;
 }
 /**
+ * Someone removed a model's price.
+ */
+export interface PriceRemovedData {
+  price: {
+    model: string;
+  };
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone saved a model's price.
+ */
+export interface PriceSavedData {
+  price: {
+    model: string;
+  };
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * Questions the person might ask next were suggested. A chat app shows them with the run's reply.
  */
 export interface PromptsSuggestedData {
@@ -3210,6 +3285,8 @@ export interface EventData {
   "wardrik.notify_target.removed": NotifyTargetRemovedData;
   "wardrik.policy.removed": PolicyRemovedData;
   "wardrik.policy.saved": PolicySavedData;
+  "wardrik.price.removed": PriceRemovedData;
+  "wardrik.price.saved": PriceSavedData;
   "wardrik.prompts.suggested": PromptsSuggestedData;
   "wardrik.provider.added": ProviderAddedData;
   "wardrik.provider.removed": ProviderRemovedData;

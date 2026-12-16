@@ -2,6 +2,7 @@ defmodule Wardrik.Resolution do
   @moduledoc false
 
   alias Wardrik.Error
+  alias Wardrik.Operations.Prices
   alias Wardrik.Operations.Running
   alias Wardrik.Resolved
   alias Wardrik.Resolver
@@ -119,6 +120,7 @@ defmodule Wardrik.Resolution do
          retries: retries(definition["retries"]),
          model_options: model_options(definition["model_options"]),
          principal: resolved.principal,
+         prices: Prices.all(wardrik),
          policy: Enum.reject([got.boundary, gating(got.policy)], &is_nil/1),
          timeout: seconds(definition["timeout"]),
          max_rounds: rounds(definition["max_iterations"])

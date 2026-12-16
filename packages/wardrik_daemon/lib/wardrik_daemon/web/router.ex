@@ -44,6 +44,7 @@ defmodule WardrikDaemon.Web.Router do
              {"Scopes", "scopes"}
            ],
            common: ~w(name issuer client_id client_secret scopes)},
+        prices: {WardrikDaemon.Web.PriceSettings, []},
         connections: {WardrikDaemon.Web.ConnectionSettings, []}
       ],
       socket_path: "/web/live",

@@ -101,6 +101,7 @@ defmodule WardrikWeb.SettingsLive do
        socket
        |> close()
        |> assign(saved: saved)
+       |> clear_flash()
        |> put_flash(:info, "Saved #{name}.")
        |> load()}
     else
@@ -186,7 +187,8 @@ defmodule WardrikWeb.SettingsLive do
       <table class="list stack">
         <thead>
           <tr>
-            <th>Name</th><th :for={{label, _key} <- @columns}>{label}</th><th></th>
+            <th>{String.capitalize(@page.named)}</th><th :for={{label, _key} <- @columns}>{label}</th><th>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -233,11 +235,12 @@ defmodule WardrikWeb.SettingsLive do
       </header>
       <div class="body">
         <p :if={@opened == :view} class="sub">
-          You can't change {@name} here. Save a copy under a new name instead.
+          You can't change {@name} here.
+          <span :if={@page.copies}>Save a copy under a new name instead.</span>
         </p>
         <fieldset disabled={@opened == :view}>
           <div class="field">
-            <label for="f-setting-name"><code>name</code><span class="req">required</span></label>
+            <label for="f-setting-name"><code>{@page.named}</code><span class="req">required</span></label>
             <input
               id="f-setting-name"
               type="text"
@@ -253,7 +256,12 @@ defmodule WardrikWeb.SettingsLive do
             <Form.fields schema={@schema} params={@params} except={["name" | @common]} />
           </details>
         </fieldset>
-        <button :if={@opened == :view} type="button" class="btn primary" phx-click="copy">
+        <button
+          :if={@opened == :view and @page.copies}
+          type="button"
+          class="btn primary"
+          phx-click="copy"
+        >
           Save as new
         </button>
         <button :if={@opened != :view} class="btn primary">

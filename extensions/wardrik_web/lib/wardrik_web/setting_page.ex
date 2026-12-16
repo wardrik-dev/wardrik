@@ -2,10 +2,21 @@ defmodule WardrikWeb.SettingPage do
   @moduledoc false
 
   # The dashboard's settings pages, in navigation order. Each is on when the router's `:settings`
-  # names a module for its key.
+  # names a module for its key. `named` is what the page calls an item's name, and `copies` is
+  # whether a read-only item can be saved as a new one.
 
   @enforce_keys [:key, :path, :label, :lead, :behaviour, :live]
-  defstruct [:key, :path, :label, :lead, :behaviour, :live, noun: nil]
+  defstruct [
+    :key,
+    :path,
+    :label,
+    :lead,
+    :behaviour,
+    :live,
+    noun: nil,
+    named: "name",
+    copies: true
+  ]
 
   @type t() :: %__MODULE__{
           key: atom(),
@@ -14,7 +25,9 @@ defmodule WardrikWeb.SettingPage do
           lead: String.t(),
           behaviour: module(),
           live: module(),
-          noun: String.t() | nil
+          noun: String.t() | nil,
+          named: String.t(),
+          copies: boolean()
         }
 
   @pages [
@@ -66,6 +79,18 @@ defmodule WardrikWeb.SettingPage do
       live: WardrikWeb.SettingsLive,
       lead:
         "OAuth apps that people use to connect their accounts, such as Google or GitHub. Agents then call the service as the person who connected."
+    },
+    %{
+      key: :prices,
+      path: "prices",
+      label: "Model prices",
+      noun: "price",
+      named: "model",
+      copies: false,
+      behaviour: WardrikWeb.Settings,
+      live: WardrikWeb.SettingsLive,
+      lead:
+        "What models cost, for models that the catalog has no price for, such as a coding plan's. Name a model as agents do, for example zai_coding_plan:glm-5.3-flash. A new price applies from each agent's next turn, and costs already recorded don't change."
     },
     %{
       key: :connections,

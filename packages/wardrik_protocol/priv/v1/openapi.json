@@ -2208,6 +2208,139 @@
         }
       }
     },
+    "/v1/deployment/prices": {
+      "get": {
+        "operationId": "prices.list",
+        "summary": "List model prices",
+        "description": "The prices set for models, in the deployment's configuration or since. A model that isn't listed has the model catalog's price, if the catalog has one.",
+        "tags": [
+          "Deployment"
+        ],
+        "x-wardrik-action": "price.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "deployment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The prices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:prices"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/deployment/prices/{model}": {
+      "put": {
+        "operationId": "prices.put",
+        "summary": "Set a model's price",
+        "description": "Sets what a model costs, or replaces its price. Running agents use the new price from their next turn. Costs already recorded don't change. You can't change a price in the deployment's configuration.",
+        "tags": [
+          "Deployment"
+        ],
+        "x-wardrik-action": "price.put",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "deployment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/price_model"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:price_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The price, as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:price"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "prices.remove",
+        "summary": "Remove a model's price",
+        "description": "Removes a model's price. Running agents use the model catalog's price from their next turn. If the catalog has no price, the model's calls record no cost.",
+        "tags": [
+          "Deployment"
+        ],
+        "x-wardrik-action": "price.delete",
+        "x-wardrik-effect": "destructive",
+        "x-wardrik-subject": "deployment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/price_model"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The price, as it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:price"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/agents/{agent}/move": {
       "post": {
         "operationId": "agent.move",
@@ -4270,6 +4403,16 @@
         "schema": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        }
+      },
+      "price_model": {
+        "name": "model",
+        "in": "path",
+        "required": true,
+        "description": "The model, URL-encoded as one path segment, for example zai_coding_plan:glm-5.3-flash.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

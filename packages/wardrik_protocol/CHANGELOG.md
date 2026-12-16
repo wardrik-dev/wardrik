@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `prices.list`, `prices.put` and `prices.remove` read and change what models cost, at
+  `/v1/deployment/prices`. `Wardrik.Prices` runs them and `Wardrik.Price` is what they return. New
+  events: `wardrik.price.saved` and `wardrik.price.removed`.
+
 ## 0.1.1 (2026-12-15)
 
 - An agent definition's `compaction` takes `model` and `model_options`.
