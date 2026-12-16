@@ -154,6 +154,21 @@ the computer to your S3 bucket, and returns Markdown for the pull request.
 
 `WardrikComputer.Storage` has two callbacks. Implement them to keep files somewhere else.
 
+### Pictures of a page
+
+Every computer has two commands for the agent, which need Playwright with Chromium in the image or
+the template's `setup`:
+
+```sh
+wardrik-app-screenshot http://localhost:3000 page.png --click 'text=Log in'
+wardrik-app-record http://localhost:3000 page.gif --click 'text=Log in' --wait 500
+```
+
+- They run the steps in order, then say what they saved and which errors the page logged. They fail
+  if the page doesn't load or a step doesn't work. `--help` lists the steps.
+- GitHub plays a `.gif` in a pull request, and shows a `.webm` as a link. A `.gif` needs `ffmpeg`,
+  so add `apt-get update && apt-get install -y ffmpeg` to `setup`.
+
 ## Restarts and cleanup
 
 - If Wardrik restarts while a command runs, the command keeps running, and the call waits for it

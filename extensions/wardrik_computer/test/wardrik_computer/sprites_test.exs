@@ -91,6 +91,7 @@ defmodule WardrikComputer.SpritesTest do
                "POST /v1/sprites/wardrik-prepared/fork",
                "POST /v1/sprites",
                "POST /v1/sprites/wardrik-prepared/exec",
+               "POST /v1/sprites/wardrik-prepared/exec",
                "POST /v1/sprites/wardrik-prepared/policy/network",
                "POST /v1/sprites/wardrik-prepared/checkpoint",
                "POST /v1/sprites/wardrik-prepared/fork"
@@ -239,11 +240,13 @@ defmodule WardrikComputer.SpritesTest do
             {"finished 1\nE404\n", "exited with status 1:\n\nE404"},
             {"lost\nhalf\n", "restarted while it ran"}
           ] do
+        setup = answer_in_turn([exec(0, "finished 0\n"), exec(0, text)])
+
         answer(context, fn
           "GET", _path -> none()
           "POST", "/v1/sprites" -> {201, %{}}
           "POST", "/v1/sprites/wardrik-prepared/fork" -> none()
-          "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, text)
+          "POST", "/v1/sprites/wardrik-prepared/exec" -> setup.()
           "DELETE", "/v1/sprites/wardrik-prepared" -> {204, %{}}
         end)
 
@@ -313,6 +316,26 @@ defmodule WardrikComputer.SpritesTest do
 
       assert %{"argv" => ["echo", "hi"], "env" => %{"A" => "b"}, "timeout_ms" => 5000} =
                JSON.decode!(body)
+    end
+
+    test "sends an argument over 8 KB in pieces that the computer joins", context do
+      answer(context, fn _method, _path -> exec(0, "") end)
+      long = String.duplicate("é", 9_000) <> "$HOME \"'\n"
+      command = %{@command | argv: ["printf", "%s|", long, "", "a b"]}
+
+      assert {:ok, _output} = Sprites.run("pc", command, context.opts)
+
+      assert_received {"POST", _path, body, _conn}
+      %{"argv" => [program | arguments] = argv} = JSON.decode!(body)
+      assert Enum.all?(argv, &(byte_size(&1) <= 8_192))
+      assert System.cmd(program, arguments) == {"#{long}||a b|", 0}
+    end
+
+    test "refuses an argument that's too long for Linux", context do
+      command = %{@command | argv: ["echo", String.duplicate("a", 131_072)]}
+
+      assert {:error, "The command is over 128 KB." <> _rest} =
+               Sprites.run("pc", command, context.opts)
     end
 
     test "returns what Sprites says went wrong", context do

@@ -66,6 +66,8 @@ defmodule WardrikComputer.Template do
   #{NimbleOptions.docs(@options)}
   """
 
+  alias WardrikComputer.Script
+
   @enforce_keys [:name, :image, :setup, :directory, :cpus, :memory_gb, :network, :secrets]
   defstruct @enforce_keys
 
@@ -90,7 +92,11 @@ defmodule WardrikComputer.Template do
   @doc "Builds the template named `name`. Raises if an option is invalid."
   @spec new!(atom() | String.t(), keyword()) :: t()
   def new!(name, opts) do
-    opts = NimbleOptions.validate!(opts, @options)
+    opts =
+      opts
+      |> NimbleOptions.validate!(@options)
+      |> Keyword.update!(:setup, &[Script.install_commands() | &1])
+
     struct!(__MODULE__, [name: to_string(name)] ++ opts)
   end
 end

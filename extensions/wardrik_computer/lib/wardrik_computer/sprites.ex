@@ -45,6 +45,8 @@ defmodule WardrikComputer.Sprites do
     * A Sprite sleeps about 30 seconds after the last command or connection, and the next call
       wakes it. Its processes are kept while it sleeps. After a long sleep, Sprites may keep only
       the files. Apps started with `computer_serve` then start again.
+    * Sprites takes at most 8 KB in one argument, so a longer command is sent in pieces that `sh`
+      joins. Linux still limits a command to about 128 KB.
     * A URL from `computer_serve` opens only for admins of the Fly organization who are signed in.
     * Docker Hub serves image layers from another host, so a template with `:network` rules must
       also name that host to pull images.
@@ -69,6 +71,9 @@ defmodule WardrikComputer.Sprites do
   @checkpoint "ready"
   @pause 1_000
   @most_output 10_485_760
+  @longest_argument 8_192
+  @piece 2_048
+  @linux_limit 131_072
   @setup_timeout :timer.minutes(30)
 
   @impl true
@@ -79,20 +84,9 @@ defmodule WardrikComputer.Sprites do
 
   @impl true
   def run(id, %Command{} = command, opts) do
-    client = new_client(opts)
-
-    body = %{
-      argv: command.argv,
-      env: command.env,
-      timeout_ms: command.timeout,
-      max_output_bytes: @most_output,
-      stream: false
-    }
-
-    case Client.stream(client, sprite_path(client, id) <> "/exec", body, command.timeout) do
-      {:ok, events} -> read_output(events)
-      {:error, {_code, message}} -> {:error, message}
-    end
+    if Enum.any?(command.argv, &(byte_size(&1) >= @linux_limit)),
+      do: {:error, "The command is over 128 KB. Write it to a file first, then run the file."},
+      else: send_command(id, command, opts)
   end
 
   @impl true
@@ -111,7 +105,7 @@ defmodule WardrikComputer.Sprites do
 
     definition = %{
       endpoint: %{port: service.port, protocol: "http"},
-      process: %{argv: service.argv, cwd: service.directory},
+      process: %{argv: split_long(service.argv), cwd: service.directory},
       restart: "always"
     }
 
@@ -163,6 +157,48 @@ defmodule WardrikComputer.Sprites do
       {:error, {"not_found", _message}} -> create(client, computer, opts)
       {:error, {_code, message}} -> {:error, message}
     end
+  end
+
+  defp send_command(id, command, opts) do
+    client = new_client(opts)
+
+    body = %{
+      argv: split_long(command.argv),
+      env: command.env,
+      timeout_ms: command.timeout,
+      max_output_bytes: @most_output,
+      stream: false
+    }
+
+    case Client.stream(client, sprite_path(client, id) <> "/exec", body, command.timeout) do
+      {:ok, events} -> read_output(events)
+      {:error, {_code, message}} -> {:error, message}
+    end
+  end
+
+  defp split_long(argv) do
+    if Enum.any?(argv, &(byte_size(&1) > @longest_argument)), do: join_in_shell(argv), else: argv
+  end
+
+  defp join_in_shell(argv) do
+    arguments = Enum.map(argv, &split/1)
+    {words, _next} = Enum.map_reduce(arguments, 1, &name_pieces/2)
+    ["sh", "-c", Enum.join(["exec" | words], " "), "sh" | Enum.concat(arguments)]
+  end
+
+  defp split(""), do: [""]
+
+  defp split(argument) do
+    argument
+    |> String.codepoints()
+    |> Enum.chunk_every(@piece)
+    |> Enum.map(&Enum.join/1)
+  end
+
+  defp name_pieces(pieces, first) do
+    next = first + length(pieces)
+    names = Enum.map_join(first..(next - 1), &"${#{&1}}")
+    {~s("#{names}"), next}
   end
 
   defp new_client(opts) do
@@ -262,7 +298,8 @@ defmodule WardrikComputer.Sprites do
 
   defp check_setup(outcome, script, client, prepared) do
     _deleted = Client.delete(client, sprite_path(client, prepared))
-    {:halt, {:error, "The template's setup failed at `#{script}`. #{describe(outcome)}"}}
+    [line | _rest] = String.split(script, "\n")
+    {:halt, {:error, "The template's setup failed at `#{line}`. #{describe(outcome)}"}}
   end
 
   defp describe({:finished, %Output{status: status, text: text}}),

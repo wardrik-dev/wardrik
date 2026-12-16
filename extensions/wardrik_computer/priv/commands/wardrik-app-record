@@ -1,0 +1,5 @@
+#!/bin/sh
+# summary: Record a page while the steps given run.
+# args: <URL> <file.gif or file.webm> [steps]
+
+exec node "$(dirname "$0")/wardrik-browser.js" record "$@"

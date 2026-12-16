@@ -31,7 +31,7 @@ defmodule WardrikComputer.Tools do
 
   @write "Write a text file in this work's computer. It replaces a file that's already there, and creates the directories it needs."
 
-  @view "Look at an image in this work's computer, such as a screenshot you took with a headless browser. Reads PNG, JPEG, GIF and WebP up to 2 MB."
+  @view "Look at an image in this work's computer, such as one from `wardrik-app-screenshot`. Reads PNG, JPEG, GIF and WebP up to 2 MB."
 
   @share "Share an image or video from this work's computer, such as a screenshot for a pull request, and get a link to it. Anyone with the link can open it without signing in, so look at the file first and don't share private data. Takes PNG, JPEG, GIF, WebP, MP4 and WebM up to 100 MB. Returns `markdown` to paste into a pull request or comment."
 
@@ -221,6 +221,10 @@ defmodule WardrikComputer.Tools do
 
     To start an app that answers HTTP, use `#{prefix}serve`. To start another program that keeps running, such as a database, end its command with `&`. It stops if the computer restarts.
 
+    To see a page, use these commands, which need Playwright. They run the steps you give, then say what they saved and which errors the page logged. `--help` lists the steps.
+      wardrik-app-screenshot http://localhost:3000 page.png --click 'text=Log in'
+      wardrik-app-record http://localhost:3000 page.gif --click 'text=Log in' --wait 500
+
     When you open a pull request, its description must show that the change works. Say what you ran, what you saw, and what you didn't test.#{describe_proof(prefix, storage)}
     """
   end
@@ -229,7 +233,7 @@ defmodule WardrikComputer.Tools do
 
   defp describe_proof(prefix, _storage),
     do:
-      " If people can see the change, such as on a page, the description must also show it: share a screenshot or a short video with `#{prefix}share` before you open the pull request, and put the `markdown` it returns in the description. Describing a screenshot in words isn't enough."
+      " If people can see the change, such as on a page, the description must also show it: share a screenshot, or a `.gif` recording if it moves, with `#{prefix}share` before you open the pull request, and put the `markdown` it returns in the description. Describing a screenshot in words isn't enough."
 
   defp describe_view(%{storage: nil}), do: @view
 
