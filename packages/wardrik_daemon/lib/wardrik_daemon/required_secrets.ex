@@ -36,6 +36,19 @@ defmodule WardrikDaemon.RequiredSecrets do
     |> Enum.map(&Hints.describe/1)
   end
 
+  @doc "Returns each secret the deployment in `dirs` needs that isn't in `held`, a list of names."
+  @spec list_missing(Dirs.t(), [String.t()]) :: [Secret.t()]
+  def list_missing(dirs, held) do
+    dirs
+    |> list()
+    |> Enum.reject(&(&1.name in held))
+  end
+
+  @doc "Returns whether the daemon reads `secret` only as it starts, as it does `config.yaml`'s."
+  @spec read_at_start?(Secret.t()) :: boolean()
+  def read_at_start?(%Secret{uses: uses}),
+    do: Enum.any?(uses, &String.starts_with?(&1, "config.yaml"))
+
   defp read_config(dirs) do
     case Config.read_yaml(dirs) do
       {:ok, yaml} -> yaml

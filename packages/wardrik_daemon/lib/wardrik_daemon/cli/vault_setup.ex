@@ -53,8 +53,7 @@ defmodule WardrikDaemon.CLI.VaultSetup do
   defp set_up([], flags, cx) do
     with {:ok, held} <- list_held(cx) do
       cx.dirs
-      |> RequiredSecrets.list()
-      |> Enum.reject(&(&1.name in held))
+      |> RequiredSecrets.list_missing(held)
       |> seal_missing(flags, cx)
     end
   end
@@ -154,7 +153,7 @@ defmodule WardrikDaemon.CLI.VaultSetup do
   end
 
   defp say_next(cx, sealed, skipped) do
-    if Enum.any?(sealed, &read_at_start?/1),
+    if Enum.any?(sealed, &RequiredSecrets.read_at_start?/1),
       do: Context.puts(cx, "The daemon reads config.yaml's secrets as it starts. Restart it.")
 
     unless skipped == [] do
@@ -162,9 +161,6 @@ defmodule WardrikDaemon.CLI.VaultSetup do
       Context.puts(cx, "Skipped #{names}. Run #{cx.program} vault setup again to seal them.")
     end
   end
-
-  defp read_at_start?(%Secret{uses: uses}),
-    do: Enum.any?(uses, &String.starts_with?(&1, "config.yaml"))
 
   defp describe(%{json?: true}, _secret), do: :ok
 

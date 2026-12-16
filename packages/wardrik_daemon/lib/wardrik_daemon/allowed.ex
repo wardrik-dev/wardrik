@@ -73,5 +73,6 @@ defmodule WardrikDaemon.Allowed do
   end
 
   defp describe({:token, _id}), do: "token"
+  defp describe({:deployment, _part}), do: "configuration"
   defp describe({kind, owner}), do: "#{Map.fetch!(@described, kind)} of #{owner}"
 end
