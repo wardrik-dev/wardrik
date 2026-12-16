@@ -298,6 +298,22 @@ defmodule WardrikDaemon.DoctorTest do
     end
   end
 
+  test "says whether the bucket for shared media answers", context do
+    write(
+      context,
+      "config.yaml",
+      "media: {bucket: b, endpoint: https://s3.test, access_key_id: i, secret_access_key: s, public_url: https://m.test}\n"
+    )
+
+    for {status, check} <- [
+          {200, {:ok, "answers, with 0 shared files"}},
+          {403, {:fail, "The bucket b answered 403."}}
+        ] do
+      Req.Test.stub(__MODULE__, &Plug.Conn.send_resp(&1, status, "<ListBucketResult/>"))
+      assert find_check(run(context.env), "media") == [check]
+    end
+  end
+
   test "says where everything is kept, and whether Postgres answers", context do
     write(context, "config.yaml", "org: acme\n")
 

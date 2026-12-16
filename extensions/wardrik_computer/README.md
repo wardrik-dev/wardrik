@@ -76,6 +76,7 @@ See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime s
 | `computer_run` | Runs a shell command. Returns its exit status and output. |
 | `computer_write` | Writes a text file. |
 | `computer_view` | Shows the model a PNG, JPEG, GIF or WebP image of up to 2 MB, such as a screenshot. |
+| `computer_share` | Gives an image or video a link that others can open. It needs [storage](#screenshots-and-videos). |
 | `computer_serve` | Starts an app that answers HTTP, and returns its URL. |
 | `computer_delete` | Deletes the computer and its files. |
 
@@ -119,6 +120,37 @@ templates: [
 repository, push a branch and open a pull request. To limit an agent to one repository, have your
 [credential broker](https://hexdocs.pm/wardrik/Wardrik.Credentials.Broker.html) answer with a GitHub
 App installation token for that repository. The broker is told which agent asks.
+
+## Screenshots and videos
+
+Agents are told to say in a pull request what they checked, what they saw, and what they didn't
+test. With `storage`, they can also show it: `computer_share` uploads a screenshot or video from
+the computer to your S3 bucket, and returns Markdown for the pull request.
+
+```elixir
+{WardrikComputer,
+ name: MyApp.Computers,
+ storage:
+   {WardrikComputer.Bucket,
+    bucket: "acme-media",
+    endpoint: "https://<account>.r2.cloudflarestorage.com",
+    access_key_id: System.fetch_env!("MEDIA_ACCESS_KEY_ID"),
+    secret_access_key: System.fetch_env!("MEDIA_SECRET_ACCESS_KEY"),
+    public_url: "https://media.acme.com"},
+ adapter: {WardrikComputer.Sprites, token: System.fetch_env!("SPRITES_TOKEN")},
+ templates: [app: [image: "mcr.microsoft.com/playwright:v1.66.0-noble"]]}
+```
+
+- **Anyone with a link can open the file**, without signing in. GitHub shows an image in a pull
+  request only if that's so. Nobody can guess a link. To have a person approve each file first, use
+  a policy rule for `computer_share`.
+- Files are deleted after 30 days. Change this with `keep_days`.
+- The bucket needs public reads, at an address that nothing else uses, such as a custom domain on
+  Cloudflare R2. Its key needs to read, write, list and delete objects in this bucket only.
+- The computer uploads the file with `curl`, and never holds the bucket's key. A template with
+  `:network` rules must also name the host of the bucket's `endpoint`.
+
+`WardrikComputer.Storage` has two callbacks. Implement them to keep files somewhere else.
 
 ## Restarts and cleanup
 

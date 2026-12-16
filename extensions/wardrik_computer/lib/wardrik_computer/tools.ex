@@ -7,10 +7,12 @@ defmodule WardrikComputer.Tools do
   alias WardrikComputer.Computer
   alias WardrikComputer.File
   alias WardrikComputer.Job
+  alias WardrikComputer.Media
   alias WardrikComputer.Output
   alias WardrikComputer.Script
   alias WardrikComputer.Secrets
   alias WardrikComputer.Service
+  alias WardrikComputer.Share
   alias WardrikComputer.Template
 
   @outside ["outside"]
@@ -31,6 +33,8 @@ defmodule WardrikComputer.Tools do
 
   @view "Look at an image in this work's computer, such as a screenshot you took with a headless browser. Reads PNG, JPEG, GIF and WebP up to 2 MB. Check a screenshot this way before you share it."
 
+  @share "Share an image or video from this work's computer, such as a screenshot for a pull request, and get a link to it. Anyone with the link can open it without signing in, so look at the file first and don't share private data. Takes PNG, JPEG, GIF, WebP, MP4 and WebM up to 100 MB. Returns `markdown` to paste into a pull request or comment."
+
   @delete "Delete this work's computer and everything in it. This can't be undone. Do it when the work is finished, such as when its pull request is merged or closed. Push anything worth keeping first."
 
   @spec new(map(), Template.t(), String.t()) :: [Wardrik.Tool.t()]
@@ -40,18 +44,24 @@ defmodule WardrikComputer.Tools do
     [
       run_tool(settings, template),
       write_tool(settings, template),
-      view_tool(settings, template),
-      serve_tool(settings, template),
-      delete_tool(settings, template)
-    ]
+      view_tool(settings, template)
+    ] ++
+      share_tools(settings, template) ++
+      [
+        serve_tool(settings, template),
+        delete_tool(settings, template)
+      ]
   end
 
-  defp run_tool(%{adapter: adapter, longest_command: longest, prefix: prefix}, template) do
+  defp run_tool(
+         %{adapter: adapter, longest_command: longest, prefix: prefix} = settings,
+         template
+       ) do
     most_seconds = div(longest, 1000)
 
     Wardrik.Tool.new!(
       name: prefix <> "run",
-      description: describe_run(prefix),
+      description: describe_run(settings),
       schema: [
         work: @work,
         command: [type: :string, required: true, doc: "The shell command to run"],
@@ -123,6 +133,32 @@ defmodule WardrikComputer.Tools do
     )
   end
 
+  defp share_tools(%{storage: nil}, _template), do: []
+
+  defp share_tools(%{adapter: adapter, storage: storage, prefix: prefix}, template) do
+    [
+      Wardrik.Tool.new!(
+        name: prefix <> "share",
+        description: @share,
+        schema: [work: @work, path: path_option(template, "The file's path")],
+        run: fn args, context ->
+          {module, opts} = adapter
+          path = Path.absname(args.path, template.directory)
+          computer = Computer.new(context, template, args.work)
+
+          with :ok <- module.open(computer, opts),
+               do: Share.create(path, computer.id, adapter, storage)
+        end,
+        annotations: [
+          idempotent: true,
+          open_world: true,
+          timeout: @open_margin,
+          resources: fn args -> [args["path"]] end
+        ]
+      )
+    ]
+  end
+
   defp serve_tool(%{adapter: {module, opts}, prefix: prefix}, template) do
     Wardrik.Tool.new!(
       name: prefix <> "serve",
@@ -175,7 +211,7 @@ defmodule WardrikComputer.Tools do
     )
   end
 
-  defp describe_run(prefix) do
+  defp describe_run(%{prefix: prefix, storage: storage}) do
     """
     Run a shell command in this work's computer, and get its exit status and output.
 
@@ -184,8 +220,16 @@ defmodule WardrikComputer.Tools do
     Commands start in the same directory each time, and a `cd` doesn't carry over to the next command. A command gets no input, so pass flags that skip questions, such as `-y`.
 
     To start an app that answers HTTP, use `#{prefix}serve`. To start another program that keeps running, such as a database, end its command with `&`. It stops if the computer restarts.
+
+    When you open a pull request, say in its description what you checked: what you ran, what you saw, and what you didn't test.#{describe_proof(prefix, storage)}
     """
   end
+
+  defp describe_proof(_prefix, nil), do: ""
+
+  defp describe_proof(prefix, _storage),
+    do:
+      " If the change can be seen, also add a screenshot or a short video of it working, with the `markdown` that `#{prefix}share` returns."
 
   defp describe_serve(prefix),
     do:
@@ -242,20 +286,14 @@ defmodule WardrikComputer.Tools do
 
   defp decode_image(%Output{status: 0, text: text}, path) do
     with {:ok, data} <- Base.decode64(text, ignore: :whitespace),
-         {:ok, media_type} <- detect_type(data) do
+         {:ok, "image/" <> _kind = media_type} <- Media.detect_type(data) do
       {:ok, ContentPart.image(data, media_type)}
     else
-      :error -> {:error, "#{path} isn't a PNG, JPEG, GIF or WebP image."}
+      _other -> {:error, "#{path} isn't a PNG, JPEG, GIF or WebP image."}
     end
   end
 
   defp decode_image(%Output{text: text}, _path), do: {:error, text}
-
-  defp detect_type(<<0x89, "PNG\r\n", 0x1A, "\n", _rest::binary>>), do: {:ok, "image/png"}
-  defp detect_type(<<0xFF, 0xD8, 0xFF, _rest::binary>>), do: {:ok, "image/jpeg"}
-  defp detect_type(<<"GIF8", _rest::binary>>), do: {:ok, "image/gif"}
-  defp detect_type(<<"RIFF", _size::32, "WEBP", _rest::binary>>), do: {:ok, "image/webp"}
-  defp detect_type(_data), do: :error
 
   defp build_service(args, template) do
     if args.name =~ @service_name do

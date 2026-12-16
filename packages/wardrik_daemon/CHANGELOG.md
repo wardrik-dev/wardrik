@@ -8,6 +8,11 @@
   access token. See `WardrikDaemon.Config.Computers`.
 - A computer's `secrets` gives its commands environment variables from credentials and sealed keys,
   as `{GH_TOKEN: {credential: github}}`.
+- `media` in `config.yaml` names an S3 bucket, such as one on Cloudflare R2, for the images and
+  videos agents share. Their computers get `app__share`, which returns a link for a pull request.
+  Anyone with the link can open the file until it's deleted, after 30 days unless `keep_days` says
+  otherwise. `wardrik doctor` checks the bucket.
+- Agents with a computer say in a pull request what they checked, and what they didn't test.
 - `orgs.<org>.computers` gives a computer to an org. A computer no org lists is the deployment's
   org's.
 - `wardrik doctor` checks that Sprites accepts the token.

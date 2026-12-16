@@ -35,6 +35,7 @@ defmodule WardrikComputer do
     * `computer_run` runs a shell command and returns its exit status and output.
     * `computer_write` writes a file.
     * `computer_view` shows the model an image, such as a screenshot.
+    * `computer_share` gives an image or video a link that others can open. It needs `:storage`.
     * `computer_serve` starts an app and returns its URL.
     * `computer_delete` deletes the computer.
 
@@ -44,6 +45,9 @@ defmodule WardrikComputer do
       the call waits for the same command again.
     * Output and images carry the label `"outside"`, because strangers may have written what a
       command prints.
+    * Agents are told to say in a pull request what they checked, what they saw, and what they
+      didn't test. With `:storage`, they're also told to add a screenshot or video of a change
+      that can be seen.
     * A policy rule can match a command's text, but a command can be rewritten to avoid a rule. To
       limit what a computer reaches, set the template's `:network`.
     * Cancelling a turn doesn't stop a command that already runs.
@@ -78,6 +82,12 @@ defmodule WardrikComputer do
                required: true,
                doc:
                  "What computers start as, as a list of name and options. See `WardrikComputer.Template`."
+             ],
+             storage: [
+               type: {:or, [{:tuple, [:atom, :keyword_list]}, nil]},
+               default: nil,
+               doc:
+                 "Where images and videos that agents share are kept, as `{module, opts}`. Without it, agents get no tool to share them. See `WardrikComputer.Bucket`."
              ],
              longest_command: [
                type: :pos_integer,
