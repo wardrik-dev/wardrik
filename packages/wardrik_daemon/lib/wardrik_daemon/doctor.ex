@@ -27,6 +27,7 @@ defmodule WardrikDaemon.Doctor do
   @type check() :: {:ok | :warn | :fail, String.t(), String.t()}
 
   @connect_timeout 5_000
+  @unseen_key "config.yaml gives web_search no key. A key sealed with `wardrik vault put BRAVE_API_KEY --for api_key` works too, and this check can't see the vault"
 
   @doc """
   Runs every check on the files the environment `env` points at.
@@ -34,6 +35,8 @@ defmodule WardrikDaemon.Doctor do
   ## Options
 
     * `:req_options` - merged into each request a channel's check makes.
+    * `:held` - the names of the secrets the vault holds. Without it, the checks say they can't
+      see the vault.
   """
   @spec run(%{String.t() => String.t()}, keyword()) :: [check()]
   def run(env, opts \\ []) do
@@ -42,7 +45,7 @@ defmodule WardrikDaemon.Doctor do
 
     case Config.read(dirs, env, &skip_check/1) do
       {:ok, config} ->
-        [env(dirs), configure(dirs, env, config) | checks(config, dirs, env, opts)]
+        [env(dirs), configure(dirs, env, opts) | checks(config, dirs, env, opts)]
 
       {:error, why} ->
         [env(dirs), {:fail, "config", why}]
@@ -91,7 +94,7 @@ defmodule WardrikDaemon.Doctor do
   defp checks(config, dirs, env, opts) do
     req_options = req_options(opts)
 
-    [storage(config, dirs), vault(config, dirs, env), brave(config)] ++
+    [storage(config, dirs), vault(config, dirs, env), brave(config, opts)] ++
       check_broker(config.wardrik[:broker]) ++
       Enum.map(config.mcp, &WardrikDaemon.Doctor.MCP.check(&1, req_options)) ++
       Enum.map(config.harnesses, &harness/1) ++
@@ -205,12 +208,13 @@ defmodule WardrikDaemon.Doctor do
     end
   end
 
-  defp configure(dirs, env, _config) do
+  defp configure(dirs, env, opts) do
     path = Dirs.config(dirs, "config.yaml")
 
     sealable = Config.sealable(dirs)
+    held = Keyword.get(opts, :held, [])
 
-    case Enum.reject(sealable, &Map.has_key?(env, &1)) do
+    case Enum.reject(sealable, &(Map.has_key?(env, &1) or &1 in held)) do
       [] ->
         {:ok, "config", "#{path} reads"}
 
@@ -272,12 +276,19 @@ defmodule WardrikDaemon.Doctor do
     end
   end
 
-  defp brave(%Config{brave: nil}),
-    do:
-      {:warn, "brave",
-       "config.yaml gives web_search no key. A key sealed with `wardrik vault put BRAVE_API_KEY --for api_key` works too, and this check can't see the vault"}
+  defp brave(%Config{brave: nil}, opts) do
+    case Keyword.fetch(opts, :held) do
+      {:ok, held} -> search_key("BRAVE_API_KEY" in held)
+      :error -> {:warn, "brave", @unseen_key}
+    end
+  end
 
-  defp brave(_config), do: {:ok, "brave", "web_search has a key"}
+  defp brave(_config, _opts), do: search_key(true)
+
+  defp search_key(true), do: {:ok, "brave", "web_search has a key"}
+
+  defp search_key(false),
+    do: {:warn, "brave", "web_search has no key. Save BRAVE_API_KEY for agents that search"}
 
   defp check_broker(nil), do: []
 

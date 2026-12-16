@@ -44,6 +44,7 @@ see [From another machine](#from-another-machine).
 | Policies | each policy and the agents that use it. Edit a policy as YAML, which the page checks as you type, then save it. A policy from `policies/` can't be changed here, but you can save an edited copy under a new name |
 | MCP servers, Secrets, Notify targets, OAuth apps | add, edit and remove each. An entry from `config.yaml` opens read-only, but you can save a copy under a new name. A secret's value is never shown, so enter it again to change the secret |
 | Connections | your accounts on other services; connect and disconnect them |
+| Health | the checks [`wardrik doctor`](/reference/cli/) runs, with failures first, and a field for each secret the deployment needs and doesn't have |
 | Ceilings | spending ceilings, and what each has spent |
 | Tokens | create and revoke API tokens |
 | Configuration | `config.yaml` as the daemon read it, with secrets hidden; edit the file to change it |

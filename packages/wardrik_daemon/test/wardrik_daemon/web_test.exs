@@ -302,6 +302,50 @@ defmodule WardrikDaemon.WebTest do
     assert render(view) =~ "<h1>Final brief</h1>"
   end
 
+  test "checks the deployment and saves the secrets it's missing", context do
+    context = daemon(context, true)
+    write(context, "agents/finder.md", "---\ntools: [web_search]\n---\nYou find.\n")
+    write(context, "agents/broken.md", "---\ntools: [\n---\nYou fail.\n")
+    conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
+
+    {:ok, health, html} = live(conn, "/web/x/health")
+    assert html =~ "Checking…"
+
+    html = render_async(health, 20_000)
+    assert html =~ "failed"
+    assert html =~ "config.yaml reads"
+    assert html =~ "broken"
+    assert html =~ "agent finder&#39;s web_search"
+
+    html =
+      health
+      |> form("#secret-BRAVE_API_KEY", %{"value" => "s3cret"})
+      |> render_submit()
+
+    assert html =~ "Saved BRAVE_API_KEY."
+    refute html =~ "s3cret"
+    refute has_element?(health, "#secret-BRAVE_API_KEY")
+    refute html =~ "Restart it"
+    assert render_async(health, 20_000) =~ "web_search has a key"
+  end
+
+  test "hides the checks from a person who may not read the configuration", context do
+    context = daemon(context, true)
+
+    {:ok, %{secret: secret}} =
+      Tokens.create(context.daemon_store,
+        name: "ana",
+        subject: "user:payments/@ana",
+        expires: DateTime.add(DateTime.utc_now(), 1, :day)
+      )
+
+    conn = init_test_session(build_conn(), %{"wardrik_token" => secret})
+    {:ok, health, html} = live(conn, "/web/x/health")
+
+    assert html =~ "flash error"
+    refute has_element?(health, "button", "Check again")
+  end
+
   test "lists notify targets, OAuth apps, connections, ceilings and the configuration", context do
     context = daemon(context, true)
     write(context, "policies/plan.yaml", "budget: {usd: 20.00, per: month}\n")
