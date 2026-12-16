@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-16)
 
+- Requires `wardrik_core` and `wardrik_protocol` 0.1.2.
 - A tool can answer with an image or a file's bytes. Before, the call failed, because its event
   couldn't hold them. The event now has the type of each, without its data.
 - A crash in the vault, an MCP server, a notice, a trigger or a channel restarts that part alone.

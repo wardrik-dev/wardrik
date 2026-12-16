@@ -9,6 +9,7 @@ defmodule WardrikDaemon.CorpusTest do
 
   alias Wardrik.Store.Format
   alias WardrikDaemon.AgentRecords
+  alias WardrikDaemon.SavedConfig
   alias WardrikDaemon.Tokens
 
   @corpus Path.expand("../corpus", __DIR__)
@@ -90,6 +91,8 @@ defmodule WardrikDaemon.CorpusTest do
     }
 
     {:ok, _vsn} = Wardrik.Store.put(daemon, "ceilings/acme/monthly", ceiling)
+
+    :ok = SavedConfig.put(daemon, %{"agents" => %{"max_per_node" => 100}})
 
     raw(store)
   end

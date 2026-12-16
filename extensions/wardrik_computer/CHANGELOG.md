@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0
+## 0.1.0 (2026-12-16)
 
 - The first release. Each piece of an agent's work gets a computer of its own, with the tools
   `computer_run`, `computer_write`, `computer_view`, `computer_serve` and `computer_delete`.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-16)
 
 - `max_per_provider`: the most concurrent calls to any one provider, over all its models. Calls over
   it go to a fallback, or wait their turn. Unlimited unless set.

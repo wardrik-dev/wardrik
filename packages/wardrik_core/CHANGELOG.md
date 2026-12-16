@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-16)
 
 - An agent that can't start because every node is at its limit of agents says so. Before, the error
   said that Wardrik had no words for the reason.

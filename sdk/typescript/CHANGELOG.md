@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-16)
 
 - `prices.list`, `prices.put` and `prices.remove` read and change what models cost.
 - `client.config.read()` and `client.config.save()` read and save the daemon's settings.
