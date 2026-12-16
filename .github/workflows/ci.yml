@@ -58,6 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: scripts/check-modules.sh
+      - run: shellcheck extensions/*/priv/scripts/*.sh
 
   sdk:
     runs-on: ubuntu-24.04

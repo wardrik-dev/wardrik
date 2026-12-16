@@ -8,6 +8,7 @@ defmodule WardrikComputer.Tools do
   alias WardrikComputer.File
   alias WardrikComputer.Job
   alias WardrikComputer.Output
+  alias WardrikComputer.Script
   alias WardrikComputer.Secrets
   alias WardrikComputer.Service
   alias WardrikComputer.Template
@@ -18,12 +19,6 @@ defmodule WardrikComputer.Tools do
   @view_timeout :timer.seconds(60)
   @largest_image 2_000_000
   @service_name ~r/\A[a-z0-9]+(-[a-z0-9]+)*\z/
-
-  @read_image ~S"""
-  size=$(wc -c < "$1") || exit 1
-  if [ "$size" -gt "$2" ]; then echo "$1 has $size bytes. The most is $2."; exit 1; fi
-  base64 < "$1"
-  """
 
   @work [
     type: :string,
@@ -240,7 +235,7 @@ defmodule WardrikComputer.Tools do
 
   defp read_image(path) do
     %Command{
-      argv: ["sh", "-c", @read_image, "sh", path, Integer.to_string(@largest_image)],
+      argv: Script.build_argv("image-read", [path, Integer.to_string(@largest_image)]),
       timeout: @view_timeout
     }
   end

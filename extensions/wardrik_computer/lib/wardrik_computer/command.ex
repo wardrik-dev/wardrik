@@ -4,6 +4,8 @@ defmodule WardrikComputer.Command do
   `env`, and the most milliseconds it may take.
   """
 
+  alias WardrikComputer.Script
+
   @enforce_keys [:argv, :timeout]
   defstruct [:argv, :timeout, env: %{}]
 
@@ -13,11 +15,7 @@ defmodule WardrikComputer.Command do
           env: %{String.t() => String.t()}
         }
 
-  @with_shell ~S"""
-  if command -v bash >/dev/null 2>&1; then exec bash -c "$1"; else exec sh -c "$1"; fi
-  """
-
-  @doc "Returns the `argv` that runs `script` with `bash`, or with `sh` where there's no `bash`."
+  @doc "Returns the `argv` that runs `script` with `bash`, or with `sh` where there's no `bash`. `HOME` is set."
   @spec shell(String.t()) :: [String.t(), ...]
-  def shell(script), do: ["sh", "-c", @with_shell, "sh", script]
+  def shell(script), do: Script.build_argv("shell-run", [script])
 end
