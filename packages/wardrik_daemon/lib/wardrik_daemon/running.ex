@@ -13,9 +13,9 @@ defmodule WardrikDaemon.Running do
         * `WardrikDaemon.Pairings`.
         * `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`. Before it
           starts the `Phoenix.PubSub` that file uploads need.
-        * `WardrikDaemon.CLIToken`, which writes `cli_token`. Making a new token revokes the last,
-          so it comes before the port opens. A command sent on the last token would lose its
-          stream.
+        * A step that makes the token for the `wardrik` command and writes it to `cli_token`. Making
+          a new token revokes the last, so it comes before the port opens. A command sent on the
+          last token would lose its stream.
         * `WardrikDaemon.HTTP`. Tool workers connected to it offer their tools to Wardrik. Nodes of
           a cluster share its port; see `WardrikDaemon.Cluster`.
         * A task that starts added MCP servers, defines the agents, and emits
