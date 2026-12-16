@@ -42,7 +42,7 @@ see [From another machine](#from-another-machine).
 | Nodes | each node's memory, processes and load, what runs on it, and the agents that use the most memory |
 | Operations | a form for every operation in the [HTTP API](/reference/http-api/) |
 | Policies | each policy and the agents that use it. Edit a policy as YAML, which the page checks as you type, then save it. A policy from `policies/` can't be changed here, but you can save an edited copy under a new name |
-| MCP servers, Secrets, Notify targets, OAuth apps | add, edit and remove each. An entry from `config.yaml` opens read-only, but you can save a copy under a new name. A secret's value is never shown, so enter it again to change the secret |
+| MCP servers, Secrets, Notify targets, OAuth apps | add, edit and remove each. An entry from `config.yaml` opens read-only, but you can save a copy under a new name. A secret's value is never shown, so enter it again to change the secret. Paste an `.env` file on the Secrets page to save several at once |
 | Connections | your accounts on other services; connect and disconnect them |
 | Health | the checks [`wardrik doctor`](/reference/cli/) runs, with failures first, and a field for each secret the deployment needs and doesn't have |
 | Ceilings | spending ceilings, and what each has spent |

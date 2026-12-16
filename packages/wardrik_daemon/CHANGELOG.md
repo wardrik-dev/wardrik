@@ -6,6 +6,8 @@
   deletes the files in its workspace. Markdown files show as formatted pages.
 - The dashboard has a Health page. It runs the checks `wardrik doctor` runs, and asks for each
   secret the deployment needs that nothing holds, as `wardrik vault setup` does.
+- You can paste an `.env` file on the dashboard's Secrets page and choose which of its variables
+  to save. The ones the deployment needs are already chosen.
 - The dashboard's Configuration page says when you may not read it. It crashed before.
 - `computers` in `config.yaml` names computers for agents to work in, on Sprites. Each is a tool
   group of the same name, so an agent file lists `tools: [app]` and gets `app__run`,
