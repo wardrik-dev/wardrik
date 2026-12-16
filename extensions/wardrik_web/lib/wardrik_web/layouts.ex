@@ -42,7 +42,14 @@ defmodule WardrikWeb.Layouts do
   @spec app(map()) :: Phoenix.LiveView.Rendered.t()
   def app(assigns) do
     ~H"""
-    <.shell dashboard={@dashboard} flash={@flash} label="operators" home={[]} content={@inner_content}>
+    <.shell
+      dashboard={@dashboard}
+      flash={@flash}
+      label="operators"
+      home={[]}
+      content={@inner_content}
+      page={assigns}
+    >
       <.nav dashboard={@dashboard} here={@here} to={["chat"]} label="Chat" />
       <.nav dashboard={@dashboard} here={@here} to={[]} label="Agents" also={["agents"]} />
       <.nav dashboard={@dashboard} here={@here} to={["approvals"]} label="Approvals" />
@@ -89,6 +96,7 @@ defmodule WardrikWeb.Layouts do
       label="chat"
       home={["chat"]}
       content={@inner_content}
+      page={assigns}
     >
       <button :if={@agent} class="btn new" type="button" phx-click="new">New chat</button>
       <div class="group">Agents</div>
@@ -214,12 +222,19 @@ defmodule WardrikWeb.Layouts do
   attr :label, :string, required: true
   attr :home, :list, required: true
   attr :content, :any, required: true
+  attr :page, :map, required: true
   slot :inner_block, required: true
   slot :foot, required: true
 
   defp shell(assigns) do
     ~H"""
-    <div class="shell" id="wardrik-shell" phx-window-keydown={close_menu()} phx-key="Escape">
+    <div
+      class="shell"
+      id="wardrik-shell"
+      phx-window-keydown={close_menu()}
+      phx-key="Escape"
+      phx-window-focus={@page.paused && WardrikWeb.Pause.resume_event()}
+    >
       <header class="topbar">
         <button
           class="menu"
@@ -242,11 +257,20 @@ defmodule WardrikWeb.Layouts do
       </header>
       <div class="scrim" phx-click={close_menu()} aria-hidden="true"></div>
       <nav class="side" id="wardrik-nav" aria-label="Dashboard" phx-click={close_menu()}>
-        <.wordmark dashboard={@dashboard} home={@home} label={@label} />
+        <.top shell={assigns} />
         {render_slot(@inner_block)}
         <div class="foot">{render_slot(@foot)}</div>
       </nav>
       <main class="main">
+        <div
+          :if={@page.paused}
+          class="flash paused"
+          role="status"
+          phx-click={WardrikWeb.Pause.resume_event()}
+        >
+          Updates are paused because nobody has used this page for a while.
+          <button class="btn" type="button">Resume</button>
+        </div>
         <div
           :if={msg = Phoenix.Flash.get(@flash, :info)}
           class="flash info"
@@ -270,6 +294,17 @@ defmodule WardrikWeb.Layouts do
         {@content}
       </main>
     </div>
+    """
+  end
+
+  attr :shell, :map, required: true
+
+  defp top(%{shell: %{dashboard: %{sidebar: {module, function}}} = shell}),
+    do: apply(module, function, [shell.page])
+
+  defp top(assigns) do
+    ~H"""
+    <.wordmark dashboard={@shell.dashboard} home={@shell.home} label={@shell.label} />
     """
   end
 

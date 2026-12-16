@@ -12,6 +12,8 @@ defmodule WardrikWeb.Dashboard do
     * `:settings` - the settings pages that are on, as `{module, opts}` by page.
     * `:socket_path` - the path of the endpoint's LiveView socket.
     * `:sign_in` - where to redirect people the resolver refuses.
+    * `:sidebar` - `{module, function}`, the function component at the top of the sidebar, or `nil`.
+    * `:pause_after` - how long, in milliseconds, a page that nobody uses stays live, or `nil`.
   """
 
   @enforce_keys [:prefix, :resolver]
@@ -21,7 +23,9 @@ defmodule WardrikWeb.Dashboard do
     extensions: [],
     settings: %{},
     socket_path: "/live",
-    sign_in: "/"
+    sign_in: "/",
+    sidebar: nil,
+    pause_after: nil
   ]
 
   @type t() :: %__MODULE__{
@@ -30,7 +34,9 @@ defmodule WardrikWeb.Dashboard do
           extensions: [module()],
           settings: %{optional(atom()) => {module(), term()}},
           socket_path: String.t(),
-          sign_in: String.t()
+          sign_in: String.t(),
+          sidebar: {module(), atom()} | nil,
+          pause_after: pos_integer() | nil
         }
 
   @doc "Returns the pages that the extensions add."

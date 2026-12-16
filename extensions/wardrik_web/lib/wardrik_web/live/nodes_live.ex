@@ -10,7 +10,7 @@ defmodule WardrikWeb.NodesLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: :timer.send_interval(@every, :tick)
+    if connected?(socket), do: :timer.send_interval(@every, :refresh)
 
     {:ok,
      socket
@@ -31,7 +31,7 @@ defmodule WardrikWeb.NodesLive do
   end
 
   @impl true
-  def handle_info(:tick, socket), do: {:noreply, load(socket)}
+  def handle_info(:refresh, socket), do: {:noreply, load(socket)}
 
   defp load(socket), do: runtime(nodes(socket))
 

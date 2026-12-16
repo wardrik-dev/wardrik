@@ -20,6 +20,9 @@ defmodule WardrikWeb.AgentLive do
 
   @impl true
   def mount(%{"agent" => agent} = params, _session, socket) do
+    names = socket.assigns.names.([agent])
+    name = Map.get(names, agent, agent)
+
     input =
       Map.reject(
         %{"agent" => agent, "conversation" => params["conversation"]},
@@ -29,7 +32,8 @@ defmodule WardrikWeb.AgentLive do
     socket =
       socket
       |> assign(
-        page_title: agent,
+        page_title: name,
+        name: name,
         agent: agent,
         conversation: params["conversation"],
         input: input
@@ -39,7 +43,7 @@ defmodule WardrikWeb.AgentLive do
       |> assign(runtime: nil, runtime_at: nil, work: nil)
       |> assign(:nodes, nodes(socket.assigns.scope))
 
-    if connected?(socket), do: :timer.send_interval(5_000, :runtime)
+    if connected?(socket), do: :timer.send_interval(5_000, :refresh)
     {:ok, runtime(socket)}
   end
 
@@ -103,7 +107,7 @@ defmodule WardrikWeb.AgentLive do
   end
 
   @impl true
-  def handle_info(:runtime, socket), do: {:noreply, runtime(socket)}
+  def handle_info(:refresh, socket), do: {:noreply, runtime(socket)}
 
   def handle_info({WardrikWeb.Components, :flash, kind, message}, socket),
     do: {:noreply, put_flash(socket, kind, message)}
@@ -204,7 +208,7 @@ defmodule WardrikWeb.AgentLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <.head title={@agent} lead={@conversation && "Conversation #{@conversation}"}>
+    <.head title={@name} lead={@conversation && "Conversation #{@conversation}"}>
       <:badge :if={@read}><.status value={@read["status"]} /></:badge>
       <:crumb><.link navigate={WardrikWeb.path(@dashboard, [])}>Agents</.link> /</:crumb>
       <:actions>

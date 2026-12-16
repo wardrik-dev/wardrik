@@ -90,13 +90,36 @@ The dashboard runs every action in this scope. Wardrik's authorizer checks each 
 The dashboard calls the resolver each time a page loads. When you remove someone's access, they
 lose the dashboard the next time their browser reconnects.
 
-The chat page shows agents by ID. To show names, add `names/3`. It returns a name for each agent
+The dashboard shows agents by ID. To show names, add `names/3`. It returns a name for each agent
 ID it knows:
 
 ```elixir
 @impl true
 def names(_request, ids, _opts), do: MyApp.Agents.names(ids)
 ```
+
+## Show one of several Wardrik servers
+
+The path can have parameters. Your `:on_mount` hook reads them, and the resolver returns a scope
+for that server:
+
+```elixir
+scope "/projects/:project" do
+  pipe_through [:browser, :require_user]
+
+  wardrik_dashboard "/agents",
+    resolver: {MyAppWeb.ProjectResolver, []},
+    on_mount: [{MyAppWeb.UserAuth, :require_user}, MyAppWeb.ProjectHook],
+    sidebar: {MyAppWeb.ProjectComponents, :sidebar},
+    pause_after: :timer.minutes(25)
+end
+```
+
+* `:sidebar` is the function component at the top of the sidebar. It takes the place of the
+  Wardrik wordmark. Use it to link back to the rest of your app.
+* `:pause_after` is how long a page stays live when nobody uses it. After that time, the page
+  sends no requests until the person clicks or returns to the browser window. Set it if the
+  server sleeps when it's idle, because an open page would keep the server awake.
 
 ## Turn on the settings pages
 

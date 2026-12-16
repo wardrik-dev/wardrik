@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The dashboard's path can have parameters, such as `/projects/:project/agents`. The dashboard's
+  links keep their values.
+- The new `:sidebar` option shows your own component at the top of the sidebar.
+- The new `:pause_after` option stops the updates of a page that nobody uses, so an open page
+  doesn't keep a server awake. The page resumes when the person clicks or returns to it.
+- If the event stream closes or the server is unavailable, the page connects again after 5 seconds.
+- The Agents and Agent pages show the names that the resolver's `names/3` returns.
 - An extension can add panels to the MCP servers, Secrets, Notify targets and OAuth apps pages, in
   the slots `:servers`, `:secrets`, `:notify_targets` and `:oauth_apps`.
 - The agent page has a Files tab. It lists, searches, edits, adds, uploads and deletes the files in
