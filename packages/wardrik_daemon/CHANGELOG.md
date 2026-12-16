@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-16)
 
 - An agent's page on the dashboard has a Files tab, which shows, searches, edits, uploads and
   deletes the files in its workspace. Markdown files show as formatted pages.
@@ -47,6 +47,8 @@
 - The dashboard has a Model prices page. Use it to set what a model costs when the catalog has no
   price for it, such as `zai_coding_plan:glm-5.3-flash`, so that its runs record a cost. Prices in
   `config.yaml` stay as they are, and open read-only.
+- A dashboard page whose event stream ends connects again after 5 seconds.
+- The dashboard's Agents pages show each agent's name instead of its ID.
 
 ## 0.1.1 (2026-12-15)
 
