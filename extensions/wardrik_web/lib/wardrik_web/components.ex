@@ -177,6 +177,7 @@ defmodule WardrikWeb.Components do
   attr :empty, :string, default: "No events."
   attr :dashboard, :any, default: nil
   attr :agent, :boolean, default: false
+  attr :names, :map, default: %{}, doc: "Names of agents and people by ID."
 
   @spec event_stream(map()) :: Phoenix.LiveView.Rendered.t()
   def event_stream(assigns) do
@@ -189,6 +190,7 @@ defmodule WardrikWeb.Components do
         event={event}
         dashboard={@dashboard}
         agent={@agent}
+        names={@names}
       />
     </div>
     """
@@ -202,6 +204,7 @@ defmodule WardrikWeb.Components do
   attr :event, :map, required: true
   attr :dashboard, :any, required: true
   attr :agent, :boolean, required: true
+  attr :names, :map, default: %{}
 
   defp event_row(assigns) do
     ~H"""
@@ -214,9 +217,11 @@ defmodule WardrikWeb.Components do
           class="agent"
           navigate={WardrikWeb.path(@dashboard, ["agents", @event["agent"]])}
         >
-          {@event["agent"]}
+          {Map.get(@names, @event["agent"], @event["agent"])}
         </.link>
-        <span class="preview">{preview(@event["data"], @event["agent"])}</span>
+        <span class="preview">
+          {preview(@event["data"], except: @event["agent"], names: @names)}
+        </span>
       </summary>
       <div class="row-body"><.json value={@event} /></div>
     </details>
@@ -273,14 +278,21 @@ defmodule WardrikWeb.Components do
 
   defp attempt(_item), do: ""
 
-  @doc "A one-line preview of event data. It shows the first three plain values, except `except`."
-  @spec preview(term(), String.t() | nil) :: String.t()
-  def preview(data, except \\ nil) do
+  @doc """
+  A one-line preview of event data. It shows the first three plain values.
+
+  It leaves out the value `:except`, and shows an ID that's in `:names` as its name.
+  """
+  @spec preview(term(), except: String.t() | nil, names: %{String.t() => String.t()}) ::
+          String.t()
+  def preview(data, opts \\ []) do
+    names = Keyword.get(opts, :names, %{})
+
     data
     |> leaves()
-    |> Enum.reject(&(&1 == except))
+    |> Enum.reject(&(&1 == opts[:except]))
     |> Enum.take(3)
-    |> Enum.join(" · ")
+    |> Enum.map_join(" · ", &Map.get(names, &1, &1))
     |> String.slice(0, 140)
   end
 

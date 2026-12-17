@@ -43,10 +43,11 @@ defmodule WardrikWeb.Resolver do
               {:ok, Wardrik.Scope.t()} | {:error, Wardrik.Error.t()}
 
   @doc """
-  Returns names for the agents `ids`, by ID, that pages show in place of the IDs. An ID left out
-  shows as itself. Optional: without it, pages show IDs.
+  Returns names by ID for `ids`, that pages show in place of the IDs. An ID left out shows as itself.
+  Optional: without it, pages show IDs.
 
-  The ids are of agents the person's scope lists.
+  The IDs are of agents that the person's scope lists. On the Audit page, they're also of the people
+  and agents that made the changes.
   """
   @callback names(Request.t(), ids :: [String.t()], opts :: term()) :: %{
               String.t() => String.t()

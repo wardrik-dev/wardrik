@@ -158,6 +158,7 @@ defmodule WardrikWeb.DashboardTest do
   test "shows the audit log and loads more", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/audit")
     assert html =~ "agent.defined"
+    assert has_element?(view, "#event-a1 .preview", "Ana Silva · Triage desk")
     render_click(view, "more", %{})
     assert {"audit.list", %{"limit" => 100, "starting_after" => 1}} in Server.list_asks()
   end

@@ -4,6 +4,8 @@
 
 - The chat page shows the links to the other pages. The agents and their conversations are listed
   under Chat.
+- The Audit page shows the names of agents, and of the people who made the changes. They come from the
+  resolver's `names/3`, which now also receives people's IDs.
 
 ## 0.1.2 (2026-12-16)
 

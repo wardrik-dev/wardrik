@@ -90,12 +90,12 @@ The dashboard runs every action in this scope. Wardrik's authorizer checks each 
 The dashboard calls the resolver each time a page loads. When you remove someone's access, they
 lose the dashboard the next time their browser reconnects.
 
-The dashboard shows agents by ID. To show names, add `names/3`. It returns a name for each agent
-ID it knows:
+The dashboard shows agents by ID, and the Audit page also shows people by ID. To show names, add
+`names/3`. It returns a name for each ID it knows:
 
 ```elixir
 @impl true
-def names(_request, ids, _opts), do: MyApp.Agents.names(ids)
+def names(_request, ids, _opts), do: MyApp.Directory.names(ids)
 ```
 
 ## Show one of several Wardrik servers

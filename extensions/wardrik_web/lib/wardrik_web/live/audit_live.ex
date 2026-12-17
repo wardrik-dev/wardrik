@@ -13,7 +13,7 @@ defmodule WardrikWeb.AuditLive do
        socket
        |> stream_configure(:events, dom_id: &event_dom_id/1)
        |> stream(:events, [])
-       |> assign(page_title: "Audit", next: nil, done: false, error: nil)
+       |> assign(page_title: "Audit", next: nil, done: false, error: nil, shown_names: %{})
        |> more()}
 
   @impl true
@@ -27,13 +27,24 @@ defmodule WardrikWeb.AuditLive do
 
     case Wardrik.Scope.run(socket.assigns.scope, "audit.list", input) do
       {:ok, %{"events" => events} = page} ->
+        ids = list_ids(events)
+        names = socket.assigns.names.(ids)
+
         socket
         |> stream(:events, events)
+        |> assign(shown_names: names)
         |> assign(next: page["next"], done: length(events) < @page)
 
       {:error, error} ->
         assign(socket, error: error.message)
     end
+  end
+
+  defp list_ids(events) do
+    events
+    |> Enum.flat_map(&[&1["data"]["agent"]["id"], &1["data"]["actor"]["id"]])
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
   end
 
   @impl true
@@ -46,6 +57,7 @@ defmodule WardrikWeb.AuditLive do
       empty="No audit events yet."
       dashboard={@dashboard}
       agent
+      names={@shown_names}
     />
     <button :if={!@done} class="btn" phx-click="more">Show more</button>
     """
