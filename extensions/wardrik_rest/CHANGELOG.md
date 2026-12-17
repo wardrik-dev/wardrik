@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- An API's tools are a group, with a summary from the API's description. An agent with
+  `Wardrik.ToolGroups` opens the ones it needs, so you can offer a whole API.
+- A tool no longer holds its API's whole description. Each call copied it once for every tool the agent
+  had, which took gigabytes of memory for a large API.
+- `WardrikRest.Spec` has `:summary`.
+
 ## 0.1.0 (2026-12-14)
 
 - The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.

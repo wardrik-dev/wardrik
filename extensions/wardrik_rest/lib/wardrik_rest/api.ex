@@ -5,6 +5,8 @@ defmodule WardrikRest.API do
   alias WardrikRest.Schema
   alias WardrikRest.Spec
 
+  @longest_summary 200
+
   @schema NimbleOptions.new!(
             name: [
               type: :string,
@@ -148,6 +150,7 @@ defmodule WardrikRest.API do
     :read_only,
     :idempotent,
     :schemas,
+    summary: "",
     types: %{},
     described: [],
     trusted: false,
@@ -160,6 +163,7 @@ defmodule WardrikRest.API do
 
   @type t() :: %__MODULE__{
           name: String.t(),
+          summary: String.t(),
           base_url: String.t(),
           operations: [Operation.t()],
           schemes: %{String.t() => Spec.place()},
@@ -209,6 +213,7 @@ defmodule WardrikRest.API do
       {:ok,
        %__MODULE__{
          name: opts[:name],
+         summary: summarize(spec),
          base_url: String.trim_trailing(opts[:base_url], "/") <> "/",
          operations: operations,
          schemes: spec.schemes,
@@ -225,6 +230,16 @@ defmodule WardrikRest.API do
          req_options: opts[:req_options]
        }}
     end
+  end
+
+  defp summarize(%Spec{title: title, summary: summary}) do
+    sentence =
+      summary
+      |> String.split(~r/(?<=[.!?])\s|\n/, parts: 2, trim: true)
+      |> List.first("")
+      |> String.slice(0, @longest_summary)
+
+    if sentence == "", do: title, else: "#{title}: #{sentence}"
   end
 
   defp add_headers(operation, headers) do
@@ -256,6 +271,16 @@ defmodule WardrikRest.API do
   @spec describe(t() | String.t()) :: String.t()
   def describe(%__MODULE__{name: name}), do: describe(name)
   def describe(name), do: "#{name}__describe"
+
+  @doc """
+  Returns `api` with only what a call needs: without its operations, schemas and types.
+
+  Each tool holds this. A tool is copied to a process of its own for each call, and an API's whole
+  description can be many megabytes.
+  """
+  @spec drop_description(t()) :: t()
+  def drop_description(%__MODULE__{} = api),
+    do: %{api | operations: [], schemas: %{}, types: %{}, described: []}
 
   @doc "Returns `:ok` for an `https` URL with a host. The default `:egress`."
   @spec https(String.t()) :: :ok | {:error, String.t()}

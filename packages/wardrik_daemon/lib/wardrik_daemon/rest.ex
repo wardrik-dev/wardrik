@@ -6,6 +6,9 @@ defmodule WardrikDaemon.Rest do
 
     * Each API's description is read as the daemon starts. One that doesn't read is logged, and
       read again each minute. Until it reads, it offers no tools.
+    * An agent waits for the first read of its API, and never for a later one.
+    * An API is kept in `:persistent_term`. Its description can be many megabytes, and every process
+      that uses its tools then shares one copy.
     * A description's URL is checked as any URL the daemon reaches is. See `WardrikDaemon.Egress`.
     * The agent's org must use the API. See `WardrikDaemon.Config.Orgs`.
 
@@ -44,15 +47,24 @@ defmodule WardrikDaemon.Rest do
     org = Owners.org_of(store, {:agent, context.agent_id})
 
     with true <- Orgs.serves?(config, kind: :rest, name: name, org: org),
-         {:ok, api} <- GenServer.call(rest, {:api, name}) do
+         %WardrikRest.API{} = api <- fetch_api(rest, name) do
       WardrikRest.tools(context, apis: [api])
     else
       _none -> []
     end
   end
 
+  defp fetch_api(rest, name) do
+    key = {__MODULE__, rest, name}
+
+    with :reading <- :persistent_term.get(key, :reading) do
+      :ok = GenServer.call(rest, :await_read, :infinity)
+      :persistent_term.get(key, :unread)
+    end
+  end
+
   @doc """
-  Starts the process that reads and holds the APIs.
+  Starts the process that reads the APIs.
 
     * `:name` - what it's started under. See `name/1`.
     * `:apis` - `config.yaml`'s `rest`, as `WardrikDaemon.Config.Rest` reads it.
@@ -67,39 +79,51 @@ defmodule WardrikDaemon.Rest do
   end
 
   @impl GenServer
-  def init(settings), do: {:ok, %{settings: settings, apis: %{}}, {:continue, :read}}
+  def init(settings), do: {:ok, settings, {:continue, {:read, settings.apis}}}
 
   @impl GenServer
-  def handle_continue(:read, state), do: {:noreply, read(state)}
+  def handle_continue({:read, apis}, settings), do: read(apis, settings)
 
   @impl GenServer
-  def handle_info(:read, state), do: {:noreply, read(state)}
+  def handle_info({:read, apis}, settings), do: read(apis, settings)
 
   @impl GenServer
-  def handle_call({:api, name}, _from, state), do: {:reply, Map.fetch(state.apis, name), state}
+  def handle_call(:await_read, _from, settings), do: {:reply, :ok, settings}
 
-  defp read(%{settings: settings, apis: apis} = state) do
-    read =
-      Enum.reduce(settings.apis, apis, fn {name, entry}, read ->
-        if Map.has_key?(read, name), do: read, else: load(read, settings, {name, entry})
-      end)
+  defp read(apis, settings) do
+    case Enum.reject(apis, &read?(&1, settings)) do
+      [] -> :ok
+      unread -> Process.send_after(self(), {:read, unread}, @retry)
+    end
 
-    if map_size(read) < length(settings.apis), do: Process.send_after(self(), :read, @retry)
-    %{state | apis: read}
+    {:noreply, settings, :hibernate}
   end
 
-  defp load(read, settings, {name, %Entry{} = entry}) do
+  defp read?({name, entry}, settings) do
+    key = {__MODULE__, settings.name, name}
+
+    case load(settings, name, entry) do
+      {:ok, api} ->
+        :persistent_term.put(key, api)
+        true
+
+      {:error, reason} ->
+        Logger.warning("rest.#{name} isn't read: #{reason} It's read again in a minute.")
+        mark_unread(key)
+        false
+    end
+  end
+
+  defp mark_unread(key) do
+    if :persistent_term.get(key, :reading) == :reading,
+      do: :persistent_term.put(key, :unread)
+  end
+
+  defp load(settings, name, %Entry{} = entry) do
     opts =
       [name: name, egress: settings.egress, req_options: settings.req_options] ++ entry.options
 
-    with {:ok, source} <- describe(settings, entry),
-         {:ok, api} <- WardrikRest.API.load(source, opts) do
-      Map.put(read, name, api)
-    else
-      {:error, reason} ->
-        Logger.warning("rest.#{name} isn't read: #{reason} It's read again in a minute.")
-        read
-    end
+    with {:ok, source} <- describe(settings, entry), do: WardrikRest.API.load(source, opts)
   end
 
   defp describe(settings, %Entry{reader: reader, location: location}) do

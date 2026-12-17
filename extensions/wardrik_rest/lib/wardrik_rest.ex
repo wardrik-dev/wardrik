@@ -28,6 +28,8 @@ defmodule WardrikRest do
       operation's path, query and body arguments.
     * `GET`s and the operations given as `:read_only` are read-only; the rest need a person's
       approval unless the policy allows them.
+    * The tools of an API are a group, with the API's name. If the agent has `Wardrik.ToolGroups`, as
+      Wardrik's agents do, it opens the ones it needs.
     * Answers are labelled `"outside"` unless the API is `:trusted`.
     * A tool whose schema is over the API's `:max_schema_bytes` names its deeper types instead
       of listing their fields, and `<api>__describe` gives them.
@@ -57,11 +59,14 @@ defmodule WardrikRest do
   def tool(%API{} = api, operation) do
     annotations = API.annotations(api, operation)
 
+    caller = API.drop_description(api)
+
     Wardrik.Tool.new!(
       name: API.tool_name(api.name, operation),
+      group: build_group(api),
       description: operation.description,
       schema: Map.fetch!(api.schemas, operation.name),
-      run: fn args, context -> Call.run(api, operation, args, context) end,
+      run: fn args, context -> Call.run(caller, operation, args, context) end,
       annotations:
         annotations ++
           [
@@ -73,12 +78,15 @@ defmodule WardrikRest do
     )
   end
 
+  defp build_group(api), do: Wardrik.Tool.Group.new(api.name, summary: api.summary)
+
   defp describing(%API{described: []}), do: []
 
   defp describing(%API{described: [example | _more]} = api) do
     [
       Wardrik.Tool.new!(
         name: API.describe(api),
+        group: build_group(api),
         description:
           "Gives the fields of an object #{api.name}'s tools name instead of listing, as #{example}.",
         schema: %{

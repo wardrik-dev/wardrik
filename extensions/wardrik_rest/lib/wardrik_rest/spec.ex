@@ -3,6 +3,7 @@ defmodule WardrikRest.Spec do
   What a `WardrikRest.Reader` reads from an API's description: its operations and the ways it
   takes credentials.
 
+    * `:summary` - what the API is for, as its description says it. Empty if it doesn't.
     * `:schemes` - each scheme by its name in the description, as `%{"oauth2" => :bearer}`.
     * `:operations` - every operation, as `WardrikRest.Operation`s.
     * `:types` - JSON Schemas by name. Any schema in the spec may refer to one as
@@ -12,7 +13,7 @@ defmodule WardrikRest.Spec do
   alias WardrikRest.Operation
 
   @enforce_keys [:title, :operations, :schemes]
-  defstruct [:title, :operations, :schemes, types: %{}]
+  defstruct [:title, :operations, :schemes, summary: "", types: %{}]
 
   @typedoc """
   Where a scheme puts its secret: `:bearer` for `Authorization: Bearer ...`, or a named header or
@@ -22,6 +23,7 @@ defmodule WardrikRest.Spec do
 
   @type t() :: %__MODULE__{
           title: String.t(),
+          summary: String.t(),
           operations: [Operation.t()],
           schemes: %{String.t() => place()},
           types: %{String.t() => map()}

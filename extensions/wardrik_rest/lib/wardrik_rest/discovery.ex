@@ -82,6 +82,7 @@ defmodule WardrikRest.Discovery do
     {:ok,
      %Spec{
        title: Map.get(document, "title", document["name"]),
+       summary: Map.get(document, "description", ""),
        operations: operations,
        schemes: schemes(document, keyed),
        types: Schema.types(schemas)

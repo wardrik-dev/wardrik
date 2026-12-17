@@ -36,7 +36,9 @@ WardrikCore.start_agent(
 The agent gets `ga4__properties_runReport` and `ga4__properties_getMetadata`.
 
 - Load an API once, as your app starts or adds it.
-- `only` keeps tool definitions small. Each one goes into every model call.
+- `only` limits what the agent can call. You don't need it to keep model calls small if the agent has
+  the `Wardrik.ToolGroups` capability: it then opens the tools it needs. Wardrik's agents have it. With
+  `WardrikCore` alone, add it to `:capabilities`.
 - `GET`s and the operations in `read_only` are read-only. The rest ask a person unless the policy
   allows them.
 
