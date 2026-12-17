@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-17)
 
 - What a person owns is now private: their agents, secrets, MCP servers and the rest. A role that a
   binding gives in an org covers what the org owns, and no longer what the org's people own. This also

@@ -4,7 +4,7 @@ defmodule WardrikDaemon.MixProject do
   def project do
     [
       app: :wardrik_daemon,
-      version: "0.1.7",
+      version: "0.1.8",
       elixir: "~> 1.20",
       description:
         "Wardrik as a daemon: agents from files, config.yaml, an HTTP API, and the wardrik command.",
@@ -82,14 +82,14 @@ defmodule WardrikDaemon.MixProject do
 
   defp deps do
     [
-      sibling(:wardrik, "~> 0.1.5"),
+      sibling(:wardrik, "~> 0.1.6"),
       sibling(:wardrik_slack, "~> 0.1.0"),
       sibling(:wardrik_lua, "~> 0.1.0"),
       sibling(:wardrik_brave, "~> 0.1.0"),
       sibling(:wardrik_gateway, "~> 0.1.1"),
       sibling(:wardrik_research, "~> 0.1.0"),
       sibling(:wardrik_acp, "~> 0.1.0"),
-      sibling(:wardrik_rest, "~> 0.1.0"),
+      sibling(:wardrik_rest, "~> 0.1.1"),
       sibling(:wardrik_computer, "~> 0.1.0"),
       sibling(:wardrik_web, "~> 0.1.5"),
       {:phoenix, "~> 1.8"},

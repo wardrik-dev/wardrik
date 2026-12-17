@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-17)
 
 - An API's tools are a group, with a summary from the API's description. An agent with
   `Wardrik.ToolGroups` opens the ones it needs, so you can offer a whole API.
