@@ -16,6 +16,7 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.Event
   alias Wardrik.Forgotten
   alias Wardrik.Interrupt
+  alias Wardrik.KnowledgeFile
   alias Wardrik.MCPServer
   alias Wardrik.MemoryHit
   alias Wardrik.Message
@@ -38,7 +39,7 @@ defmodule Wardrik.Operations.Types do
   @snapshots ~w(agent.read agent.define agent.clear agent.instructions_set agent.context_set
                  agent.notify_set agent.describe)
   @decided ~w(agent.decide agent.approve agent.deny)
-  @answered_nothing ~w(agent.cancel agent.forget agent.kill agent.file_delete hook.broker hook.deliver
+  @answered_nothing ~w(agent.cancel agent.forget agent.kill agent.file_delete knowledge.delete hook.broker hook.deliver
                        hook.deliver_with_secret secrets.put secrets.delete
                        connections.disconnect)
   @triggers ~w(agent.trigger_set agent.trigger_remove agent.trigger_pause agent.trigger_resume)
@@ -57,6 +58,7 @@ defmodule Wardrik.Operations.Types do
     "agent.runtime" => AgentRuntime,
     "agent.resolved" => AgentResolved,
     "agent.file_put" => AgentFile,
+    "knowledge.put" => KnowledgeFile,
     "providers.put" => OAuthApp,
     "providers.remove" => OAuthApp,
     "servers.put" => ServerAdded,
@@ -74,6 +76,8 @@ defmodule Wardrik.Operations.Types do
   @lists %{
     "agent.calls" => {"calls", Call, :from_json},
     "agent.files" => {"files", AgentFile, :from_json},
+    "knowledge.list" => {"files", KnowledgeFile, :from_json},
+    "knowledge.search" => {"hits", MemoryHit, :from_json},
     "secrets.list" => {"secrets", SealedSecret, :from_json},
     "providers.list" => {"providers", OAuthApp, :from_json},
     "servers.list" => {"servers", MCPServer, :from_json},
@@ -240,6 +244,9 @@ defmodule Wardrik.Operations.Types do
 
   def decode("agent.file", %{"file" => file, "content" => content}),
     do: {:ok, AgentFile.from_json(file), content}
+
+  def decode("knowledge.read", %{"file" => file, "content" => content}),
+    do: {:ok, KnowledgeFile.from_json(file), content}
 
   def decode("agents.cancel", %{"cancelled" => cancelled}), do: {:ok, cancelled}
   def decode("events.head", %{"cursor" => cursor}), do: {:ok, cursor}

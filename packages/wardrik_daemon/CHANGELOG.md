@@ -6,6 +6,13 @@
   dashboard or over HTTP. An agent that reads the server's results can then still call its gated
   tools without approval. It requires the `trust` verb on `mcp_server`, which the `admin` and
   `operator` roles have.
+- Every agent gets the conventions and documents that its org and the deployment share. Write them
+  with `wardrik knowledge`, on the dashboard's Knowledge page, or let the assistant write them.
+- With `knowledge: true` on an MCP server, or `wardrik server save --knowledge`, every agent that can
+  use the server can open it to search it. Its tools aren't sent to the model until then.
+- `wardrik init` lets the assistant write shared knowledge. For an earlier setup, add
+  `ops/knowledge.list` and `ops/knowledge.put` to its tools, and `knowledge` to the kinds of the
+  `workers` role's `[read, put]` rule.
 
 ## 0.1.5 (2026-12-16)
 

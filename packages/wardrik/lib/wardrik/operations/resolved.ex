@@ -31,7 +31,8 @@ defmodule Wardrik.Operations.Resolved do
       "notify" => Enum.map(notify, &target/1),
       "channels" => resolved.channels,
       "workspaces" =>
-        Map.new(resolved.workspaces, fn {agent, access} -> {agent, to_string(access)} end)
+        Map.new(resolved.workspaces, fn {agent, access} -> {agent, to_string(access)} end),
+      "knowledge" => resolved.knowledge
     }
 
     principal(view, resolved.principal)

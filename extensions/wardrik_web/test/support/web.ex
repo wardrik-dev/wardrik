@@ -74,6 +74,7 @@ defmodule WardrikWeb.Test.Router do
       resolver: {WardrikWeb.Test.Resolver, WardrikWeb.Test.Server},
       extensions: [WardrikWeb.Test.Extension],
       settings: [
+        knowledge: {WardrikWeb.Test.KnowledgeOwners, []},
         policies: {WardrikWeb.Test.PolicyOwners, []},
         servers: {WardrikWeb.Test.Servers, []},
         secrets: {WardrikWeb.Test.Secrets, []},

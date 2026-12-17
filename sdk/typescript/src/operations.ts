@@ -46,6 +46,10 @@ import type {
   Forgotten,
   Health,
   Interrupts,
+  KnowledgeFile,
+  KnowledgeFileContent,
+  KnowledgeFiles,
+  KnowledgePut,
   MemoryHits,
   Node,
   Nodes,
@@ -571,6 +575,43 @@ export const operations = {
     query: [],
     body: false,
   },
+  "knowledge.list": {
+    method: "GET",
+    path: "/v1/owners/{owner}/knowledge",
+    path_params: ["owner"],
+    query: ["glob"],
+    body: false,
+    unwrap: "files",
+  },
+  "knowledge.read": {
+    method: "GET",
+    path: "/v1/owners/{owner}/knowledge/file",
+    path_params: ["owner"],
+    query: ["path"],
+    body: false,
+  },
+  "knowledge.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/knowledge/file",
+    path_params: ["owner"],
+    query: [],
+    body: true,
+  },
+  "knowledge.delete": {
+    method: "DELETE",
+    path: "/v1/owners/{owner}/knowledge/file",
+    path_params: ["owner"],
+    query: ["path"],
+    body: false,
+  },
+  "knowledge.search": {
+    method: "GET",
+    path: "/v1/owners/{owner}/knowledge/search",
+    path_params: ["owner"],
+    query: ["query", "glob", "limit"],
+    body: false,
+    unwrap: "hits",
+  },
   "policies.list": {
     method: "GET",
     path: "/v1/owners/{owner}/policies",
@@ -1025,6 +1066,38 @@ export interface Inputs {
     /** The notify target's name. */
     name: string;
   };
+  "knowledge.list": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** Return only the paths this glob matches: * within a folder, ? one character, ** across folders. Defaults to **. */
+    glob?: string | undefined;
+  };
+  "knowledge.read": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The file's path, such as refunds.md. */
+    path: string;
+  };
+  "knowledge.put": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+  } & KnowledgePut;
+  "knowledge.delete": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The file's path, such as refunds.md. */
+    path: string;
+  };
+  "knowledge.search": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** What to find, in plain words. A file matches if it contains any of the words. Files with more of the words, or rarer ones, rank first. Singular and plural forms match. Other forms of a word and synonyms don't, so include the words a file might use. */
+    query: string;
+    /** Return only the paths this glob matches: * within a folder, ? one character, ** across folders. Defaults to **. */
+    glob?: string | undefined;
+    /** The most files to return. Defaults to 5. */
+    limit?: number | undefined;
+  };
   "policies.list": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
@@ -1151,6 +1224,11 @@ export interface Outputs {
   "notify_targets.list": NotifyTargets["targets"];
   "notify_targets.put": NotifyTarget;
   "notify_targets.remove": NotifyTarget;
+  "knowledge.list": KnowledgeFiles["files"];
+  "knowledge.read": KnowledgeFileContent;
+  "knowledge.put": KnowledgeFile;
+  "knowledge.delete": void;
+  "knowledge.search": MemoryHits["hits"];
   "policies.list": Policies["policies"];
   "policies.put": PolicyEntry;
   "policies.remove": PolicyEntry;
@@ -2220,6 +2298,97 @@ export class NotifyTargetsOperations {
   }
 }
 
+/** The `knowledge.*` operations. */
+export class KnowledgeOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List the files in an owner's knowledge.
+   *
+   * Returns the files in the owner's knowledge, by path. The deployment decides which agents read an owner's knowledge.
+   */
+  list(
+    owner: string,
+    input: {
+      /** Return only the paths this glob matches: * within a folder, ? one character, ** across folders. Defaults to **. */
+      glob?: string | undefined;
+    } = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["knowledge.list"]> {
+    return this.#runner.call("knowledge.list", { ...input, owner }, options);
+  }
+
+  /**
+   * Read a file in an owner's knowledge.
+   *
+   * Returns a file with its content and version. Returns not_found if there's no file at the path.
+   */
+  read(
+    owner: string,
+    input: {
+      /** The file's path, such as refunds.md. */
+      path: string;
+    },
+    options: CallOptions = {},
+  ): Promise<Outputs["knowledge.read"]> {
+    return this.#runner.call("knowledge.read", { ...input, owner }, options);
+  }
+
+  /**
+   * Write a file in an owner's knowledge.
+   *
+   * Writes a file that every agent with the owner's knowledge can read from its next turn. Agents read AGENTS.md before every turn, and search the other files. With version, writes only over that version and returns conflict if the file has changed. Without version, replaces any file at the path.
+   */
+  put(
+    owner: string,
+    input: KnowledgePut,
+    options: CallOptions = {},
+  ): Promise<Outputs["knowledge.put"]> {
+    return this.#runner.call("knowledge.put", { ...input, owner }, options);
+  }
+
+  /**
+   * Delete a file in an owner's knowledge.
+   *
+   * Deletes a file. Returns not_found if there's no file at the path.
+   */
+  delete(
+    owner: string,
+    input: {
+      /** The file's path, such as refunds.md. */
+      path: string;
+    },
+    options: CallOptions = {},
+  ): Promise<Outputs["knowledge.delete"]> {
+    return this.#runner.call("knowledge.delete", { ...input, owner }, options);
+  }
+
+  /**
+   * Search an owner's knowledge.
+   *
+   * Finds the files that best answer a query in plain words. Returns the best passage of each file, best first.
+   */
+  search(
+    owner: string,
+    input: {
+      /** What to find, in plain words. A file matches if it contains any of the words. Files with more of the words, or rarer ones, rank first. Singular and plural forms match. Other forms of a word and synonyms don't, so include the words a file might use. */
+      query: string;
+      /** Return only the paths this glob matches: * within a folder, ? one character, ** across folders. Defaults to **. */
+      glob?: string | undefined;
+      /** The most files to return. Defaults to 5. */
+      limit?: number | undefined;
+    },
+    options: CallOptions = {},
+  ): Promise<Outputs["knowledge.search"]> {
+    return this.#runner.call("knowledge.search", { ...input, owner }, options);
+  }
+}
+
 /** The `policies.*` operations. */
 export class PoliciesOperations {
   readonly #runner: Runner;
@@ -2476,6 +2645,8 @@ export class Operations {
   readonly connections: ConnectionsOperations;
   /** The `notify_targets.*` operations. */
   readonly notifyTargets: NotifyTargetsOperations;
+  /** The `knowledge.*` operations. */
+  readonly knowledge: KnowledgeOperations;
   /** The `policies.*` operations. */
   readonly policies: PoliciesOperations;
   /** The `ceilings.*` operations. */
@@ -2502,6 +2673,7 @@ export class Operations {
     this.servers = new ServersOperations(runner);
     this.connections = new ConnectionsOperations(runner);
     this.notifyTargets = new NotifyTargetsOperations(runner);
+    this.knowledge = new KnowledgeOperations(runner);
     this.policies = new PoliciesOperations(runner);
     this.ceilings = new CeilingsOperations(runner);
     this.tokens = new TokensOperations(runner);

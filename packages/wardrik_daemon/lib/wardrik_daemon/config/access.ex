@@ -1,5 +1,5 @@
 defmodule WardrikDaemon.Config.Access do
-  @kinds ~w(agent ceiling connection deployment mcp_server notify_target policy provider secret token)
+  @kinds ~w(agent ceiling connection deployment knowledge mcp_server notify_target policy provider secret token)
 
   @rule [
     verbs: [

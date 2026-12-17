@@ -96,6 +96,7 @@ export default defineConfig({
 										'concepts/budgets',
 										'concepts/events',
 										'concepts/files-and-memory',
+										'concepts/knowledge',
 									],
 								},
 								{

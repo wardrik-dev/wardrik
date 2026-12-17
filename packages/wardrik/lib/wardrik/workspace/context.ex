@@ -33,7 +33,7 @@ defmodule Wardrik.Workspace.Context do
     spec = Spec.new(opts)
     files = Keyword.get(opts, :files, [])
     read = read(spec, files, Keyword.get(opts, :max_bytes, 16_384))
-    context = label(context, read)
+    context = label(context, Enum.flat_map(read, &Map.get(&1, :labels, [])))
 
     case next.(%{context | instructions: join(instructions, tell(spec, files, read))}) do
       {:ok, context} -> {:ok, %{context | instructions: instructions}}
@@ -44,17 +44,12 @@ defmodule Wardrik.Workspace.Context do
 
   def call(context, next, _opts), do: next.(context)
 
-  defp label(context, read) do
-    labels =
-      read
-      |> Enum.flat_map(&Map.get(&1, :labels, []))
-      |> Enum.uniq()
+  @doc "Adds `labels` to the turn, on its last message."
+  @spec label(Context.t(), [String.t()]) :: Context.t()
+  def label(context, []), do: context
 
-    case labels do
-      [] -> context
-      labels -> %{context | messages: last_labelled(context.messages, labels)}
-    end
-  end
+  def label(context, labels),
+    do: %{context | messages: last_labelled(context.messages, labels)}
 
   defp last_labelled([], _labels), do: []
 

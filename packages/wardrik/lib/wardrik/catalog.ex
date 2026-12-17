@@ -8,6 +8,7 @@ defmodule Wardrik.Catalog do
   alias Wardrik.Operations.Connections
   alias Wardrik.Operations.Deployment
   alias Wardrik.Operations.Files
+  alias Wardrik.Operations.Knowledge
   alias Wardrik.Operations.Lifecycle
   alias Wardrik.Operations.NotifyTargets
   alias Wardrik.Operations.Policies
@@ -82,6 +83,11 @@ defmodule Wardrik.Catalog do
         "agent.files" => &Files.list/2,
         "agent.file" => &Files.read/2,
         "agent.memory_search" => &Files.memory_search/2,
+        "knowledge.list" => &Knowledge.list/2,
+        "knowledge.read" => &Knowledge.read/2,
+        "knowledge.search" => &Knowledge.search/2,
+        "knowledge.put" => &Knowledge.put/2,
+        "knowledge.delete" => &Knowledge.delete/2,
         "providers.list" => &Providers.list/2,
         "providers.put" => &Providers.put/2,
         "providers.remove" => &Providers.remove/2,

@@ -198,6 +198,10 @@
         "type": "string"
       },
       "description": "Names of the chat channels the agent can reply in."
+    },
+    "knowledge": {
+      "type": "boolean",
+      "description": "Whether the agent gets what every agent should know: the conventions in AGENTS.md, the tools that search and read the other shared files, and the tool that opens knowledge sources. Defaults to true."
     }
   },
   "examples": [

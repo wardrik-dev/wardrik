@@ -94,6 +94,14 @@ defmodule Wardrik.MCP.Server do
               type: :boolean,
               default: false,
               doc: "`true` stops labelling answers `\"outside\"`."
+            ],
+            knowledge: [
+              type: :boolean,
+              default: false,
+              doc: """
+              `true` lets every agent that reaches the server open its read-only tools, without
+              its `tools` listing them. Use it for what every agent should know, such as a wiki.
+              """
             ]
           )
 
@@ -155,6 +163,7 @@ defmodule Wardrik.MCP.Server do
     :check,
     :secret,
     trusted: false,
+    knowledge: false,
     credential_header: "authorization",
     credential_scheme: "Bearer",
     timeout: :timer.seconds(60),
@@ -180,6 +189,7 @@ defmodule Wardrik.MCP.Server do
           check: (String.t() -> :ok | {:error, String.t()}) | nil,
           secret: (String.t() | nil, String.t() -> {:ok, String.t()} | {:error, term()}) | nil,
           trusted: boolean(),
+          knowledge: boolean(),
           timeout: pos_integer(),
           max_result_bytes: pos_integer()
         }

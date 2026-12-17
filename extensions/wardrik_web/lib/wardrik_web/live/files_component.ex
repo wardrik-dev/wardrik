@@ -1,5 +1,10 @@
 defmodule WardrikWeb.FilesComponent do
   @moduledoc false
+
+  # Shows and edits a set of files. `source` says which: `of` is the input that names whose they
+  # are, `list`, `read`, `search`, `put` and `delete` are the operations on them, and `about` is
+  # what the page says before someone picks one.
+
   use Phoenix.LiveComponent
 
   import WardrikWeb.Components
@@ -38,7 +43,7 @@ defmodule WardrikWeb.FilesComponent do
   defp show(socket), do: assign(socket, mode: :view, draft: nil, problem: nil, new_path: "")
 
   defp load(socket) do
-    case run(socket, "agent.files", %{}) do
+    case run(socket, :list, %{}) do
       {:ok, %{"files" => files}} ->
         socket
         |> assign(:files, Enum.sort_by(files, & &1["path"]))
@@ -56,7 +61,7 @@ defmodule WardrikWeb.FilesComponent do
     do: assign(socket, file: nil, missing: nil, opened: nil)
 
   defp open(%{assigns: %{path: path}} = socket) do
-    case run(socket, "agent.file", %{"path" => path}) do
+    case run(socket, :read, %{"path" => path}) do
       {:ok, %{"file" => entry, "content" => content}} ->
         file = Map.put(entry, "content", content)
         assign(socket, file: file, missing: nil, opened: path)
@@ -67,8 +72,8 @@ defmodule WardrikWeb.FilesComponent do
   end
 
   defp run(socket, operation, input) do
-    input = Map.put(input, "agent", socket.assigns.agent)
-    Wardrik.Scope.run(socket.assigns.scope, operation, input)
+    %{scope: scope, source: source} = socket.assigns
+    Wardrik.Scope.run(scope, Map.fetch!(source, operation), Map.merge(input, source.of))
   end
 
   @impl true
@@ -105,7 +110,7 @@ defmodule WardrikWeb.FilesComponent do
       ) do
     input = %{"path" => file["path"], "content" => content, "version" => file["version"]}
 
-    case run(socket, "agent.file_put", input) do
+    case run(socket, :put, input) do
       {:ok, _entry} -> {:noreply, finish(socket, "Saved #{file["path"]}.")}
       {:error, error} -> {:noreply, assign(socket, draft: content, problem: error)}
     end
@@ -128,7 +133,7 @@ defmodule WardrikWeb.FilesComponent do
   end
 
   def handle_event("delete", _params, %{assigns: %{file: file}} = socket) do
-    case run(socket, "agent.file_delete", %{"path" => file["path"]}) do
+    case run(socket, :delete, %{"path" => file["path"]}) do
       {:ok, _none} ->
         socket =
           socket
@@ -152,7 +157,7 @@ defmodule WardrikWeb.FilesComponent do
 
   defp search(socket, query) do
     with {:ok, %{"hits" => hits}} <-
-           run(socket, "agent.memory_search", %{"query" => query, "limit" => 20}),
+           run(socket, :search, %{"query" => query, "limit" => 20}),
          do: {:ok, hits}
   end
 
@@ -162,14 +167,14 @@ defmodule WardrikWeb.FilesComponent do
     |> flash(:info, done)
   end
 
-  # agent.file_put writes over a file that's there, so look for one first.
+  # Writing without a version writes over a file that's there, so look for one first.
   defp create(socket, path, content) do
-    case run(socket, "agent.file", %{"path" => path}) do
+    case run(socket, :read, %{"path" => path}) do
       {:ok, _file} ->
         {:error, Wardrik.Error.new(:conflict, "There's already a file at #{path}.")}
 
       {:error, %{type: :not_found}} ->
-        run(socket, "agent.file_put", %{"path" => path, "content" => content})
+        run(socket, :put, %{"path" => path, "content" => content})
 
       {:error, error} ->
         {:error, error}
@@ -306,7 +311,7 @@ defmodule WardrikWeb.FilesComponent do
 
       <div :if={@mode == :view and !@file} class="card">
         <div class="empty">
-          {@missing || "The agent keeps its notes, drafts and skills here. Pick a file to read it."}
+          {@missing || @source.about}
         </div>
       </div>
     </div>

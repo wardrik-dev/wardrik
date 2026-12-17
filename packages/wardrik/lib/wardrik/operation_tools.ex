@@ -17,6 +17,7 @@ defmodule Wardrik.OperationTools do
       decides, as for `Wardrik.run/3`. An agent with no principal can use none of them.
     * Changes are gated: they ask a person unless the policy allows them by name.
     * Approving, denying and deciding calls are never tools. A person decides them.
+    * A file written with `ops/knowledge.put` keeps the labels of what the agent has read.
     * Nor are the `agent.file*` operations. Agents reach files through workspace mounts.
     * Defining agents, their triggers and messages to them are `agents/*` tools. See
       `Wardrik.AgentTools`.
@@ -24,6 +25,7 @@ defmodule Wardrik.OperationTools do
 
   @behaviour Wardrik.Capability
 
+  alias Wardrik.Context
   alias Wardrik.Tool
 
   # Operations agents/* gives, with its own rules.
@@ -45,7 +47,7 @@ defmodule Wardrik.OperationTools do
   end
 
   @impl Wardrik.Capability
-  def tools(%Wardrik.Context{agent_id: id, principal: principal}, opts) do
+  def tools(%Context{agent_id: id, principal: principal}, opts) do
     me = %{wardrik: Keyword.fetch!(opts, :wardrik), id: id, principal: principal}
 
     opts
@@ -69,7 +71,9 @@ defmodule Wardrik.OperationTools do
       name: String.replace(operation.id, ".", "_"),
       description: Wardrik.HTTP.MCP.Tool.build_description(operation),
       schema: operation.input,
-      run: fn args, _context -> run(me, operation.id, args) end,
+      run: fn args, context ->
+        run(Map.put(me, :labels, Context.labels(context)), operation.id, args)
+      end,
       annotations: annotations(operation.effect)
     )
   end
@@ -84,7 +88,7 @@ defmodule Wardrik.OperationTools do
   defp run(me, operation, input) do
     scope = Wardrik.as(me.wardrik, me.principal, actor: {:agent, me.id})
 
-    case Wardrik.run(scope, operation, input) do
+    case Wardrik.run(%{scope | labels: me.labels}, operation, input) do
       {:ok, nil} -> {:ok, %{"ok" => true}}
       {:ok, output} -> {:ok, output}
       {:error, error} -> {:error, error.message}

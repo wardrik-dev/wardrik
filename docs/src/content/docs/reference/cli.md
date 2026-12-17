@@ -151,6 +151,20 @@ wardrik agent files sync triage ./skills --to skills --delete
   only writes.
 - Files written this way have no labels. See [Files and memory](/concepts/files-and-memory/).
 
+## Shared knowledge
+
+These apply to the deployment's org, or to `--org ORG` or `--user USER`. See
+[Shared knowledge](/concepts/knowledge/).
+
+| Command | Does |
+| --- | --- |
+| `knowledge ls [GLOB]` | lists the owner's shared files |
+| `knowledge cat PATH` | prints a file |
+| `knowledge search WORDS... [--glob G] [--limit N]` | lists the files that best answer `WORDS`, best first |
+| `knowledge put PATH [FILE]` | writes a file from `FILE`, or from stdin without one or with `-` |
+| `knowledge rm PATH` | deletes a file |
+| `knowledge sync DIR [--to PREFIX] [--delete]` | writes each file in `DIR` whose content differs |
+
 ## MCP servers, notify targets and OAuth apps
 
 These apply to the deployment's org, or to `--org ORG` or `--user USER`.
@@ -158,7 +172,7 @@ These apply to the deployment's org, or to `--org ORG` or `--user USER`.
 | Command | Does |
 | --- | --- |
 | `server ls` | lists MCP servers added for the owner's agents |
-| `server save NAME --url URL [--secret NAME \| --oauth [--scope S]] [--only TOOLS] [--trusted]` | adds an MCP server, or replaces the owner's server with that name; agents reference it as `NAME/*`; `--trusted` marks its results as [trusted](/build/mcp/#trust-a-servers-results) |
+| `server save NAME --url URL [--secret NAME \| --oauth [--scope S]] [--only TOOLS] [--trusted] [--knowledge]` | adds an MCP server, or replaces the owner's server with that name; agents reference it as `NAME/*`; `--knowledge` makes it a [knowledge source](/concepts/knowledge/#connect-a-knowledge-base) for every agent that can use it; `--trusted` marks its results as [trusted](/build/mcp/#trust-a-servers-results) |
 | `server rm NAME` | removes an MCP server |
 | `notify ls` | lists notice webhooks and rooms |
 | `notify save NAME --url URL [--secret NAME]` | adds a webhook, or replaces the owner's webhook with that name; agents use it with `notify: NAME` |

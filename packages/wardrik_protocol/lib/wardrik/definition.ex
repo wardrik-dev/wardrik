@@ -39,7 +39,8 @@ defmodule Wardrik.Definition do
       compaction: "compaction",
       triggers: {"triggers", [Wardrik.Trigger]},
       notify: "notify",
-      channels: "channels"
+      channels: "channels",
+      knowledge: "knowledge"
     ]
 
   alias Wardrik.Type

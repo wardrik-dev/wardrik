@@ -42,6 +42,27 @@ defmodule WardrikDaemon.CLI.OwnersTest do
     assert failing(context, ["connection", "ls", "--user", "jon"]) =~ "isn't an option"
   end
 
+  @tag :tmp_dir
+  test "shares files with an owner's agents", %{tmp_dir: dir} = context do
+    conventions = Path.join(dir, "AGENTS.md")
+    refunds = Path.join(dir, "refunds.md")
+    File.write!(conventions, "Say please.")
+    File.write!(refunds, "Refunds take 5 days.")
+
+    assert {0, "No files.\n"} = wardrik(context, ["knowledge", "ls"])
+    assert {0, "Wrote 2, kept 0.\n"} = wardrik(context, ["knowledge", "sync", dir])
+
+    assert {0, listed} = wardrik(context, ["knowledge", "ls"])
+    assert listed =~ "AGENTS.md"
+    assert {0, "Say please."} = wardrik(context, ["knowledge", "cat", "AGENTS.md"])
+    assert {0, found} = wardrik(context, ["knowledge", "search", "refunds"])
+    assert found =~ "Refunds take 5 days."
+
+    assert {0, "No files.\n"} = wardrik(context, ["knowledge", "ls", "--org", "deployment"])
+    assert {0, "Deleted refunds.md.\n"} = wardrik(context, ["knowledge", "rm", "refunds.md"])
+    assert failing(context, ["knowledge", "cat", "refunds.md"]) =~ "refunds.md"
+  end
+
   test "adds, lists and removes an owner's OAuth apps", context do
     assert {0, "No OAuth apps.\n"} = wardrik(context, ["provider", "ls"])
 

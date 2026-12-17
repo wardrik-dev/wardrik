@@ -10,6 +10,7 @@ defmodule WardrikDaemon.Resolver do
       notify targets the same way.
     * A channel posts its notices in the workspace its owner added it to, else its org's.
     * It mounts the workspaces `workspace.shared` gives it.
+    * It gets its owner's shared knowledge, its org's and the deployment's.
     * An agent of an undeclared org, or whose policy is missing, isn't started.
   """
 
@@ -36,7 +37,8 @@ defmodule WardrikDaemon.Resolver do
          notify: targets(opts, owner, org),
          policies: policies(opts, owner),
          channels: channels(opts, owner),
-         workspaces: workspaces(opts.store, opts.config.workspace, record)
+         workspaces: workspaces(opts.store, opts.config.workspace, record),
+         knowledge: Enum.uniq([owner, org, "deployment"])
        }}
     end
   end

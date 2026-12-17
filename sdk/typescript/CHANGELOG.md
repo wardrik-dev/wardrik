@@ -3,6 +3,8 @@
 ## Unreleased
 
 - `servers.put` takes `trusted`.
+- `client.knowledge` lists, reads, searches, writes and deletes the files an owner shares with agents.
+- `servers.put` and an agent definition take `knowledge`.
 
 ## 0.1.3 (2026-12-16)
 

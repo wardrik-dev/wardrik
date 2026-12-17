@@ -561,6 +561,10 @@ export interface AgentDefinition {
    * Names of the chat channels the agent can reply in.
    */
   channels?: string[];
+  /**
+   * Whether the agent gets what every agent should know: the conventions in AGENTS.md, the tools that search and read the other shared files, and the tool that opens knowledge sources. Defaults to true.
+   */
+  knowledge?: boolean;
 }
 /**
  * A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared or standard. It receives requests at POST /v1/hooks/{agent}/{trigger}. agent.trigger_pause stops a trigger without removing it, and agent.trigger_resume starts it again. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.
@@ -791,6 +795,10 @@ export interface AgentResolved {
   workspaces: {
     [k: string]: "read" | "write";
   };
+  /**
+   * The owners whose shared knowledge the agent gets.
+   */
+  knowledge?: string[];
 }
 /**
  * Resource use of a running agent. The numbers cover the agent, its current turn and its running tool calls.
@@ -1221,6 +1229,68 @@ export interface Interrupts {
     conversation?: ConversationId;
     interrupt: Interrupt;
   }[];
+}
+/**
+ * A file in an owner's knowledge, without its content.
+ */
+export interface KnowledgeFile {
+  /**
+   * Its path, such as refunds.md. AGENTS.md holds the conventions.
+   */
+  path: string;
+  /**
+   * Its version. knowledge.put takes it to write over this version only.
+   */
+  version: string;
+  /**
+   * Its size in bytes.
+   */
+  bytes: number;
+  /**
+   * The ID of the person who wrote it last, or whom the agent that wrote it works for.
+   */
+  by: string;
+  /**
+   * When it was last written.
+   */
+  at: string;
+  /**
+   * Labels of what an agent had read when it wrote the file, such as outside. Empty for a file a person wrote.
+   */
+  labels: string[];
+}
+/**
+ * What knowledge.read answers: a file in an owner's knowledge, and its content.
+ */
+export interface KnowledgeFileContent {
+  file: KnowledgeFile;
+  /**
+   * The file's text.
+   */
+  content: string;
+}
+/**
+ * What knowledge.list answers: the files in an owner's knowledge, by path.
+ */
+export interface KnowledgeFiles {
+  files: KnowledgeFile[];
+}
+/**
+ * What knowledge.put takes: a file to write in an owner's knowledge.
+ */
+export interface KnowledgePut {
+  /**
+   * The file's path, such as refunds.md. Agents read AGENTS.md before every turn, and search the other files.
+   */
+  path: string;
+  /**
+   * The file's text, at most 4 MiB. AGENTS.md is at most 4 KiB.
+   */
+  content: string;
+  /**
+   * The version to write over, from knowledge.read or knowledge.list.
+   */
+  version?: string;
 }
 /**
  * What agent.memory_search answers: the files that best answer the query, best first.
@@ -1988,7 +2058,7 @@ export interface Server {
    */
   auth: "oauth" | "secret" | "none";
   /**
-   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
+   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except, trusted and knowledge. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
    */
   settings?: {
     url?: string;
@@ -1999,6 +2069,7 @@ export interface Server {
     only?: string[];
     except?: string[];
     trusted?: boolean;
+    knowledge?: boolean;
   };
 }
 /**
@@ -2114,6 +2185,10 @@ export interface ServerInput {
    * true if you trust what the server returns. An agent's gated tools then don't need approval after it reads the server's results. Defaults to false, which treats the results as untrusted content. Setting it to true requires mcp_server.trust.
    */
   trusted?: boolean;
+  /**
+   * true to make the server a knowledge source, such as a wiki. Every agent that can use the server can then open it and use its read-only tools, without listing them in each agent's tools. Defaults to false.
+   */
+  knowledge?: boolean;
 }
 /**
  * What servers.list answers: the MCP servers an owner keeps.
@@ -2494,6 +2569,44 @@ export interface InterruptResolvedData {
   reason?: string;
   note?: string;
   resolved_by?: Principal;
+}
+/**
+ * Someone deleted a file in an owner's knowledge.
+ */
+export interface KnowledgeRemovedData {
+  /**
+   * The owner whose knowledge has the file.
+   */
+  owner: string;
+  file: {
+    /**
+     * Its path.
+     */
+    path: string;
+  };
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone wrote a file in an owner's knowledge.
+ */
+export interface KnowledgeWrittenData {
+  /**
+   * The owner whose knowledge has the file.
+   */
+  owner: string;
+  file: {
+    /**
+     * Its path.
+     */
+    path: string;
+    /**
+     * The version written.
+     */
+    version: string;
+  };
+  actor?: Principal;
+  assumed_by?: AssumedBy;
 }
 /**
  * The model answered, failed, or was stopped.
@@ -3518,6 +3631,8 @@ export interface EventData {
   "wardrik.file.removed": FileRemovedData;
   "wardrik.file.written": FileWrittenData;
   "wardrik.interrupt.resolved": InterruptResolvedData;
+  "wardrik.knowledge.removed": KnowledgeRemovedData;
+  "wardrik.knowledge.written": KnowledgeWrittenData;
   "wardrik.message.completed": MessageCompletedData;
   "wardrik.message.created": MessageCreatedData;
   "wardrik.message.delta": MessageDeltaData;

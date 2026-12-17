@@ -1,11 +1,3 @@
-defmodule Wardrik.Test.GivesAll do
-  @moduledoc "A resolver that gives every agent what the test set."
-  @behaviour Wardrik.Resolver
-
-  @impl Wardrik.Resolver
-  def resolve(_request, given), do: {:ok, struct!(Wardrik.Resolved, given)}
-end
-
 defmodule Wardrik.Test.Drops do
   @moduledoc "A notify target that drops each notice."
   @behaviour Wardrik.Notify
@@ -33,7 +25,8 @@ defmodule Wardrik.ResolvedTest do
       servers: %{"github" => "down"},
       notify: %{"ops" => "ops", "pager" => {Wardrik.Test.Drops, []}},
       channels: %{"slack" => "T0123"},
-      workspaces: %{"acme/runbooks" => :read}
+      workspaces: %{"acme/runbooks" => :read},
+      knowledge: ["acme"]
     ]
 
     wardrik =
@@ -65,7 +58,8 @@ defmodule Wardrik.ResolvedTest do
              "defaults" => %{"model" => @model},
              "notify" => [%{"name" => "ops", "target" => "ops"}, %{"name" => "pager"}],
              "channels" => %{"slack" => "T0123"},
-             "workspaces" => %{"acme/runbooks" => "read"}
+             "workspaces" => %{"acme/runbooks" => "read"},
+             "knowledge" => ["acme"]
            }
 
     assert {:ok, %Wardrik.AgentResolved{principal: %{"id" => "user_42"}}} =

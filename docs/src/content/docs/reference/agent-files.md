@@ -57,6 +57,7 @@ issues need an engineer.
 | [`retries`](#retries) | retry settings for failed model calls |
 | [`model_options`](#model_options) | sampling and timeouts for its model calls |
 | [`compaction`](#compaction) | when older history is summarised, or `false` |
+| `knowledge` | whether it gets [shared knowledge](/concepts/knowledge/); default `true` |
 | [`digest`](#digest) | whether it writes a digest of each conversation before it sleeps; default `true` |
 | [`triggers`](#triggers) | scheduled, one-off, feed and webhook messages |
 | [`notify`](#notify) | notice targets for paused, failed or finished turns |

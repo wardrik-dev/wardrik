@@ -312,6 +312,17 @@ defmodule WardrikWeb.Test.Server do
     {:ok, %{"hits" => [hit]}}
   end
 
+  defp reply("knowledge.list", %{"owner" => owner}),
+    do: {:ok, %{"files" => [describe_file("AGENTS.md", "Conventions of #{owner}")]}}
+
+  defp reply("knowledge.read", %{"owner" => owner, "path" => "AGENTS.md"}) do
+    content = "Conventions of #{owner}"
+    {:ok, %{"file" => describe_file("AGENTS.md", content), "content" => content}}
+  end
+
+  defp reply("knowledge.put", %{"path" => path, "content" => content}),
+    do: {:ok, describe_file(path, content)}
+
   defp reply("deployment.nodes", _input),
     do:
       {:ok,

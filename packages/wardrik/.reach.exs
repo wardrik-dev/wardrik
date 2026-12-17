@@ -31,6 +31,8 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
       "Wardrik.OAuth.Apps",
       "Wardrik.Owned",
       "Wardrik.MCP.Capability",
+      "Wardrik.MCP.Sources",
+      "Wardrik.MCP.Sources.*",
       "Wardrik.AgentTools",
       "Wardrik.AgentTools.*",
       "Wardrik.Answers",

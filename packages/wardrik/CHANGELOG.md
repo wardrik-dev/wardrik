@@ -6,6 +6,12 @@
   reads the server's results can then still call its gated tools without approval.
 - Saving a server with `trusted` set to `true` asks your authorizer for the new action
   `mcp_server.trust`, as well as `mcp_server.put`.
+- Agents can share knowledge: conventions they read before every turn, and documents they search.
+  Your resolver names the owners whose knowledge each agent gets, in `Wardrik.Resolved`'s
+  `:knowledge`. See `Wardrik.Workspace.Knowledge`.
+- An MCP server with `knowledge: true` is a knowledge source for every agent that reaches it. An agent
+  opens it with the `knowledge_open` tool, and the conversation then has the server's read-only tools.
+- A definition with `knowledge: false` gets neither.
 
 ## 0.1.3 (2026-12-16)
 
