@@ -9,21 +9,6 @@ defmodule Wardrik.MCP.Capability do
     Wardrik.MCP.tools(context, name: mcp, servers: pick_servers(mcp, reach(id, opts), opts))
   end
 
-  @doc "Returns the servers the agent `id` reaches: their `Wardrik.MCP` names, by the agent's names."
-  @spec reach(String.t(), keyword()) :: %{String.t() => String.t()}
-  def reach(id, opts) do
-    instance = Keyword.fetch!(opts, :wardrik)
-    wardrik = Wardrik.Instance.fetch!(instance)
-
-    case Wardrik.Resolver.resolve(wardrik, %Wardrik.Resolver.Request{
-           agent: id,
-           definition: Keyword.fetch!(opts, :definition)
-         }) do
-      {:ok, resolved} -> resolved.servers
-      {:error, _error} -> %{}
-    end
-  end
-
   @doc """
   Returns the `Wardrik.MCP` names of the servers `opts` reach that are up.
   """
@@ -38,6 +23,19 @@ defmodule Wardrik.MCP.Capability do
       if Keyword.get(opts, :all, false), do: Map.values(servers), else: pick_named(servers, opts)
 
     for key <- Enum.uniq(keys), MapSet.member?(available, key), do: key
+  end
+
+  defp reach(id, opts) do
+    instance = Keyword.fetch!(opts, :wardrik)
+    wardrik = Wardrik.Instance.fetch!(instance)
+
+    case Wardrik.Resolver.resolve(wardrik, %Wardrik.Resolver.Request{
+           agent: id,
+           definition: Keyword.fetch!(opts, :definition)
+         }) do
+      {:ok, resolved} -> resolved.servers
+      {:error, _error} -> %{}
+    end
   end
 
   defp pick_named(servers, opts) do

@@ -562,7 +562,7 @@ export interface AgentDefinition {
    */
   channels?: string[];
   /**
-   * Whether the agent gets what every agent should know: the conventions in AGENTS.md, the tools that search and read the other shared files, and the read-only tools of knowledge sources. Defaults to true.
+   * Whether the agent gets what every agent should know: the conventions in AGENTS.md, and the tools that search and read the other shared files. Defaults to true.
    */
   knowledge?: boolean;
   /**
@@ -2062,7 +2062,7 @@ export interface Server {
    */
   auth: "oauth" | "secret" | "broker" | "none";
   /**
-   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except, trusted and knowledge. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
+   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
    */
   settings?: {
     url?: string;
@@ -2073,7 +2073,6 @@ export interface Server {
     only?: string[];
     except?: string[];
     trusted?: boolean;
-    knowledge?: boolean;
   };
 }
 /**
@@ -2200,10 +2199,6 @@ export interface ServerInput {
    * true if you trust what the server returns. An agent's gated tools then don't need approval after it reads the server's results. Defaults to false, which treats the results as untrusted content. Setting it to true requires mcp_server.trust.
    */
   trusted?: boolean;
-  /**
-   * true to make the server a knowledge source, such as a wiki. Every agent that can use the server can then open it and use its read-only tools, without listing them in each agent's tools. Defaults to false.
-   */
-  knowledge?: boolean;
 }
 /**
  * What servers.list answers: the MCP servers an owner keeps.

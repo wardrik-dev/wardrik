@@ -111,8 +111,6 @@ defmodule Wardrik.Resolution do
 
     shared = [store: wardrik.store, owners: knowledge(definition, resolved.knowledge)]
 
-    opts = server_opts(wardrik, servers, definition)
-
     with {:ok, got} <- all(checked) do
       {:ok,
        [
@@ -122,12 +120,13 @@ defmodule Wardrik.Resolution do
          capabilities:
            got.capabilities ++
              got.workspace[:capabilities] ++
-             [{Wardrik.Workspace.Knowledge, shared}] ++
-             sources(Wardrik.MCP.Sources, opts) ++ tool_groups(definition),
+             [{Wardrik.Workspace.Knowledge, shared}] ++ tool_groups(definition),
          middleware:
            got.workspace[:middleware] ++
-             [{Wardrik.Workspace.Conventions, shared}] ++
-             sources(Wardrik.MCP.Sources.Loader, opts) ++ got.compaction,
+             [
+               {Wardrik.Workspace.Conventions, shared},
+               {Wardrik.MCP.Loader, mcp: Wardrik.mcp(wardrik)}
+             ] ++ got.compaction,
          retries: retries(definition["retries"]),
          model_options: model_options(definition["model_options"]),
          principal: resolved.principal,
@@ -141,9 +140,6 @@ defmodule Wardrik.Resolution do
 
   defp knowledge(%{"knowledge" => false}, _owners), do: []
   defp knowledge(_definition, owners), do: owners
-
-  defp sources(module, opts),
-    do: if(opts[:definition]["knowledge"] == false, do: [], else: [{module, opts}])
 
   defp tool_groups(%{"tools_on_demand" => false}), do: []
   defp tool_groups(_definition), do: [Wardrik.ToolGroups]
@@ -396,21 +392,6 @@ defmodule Wardrik.Resolution do
     ]
 
     entries ++ [{Wardrik.MCP.Capability, opts}]
-  end
-
-  defp server_opts(wardrik, servers, definition) do
-    named =
-      wardrik
-      |> handle_expand(servers, Map.get(definition, "tools", []))
-      |> Enum.map(&parse_name(wardrik, &1))
-
-    [
-      mcp: Wardrik.mcp(wardrik),
-      wardrik: wardrik.name,
-      definition: definition,
-      names: for({:server, name} <- named, uniq: true, do: name),
-      all: :all_servers in named
-    ]
   end
 
   defp add_workers(entries, _wardrik, []), do: entries

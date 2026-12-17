@@ -1,4 +1,4 @@
-defmodule Wardrik.MCP.SourcesTest do
+defmodule Wardrik.MCP.GroupsTest do
   use ExUnit.Case, async: true
 
   import Wardrik.Test.LLM
@@ -27,8 +27,8 @@ defmodule Wardrik.MCP.SourcesTest do
         resolver: {Wardrik.Test.GivesAll, given},
         store: store,
         mcp: [
-          wiki: [transport: @detailed, knowledge: true],
-          faq: [transport: @stub, knowledge: true],
+          wiki: [transport: @detailed, only: ["echo"]],
+          faq: [transport: @stub, only: ["echo"]],
           crm: [transport: @detailed]
         ]
       )
@@ -82,7 +82,10 @@ defmodule Wardrik.MCP.SourcesTest do
   defp ask(scope, text),
     do: run!(scope, "agent.ask", %{"agent" => "acme/support", "content" => text})
 
-  test "a large source waits until the conversation opens it", %{fake: fake, scope: scope} do
+  test "a server with many tools waits until the conversation opens it", %{
+    fake: fake,
+    scope: scope
+  } do
     script(fake, [
       calling([call("c1", "tools_open", %{"names" => ["wiki"]})]),
       calling([call("c2", "wiki__echo", %{"value" => "hi"})]),
@@ -90,7 +93,7 @@ defmodule Wardrik.MCP.SourcesTest do
       answer("You're welcome.")
     ])
 
-    define(scope, %{"policy" => %{"ask" => ["wiki/echo"]}})
+    define(scope, %{"tools" => ["wiki/*", "faq/*"], "policy" => %{"ask" => ["wiki/echo"]}})
     ask(scope, "What does the wiki say?")
 
     assert_receive {:carried, ["faq__echo", "tools_open"]}, 5_000
@@ -108,26 +111,10 @@ defmodule Wardrik.MCP.SourcesTest do
     assert_receive {:carried, ["faq__echo", "tools_open", "wiki__echo"]}, 5_000
   end
 
-  test "only the read-only tools of a source open", %{fake: fake, scope: scope} do
-    script(fake, [
-      calling([call("c1", "tools_open", %{"names" => ["wiki__charge"]})]),
-      calling([call("c2", "wiki__charge", %{})]),
-      answer("I can't.")
-    ])
-
-    define(scope, %{})
-    ask(scope, "Charge the card.")
-    assert_receive {:read, _question}, 5_000
-    assert_receive {:read, refusal}, 5_000
-    assert inspect(refusal) =~ "No tool or group that waits to be opened is named wiki__charge."
-    assert_receive {:read, refusal}, 5_000
-    assert inspect(refusal) =~ "Unknown tool: wiki__charge"
-  end
-
   test "a policy decides a call to a tool that isn't open", %{fake: fake, scope: scope} do
     script(fake, [calling([call("c1", "crm__charge", %{})]), answer("Charged.")])
 
-    define(scope, %{"tools" => ["crm/*"]})
+    define(scope, %{"tools" => ["crm/*", "faq/*"]})
     ask(scope, "Charge the card.")
 
     assert_receive {:carried, ["faq__echo", "tools_open"]}, 5_000
@@ -142,7 +129,7 @@ defmodule Wardrik.MCP.SourcesTest do
     scope: scope
   } do
     script(fake, [answer("Hello.")])
-    define(scope, %{"tools" => ["crm/*"], "tools_on_demand" => false})
+    define(scope, %{"tools" => ["crm/*", "wiki/*"], "tools_on_demand" => false})
     ask(scope, "Hi.")
     assert_receive {:carried, tools}, 5_000
     assert "crm__charge" in tools
@@ -162,7 +149,7 @@ defmodule Wardrik.MCP.SourcesTest do
     define(scope, %{})
     ask(scope, "How long do refunds take?")
 
-    assert_receive {:carried, ["knowledge_search", "knowledge_read", "faq__echo", "tools_open"]},
+    assert_receive {:carried, ["knowledge_search", "knowledge_read"]},
                    5_000
 
     assert_receive {:read, _question}, 5_000
@@ -170,21 +157,5 @@ defmodule Wardrik.MCP.SourcesTest do
     assert inspect(hits) =~ "acme/refunds.md"
     assert_receive {:read, document}, 5_000
     assert inspect(document) =~ "Refund within 30 days."
-  end
-
-  test "an agent that turns shared knowledge off has no sources", %{fake: fake, scope: scope} do
-    script(fake, [answer("Hello.")])
-    define(scope, %{"knowledge" => false})
-    ask(scope, "Hi.")
-    assert_receive {:carried, []}, 5_000
-  end
-
-  test "a server the agent's tools list isn't a source", %{fake: fake, scope: scope} do
-    script(fake, [answer("Hello.")])
-    define(scope, %{"tools" => ["faq/*"]})
-    ask(scope, "Hi.")
-    assert_receive {:carried, tools}, 5_000
-    assert "faq__charge" in tools
-    assert Enum.uniq(tools) == tools
   end
 end

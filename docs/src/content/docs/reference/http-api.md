@@ -1149,7 +1149,6 @@ without `__`. Agents list the server's tools as `name/*`.
 | `only` | array | the tools to include, by name or glob |
 | `except` | array | the tools to exclude, by name or glob |
 | `trusted` | boolean | `true` marks the server's results as [trusted](/build/mcp/#trust-a-servers-results); default `false`; requires `trust` on `mcp_server` |
-| `knowledge` | boolean | `true` makes the server a [knowledge source](/concepts/knowledge/#connect-a-knowledge-base) for every agent that can use it |
 
 `oauth` takes `scopes`, plus either `provider` (an OAuth app's name) or `issuer`, `client_id` and
 `client_secret`. When `oauth` is empty, the daemon discovers the server's OAuth metadata.
