@@ -99,6 +99,24 @@ defmodule Wardrik.MCP.SourcesTest do
     assert_receive {:carried, ["knowledge_open", "wiki__echo"]}, 5_000
   end
 
+  test "a call to a source's tool before the source is open asks no one", %{
+    fake: fake,
+    scope: scope
+  } do
+    script(fake, [
+      calling([call("c1", "wiki__echo", %{"value" => "hi"})]),
+      answer("I'll open it first.")
+    ])
+
+    define(scope, %{"policy" => %{"ask" => ["wiki/echo"]}})
+    ask(scope, "What does the wiki say?")
+
+    assert_receive {:read, _question}, 5_000
+    assert_receive {:read, refusal}, 5_000
+    assert inspect(refusal) =~ "Unknown tool: wiki__echo"
+    until("wardrik.run.completed")
+  end
+
   test "an agent searches and reads the documents it shares", %{fake: fake, scope: scope} do
     Wardrik.Knowledge.put(scope, "acme", path: "refunds.md", content: "Refund within 30 days.")
 
