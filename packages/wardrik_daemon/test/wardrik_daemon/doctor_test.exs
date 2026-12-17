@@ -360,7 +360,7 @@ defmodule WardrikDaemon.DoctorTest do
       Doctor.run(context.env,
         saved: saved,
         held: ["MEDIA_TOKEN"],
-        keys: {WardrikDaemon.DeploymentKeys, vault: vault},
+        vault: vault,
         req_options: req_options
       )
 

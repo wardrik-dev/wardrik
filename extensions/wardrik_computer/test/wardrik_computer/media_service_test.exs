@@ -6,6 +6,7 @@ defmodule WardrikComputer.MediaServiceTest do
   alias WardrikComputer.Test.Vault
   alias WardrikComputer.Upload
 
+  @acme %Wardrik.Principal{id: "acme"}
   @media %Media{name: "login.png", type: "image/png", bytes: 9}
 
   defp stub(respond),
@@ -98,11 +99,20 @@ defmodule WardrikComputer.MediaServiceTest do
 
     opts = Keyword.delete(opts, :token)
     saved = %{"MEDIA_TOKEN" => {:ok, "fresh"}}
-    assert MediaService.check(opts ++ [keys: {Vault, saved}]) == {:ok, "answers"}
+
+    assert MediaService.check(opts ++ [keys: {Vault, saved}, principal: @acme]) ==
+             {:ok, "answers"}
+
     assert_received {:token, ["Bearer fresh"]}
 
     missing = %{"MEDIA_TOKEN" => {:error, :not_found}}
-    assert {:error, why} = MediaService.create_upload(@media, opts ++ [keys: {Vault, missing}])
+
+    assert {:error, why} =
+             MediaService.create_upload(
+               @media,
+               opts ++ [keys: {Vault, missing}, principal: @acme]
+             )
+
     assert why =~ "Files can't be shared, because there's no MEDIA_TOKEN."
     refute_received {:token, _none}
   end

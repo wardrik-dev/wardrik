@@ -47,7 +47,7 @@ defmodule WardrikDaemon.Config.Media do
   end
 
   defp read_storage(section, storage) do
-    schema = Options.public(storage.schema(), [:keys, :req_options])
+    schema = Options.public(storage.schema(), [:keys, :principal, :req_options])
     with {:ok, opts} <- Options.validate(section, schema, "media"), do: {:ok, {storage, opts}}
   end
 end

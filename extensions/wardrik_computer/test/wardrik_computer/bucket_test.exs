@@ -12,6 +12,7 @@ defmodule WardrikComputer.BucketTest do
     secret_access_key: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
     public_url: "https://media.acme.test/"
   ]
+  @acme %Wardrik.Principal{id: "acme"}
   @random String.duplicate("a", 32)
 
   defp stub(respond), do: @opts ++ [req_options: [plug: respond, retry: false]]
@@ -112,11 +113,13 @@ defmodule WardrikComputer.BucketTest do
       "MEDIA_SECRET_ACCESS_KEY" => {:ok, "s3cret"}
     }
 
-    assert {:ok, upload} = Bucket.create_upload(media, opts ++ [keys: {Vault, saved}])
+    assert {:ok, upload} =
+             Bucket.create_upload(media, opts ++ [keys: {Vault, saved}, principal: @acme])
+
     assert upload.url =~ "X-Amz-Credential=FRESH%2F"
 
     missing = %{saved | "MEDIA_SECRET_ACCESS_KEY" => {:error, :not_found}}
-    opts = opts ++ [keys: {Vault, missing}]
+    opts = opts ++ [keys: {Vault, missing}, principal: @acme]
     why = "there's no MEDIA_SECRET_ACCESS_KEY"
 
     for result <- [

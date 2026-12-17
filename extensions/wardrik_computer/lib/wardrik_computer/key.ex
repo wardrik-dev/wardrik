@@ -10,12 +10,16 @@ defmodule WardrikComputer.Key do
       }
 
       {:ok, token} = WardrikComputer.Key.fetch(key, token: "s3cret")
-      {:ok, token} = WardrikComputer.Key.fetch(key, keys: {MyApp.Keys, []})
 
-  A key from `:keys` is looked up on every request, for no principal, so a new value works at once.
+      acme = %Wardrik.Principal{id: "acme"}
+      {:ok, token} = WardrikComputer.Key.fetch(key, keys: {MyApp.Keys, []}, principal: acme)
+
+  A key from `:keys` is looked up on every request, so a new value works at once. `:principal` is who
+  the key belongs to. The lookup raises without it, so it never asks for a key on behalf of no one.
   """
 
   alias Wardrik.Keys
+  alias Wardrik.Principal
   alias Wardrik.Reason
 
   @enforce_keys [:name, :option, :when_missing]
@@ -34,7 +38,7 @@ defmodule WardrikComputer.Key do
   def fetch(%__MODULE__{option: option} = key, opts) do
     case Keyword.fetch(opts, option) do
       {:ok, value} -> {:ok, value}
-      :error -> look_up(key, Keyword.fetch!(opts, :keys))
+      :error -> look_up(key, opts)
     end
   end
 
@@ -46,6 +50,9 @@ defmodule WardrikComputer.Key do
   def explain(%__MODULE__{name: name}, reason),
     do: "#{name} can't be read: #{Reason.message(reason)}"
 
-  defp look_up(%__MODULE__{name: name}, {module, opts}),
-    do: module.fetch(%Keys.Request{name: name, principal: nil}, opts)
+  defp look_up(%__MODULE__{name: name}, opts) do
+    {module, module_opts} = Keyword.fetch!(opts, :keys)
+    %Principal{} = principal = Keyword.fetch!(opts, :principal)
+    module.fetch(%Keys.Request{name: name, principal: principal}, module_opts)
+  end
 end

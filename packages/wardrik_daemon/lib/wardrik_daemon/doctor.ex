@@ -20,6 +20,7 @@ defmodule WardrikDaemon.Doctor do
   alias WardrikDaemon.Client
   alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Config
+  alias WardrikDaemon.DeploymentKeys
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EnvFile
 
@@ -39,8 +40,8 @@ defmodule WardrikDaemon.Doctor do
       see the vault.
     * `:saved` - the settings that people saved, which fill in what `config.yaml` leaves out. See
       `WardrikDaemon.SavedConfig`. None unless set.
-    * `:keys` - the `Wardrik.Keys` that gives the deployment's secrets, as `{module, opts}`. The
-      checks need it for each secret in `:held`.
+    * `:vault` - the deployment's secrets, as `t:WardrikDaemon.Config.vault/0`. The checks need it for
+      each secret in `:held`.
   """
   @spec run(%{String.t() => String.t()}, keyword()) :: [check()]
   def run(env, opts \\ []) do
@@ -149,12 +150,17 @@ defmodule WardrikDaemon.Doctor do
     held = Keyword.get(opts, :held, [])
 
     case Config.Media.list_secrets({storage, media}) -- held do
-      [] -> check_storage(storage, [req_options: req_options(opts)] ++ keys(opts) ++ media)
+      [] -> check_storage(storage, [req_options: req_options(opts)] ++ build_keys(opts) ++ media)
       missing -> [{:warn, "media", describe_missing(missing)}]
     end
   end
 
-  defp keys(opts), do: Keyword.take(opts, [:keys])
+  defp build_keys(opts) do
+    case Keyword.fetch(opts, :vault) do
+      {:ok, vault} -> DeploymentKeys.build_options(vault)
+      :error -> []
+    end
+  end
 
   defp check_storage(storage, media) do
     case storage.check(media) do

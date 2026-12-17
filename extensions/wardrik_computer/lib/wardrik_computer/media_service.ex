@@ -12,7 +12,11 @@ defmodule WardrikComputer.MediaService do
     keys: [
       type: {:tuple, [:atom, :any]},
       doc:
-        "A `Wardrik.Keys` module that gives the token, as `{module, opts}`. Each request asks it for the key `MEDIA_TOKEN`, for no principal, so a new token works at once."
+        "A `Wardrik.Keys` module that gives the token, as `{module, opts}`. Each request asks it for the key `MEDIA_TOKEN`, for `:principal`, so a new token works at once."
+    ],
+    principal: [
+      type: {:struct, Wardrik.Principal},
+      doc: "Who the keys from `:keys` belong to. Required with `:keys`."
     ],
     req_options: [
       type: :keyword_list,

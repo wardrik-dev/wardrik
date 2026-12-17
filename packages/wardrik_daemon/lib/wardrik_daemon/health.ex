@@ -11,7 +11,6 @@ defmodule WardrikDaemon.Health do
   """
 
   alias WardrikDaemon.Config
-  alias WardrikDaemon.DeploymentKeys
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.Doctor
   alias WardrikDaemon.EnvFile
@@ -40,11 +39,10 @@ defmodule WardrikDaemon.Health do
   def check(%__MODULE__{env: env} = health, scope) do
     saved = SavedConfig.read(health.store)
     {held, missing} = list_secrets(health, scope, saved)
-    keys = {DeploymentKeys, vault: health.vault}
 
     checks =
       env
-      |> Doctor.run(held: held, saved: saved, keys: keys)
+      |> Doctor.run(held: held, saved: saved, vault: health.vault)
       |> Enum.map(&encode_check/1)
 
     %{"checks" => checks, "missing" => Enum.map(missing, &encode_secret/1)}
