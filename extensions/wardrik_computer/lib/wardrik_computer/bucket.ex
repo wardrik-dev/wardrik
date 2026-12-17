@@ -7,8 +7,19 @@ defmodule WardrikComputer.Bucket do
       doc: "Where the S3 API is, such as `https://<account>.r2.cloudflarestorage.com`."
     ],
     region: [type: :string, default: "auto", doc: "The bucket's region."],
-    access_key_id: [type: :string, required: true, doc: "The access key's ID."],
-    secret_access_key: [type: :string, required: true, doc: "The secret access key."],
+    access_key_id: [
+      type: :string,
+      doc: "The access key's ID. Required unless `:keys` is set."
+    ],
+    secret_access_key: [
+      type: :string,
+      doc: "The secret access key. Required unless `:keys` is set."
+    ],
+    keys: [
+      type: {:tuple, [:atom, :any]},
+      doc:
+        "A `Wardrik.Keys` module that gives the access key, as `{module, opts}`. Each request asks it for the keys `MEDIA_ACCESS_KEY_ID` and `MEDIA_SECRET_ACCESS_KEY`, for no principal, so new ones work at once."
+    ],
     public_url: [
       type: :string,
       required: true,
@@ -61,40 +72,51 @@ defmodule WardrikComputer.Bucket do
 
   @behaviour WardrikComputer.Storage
 
+  alias WardrikComputer.Key
   alias WardrikComputer.Media
   alias WardrikComputer.Storage
   alias WardrikComputer.Upload
 
   @upload_seconds 600
   @random_bytes 20
+  @without "Files can't be shared"
+  @keys [
+    %Key{name: "MEDIA_ACCESS_KEY_ID", option: :access_key_id, without: @without},
+    %Key{name: "MEDIA_SECRET_ACCESS_KEY", option: :secret_access_key, without: @without}
+  ]
 
   @doc "Returns the options' schema."
   @spec schema() :: keyword()
   def schema, do: @schema
 
+  @doc "Returns the keys that the bucket needs."
+  @spec keys() :: [Key.t()]
+  def keys, do: @keys
+
   @impl Storage
   def create_upload(%Media{} = media, opts) do
-    opts = NimbleOptions.validate!(opts, @options)
+    with {:ok, opts} <- read_options(opts), do: {:ok, build_upload(media, opts)}
+  end
+
+  defp build_upload(media, opts) do
     key = build_key(media, opts)
     headers = [{"content-length", to_string(media.bytes)}, {"content-type", media.type}]
     now = DateTime.utc_now()
 
-    upload = %Upload{
+    %Upload{
       url: sign_url(:put, object_url(opts, key), headers, now, opts),
       headers: [{"content-type", media.type}],
       link: String.trim_trailing(opts[:public_url], "/") <> "/" <> key,
       expires_at: DateTime.add(now, opts[:keep_days], :day)
     }
-
-    {:ok, upload}
   end
 
   @impl Storage
   def delete_expired(opts) do
-    opts = NimbleOptions.validate!(opts, @options)
-    before = DateTime.add(DateTime.utc_now(), -opts[:keep_days], :day)
+    with {:ok, opts} <- read_options(opts),
+         {:ok, objects} <- list(opts, nil, []) do
+      before = DateTime.add(DateTime.utc_now(), -opts[:keep_days], :day)
 
-    with {:ok, objects} <- list(opts, nil, []) do
       objects
       |> Enum.filter(&expired?(&1, before, opts))
       |> delete_each(opts)
@@ -103,9 +125,8 @@ defmodule WardrikComputer.Bucket do
 
   @impl Storage
   def check(opts) do
-    opts = NimbleOptions.validate!(opts, @options)
-
-    with {:ok, objects} <- list(opts, nil, []) do
+    with {:ok, opts} <- read_options(opts),
+         {:ok, objects} <- list(opts, nil, []) do
       count = Enum.count(objects, &ours?(&1, opts))
       {:ok, "answers, with #{count} shared #{if count == 1, do: "file", else: "files"}"}
     end
@@ -145,6 +166,18 @@ defmodule WardrikComputer.Bucket do
 
     text = Enum.join(["AWS4-HMAC-SHA256", time, scope, hash(request)], "\n")
     "#{url}?#{query}&X-Amz-Signature=#{sign(text, scope, opts[:secret_access_key])}"
+  end
+
+  defp read_options(opts) do
+    opts = NimbleOptions.validate!(opts, @options)
+    Enum.reduce_while(@keys, {:ok, opts}, &put_key/2)
+  end
+
+  defp put_key(key, {:ok, opts}) do
+    case Key.fetch(key, opts) do
+      {:ok, value} -> {:cont, {:ok, Keyword.put(opts, key.option, value)}}
+      {:error, reason} -> {:halt, {:error, Key.explain(key, reason)}}
+    end
   end
 
   defp sign(text, scope, secret) do

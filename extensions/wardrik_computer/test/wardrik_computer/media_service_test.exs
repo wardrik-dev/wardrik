@@ -3,6 +3,7 @@ defmodule WardrikComputer.MediaServiceTest do
 
   alias WardrikComputer.Media
   alias WardrikComputer.MediaService
+  alias WardrikComputer.Test.Vault
   alias WardrikComputer.Upload
 
   @media %Media{name: "login.png", type: "image/png", bytes: 9}
@@ -84,5 +85,25 @@ defmodule WardrikComputer.MediaServiceTest do
     assert MediaService.check(accepting) == {:ok, "answers"}
     assert MediaService.check(refusing) == {:error, "The media service answered 401."}
     assert MediaService.delete_expired(refusing) == {:ok, 0}
+  end
+
+  test "looks the token up on each request, and says when there's none" do
+    test = self()
+
+    opts =
+      stub(fn conn ->
+        send(test, {:token, Plug.Conn.get_req_header(conn, "authorization")})
+        Req.Test.json(conn, %{})
+      end)
+
+    opts = Keyword.delete(opts, :token)
+    saved = %{"MEDIA_TOKEN" => {:ok, "fresh"}}
+    assert MediaService.check(opts ++ [keys: {Vault, saved}]) == {:ok, "answers"}
+    assert_received {:token, ["Bearer fresh"]}
+
+    missing = %{"MEDIA_TOKEN" => {:error, :not_found}}
+    assert {:error, why} = MediaService.create_upload(@media, opts ++ [keys: {Vault, missing}])
+    assert why =~ "Files can't be shared, because there's no MEDIA_TOKEN."
+    refute_received {:token, _none}
   end
 end

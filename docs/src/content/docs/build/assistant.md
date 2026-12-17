@@ -76,6 +76,16 @@ Seal GITHUB_TOKEN at http://127.0.0.1:4747/web/secrets?owner=acme, or run:
 wardrik vault put GITHUB_TOKEN --for header --org acme
 ```
 
+The assistant can also change the deployment's [settings](/run/dashboard/#change-settings), such as
+limits and where shared files are kept, if you let it. Add the verbs `read` and `save` to the
+`deployment` rule of its `observer` role in `config.yaml`:
+
+```yaml
+- {verbs: [nodes, runtime, audit, read, save], kinds: [deployment]}
+```
+
+Each change still waits for your approval.
+
 A secret is read only for its purpose: `header` for an MCP server's token, `api_key` for a model's
 or tool's key, `client_secret` for an OAuth app, `signing_secret` for signing notices. The
 assistant asks for a secret before it adds the server, target or app that uses it.
@@ -141,8 +151,8 @@ You are Wardrik, the one place the people of this org come to get things done. â
   [Limits in plain words](#limits-in-plain-words).
 - `ops/knowledge.list` and `ops/knowledge.put` write what every agent should know. See
   [Shared knowledge](/concepts/knowledge/).
-- `settings` lists and saves MCP servers, notify targets, OAuth apps and computers, and asks you to seal
-  secrets. `help` answers from these docs and the deployment's own files.
+- `settings` lists and saves MCP servers, notify targets, OAuth apps, computers and the deployment's
+  settings, and asks you to seal secrets. `help` answers from these docs and the deployment's own files.
 - No `policy`: it uses `defaults.policy` from `config.yaml`, the answer to `init`'s question.
 - `files` gives it a workspace. `MEMORY.md` is loaded into every turn.
 - No `model`: it uses `defaults` from `config.yaml`.

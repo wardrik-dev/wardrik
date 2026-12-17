@@ -133,7 +133,12 @@ defmodule WardrikWeb.Form do
   defp fits?(%{"type" => "number"}, value), do: is_number(value)
   defp fits?(%{"type" => "boolean"}, value), do: is_boolean(value)
   defp fits?(%{"type" => "array"}, value), do: is_list(value)
-  defp fits?(%{"type" => "object"}, value), do: is_map(value)
+
+  defp fits?(%{"type" => "object"} = schema, value) when is_map(value) do
+    required = Map.get(schema, "required", [])
+    Enum.all?(required, &is_map_key(value, &1))
+  end
+
   defp fits?(%{"type" => "null"}, value), do: is_nil(value)
   defp fits?(_schema, _value), do: false
 

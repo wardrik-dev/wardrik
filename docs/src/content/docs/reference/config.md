@@ -74,6 +74,7 @@ notify:
 | [`mcp`](#mcp) | `{}` | MCP servers |
 | [`harnesses`](#harnesses) | `{}` | coding agents over ACP |
 | [`computers`, `sprites`](#computers) | `{}` | computers that agents work in, and where they run |
+| [`media`](#media) | none | where the images and videos that agents share are kept |
 | [`rest`](#rest) | `{}` | HTTP APIs, from their descriptions |
 | [`checkouts`](#checkouts) | `{}` | git repositories coding agents work in |
 | [`oauth`](#oauth) | none | OAuth providers |
@@ -322,6 +323,36 @@ computers:
 
 Agents reference a computer by its name, as `tools: [app]`. Orgs and users add their own with
 [`wardrik computer save`](/reference/cli/#computers). See [Give agents computers](/build/computers/).
+
+## media
+
+```yaml
+media:
+  bucket: acme-media
+  endpoint: https://account.r2.cloudflarestorage.com
+  public_url: https://media.acme.example
+```
+
+With `media`, agents that have a computer can share images and videos. Use a bucket or a service, not
+both. See [Let agents share screenshots and videos](/build/computers/#let-agents-share-screenshots-and-videos).
+
+| Key for a bucket | Description |
+| --- | --- |
+| `bucket` | required; the S3 bucket's name |
+| `endpoint` | required; the URL of the S3 API |
+| `public_url` | required; the URL where anyone can read the bucket's files |
+| `region` | the bucket's region; default `auto` |
+| `prefix` | the folder in the bucket; default `wardrik-media` |
+| `keep_days` | the days to keep each file; default `30` |
+| `access_key_id`, `secret_access_key` | the access key; default: the deployment's secrets `MEDIA_ACCESS_KEY_ID` and `MEDIA_SECRET_ACCESS_KEY`, sealed `--for api_key` |
+
+| Key for a service | Description |
+| --- | --- |
+| `url` | required; the URL of a service that gives out upload links |
+| `token` | the bearer token; default: the deployment's secret `MEDIA_TOKEN`, sealed `--for api_key` |
+
+You can also save `media`, without its keys, while the daemon runs. See
+[Change settings](/run/dashboard/#change-settings).
 
 ## rest
 

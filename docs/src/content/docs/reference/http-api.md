@@ -1602,7 +1602,8 @@ curl $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN"
  "schema": {"type": "object", "properties": {}}}
 ```
 
-- `saved` holds the saved settings. `config` holds those `config.yaml` sets, which win.
+- `saved` holds the saved settings. `config` holds those `config.yaml` sets, which win. It leaves out
+  the keys in `media`.
 - `problem` is there when Wardrik can't use the saved settings, and says why.
 - `schema` is a JSON Schema of the settings that you can save. The example leaves out its properties.
 
@@ -1621,6 +1622,8 @@ Replaces the saved settings, so send every setting you want to keep. Returns the
 | `models.options` | `temperature`, `max_tokens`, `reasoning_effort` |
 | `models.gateway` | every [gateway setting](/run/model-gateway/#settings) |
 | `models.endpoints` | [endpoints](/reference/config/#models) by name |
+| `sprites` | `prefix`, `base_url` |
+| `media` | a bucket or a service, as in [`media`](/reference/config/#media) but without its keys, which you seal as secrets |
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN" \

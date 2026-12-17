@@ -1,7 +1,8 @@
 defmodule WardrikDaemon.ConfigEditor do
   @moduledoc """
   Reads and saves the settings that people can change while the daemon runs: how much each node
-  takes on, timeouts, the model gateway, model endpoints and the defaults for agents.
+  takes on, timeouts, the model gateway, model endpoints, the defaults for agents, where computers run
+  and where the files that agents share are kept.
 
       {:ok, %{"saved" => saved, "config" => _file}} = ConfigEditor.read(editor)
       saved = put_in(saved, ["agents"], %{"max_per_node" => 200})
@@ -35,7 +36,8 @@ defmodule WardrikDaemon.ConfigEditor do
   @doc """
   Returns the `"saved"` settings, and those that `"config"` sets, which `config.yaml` is. `"problem"`
   says why the daemon can't use the saved settings, and is there only when it can't. `"schema"` is
-  `schema`, which describes the settings that `save/3` takes.
+  `schema`, which describes the settings that `save/3` takes. `"config"` leaves out every key that
+  `schema` doesn't describe, such as a token.
   """
   @spec read(t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def read(%__MODULE__{} = editor, schema) do
@@ -77,9 +79,21 @@ defmodule WardrikDaemon.ConfigEditor do
   defp take(yaml, schema) do
     for path <- list_paths(schema),
         {:ok, value} <- [fetch(yaml, path)],
-        reduce: %{},
-        do: (settings -> put_in(settings, Enum.map(path, &Access.key(&1, %{})), value))
+        reduce: %{} do
+      settings ->
+        described = take_described(value, find_schema(schema, path))
+        put_in(settings, Enum.map(path, &Access.key(&1, %{})), described)
+    end
   end
+
+  defp find_schema(schema, path), do: Enum.reduce(path, schema, & &2["properties"][&1])
+
+  defp take_described(value, %{"oneOf" => choices}) when is_map(value) do
+    keys = Enum.flat_map(choices, &Map.keys(&1["properties"] || %{}))
+    Map.take(value, keys)
+  end
+
+  defp take_described(value, _schema), do: value
 
   defp add_problem(settings, {:ok, _config}), do: settings
   defp add_problem(settings, {:error, why}), do: Map.put(settings, "problem", why)

@@ -24,14 +24,18 @@ defmodule WardrikDaemon.OperatorToolsTest do
           - {verbs: [read], kinds: [secret]}
       observer:
         rules:
-          - {verbs: [nodes, runtime, audit], kinds: [deployment]}
+          - {verbs: [nodes, runtime, audit, read, save], kinds: [deployment]}
           - {verbs: [read], kinds: [secret]}
     bindings:
       - {org: acme, role: workers, subjects: [agent:assistant]}
       - {org: deployment, role: observer, subjects: [agent:assistant]}
     """)
 
-    write(context, "policies/sets.yaml", "allow: [notify_target_save, computer_save]\n")
+    write(
+      context,
+      "policies/sets.yaml",
+      "allow: [notify_target_save, computer_save, config_save]\n"
+    )
 
     write(context, "agents/assistant.md", """
     ---
@@ -142,6 +146,26 @@ defmodule WardrikDaemon.OperatorToolsTest do
     running = Wardrik.Instance.fetch!(context.admin.wardrik)
     principal = %Wardrik.Principal{id: "acme"}
     assert %{"app" => _tools} = WardrikDaemon.OwnedComputers.list_reached(running, principal)
+  end
+
+  test "reads and saves the deployment's settings", context do
+    aide = id(context, "acme", "assistant")
+    ref = :telemetry_test.attach_event_handlers(self(), [[:wardrik_daemon, :started]])
+    settings = %{"media" => %{"url" => "https://media.acme.test/uploads"}}
+
+    answers([
+      calling([{"c1", "config_read", %{}}]),
+      calling([{"c2", "config_save", settings}]),
+      answer("Done."),
+      answer("Done.")
+    ])
+
+    ExUnit.CaptureLog.capture_log(fn ->
+      {:ok, _turn} = Wardrik.Agent.ask(context.admin, aide, "Keep shared files in our service.")
+      assert_receive {[:wardrik_daemon, :started], ^ref, _measurements, _metadata}, 20_000
+    end)
+
+    assert WardrikDaemon.SavedConfig.read(context.daemon_store) == settings
   end
 
   test "an awake agent with every tool gets a saved computer, and loses a removed one", context do

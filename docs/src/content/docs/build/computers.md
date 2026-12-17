@@ -1,6 +1,6 @@
 ---
 title: Give agents computers
-description: "Save a computer for your agents, give it a GitHub token, and limit what it reaches."
+description: "Save a computer for your agents, give it a GitHub token, let agents share screenshots, and limit what it reaches."
 sidebar:
   order: 3
 ---
@@ -73,6 +73,44 @@ seal it with `--for api_key` and use `--key`, as `--key NPM_TOKEN=NPM_TOKEN`. Th
 the computer's owner.
 
 An agent can read every secret that its commands get. Use narrow credentials that expire soon.
+
+## Let agents share screenshots and videos
+
+Say where to keep the files, and each agent with a computer also gets a tool such as `app__share`.
+The tool uploads an image or video and returns a link, which the agent can put in a pull request.
+**Anyone who has the link can open the file.**
+
+To use an S3 bucket, allow public reads but not public listing. Seal an access key that can read,
+write, list and delete objects in this bucket only:
+
+```sh
+wardrik vault put MEDIA_ACCESS_KEY_ID --for api_key
+wardrik vault put MEDIA_SECRET_ACCESS_KEY --for api_key
+```
+
+Then choose the bucket under Computers on the dashboard's Settings page, or save it in a file with the
+other [settings](/run/dashboard/#change-settings) that you want to keep:
+
+```yaml title="settings.yaml"
+media:
+  bucket: acme-media
+  endpoint: https://account.r2.cloudflarestorage.com
+  public_url: https://media.acme.example
+```
+
+```sh
+wardrik config save settings.yaml
+```
+
+- Saving the setting restarts Wardrik, which takes a few seconds. A new key works at once.
+- Wardrik deletes each file after 30 days. Set `keep_days` to change that.
+- To keep the bucket's key out of Wardrik, run an HTTP service that gives out upload links. Set
+  `media.url` to its address and seal `MEDIA_TOKEN`. The service must answer as
+  [`WardrikComputer.MediaService`](https://hexdocs.pm/wardrik_computer/WardrikComputer.MediaService.html)
+  describes.
+- The dashboard's Health page says whether the bucket or service accepts the key.
+- A computer uploads its own files. If you limit what it reaches, also list the host that it uploads to,
+  such as the host of `endpoint`.
 
 ## Limit what it reaches
 

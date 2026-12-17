@@ -11,6 +11,15 @@
   agents use it from their next call. `sprites.token` in `config.yaml` still works.
 - `sprites.base_url` in `config.yaml` sends requests for computers to another address, such as a proxy.
 - Roles have a new kind, `computer`.
+- People can save where the images and videos that agents share are kept, while the daemon runs. Set
+  `media` on the dashboard's Settings page, over HTTP or with `wardrik config save`. Seal its keys as
+  the deployment's secrets `MEDIA_TOKEN`, or `MEDIA_ACCESS_KEY_ID` and `MEDIA_SECRET_ACCESS_KEY`. `media`
+  in `config.yaml` still works, and no longer needs its keys there.
+- `wardrik config show` and `wardrik config save FILE` read and save the settings that can change while
+  the daemon runs.
+- The assistant has the tools `config_read` and `config_save` for the same settings. They work once its
+  role has the verbs `read` and `save` on `deployment`.
+- The dashboard's Health page also checks the saved settings. Before, it checked only `config.yaml`.
 
 ## 0.1.8 (2026-12-17)
 

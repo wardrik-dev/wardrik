@@ -49,7 +49,7 @@ see [From another machine](#from-another-machine).
 | Health | the checks [`wardrik doctor`](/reference/cli/) runs, with failures first, and a field for each secret the deployment needs and doesn't have |
 | Ceilings | spending ceilings, and what each has spent |
 | Tokens | create and revoke API tokens |
-| Settings | how many agents a node runs, timeouts, how long events are kept, the agents' default model, the model gateway and model endpoints. See [Change settings](#change-settings) |
+| Settings | how many agents a node runs, timeouts, how long events are kept, the agents' default model, the model gateway, model endpoints, and where computers run and keep the files that agents share. See [Change settings](#change-settings) |
 | Configuration | `config.yaml` as the daemon read it, with secrets hidden; edit the file to change it |
 
 Changes made on these pages apply at once, as they do through the HTTP API. Changes on the Settings
@@ -68,7 +68,7 @@ The Settings page changes a running deployment without editing `config.yaml`.
 - **Reload files** does what [`wardrik reload`](/reference/cli/) does.
 
 Scripts can read and save the same settings with the
-[HTTP API](/reference/http-api/#settings).
+[HTTP API](/reference/http-api/#settings) or [`wardrik config`](/reference/cli/#daemon).
 
 ### Files
 

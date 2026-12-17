@@ -46,6 +46,9 @@ Agents run commands in a [computer](/build/computers/), not on the host. All com
 deployment's Sprites token, so everyone who can save a computer can spend that Sprites account's
 money. Agents never see the token.
 
+If you set [`media`](/reference/config/#media), agents can publish images and videos from their
+computers. Anyone who has a file's link can open it.
+
 MCP servers, webhooks, and OAuth apps added at runtime must use public HTTPS URLs. For local
 development, `allow_private_urls: true` permits private addresses.
 

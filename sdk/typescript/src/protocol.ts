@@ -3602,6 +3602,48 @@ export interface ConfigInput {
      */
     base_url?: string;
   };
+  /**
+   * Where the images and videos that agents share from their computers are kept. Anyone with a file's link can open it. Agents can't share files unless it's set.
+   */
+  media?: ABucket | AService;
+}
+/**
+ * An S3 bucket. Its access key is the deployment's secrets MEDIA_ACCESS_KEY_ID and MEDIA_SECRET_ACCESS_KEY.
+ */
+export interface ABucket {
+  /**
+   * The bucket's name.
+   */
+  bucket: string;
+  /**
+   * Where the S3 API is.
+   */
+  endpoint: string;
+  /**
+   * Where anyone can read the bucket's files.
+   */
+  public_url: string;
+  /**
+   * The bucket's region. auto unless set.
+   */
+  region?: string;
+  /**
+   * The folder in the bucket. wardrik-media unless set. Deployments that share a bucket each need their own.
+   */
+  prefix?: string;
+  /**
+   * The days to keep each file. 30 unless set.
+   */
+  keep_days?: number;
+}
+/**
+ * An HTTP service that answers where to upload each file. Its token is the deployment's secret MEDIA_TOKEN.
+ */
+export interface AService {
+  /**
+   * The service's address.
+   */
+  url: string;
 }
 export interface Config {
   /**

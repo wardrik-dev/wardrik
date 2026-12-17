@@ -3,22 +3,34 @@ defmodule WardrikDaemon.Health do
   Runs the checks of `WardrikDaemon.Doctor` in the running daemon, and lists the secrets that the
   deployment needs and doesn't have.
 
-      health = %WardrikDaemon.Health{dirs: dirs, env: env}
+      health = %WardrikDaemon.Health{dirs: dirs, env: env, store: store, vault: vault}
       %{"checks" => _checks, "missing" => _secrets} = WardrikDaemon.Health.check(health, scope)
 
-  The daemon can open its vault, so it knows which secrets are saved. `wardrik doctor` doesn't.
+  The daemon can open its vault and its store, so it knows which secrets and settings are saved.
+  `wardrik doctor` doesn't.
   """
 
+  alias WardrikDaemon.Config
+  alias WardrikDaemon.DeploymentKeys
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.Doctor
   alias WardrikDaemon.EnvFile
   alias WardrikDaemon.RequiredSecrets
+  alias WardrikDaemon.SavedConfig
 
-  @enforce_keys [:dirs, :env]
+  @enforce_keys [:dirs, :env, :store, :vault]
   defstruct @enforce_keys
 
-  @typedoc "The daemon's directories, and the environment it started with."
-  @type t() :: %__MODULE__{dirs: Dirs.t(), env: %{String.t() => String.t()}}
+  @typedoc """
+  The daemon's directories, the environment it started with, the store it keeps its settings in, and
+  the deployment's secrets.
+  """
+  @type t() :: %__MODULE__{
+          dirs: Dirs.t(),
+          env: %{String.t() => String.t()},
+          store: Wardrik.Store.t(),
+          vault: Config.vault()
+        }
 
   @doc """
   Returns the `"checks"`, and the `"missing"` secrets. A person who can't list the deployment's
@@ -26,11 +38,13 @@ defmodule WardrikDaemon.Health do
   """
   @spec check(t(), Wardrik.Scope.t()) :: map()
   def check(%__MODULE__{env: env} = health, scope) do
-    {held, missing} = list_secrets(health, scope)
+    saved = SavedConfig.read(health.store)
+    {held, missing} = list_secrets(health, scope, saved)
+    keys = {DeploymentKeys, vault: health.vault}
 
     checks =
       env
-      |> Doctor.run(held: held)
+      |> Doctor.run(held: held, saved: saved, keys: keys)
       |> Enum.map(&encode_check/1)
 
     %{"checks" => checks, "missing" => Enum.map(missing, &encode_secret/1)}
@@ -49,9 +63,9 @@ defmodule WardrikDaemon.Health do
     end
   end
 
-  defp list_secrets(health, scope) do
+  defp list_secrets(health, scope, saved) do
     case list_held(health, scope) do
-      {:ok, held} -> {held, RequiredSecrets.list_missing(health.dirs, held)}
+      {:ok, held} -> {held, RequiredSecrets.list_missing(health.dirs, held, saved: saved)}
       {:error, _hidden} -> {[], []}
     end
   end

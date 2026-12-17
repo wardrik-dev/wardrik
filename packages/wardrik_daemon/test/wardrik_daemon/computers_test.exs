@@ -58,6 +58,27 @@ defmodule WardrikDaemon.ComputersTest do
     assert_received {:asked, ["Bearer saved"]}
   end
 
+  test "shares files with the deployment's media token" do
+    config = %Config{
+      computers: %Config.Computers{
+        adapter: {WardrikComputer.Sprites, []},
+        templates: [],
+        storage: {WardrikComputer.MediaService, url: "https://m.test"}
+      }
+    }
+
+    vault = fn "MEDIA_TOKEN" -> {:ok, "saved"} end
+    {WardrikComputer, opts} = Computers.child(__MODULE__, config, vault: vault)
+    {storage, media} = opts[:storage]
+
+    plug = fn conn ->
+      assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer saved"]
+      Req.Test.json(conn, %{})
+    end
+
+    assert storage.check([req_options: [plug: plug]] ++ media) == {:ok, "answers"}
+  end
+
   defp list_tools(context, capabilities, owner) do
     {:ok, record} =
       AgentRecords.create(context.store, owner: owner, name: "builder", source: :api)

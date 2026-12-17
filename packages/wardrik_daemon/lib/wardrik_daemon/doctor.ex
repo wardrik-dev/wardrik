@@ -37,13 +37,19 @@ defmodule WardrikDaemon.Doctor do
     * `:req_options` - merged into each request a channel's check makes.
     * `:held` - the names of the secrets the vault holds. Without it, the checks say they can't
       see the vault.
+    * `:saved` - the settings that people saved, which fill in what `config.yaml` leaves out. See
+      `WardrikDaemon.SavedConfig`. None unless set.
+    * `:keys` - the `Wardrik.Keys` that gives the deployment's secrets, as `{module, opts}`. The
+      checks need it for each secret in `:held`.
   """
   @spec run(%{String.t() => String.t()}, keyword()) :: [check()]
   def run(env, opts \\ []) do
     dirs = Dirs.new(env)
     env = EnvFile.load(dirs.env_file, env)
 
-    case Config.read(dirs, env, &skip_check/1) do
+    saved = Keyword.get(opts, :saved, %{})
+
+    case Config.read(dirs, env, &skip_check/1, saved) do
       {:ok, config} ->
         [env(dirs), configure(dirs, env, opts) | checks(config, dirs, env, opts)]
 
@@ -100,7 +106,7 @@ defmodule WardrikDaemon.Doctor do
       Enum.map(config.harnesses, &harness/1) ++
       Enum.map(config.checkouts, &checkout/1) ++
       sprites(config.computers, opts) ++
-      media(config.computers.storage, req_options) ++
+      media(config.computers.storage, opts) ++
       Enum.map(config.channels, &channel(&1, req_options)) ++
       oauth(config) ++
       Enum.map(config.warnings, &{:warn, "config", &1}) ++
@@ -137,13 +143,31 @@ defmodule WardrikDaemon.Doctor do
     error in WardrikComputer.Unavailable -> [{:fail, "sprites", Exception.message(error)}]
   end
 
-  defp media(nil, _req_options), do: []
+  defp media(nil, _opts), do: []
 
-  defp media({storage, media}, req_options) do
-    case storage.check([req_options: req_options] ++ media) do
+  defp media({storage, media}, opts) do
+    held = Keyword.get(opts, :held, [])
+
+    case Config.Media.list_secrets({storage, media}) -- held do
+      [] -> check_storage(storage, [req_options: req_options(opts)] ++ keys(opts) ++ media)
+      missing -> [{:warn, "media", describe_missing(missing)}]
+    end
+  end
+
+  defp keys(opts), do: Keyword.take(opts, [:keys])
+
+  defp check_storage(storage, media) do
+    case storage.check(media) do
       {:ok, found} -> [{:ok, "media", found}]
       {:error, why} -> [{:fail, "media", why}]
     end
+  end
+
+  defp describe_missing(names) do
+    commands = Enum.map_join(names, " and ", &"`wardrik vault put #{&1} --for api_key`")
+
+    "media has no keys, so agents need the deployment's secrets to share files. " <>
+      "Seal them with #{commands}"
   end
 
   defp req_options(opts), do: Keyword.get(opts, :req_options, [])
