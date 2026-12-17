@@ -31,16 +31,31 @@ brew services restart wardrik
 In Docker, start a new container with the same volumes:
 
 ```sh
-docker pull ghcr.io/wardrik-dev/wardrik:0.1.7
+docker pull ghcr.io/wardrik-dev/wardrik:0.1.8
 docker rm -f wardrik
 docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
-  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.7
+  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.8
 ```
 
 A release reads everything that 0.1.0-rc.14 or a later release stored. Upgrading from those
-releases doesn't require emptying the store.
+releases doesn't require emptying the store. The one exception is in
+[To 0.1.8](#to-018-the-knowledge-option-and-what-people-own).
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
+
+### To 0.1.8: the `knowledge` option, and what people own
+
+MCP servers no longer take the `knowledge` option. Do this while the old release is still running,
+because the new one keeps crashing if a server has the option:
+
+1. Remove `knowledge: true` from each server in `config.yaml`.
+2. Remove each server that was saved with `--knowledge`, with `wardrik server rm`.
+3. After you upgrade, save those servers again without the option.
+4. List each server in the `tools` of the agents that use it, as `wiki/*`.
+
+A role in an org no longer covers what the org's people own, such as their agents and secrets. If
+several people use an agent that one of them owns, create it again with the org as its owner. See
+[Built-in rules](/run/orgs/#built-in-rules).
 
 ### To 0.1.0-rc.40: saving servers, notify targets and OAuth apps
 

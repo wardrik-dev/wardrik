@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-17)
 
 - An agent definition takes `tools_on_demand`. Set it to `false` to send all the agent's tools with
   every model call.

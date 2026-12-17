@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 (2026-12-17)
 
 - Agents open large groups of tools when they need them. If an MCP server's tool definitions are
   larger than 4 KB together, they aren't sent with every model call. The agent gets the tool

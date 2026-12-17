@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-17)
 
 - A tool can belong to a `Wardrik.Tool.Group`. With the new capability `Wardrik.ToolGroups`, the tools
   of large groups aren't in a model call until the agent opens them with the `tools_open` tool.
