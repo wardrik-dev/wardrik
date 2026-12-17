@@ -202,6 +202,18 @@ defmodule WardrikWeb.AgentLive do
         "tab" => if(tab == "timeline", do: nil, else: tab)
       })
 
+  defp source_files(agent) do
+    %{
+      of: %{"agent" => agent},
+      list: "agent.files",
+      read: "agent.file",
+      search: "agent.memory_search",
+      put: "agent.file_put",
+      delete: "agent.file_delete",
+      about: "The agent keeps its notes, drafts and skills here. Pick a file to read it."
+    }
+  end
+
   defp link_files(dashboard, agent),
     do: &WardrikWeb.path(dashboard, ["agents", agent], %{"tab" => "files", "file" => &1})
 
@@ -249,7 +261,7 @@ defmodule WardrikWeb.AgentLive do
       module={WardrikWeb.FilesComponent}
       id="files"
       scope={@scope}
-      agent={@agent}
+      source={source_files(@agent)}
       path={@file}
       link={link_files(@dashboard, @agent)}
     />

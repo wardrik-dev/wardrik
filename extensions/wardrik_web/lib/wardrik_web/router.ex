@@ -42,8 +42,8 @@ defmodule WardrikWeb.Router do
               The settings pages to turn on, as `{module, opts}` for each page. `:servers`,
               `:secrets`, `:notify_targets`, `:oauth_apps` and `:prices` take a
               `WardrikWeb.Settings`.
-              `:connections` takes a `WardrikWeb.Connections`, and `:policies` takes a
-              `WardrikWeb.Policies`.
+              `:connections` takes a `WardrikWeb.Connections`, `:knowledge` takes a
+              `WardrikWeb.Knowledge`, and `:policies` takes a `WardrikWeb.Policies`.
               """
             ],
             deployment: [

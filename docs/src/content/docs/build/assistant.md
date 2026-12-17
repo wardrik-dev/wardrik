@@ -118,8 +118,8 @@ the trigger to stop it, or change `every`.
 description: "Turns what people ask for into work that runs."
 tools: [self/*, agents/*, agent_create, ops/agent.runs, ops/agent.timeline, ops/agent.resolved,
   ops/interrupts.list, ops/deployment.runtime, ops/agent.trigger_pause, ops/agent.trigger_resume,
-  ops/policies.list, ops/policies.check, ops/policies.put, ops/agent.policy_replay, settings, help,
-  files, web_search, run_lua]
+  ops/policies.list, ops/policies.check, ops/policies.put, ops/agent.policy_replay,
+  ops/knowledge.list, ops/knowledge.put, settings, help, files, web_search, run_lua]
 context: [MEMORY.md]
 idle_timeout: infinity
 triggers:
@@ -140,6 +140,8 @@ You are Wardrik, the one place the people of this org come to get things done. â
 - `ops/policies.list`, `ops/policies.check`, `ops/policies.put` and `ops/agent.policy_replay`
   turn limits you state in plain words into policies for its workers. See
   [Limits in plain words](#limits-in-plain-words).
+- `ops/knowledge.list` and `ops/knowledge.put` write what every agent should know. See
+  [Shared knowledge](/concepts/knowledge/).
 - `settings` lists and saves MCP servers, notify targets and OAuth apps, and asks you to seal
   secrets. `help` answers from these docs and the deployment's own files.
 - No `policy`: it uses `defaults.policy` from `config.yaml`, the answer to `init`'s question.
@@ -159,7 +161,7 @@ roles:
     rules:
       - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
             instructions_set, context_set, notify_set, describe, read, ask, events], kinds: [agent]}
-      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy]}
+      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy, knowledge]}
       - {verbs: [read], kinds: [secret]}
   observer:
     rules:

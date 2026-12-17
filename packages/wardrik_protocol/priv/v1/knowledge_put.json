@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:knowledge_put",
+  "title": "Knowledge put",
+  "description": "What knowledge.put takes: a file to write in an owner's knowledge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path",
+    "content"
+  ],
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The file's path, such as refunds.md. Agents read AGENTS.md before every turn, and search the other files."
+    },
+    "content": {
+      "type": "string",
+      "description": "The file's text, at most 4 MiB. AGENTS.md is at most 4 KiB."
+    },
+    "version": {
+      "type": "string",
+      "description": "The version to write over, from knowledge.read or knowledge.list."
+    }
+  },
+  "examples": [
+    {
+      "path": "AGENTS.md",
+      "content": "Never email a customer without approval.\n"
+    }
+  ]
+}

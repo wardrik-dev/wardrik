@@ -1149,6 +1149,7 @@ without `__`. Agents list the server's tools as `name/*`.
 | `only` | array | the tools to include, by name or glob |
 | `except` | array | the tools to exclude, by name or glob |
 | `trusted` | boolean | `true` marks the server's results as [trusted](/build/mcp/#trust-a-servers-results); default `false`; requires `trust` on `mcp_server` |
+| `knowledge` | boolean | `true` makes the server a [knowledge source](/concepts/knowledge/#connect-a-knowledge-base) for every agent that can use it |
 
 `oauth` takes `scopes`, plus either `provider` (an OAuth app's name) or `issuer`, `client_id` and
 `client_secret`. When `oauth` is empty, the daemon discovers the server's OAuth metadata.
@@ -1323,6 +1324,60 @@ Removes one of the owner's targets. Returns its last state.
 ```sh
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/notify_targets/ops -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
+
+## Knowledge
+
+These routes read and write the files an owner shares with agents. See
+[Shared knowledge](/concepts/knowledge/). A role grants reading, listing and searching with the verb
+`read` on the `knowledge` kind, and writing and deleting with `put` and `delete`.
+
+### List shared files
+
+`GET /v1/owners/{owner}/knowledge`
+
+Returns the owner's files by path, without their content. Set `glob` to list only the paths it
+matches.
+
+```json
+{"files": [{"path": "refunds.md", "version": "3", "bytes": 812, "by": "user_42",
+ "at": "2026-12-16T12:00:00Z", "labels": []}]}
+```
+
+### Read a shared file
+
+`GET /v1/owners/{owner}/knowledge/file?path=PATH`
+
+Returns `file`, as the list has it, and its `content`. Returns `404` if there's no file at the path.
+
+### Search shared files
+
+`GET /v1/owners/{owner}/knowledge/search?query=WORDS`
+
+Returns the files that best answer `query`, best first, in the same form as
+[Search memory](#search-memory). It takes the same parameters.
+
+### Write a shared file
+
+`PUT /v1/owners/{owner}/knowledge/file`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `path` | string, required | the path; agents read `AGENTS.md` before every turn, and search the others |
+| `content` | string, required | the text, up to 4 MiB, or 4 KiB for `AGENTS.md` |
+| `version` | string | write only if the file is at this version; otherwise the write returns `409` |
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/owners/acme/knowledge/file -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"path": "AGENTS.md", "content": "Never email a customer without approval."}'
+```
+
+Returns the file without its content.
+
+### Delete a shared file
+
+`DELETE /v1/owners/{owner}/knowledge/file?path=PATH`
+
+Returns `204`, or `404` if there's no file at the path.
 
 ## Policies
 

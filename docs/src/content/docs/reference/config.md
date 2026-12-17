@@ -237,6 +237,7 @@ mcp:
 | `cost` | each call's cost, as `{usd: 0.001}` |
 | `gated` | tools that need approval: `true`, `false`, or globs; default: tools not marked read-only |
 | `trusted` | `true` disables the `outside` label on the server's results |
+| `knowledge` | `true` makes the server a knowledge source for every agent that can use it. See [Shared knowledge](/concepts/knowledge/#connect-a-knowledge-base) |
 
 Agents reference a server's tools as `github/*`. Orgs and users add their own with
 [`wardrik server save`](/reference/cli/#mcp-servers-notify-targets-and-oauth-apps).

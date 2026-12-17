@@ -31,7 +31,8 @@ defmodule WardrikDaemon.CLI.Servers do
             oauth: :boolean,
             scope: :keep,
             only: :string,
-            trusted: :boolean
+            trusted: :boolean,
+            knowledge: :boolean
           ] ++ @owner,
         count: 1,
         summary: "add an MCP server at --url for an owner's agents, or replace it",
@@ -40,7 +41,8 @@ defmodule WardrikDaemon.CLI.Servers do
           "for each --scope, or with nothing. --only names the tools they take, with commas.",
           "With --trusted, agents that read its results can still call gated tools without",
           "approval. Without it, those calls wait for a person. Only an admin or operator can set it.",
-          "Agents reach it as NAME/* in their tools. Saving a server with the name of one the",
+          "Agents reach it as NAME/* in their tools. With --knowledge, every agent can open its",
+          "read-only tools without listing them. Saving a server with the name of one the",
           "owner has replaces it."
         ],
         run: &save_server/3
@@ -182,6 +184,7 @@ defmodule WardrikDaemon.CLI.Servers do
       server
       |> Context.put("only", only(flags[:only]))
       |> Context.put("trusted", flags[:trusted])
+      |> Context.put("knowledge", flags[:knowledge])
 
     with {:ok, answer} <- Context.call(cx, "servers.put", input),
          do: Context.report_done(cx, answer, "Saved #{name}. Agents reach it as #{name}/*.")

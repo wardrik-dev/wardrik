@@ -109,14 +109,24 @@ defmodule Wardrik.Resolution do
       boundary: policy(wardrik, Wardrik.Definitions.boundary(wardrik, id))
     ]
 
+    shared = [store: wardrik.store, owners: knowledge(definition, resolved.knowledge)]
+
+    opts = server_opts(wardrik, servers, definition)
+
     with {:ok, got} <- all(checked) do
       {:ok,
        [
          agent_id: id,
          model: got.model,
          instructions: definition["instructions"],
-         capabilities: got.capabilities ++ got.workspace[:capabilities],
-         middleware: got.workspace[:middleware] ++ got.compaction,
+         capabilities:
+           got.capabilities ++
+             got.workspace[:capabilities] ++
+             [{Wardrik.Workspace.Knowledge, shared}] ++ sources(Wardrik.MCP.Sources, opts),
+         middleware:
+           got.workspace[:middleware] ++
+             [{Wardrik.Workspace.Conventions, shared}] ++
+             sources(Wardrik.MCP.Sources.Loader, opts) ++ got.compaction,
          retries: retries(definition["retries"]),
          model_options: model_options(definition["model_options"]),
          principal: resolved.principal,
@@ -127,6 +137,12 @@ defmodule Wardrik.Resolution do
        ]}
     end
   end
+
+  defp knowledge(%{"knowledge" => false}, _owners), do: []
+  defp knowledge(_definition, owners), do: owners
+
+  defp sources(module, opts),
+    do: if(opts[:definition]["knowledge"] == false, do: [], else: [{module, opts}])
 
   # An invalid request names each problem. Anything else, as a store down, comes back alone.
   defp all(checked) do
@@ -367,15 +383,30 @@ defmodule Wardrik.Resolution do
   defp add_servers(entries, _wardrik, _definition, [], false), do: entries
 
   defp add_servers(entries, wardrik, definition, servers, all) do
-    entry =
-      {Wardrik.MCP.Capability,
-       mcp: Wardrik.mcp(wardrik),
-       wardrik: wardrik.name,
-       definition: definition,
-       names: servers,
-       all: all}
+    opts = [
+      mcp: Wardrik.mcp(wardrik),
+      wardrik: wardrik.name,
+      definition: definition,
+      names: servers,
+      all: all
+    ]
 
-    entries ++ [entry]
+    entries ++ [{Wardrik.MCP.Capability, opts}]
+  end
+
+  defp server_opts(wardrik, servers, definition) do
+    named =
+      wardrik
+      |> handle_expand(servers, Map.get(definition, "tools", []))
+      |> Enum.map(&parse_name(wardrik, &1))
+
+    [
+      mcp: Wardrik.mcp(wardrik),
+      wardrik: wardrik.name,
+      definition: definition,
+      names: for({:server, name} <- named, uniq: true, do: name),
+      all: :all_servers in named
+    ]
   end
 
   defp add_workers(entries, _wardrik, []), do: entries

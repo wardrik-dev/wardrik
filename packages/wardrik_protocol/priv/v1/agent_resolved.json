@@ -112,6 +112,13 @@
         ]
       },
       "description": "Other agents' workspaces the agent can mount, by agent ID."
+    },
+    "knowledge": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The owners whose shared knowledge the agent gets."
     }
   },
   "examples": [

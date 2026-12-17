@@ -32,6 +32,15 @@ defmodule WardrikWeb.SettingPage do
 
   @pages [
     %{
+      key: :knowledge,
+      path: "knowledge",
+      label: "Knowledge",
+      behaviour: WardrikWeb.Knowledge,
+      live: WardrikWeb.KnowledgeLive,
+      lead:
+        "What every agent should know. Agents read AGENTS.md before every turn, so keep it short: how you write, and what needs approval. They search the other files when they need them."
+    },
+    %{
       key: :policies,
       path: "policies",
       label: "Policies",

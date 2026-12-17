@@ -10,7 +10,17 @@ defmodule WardrikDaemon.Owners do
   alias WardrikDaemon.AgentRecords
 
   @deployment "deployment"
-  @held [:secret, :ceiling, :mcp_server, :notify_target, :policy, :provider, :connection, :agents]
+  @held [
+    :secret,
+    :ceiling,
+    :mcp_server,
+    :notify_target,
+    :policy,
+    :provider,
+    :knowledge,
+    :connection,
+    :agents
+  ]
 
   @doc """
   Returns the owner of agent `id`, or `:error` if the daemon didn't make it.

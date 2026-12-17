@@ -5,6 +5,11 @@
 - `servers.put` takes `trusted`. Set it to `true` if you trust what the server returns. An agent that
   reads the server's results can then still call its gated tools without approval. The
   `wardrik.server.added` event says when a server is saved as trusted.
+- `knowledge.list`, `knowledge.read`, `knowledge.search`, `knowledge.put` and `knowledge.delete` read
+  and write the files an owner shares with agents, at `/v1/owners/{owner}/knowledge`.
+  `Wardrik.Knowledge` runs them. New events: `wardrik.knowledge.written` and
+  `wardrik.knowledge.removed`.
+- `servers.put` and an agent definition take `knowledge`.
 
 ## 0.1.2 (2026-12-16)
 

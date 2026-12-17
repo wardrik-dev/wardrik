@@ -23,6 +23,7 @@ defmodule WardrikDaemon.Web.Router do
       extensions: [WardrikDaemon.Web.Pages],
       deployment: {WardrikDaemon.Web.Deployment, []},
       settings: [
+        knowledge: {WardrikDaemon.Web.KnowledgeOwners, []},
         policies: {WardrikDaemon.Web.PolicyOwners, []},
         servers:
           {WardrikDaemon.Web.Settings,

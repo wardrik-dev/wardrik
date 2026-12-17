@@ -12,7 +12,8 @@ defmodule Wardrik.Resolved do
           "alerts" => {Wardrik.Notify.Webhook, url: "https://hooks.acme.test", secret: secret}
         },
         channels: %{"slack" => "T0123"},
-        workspaces: %{"agt_runbooks" => :read}
+        workspaces: %{"agt_runbooks" => :read},
+        knowledge: ["acme"]
       }
 
   An agent reaches nothing that isn't named here.
@@ -28,6 +29,7 @@ defmodule Wardrik.Resolved do
     * `:notify` - targets by the name its `notify` uses, to a `:notify` target or `{module, opts}`.
     * `:channels` - the workspace each channel posts its notices in, by channel name.
     * `:workspaces` - other agents' workspaces it may mount, `:read` or `:write`.
+    * `:knowledge` - the owners whose shared knowledge it gets. See `Wardrik.Workspace.Knowledge`.
   """
 
   defstruct principal: nil,
@@ -38,7 +40,8 @@ defmodule Wardrik.Resolved do
             servers: %{},
             notify: %{},
             channels: %{},
-            workspaces: %{}
+            workspaces: %{},
+            knowledge: []
 
   @type t() :: %__MODULE__{
           principal: Wardrik.Principal.t() | nil,
@@ -49,7 +52,8 @@ defmodule Wardrik.Resolved do
           servers: %{optional(String.t()) => String.t()},
           notify: notify(),
           channels: %{optional(String.t()) => String.t()},
-          workspaces: %{optional(String.t()) => :read | :write}
+          workspaces: %{optional(String.t()) => :read | :write},
+          knowledge: [String.t()]
         }
 
   @typedoc "Notify targets by the name an agent's definition uses."

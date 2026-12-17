@@ -62,6 +62,7 @@ defmodule Wardrik.Resolver do
          {:ok, servers} <- check_names("servers", resolved.servers, unread),
          {:ok, channels} <- check_names("channels", resolved.channels, unread),
          {:ok, workspaces} <- workspaces(resolved.workspaces, unread),
+         :ok <- check_knowledge(resolved.knowledge, unread),
          {:ok, notify} <- targets(resolved.notify, unread) do
       {:ok,
        %{
@@ -103,6 +104,12 @@ defmodule Wardrik.Resolver do
 
   defp workspaces(_workspaces, unread),
     do: {:error, unread.("its workspaces map agent IDs to :read or :write")}
+
+  defp check_knowledge(owners, unread) do
+    if is_list(owners) and Enum.all?(owners, &is_binary/1),
+      do: :ok,
+      else: {:error, unread.("its knowledge lists owners")}
+  end
 
   defp targets(notify, unread) when is_map(notify) do
     each(notify, fn name, target -> target(name, target, unread) end)

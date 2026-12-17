@@ -3918,6 +3918,239 @@
         }
       }
     },
+    "/v1/owners/{owner}/knowledge": {
+      "get": {
+        "operationId": "knowledge.list",
+        "summary": "List the files in an owner's knowledge",
+        "description": "Returns the files in the owner's knowledge, by path. The deployment decides which agents read an owner's knowledge.",
+        "tags": [
+          "Knowledge"
+        ],
+        "x-wardrik-action": "knowledge.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "knowledge",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/glob"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The files, without their content.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:knowledge_files"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/knowledge/file": {
+      "get": {
+        "operationId": "knowledge.read",
+        "summary": "Read a file in an owner's knowledge",
+        "description": "Returns a file with its content and version. Returns not_found if there's no file at the path.",
+        "tags": [
+          "Knowledge"
+        ],
+        "x-wardrik-action": "knowledge.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "knowledge",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/knowledge_path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file and its content.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:knowledge_file_content"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "operationId": "knowledge.put",
+        "summary": "Write a file in an owner's knowledge",
+        "description": "Writes a file that every agent with the owner's knowledge can read from its next turn. Agents read AGENTS.md before every turn, and search the other files. With version, writes only over that version and returns conflict if the file has changed. Without version, replaces any file at the path.",
+        "tags": [
+          "Knowledge"
+        ],
+        "x-wardrik-action": "knowledge.put",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "knowledge",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:knowledge_put"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The file as written, without its content.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:knowledge_file"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "knowledge.delete",
+        "summary": "Delete a file in an owner's knowledge",
+        "description": "Deletes a file. Returns not_found if there's no file at the path.",
+        "tags": [
+          "Knowledge"
+        ],
+        "x-wardrik-action": "knowledge.delete",
+        "x-wardrik-effect": "destructive",
+        "x-wardrik-subject": "knowledge",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/knowledge_path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/knowledge/search": {
+      "get": {
+        "operationId": "knowledge.search",
+        "summary": "Search an owner's knowledge",
+        "description": "Finds the files that best answer a query in plain words. Returns the best passage of each file, best first.",
+        "tags": [
+          "Knowledge"
+        ],
+        "x-wardrik-action": "knowledge.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "knowledge",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/memory_query"
+          },
+          {
+            "$ref": "#/components/parameters/glob"
+          },
+          {
+            "$ref": "#/components/parameters/memory_limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The files that match, best first, each with its best passage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:memory_hits"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/owners/{owner}/policies": {
       "get": {
         "operationId": "policies.list",
@@ -4410,6 +4643,16 @@
         "in": "path",
         "required": true,
         "description": "The model, URL-encoded as one path segment, for example zai_coding_plan:glm-5.3-flash.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "knowledge_path": {
+        "name": "path",
+        "in": "query",
+        "required": true,
+        "description": "The file's path, such as refunds.md.",
         "schema": {
           "type": "string",
           "minLength": 1

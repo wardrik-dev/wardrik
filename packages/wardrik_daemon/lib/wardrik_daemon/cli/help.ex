@@ -11,6 +11,7 @@ defmodule WardrikDaemon.CLI.Help do
     "Policies",
     "Triggers",
     "Files",
+    "Knowledge",
     "MCP servers",
     "Notify targets",
     "OAuth apps",

@@ -6,10 +6,12 @@ defmodule Wardrik.MCP.Capability do
   @impl Wardrik.Capability
   def tools(%Wardrik.Context{agent_id: id} = context, opts) do
     mcp = Keyword.fetch!(opts, :mcp)
-    Wardrik.MCP.tools(context, name: mcp, servers: pick_servers(mcp, resolve(id, opts), opts))
+    Wardrik.MCP.tools(context, name: mcp, servers: pick_servers(mcp, reach(id, opts), opts))
   end
 
-  defp resolve(id, opts) do
+  @doc "Returns the servers the agent `id` reaches: their `Wardrik.MCP` names, by the agent's names."
+  @spec reach(String.t(), keyword()) :: %{String.t() => String.t()}
+  def reach(id, opts) do
     instance = Keyword.fetch!(opts, :wardrik)
     wardrik = Wardrik.Instance.fetch!(instance)
 

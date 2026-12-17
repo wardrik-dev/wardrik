@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:knowledge_file",
+  "title": "Knowledge file",
+  "description": "A file in an owner's knowledge, without its content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path",
+    "version",
+    "bytes",
+    "by",
+    "at",
+    "labels"
+  ],
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Its path, such as refunds.md. AGENTS.md holds the conventions."
+    },
+    "version": {
+      "type": "string",
+      "description": "Its version. knowledge.put takes it to write over this version only."
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Its size in bytes."
+    },
+    "by": {
+      "type": "string",
+      "description": "The ID of the person who wrote it last, or whom the agent that wrote it works for."
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was last written."
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Labels of what an agent had read when it wrote the file, such as outside. Empty for a file a person wrote."
+    }
+  },
+  "examples": [
+    {
+      "path": "refunds.md",
+      "version": "3",
+      "bytes": 812,
+      "by": "user_42",
+      "at": "2026-12-16T12:00:00Z",
+      "labels": []
+    }
+  ]
+}

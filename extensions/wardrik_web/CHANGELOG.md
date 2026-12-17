@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A Knowledge page shows and edits the files that agents share. Turn it on with
+  `knowledge: {module, opts}` in the router's `:settings`, where `module` is a `WardrikWeb.Knowledge`.
+
 ## 0.1.3 (2026-12-16)
 
 - The chat page shows the links to the other pages. The agents and their conversations are listed

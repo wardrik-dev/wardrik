@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:knowledge_files",
+  "title": "Knowledge files",
+  "description": "What knowledge.list answers: the files in an owner's knowledge, by path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "files"
+  ],
+  "properties": {
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:wardrik:schema:v1:knowledge_file"
+      }
+    }
+  },
+  "examples": [
+    {
+      "files": [
+        {
+          "path": "refunds.md",
+          "version": "3",
+          "bytes": 812,
+          "by": "user_42",
+          "at": "2026-12-16T12:00:00Z",
+          "labels": []
+        }
+      ]
+    }
+  ]
+}

@@ -26,7 +26,7 @@ defmodule Wardrik.Operations.Servers do
   @use {"mcp_server.use", :mcp_server}
   @fields ~w(owner name url auth provider credential settings)a
   @untrusted "You may not mark an MCP server as trusted. Save it without trusted, or ask someone who may."
-  @settings ~w(url auth only except trusted)
+  @settings ~w(url auth only except trusted knowledge)
 
   @impl Wardrik.Owned
   def kind, do: "servers"
@@ -253,7 +253,8 @@ defmodule Wardrik.Operations.Servers do
       for {key, value} <- [
             only: input["only"],
             except: input["except"],
-            trusted: input["trusted"]
+            trusted: input["trusted"],
+            knowledge: input["knowledge"]
           ],
           value != nil,
           do: {key, value}

@@ -103,6 +103,8 @@ People and apps search an agent's memory with
 
 ## Sharing workspaces
 
+To give every agent the same files, use [shared knowledge](/concepts/knowledge/).
+
 An agent mounts another agent's workspace under `shared/<mount>/`:
 
 ```yaml
