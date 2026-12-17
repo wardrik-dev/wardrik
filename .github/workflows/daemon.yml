@@ -7,7 +7,8 @@ name: Daemon
 # for a version such as 0.1.0-rc.1, and the image as
 # ghcr.io/wardrik-dev/wardrik:<version>, with :latest unless it's a
 # pre-release. A release that isn't a pre-release also updates the formula in
-# wardrik-dev/homebrew-tap, with the HOMEBREW_TAP_TOKEN secret.
+# wardrik-dev/homebrew-tap, with the HOMEBREW_TAP_TOKEN secret. It also starts the
+# workflow that moves Wardrik Cloud to the version, with the CLOUD_WORKFLOW_TOKEN secret.
 #
 # A pull request that changes this workflow, install.sh or the formula builds and checks the
 # same way, and publishes nothing.
@@ -387,3 +388,17 @@ jobs:
           git add Formula/wardrik.rb
           git commit -m "wardrik $VERSION"
           git push
+
+  # Wardrik Cloud's own workflow, which tests the published image and opens a pull request there.
+  cloud:
+    name: cloud
+    needs: [build, image]
+    if: github.ref_type == 'tag' && !contains(needs.build.outputs.version, '-')
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.CLOUD_WORKFLOW_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh workflow run bump-wardrik.yml --repo "$GITHUB_REPOSITORY_OWNER/wardrik_cloud" \
+            --field version="$VERSION"
