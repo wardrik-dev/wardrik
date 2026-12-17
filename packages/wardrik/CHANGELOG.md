@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Agents open large groups of tools when they need them. If an MCP server's tool definitions are
+  larger than 4 KB together, they aren't sent with every model call. The agent gets the tool
+  `tools_open`, which lists the groups and opens tools by name. See `Wardrik.ToolGroups`. To send every
+  tool, set `tools_on_demand` to `false` in an agent's definition, or in your instance's `:defaults`.
+- `tools_open` replaces `knowledge_open`. A knowledge source's read-only tools are now the agent's
+  tools, so it can also call them from `run_lua`. A conversation that opened tools with
+  `knowledge_open` has to open them again.
+- An agent can use a knowledge source in the same turn that it connects to it.
+
 ## 0.1.5 (2026-12-16)
 
 - `knowledge_open` lists a source's read-only tools, one line each, and the agent then opens only the

@@ -39,6 +39,32 @@ tools: [linear/*, notes/*]
   call a server as each user, set `credential`. See [Connect accounts](/build/accounts/).
 - See all settings in [`config.yaml` › mcp](/reference/config/#mcp).
 
+## Servers with many tools
+
+Some servers have dozens of tools, and sending all their definitions with every model call uses many
+tokens. If a server's tool definitions are larger than 4 KB together, the agent opens its tools when it
+needs them:
+
+1. The model sees the tool `tools_open`, which lists each of these servers. It shows the tools' names if
+   the server has 20 or fewer.
+2. The agent opens the tools it needs by name. It can open a whole server that has 10 tools or fewer.
+   For a larger server, it can list what each tool does, or search the tools.
+3. Opened tools stay open for the rest of the conversation. If Wardrik summarizes the part of the
+   conversation where the agent opened a tool, the tool closes, and the agent can open it again.
+
+Opening a tool doesn't change what the agent may do. Policies and approvals apply to each call.
+
+`tools_open` is read-only. If a policy asks or denies by default, allow `tools_open` by name.
+
+Opening tools takes an extra model call. If an agent needs all of its tools in most conversations, send
+them with every call instead:
+
+```yaml
+tools_on_demand: false
+```
+
+To change this for every agent, set it under [`defaults`](/reference/config/) in `config.yaml`.
+
 ## Which calls need approval
 
 A tool the server doesn't mark read-only needs approval, unless a policy allows it:

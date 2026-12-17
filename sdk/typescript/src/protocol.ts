@@ -562,9 +562,13 @@ export interface AgentDefinition {
    */
   channels?: string[];
   /**
-   * Whether the agent gets what every agent should know: the conventions in AGENTS.md, the tools that search and read the other shared files, and the tool that opens knowledge sources. Defaults to true.
+   * Whether the agent gets what every agent should know: the conventions in AGENTS.md, the tools that search and read the other shared files, and the read-only tools of knowledge sources. Defaults to true.
    */
   knowledge?: boolean;
+  /**
+   * Whether the agent opens large groups of tools, such as an MCP server's, when it needs them. Until it opens them, the model sees only each group's name and a list of its tools, so model calls use fewer tokens. If false, every model call has the definitions of all the agent's tools. Defaults to true.
+   */
+  tools_on_demand?: boolean;
 }
 /**
  * A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared or standard. It receives requests at POST /v1/hooks/{agent}/{trigger}. agent.trigger_pause stops a trigger without removing it, and agent.trigger_resume starts it again. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.

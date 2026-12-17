@@ -27,6 +27,7 @@ defmodule Wardrik.Definition do
       instructions: "instructions",
       model: "model",
       tools: "tools",
+      tools_on_demand: "tools_on_demand",
       workspace: "workspace",
       context: "context",
       policy: "policy",

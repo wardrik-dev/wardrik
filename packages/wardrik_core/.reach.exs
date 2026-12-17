@@ -21,8 +21,10 @@
       "Wardrik.Reason",
       "Wardrik.Resume",
       "Wardrik.Tool",
+      "Wardrik.Tool.Group",
       "Wardrik.Tool.Name",
-      "Wardrik.ToolCall"
+      "Wardrik.ToolCall",
+      "Wardrik.ToolGroups"
     ]
   ],
   boundaries: [

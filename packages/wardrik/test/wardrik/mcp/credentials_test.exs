@@ -1,7 +1,7 @@
 defmodule Wardrik.MCP.CredentialsTest do
   use Wardrik.MCPCase, async: true
 
-  alias Wardrik.MCP.Servers
+  alias Wardrik.MCP.Sources
 
   describe "a server each principal reaches with their own credential" do
     setup do
@@ -52,16 +52,27 @@ defmodule Wardrik.MCP.CredentialsTest do
       assert {:park, %Wardrik.Credentials.Authorization{}} = ask(grace, "whoami")
     end
 
-    test "lists its tools for whoever asks first, once they've signed in" do
-      grace = context("grace", %{})
+    test "a knowledge source's tools come in the turn that connects to it" do
+      source = [
+        transport: @stub,
+        credential_name: "stub",
+        credential_env: "STUB_TOKEN",
+        only: ["echo", "charge"],
+        knowledge: true
+      ]
+
+      :ok = Wardrik.MCP.put(@mcp, "source", source)
+      on_exit(fn -> Wardrik.MCP.remove(@mcp, "source") end)
+
       ada = context("ada", %{"ada" => "ada-token"})
+      turn = %{ada | step: :generate, tools: Sources.read_tools(@mcp, "source")}
+      load = fn -> Sources.Loader.call(turn, &{:ok, &1}, mcp: @mcp) end
 
-      assert {:park, %Wardrik.Credentials.Authorization{url: "https://sign.in/grace"}} =
-               Servers.fetch_tools(@mcp, "own", grace)
-
-      for context <- [ada, grace] do
-        assert {:ok, [%{name: "own__whoami"}]} = Servers.fetch_tools(@mcp, "own", context)
-      end
+      assert {:ok, %{tools: [%{name: "source__connect"}]}} = load.()
+      call = %ToolCall{id: "1", name: "source__connect", arguments: %{}}
+      assert {:ok, "Connected to source." <> _} = Tool.call(turn.tools, call, ada)
+      assert {:ok, %{tools: [%{name: "source__echo"}]} = connected} = load.()
+      assert {:ok, ^connected} = Sources.Loader.call(connected, &{:ok, &1}, mcp: @mcp)
     end
 
     test "says when it can't be reached, or there's nothing to reach it with" do

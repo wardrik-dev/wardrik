@@ -48,6 +48,7 @@ issues need an engineer.
 | `instructions` | the system prompt; the Markdown body |
 | `model` | the model, as `provider:model`, or the name of one of `config.yaml`'s [`models.endpoints`](/reference/config/#models) |
 | [`tools`](#tools) | the tools it can call |
+| `tools_on_demand` | whether it opens [large groups of tools](/build/mcp/#servers-with-many-tools) when it needs them; default `true` |
 | [`workspace`](#workspace) | other agents' workspaces to mount |
 | [`context`](#context) | files loaded into every turn |
 | [`policy`](#policy) | a policy name, or inline rules |
