@@ -11,6 +11,13 @@ defmodule WardrikWeb.Test.Resolver do
   @impl true
   def names(_request, ids, _server),
     do: Map.take(%{"triage" => "Triage desk", "acme/@ana" => "Ana Silva"}, ids)
+
+  @impl true
+  def models(_request, _server),
+    do: [
+      {"Z.AI: GLM-5", "zai:glm-5"},
+      {"Anthropic: Claude Haiku 4.5", "anthropic:claude-haiku-4-5"}
+    ]
 end
 
 defmodule WardrikWeb.Test.Extension do

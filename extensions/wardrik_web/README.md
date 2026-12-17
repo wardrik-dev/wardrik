@@ -99,6 +99,15 @@ The dashboard shows agents by ID, and the Audit page also shows people by ID. To
 def names(_request, ids, _opts), do: MyApp.Directory.names(ids)
 ```
 
+In the agent forms, people type a model's ID. To let them search for a model by name, add `models/2`.
+It returns the name and ID of each model they can choose:
+
+```elixir
+@impl true
+def models(_request, _opts),
+  do: [{"Anthropic: Claude Haiku 4.5", "anthropic:claude-haiku-4-5"}]
+```
+
 ## Show one of several Wardrik servers
 
 The path can have parameters. Your `:on_mount` hook reads them, and the resolver returns a scope

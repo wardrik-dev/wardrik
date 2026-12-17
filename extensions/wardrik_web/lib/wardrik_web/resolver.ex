@@ -53,5 +53,18 @@ defmodule WardrikWeb.Resolver do
               String.t() => String.t()
             }
 
-  @optional_callbacks names: 3
+  @doc """
+  Returns the names and IDs of the models that the person can choose for an agent. A form then shows
+  each model field as a list that people search by name. Optional: without it, or when it returns
+  none, people type the model's ID.
+
+      def models(_request, _opts),
+        do: [{"Anthropic: Claude Haiku 4.5", "anthropic:claude-haiku-4-5"}]
+
+  People can still type an ID that isn't in the list. The dashboard calls this when a page with a
+  model field opens.
+  """
+  @callback models(Request.t(), opts :: term()) :: [{name :: String.t(), id :: String.t()}]
+
+  @optional_callbacks names: 3, models: 2
 end

@@ -41,6 +41,19 @@ defmodule WardrikWeb.FormTest do
     end
   end
 
+  test "a model is a text field unless there are models to choose from" do
+    text = render_component(&Form.fields/1, schema: @define, params: %{})
+    assert text =~ ~s(name="input[model]")
+    refute text =~ "ModelPicker"
+
+    params = Form.params(@define, %{"model" => "local:small"})
+    models = [{"OpenAI: GPT-5", "openai:gpt-5"}]
+    picker = render_component(&Form.fields/1, schema: @define, params: params, models: models)
+
+    assert picker =~ ~s(<option value="openai:gpt-5">OpenAI: GPT-5</option>)
+    assert picker =~ ~s(<option value="local:small" selected>local:small</option>)
+  end
+
   test "adds and removes groups, and says which field doesn't read" do
     params =
       %{}

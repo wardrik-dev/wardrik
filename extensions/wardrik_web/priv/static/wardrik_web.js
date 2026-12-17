@@ -56,6 +56,105 @@
         sync()
       }
     },
+    // Shows a hidden list of models as a box that people search by name. Text that matches no model
+    // can be used as it is, for a model that isn't listed.
+    ModelPicker: {
+      mounted() {
+        this.select = this.el.querySelector("select")
+        this.input = this.el.querySelector("[role=combobox]")
+        this.list = this.el.querySelector("[role=listbox]")
+        this.showChosen()
+        this.input.addEventListener("click", () => this.open())
+        this.input.addEventListener("blur", () => this.close())
+        this.input.addEventListener("keydown", (e) => this.press(e))
+        this.input.addEventListener("change", (e) => e.stopPropagation())
+        this.input.addEventListener("input", (e) => { e.stopPropagation(); this.show(this.input.value) })
+        this.list.addEventListener("mousedown", (e) => e.preventDefault())
+        this.list.addEventListener("click", (e) => {
+          const item = e.target.closest("[role=option]")
+          if (item) this.choose(item)
+        })
+      },
+      updated() { if (this.list.hidden) this.showChosen() },
+      showChosen() {
+        const chosen = this.select.selectedOptions[0]
+        this.input.value = chosen && chosen.value ? chosen.text : ""
+        this.input.placeholder = "Search models"
+      },
+      open() {
+        if (!this.list.hidden) return
+        this.input.select()
+        this.show("")
+      },
+      close() {
+        this.list.hidden = true
+        this.input.setAttribute("aria-expanded", "false")
+        this.input.removeAttribute("aria-activedescendant")
+        this.showChosen()
+      },
+      show(search) {
+        const simplify = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")
+        const words = search.split(/\s+/).map(simplify)
+        const options = [...this.select.options].filter((option) => {
+          const text = simplify(option.text + option.value)
+          return words.every((word) => text.includes(word))
+        })
+        const items = options.map(({ text, value, selected }) => this.build(text, value, selected))
+        const typed = search.trim()
+        if (typed && !options.some((option) => option.value === typed)) {
+          items.push(this.build(`Use “${typed}”`, typed, false))
+        }
+        items.forEach((item, index) => { item.id = `${this.list.id}-${index}` })
+        this.list.replaceChildren(...items)
+        this.list.hidden = false
+        this.input.setAttribute("aria-expanded", "true")
+        this.activate(typed ? 0 : Math.max(0, options.findIndex((option) => option.selected)))
+      },
+      build(text, value, selected) {
+        const item = document.createElement("li")
+        item.setAttribute("role", "option")
+        item.setAttribute("aria-selected", String(selected))
+        item.dataset.value = value
+        item.append(text)
+        if (value && !text.includes(value)) {
+          const id = document.createElement("code")
+          id.append(value)
+          item.append(id)
+        }
+        return item
+      },
+      activate(index) {
+        const items = this.list.children
+        this.index = (index + items.length) % items.length
+        for (const item of items) delete item.dataset.active
+        const active = items[this.index]
+        active.dataset.active = ""
+        active.scrollIntoView({ block: "nearest" })
+        this.input.setAttribute("aria-activedescendant", active.id)
+      },
+      press(e) {
+        if (e.key === "Enter") {
+          e.preventDefault()
+          if (!this.list.hidden) this.choose(this.list.children[this.index])
+        } else if (e.key === "Escape") {
+          this.close()
+        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault()
+          if (this.list.hidden) this.open()
+          else this.activate(this.index + (e.key === "ArrowDown" ? 1 : -1))
+        }
+      },
+      choose(item) {
+        const value = item.dataset.value
+        const changed = this.select.value !== value
+        if (![...this.select.options].some((option) => option.value === value)) {
+          this.select.add(new Option(value, value))
+        }
+        this.select.value = value
+        this.close()
+        if (changed) this.select.dispatchEvent(new Event("input", { bubbles: true }))
+      }
+    },
     // Counts the time since data-since, as 0:42 or 1:05:09.
     Elapsed: {
       mounted() {

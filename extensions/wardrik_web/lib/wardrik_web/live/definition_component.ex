@@ -27,7 +27,8 @@ defmodule WardrikWeb.DefinitionComponent do
          source: nil,
          missing: [],
          editing: false,
-         copy: nil
+         copy: nil,
+         models: []
        )}
 
   @impl true
@@ -60,10 +61,10 @@ defmodule WardrikWeb.DefinitionComponent do
     do: {:noreply, assign(socket, params: params, copy: changed["copy"] || socket.assigns.copy)}
 
   def handle_event("change", _params, socket), do: {:noreply, socket}
-  def handle_event("edit", _params, socket), do: {:noreply, assign(socket, :editing, true)}
+  def handle_event("edit", _params, socket), do: {:noreply, edit(socket)}
 
   def handle_event("copy", _params, socket),
-    do: {:noreply, assign(socket, editing: true, copy: socket.assigns.agent <> "-2")}
+    do: {:noreply, assign(edit(socket), copy: socket.assigns.agent <> "-2")}
 
   def handle_event("discard", _params, socket),
     do:
@@ -106,6 +107,8 @@ defmodule WardrikWeb.DefinitionComponent do
 
   def handle_event(event, value, socket),
     do: {:noreply, assign(socket, :params, Form.handle(event, value, socket.assigns.params))}
+
+  defp edit(socket), do: assign(socket, editing: true, models: socket.assigns.list_models.())
 
   defp say(%{message: message}), do: message
   defp say(message), do: message
@@ -152,7 +155,13 @@ defmodule WardrikWeb.DefinitionComponent do
               The new agent's ID. The new agent doesn't get this agent's triggers.
             </div>
           </div>
-          <Form.fields schema={@schema} params={@params} only={@common} target={@myself} />
+          <Form.fields
+            schema={@schema}
+            params={@params}
+            only={@common}
+            target={@myself}
+            models={@models}
+          />
           <details class="group" open={false}>
             <summary><b>More settings</b></summary>
             <Form.fields
@@ -160,6 +169,7 @@ defmodule WardrikWeb.DefinitionComponent do
               params={@params}
               except={@common ++ @elsewhere}
               target={@myself}
+              models={@models}
             />
           </details>
         </div>

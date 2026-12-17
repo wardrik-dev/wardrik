@@ -38,6 +38,7 @@ defmodule WardrikWeb.DeploymentLive do
      socket
      |> assign(page_title: "Settings", form: nil, params: %{}, saved: %{})
      |> assign(config: %{}, problem: nil, error: nil, notice: nil)
+     |> assign(choices: socket.assigns.models.())
      |> load()}
   end
 
@@ -178,6 +179,7 @@ defmodule WardrikWeb.DeploymentLive do
             schema={@form.schema}
             params={@params}
             only={list_editable(section, @config)}
+            models={@choices}
           />
           <div :for={{field, value} <- list_fixed(section, @config)} class="field">
             <label><code>{field}</code></label>

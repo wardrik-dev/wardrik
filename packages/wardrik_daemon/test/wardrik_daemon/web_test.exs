@@ -313,6 +313,33 @@ defmodule WardrikDaemon.WebTest do
     assert render(view) =~ "<h1>Final brief</h1>"
   end
 
+  test "offers the models of the providers it has a key for, once it can read the secrets",
+       context do
+    context = daemon(context, true)
+    conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
+    option = "#f-model-picker option[value^='mistral:']"
+
+    {:ok, view, _html} = live(conn, "/web/new")
+    refute has_element?(view, option)
+
+    {:ok, _saved} =
+      Client.run(context.admin, "secrets.put", %{
+        "owner" => "deployment",
+        "name" => "MISTRAL_API_KEY",
+        "purpose" => "api_key",
+        "value" => "s3cret"
+      })
+
+    {:ok, view, html} = live(conn, "/web/new")
+    assert has_element?(view, option)
+    refute html =~ "s3cret"
+
+    member = create_token(context, "user:payments/@ana")
+    conn = init_test_session(build_conn(), %{"wardrik_token" => member})
+    {:ok, view, _html} = live(conn, "/web/new")
+    refute has_element?(view, option)
+  end
+
   test "checks the deployment and saves the secrets it's missing", context do
     context = daemon(context, true)
     write(context, "agents/finder.md", "---\ntools: [web_search]\n---\nYou find.\n")

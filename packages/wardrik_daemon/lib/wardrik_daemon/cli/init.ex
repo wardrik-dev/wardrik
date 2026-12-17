@@ -13,6 +13,7 @@ defmodule WardrikDaemon.CLI.Init do
   alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EnvFile
+  alias WardrikDaemon.ModelCatalog
   alias WardrikDaemon.Setup
   alias WardrikDaemon.Setup.Approvals
 
@@ -94,21 +95,26 @@ defmodule WardrikDaemon.CLI.Init do
   defp say(:kept, path), do: [Owl.Data.tag("Kept ", :light_black), " ", path]
 
   defp find_key_variable(cx) do
-    case for({_provider, variable} <- providers(), cx.env[variable], uniq: true, do: variable) do
+    case for(
+           {_provider, variable} <- ModelCatalog.list_providers(),
+           cx.env[variable],
+           uniq: true,
+           do: variable
+         ) do
       [] -> Context.puts(cx, "Found no model provider's key here.")
       keys -> Context.puts(cx, "Found #{Enum.join(keys, ", ")} here.")
     end
   end
 
   defp provider(%{provider: name}, _cx) do
-    case Enum.find(providers(), &(Atom.to_string(elem(&1, 0)) == name)) do
+    case Enum.find(ModelCatalog.list_providers(), &(Atom.to_string(elem(&1, 0)) == name)) do
       {provider, variable} -> {:ok, provider, variable}
       nil -> {:error, "--provider #{name} isn't a model provider Wardrik calls."}
     end
   end
 
   defp provider(_flags, %{terminal: %Terminal{input?: true}} = cx) do
-    {keyed, rest} = Enum.split_with(providers(), &cx.env[elem(&1, 1)])
+    {keyed, rest} = Enum.split_with(ModelCatalog.list_providers(), &cx.env[elem(&1, 1)])
 
     {provider, variable} =
       Owl.IO.select(keyed ++ rest,
@@ -151,29 +157,21 @@ defmodule WardrikDaemon.CLI.Init do
 
   defp model(_flags, _cx, provider), do: {:ok, default(provider)}
 
-  defp default(provider), do: Map.get_lazy(@models, provider, fn -> hd(models(provider)) end)
+  defp default(provider), do: Map.get_lazy(@models, provider, fn -> hd(list_models(provider)) end)
 
   defp model?(provider, model), do: match?({:ok, _model}, LLMDB.model({provider, model}))
 
+  defp list_models(provider) do
+    provider
+    |> ModelCatalog.list_models()
+    |> Enum.map(& &1.id)
+  end
+
   defp newest(provider) do
     provider
-    |> models()
+    |> list_models()
     |> Enum.take(5)
     |> Enum.join(", ")
-  end
-
-  defp providers do
-    for provider <- ReqLLM.Providers.list(),
-        models(provider) != [],
-        do: {provider, ReqLLM.Keys.env_var_name(provider)}
-  end
-
-  defp models(provider) do
-    provider
-    |> LLMDB.models()
-    |> Enum.reject(&(&1.deprecated or &1.retired or (&1.capabilities || %{})[:chat] == false))
-    |> Enum.sort_by(&(&1.release_date || ""), :desc)
-    |> Enum.map(& &1.id)
   end
 
   defp key(%{key_from_env: from}, cx, _variable) do

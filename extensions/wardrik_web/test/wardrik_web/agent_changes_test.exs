@@ -36,6 +36,20 @@ defmodule WardrikWeb.AgentChangesTest do
              List.last(asked)
   end
 
+  test "offers models by name, and keeps the agent's own when it isn't listed", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=definition")
+
+    view
+    |> element("button", "Edit")
+    |> render_click()
+
+    assert has_element?(view, "#f-model-picker option[value='zai:glm-5']", "Z.AI: GLM-5")
+    assert has_element?(view, "#f-model-picker option[value='zai:glm'][selected]", "zai:glm")
+
+    {:ok, new, _html} = live(conn, "/ops/new")
+    assert has_element?(new, "#f-model-picker option[value='zai:glm-5']", "Z.AI: GLM-5")
+  end
+
   test "copies an agent that a file defines, without its triggers", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/agents/filed?tab=definition")
 
@@ -129,13 +143,13 @@ defmodule WardrikWeb.AgentChangesTest do
              view
              |> form("#new-agent", %{
                "agent_id" => "scout",
-               "input" => %{"model" => "zai:glm", "tools" => "web_search\nfiles"}
+               "input" => %{"model" => "zai:glm-5", "tools" => "web_search\nfiles"}
              })
              |> render_submit()
 
     asked = ask("agent.define")
 
-    assert %{"agent" => "scout", "model" => "zai:glm", "tools" => ["web_search", "files"]} =
+    assert %{"agent" => "scout", "model" => "zai:glm-5", "tools" => ["web_search", "files"]} =
              List.last(asked)
   end
 

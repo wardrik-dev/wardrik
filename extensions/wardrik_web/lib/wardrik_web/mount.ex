@@ -9,7 +9,8 @@ defmodule WardrikWeb.Mount do
 
   @doc """
   Assigns the scope the resolver returns, or redirects to the sign-in page. Assigns `:names` too,
-  a function that names agents by ID as the resolver's `c:WardrikWeb.Resolver.names/3` does.
+  a function that names agents by ID as the resolver's `c:WardrikWeb.Resolver.names/3` does, and
+  `:models`, a function that lists models as its `c:WardrikWeb.Resolver.models/2` does.
   """
   @spec on_mount(
           Dashboard.t(),
@@ -28,6 +29,7 @@ defmodule WardrikWeb.Mount do
           socket
           |> assign(:scope, scope)
           |> assign(:names, names(resolver, request, opts))
+          |> assign(:models, models(resolver, request, opts))
           |> assign(:dashboard, dashboard)
           |> assign(:here, dashboard.prefix)
           |> attach_hook(:here, :handle_params, &here/3)
@@ -53,6 +55,12 @@ defmodule WardrikWeb.Mount do
     if function_exported?(resolver, :names, 3),
       do: &resolver.names(request, &1, opts),
       else: fn _ids -> %{} end
+  end
+
+  defp models(resolver, request, opts) do
+    if function_exported?(resolver, :models, 2),
+      do: fn -> resolver.models(request, opts) end,
+      else: fn -> [] end
   end
 
   defp here(_params, uri, socket), do: {:cont, assign(socket, :here, URI.parse(uri).path)}

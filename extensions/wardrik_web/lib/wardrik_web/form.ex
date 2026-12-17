@@ -319,6 +319,11 @@ defmodule WardrikWeb.Form do
   attr :except, :list, default: []
   attr :target, :any, default: nil, doc: "The `phx-target` of the add and remove buttons."
 
+  attr :models, :list,
+    default: [],
+    doc:
+      "The models to choose from in each `model` field, as `{name, id}`. Without any, it's a text field."
+
   @spec fields(map()) :: Phoenix.LiveView.Rendered.t()
   def fields(assigns) do
     required = Map.get(assigns.schema, "required", [])
@@ -344,6 +349,7 @@ defmodule WardrikWeb.Form do
       required={name in @required}
       params={(@params || %{})[name]}
       target={@target}
+      models={@models}
     />
     """
   end
@@ -354,17 +360,23 @@ defmodule WardrikWeb.Form do
   attr :required, :boolean, default: false
   attr :params, :any, default: nil
   attr :target, :any, default: nil
+  attr :models, :list, required: true
 
   defp field(assigns) do
+    name = List.last(assigns.path)
+
     assigns =
       assign(assigns,
-        kind: kind(assigns.schema, List.last(assigns.path)),
+        kind: choose_kind(kind(assigns.schema, name), name, assigns.models),
         name: name(assigns.path),
         id: Enum.join(["f" | assigns.path], "-")
       )
 
     render_field(assigns)
   end
+
+  defp choose_kind(:text, "model", [_ | _]), do: :model
+  defp choose_kind(kind, _name, _models), do: kind
 
   defp render_field(%{kind: :object} = assigns) do
     assigns = assign(assigns, :open, assigns.required or filled?(assigns.params))
@@ -381,6 +393,7 @@ defmodule WardrikWeb.Form do
         required={name in Map.get(@schema, "required", [])}
         params={(@params || %{})[name]}
         target={@target}
+        models={@models}
       />
     </details>
     """
@@ -425,6 +438,7 @@ defmodule WardrikWeb.Form do
           required={name in @required_in}
           params={(group || %{})[name]}
           target={@target}
+          models={@models}
         />
       </fieldset>
       <button
@@ -472,6 +486,7 @@ defmodule WardrikWeb.Form do
           label={shape(@chosen)}
           params={(@params || %{})["value"]}
           target={@target}
+          models={@models}
         />
       </div>
     </div>
@@ -484,11 +499,16 @@ defmodule WardrikWeb.Form do
     ~H"""
     <div class="field">
       <.label label={@label} required={@required} for={@id} />
-      <.input kind={@kind} id={@id} name={@name} schema={@schema} value={@params} />
-      <div :if={@schema["description"]} class="hint">{@schema["description"]}</div>
+      <.input kind={@kind} id={@id} name={@name} schema={@schema} value={@params} models={@models} />
+      <div :if={hint = hint(@kind, @schema)} class="hint">{hint}</div>
     </div>
     """
   end
+
+  defp hint(:model, _schema),
+    do: "Search by name, or type an ID, such as anthropic:claude-haiku-4-5."
+
+  defp hint(_kind, schema), do: schema["description"]
 
   attr :label, :string, required: true
   attr :required, :boolean, default: false
@@ -505,6 +525,36 @@ defmodule WardrikWeb.Form do
   attr :name, :string, required: true
   attr :schema, :map, required: true
   attr :value, :any, default: nil
+  attr :models, :list, required: true
+
+  defp input(%{kind: :model} = assigns) do
+    listed? = assigns.value in [nil, ""] or List.keymember?(assigns.models, assigns.value, 1)
+    assigns = assign(assigns, :listed?, listed?)
+
+    ~H"""
+    <div id={@id <> "-picker"} class="picker" phx-hook="ModelPicker">
+      <select id={@id <> "-value"} name={@name} hidden>
+        <option value="">—</option>
+        <option :if={!@listed?} value={@value} selected>{@value}</option>
+        <option :for={{name, id} <- @models} value={id} selected={id == @value}>{name}</option>
+      </select>
+      <div id={@id <> "-search"} phx-update="ignore">
+        <input
+          id={@id}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls={@id <> "-options"}
+          aria-expanded="false"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+        <ul id={@id <> "-options"} role="listbox" aria-label="Models" hidden></ul>
+      </div>
+    </div>
+    """
+  end
 
   defp input(%{kind: kind} = assigns) when kind in [:choice, :switch] do
     choices =

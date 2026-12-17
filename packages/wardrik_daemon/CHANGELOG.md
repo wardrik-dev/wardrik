@@ -13,6 +13,8 @@
 - `wardrik init` lets the assistant write shared knowledge. For an earlier setup, add
   `ops/knowledge.list` and `ops/knowledge.put` to its tools, and `knowledge` to the kinds of the
   `workers` role's `[read, put]` rule.
+- On the dashboard, you choose an agent's model, and the default model, by searching for its name. The
+  list has the models of the providers that Wardrik has a key for, and your model endpoints.
 
 ## 0.1.5 (2026-12-16)
 
