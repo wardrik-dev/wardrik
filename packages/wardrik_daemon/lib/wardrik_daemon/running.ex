@@ -38,6 +38,7 @@ defmodule WardrikDaemon.Running do
   alias WardrikDaemon.ConfigEditor
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
+  alias WardrikDaemon.Health
   alias WardrikDaemon.Policies
   alias WardrikDaemon.SavedConfig
 
@@ -79,6 +80,7 @@ defmodule WardrikDaemon.Running do
       read_config: &Config.read(dirs, env, vault, &1)
     }
 
+    health = %Health{dirs: dirs, env: env}
     read = fn -> read(editor) end
     {config, policies} = started = WardrikDaemon.ok!(read.())
     orgs = %{org: config.org, orgs: config.orgs, policies: policies}
@@ -95,7 +97,8 @@ defmodule WardrikDaemon.Running do
       env: env,
       web: web,
       docs: docs,
-      editor: editor
+      editor: editor,
+      health: health
     }
 
     agents = [
@@ -175,6 +178,7 @@ defmodule WardrikDaemon.Running do
         web: web,
         docs: docs,
         editor: editor,
+        health: health,
         port: config.port,
         ip: config.ip
       ] ++ build_cluster_opts(config.cluster) ++ drain(opts[:shutdown_timeout])

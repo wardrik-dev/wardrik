@@ -202,7 +202,8 @@ defmodule WardrikWeb.Test.Server do
          ]
        }}
 
-  defp reply("deployment.reload", _input), do: {:ok, %{"reloaded" => 2}}
+  defp reply("deployment.reload", _input),
+    do: {:ok, %{"reloaded" => 2, "problems" => []}}
 
   defp reply("deployment.runtime", _input), do: {:ok, @runtime}
 
@@ -412,6 +413,8 @@ defmodule WardrikWeb.Test.Server do
     entry = %{"owner" => owner, "name" => name, "source" => "runtime", "policy" => %{}}
     {:ok, Map.put(entry, "agents", [])}
   end
+
+  defp reply("secrets.put", _input), do: {:ok, nil}
 
   defp reply(_id, _input), do: {:error, Wardrik.Error.new(:forbidden, "Not in this test.")}
 

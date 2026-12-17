@@ -44,6 +44,7 @@ import type {
   DocsPages,
   Events,
   Forgotten,
+  Health,
   Interrupts,
   MemoryHits,
   Node,
@@ -655,6 +656,7 @@ export const operations = {
   },
   "config.read": { method: "GET", path: "/v1/config", path_params: [], query: [], body: false },
   "config.save": { method: "PUT", path: "/v1/config", path_params: [], query: [], body: true },
+  "health.check": { method: "GET", path: "/v1/health", path_params: [], query: [], body: false },
   "docs.search": {
     method: "GET",
     path: "/v1/docs",
@@ -1072,6 +1074,7 @@ export interface Inputs {
   "tokens.web": WebInput;
   "config.read": {};
   "config.save": ConfigInput;
+  "health.check": {};
   "docs.search": {
     /** What to look for, such as triggers or edit an agent file. */
     query: string;
@@ -1162,6 +1165,7 @@ export interface Outputs {
   "tokens.web": WebLink["url"];
   "config.read": Config;
   "config.save": Config;
+  "health.check": Health;
   "docs.search": DocsPages["pages"];
   "docs.read": DocsPage;
 }
@@ -2383,6 +2387,27 @@ export class ConfigOperations {
   }
 }
 
+/** The `health.*` operations. */
+export class HealthOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * Check the deployment.
+   *
+   * Runs the checks that `wardrik doctor` runs, and lists the secrets the deployment needs and doesn't have. A check can take a few seconds, because it calls the services that the deployment uses. A caller who can't list the deployment's secrets gets no missing ones.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  check(options: CallOptions = {}): Promise<Outputs["health.check"]> {
+    return this.#runner.call("health.check", {}, options);
+  }
+}
+
 /** The `docs.*` operations. */
 export class DocsOperations {
   readonly #runner: Runner;
@@ -2459,6 +2484,8 @@ export class Operations {
   readonly tokens: TokensOperations;
   /** The `config.*` operations. */
   readonly config: ConfigOperations;
+  /** The `health.*` operations. */
+  readonly health: HealthOperations;
   /** The `docs.*` operations. */
   readonly docs: DocsOperations;
 
@@ -2479,6 +2506,7 @@ export class Operations {
     this.ceilings = new CeilingsOperations(runner);
     this.tokens = new TokensOperations(runner);
     this.config = new ConfigOperations(runner);
+    this.health = new HealthOperations(runner);
     this.docs = new DocsOperations(runner);
   }
 }

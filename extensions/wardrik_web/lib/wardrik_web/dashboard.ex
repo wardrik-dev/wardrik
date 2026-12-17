@@ -10,6 +10,8 @@ defmodule WardrikWeb.Dashboard do
     * `:resolver` - `{module, opts}`, the `WardrikWeb.Resolver` that returns each person's scope.
     * `:extensions` - the `WardrikWeb.Extension` modules that add pages and panels.
     * `:settings` - the settings pages that are on, as `{module, opts}` by page.
+    * `:deployment` - `{module, opts}`, the `WardrikWeb.Deployment` of the Health and Settings
+      pages, or `nil` while they're off.
     * `:socket_path` - the path of the endpoint's LiveView socket.
     * `:sign_in` - where to redirect people the resolver refuses.
     * `:sidebar` - `{module, function}`, the function component at the top of the sidebar, or `nil`.
@@ -22,6 +24,7 @@ defmodule WardrikWeb.Dashboard do
     :resolver,
     extensions: [],
     settings: %{},
+    deployment: nil,
     socket_path: "/live",
     sign_in: "/",
     sidebar: nil,
@@ -33,6 +36,7 @@ defmodule WardrikWeb.Dashboard do
           resolver: {module(), term()},
           extensions: [module()],
           settings: %{optional(atom()) => {module(), term()}},
+          deployment: {module(), term()} | nil,
           socket_path: String.t(),
           sign_in: String.t(),
           sidebar: {module(), atom()} | nil,

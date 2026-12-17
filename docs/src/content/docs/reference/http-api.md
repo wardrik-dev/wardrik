@@ -1476,11 +1476,13 @@ curl $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
 ```json
-{"saved": {"agents": {"max_per_node": 200}}, "config": {"defaults": {"model": "openai:gpt-5"}}}
+{"saved": {"agents": {"max_per_node": 200}}, "config": {"defaults": {"model": "openai:gpt-5"}},
+ "schema": {"type": "object", "properties": {}}}
 ```
 
 - `saved` holds the saved settings. `config` holds those `config.yaml` sets, which win.
 - `problem` is there when Wardrik can't use the saved settings, and says why.
+- `schema` is a JSON Schema of the settings that you can save. The example leaves out its properties.
 
 ### Save the settings
 
@@ -1505,6 +1507,28 @@ curl -X PUT $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN" \
 
 If a setting changed, Wardrik restarts on every node, which takes a few seconds. Settings that don't
 work return `400` with the reason, and nothing changes.
+
+## Health
+
+`GET /v1/health`
+
+Runs the checks that [`wardrik doctor`](/reference/cli/) runs, and lists the secrets that the
+deployment needs and doesn't have. It can take a few seconds, because it calls the services that the
+deployment uses. A caller needs a role on the deployment.
+
+```sh
+curl $WARDRIK_URL/v1/health -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"checks": [{"status": "ok", "name": "storage", "found": "keeps everything on this node's disk"}],
+ "missing": [{"name": "BRAVE_API_KEY", "purpose": "api_key", "uses": ["agent finder's web_search"],
+              "ask": "A Brave Search API key, for web_search.", "restart": false}]}
+```
+
+- `status` is `ok`, `warn` or `fail`.
+- [Save](#secrets) a missing secret under its `name`, with its `purpose`. `link` says where to get one.
+- `restart` is `true` when Wardrik uses the secret only after a restart.
 
 ## Tokens
 

@@ -3434,6 +3434,58 @@ export interface Config {
    * Why the daemon can't use the saved settings. It runs without them until you save settings that work.
    */
   problem?: string;
+  /**
+   * A JSON Schema of the settings that you can save. Use it to build a form for them.
+   */
+  schema: {};
+}
+export interface Health {
+  /**
+   * What each check found.
+   */
+  checks: {
+    /**
+     * Whether the check passed.
+     */
+    status: "ok" | "warn" | "fail";
+    /**
+     * What it checked, such as `config` or `mcp linear`.
+     */
+    name: string;
+    /**
+     * What it found, in words.
+     */
+    found: string;
+  }[];
+  /**
+   * The secrets that the deployment needs and doesn't have.
+   */
+  missing: {
+    /**
+     * The name to save it under, such as `BRAVE_API_KEY`.
+     */
+    name: string;
+    /**
+     * The purpose to save it with.
+     */
+    purpose: "api_key" | "client_secret" | "header" | "signing_secret";
+    /**
+     * What needs it.
+     */
+    uses: string[];
+    /**
+     * What to ask a person for.
+     */
+    ask: string;
+    /**
+     * Where to get one.
+     */
+    link?: string;
+    /**
+     * Whether Wardrik uses it only after a restart.
+     */
+    restart: boolean;
+  }[];
 }
 
 /** Each event type, and the data its events carry. */

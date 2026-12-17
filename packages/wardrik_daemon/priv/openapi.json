@@ -51,6 +51,10 @@
     {
       "name": "Docs",
       "description": "Wardrik's documentation, from docs.wardrik.tech."
+    },
+    {
+      "name": "Health",
+      "description": "Whether the deployment's settings, secrets and services work."
     }
   ],
   "paths": {
@@ -469,6 +473,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/config"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "health.check",
+        "summary": "Check the deployment",
+        "description": "Runs the checks that `wardrik doctor` runs, and lists the secrets the deployment needs and doesn't have. A check can take a few seconds, because it calls the services that the deployment uses. A caller who can't list the deployment's secrets gets no missing ones.",
+        "tags": [
+          "Health"
+        ],
+        "x-wardrik-action": "config.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-resource": "deployment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The checks, and the missing secrets.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/health"
                 }
               }
             }
@@ -1415,7 +1457,8 @@
         "additionalProperties": false,
         "required": [
           "saved",
-          "config"
+          "config",
+          "schema"
         ],
         "properties": {
           "saved": {
@@ -1429,6 +1472,103 @@
           "problem": {
             "type": "string",
             "description": "Why the daemon can't use the saved settings. It runs without them until you save settings that work."
+          },
+          "schema": {
+            "type": "object",
+            "description": "A JSON Schema of the settings that you can save. Use it to build a form for them."
+          }
+        }
+      },
+      "health": {
+        "title": "The deployment's health",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checks",
+          "missing"
+        ],
+        "properties": {
+          "checks": {
+            "type": "array",
+            "description": "What each check found.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status",
+                "name",
+                "found"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "warn",
+                    "fail"
+                  ],
+                  "description": "Whether the check passed."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "What it checked, such as `config` or `mcp linear`."
+                },
+                "found": {
+                  "type": "string",
+                  "description": "What it found, in words."
+                }
+              }
+            }
+          },
+          "missing": {
+            "type": "array",
+            "description": "The secrets that the deployment needs and doesn't have.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "purpose",
+                "uses",
+                "ask",
+                "restart"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "The name to save it under, such as `BRAVE_API_KEY`."
+                },
+                "purpose": {
+                  "type": "string",
+                  "enum": [
+                    "api_key",
+                    "client_secret",
+                    "header",
+                    "signing_secret"
+                  ],
+                  "description": "The purpose to save it with."
+                },
+                "uses": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "What needs it."
+                },
+                "ask": {
+                  "type": "string",
+                  "description": "What to ask a person for."
+                },
+                "link": {
+                  "type": "string",
+                  "description": "Where to get one."
+                },
+                "restart": {
+                  "type": "boolean",
+                  "description": "Whether Wardrik uses it only after a restart."
+                }
+              }
+            }
           }
         }
       }

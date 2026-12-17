@@ -293,6 +293,21 @@ defmodule WardrikWeb.Layouts do
       label={page.label}
       off={!Map.has_key?(@dashboard.settings, page.key)}
     />
+    <div :if={@dashboard.deployment} class="group">Deployment</div>
+    <.nav
+      :if={@dashboard.deployment}
+      dashboard={@dashboard}
+      here={@here}
+      to={["health"]}
+      label="Health"
+    />
+    <.nav
+      :if={@dashboard.deployment}
+      dashboard={@dashboard}
+      here={@here}
+      to={["settings"]}
+      label="Settings"
+    />
     <div :if={Dashboard.pages(@dashboard) != []} class="group">More</div>
     <.nav
       :for={page <- Dashboard.pages(@dashboard)}

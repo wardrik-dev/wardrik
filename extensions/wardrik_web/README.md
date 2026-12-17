@@ -23,6 +23,7 @@ With the dashboard you can:
 | Nodes | The nodes in the cluster and their resource use. |
 | Operations | A form for each operation. |
 | Settings | MCP servers, secrets, notify targets, OAuth apps and connections. Off until you turn them on. |
+| Deployment | The health and the settings of a Wardrik daemon. Off until you turn them on. |
 
 The pages update while agents run.
 
@@ -139,6 +140,21 @@ wardrik_dashboard "/wardrik",
 
 `:servers`, `:secrets`, `:notify_targets`, `:oauth_apps` and `:prices` take a `WardrikWeb.Settings`.
 `:connections` takes a `WardrikWeb.Connections`.
+
+## Show a daemon's health and settings
+
+If your dashboard shows a [Wardrik daemon](https://wardrik.tech), you can also turn on the Health and
+Settings pages. Health runs the daemon's checks and asks for the secrets it needs. Settings changes
+how many agents a node runs, timeouts and how agents call models.
+
+```elixir
+wardrik_dashboard "/wardrik",
+  resolver: {MyAppWeb.WardrikResolver, []},
+  deployment: {MyApp.WardrikDeployment, []}
+```
+
+Your module is a `WardrikWeb.Deployment`. It has one function, which runs an operation of the daemon,
+for example over HTTP.
 
 ## Add pages and panels
 

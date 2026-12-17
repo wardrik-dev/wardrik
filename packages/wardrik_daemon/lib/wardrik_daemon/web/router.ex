@@ -21,6 +21,7 @@ defmodule WardrikDaemon.Web.Router do
     wardrik_dashboard("/",
       resolver: {WardrikDaemon.Web.Resolver, []},
       extensions: [WardrikDaemon.Web.Pages],
+      deployment: {WardrikDaemon.Web.Deployment, []},
       settings: [
         policies: {WardrikDaemon.Web.PolicyOwners, []},
         servers:

@@ -1,13 +1,12 @@
-defmodule WardrikDaemon.Web.SettingsForm do
+defmodule WardrikWeb.DeploymentForm do
   @moduledoc """
-  Turns the settings that `WardrikDaemon.ConfigEditor` saves into a form, and back.
+  Turns the settings that a daemon's `config.save` takes into a form, and back.
 
   The form has one field for each setting, named by the last key of its path: `max_per_node` is
   `agents.max_per_node` in `config.yaml`. A setting that's a map by name, such as
   `models.endpoints`, is a list of rows, so that people can add and remove each one.
   """
 
-  alias WardrikDaemon.ConfigEditor
   alias WardrikWeb.Form
 
   @rows %{
@@ -28,7 +27,7 @@ defmodule WardrikDaemon.Web.SettingsForm do
   def new(schema) do
     paths =
       schema
-      |> ConfigEditor.list_paths()
+      |> list_paths()
       |> Map.new(&{List.last(&1), &1})
 
     properties =
@@ -73,6 +72,12 @@ defmodule WardrikDaemon.Web.SettingsForm do
   @doc "Returns whether the field holds rows, so that `config.yaml` and the form can each have some."
   @spec rows?(String.t()) :: boolean()
   def rows?(field), do: is_map_key(@rows, field)
+
+  defp list_paths(%{"properties" => properties}) do
+    for {key, schema} <- properties, path <- list_paths(schema), do: [key | path]
+  end
+
+  defp list_paths(_setting), do: [[]]
 
   defp build_field(nil, setting), do: setting
 

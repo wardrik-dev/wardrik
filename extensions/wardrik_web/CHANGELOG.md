@@ -6,6 +6,8 @@
   under Chat.
 - The Audit page shows the names of agents, and of the people who made the changes. They come from the
   resolver's `names/3`, which now also receives people's IDs.
+- The new `:deployment` option turns on two pages for a Wardrik daemon: Health runs its checks and asks
+  for the secrets it needs, and Settings changes how it runs. See `WardrikWeb.Deployment`.
 
 ## 0.1.2 (2026-12-16)
 
