@@ -71,6 +71,7 @@ defmodule WardrikDaemon.Config.Access do
     * `admin` is every verb on every kind. `user:admin`, the `wardrik` command, holds it in `"*"`.
       `roles` can't declare it.
     * `operator` is every verb on every kind, unless `roles` declares it.
+    * Only `admin` covers what other people own. The other roles cover what the org owns.
     * Tokens are in no org. A token acts as its subject, so give `token` sparingly, with `names`.
       Only the admin makes a token for `user:admin`.
     * A binding in `deployment` reaches what's in no org but tokens: the deployment's nodes,

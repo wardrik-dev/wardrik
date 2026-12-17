@@ -155,6 +155,7 @@ bindings:
   this role across all organizations. The `admin` role can't be redefined.
 - The built-in `operator` role permits all operations on all resource types within its binding’s
   scope, unless overridden in `roles`.
+- Only `admin` covers what other people own. See [Built-in rules](/run/orgs/#built-in-rules).
 - Tokens aren't in an org, so only a binding in `"*"` applies to `token`.
 
 Owners, agents, chat members and errors follow [built-in rules](/run/orgs/#built-in-rules).
