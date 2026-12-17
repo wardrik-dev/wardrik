@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `servers.put` takes `trusted`. Set it to `true` if you trust what the server returns. An agent that
+  reads the server's results can then still call its gated tools without approval.
+- Saving a server with `trusted` set to `true` asks your authorizer for the new action
+  `mcp_server.trust`, as well as `mcp_server.put`.
+
 ## 0.1.3 (2026-12-16)
 
 - Requires `wardrik_core` 0.1.3.

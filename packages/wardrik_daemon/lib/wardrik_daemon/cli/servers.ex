@@ -25,12 +25,21 @@ defmodule WardrikDaemon.CLI.Servers do
         group: "MCP servers",
         arguments: "NAME",
         switches:
-          [url: :string, secret: :string, oauth: :boolean, scope: :keep, only: :string] ++ @owner,
+          [
+            url: :string,
+            secret: :string,
+            oauth: :boolean,
+            scope: :keep,
+            only: :string,
+            trusted: :boolean
+          ] ++ @owner,
         count: 1,
         summary: "add an MCP server at --url for an owner's agents, or replace it",
         details: [
           "Its agents sign in with the owner's --secret NAME from the vault, with --oauth, asking",
           "for each --scope, or with nothing. --only names the tools they take, with commas.",
+          "With --trusted, agents that read its results can still call gated tools without",
+          "approval. Without it, those calls wait for a person. Only an admin or operator can set it.",
           "Agents reach it as NAME/* in their tools. Saving a server with the name of one the",
           "owner has replaces it."
         ],
@@ -168,7 +177,11 @@ defmodule WardrikDaemon.CLI.Servers do
 
   defp save_server([name], %{url: url} = flags, cx) do
     server = %{"owner" => owner(cx, flags), "name" => name, "url" => url, "auth" => auth(flags)}
-    input = Context.put(server, "only", only(flags[:only]))
+
+    input =
+      server
+      |> Context.put("only", only(flags[:only]))
+      |> Context.put("trusted", flags[:trusted])
 
     with {:ok, answer} <- Context.call(cx, "servers.put", input),
          do: Context.report_done(cx, answer, "Saved #{name}. Agents reach it as #{name}/*.")

@@ -1148,6 +1148,7 @@ without `__`. Agents list the server's tools as `name/*`.
 | `auth` | object, required | `{"none": {}}`, `{"secret": {"name": ..., "header": ..., "scheme": ...}}`, or `{"oauth": {...}}` |
 | `only` | array | the tools to include, by name or glob |
 | `except` | array | the tools to exclude, by name or glob |
+| `trusted` | boolean | `true` marks the server's results as [trusted](/build/mcp/#trust-a-servers-results); default `false`; requires `trust` on `mcp_server` |
 
 `oauth` takes `scopes`, plus either `provider` (an OAuth app's name) or `issuer`, `client_id` and
 `client_secret`. When `oauth` is empty, the daemon discovers the server's OAuth metadata.
@@ -1164,6 +1165,7 @@ curl -X PUT $WARDRIK_URL/v1/owners/acme/servers/crm -H "Authorization: Bearer $W
 - People stay signed in to a replaced server while it signs in the same way. If the server stops
   signing in with its own OAuth app, Wardrik forgets that app and the accounts connected with it.
 - If a server in the configuration has the same name, the request returns `409`.
+- If you set `trusted` to `true` without permission, the request returns `403` and nothing is saved.
 
 ### Remove a server
 

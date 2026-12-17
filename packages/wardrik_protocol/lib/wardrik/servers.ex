@@ -12,6 +12,9 @@ defmodule Wardrik.Servers do
 
   Your resolver gives each agent the servers it reaches. Using another owner's is
   `mcp_server.use` on `{:mcp_server, owner}`, as your authorizer decides.
+
+  Saving a server with `trusted: true` also needs `mcp_server.trust` on `{:mcp_server, owner}`. An
+  agent that reads a trusted server's results can still call its gated tools without approval.
   """
 
   use Wardrik.Operations.Functions, prefix: "servers"

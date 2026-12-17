@@ -32,6 +32,7 @@ defmodule Wardrik.OwnerServersTest do
       %Request{action: "mcp_server.use", resource: {:mcp_server, "deployment"}} -> :ok
       %Request{action: "mcp_server.use", principal: %{id: "ana"}, resource: {_, "acme"}} -> :ok
       %Request{action: "mcp_server.use"} -> {:error, :forbidden}
+      %Request{action: "mcp_server.trust", principal: %{id: "ana"}} -> {:error, :forbidden}
       _request -> :ok
     end
 
@@ -63,6 +64,17 @@ defmodule Wardrik.OwnerServersTest do
       "auth" => %{"none" => %{}}
     }
 
+    put(scope, input)
+  end
+
+  defp get_server(wardrik, key) do
+    wardrik
+    |> Wardrik.mcp()
+    |> Wardrik.MCP.Servers.all()
+    |> Map.get(key)
+  end
+
+  defp put(scope, input) do
     capture_log(fn -> send(self(), {:added, Wardrik.run(scope, "servers.put", input)}) end)
     assert_received {:added, added}
     added
@@ -103,6 +115,36 @@ defmodule Wardrik.OwnerServersTest do
 
     assert Enum.map(events, & &1["type"]) ==
              ~w(wardrik.server.added wardrik.server.added wardrik.server.removed)
+  end
+
+  test "a server saved as trusted needs mcp_server.trust, and stops being trusted without it", %{
+    wardrik: wardrik,
+    scope: scope
+  } do
+    input = %{
+      "owner" => "acme",
+      "name" => "crm",
+      "url" => "http://127.0.0.1:1/crm",
+      "auth" => %{"none" => %{}}
+    }
+
+    trusted = Map.put(input, "trusted", true)
+    ana = Wardrik.as(wardrik.name, "ana")
+
+    assert {:error, %Wardrik.Error{type: :forbidden}} = Wardrik.run(ana, "servers.put", trusted)
+    assert get_server(wardrik, "acme:crm") == nil
+
+    assert {:ok, _saved} = put(scope, trusted)
+    assert %{trusted: true} = get_server(wardrik, "acme:crm")
+    assert {:ok, [%{settings: %{"trusted" => true}}]} = Wardrik.Servers.list(scope, "acme")
+
+    assert {:ok, _saved} = put(ana, input)
+    assert %{trusted: false} = get_server(wardrik, "acme:crm")
+
+    assert %{"events" => events} = run!(scope, "audit.list", %{})
+
+    assert [true] ==
+             for(%{"data" => %{"server" => %{"trusted" => trusted}}} <- events, do: trusted)
   end
 
   test "keeps what a server was saved with, and recovers what it can from a version 1 record" do

@@ -227,6 +227,10 @@
         "type": "string"
       },
       "description": "The tools to exclude, by the names the server uses or by glob, such as delete_*. A tool in both only and except is excluded."
+    },
+    "trusted": {
+      "type": "boolean",
+      "description": "true if you trust what the server returns. An agent's gated tools then don't need approval after it reads the server's results. Defaults to false, which treats the results as untrusted content. Setting it to true requires mcp_server.trust."
     }
   },
   "examples": [
@@ -279,6 +283,13 @@
           "provider": "google"
         }
       }
+    },
+    {
+      "url": "https://mcp.notion.com/mcp",
+      "auth": {
+        "oauth": {}
+      },
+      "trusted": true
     }
   ]
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `servers.put` takes `trusted`.
+
 ## 0.1.3 (2026-12-16)
 
 - `client.health.check()` returns the daemon's checks, and the secrets that the deployment needs and

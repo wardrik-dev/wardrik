@@ -158,7 +158,7 @@ These apply to the deployment's org, or to `--org ORG` or `--user USER`.
 | Command | Does |
 | --- | --- |
 | `server ls` | lists MCP servers added for the owner's agents |
-| `server save NAME --url URL [--secret NAME \| --oauth [--scope S]] [--only TOOLS]` | adds an MCP server, or replaces the owner's server with that name; agents reference it as `NAME/*` |
+| `server save NAME --url URL [--secret NAME \| --oauth [--scope S]] [--only TOOLS] [--trusted]` | adds an MCP server, or replaces the owner's server with that name; agents reference it as `NAME/*`; `--trusted` marks its results as [trusted](/build/mcp/#trust-a-servers-results) |
 | `server rm NAME` | removes an MCP server |
 | `notify ls` | lists notice webhooks and rooms |
 | `notify save NAME --url URL [--secret NAME]` | adds a webhook, or replaces the owner's webhook with that name; agents use it with `notify: NAME` |

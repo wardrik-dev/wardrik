@@ -13,6 +13,10 @@
         },
         "url": {
           "type": "string"
+        },
+        "trusted": {
+          "type": "boolean",
+          "description": "true if the server was saved as trusted. Omitted otherwise."
         }
       },
       "additionalProperties": false,

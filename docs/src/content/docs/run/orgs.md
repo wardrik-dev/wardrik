@@ -82,7 +82,9 @@ bindings:
 ## Built-in rules
 
 - **Owners.** A user has full access to resources they own: agents, secrets, MCP servers, webhooks and
-  OAuth apps.
+  OAuth apps. The exception is marking an MCP server as
+  [trusted](/build/mcp/#trust-a-servers-results), which requires a role with the `trust` verb on
+  `mcp_server`.
 - **Agents.** An agent calling its tools has only its own bindings, not its owner's.
 - **Connections.** Each user manages only their own connected accounts.
 - **Channels.** A chat member acts as the user that `channels.<name>.domains` or `members` maps

@@ -56,8 +56,28 @@ mcp:
 
 - `gated` lists the gated tools, `true` for all, or `false` for none.
 - Without `trusted: true`, a server's results are [untrusted content](/concepts/outside-content/).
+  See [Trust a server's results](#trust-a-servers-results).
 
 See [Gated tools](/concepts/policy/#gated-tools).
+
+## Trust a server's results
+
+After an agent reads an MCP server's results, every gated tool call it makes needs approval. This
+stops instructions hidden in the results from making changes. If only people you trust can write
+what the server returns, such as your team's Notion pages, mark the server as trusted:
+
+- For a server in `config.yaml`, set `trusted: true`.
+- For a server added at runtime, use `--trusted`, or set `"trusted": true` over HTTP:
+
+```sh
+wardrik server save notion --url https://mcp.notion.com/mcp --oauth --trusted --org acme
+```
+
+- Don't trust a server that returns text from strangers, such as email or support tickets.
+- Marking a runtime server as trusted requires the `trust` verb on `mcp_server`. The `admin` and
+  `operator` roles have it. Owning a server isn't enough. See [Roles and bindings](/run/orgs/#roles-and-bindings).
+- Each save replaces all of the server's settings. If you save a trusted server again without
+  `--trusted`, it's no longer trusted.
 
 ## Which orgs can use a server
 
