@@ -6,7 +6,7 @@ defmodule Wardrik.MCP.Servers do
   alias Wardrik.MCP.Connection
   alias Wardrik.MCP.Server
   alias Wardrik.MCP.Tool
-  alias Wardrik.MCP.ToolList
+  alias Wardrik.ToolCache
 
   @doc "Starts the server registry and the servers in `settings`."
   @spec start_link(map()) :: GenServer.on_start()
@@ -157,7 +157,7 @@ defmodule Wardrik.MCP.Servers do
     do: Connection.tools(mcp, server.name)
 
   defp offer(mcp, server),
-    do: ToolList.get(mcp, server.name) || read_stored(mcp, server) || [Tool.connect(server)]
+    do: ToolCache.get({mcp, server.name}) || read_stored(mcp, server) || [Tool.connect(server)]
 
   defp read_stored(mcp, %Server{name: name}) do
     with %Wardrik.Store{} = store <- read(mcp, :store),
@@ -167,7 +167,7 @@ defmodule Wardrik.MCP.Servers do
         |> name()
         |> GenServer.call({:share, name, definitions})
 
-      ToolList.get(mcp, name)
+      ToolCache.get({mcp, name})
     else
       _none -> nil
     end
@@ -175,8 +175,12 @@ defmodule Wardrik.MCP.Servers do
 
   defp share_tools(%{servers: servers}, name, definitions) do
     case Map.fetch(servers, name) do
-      {:ok, server} -> ToolList.put(server, definitions)
-      :error -> :ok
+      {:ok, server} ->
+        tools = Tool.build_offered(server, definitions)
+        ToolCache.put({server.mcp, name}, tools)
+
+      :error ->
+        :ok
     end
   end
 
@@ -237,7 +241,7 @@ defmodule Wardrik.MCP.Servers do
 
     if server.credential_name == nil,
       do: connect(settings.mcp, server),
-      else: ToolList.delete(settings.mcp, server.name)
+      else: ToolCache.delete({settings.mcp, server.name})
 
     table = name(settings.mcp)
     true = :ets.insert(table, {{:server, server.name}, server})
@@ -257,7 +261,7 @@ defmodule Wardrik.MCP.Servers do
     :ok = Connection.close(state.settings.mcp, name)
     table = name(state.settings.mcp)
     true = :ets.delete(table, {:server, name})
-    :ok = ToolList.delete(state.settings.mcp, name)
+    :ok = ToolCache.delete({state.settings.mcp, name})
     %{state | servers: Map.delete(state.servers, name)}
   end
 
