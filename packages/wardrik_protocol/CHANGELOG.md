@@ -10,6 +10,8 @@
   `Wardrik.Knowledge` runs them. New events: `wardrik.knowledge.written` and
   `wardrik.knowledge.removed`.
 - `servers.put` and an agent definition take `knowledge`.
+- `servers.put` takes `{"broker": {"credential": name}}` as `auth`, and a server's `auth` can be
+  `broker`.
 
 ## 0.1.2 (2026-12-16)
 

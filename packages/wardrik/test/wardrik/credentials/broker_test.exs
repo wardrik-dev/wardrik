@@ -51,7 +51,7 @@ defmodule Wardrik.Credentials.BrokerTest do
         broker: [
           url: "https://broker.test/credentials",
           secret: @secret,
-          credentials: ["mail"],
+          credentials: ["mail", "team-*"],
           req_options: [plug: {Req.Test, __MODULE__}, retry: false]
         ]
       )
@@ -105,7 +105,8 @@ defmodule Wardrik.Credentials.BrokerTest do
       )
 
     Wardrik.Agent.ask(scope, "acme/@maria/mail", "Read my mail")
-    until("wardrik.run.interrupted")
+    assert_receive {Wardrik.EventLog, _log, %{"type" => "wardrik.run.interrupted"}}, 5_000
+    refute_received {Wardrik.EventLog, _log, %{"type" => "wardrik.tool_call.completed"}}
 
     assert {:ok, %Wardrik.Authorization{url: "https://broker.test/connect/mail"}} =
              Wardrik.Agent.authorization(scope, agent: "acme/@maria/mail", interrupt: "call_1")
@@ -194,6 +195,13 @@ defmodule Wardrik.Credentials.BrokerTest do
 
     assert {:error, "The credential broker's answer has no token" <> _} =
              resolve(wardrik, "mail", "acme/@maria/third")
+  end
+
+  test "answers every credential a glob covers", %{wardrik: wardrik, answering: answering} do
+    answering.([%{token: "wiki's"}])
+
+    assert resolve(wardrik, "team-wiki") == {:ok, "wiki's"}
+    assert resolve(wardrik, "my-team-wiki") == {:ok, "fallback my-team-wiki"}
   end
 
   test "hands the credentials it doesn't broker to the rest", %{wardrik: wardrik, asked: asked} do

@@ -211,6 +211,29 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "broker"
+          ],
+          "properties": {
+            "broker": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "credential"
+              ],
+              "description": "A credential that the deployment's broker gives for each user. If a user hasn't connected their account, the call waits until they sign in at the broker's link.",
+              "properties": {
+                "credential": {
+                  "type": "string",
+                  "description": "The name of the credential. The broker must be set up to answer it. If the broker gives a URL, agents reach the server at that URL instead of url."
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -294,6 +317,14 @@
         "oauth": {}
       },
       "trusted": true
+    },
+    {
+      "url": "https://mcp.notion.com/mcp",
+      "auth": {
+        "broker": {
+          "credential": "notion"
+        }
+      }
     }
   ]
 }

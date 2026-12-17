@@ -38,6 +38,13 @@ defmodule Wardrik.OwnerServersTest do
 
     oauth = if context[:oauth], do: [oauth: [page: "https://agents.test/oauth"]], else: []
 
+    broker =
+      if context[:broker],
+        do: [
+          broker: [url: "http://127.0.0.1:1/broker", secret: "secret", credentials: ["team-*"]]
+        ],
+        else: []
+
     wardrik =
       Wardrik.new(
         [
@@ -48,7 +55,7 @@ defmodule Wardrik.OwnerServersTest do
           vault_keys: [Wardrik.Vault.generate_key()],
           egress: &Wardrik.Egress.any/1,
           mcp: [wiki: [transport: {:streamable_http, url: "http://127.0.0.1:1/wiki"}]]
-        ] ++ oauth
+        ] ++ oauth ++ broker
       )
 
     start_supervised!({Wardrik.Store, store})
@@ -240,6 +247,41 @@ defmodule Wardrik.OwnerServersTest do
 
     issues = server.("issues", %{"oauth" => %{"provider" => "linear"}})
     assert {:error, %Wardrik.Error{type: :not_supported}} = run.(issues)
+  end
+
+  @tag :broker
+  test "signs in with a credential the broker answers, and no other", %{
+    wardrik: wardrik,
+    scope: scope
+  } do
+    input = %{
+      "owner" => "acme",
+      "name" => "notes",
+      "url" => "http://127.0.0.1:1/notes",
+      "auth" => %{"broker" => %{"credential" => "team-notes"}}
+    }
+
+    assert {:ok, %{"server" => "notes", "connected" => true}} = put(scope, input)
+    assert %{credential_name: "team-notes"} = get_server(wardrik, "acme:notes")
+    assert {:ok, [%Wardrik.MCPServer{auth: :broker}]} = Wardrik.Servers.list(scope, "acme")
+
+    other = put_in(input, ["auth", "broker", "credential"], "payroll")
+
+    assert {:error, %Wardrik.Error{type: :invalid_request, message: message}} = put(scope, other)
+    assert message == "The deployment has no broker that answers payroll."
+    assert %{credential_name: "team-notes"} = get_server(wardrik, "acme:notes")
+  end
+
+  test "refuses a broker's credential without a broker", %{scope: scope} do
+    input = %{
+      "owner" => "acme",
+      "name" => "notes",
+      "url" => "http://127.0.0.1:1/notes",
+      "auth" => %{"broker" => %{"credential" => "team-notes"}}
+    }
+
+    assert {:error, %Wardrik.Error{type: :invalid_request}} = put(scope, input)
+    assert {:ok, []} = Wardrik.Servers.list(scope, "acme")
   end
 
   @tag oauth: true

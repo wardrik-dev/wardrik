@@ -30,6 +30,7 @@ defmodule WardrikDaemon.CLI.Servers do
             secret: :string,
             oauth: :boolean,
             scope: :keep,
+            broker: :string,
             only: :string,
             trusted: :boolean,
             knowledge: :boolean
@@ -38,7 +39,8 @@ defmodule WardrikDaemon.CLI.Servers do
         summary: "add an MCP server at --url for an owner's agents, or replace it",
         details: [
           "Its agents sign in with the owner's --secret NAME from the vault, with --oauth, asking",
-          "for each --scope, or with nothing. --only names the tools they take, with commas.",
+          "for each --scope, with the --broker CREDENTIAL that the deployment's broker gives, or",
+          "with nothing. --only names the tools they take, with commas.",
           "With --trusted, agents that read its results can still call gated tools without",
           "approval. Without it, those calls wait for a person. Only an admin or operator can set it.",
           "Agents reach it as NAME/* in their tools. With --knowledge, every agent can open its",
@@ -194,6 +196,7 @@ defmodule WardrikDaemon.CLI.Servers do
 
   defp auth(%{secret: secret}), do: %{"secret" => %{"name" => secret}}
   defp auth(%{oauth: true} = flags), do: %{"oauth" => %{"scopes" => List.wrap(flags[:scope])}}
+  defp auth(%{broker: credential}), do: %{"broker" => %{"credential" => credential}}
   defp auth(_flags), do: %{"none" => %{}}
 
   defp only(nil), do: nil

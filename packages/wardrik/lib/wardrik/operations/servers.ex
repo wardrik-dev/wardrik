@@ -5,8 +5,8 @@ defmodule Wardrik.Operations.Servers do
   # `acme:crm`, on every node. The deployment's are those Wardrik starts with, under their names.
   #
   #   * Agents sign in with nothing, a secret sealed for `header` (read as each connection
-  #     starts), an OAuth app the owner may use, or the server's own app, named `server:` and its
-  #     name, kept and forgotten with it.
+  #     starts), a credential the deployment's broker answers, an OAuth app the owner may use, or
+  #     the server's own app, named `server:` and its name, kept and forgotten with it.
   #   * Your resolver gives each agent its servers. Using another owner's is `mcp_server.use`.
   #   * `Wardrik.MCP` keeps what each node runs the server with. Its record here keeps what it
   #     was added with, and the credential it signs in with.
@@ -15,6 +15,7 @@ defmodule Wardrik.Operations.Servers do
   @behaviour Wardrik.Format
 
   alias Wardrik.Authorizer
+  alias Wardrik.Credentials.Broker
   alias Wardrik.Error
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.Changes
@@ -80,7 +81,7 @@ defmodule Wardrik.Operations.Servers do
          :ok <- forget_replaced(wardrik, replaced, opts[:credential_name]) do
       :ok = :erpc.multicast(Node.list(), Wardrik.MCP, :put, [Wardrik.mcp(wardrik), key, opts])
       change(scope, "server.added", {owner, name, describe(input)})
-      answer(wardrik, owner, opts[:credential_name], name)
+      answer(wardrik, owner, {auth, opts[:credential_name]}, name)
     end
   end
 
@@ -148,7 +149,7 @@ defmodule Wardrik.Operations.Servers do
         "owner" => Owned.deployment(),
         "name" => to_string(name),
         "source" => "config",
-        "auth" => declare_auth(opts)
+        "auth" => declare_auth(wardrik, opts)
       }
 
       put(server, "url", url(opts[:transport]))
@@ -158,9 +159,12 @@ defmodule Wardrik.Operations.Servers do
   defp url({:streamable_http, http}), do: http[:url]
   defp url(_stdio), do: nil
 
-  defp declare_auth(opts) do
+  defp declare_auth(wardrik, opts) do
+    credential = opts[:credential_name]
+
     cond do
-      opts[:credential_name] -> "oauth"
+      credential != nil and Broker.answers?(wardrik, credential) -> "broker"
+      credential != nil -> "oauth"
       headers?(opts[:transport]) -> "secret"
       true -> "none"
     end
@@ -214,6 +218,15 @@ defmodule Wardrik.Operations.Servers do
     else
       {:error,
        Error.new(:invalid_request, "#{owner} holds no secret #{name} sealed as a header.")}
+    end
+  end
+
+  defp signs_in(wardrik, _owner, %{"auth" => %{"broker" => %{"credential" => credential}}}) do
+    if Broker.answers?(wardrik, credential) do
+      {:ok, [credential_name: credential], "broker"}
+    else
+      {:error,
+       Error.new(:invalid_request, "The deployment has no broker that answers #{credential}.")}
     end
   end
 
@@ -307,13 +320,14 @@ defmodule Wardrik.Operations.Servers do
     }
   end
 
-  defp answer(wardrik, owner, credential, name) do
-    cond do
-      credential == nil -> {:ok, %{"server" => name, "connected" => true}}
-      credential in hold(wardrik, owner) -> {:ok, %{"server" => name, "connected" => true}}
-      true -> authorizing(wardrik, {owner, credential}, name)
-    end
+  defp answer(wardrik, owner, {"oauth", credential}, name) do
+    if credential in hold(wardrik, owner),
+      do: {:ok, %{"server" => name, "connected" => true}},
+      else: authorizing(wardrik, {owner, credential}, name)
   end
+
+  defp answer(_wardrik, _owner, _auth, name),
+    do: {:ok, %{"server" => name, "connected" => true}}
 
   defp hold(wardrik, owner) do
     wardrik

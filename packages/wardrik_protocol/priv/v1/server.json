@@ -30,6 +30,7 @@
       "enum": [
         "oauth",
         "secret",
+        "broker",
         "none"
       ],
       "description": "How its agents sign in to it."

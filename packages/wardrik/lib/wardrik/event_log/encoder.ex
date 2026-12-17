@@ -253,6 +253,7 @@ defmodule Wardrik.EventLog.Encoder do
   end
 
   defp step_stopped({:tool_call, _call}, %{metadata: %{status: :park}}), do: []
+  defp step_stopped({:tool_call, _call}, %{metadata: %{response: {:park, _reason}}}), do: []
 
   defp step_stopped({:tool_call, call}, %{metadata: metadata, measurements: measurements}) do
     data =
