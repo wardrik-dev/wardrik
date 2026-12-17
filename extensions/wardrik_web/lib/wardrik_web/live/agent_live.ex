@@ -279,6 +279,7 @@ defmodule WardrikWeb.AgentLive do
           id="definition"
           scope={@scope}
           agent={@agent}
+          name={@name}
           dashboard={@dashboard}
           list_models={@models}
         />

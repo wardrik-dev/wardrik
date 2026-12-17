@@ -6,37 +6,31 @@ defmodule WardrikWeb.NewAgentLive do
 
   alias WardrikWeb.DefinitionComponent
   alias WardrikWeb.Form
+  alias WardrikWeb.NewAgent
 
   @impl true
   def mount(_params, _session, socket),
     do:
       {:ok,
        socket
-       |> assign(page_title: "New agent", id: "", params: %{}, error: nil)
+       |> assign(page_title: "New agent", named: %{}, params: %{}, error: nil)
+       |> assign(owners: NewAgent.list_owners(socket.assigns.dashboard, socket.assigns.scope))
        |> assign(choices: socket.assigns.models.())}
 
   @impl true
   def handle_event("change", params, socket),
-    do: {:noreply, assign(socket, id: params["agent_id"] || "", params: params["input"] || %{})}
+    do: {:noreply, assign(socket, named: params, params: params["input"] || %{})}
 
   def handle_event("create", params, socket) do
-    id = String.trim(params["agent_id"] || "")
+    %{dashboard: dashboard, scope: scope} = socket.assigns
     schema = DefinitionComponent.schema()
 
-    with :ok <- validate_id(id),
-         {:ok, definition} <- definition(Form.read(schema, params["input"] || %{})),
-         {:ok, _answer} <-
-           Wardrik.Scope.run(
-             socket.assigns.scope,
-             "agent.define",
-             Map.put(definition, "agent", id)
-           ) do
+    with {:ok, definition} <- definition(Form.read(schema, params["input"] || %{})),
+         {:ok, id} <- NewAgent.create(dashboard, scope, params, definition) do
       {:noreply,
        socket
-       |> put_flash(:info, "Defined #{id}.")
-       |> push_navigate(
-         to: WardrikWeb.path(socket.assigns.dashboard, ["agents", id], %{"tab" => "definition"})
-       )}
+       |> put_flash(:info, "Created #{String.trim(params["agent_id"])}.")
+       |> push_navigate(to: WardrikWeb.path(dashboard, ["agents", id], %{"tab" => "definition"}))}
     else
       {:error, %{message: message}} -> {:noreply, assign(socket, error: message)}
       {:error, message} -> {:noreply, assign(socket, error: message)}
@@ -45,9 +39,6 @@ defmodule WardrikWeb.NewAgentLive do
 
   def handle_event(event, value, socket),
     do: {:noreply, assign(socket, :params, Form.handle(event, value, socket.assigns.params))}
-
-  defp validate_id(""), do: {:error, "Enter an agent ID."}
-  defp validate_id(_id), do: :ok
 
   defp definition({:ok, definition}), do: {:ok, definition}
   defp definition(:none), do: {:ok, %{}}
@@ -65,11 +56,7 @@ defmodule WardrikWeb.NewAgentLive do
     <div :if={@error} class="flash error" role="alert">{@error}</div>
     <form id="new-agent" class="card" phx-change="change" phx-submit="create">
       <div class="body">
-        <div class="field">
-          <label for="f-id"><code>id</code><span class="req">required</span></label>
-          <input id="f-id" type="text" name="agent_id" value={@id} autocomplete="off" />
-          <div class="hint">The new agent's ID.</div>
-        </div>
+        <NewAgent.fields owners={@owners} params={@named} />
         <Form.fields schema={@schema} params={@params} only={@common} models={@choices} />
         <details class="group">
           <summary><b>More settings</b></summary>

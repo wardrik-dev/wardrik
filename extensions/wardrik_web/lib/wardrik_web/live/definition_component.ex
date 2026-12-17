@@ -5,6 +5,7 @@ defmodule WardrikWeb.DefinitionComponent do
   import WardrikWeb.Components
 
   alias WardrikWeb.Form
+  alias WardrikWeb.NewAgent
 
   @schema WardrikProtocol.operation("agent.define").input
   @common ~w(model instructions tools display_name description)
@@ -28,7 +29,8 @@ defmodule WardrikWeb.DefinitionComponent do
          missing: [],
          editing: false,
          copy: nil,
-         models: []
+         models: [],
+         owners: []
        )}
 
   @impl true
@@ -58,13 +60,18 @@ defmodule WardrikWeb.DefinitionComponent do
 
   @impl true
   def handle_event("change", %{"input" => params} = changed, socket),
-    do: {:noreply, assign(socket, params: params, copy: changed["copy"] || socket.assigns.copy)}
+    do: {:noreply, assign(socket, params: params, copy: socket.assigns.copy && changed)}
 
   def handle_event("change", _params, socket), do: {:noreply, socket}
   def handle_event("edit", _params, socket), do: {:noreply, edit(socket)}
 
   def handle_event("copy", _params, socket),
-    do: {:noreply, assign(edit(socket), copy: socket.assigns.agent <> "-2")}
+    do:
+      {:noreply,
+       socket
+       |> edit()
+       |> assign(copy: %{"agent_id" => socket.assigns.name <> "-2"})
+       |> assign(owners: NewAgent.list_owners(socket.assigns.dashboard, socket.assigns.scope))}
 
   def handle_event("discard", _params, socket),
     do:
@@ -75,14 +82,16 @@ defmodule WardrikWeb.DefinitionComponent do
          params: Form.params(@schema, socket.assigns.current)
        )}
 
-  def handle_event("save", %{"copy" => copy} = params, socket) do
+  def handle_event("save", %{"agent_id" => name} = params, socket) do
+    %{dashboard: dashboard, scope: scope} = socket.assigns
+
     with {:ok, definition} <- read(params["input"]),
-         {:ok, _answer} <- define(socket, Map.put(definition, "agent", copy)) do
-      to = WardrikWeb.path(socket.assigns.dashboard, ["agents", copy])
+         {:ok, id} <- NewAgent.create(dashboard, scope, params, definition) do
+      to = WardrikWeb.path(dashboard, ["agents", id])
 
       socket =
         socket
-        |> flash(:info, "Saved #{copy}.")
+        |> put_flash(:info, "Created #{String.trim(name)}.")
         |> push_navigate(to: to)
 
       {:noreply, socket}
@@ -141,20 +150,15 @@ defmodule WardrikWeb.DefinitionComponent do
         phx-target={@myself}
       >
         <header>
-          {if @copy, do: "New agent from #{@agent}", else: "Definition"}
+          {if @copy, do: "New agent from #{@name}", else: "Definition"}
           <span class="actions">
             <button type="button" class="btn small" phx-click="discard" phx-target={@myself}>Discard</button>
             <button class="btn small primary">{if @copy, do: "Save as new agent", else: "Save"}</button>
           </span>
         </header>
         <div class="body">
-          <div :if={@copy} class="field">
-            <label for="f-copy"><code>id</code><span class="req">required</span></label>
-            <input id="f-copy" type="text" name="copy" value={@copy} autocomplete="off" />
-            <div class="hint">
-              The new agent's ID. The new agent doesn't get this agent's triggers.
-            </div>
-          </div>
+          <NewAgent.fields :if={@copy} owners={@owners} params={@copy} />
+          <p :if={@copy} class="sub">The new agent doesn't get this agent's triggers.</p>
           <Form.fields
             schema={@schema}
             params={@params}

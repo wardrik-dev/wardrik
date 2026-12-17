@@ -313,6 +313,41 @@ defmodule WardrikDaemon.WebTest do
     assert render(view) =~ "<h1>Final brief</h1>"
   end
 
+  test "creates an agent, and a copy of one that a file defines", context do
+    context = daemon(context, true)
+    conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
+    {:ok, view, _html} = live(conn, "/web/new")
+
+    {:ok, _view, html} =
+      view
+      |> form("#new-agent", %{
+        "agent_id" => "scout",
+        "input" => %{"instructions" => "You scout."}
+      })
+      |> render_submit()
+      |> follow_redirect(conn)
+
+    assert html =~ "Created scout."
+    assert html =~ "You scout."
+
+    {:ok, %{"agents" => [%{"id" => helper}]}} =
+      Client.run(context.admin, "agents.find", %{"owner" => "payments", "name" => "helper"})
+
+    {:ok, view, _html} = live(conn, "/web/agents/#{helper}?tab=definition")
+
+    view
+    |> element("button", "Save as new agent")
+    |> render_click()
+
+    {:ok, _view, html} =
+      view
+      |> form("#definition-form")
+      |> render_submit()
+      |> follow_redirect(conn)
+
+    assert html =~ "Created helper-2."
+  end
+
   test "offers the models of the providers it has a key for, once it can read the secrets",
        context do
     context = daemon(context, true)

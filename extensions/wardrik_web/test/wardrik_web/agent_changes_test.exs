@@ -60,10 +60,10 @@ defmodule WardrikWeb.AgentChangesTest do
     |> element("button", "Save as new agent")
     |> render_click()
 
-    assert has_element?(view, "#f-copy[value=filed-2]")
+    assert has_element?(view, "#f-id[value=filed-2]")
 
     view
-    |> form("#definition-form", %{"copy" => "filed-copy"})
+    |> form("#definition-form", %{"agent_id" => "filed-copy"})
     |> render_submit()
 
     assert_redirect(view, "/ops/agents/filed-copy")
@@ -151,6 +151,46 @@ defmodule WardrikWeb.AgentChangesTest do
 
     assert %{"agent" => "scout", "model" => "zai:glm-5", "tools" => ["web_search", "files"]} =
              List.last(asked)
+  end
+
+  test "creates a daemon's agent by name, for the owner the person chooses", %{conn: conn} do
+    Process.register(self(), :create_test)
+    {:ok, view, html} = live(conn, "/daemon/new")
+    assert html =~ "The new agent&#39;s name."
+
+    assert view
+           |> form("#new-agent", %{"agent_id" => "taken"})
+           |> render_submit() =~ "acme has an agent called taken already."
+
+    view
+    |> form("#new-agent", %{
+      "agent_id" => "scout",
+      "owner" => "acme/@ana",
+      "input" => %{"model" => "zai:glm-5"}
+    })
+    |> render_submit()
+
+    assert_redirect(view, "/daemon/agents/agt_1?tab=definition")
+
+    assert_received {:created,
+                     %{"owner" => "acme/@ana", "name" => "scout", "model" => "zai:glm-5"}}
+  end
+
+  test "copies an agent of a daemon under its name", %{conn: conn} do
+    Process.register(self(), :create_test)
+    {:ok, view, _html} = live(conn, "/daemon/agents/filed?tab=definition")
+
+    view
+    |> element("button", "Save as new agent")
+    |> render_click()
+
+    view
+    |> form("#definition-form", %{"agent_id" => "filed-copy"})
+    |> render_submit()
+
+    assert_redirect(view, "/daemon/agents/agt_1")
+    assert_received {:created, %{"owner" => "acme", "name" => "filed-copy"} = input}
+    refute Map.has_key?(input, "triggers")
   end
 
   test "edits a trigger, renames it and checks its name", %{conn: conn} do
