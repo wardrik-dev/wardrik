@@ -327,8 +327,9 @@ rest:
 | `trusted` | `true` disables the `outside` label on the API's results |
 
 Each API is a tool group of the same name: an agent file lists `tools: [ga4]` and gets one tool
-per operation, as `ga4__properties_runReport`. Each tool definition goes into every model call, so
-list only the operations agents need.
+per operation, as `ga4__properties_runReport`. If an API's tool definitions are larger than 4 KB
+together, the agent [opens the tools it needs](/build/mcp/#servers-with-many-tools), so you can offer a
+whole API. Use `only` to limit what agents can do with it.
 
 - `{credential: NAME}` is the signed-in account of the person the agent acts for, from the
   [`oauth`](#oauth) provider `NAME` or an app added for it. The call waits until the person signs in.

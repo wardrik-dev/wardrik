@@ -94,6 +94,7 @@ defmodule WardrikRest.OpenAPI do
     {:ok,
      %Spec{
        title: text(get_in(document, ["info", "title"])) || "API",
+       summary: summary(document["info"]),
        operations: operations(document, schemes),
        schemes: schemes,
        types: Schema.types(document)
@@ -104,6 +105,8 @@ defmodule WardrikRest.OpenAPI do
     do: {:error, "It's OpenAPI 2 (Swagger); convert it to OpenAPI 3 first."}
 
   defp spec(_document), do: {:error, "It isn't an OpenAPI 3 document."}
+
+  defp summary(info), do: text(info["summary"]) || text(info["description"]) || ""
 
   defp schemes(document) do
     for {name, scheme} <- get_in(document, ["components", "securitySchemes"]) || %{},

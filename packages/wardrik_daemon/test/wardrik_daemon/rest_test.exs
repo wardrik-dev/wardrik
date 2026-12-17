@@ -148,6 +148,35 @@ defmodule WardrikDaemon.RestTest do
     assert log =~ "rest.plain isn't read: http://notes.test/rest isn't an https URL."
   end
 
+  test "doesn't hold up an agent while it reads a description again", context do
+    test = self()
+
+    Req.Test.stub(context.test, fn conn ->
+      send(test, {:reading, self()})
+      receive do: (:answer -> Req.Test.json(conn, @document))
+    end)
+
+    {capabilities, _log} =
+      with_log(fn ->
+        start(
+          context,
+          [{"notes", entry("missing.json")}],
+          req_options: [plug: {Req.Test, context.test}]
+        )
+      end)
+
+    assert offer(context, capabilities, "growth") == []
+
+    rest = WardrikDaemon.Rest.name(context.wardrik)
+    send(rest, {:read, [{"notes", entry("https://notes.test/$discovery/rest")}]})
+    assert_receive {:reading, reader}
+    assert offer(context, capabilities, "growth") == []
+
+    send(reader, :answer)
+    :ok = GenServer.call(rest, :await_read)
+    assert offer(context, capabilities, "growth") == ["notes__notes_list"]
+  end
+
   test "reads a description again until it does", context do
     {capabilities, _log} = with_log(fn -> start(context, [{"notes", entry("later.json")}]) end)
 
@@ -155,7 +184,9 @@ defmodule WardrikDaemon.RestTest do
 
     later = Path.join(context.dir, "later.json")
     File.write!(later, JSON.encode!(@document))
-    send(WardrikDaemon.Rest.name(context.wardrik), :read)
+    rest = WardrikDaemon.Rest.name(context.wardrik)
+    send(rest, {:read, [{"notes", entry("later.json")}]})
+    :ok = GenServer.call(rest, :await_read)
 
     assert offer(context, capabilities, "growth") == ["notes__notes_list"]
   end

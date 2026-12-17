@@ -12,6 +12,9 @@
   with every model call, set `tools_on_demand: false` in its file, or under `defaults` in `config.yaml`.
 - Agents also open their `ops/` tools and their `settings` tools when they need them. This makes each
   model call of the assistant that `wardrik init` creates much smaller.
+- Agents open the tools of an API under `rest` when they need them, so you can offer a whole API.
+- A large API under `rest` no longer takes gigabytes of memory each time an agent calls a tool.
+- An agent no longer fails when an API under `rest` takes long to send its description.
 
 ## 0.1.7 (2026-12-16)
 

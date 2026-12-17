@@ -37,6 +37,24 @@ defmodule WardrikRestTest do
 
   defp stub(test), do: [req_options: [plug: {Req.Test, test}]]
 
+  test "groups an API's tools, with a summary from its description" do
+    groups =
+      [auth: %{"oauth2" => {:credential, "google"}}, max_schema_bytes: 1_000]
+      |> tools()
+      |> Map.values()
+      |> Enum.map(& &1.group)
+      |> Enum.uniq()
+
+    assert [%Wardrik.Tool.Group{name: "ga4", summary: summary}] = groups
+    assert summary == "Google Analytics Data API: Accesses report data in Google Analytics."
+  end
+
+  test "a tool doesn't hold the rest of its API's description" do
+    tools = tools(auth: %{"oauth2" => {:credential, "google"}})
+    %{run: run, schema: schema} = tools["ga4__properties_getMetadata"]
+    assert :erts_debug.flat_size(run) < :erts_debug.flat_size(schema) + 500
+  end
+
   describe "load/2" do
     test "offers the operations named, with what they need" do
       tools =
