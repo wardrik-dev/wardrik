@@ -58,6 +58,22 @@ defmodule WardrikCore.TurnTest do
     end
   end
 
+  defmodule Grouped do
+    @behaviour Wardrik.Capability
+
+    @impl true
+    def tools(_context, _opts) do
+      for index <- 1..3 do
+        Wardrik.Tool.new!(
+          name: "crm_#{index}",
+          description: String.duplicate("Looks up customers. ", 100),
+          group: Wardrik.Tool.Group.new("crm"),
+          run: fn _args, _context -> {:ok, "found"} end
+        )
+      end
+    end
+  end
+
   defmodule Stream do
     @behaviour Wardrik.Middleware
 
@@ -170,6 +186,26 @@ defmodule WardrikCore.TurnTest do
     assert_received {:step, {:tool_call, %Wardrik.ToolCall{name: ^name}}}
     assert [%ReqLLM.ToolCall{function: %{name: ^name}}] = assistant.tool_calls
     assert %{role: :tool, name: ^name} = result
+  end
+
+  test "a group's tools are sent once the model opens them, and can be called before that", %{
+    context: context
+  } do
+    context = %{context | capabilities: [Grouped, Wardrik.ToolGroups]}
+
+    ReqLLM
+    |> expect(:stream_text, fn _, _, opts ->
+      assert ["tools_open"] = Enum.map(opts[:tools], & &1.name)
+      {:ok, calling([call("1", "crm_1"), call("2", "tools_open", %{names: ["crm_2"]})])}
+    end)
+    |> expect(:stream_text, fn _, messages, opts ->
+      assert ["tools_open", "crm_1", "crm_2"] = Enum.map(opts[:tools], & &1.name)
+      assert [_user, _assistant, %{role: :tool}, %{role: :tool}] = messages
+      {:ok, answer("done")}
+    end)
+
+    assert {:ok, %Context{tools: tools}} = Turn.run(context)
+    assert ["crm_1", "crm_2", "crm_3", "tools_open"] = Enum.map(tools, & &1.name)
   end
 
   test "runs tool calls and hands their results back to the model", %{context: context} do

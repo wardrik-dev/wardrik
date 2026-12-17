@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- An agent definition takes `tools_on_demand`. Set it to `false` to send all the agent's tools with
+  every model call.
+
 ## 0.1.4 (2026-12-16)
 
 - `servers.put` takes `{"broker": {"credential": name}}` as `auth`, and a server's `auth` can be

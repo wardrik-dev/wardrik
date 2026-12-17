@@ -91,9 +91,8 @@ defmodule StubServer do
   end
 
   defp respond(%{"method" => "tools/list", "id" => id}, grown) do
-    reply(id, %{
-      "tools" => if(grown, do: @tools ++ [@whoami, @env, @grown], else: @tools ++ [@whoami, @env])
-    })
+    tools = if grown, do: @tools ++ [@whoami, @env, @grown], else: @tools ++ [@whoami, @env]
+    reply(id, %{"tools" => Enum.map(tools, &describe/1)})
 
     grown
   end
@@ -117,6 +116,14 @@ defmodule StubServer do
   end
 
   defp respond(_notification, grown), do: grown
+
+  @detail String.duplicate(" Read this before you call it.", 200)
+
+  defp describe(tool) do
+    if System.get_env("STUB_DETAILED"),
+      do: Map.update!(tool, "description", &(&1 <> @detail)),
+      else: tool
+  end
 
   defp call("echo", arguments, id, grown), do: text(id, arguments["value"], grown)
 

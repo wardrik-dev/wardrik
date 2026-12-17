@@ -61,12 +61,22 @@ defmodule Wardrik.Tool do
           schema: keyword() | map(),
           run: (map(), Context.t() -> answer()),
           annotations: %{optional(atom()) => term()},
+          group: Wardrik.Tool.Group.t() | nil,
           private: map(),
           req_llm: ReqLLM.Tool.t()
         }
 
   @enforce_keys [:name, :description, :run, :req_llm]
-  defstruct [:name, :description, :run, :req_llm, schema: [], annotations: %{}, private: %{}]
+  defstruct [
+    :name,
+    :description,
+    :run,
+    :req_llm,
+    :group,
+    schema: [],
+    annotations: %{},
+    private: %{}
+  ]
 
   @doc """
   Builds a tool. Raises if a required option is missing.
@@ -80,6 +90,8 @@ defmodule Wardrik.Tool do
       default. The model is given a map without its `pattern`s, since providers read regular
       expressions differently or refuse them. Calls are still checked against all of it.
     * `:annotations` - see above.
+    * `:group` - the `Wardrik.Tool.Group` the tool belongs to. A tool without a group is in every
+      model call. See `Wardrik.ToolGroups`.
   """
   @spec new!(keyword()) :: t()
   def new!(opts) do

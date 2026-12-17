@@ -44,20 +44,6 @@ defmodule Wardrik.MCP.Servers do
   @spec tools(atom(), String.t()) :: [Wardrik.Tool.t()]
   def tools(mcp, name), do: offer(mcp, read(mcp, {:server, name}))
 
-  @doc """
-  Returns the tools of the server `name`. If nobody has connected to it yet, it connects as the
-  principal the turn acts for, who may have to sign in first.
-  """
-  @spec fetch_tools(atom(), String.t(), Wardrik.Context.t()) ::
-          {:ok, [Wardrik.Tool.t()]}
-          | {:park, Wardrik.Credentials.Authorization.t()}
-          | {:error, term()}
-  def fetch_tools(mcp, name, context) do
-    server = read(mcp, {:server, name})
-
-    with :ok <- ensure_listed(mcp, server, context), do: {:ok, tools(mcp, name)}
-  end
-
   @doc "Stores the tools listed by a server reached with a credential."
   @spec store_listed_tools(atom(), String.t(), [map()]) :: :ok
   def store_listed_tools(mcp, name, definitions) do
@@ -173,20 +159,6 @@ defmodule Wardrik.MCP.Servers do
       nil -> [Tool.connect(server)]
       definitions -> Tool.build_offered(server, definitions)
     end
-  end
-
-  defp ensure_listed(_mcp, nil, _context), do: :ok
-  defp ensure_listed(_mcp, %Server{credential_name: nil}, _context), do: :ok
-
-  defp ensure_listed(mcp, server, context) do
-    case store_listed_tools(mcp, server.name) do
-      nil -> list_as(server, context)
-      _definitions -> :ok
-    end
-  end
-
-  defp list_as(server, context) do
-    with {:ok, _client} <- Connection.open(server, context), do: :ok
   end
 
   defp store_listed_tools(mcp, name) do

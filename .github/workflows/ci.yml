@@ -51,6 +51,8 @@ jobs:
           restore-keys: ${{ runner.os }}-${{ matrix.package }}-
 
       - run: mix deps.get
+      # The cached build can hold types from before a sibling package changed.
+      - run: mix compile --force
       - run: mix precommit
 
   modules:

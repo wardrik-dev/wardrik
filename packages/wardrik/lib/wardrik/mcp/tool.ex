@@ -31,7 +31,8 @@ defmodule Wardrik.MCP.Tool do
       description: Map.get(definition, "description", name),
       schema: Map.get(definition, "inputSchema", %{"type" => "object"}),
       run: fn arguments, context -> call(server, name, arguments, context) end,
-      annotations: annotations(server, name, hints(definition))
+      annotations: annotations(server, name, hints(definition)),
+      group: build_group(server)
     )
   end
 
@@ -41,11 +42,17 @@ defmodule Wardrik.MCP.Tool do
     Wardrik.Tool.new!(
       name: "#{Server.prefix(server)}__connect",
       description:
-        "Connects to #{server.name} as whoever you act for, signing in first if they must. Its tools come with the next turn.",
+        "Connects to #{server.name} as whoever you act for, signing in first if they must. You can call its tools once it's connected.",
       schema: %{"type" => "object", "properties" => %{}},
       run: fn _arguments, context -> handle_connect(server, context) end,
       annotations: [read_only: true, idempotent: true]
     )
+  end
+
+  defp build_group(server) do
+    server
+    |> Server.prefix()
+    |> Wardrik.Tool.Group.new()
   end
 
   defp annotations(server, name, hints) do
@@ -112,9 +119,15 @@ defmodule Wardrik.MCP.Tool do
 
   defp handle_connect(server, context) do
     case Connection.open(server, context) do
-      {:ok, _client} -> {:ok, "Connected to #{server.name}. Its tools come with the next turn."}
-      {:park, authorization} -> {:park, authorization}
-      {:error, reason} -> {:error, "#{server.name} didn't connect: #{Reason.message(reason)}"}
+      {:ok, _client} ->
+        {:ok,
+         "Connected to #{server.name}. If you don't see its tools yet, they come with the next turn."}
+
+      {:park, authorization} ->
+        {:park, authorization}
+
+      {:error, reason} ->
+        {:error, "#{server.name} didn't connect: #{Reason.message(reason)}"}
     end
   end
 

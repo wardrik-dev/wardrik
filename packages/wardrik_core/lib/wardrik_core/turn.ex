@@ -4,6 +4,7 @@ defmodule WardrikCore.Turn do
   alias Wardrik.Reason
   alias Wardrik.Resume
   alias Wardrik.Tool.Name
+  alias Wardrik.ToolGroups
   alias WardrikCore.Event
   alias WardrikCore.InDoubt
   alias WardrikCore.Retry
@@ -288,7 +289,10 @@ defmodule WardrikCore.Turn do
   defp generate(%Context{} = context), do: call(context, &dispatch(context, &1))
 
   defp call(context, on_chunk) do
-    tools = Enum.map(context.tools, fn tool -> tool.req_llm end)
+    tools =
+      context
+      |> ToolGroups.list_sent()
+      |> Enum.map(& &1.req_llm)
 
     opts = [tools: tools] ++ Context.model_options(context, context.model)
     spec = Context.spec(context, context.model)

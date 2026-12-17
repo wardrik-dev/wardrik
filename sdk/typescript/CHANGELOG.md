@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `AgentDefinition` has `tools_on_demand`. Set it to `false` to send all the agent's tools with every
+  model call.
+
 ## 0.1.5 (2026-12-16)
 
 - `servers.put` takes a broker's credential as `auth`.

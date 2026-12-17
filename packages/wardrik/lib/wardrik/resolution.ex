@@ -122,7 +122,8 @@ defmodule Wardrik.Resolution do
          capabilities:
            got.capabilities ++
              got.workspace[:capabilities] ++
-             [{Wardrik.Workspace.Knowledge, shared}] ++ sources(Wardrik.MCP.Sources, opts),
+             [{Wardrik.Workspace.Knowledge, shared}] ++
+             sources(Wardrik.MCP.Sources, opts) ++ tool_groups(definition),
          middleware:
            got.workspace[:middleware] ++
              [{Wardrik.Workspace.Conventions, shared}] ++
@@ -143,6 +144,9 @@ defmodule Wardrik.Resolution do
 
   defp sources(module, opts),
     do: if(opts[:definition]["knowledge"] == false, do: [], else: [{module, opts}])
+
+  defp tool_groups(%{"tools_on_demand" => false}), do: []
+  defp tool_groups(_definition), do: [Wardrik.ToolGroups]
 
   # An invalid request names each problem. Anything else, as a store down, comes back alone.
   defp all(checked) do
