@@ -12,7 +12,10 @@ defmodule Wardrik.Credentials.Broker do
     credentials: [
       type: {:list, :string},
       required: true,
-      doc: "The credential names the broker answers. Wardrik's vault answers the rest."
+      doc: """
+      The credentials the broker answers, by name or glob, as `["gmail", "team-*"]`. Wardrik's
+      vault answers the rest.
+      """
     ],
     req_options: [type: :keyword_list, default: [], doc: "Merged into each `Req` request."]
   ]
@@ -68,6 +71,7 @@ defmodule Wardrik.Credentials.Broker do
 
   alias Wardrik.Credentials.Endpoint
   alias Wardrik.Credentials.Request
+  alias Wardrik.Policy.Name
   alias Wardrik.Principal
   alias Wardrik.Triggers.Webhook
 
@@ -89,14 +93,23 @@ defmodule Wardrik.Credentials.Broker do
     {:ok, table}
   end
 
+  @doc "Returns whether `wardrik` has a broker that answers the credential `name`."
+  @spec answers?(Wardrik.t(), String.t()) :: boolean()
+  def answers?(%Wardrik{broker: nil}, _name), do: false
+
+  def answers?(%Wardrik{broker: %{credentials: globs}}, name) do
+    globs
+    |> Enum.map(&Name.glob/1)
+    |> Enum.any?(&Name.glob?(&1, name))
+  end
+
   @impl Wardrik.Credentials
   def resolve(%Request{name: name} = request, instance) do
     wardrik = Wardrik.Instance.fetch!(instance)
-    settings = wardrik.broker
 
-    if name in settings.credentials,
+    if answers?(wardrik, name),
       do: fetch_from_broker(request, wardrik),
-      else: call_fallback(settings.fallback, :resolve, request)
+      else: call_fallback(wardrik.broker.fallback, :resolve, request)
   end
 
   @impl Wardrik.Credentials
@@ -104,15 +117,14 @@ defmodule Wardrik.Credentials.Broker do
 
   def report_refusal(%Request{name: name} = request, instance) do
     wardrik = Wardrik.Instance.fetch!(instance)
-    settings = wardrik.broker
 
-    if name in settings.credentials do
+    if answers?(wardrik, name) do
       table = build_table_name(wardrik.name)
       :ets.delete(table, build_cache_key(request))
       :ets.insert(table, {{:refused, build_cache_key(request)}})
       :ok
     else
-      call_fallback(settings.fallback, :refused, request)
+      call_fallback(wardrik.broker.fallback, :refused, request)
     end
   end
 

@@ -6,7 +6,7 @@ defmodule Wardrik.MCPServer do
     * `:name` - what its agents call it: its tools are `name__tool`.
     * `:source` - `:config` for one the deployment starts with, `:runtime` for one added since.
     * `:url` - its URL, or `nil` for a command the deployment starts.
-    * `:auth` - how its agents sign in to it: `:oauth`, `:secret` or `:none`.
+    * `:auth` - how its agents sign in to it: `:oauth`, `:secret`, `:broker` or `:none`.
     * `:settings` - for one saved at runtime, what it was saved with, as `servers.put` takes it,
       with string keys.
   """
@@ -18,7 +18,7 @@ defmodule Wardrik.MCPServer do
       name: "name",
       source: {"source", [:config, :runtime]},
       url: "url",
-      auth: {"auth", [:oauth, :secret, :none]},
+      auth: {"auth", [:oauth, :secret, :broker, :none]},
       settings: "settings"
     ]
 end

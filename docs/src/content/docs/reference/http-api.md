@@ -1145,7 +1145,7 @@ without `__`. Agents list the server's tools as `name/*`.
 | Field | Type | Description |
 | --- | --- | --- |
 | `url` | string, required | the server's `https` Streamable HTTP URL |
-| `auth` | object, required | `{"none": {}}`, `{"secret": {"name": ..., "header": ..., "scheme": ...}}`, or `{"oauth": {...}}` |
+| `auth` | object, required | `{"none": {}}`, `{"secret": {"name": ..., "header": ..., "scheme": ...}}`, `{"oauth": {...}}`, or `{"broker": {"credential": ...}}` |
 | `only` | array | the tools to include, by name or glob |
 | `except` | array | the tools to exclude, by name or glob |
 | `trusted` | boolean | `true` marks the server's results as [trusted](/build/mcp/#trust-a-servers-results); default `false`; requires `trust` on `mcp_server` |
@@ -1153,6 +1153,11 @@ without `__`. Agents list the server's tools as `name/*`.
 
 `oauth` takes `scopes`, plus either `provider` (an OAuth app's name) or `issuer`, `client_id` and
 `client_secret`. When `oauth` is empty, the daemon discovers the server's OAuth metadata.
+
+`broker` takes the name of a credential that the deployment's
+[broker](/build/accounts/#a-credential-broker) gives. If no broker gives it, the request returns
+`400`. `connected` is always `true`, because the broker decides who must sign in when an agent
+calls the server.
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/owners/acme/servers/crm -H "Authorization: Bearer $WARDRIK_TOKEN" \

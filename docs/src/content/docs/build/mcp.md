@@ -109,7 +109,8 @@ Authentication:
 
 - `--oauth`, with one `--scope` per scope: the owner signs in at the URL that `server save` prints.
 - `--secret NAME`: a vault secret that the owner stored `--for header`.
-- Neither flag: Wardrik calls the server without authentication.
+- `--broker CREDENTIAL`: a credential that your [broker](/build/accounts/#a-credential-broker) gives.
+- None of these flags: Wardrik calls the server without authentication.
 
 Over HTTP:
 

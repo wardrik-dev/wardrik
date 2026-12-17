@@ -2056,7 +2056,7 @@ export interface Server {
   /**
    * How its agents sign in to it.
    */
-  auth: "oauth" | "secret" | "none";
+  auth: "oauth" | "secret" | "broker" | "none";
   /**
    * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except, trusted and knowledge. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
    */
@@ -2171,6 +2171,17 @@ export interface ServerInput {
            * The prefix before the secret in the header. Defaults to Bearer. Set it to an empty string to send only the secret.
            */
           scheme?: string;
+        };
+      }
+    | {
+        /**
+         * A credential that the deployment's broker gives for each user. If a user hasn't connected their account, the call waits until they sign in at the broker's link.
+         */
+        broker: {
+          /**
+           * The name of the credential. The broker must be set up to answer it. If the broker gives a URL, agents reach the server at that URL instead of url.
+           */
+          credential: string;
         };
       };
   /**

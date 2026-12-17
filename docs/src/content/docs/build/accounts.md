@@ -155,6 +155,29 @@ mcp:
     credential: gmail
 ```
 
+### Add a server that uses the broker
+
+You can also add servers while the daemon runs. In `credentials`, use a glob to cover the
+credentials you add later:
+
+```yaml title="~/.config/wardrik/config.yaml"
+broker:
+  url: https://broker.internal/credentials
+  secret: ${BROKER_SECRET}
+  credentials: [team-*]
+```
+
+Then name the credential when you save the server:
+
+```sh
+wardrik server save notion --url https://mcp.notion.com/mcp --broker team-notion --org acme
+```
+
+- The server receives the credential of each user whose agent calls it. Only add servers you trust
+  with it.
+- A glob also covers OAuth providers and secrets whose names match. The broker then gives those
+  credentials too, so use a prefix that only the broker's credentials have.
+
 ## Details
 
 - Browser sign-ins redirect to `{base_url}/oauth/callback`. Register that URL with the provider.

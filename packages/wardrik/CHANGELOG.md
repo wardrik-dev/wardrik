@@ -12,6 +12,11 @@
 - An MCP server with `knowledge: true` is a knowledge source for every agent that reaches it. An agent
   opens it with the `knowledge_open` tool, and the conversation then has the server's read-only tools.
 - A definition with `knowledge: false` gets neither.
+- `servers.put` takes `{"broker": {"credential": name}}` as `auth`, so a server added while Wardrik
+  runs can use a credential from your broker. `Wardrik.MCPServer`'s `:auth` can be `:broker`.
+- The broker's `:credentials` takes globs, as `["team-*"]`.
+- A call that waits for a sign-in no longer also has a `wardrik.tool_call.completed` event that says it
+  failed.
 - A call to a tool the agent doesn't have fails at once. Before, a policy could ask a person to
   approve the call, which then failed.
 
