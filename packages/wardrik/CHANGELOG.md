@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-16)
 
 - `knowledge_open` lists a source's read-only tools, one line each, and the agent then opens only the
   tools it needs. Before, it opened all of them, so a source with many tools made each later model call

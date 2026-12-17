@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-16)
 
 - An agent that opens a knowledge source gets a short list of the source's tools, and opens only those it
   needs. It connects to the source by itself.
@@ -8,6 +8,7 @@
   `wardrik server save --broker CREDENTIAL` or over HTTP. The broker's `credentials` takes globs, such
   as `team-*`.
 - When a call waits for a sign-in, `wardrik agent ask` no longer also shows it as failed.
+- On the dashboard, only the pages in the sidebar scroll. The top and the bottom stay in place.
 
 ## 0.1.6 (2026-12-16)
 
