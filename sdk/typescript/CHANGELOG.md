@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-16)
 
 - `servers.put` takes `trusted`.
 - `client.knowledge` lists, reads, searches, writes and deletes the files an owner shares with agents.
