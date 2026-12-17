@@ -400,5 +400,5 @@ jobs:
           GH_TOKEN: ${{ secrets.CLOUD_WORKFLOW_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          gh workflow run bump-wardrik.yml --repo "$GITHUB_REPOSITORY_OWNER/wardrik_cloud" \
+          gh workflow run bump-wardrik.yml --repo "$GITHUB_REPOSITORY_OWNER/wardrik_cloud" --ref main \
             --field version="$VERSION"
