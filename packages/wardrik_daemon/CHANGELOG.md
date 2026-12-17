@@ -20,6 +20,7 @@
 - The assistant has the tools `config_read` and `config_save` for the same settings. They work once its
   role has the verbs `read` and `save` on `deployment`.
 - The dashboard's Health page also checks the saved settings. Before, it checked only `config.yaml`.
+- Agents share one copy of the tools of each MCP server, instead of holding one each.
 
 ## 0.1.8 (2026-12-17)
 

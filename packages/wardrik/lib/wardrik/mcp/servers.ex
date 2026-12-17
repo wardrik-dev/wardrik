@@ -6,6 +6,7 @@ defmodule Wardrik.MCP.Servers do
   alias Wardrik.MCP.Connection
   alias Wardrik.MCP.Server
   alias Wardrik.MCP.Tool
+  alias Wardrik.MCP.ToolList
 
   @doc "Starts the server registry and the servers in `settings`."
   @spec start_link(map()) :: GenServer.on_start()
@@ -44,7 +45,7 @@ defmodule Wardrik.MCP.Servers do
   @spec tools(atom(), String.t()) :: [Wardrik.Tool.t()]
   def tools(mcp, name), do: offer(mcp, read(mcp, {:server, name}))
 
-  @doc "Stores the tools listed by a server reached with a credential."
+  @doc "Stores the tools listed by a server reached with a credential, so that every node and a restart have them."
   @spec store_listed_tools(atom(), String.t(), [map()]) :: :ok
   def store_listed_tools(mcp, name, definitions) do
     mcp
@@ -138,10 +139,11 @@ defmodule Wardrik.MCP.Servers do
           |> tools()
           |> Wardrik.Store.put(name, definitions)
 
-    table = name(settings.mcp)
-    true = :ets.insert(table, {{:listed, name}, definitions})
-    {:reply, :ok, state}
+    {:reply, share_tools(state, name, definitions), state}
   end
+
+  def handle_call({:share, name, definitions}, _from, state),
+    do: {:reply, share_tools(state, name, definitions), state}
 
   @impl GenServer
   def handle_info(:reconcile, state) do
@@ -154,18 +156,27 @@ defmodule Wardrik.MCP.Servers do
   defp offer(mcp, %Server{credential_name: nil} = server),
     do: Connection.tools(mcp, server.name)
 
-  defp offer(mcp, server) do
-    case store_listed_tools(mcp, server.name) do
-      nil -> [Tool.connect(server)]
-      definitions -> Tool.build_offered(server, definitions)
+  defp offer(mcp, server),
+    do: ToolList.get(mcp, server.name) || read_stored(mcp, server) || [Tool.connect(server)]
+
+  defp read_stored(mcp, %Server{name: name}) do
+    with %Wardrik.Store{} = store <- read(mcp, :store),
+         definitions when is_list(definitions) <- store_tools(store, name) do
+      :ok =
+        mcp
+        |> name()
+        |> GenServer.call({:share, name, definitions})
+
+      ToolList.get(mcp, name)
+    else
+      _none -> nil
     end
   end
 
-  defp store_listed_tools(mcp, name) do
-    case {read(mcp, {:listed, name}), read(mcp, :store)} do
-      {nil, nil} -> nil
-      {nil, store} -> store_tools(store, name)
-      {definitions, _store} -> definitions
+  defp share_tools(%{servers: servers}, name, definitions) do
+    case Map.fetch(servers, name) do
+      {:ok, server} -> ToolList.put(server, definitions)
+      :error -> :ok
     end
   end
 
@@ -224,7 +235,10 @@ defmodule Wardrik.MCP.Servers do
   defp start(%{settings: settings} = state, server) do
     server = %{server | mcp: settings.mcp, secret: settings.secret}
 
-    if server.credential_name == nil, do: connect(settings.mcp, server)
+    if server.credential_name == nil,
+      do: connect(settings.mcp, server),
+      else: ToolList.delete(settings.mcp, server.name)
+
     table = name(settings.mcp)
     true = :ets.insert(table, {{:server, server.name}, server})
     %{state | servers: Map.put(state.servers, server.name, server)}
@@ -243,7 +257,7 @@ defmodule Wardrik.MCP.Servers do
     :ok = Connection.close(state.settings.mcp, name)
     table = name(state.settings.mcp)
     true = :ets.delete(table, {:server, name})
-    true = :ets.delete(table, {:listed, name})
+    :ok = ToolList.delete(state.settings.mcp, name)
     %{state | servers: Map.delete(state.servers, name)}
   end
 
