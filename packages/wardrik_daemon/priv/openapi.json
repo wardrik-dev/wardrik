@@ -1616,6 +1616,70 @@
                 "description": "Where the Sprites API is. https://api.sprites.dev unless set."
               }
             }
+          },
+          "media": {
+            "description": "Where the images and videos that agents share from their computers are kept. Anyone with a file's link can open it. Agents can't share files unless it's set.",
+            "oneOf": [
+              {
+                "title": "A bucket",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "bucket",
+                  "endpoint",
+                  "public_url"
+                ],
+                "description": "An S3 bucket. Its access key is the deployment's secrets MEDIA_ACCESS_KEY_ID and MEDIA_SECRET_ACCESS_KEY.",
+                "properties": {
+                  "bucket": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The bucket's name."
+                  },
+                  "endpoint": {
+                    "type": "string",
+                    "pattern": "^https?://",
+                    "description": "Where the S3 API is."
+                  },
+                  "public_url": {
+                    "type": "string",
+                    "pattern": "^https?://",
+                    "description": "Where anyone can read the bucket's files."
+                  },
+                  "region": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The bucket's region. auto unless set."
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The folder in the bucket. wardrik-media unless set. Deployments that share a bucket each need their own."
+                  },
+                  "keep_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The days to keep each file. 30 unless set."
+                  }
+                }
+              },
+              {
+                "title": "A service",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "url"
+                ],
+                "description": "An HTTP service that answers where to upload each file. Its token is the deployment's secret MEDIA_TOKEN.",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https?://",
+                    "description": "The service's address."
+                  }
+                }
+              }
+            ]
           }
         },
         "examples": [

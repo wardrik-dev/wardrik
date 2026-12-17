@@ -511,6 +511,18 @@ defmodule WardrikDaemon.ConfigTest do
     assert media[:token] == "t0ken"
   end
 
+  test "reads media without its keys, and names the secrets that it needs", context do
+    for {yaml, secrets} <- [
+          {"{url: https://m.test}", ["MEDIA_TOKEN"]},
+          {"{url: https://m.test, token: t}", []},
+          {"{bucket: b, endpoint: https://s3.test, public_url: https://m.test}",
+           ["MEDIA_ACCESS_KEY_ID", "MEDIA_SECRET_ACCESS_KEY"]}
+        ] do
+      assert {:ok, config} = read(context, "media: #{yaml}\n")
+      assert Config.Media.list_secrets(config.computers.storage) == secrets
+    end
+  end
+
   test "signs an API's and a server's credential in with the provider of that name", context do
     assert {:ok, config} =
              read(context, """
@@ -642,9 +654,10 @@ defmodule WardrikDaemon.ConfigTest do
       {"events: {url: https://e.test, secret: s, types: [wardrik.run.done]}",
        "events: invalid list in :types option"},
       {"media: {bucket: b, colour: red}", "media: unknown options [:colour]"},
-      {"media: {url: https://m.test}", "media: required :token option not found"},
+      {"media: {token: t}", "media: unknown options [:token]"},
+      {"media: {url: https://m.test, keys: k}", "media: unknown options [:keys]"},
       {"media: {url: https://m.test, token: t, bucket: b}", "media: unknown options [:bucket]"},
-      {"media: {}", "media: is a bucket's keys, or a service's url and token"},
+      {"media: {}", "media: is a bucket's keys, or a service's url"},
       {"harnesses: {c: 1}", "harnesses.c: is a harness's keys, with a command"},
       {"checkouts: {c: 1}", "checkouts.c: is a repository's path"},
       {"rest: {a: {base_url: https://a.test}}", "rest.a: is an API's keys, with one discovery"},

@@ -89,7 +89,7 @@ tools: [web_search, files, github/*, agents/*]
 | `agents/*` | `agents_list`, `agent_read`, `agent_definition_read`, `agent_ask`, `agent_define`, `agent_schedule`, `agent_trigger_set`, `agent_trigger_remove` |
 | `ops/read` | every operation that only reads, as a tool named after it: `agent_runs`, `agent_timeline`, `agent_calls`, `agent_resolved`, `agent_runtime`, `interrupts_list`, `audit_list`, `deployment_nodes`, `deployment_runtime` and the rest |
 | `ops/ID` | one operation, such as `ops/agent.runs` or `ops/agent.stop`. No tool can approve or deny a call |
-| `settings` | `settings_list`, `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `secret_request` |
+| `settings` | `settings_list`, `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `config_read`, `config_save`, `secret_request` |
 | `help` | `wardrik_about`, `wardrik_doctor`, `docs_search`, `docs_read` |
 | `*` | all of the above but `ops/` |
 

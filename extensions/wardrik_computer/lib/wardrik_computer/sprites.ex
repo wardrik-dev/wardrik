@@ -7,7 +7,11 @@ defmodule WardrikComputer.Sprites do
              keys: [
                type: {:tuple, [:atom, :any]},
                doc:
-                 "A `Wardrik.Keys` module that gives the token, as `{module, opts}`. Each request asks it for the key `SPRITES_TOKEN`, for no principal, so a new token works at once."
+                 "A `Wardrik.Keys` module that gives the token, as `{module, opts}`. Each request asks it for the key `SPRITES_TOKEN`, for `:principal`, so a new token works at once."
+             ],
+             principal: [
+               type: {:struct, Wardrik.Principal},
+               doc: "Who the keys from `:keys` belong to. Required with `:keys`."
              ],
              prefix: [
                type: :string,
@@ -67,19 +71,18 @@ defmodule WardrikComputer.Sprites do
 
   @behaviour WardrikComputer.Adapter
 
-  alias Wardrik.Keys
-  alias Wardrik.Reason
   alias WardrikComputer.Command
   alias WardrikComputer.Computer
   alias WardrikComputer.Entry
   alias WardrikComputer.File
   alias WardrikComputer.Job
+  alias WardrikComputer.Key
   alias WardrikComputer.Output
   alias WardrikComputer.Service
   alias WardrikComputer.Sprites.Client
   alias WardrikComputer.Unavailable
 
-  @token "SPRITES_TOKEN"
+  @token %Key{name: "SPRITES_TOKEN", option: :token, when_missing: "Computers can't run"}
   @checkpoint "ready"
   @pause 1_000
   @most_output 10_485_760
@@ -125,7 +128,7 @@ defmodule WardrikComputer.Sprites do
     case build_client(opts) do
       {:ok, client} -> list_pages(client, nil, [])
       {:error, :not_found} -> {:ok, []}
-      {:error, reason} -> {:error, describe_unread(reason)}
+      {:error, reason} -> {:error, Key.explain(@token, reason)}
     end
   end
 
@@ -223,29 +226,13 @@ defmodule WardrikComputer.Sprites do
   end
 
   defp new_client(opts) do
-    with {:error, reason} <- build_client(opts), do: {:error, describe_unread(reason)}
+    with {:error, reason} <- build_client(opts), do: {:error, Key.explain(@token, reason)}
   end
 
   defp build_client(opts) do
     opts = NimbleOptions.validate!(opts, @options)
-    with {:ok, token} <- fetch_token(opts), do: {:ok, Client.new(token, opts)}
+    with {:ok, token} <- Key.fetch(@token, opts), do: {:ok, Client.new(token, opts)}
   end
-
-  defp fetch_token(opts) do
-    case Keyword.fetch(opts, :token) do
-      {:ok, token} -> {:ok, token}
-      :error -> fetch_key(Keyword.fetch!(opts, :keys))
-    end
-  end
-
-  defp fetch_key({module, opts}),
-    do: module.fetch(%Keys.Request{name: @token, principal: nil}, opts)
-
-  defp describe_unread(:not_found),
-    do:
-      "Computers can't run, because there's no #{@token}. Ask a person to save one. It works at once."
-
-  defp describe_unread(reason), do: "#{@token} can't be read: #{Reason.message(reason)}"
 
   defp sprite_path(client, id), do: "/v1/sprites/" <> name_sprite(client, id)
   defp name_sprite(client, id), do: client.prefix <> "-" <> id

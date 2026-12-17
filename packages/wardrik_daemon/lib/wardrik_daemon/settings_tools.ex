@@ -9,11 +9,15 @@ defmodule WardrikDaemon.SettingsTools do
   | --- | --- |
   | `settings_list` | Lists an owner's servers, notify targets, OAuth apps, computers or secrets, never a secret's value. |
   | `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save` | Adds one, or replaces the one with the same name. It asks a person unless the policy allows it. |
+  | `config_read` | Reads the deployment's settings, such as limits, model endpoints and `media`. |
+  | `config_save` | Saves the deployment's settings in place of those saved before. It asks a person unless the policy allows it. |
   | `secret_request` | Answers where a person seals a secret: the dashboard's Secrets page, and the `wardrik vault put` command. |
 
     * Each acts for the agent's principal, with actor `{:agent, id}`, and is checked as the HTTP
       API checks it. See `WardrikDaemon.Settings`.
     * The owner is the agent's principal unless the call names another.
+    * `config_read` and `config_save` need a role on the deployment, with the verbs `read` and `save`
+      on `deployment`.
     * An agent never sees or sets a secret's value. A person seals it.
     * The tools are the group `settings`, which the agent opens when it needs them. See
       `Wardrik.ToolGroups`.
@@ -32,7 +36,7 @@ defmodule WardrikDaemon.SettingsTools do
 
   @group Tool.Group.new("settings",
            summary:
-             "Read and save MCP servers, notify targets, OAuth apps and computers, and ask a person to seal a secret."
+             "Read and save MCP servers, notify targets, OAuth apps, computers and the deployment's settings, and ask a person to seal a secret."
          )
 
   @saves [
@@ -58,7 +62,8 @@ defmodule WardrikDaemon.SettingsTools do
   def tools(%Wardrik.Context{agent_id: id, principal: principal}, opts) do
     me = %{daemon: Keyword.fetch!(opts, :daemon), id: id, principal: principal}
 
-    [list(me), request(me)] ++ for {name, kind, about} <- @saves, do: save(me, name, kind, about)
+    [list(me), request(me), read_config(me), save_config(me)] ++
+      for {name, kind, about} <- @saves, do: save(me, name, kind, about)
   end
 
   defp list(me) do
@@ -96,6 +101,44 @@ defmodule WardrikDaemon.SettingsTools do
       end,
       annotations: [gated: true]
     )
+  end
+
+  defp read_config(me) do
+    Tool.new!(
+      name: "config_read",
+      group: @group,
+      description:
+        "Read the deployment's settings: how much each node takes on, timeouts, model endpoints and limits, where computers run, and media, where the images and videos that agents share are kept. saved holds the settings you can change with config_save. config holds those that config.yaml sets, which win.",
+      schema: %{"type" => "object", "properties" => %{}},
+      run: fn args, _context ->
+        run(me, args, fn operations, _owner -> read_saved(operations) end)
+      end,
+      annotations: [read_only: true, idempotent: true]
+    )
+  end
+
+  defp read_saved(operations) do
+    with {:ok, settings} <- Operations.run(operations, "config.read", %{}),
+         do: {:ok, Map.delete(settings, "schema")}
+  end
+
+  defp save_config(me) do
+    Tool.new!(
+      name: "config_save",
+      group: @group,
+      description:
+        "Save the deployment's settings in place of those saved before. Call config_read first, change its saved settings, and send all of them: a setting you leave out is removed. Wardrik then restarts, which takes a few seconds. Keys never go in settings. media needs the deployment's secret MEDIA_TOKEN for a service, or MEDIA_ACCESS_KEY_ID and MEDIA_SECRET_ACCESS_KEY for a bucket: call secret_request for each, with purpose api_key and owner deployment.",
+      schema: Operations.get("config.save").input,
+      run: fn args, _context ->
+        run(me, args, fn operations, _owner -> save_settings(operations, args) end)
+      end,
+      annotations: [gated: true, idempotent: true]
+    )
+  end
+
+  defp save_settings(operations, settings) do
+    with {:ok, saved} <- Operations.run(operations, "config.save", settings),
+         do: {:ok, Map.delete(saved, "schema")}
   end
 
   defp request(me) do

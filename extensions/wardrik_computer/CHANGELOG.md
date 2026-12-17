@@ -4,7 +4,10 @@
 
 - `WardrikComputer.build_tools/3` returns the tools for a template that isn't in `:templates`, such as one
   that a user saved. `:templates` can now be empty.
-- `WardrikComputer.Sprites` takes `:keys` instead of `:token`, to look up the token for each request.
+- `WardrikComputer.Sprites` takes `:keys` and `:principal` instead of `:token`, to look up the token for each
+  request.
+- `WardrikComputer.Bucket` and `WardrikComputer.MediaService` take `:keys` and `:principal` instead of
+  their keys, to look them up for each request.
 - A template's secret can name the `Wardrik.Keys` that holds its key, as `{:key, name, {module, opts}}`.
 
 ## 0.1.0 (2026-12-16)

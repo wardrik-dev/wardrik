@@ -74,7 +74,8 @@ defmodule WardrikComputer.SpritesTest do
   describe "without a token" do
     setup context do
       keys = fn answer -> {WardrikComputer.Test.Vault, %{"SPRITES_TOKEN" => answer}} end
-      %{keys: keys, options: Keyword.delete(context.opts, :token)}
+      options = Keyword.delete(context.opts, :token)
+      %{keys: keys, options: [principal: %Wardrik.Principal{id: "acme"}] ++ options}
     end
 
     test "each request asks the keys for it", context do

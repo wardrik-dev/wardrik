@@ -1,6 +1,6 @@
 ---
 title: Give agents computers
-description: "Save a computer for your agents, give it a GitHub token, and limit what it reaches."
+description: "Save a computer for your agents, give it a GitHub token, let agents share screenshots, and limit what it reaches."
 sidebar:
   order: 3
 ---
@@ -73,6 +73,127 @@ seal it with `--for api_key` and use `--key`, as `--key NPM_TOKEN=NPM_TOKEN`. Th
 the computer's owner.
 
 An agent can read every secret that its commands get. Use narrow credentials that expire soon.
+
+## Let agents share screenshots and videos
+
+Say where to keep the files, and each agent with a computer also gets a tool such as `app__share`.
+The tool uploads an image or video and returns a link, which the agent can put in a pull request.
+**Anyone who has the link can open the file.**
+
+To use an S3 bucket, allow public reads but not public listing. Seal an access key that can read,
+write, list and delete objects in this bucket only:
+
+```sh
+wardrik vault put MEDIA_ACCESS_KEY_ID --for api_key
+wardrik vault put MEDIA_SECRET_ACCESS_KEY --for api_key
+```
+
+Then choose the bucket under Computers on the dashboard's Settings page, or save it in a file with the
+other [settings](/run/dashboard/#change-settings) that you want to keep:
+
+```yaml title="settings.yaml"
+media:
+  bucket: acme-media
+  endpoint: https://account.r2.cloudflarestorage.com
+  public_url: https://media.acme.example
+```
+
+```sh
+wardrik config save settings.yaml
+```
+
+- Saving the setting restarts Wardrik, which takes a few seconds. A new key works at once.
+- Wardrik deletes each file after 30 days. Set `keep_days` to change that.
+- To keep the bucket's key out of Wardrik, [run your own upload service](#run-your-own-upload-service).
+- The dashboard's Health page says whether the bucket or service accepts the key.
+- A computer uploads its own files. If you limit what it reaches, also list the host that it uploads to,
+  such as the host of `endpoint`.
+
+### Run your own upload service
+
+Instead of a bucket, `media` can name an HTTP service of yours. The service decides where each file
+goes, and it alone holds the bucket's key. This one gives out upload links to an S3 bucket:
+
+```sh
+npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
+```
+
+```ts title="media.mts"
+import { randomUUID, timingSafeEqual } from "node:crypto";
+import { createServer } from "node:http";
+import { json } from "node:stream/consumers";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+type File = { name: string; type: string; bytes: number };
+
+const { MEDIA_TOKEN, BUCKET, PUBLIC_URL, S3_ENDPOINT } = process.env;
+if (!MEDIA_TOKEN) throw new Error("Set MEDIA_TOKEN.");
+
+const s3 = new S3Client({ endpoint: S3_ENDPOINT, region: "auto", forcePathStyle: true });
+const expected = Buffer.from(`Bearer ${MEDIA_TOKEN}`);
+
+function isAllowed(header = "") {
+  const given = Buffer.from(header);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+async function createUpload({ name, type, bytes }: File) {
+  const key = `${randomUUID()}/${name.replace(/[^\w.-]+/g, "-")}`;
+  const put = new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: type, ContentLength: bytes });
+  const url = await getSignedUrl(s3, put, { expiresIn: 600, signableHeaders: new Set(["content-type"]) });
+  return { url, headers: { "content-type": type }, link: `${PUBLIC_URL}/${key}` };
+}
+
+createServer(async (request, response) => {
+  const send = (status: number, body: object) =>
+    response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+
+  if (!isAllowed(request.headers.authorization)) return send(401, { error: "Wrong token." });
+  if (request.method === "GET") return send(200, {});
+
+  const file = (await json(request)) as File;
+  if (file.bytes > 50_000_000) return send(413, { error: "Files can have at most 50 MB." });
+  send(201, await createUpload(file));
+}).listen(8080);
+```
+
+Choose a long random token, and run the service with it and the bucket's key:
+
+```sh
+MEDIA_TOKEN=... BUCKET=acme-media PUBLIC_URL=https://media.acme.example \
+  S3_ENDPOINT=https://account.r2.cloudflarestorage.com \
+  AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... node media.mts
+```
+
+Serve it over HTTPS, then seal the same token and save the service's URL:
+
+```sh
+wardrik vault put MEDIA_TOKEN --for api_key
+```
+
+```yaml title="settings.yaml"
+media:
+  url: https://uploads.acme.example
+```
+
+Wardrik sends the token as `Authorization: Bearer TOKEN`, and makes two kinds of requests to the URL:
+
+| Request | Your service answers |
+| --- | --- |
+| `POST` with `{"name": "login.png", "type": "image/png", "bytes": 48213}` | `200` or `201` with the fields below |
+| `GET` | `200` if it accepts the token; the Health page uses this |
+
+| Field | Description |
+| --- | --- |
+| `url` | required; where the computer uploads the file, with one `PUT` request |
+| `headers` | the headers to send with the upload |
+| `link` | required; where anyone can open the file |
+| `expires_at` | when you delete the file, as `2027-01-14T09:30:00Z`; the agent's link then shows the date |
+
+- To refuse a file, answer another status with `{"error": "..."}`. The agent reads the message.
+- Wardrik doesn't delete files that your service keeps. Delete old ones yourself, for example with a
+  lifecycle rule on the bucket.
 
 ## Limit what it reaches
 

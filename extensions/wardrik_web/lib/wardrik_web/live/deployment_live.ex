@@ -29,7 +29,8 @@ defmodule WardrikWeb.DeploymentLive do
       title: "Model traffic",
       fields: ~w(max_per_provider max_concurrency limits fallbacks wait failures within open_for)
     },
-    %{id: "endpoints", title: "Model endpoints", fields: ~w(endpoints)}
+    %{id: "endpoints", title: "Model endpoints", fields: ~w(endpoints)},
+    %{id: "computers", title: "Computers", fields: ~w(media prefix base_url)}
   ]
 
   @impl true
@@ -137,6 +138,7 @@ defmodule WardrikWeb.DeploymentLive do
     do: for(field <- section.fields, is_map_key(config, field), do: {field, config[field]})
 
   defp format(rows) when is_list(rows), do: Enum.map_join(rows, ", ", &format_row/1)
+  defp format(row) when is_map(row), do: format_row(row)
   defp format(value), do: to_string(value)
 
   defp format_row(row), do: Enum.map_join(row, " ", &format_column/1)
@@ -153,7 +155,7 @@ defmodule WardrikWeb.DeploymentLive do
     ~H"""
     <.head
       title="Settings"
-      lead="How much this deployment takes on, and how its agents call models. Wardrik reads these settings as it starts, so saving a change restarts it on every node. That takes a few seconds, and agents then go on with their work."
+      lead="How much this deployment takes on, how its agents call models, and where their computers keep what they share. Wardrik reads these settings as it starts, so saving a change restarts it on every node. That takes a few seconds, and agents then go on with their work."
     >
       <:actions>
         <button

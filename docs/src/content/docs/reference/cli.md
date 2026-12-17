@@ -229,7 +229,7 @@ wardrik connection pair linear BCDF-GHJK
 | `vault import FILE [--all] [--for PURPOSE]` | seals the secrets an env file sets |
 
 - `put`, `ls` and `rm` apply to the deployment, or to `--org ORG` or `--user USER`. `setup` and `import` seal secrets for the deployment.
-- `vault setup` finds the secrets in `config.yaml`, `agents/` and `policies/`: each `${NAME}`, each model provider's API key, and `BRAVE_API_KEY` for `web_search`. It skips a secret that the vault or the env file already holds. `--check` lists the missing secrets and where to get each one, without asking.
+- `vault setup` finds the secrets in `config.yaml`, `agents/` and `policies/`: each `${NAME}`, each model provider's API key, `BRAVE_API_KEY` for `web_search`, and the keys of `computers` and `media`. It skips a secret that the vault or the env file already holds. `--check` lists the missing secrets and where to get each one, without asking.
 - `vault import` seals each variable in the file that the deployment needs. `--all` seals every variable in the file.
 - `--for` is `api_key`, `client_secret`, `header` or `signing_secret`. A secret is only used for its purpose.
 - `${NAME}` in `config.yaml` resolves to the deployment's secret `NAME`.
@@ -273,10 +273,14 @@ wardrik token revoke mzxw6ytboi
 | `status` | prints the URL, and the agent count per node |
 | `web [AGENT]` | opens the [dashboard](/run/dashboard/)'s chat in your browser, signed in, with AGENT if given; `--print` only prints the link |
 | `reload [AGENT...]` | rereads agent files on every node |
+| `config show` | shows the [settings](/run/dashboard/#change-settings) saved while the daemon runs, as JSON |
+| `config save FILE` | replaces the saved settings with those in FILE, and restarts Wardrik to use them |
 | `audit` | prints the audit log, oldest first |
 | `uninstall [--purge] [--yes]` | stops the daemon and removes what install.sh installed; keeps the config, keys and store unless `--purge` |
 
 ```sh
 wardrik service install
 wardrik reload triage
+wardrik config show > settings.json
+wardrik config save settings.json
 ```

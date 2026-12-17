@@ -5,6 +5,11 @@
 - A Computers page shows, saves and removes the computers that agents work in. Turn it on with
   `computers: {module, opts}` in the router's `:settings`, where `module` is a `WardrikWeb.Settings`.
 
+- The Settings page of a Wardrik daemon has a Computers section, for where computers run and where the
+  files that agents share are kept.
+- A form opens a saved value with the choice that has all its required fields. Before, it always opened
+  an object with the first choice.
+
 ## 0.1.5 (2026-12-16)
 
 - The new `:sidebar_footer` option shows your own component at the bottom of the sidebar.

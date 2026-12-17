@@ -6,7 +6,8 @@ defmodule WardrikDaemon.RequiredSecrets do
     * the API key of each model provider that `defaults`, the gateway's fallbacks, an agent file,
       its `compaction` or a judge names, unless `models.endpoints` serves the model;
     * `BRAVE_API_KEY`, when an agent has `web_search` and `config.yaml` gives it no key;
-    * `SPRITES_TOKEN`, when `config.yaml` names `computers` and gives them no `sprites.token`.
+    * `SPRITES_TOKEN`, when `config.yaml` names `computers` and gives them no `sprites.token`;
+    * the keys of `media`, when it gives none. See `WardrikDaemon.Config.Media`.
 
   Each is a `WardrikDaemon.RequiredSecrets.Secret`, with where to get one from
   `WardrikDaemon.RequiredSecrets.Hints`. `wardrik vault setup` asks for those nothing holds.
@@ -17,13 +18,27 @@ defmodule WardrikDaemon.RequiredSecrets do
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.RequiredSecrets.Hints
   alias WardrikDaemon.RequiredSecrets.Secret
+  alias WardrikDaemon.SavedConfig
 
   @search_tools ["web_search", "*"]
 
-  @doc "Returns each secret the deployment in `dirs` needs, once, in the order first found."
-  @spec list(Dirs.t()) :: [Secret.t()]
-  def list(dirs) do
-    config = read_config(dirs)
+  @doc """
+  Returns each secret the deployment in `dirs` needs, once, in the order first found.
+
+  ## Options
+
+    * `:saved` - the settings that people saved, which fill in what `config.yaml` leaves out. See
+      `WardrikDaemon.SavedConfig`. None unless set.
+  """
+  @spec list(Dirs.t(), saved: SavedConfig.settings()) :: [Secret.t()]
+  def list(dirs, opts \\ []) do
+    saved = Keyword.get(opts, :saved, %{})
+
+    config =
+      dirs
+      |> read_config()
+      |> SavedConfig.fill(saved)
+
     agents = read_agents(dirs)
     policies = read_policies(dirs)
 
@@ -31,18 +46,22 @@ defmodule WardrikDaemon.RequiredSecrets do
       list_config_secrets(dirs),
       list_model_secrets(config, agents, policies),
       list_search_secrets(config, agents),
-      list_computer_secrets(config)
+      list_computer_secrets(config),
+      list_media_secrets(config)
     ]
     |> Enum.concat()
     |> merge_uses()
     |> Enum.map(&Hints.describe/1)
   end
 
-  @doc "Returns each secret the deployment in `dirs` needs that isn't in `held`, a list of names."
-  @spec list_missing(Dirs.t(), [String.t()]) :: [Secret.t()]
-  def list_missing(dirs, held) do
+  @doc """
+  Returns each secret the deployment in `dirs` needs that isn't in `held`, a list of names. Takes the
+  options of `list/2`.
+  """
+  @spec list_missing(Dirs.t(), [String.t()], saved: SavedConfig.settings()) :: [Secret.t()]
+  def list_missing(dirs, held, opts \\ []) do
     dirs
-    |> list()
+    |> list(opts)
     |> Enum.reject(&(&1.name in held))
   end
 
@@ -230,6 +249,27 @@ defmodule WardrikDaemon.RequiredSecrets do
   end
 
   defp list_computer_secrets(_config), do: []
+
+  defp list_media_secrets(config) do
+    case Config.Media.read(config["media"]) do
+      {:ok, storage} -> describe_media_secrets(storage)
+      {:error, _why} -> []
+    end
+  end
+
+  defp describe_media_secrets(storage) do
+    storage
+    |> Config.Media.list_secrets()
+    |> Enum.map(&describe_media_secret/1)
+  end
+
+  defp describe_media_secret(name),
+    do: %Secret{
+      name: name,
+      purpose: "api_key",
+      uses: ["the images and videos agents share"],
+      ask: "A key for the storage of the images and videos that agents share."
+    }
 
   defp search?(fields) do
     fields

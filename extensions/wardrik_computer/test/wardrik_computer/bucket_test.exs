@@ -3,6 +3,7 @@ defmodule WardrikComputer.BucketTest do
 
   alias WardrikComputer.Bucket
   alias WardrikComputer.Media
+  alias WardrikComputer.Test.Vault
 
   @opts [
     bucket: "media",
@@ -11,6 +12,7 @@ defmodule WardrikComputer.BucketTest do
     secret_access_key: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
     public_url: "https://media.acme.test/"
   ]
+  @acme %Wardrik.Principal{id: "acme"}
   @random String.duplicate("a", 32)
 
   defp stub(respond), do: @opts ++ [req_options: [plug: respond, retry: false]]
@@ -100,5 +102,33 @@ defmodule WardrikComputer.BucketTest do
 
     silent = stub(&Req.Test.transport_error(&1, :econnrefused))
     assert {:error, "The bucket media didn't answer: " <> _why} = Bucket.check(silent)
+  end
+
+  test "looks the access key up on each request, and says which part is missing" do
+    media = %Media{name: "a.png", type: "image/png", bytes: 9}
+    opts = Keyword.drop(@opts, [:access_key_id, :secret_access_key])
+
+    saved = %{
+      "MEDIA_ACCESS_KEY_ID" => {:ok, "FRESH"},
+      "MEDIA_SECRET_ACCESS_KEY" => {:ok, "s3cret"}
+    }
+
+    assert {:ok, upload} =
+             Bucket.create_upload(media, opts ++ [keys: {Vault, saved}, principal: @acme])
+
+    assert upload.url =~ "X-Amz-Credential=FRESH%2F"
+
+    missing = %{saved | "MEDIA_SECRET_ACCESS_KEY" => {:error, :not_found}}
+    opts = opts ++ [keys: {Vault, missing}, principal: @acme]
+    why = "there's no MEDIA_SECRET_ACCESS_KEY"
+
+    for result <- [
+          Bucket.create_upload(media, opts),
+          Bucket.delete_expired(opts),
+          Bucket.check(opts)
+        ] do
+      assert {:error, message} = result
+      assert message =~ why
+    end
   end
 end

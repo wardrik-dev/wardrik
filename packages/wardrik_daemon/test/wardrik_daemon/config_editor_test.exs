@@ -7,6 +7,7 @@ defmodule WardrikDaemon.ConfigEditorTest do
   import WardrikDaemon.Test
 
   alias WardrikDaemon.Client
+  alias WardrikDaemon.ConfigEditor
   alias WardrikDaemon.SavedConfig
   alias WardrikDaemon.Tokens
 
@@ -170,5 +171,80 @@ defmodule WardrikDaemon.ConfigEditorTest do
 
     assert html =~ "flash error"
     refute has_element?(page, "#settings-form")
+  end
+
+  test "saves where shared files are kept, and checks it with the secret that's sealed",
+       context do
+    plug = fn conn, _opts ->
+      authorization = Plug.Conn.get_req_header(conn, "authorization")
+      status = if authorization == ["Bearer sealed"], do: 200, else: 401
+      Plug.Conn.send_resp(conn, status, "")
+    end
+
+    service = start_supervised!({Bandit, plug: plug, ip: :loopback, port: 0, startup_log: false})
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(service)
+    settings = %{"media" => %{"url" => "http://127.0.0.1:#{port}/uploads"}}
+
+    secret = %{
+      "owner" => "deployment",
+      "name" => "MEDIA_TOKEN",
+      "purpose" => "api_key",
+      "value" => "sealed"
+    }
+
+    assert {:error, "invalid_request", _why} =
+             Client.run(
+               context.client,
+               "config.save",
+               put_in(settings, ["media", "token"], "leaked")
+             )
+
+    capture_log(fn ->
+      assert {:ok, %{"saved" => ^settings}} = Client.run(context.client, "config.save", settings)
+      await_restart(context)
+    end)
+
+    {:ok, %{"missing" => missing}} = Client.run(context.client, "health.check", %{})
+    assert %{"restart" => false} = Enum.find(missing, &(&1["name"] == "MEDIA_TOKEN"))
+
+    assert {:ok, _saved} = Client.run(context.client, "secrets.put", secret)
+
+    {:ok, %{"checks" => checks, "missing" => missing}} =
+      Client.run(context.client, "health.check", %{})
+
+    assert %{"status" => "ok", "found" => "answers"} = Enum.find(checks, &(&1["name"] == "media"))
+    refute Enum.any?(missing, &(&1["name"] == "MEDIA_TOKEN"))
+  end
+
+  test "leaves the keys in config.yaml's media out of what it returns", context do
+    path = Path.join(context.root, "media")
+    dirs = %{WardrikDaemon.Dirs.new(context.env) | config: path}
+    File.mkdir_p!(path)
+
+    path
+    |> Path.join("config.yaml")
+    |> File.write!("media: {url: https://m.test, token: leaked}\n")
+
+    editor = %ConfigEditor{
+      wardrik: context.wardrik,
+      store: context.daemon_store,
+      dirs: dirs,
+      read_config: &WardrikDaemon.Config.read(dirs, %{}, nil, &1)
+    }
+
+    schema = WardrikDaemon.Operations.get("config.save").input
+    assert {:ok, %{"config" => config}} = ConfigEditor.read(editor, schema)
+    assert config == %{"media" => %{"url" => "https://m.test"}}
+  end
+
+  test "the Settings page has a field for every setting that can be saved", context do
+    conn = init_test_session(build_conn(), %{"wardrik_token" => context.secret})
+    {:ok, view, _html} = live(conn, "/web/settings")
+
+    paths =
+      WardrikWeb.DeploymentForm.new(WardrikDaemon.Operations.get("config.save").input).paths
+
+    for {field, _path} <- paths,
+        do: assert(has_element?(view, "#settings-form code", field), "no field for #{field}")
   end
 end

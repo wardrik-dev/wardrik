@@ -22,7 +22,8 @@ defmodule WardrikDaemon.Computers do
   @doc """
   Returns the child spec of the process that runs the computers. Without `sprites.token` in
   `config.yaml`, it reads the deployment's secret `SPRITES_TOKEN` for each request, so a token saved
-  while the daemon runs works at once.
+  while the daemon runs works at once. It reads the keys of `media` the same way. See
+  `WardrikDaemon.Config.Media`.
 
   ## Options
 
@@ -31,14 +32,21 @@ defmodule WardrikDaemon.Computers do
   @spec child(atom(), Config.t(), vault: Config.vault()) :: {module(), keyword()}
   def child(wardrik, %Config{computers: computers}, opts) do
     {adapter, sprites} = computers.adapter
-    keys = {DeploymentKeys, vault: Keyword.fetch!(opts, :vault)}
+
+    keys =
+      opts
+      |> Keyword.fetch!(:vault)
+      |> DeploymentKeys.build_options()
 
     {WardrikComputer,
      name: name(wardrik),
-     adapter: {adapter, Keyword.put(sprites, :keys, keys)},
+     adapter: {adapter, sprites ++ keys},
      templates: computers.templates,
-     storage: computers.storage}
+     storage: put_keys(computers.storage, keys)}
   end
+
+  defp put_keys(nil, _keys), do: nil
+  defp put_keys({storage, opts}, keys), do: {storage, opts ++ keys}
 
   @doc "Returns each computer by name, as Wardrik's `:capabilities` option takes them."
   @spec capabilities(atom(), Wardrik.Store.t(), Config.t()) :: [{String.t(), {module(), map()}}]

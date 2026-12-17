@@ -5,7 +5,19 @@ defmodule WardrikComputer.MediaService do
       required: true,
       doc: "The service's address, such as `https://media.example.com/uploads`."
     ],
-    token: [type: :string, required: true, doc: "The bearer token that the service accepts."],
+    token: [
+      type: :string,
+      doc: "The bearer token that the service accepts. Required unless `:keys` is set."
+    ],
+    keys: [
+      type: {:tuple, [:atom, :any]},
+      doc:
+        "A `Wardrik.Keys` module that gives the token, as `{module, opts}`. Each request asks it for the key `MEDIA_TOKEN`, for `:principal`, so a new token works at once."
+    ],
+    principal: [
+      type: {:struct, Wardrik.Principal},
+      doc: "Who the keys from `:keys` belong to. Required with `:keys`."
+    ],
     req_options: [
       type: :keyword_list,
       default: [],
@@ -55,13 +67,20 @@ defmodule WardrikComputer.MediaService do
 
   @behaviour WardrikComputer.Storage
 
+  alias WardrikComputer.Key
   alias WardrikComputer.Media
   alias WardrikComputer.Storage
   alias WardrikComputer.Upload
 
+  @token %Key{name: "MEDIA_TOKEN", option: :token, when_missing: "Files can't be shared"}
+
   @doc "Returns the options' schema."
   @spec schema() :: keyword()
   def schema, do: @schema
+
+  @doc "Returns the keys that the service needs."
+  @spec keys() :: [Key.t()]
+  def keys, do: [@token]
 
   @impl Storage
   def create_upload(%Media{} = media, opts) do
@@ -80,7 +99,14 @@ defmodule WardrikComputer.MediaService do
   defp request(opts, request) do
     opts = NimbleOptions.validate!(opts, @options)
 
-    [url: opts[:url], auth: {:bearer, opts[:token]}, redirect: false]
+    case Key.fetch(@token, opts) do
+      {:ok, token} -> send_request(token, request, opts)
+      {:error, reason} -> {:error, Key.explain(@token, reason)}
+    end
+  end
+
+  defp send_request(token, request, opts) do
+    [url: opts[:url], auth: {:bearer, token}, redirect: false]
     |> Keyword.merge(request)
     |> Keyword.merge(opts[:req_options])
     |> Req.request()

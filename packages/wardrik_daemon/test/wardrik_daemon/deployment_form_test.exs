@@ -21,6 +21,13 @@ defmodule WardrikDaemon.DeploymentFormTest do
       "endpoints" => %{
         "local" => %{"model" => "openai:gpt-5-mini", "base_url" => "http://127.0.0.1:1/v1"}
       }
+    },
+    "sprites" => %{"prefix" => "acme"},
+    "media" => %{
+      "bucket" => "acme-media",
+      "endpoint" => "https://account.r2.example",
+      "public_url" => "https://media.acme.test",
+      "keep_days" => 7
     }
   }
 
@@ -34,6 +41,14 @@ defmodule WardrikDaemon.DeploymentFormTest do
     assert params["max_per_node"] == "200"
     assert params["max_concurrency"] == %{"0" => %{"model" => "openai:gpt-5", "calls" => "8"}}
     assert DeploymentForm.read(form, params) == {:ok, @settings}
+  end
+
+  test "opens media as the kind of storage it is", %{form: form} do
+    settings = %{"media" => %{"url" => "https://media.acme.test/uploads"}}
+    params = DeploymentForm.fill(form, settings)
+
+    assert params["media"]["value"] == %{"url" => "https://media.acme.test/uploads"}
+    assert DeploymentForm.read(form, params) == {:ok, settings}
   end
 
   test "leaves out the settings of empty fields", %{form: form} do

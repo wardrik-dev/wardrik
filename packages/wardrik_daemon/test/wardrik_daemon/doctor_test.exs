@@ -338,6 +338,35 @@ defmodule WardrikDaemon.DoctorTest do
     end
   end
 
+  test "says which of the deployment's secrets shared media needs, and reads them when it can",
+       context do
+    write(context, "config.yaml", "org: acme\n")
+    assert find_check(run(context.env), "media") == []
+
+    saved = %{"media" => %{"url" => "https://m.test/uploads"}}
+    req_options = [plug: {Req.Test, __MODULE__}]
+    checks = Doctor.run(context.env, saved: saved, req_options: req_options)
+    assert [{:warn, why}] = find_check(checks, "media")
+    assert why =~ "wardrik vault put MEDIA_TOKEN --for api_key"
+
+    Req.Test.stub(__MODULE__, fn conn ->
+      assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer sealed"]
+      Plug.Conn.send_resp(conn, 200, "")
+    end)
+
+    vault = fn "MEDIA_TOKEN" -> {:ok, "sealed"} end
+
+    checks =
+      Doctor.run(context.env,
+        saved: saved,
+        held: ["MEDIA_TOKEN"],
+        vault: vault,
+        req_options: req_options
+      )
+
+    assert find_check(checks, "media") == [{:ok, "answers"}]
+  end
+
   test "says where everything is kept, and whether Postgres answers", context do
     write(context, "config.yaml", "org: acme\n")
 
