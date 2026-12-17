@@ -71,7 +71,7 @@ export default defineConfig({
 			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/wardrik-dev/wardrik' }],
 			editLink: { baseUrl: 'https://github.com/wardrik-dev/wardrik/edit/main/docs/' },
-			// Three topics, each with a sidebar of its own; the header shows them as tabs.
+			// Three topics, each with a sidebar of its own, and Cloud, a site of its own; the header shows them as tabs.
 			plugins: [
 				starlightSidebarTopics(
 					[
@@ -142,6 +142,7 @@ export default defineConfig({
 							link: '/reference/cli/',
 							items: [{ autogenerate: { directory: 'reference' } }, typeDocSidebarGroup, aiSdkSidebarGroup],
 						},
+						{ label: 'Cloud', link: 'https://cloud.wardrik.tech' },
 					],
 					// The SDK reference's index pages are in no sidebar, but in this topic.
 					{ exclude: ['/'], topics: { reference: ['/sdk/**'] } },
