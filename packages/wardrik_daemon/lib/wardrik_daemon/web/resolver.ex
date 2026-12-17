@@ -5,6 +5,8 @@ defmodule WardrikDaemon.Web.Resolver do
   alias Wardrik.Error
   alias WardrikDaemon.AgentRecords
   alias WardrikDaemon.Authenticator
+  alias WardrikDaemon.Health
+  alias WardrikDaemon.ModelCatalog
   alias WardrikWeb.Resolver.Request
 
   @impl true
@@ -31,6 +33,23 @@ defmodule WardrikDaemon.Web.Resolver do
         {:ok, record} <- [AgentRecords.fetch(store, id)],
         into: %{},
         do: {id, record.name}
+  end
+
+  @impl true
+  def models(%Request{endpoint: endpoint} = request, opts) do
+    %{config: config, health: health} = endpoint.config(:daemon)
+
+    endpoints =
+      config.endpoints
+      |> Map.keys()
+      |> Enum.map(&{&1, &1})
+
+    with {:ok, scope} <- scope(request, opts),
+         {:ok, held} <- Health.list_held(health, scope) do
+      endpoints ++ ModelCatalog.list_choices(held)
+    else
+      {:error, _hidden} -> endpoints
+    end
   end
 
   defp sign_out, do: {:error, Error.new(:unauthorized, "Sign in with wardrik web.")}

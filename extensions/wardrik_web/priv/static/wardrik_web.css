@@ -565,3 +565,12 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
   .files { grid-template-columns: minmax(0, 1fr); }
   .file-list { max-height: 240px; }
 }
+
+/* Search for a model */
+.picker > div { position: relative; }
+.picker ul { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 280px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg-raised); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); }
+.picker ul[hidden] { display: none; }
+.picker li { padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.picker li:hover, .picker li[data-active] { background: var(--accent-soft); }
+.picker li code { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.card:has(.picker) { overflow: visible; }

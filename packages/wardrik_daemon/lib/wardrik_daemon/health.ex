@@ -25,8 +25,8 @@ defmodule WardrikDaemon.Health do
   secrets gets no missing ones.
   """
   @spec check(t(), Wardrik.Scope.t()) :: map()
-  def check(%__MODULE__{dirs: dirs, env: env}, scope) do
-    {held, missing} = list_secrets(dirs, env, scope)
+  def check(%__MODULE__{env: env} = health, scope) do
+    {held, missing} = list_secrets(health, scope)
 
     checks =
       env
@@ -36,15 +36,23 @@ defmodule WardrikDaemon.Health do
     %{"checks" => checks, "missing" => Enum.map(missing, &encode_secret/1)}
   end
 
-  defp list_secrets(dirs, env, scope) do
-    case Wardrik.run(scope, "secrets.list", %{"owner" => "deployment"}) do
-      {:ok, %{"secrets" => secrets}} ->
-        set = EnvFile.load(dirs.env_file, env)
-        held = Enum.map(secrets, & &1["name"]) ++ Map.keys(set)
-        {held, RequiredSecrets.list_missing(dirs, held)}
+  @doc """
+  Returns the names of the deployment's secrets, and of the variables that the daemon's environment
+  sets. Returns an error to a person who can't list the deployment's secrets.
+  """
+  @spec list_held(t(), Wardrik.Scope.t()) :: {:ok, [String.t()]} | {:error, Wardrik.Error.t()}
+  def list_held(%__MODULE__{dirs: dirs, env: env}, scope) do
+    with {:ok, %{"secrets" => secrets}} <-
+           Wardrik.run(scope, "secrets.list", %{"owner" => "deployment"}) do
+      set = EnvFile.load(dirs.env_file, env)
+      {:ok, Enum.map(secrets, & &1["name"]) ++ Map.keys(set)}
+    end
+  end
 
-      {:error, _hidden} ->
-        {[], []}
+  defp list_secrets(health, scope) do
+    case list_held(health, scope) do
+      {:ok, held} -> {held, RequiredSecrets.list_missing(health.dirs, held)}
+      {:error, _hidden} -> {[], []}
     end
   end
 

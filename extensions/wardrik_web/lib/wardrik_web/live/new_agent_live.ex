@@ -9,7 +9,11 @@ defmodule WardrikWeb.NewAgentLive do
 
   @impl true
   def mount(_params, _session, socket),
-    do: {:ok, assign(socket, page_title: "New agent", id: "", params: %{}, error: nil)}
+    do:
+      {:ok,
+       socket
+       |> assign(page_title: "New agent", id: "", params: %{}, error: nil)
+       |> assign(choices: socket.assigns.models.())}
 
   @impl true
   def handle_event("change", params, socket),
@@ -66,10 +70,15 @@ defmodule WardrikWeb.NewAgentLive do
           <input id="f-id" type="text" name="agent_id" value={@id} autocomplete="off" />
           <div class="hint">The new agent's ID.</div>
         </div>
-        <Form.fields schema={@schema} params={@params} only={@common} />
+        <Form.fields schema={@schema} params={@params} only={@common} models={@choices} />
         <details class="group">
           <summary><b>More settings</b></summary>
-          <Form.fields schema={@schema} params={@params} except={@common ++ ["agent"]} />
+          <Form.fields
+            schema={@schema}
+            params={@params}
+            except={@common ++ ["agent"]}
+            models={@choices}
+          />
         </details>
         <button class="btn primary">Create agent</button>
       </div>
