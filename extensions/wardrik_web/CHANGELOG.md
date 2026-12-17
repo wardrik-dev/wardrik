@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-16)
 
 - The chat page shows the links to the other pages. The agents and their conversations are listed
   under Chat.

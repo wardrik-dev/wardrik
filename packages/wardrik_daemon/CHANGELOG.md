@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-16)
 
 - `GET /v1/health` returns what `wardrik doctor` checks, and the secrets that the deployment needs and
   doesn't have.
