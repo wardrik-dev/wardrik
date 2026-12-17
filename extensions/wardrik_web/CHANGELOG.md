@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-16)
 
 - The new `:sidebar_footer` option shows your own component at the bottom of the sidebar.
 - Only the pages in the sidebar scroll. The top and the bottom stay in place.
