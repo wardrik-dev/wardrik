@@ -219,10 +219,10 @@ defmodule WardrikWeb.Layouts do
       <div class="scrim" phx-click={close_menu()} aria-hidden="true"></div>
       <nav class="side" id="wardrik-nav" aria-label="Dashboard" phx-click={close_menu()}>
         <.top shell={assigns} />
-        <.pages dashboard={@dashboard} here={@here} chats={@chats} />
-        <div class="foot">
-          <a href="https://wardrik.tech" target="_blank" rel="noopener">Documentation ↗</a>
+        <div class="pages">
+          <.pages dashboard={@dashboard} here={@here} chats={@chats} />
         </div>
+        <div class="foot"><.foot shell={assigns} /></div>
       </nav>
       <main class="main">
         <div
@@ -268,6 +268,17 @@ defmodule WardrikWeb.Layouts do
   defp top(assigns) do
     ~H"""
     <.wordmark dashboard={@shell.dashboard} />
+    """
+  end
+
+  attr :shell, :map, required: true
+
+  defp foot(%{shell: %{dashboard: %{sidebar_footer: {module, function}}} = shell}),
+    do: apply(module, function, [shell.page])
+
+  defp foot(assigns) do
+    ~H"""
+    <a href="https://wardrik.tech" target="_blank" rel="noopener">Documentation ↗</a>
     """
   end
 
@@ -324,7 +335,7 @@ defmodule WardrikWeb.Layouts do
   defp wordmark(assigns) do
     ~H"""
     <.link class="wordmark" navigate={WardrikWeb.path(@dashboard, [])}>
-      <span>Wardrik<span class="dot">.</span></span><small>operators</small>
+      <span>Wardrik<span class="dot">.</span></span><small :if={is_nil(@dashboard.sidebar)}>operators</small>
     </.link>
     """
   end

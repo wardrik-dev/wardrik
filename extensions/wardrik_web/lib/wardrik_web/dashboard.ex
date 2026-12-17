@@ -15,6 +15,8 @@ defmodule WardrikWeb.Dashboard do
     * `:socket_path` - the path of the endpoint's LiveView socket.
     * `:sign_in` - where to redirect people the resolver refuses.
     * `:sidebar` - `{module, function}`, the function component at the top of the sidebar, or `nil`.
+    * `:sidebar_footer` - `{module, function}`, the function component at the bottom of the sidebar, or
+      `nil`.
     * `:pause_after` - how long, in milliseconds, a page that nobody uses stays live, or `nil`.
   """
 
@@ -28,6 +30,7 @@ defmodule WardrikWeb.Dashboard do
     socket_path: "/live",
     sign_in: "/",
     sidebar: nil,
+    sidebar_footer: nil,
     pause_after: nil
   ]
 
@@ -40,6 +43,7 @@ defmodule WardrikWeb.Dashboard do
           socket_path: String.t(),
           sign_in: String.t(),
           sidebar: {module(), atom()} | nil,
+          sidebar_footer: {module(), atom()} | nil,
           pause_after: pos_integer() | nil
         }
 

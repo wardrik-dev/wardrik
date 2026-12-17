@@ -72,6 +72,14 @@ defmodule WardrikWeb.Router do
               wordmark, as `{module, function}`. It gets the page's assigns.
               """
             ],
+            sidebar_footer: [
+              type: {:or, [{:tuple, [:atom, :atom]}, nil]},
+              default: nil,
+              doc: """
+              The function component to show at the bottom of the sidebar in place of the link to the
+              documentation, as `{module, function}`. It gets the page's assigns.
+              """
+            ],
             pause_after: [
               type: {:or, [:pos_integer, nil]},
               default: nil,
