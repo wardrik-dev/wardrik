@@ -79,10 +79,10 @@ defmodule WardrikComputer.Bucket do
 
   @upload_seconds 600
   @random_bytes 20
-  @without "Files can't be shared"
+  @when_missing "Files can't be shared"
   @keys [
-    %Key{name: "MEDIA_ACCESS_KEY_ID", option: :access_key_id, without: @without},
-    %Key{name: "MEDIA_SECRET_ACCESS_KEY", option: :secret_access_key, without: @without}
+    %Key{name: "MEDIA_ACCESS_KEY_ID", option: :access_key_id, when_missing: @when_missing},
+    %Key{name: "MEDIA_SECRET_ACCESS_KEY", option: :secret_access_key, when_missing: @when_missing}
   ]
 
   @doc "Returns the options' schema."

@@ -68,7 +68,7 @@ defmodule WardrikComputer.MediaService do
   alias WardrikComputer.Storage
   alias WardrikComputer.Upload
 
-  @token %Key{name: "MEDIA_TOKEN", option: :token, without: "Files can't be shared"}
+  @token %Key{name: "MEDIA_TOKEN", option: :token, when_missing: "Files can't be shared"}
 
   @doc "Returns the options' schema."
   @spec schema() :: keyword()

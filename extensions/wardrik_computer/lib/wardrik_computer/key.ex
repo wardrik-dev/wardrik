@@ -6,7 +6,7 @@ defmodule WardrikComputer.Key do
       key = %WardrikComputer.Key{
         name: "MEDIA_TOKEN",
         option: :token,
-        without: "Files can't be shared"
+        when_missing: "Files can't be shared"
       }
 
       {:ok, token} = WardrikComputer.Key.fetch(key, token: "s3cret")
@@ -18,14 +18,16 @@ defmodule WardrikComputer.Key do
   alias Wardrik.Keys
   alias Wardrik.Reason
 
-  @enforce_keys [:name, :option, :without]
+  @enforce_keys [:name, :option, :when_missing]
   defstruct @enforce_keys
 
   @typedoc """
-  The key's name in `Wardrik.Keys`, the option that can hold its value, and what a person reads that
-  they can't do without it.
+    * `:name` - the key's name in `Wardrik.Keys`.
+    * `:option` - the option that can hold the key's value.
+    * `:when_missing` - what doesn't work when there's no key, such as `"Files can't be shared"`. It
+      starts the message that `explain/2` returns.
   """
-  @type t() :: %__MODULE__{name: String.t(), option: atom(), without: String.t()}
+  @type t() :: %__MODULE__{name: String.t(), option: atom(), when_missing: String.t()}
 
   @doc "Returns the key's value from its option, or from `:keys` if the option isn't set."
   @spec fetch(t(), keyword()) :: {:ok, String.t()} | {:error, term()}
@@ -38,8 +40,8 @@ defmodule WardrikComputer.Key do
 
   @doc "Returns why the key can't be used, for a person or an agent to read."
   @spec explain(t(), term()) :: String.t()
-  def explain(%__MODULE__{name: name, without: without}, :not_found),
-    do: "#{without}, because there's no #{name}. Ask a person to save one. It works at once."
+  def explain(%__MODULE__{name: name, when_missing: problem}, :not_found),
+    do: "#{problem}, because there's no #{name}. Ask a person to save one. It works at once."
 
   def explain(%__MODULE__{name: name}, reason),
     do: "#{name} can't be read: #{Reason.message(reason)}"

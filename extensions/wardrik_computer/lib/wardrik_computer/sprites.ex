@@ -78,7 +78,7 @@ defmodule WardrikComputer.Sprites do
   alias WardrikComputer.Sprites.Client
   alias WardrikComputer.Unavailable
 
-  @token %Key{name: "SPRITES_TOKEN", option: :token, without: "Computers can't run"}
+  @token %Key{name: "SPRITES_TOKEN", option: :token, when_missing: "Computers can't run"}
   @checkpoint "ready"
   @pause 1_000
   @most_output 10_485_760
