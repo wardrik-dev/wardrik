@@ -36,29 +36,26 @@ share a file with every org, pass `--org deployment`.
 
 ## Connect a knowledge base
 
-Agents can search a knowledge base that you already have, such as a wiki, through its
-[MCP server](/build/mcp/). Set `knowledge: true` on the server:
+To let agents search a knowledge base that you already have, such as a wiki, add its
+[MCP server](/build/mcp/) and list it in each agent's `tools`:
 
 ```yaml title="~/.config/wardrik/config.yaml"
 mcp:
   wiki:
     url: https://wiki.example.com/mcp
-    knowledge: true
     trusted: true
 ```
 
-- Every agent that can use the server gets the server's read-only tools. If the server has many tools,
-  the agent [opens the ones it needs](/build/mcp/#servers-with-many-tools), so they don't add to every
-  model call.
-- The agent doesn't get tools that change things, or tools that the server doesn't mark read-only. To
-  give those to an agent, list them in its `tools`.
-- Policies and approvals apply to each tool by its own name, such as `wiki/search`.
+```yaml
+tools: [wiki/*]
+```
+
+- To give it to every agent that doesn't set its own `tools`, put `tools` under
+  [`defaults`](/reference/config/#defaults).
 - Wardrik doesn't copy the knowledge base. Agents search it when they need it.
 - Without `trusted: true`, what agents read there is
   [untrusted content](/concepts/outside-content/), so their next gated call needs approval. Set it
   only if you trust everyone who can edit the knowledge base.
-
-For a server added at runtime, use `wardrik server save NAME --url URL --knowledge`.
 
 ## Let an agent edit it
 
@@ -86,4 +83,4 @@ bindings:
 knowledge: false
 ```
 
-The agent then gets no shared files and no tools of knowledge sources.
+The agent then gets no shared files.

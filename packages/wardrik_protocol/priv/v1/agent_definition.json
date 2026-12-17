@@ -201,7 +201,7 @@
     },
     "knowledge": {
       "type": "boolean",
-      "description": "Whether the agent gets what every agent should know: the conventions in AGENTS.md, the tools that search and read the other shared files, and the read-only tools of knowledge sources. Defaults to true."
+      "description": "Whether the agent gets what every agent should know: the conventions in AGENTS.md, and the tools that search and read the other shared files. Defaults to true."
     },
     "tools_on_demand": {
       "type": "boolean",

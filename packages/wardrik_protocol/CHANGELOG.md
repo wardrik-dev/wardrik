@@ -4,6 +4,7 @@
 
 - An agent definition takes `tools_on_demand`. Set it to `false` to send all the agent's tools with
   every model call.
+- `servers.put` no longer takes `knowledge`. List the server in an agent's `tools` instead.
 
 ## 0.1.4 (2026-12-16)
 

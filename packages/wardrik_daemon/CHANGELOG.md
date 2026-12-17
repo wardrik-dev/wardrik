@@ -8,8 +8,13 @@
   that they own, and the `admin` role can reach it. Everyone else gets `404`. A tool worker also no
   longer serves other people's agents. To share an agent, create it with the org as its owner.
 - If an MCP server's tool definitions are larger than 4 KB together, agents open its tools when they
-  need them, with the tool `tools_open`. It replaces `knowledge_open`. To send all of an agent's tools
-  with every model call, set `tools_on_demand: false` in its file, or under `defaults` in `config.yaml`.
+  need them, with the tool `tools_open`. To send all of an agent's tools with every model call, set
+  `tools_on_demand: false` in its file, or under `defaults` in `config.yaml`.
+- MCP servers no longer take `knowledge: true`, and `wardrik server save` no longer takes `--knowledge`.
+  Before you upgrade, remove the line from `config.yaml`, and remove each server that was saved with the
+  option. Otherwise the daemon doesn't start. To let an agent use a server such as a wiki, list it in the
+  agent's `tools`, as `wiki/*`.
+- An agent can use an MCP server in the same turn that it connects to it.
 - Agents also open their `ops/` tools and their `settings` tools when they need them. This makes each
   model call of the assistant that `wardrik init` creates much smaller.
 - Agents open the tools of an API under `rest` when they need them, so you can offer a whole API.

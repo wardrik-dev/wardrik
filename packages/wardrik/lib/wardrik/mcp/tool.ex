@@ -39,15 +39,22 @@ defmodule Wardrik.MCP.Tool do
   @doc "Returns the `connect` tool a server offers before anyone has connected with a credential."
   @spec connect(Server.t()) :: Wardrik.Tool.t()
   def connect(%Server{} = server) do
-    Wardrik.Tool.new!(
-      name: "#{Server.prefix(server)}__connect",
-      description:
-        "Connects to #{server.name} as whoever you act for, signing in first if they must. You can call its tools once it's connected.",
-      schema: %{"type" => "object", "properties" => %{}},
-      run: fn _arguments, context -> handle_connect(server, context) end,
-      annotations: [read_only: true, idempotent: true]
-    )
+    tool =
+      Wardrik.Tool.new!(
+        name: "#{Server.prefix(server)}__connect",
+        description:
+          "Connects to #{server.name} as whoever you act for, signing in first if they must. You can call its tools once it's connected.",
+        schema: %{"type" => "object", "properties" => %{}},
+        run: fn _arguments, context -> handle_connect(server, context) end,
+        annotations: [read_only: true, idempotent: true]
+      )
+
+    Wardrik.Tool.put_private(tool, __MODULE__, server.name)
   end
+
+  @doc "Returns the name of the server that the `connect` tool `tool` connects to, or `nil`."
+  @spec connects_to(Wardrik.Tool.t()) :: String.t() | nil
+  def connects_to(tool), do: Wardrik.Tool.get_private(tool, __MODULE__)
 
   defp build_group(server) do
     server
