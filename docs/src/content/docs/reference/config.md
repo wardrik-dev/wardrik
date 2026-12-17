@@ -203,8 +203,9 @@ models:
   with an optional `markup`.
 - To change prices without a restart, use the dashboard's [Model prices](/run/dashboard/) page or the
   [HTTP API](/reference/http-api/#model-prices). They can't change a model that `prices` names.
-- `options` accepts the options that [ReqLLM](https://hexdocs.pm/req_llm) supports, such as
-  `base_url`. Timeouts are in milliseconds. Agent-level [`model_options`](/reference/agent-files/#model_options) override these defaults.
+- `options` accepts the keys of an agent's [`model_options`](/reference/agent-files/#model_options),
+  and others such as `top_k`, `seed`, `stop`, `frequency_penalty`, `presence_penalty`, `max_retries`
+  and `base_url`. Timeouts are in milliseconds. Agent-level [`model_options`](/reference/agent-files/#model_options) override these defaults.
 - An endpoint takes `model`, a model spec; `base_url`, an OpenAI-compatible or provider URL; and
   optionally `key`, the name of a vault API key. An agent's `model` names an endpoint to use it.
 - A call to an endpoint sends only the key that `key` names, never the provider's key. Without
@@ -352,7 +353,8 @@ both. See [Let agents share screenshots and videos](/build/computers/#let-agents
 | `token` | the bearer token; default: the deployment's secret `MEDIA_TOKEN`, sealed `--for api_key` |
 
 You can also save `media`, without its keys, while the daemon runs. See
-[Change settings](/run/dashboard/#change-settings).
+[Change settings](/run/dashboard/#change-settings). To write a service, see
+[Run your own upload service](/build/computers/#run-your-own-upload-service).
 
 ## rest
 
