@@ -60,6 +60,30 @@ defmodule WardrikComputer.SecretsTest do
     refute Enum.any?(command.argv, &(&1 =~ "ghs_1"))
   end
 
+  test "a key that names where it comes from isn't looked up in the agent's keys", context do
+    computers = Module.concat(__MODULE__, "T#{context.line}")
+    given = {Vault, %{"NPM" => {:ok, "npm_given"}}}
+    secrets = %{"NPM_TOKEN" => {:key, "NPM", given}, "GONE" => {:key, "GONE", given}}
+
+    tools = fn secrets ->
+      options = [image: "node:24", directory: context.directory, secrets: secrets]
+      template = Template.new!("saved", options)
+      WardrikComputer.build_tools(computers, template)
+    end
+
+    npm = Map.take(secrets, ["NPM_TOKEN"])
+    given_only = %{context | tools: tools.(npm)}
+    assert {:ok, %{"status" => 0}} = run(given_only, "true")
+    assert_received {:ran, %{env: %{"NPM_TOKEN" => "npm_given"}}}
+
+    missing = {:error, :not_found}
+    gone = {Vault, %{"GONE" => missing}}
+    unset = %{context | tools: tools.(%{"GONE" => {:key, "GONE", gone}})}
+
+    assert run(unset, "true", %{"GONE" => {:ok, "the agent's own"}}) ==
+             {:error, "The command needs GONE, and no key named GONE is set."}
+  end
+
   test "a command that needs a sign-in waits for it, and no computer starts", context do
     assert {:park, %Authorization{}} =
              run(context, "true", %{"github" => {:authorize, "https://sign.in"}})

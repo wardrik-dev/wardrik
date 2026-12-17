@@ -19,6 +19,7 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.CreateAgent
   alias WardrikDaemon.Docs
   alias WardrikDaemon.Health
+  alias WardrikDaemon.OwnedComputers
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Tokens
 
@@ -141,6 +142,7 @@ defmodule WardrikDaemon.Operations do
 
   @inputs Map.new(@operations, fn {id, operation} -> {id, JSV.build!(operation.input)} end)
 
+  @computers ~w(computers.list computers.put computers.remove)
   @deployment ~w(config.read config.save health.check)
 
   @doc "Returns the daemon's operations for `daemon`, run in `scope`."
@@ -202,6 +204,9 @@ defmodule WardrikDaemon.Operations do
          do: {:ok, %{"ceilings" => ceilings}}
   end
 
+  defp perform(operations, id, input) when id in @computers,
+    do: perform_computers(operations, id, input)
+
   # A caller's connections are their own, as the principal their token acts as.
   defp perform(%{daemon: daemon, scope: scope}, "connections.pair", input) do
     %{"provider" => provider, "code" => code} = input
@@ -250,6 +255,24 @@ defmodule WardrikDaemon.Operations do
     with {:ok, url} <- WardrikDaemon.Web.sign_in(daemon, scope, agent: input["agent"]),
          do: {:ok, %{"url" => url}}
   end
+
+  defp perform_computers(operations, "computers.list", %{"owner" => owner}) do
+    with :ok <- check_computers(operations, owner, "computer.read"),
+         do: OwnedComputers.list(operations, owner)
+  end
+
+  defp perform_computers(operations, "computers.put", %{"owner" => owner} = input) do
+    with :ok <- check_computers(operations, owner, "computer.put"),
+         do: OwnedComputers.put(operations, input)
+  end
+
+  defp perform_computers(operations, "computers.remove", %{"owner" => owner} = input) do
+    with :ok <- check_computers(operations, owner, "computer.delete"),
+         do: OwnedComputers.remove(operations, input)
+  end
+
+  defp check_computers(%{daemon: daemon, scope: scope}, owner, action),
+    do: Allowed.check_owned(daemon, scope, owner, {action, :computer})
 
   defp perform_deployment(%{daemon: daemon, scope: scope}, "config.read", _input) do
     with :ok <- Allowed.check_authorized(scope, "config.read", {:deployment, "config"}),

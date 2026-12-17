@@ -43,6 +43,7 @@ see [From another machine](#from-another-machine).
 | Operations | a form for every operation in the [HTTP API](/reference/http-api/) |
 | Policies | each policy and the agents that use it. Edit a policy as YAML, which the page checks as you type, then save it. A policy from `policies/` can't be changed here, but you can save an edited copy under a new name |
 | MCP servers, Secrets, Notify targets, OAuth apps | add, edit and remove each. An entry from `config.yaml` opens read-only, but you can save a copy under a new name. A secret's value is never shown, so enter it again to change the secret. Paste an `.env` file on the Secrets page to save several at once |
+| Computers | save, edit and remove the [computers](/build/computers/) that agents work in, and see which agents use each |
 | Model prices | what models cost, for models the catalog has no price for. Use another model's price, or set your own. A price from `config.yaml` can't be changed here |
 | Connections | your accounts on other services; connect and disconnect them |
 | Health | the checks [`wardrik doctor`](/reference/cli/) runs, with failures first, and a field for each secret the deployment needs and doesn't have |

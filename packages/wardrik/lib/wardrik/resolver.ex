@@ -60,6 +60,7 @@ defmodule Wardrik.Resolver do
          {:ok, policy} <- policy("policy", resolved.policy, unread),
          {:ok, policies} <- policies(wardrik, resolved.policies, unread),
          {:ok, servers} <- check_names("servers", resolved.servers, unread),
+         {:ok, capabilities} <- read_capabilities(wardrik, resolved.capabilities, unread),
          {:ok, channels} <- check_names("channels", resolved.channels, unread),
          {:ok, workspaces} <- workspaces(resolved.workspaces, unread),
          :ok <- check_knowledge(resolved.knowledge, unread),
@@ -72,6 +73,7 @@ defmodule Wardrik.Resolver do
            defaults: Wardrik.Type.json(resolved.defaults),
            middleware: List.wrap(resolved.middleware),
            servers: servers,
+           capabilities: capabilities,
            channels: channels,
            workspaces: workspaces,
            notify: notify
@@ -127,6 +129,29 @@ defmodule Wardrik.Resolver do
   end
 
   defp target(_name, _target, unread), do: {:error, unread.("its notify map names to targets")}
+
+  defp read_capabilities(wardrik, capabilities, unread) when is_map(capabilities) do
+    names = Map.keys(capabilities)
+
+    case Enum.find(names, &Map.has_key?(wardrik.capabilities, &1)) do
+      nil -> each(capabilities, &read_capability(&1, &2, unread))
+      name -> {:error, unread.("its capability #{name} has the name of one of the deployment's")}
+    end
+  end
+
+  defp read_capabilities(_wardrik, _capabilities, unread),
+    do: {:error, unread.("its capabilities map names to modules")}
+
+  defp read_capability(name, module, _unread)
+       when is_binary(name) and is_atom(module) and module != nil,
+       do: {:ok, module}
+
+  defp read_capability(name, {module, _opts} = entry, _unread)
+       when is_binary(name) and is_atom(module) and module != nil,
+       do: {:ok, entry}
+
+  defp read_capability(_name, _entry, unread),
+    do: {:error, unread.("its capabilities map names to modules")}
 
   defp policies(wardrik, policies, unread) do
     named = Map.new(policies, fn {name, rules} -> {to_string(name), rules} end)

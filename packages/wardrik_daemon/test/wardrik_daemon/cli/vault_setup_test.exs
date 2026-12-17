@@ -55,6 +55,7 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
              secrets["GITHUB_TOKEN"]
 
     assert secrets["GITHUB_TOKEN"].link == nil
+    refute Map.has_key?(secrets, "SPRITES_TOKEN")
     assert %Secret{purpose: "client_secret"} = secrets["LINEAR_SECRET"]
 
     assert %Secret{purpose: "api_key", uses: ["agent scout, anthropic:claude-sonnet-4-5"]} =
@@ -117,6 +118,19 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
     assert {0, output} = wardrik(context, ~w(vault setup --check))
     refute output =~ "GITHUB_TOKEN"
     assert output =~ "LINEAR_SECRET"
+  end
+
+  test "lists a Sprites token when config.yaml names computers and gives none", context do
+    dirs = Dirs.new(context.env)
+    write(context, "config.yaml", "computers: {app: {image: node}}\n")
+    secrets = RequiredSecrets.list(dirs)
+
+    assert %Secret{purpose: "api_key", link: "https://" <> _rest} =
+             Enum.find(secrets, &(&1.name == "SPRITES_TOKEN"))
+
+    write(context, "config.yaml", "sprites: {token: t}\ncomputers: {app: {image: node}}\n")
+    secrets = RequiredSecrets.list(dirs)
+    refute Enum.any?(secrets, &(&1.name == "SPRITES_TOKEN"))
   end
 
   test "says when nothing is missing", context do

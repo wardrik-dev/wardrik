@@ -29,6 +29,9 @@ import type {
   Calls,
   Cancelled,
   Ceilings,
+  Computer,
+  ComputerInput,
+  Computers,
   Config,
   ConfigInput,
   Connecting,
@@ -664,6 +667,28 @@ export const operations = {
     body: false,
     unwrap: "ceilings",
   },
+  "computers.list": {
+    method: "GET",
+    path: "/v1/owners/{owner}/computers",
+    path_params: ["owner"],
+    query: [],
+    body: false,
+    unwrap: "computers",
+  },
+  "computers.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/computers/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "computers.remove": {
+    method: "DELETE",
+    path: "/v1/owners/{owner}/computers/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
   "connections.pair": {
     method: "POST",
     path: "/v1/connections/{provider}/pair",
@@ -1134,6 +1159,22 @@ export interface Inputs {
     /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
     owner: string;
   };
+  "computers.list": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+  };
+  "computers.put": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+    /** The computer's name. */
+    name: string;
+  } & ComputerInput;
+  "computers.remove": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+    /** The computer's name. */
+    name: string;
+  };
   "connections.pair": {
     /** The account's name, as connections.list answers it. */
     provider: string;
@@ -1236,6 +1277,9 @@ export interface Outputs {
   "agents.find": AgentRecords["agents"];
   "agents.create": AgentRecord;
   "ceilings.list": Ceilings["ceilings"];
+  "computers.list": Computers["computers"];
+  "computers.put": Computer;
+  "computers.remove": Computer;
   "connections.pair": Connection;
   "tokens.list": Tokens["tokens"];
   "tokens.create": TokenCreated;
@@ -2470,6 +2514,58 @@ export class CeilingsOperations {
   }
 }
 
+/** The `computers.*` operations. */
+export class ComputersOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List an owner's computers.
+   *
+   * The computers the owner saved, with the agents that use each one. The deployment's include those in config.yaml, which have source set to config and can be changed only there.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  list(owner: string, options: CallOptions = {}): Promise<Outputs["computers.list"]> {
+    return this.#runner.call("computers.list", { owner }, options);
+  }
+
+  /**
+   * Save a computer for an owner's agents.
+   *
+   * Saves a computer for the owner's agents to work in, or replaces the owner's computer with the same name. Running agents that use the computer apply the new version from their next turn. A computer that an agent already started keeps its image and setup. You can't use the name of a tool in the deployment's configuration. Computers run on Sprites with the deployment's token: sprites.token in config.yaml, or the deployment's secret SPRITES_TOKEN.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  put(
+    owner: string,
+    name: string,
+    input: ComputerInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["computers.put"]> {
+    return this.#runner.call("computers.put", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Remove a computer.
+   *
+   * Removes one of the owner's computers. You can't remove a computer while an agent lists it in its tools. Computers that agents started from it are deleted once they're unused for a week.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  remove(
+    owner: string,
+    name: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["computers.remove"]> {
+    return this.#runner.call("computers.remove", { owner, name }, options);
+  }
+}
+
 /** The `tokens.*` operations. */
 export class TokensOperations {
   readonly #runner: Runner;
@@ -2651,6 +2747,8 @@ export class Operations {
   readonly policies: PoliciesOperations;
   /** The `ceilings.*` operations. */
   readonly ceilings: CeilingsOperations;
+  /** The `computers.*` operations. */
+  readonly computers: ComputersOperations;
   /** The `tokens.*` operations. */
   readonly tokens: TokensOperations;
   /** The `config.*` operations. */
@@ -2676,6 +2774,7 @@ export class Operations {
     this.knowledge = new KnowledgeOperations(runner);
     this.policies = new PoliciesOperations(runner);
     this.ceilings = new CeilingsOperations(runner);
+    this.computers = new ComputersOperations(runner);
     this.tokens = new TokensOperations(runner);
     this.config = new ConfigOperations(runner);
     this.health = new HealthOperations(runner);

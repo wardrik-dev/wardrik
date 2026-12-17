@@ -5,7 +5,8 @@ defmodule WardrikDaemon.RequiredSecrets do
     * each `${NAME}` in `config.yaml` that the vault may hold;
     * the API key of each model provider that `defaults`, the gateway's fallbacks, an agent file,
       its `compaction` or a judge names, unless `models.endpoints` serves the model;
-    * `BRAVE_API_KEY`, when an agent has `web_search` and `config.yaml` gives it no key.
+    * `BRAVE_API_KEY`, when an agent has `web_search` and `config.yaml` gives it no key;
+    * `SPRITES_TOKEN`, when `config.yaml` names `computers` and gives them no `sprites.token`.
 
   Each is a `WardrikDaemon.RequiredSecrets.Secret`, with where to get one from
   `WardrikDaemon.RequiredSecrets.Hints`. `wardrik vault setup` asks for those nothing holds.
@@ -29,7 +30,8 @@ defmodule WardrikDaemon.RequiredSecrets do
     [
       list_config_secrets(dirs),
       list_model_secrets(config, agents, policies),
-      list_search_secrets(config, agents)
+      list_search_secrets(config, agents),
+      list_computer_secrets(config)
     ]
     |> Enum.concat()
     |> merge_uses()
@@ -213,6 +215,21 @@ defmodule WardrikDaemon.RequiredSecrets do
       }
     end)
   end
+
+  defp list_computer_secrets(%{"sprites" => %{"token" => _token}}), do: []
+
+  defp list_computer_secrets(%{"computers" => %{} = computers}) when computers != %{} do
+    [
+      %Secret{
+        name: "SPRITES_TOKEN",
+        purpose: "api_key",
+        uses: ["the computers agents work in"],
+        ask: "A Sprites access token, for computers."
+      }
+    ]
+  end
+
+  defp list_computer_secrets(_config), do: []
 
   defp search?(fields) do
     fields

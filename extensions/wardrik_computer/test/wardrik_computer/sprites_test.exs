@@ -71,6 +71,36 @@ defmodule WardrikComputer.SpritesTest do
 
   defp none, do: {404, %{error: %{code: "not_found", message: "No such Sprite."}}}
 
+  describe "without a token" do
+    setup context do
+      keys = fn answer -> {WardrikComputer.Test.Vault, %{"SPRITES_TOKEN" => answer}} end
+      %{keys: keys, options: Keyword.delete(context.opts, :token)}
+    end
+
+    test "each request asks the keys for it", context do
+      answer(context, fn "GET", _path -> {200, %{status: "running"}} end)
+      opts = [keys: context.keys.({:ok, "t1"})] ++ context.options
+      assert Sprites.open(context.computer, opts) == :ok
+      assert_received {"GET", _path, _body, conn}
+      assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer t1"]
+    end
+
+    test "says so where there's none, and lists no computers", context do
+      opts = [keys: context.keys.({:error, :not_found})] ++ context.options
+      command = %Command{argv: ["true"], timeout: 1}
+      assert {:error, "Computers can't run" <> _rest} = Sprites.open(context.computer, opts)
+      assert {:error, _message} = Sprites.run("fix", command, opts)
+      assert {:error, _message} = Sprites.delete("fix", opts)
+      assert Sprites.list(opts) == {:ok, []}
+      assert requests() == []
+    end
+
+    test "says why keys that can't be read give none", context do
+      opts = [keys: context.keys.({:error, :no_key})] ++ context.options
+      assert {:error, "SPRITES_TOKEN can't be read: " <> _why} = Sprites.list(opts)
+    end
+  end
+
   describe "open" do
     test "prepares the template when there's none, then forks it", context do
       fork = answer_in_turn([none(), accept_fork()])

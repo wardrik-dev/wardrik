@@ -16,6 +16,7 @@ defmodule WardrikDaemon.Owners do
     :mcp_server,
     :notify_target,
     :policy,
+    :computer,
     :provider,
     :knowledge,
     :connection,

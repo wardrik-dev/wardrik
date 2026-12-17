@@ -13,6 +13,7 @@ defmodule WardrikDaemon.CLI.Help do
     "Files",
     "Knowledge",
     "MCP servers",
+    "Computers",
     "Notify targets",
     "OAuth apps",
     "Connections",

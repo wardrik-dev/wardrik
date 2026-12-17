@@ -23,6 +23,7 @@ defmodule Wardrik.ResolvedTest do
       policies: %{"careful" => [ask: ["echo"]]},
       defaults: %{"model" => @model},
       servers: %{"github" => "down"},
+      capabilities: %{"crm" => {Wardrik.Test.Drops, token: "shh"}},
       notify: %{"ops" => "ops", "pager" => {Wardrik.Test.Drops, []}},
       channels: %{"slack" => "T0123"},
       workspaces: %{"acme/runbooks" => :read},
@@ -53,6 +54,7 @@ defmodule Wardrik.ResolvedTest do
              "servers" => [
                %{"name" => "github", "server" => "down", "owner" => "deployment", "tools" => []}
              ],
+             "capabilities" => ["crm"],
              "policy" => [%{"deny" => ["shell/*"]}],
              "policies" => %{"careful" => %{"ask" => ["echo"]}},
              "defaults" => %{"model" => @model},

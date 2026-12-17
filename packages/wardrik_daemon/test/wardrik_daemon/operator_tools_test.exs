@@ -20,7 +20,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
       workers:
         rules:
           - {verbs: [read, events], kinds: [agent]}
-          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider]}
+          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, computer]}
           - {verbs: [read], kinds: [secret]}
       observer:
         rules:
@@ -31,7 +31,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
       - {org: deployment, role: observer, subjects: [agent:assistant]}
     """)
 
-    write(context, "policies/sets.yaml", "allow: [notify_target_save]\n")
+    write(context, "policies/sets.yaml", "allow: [notify_target_save, computer_save]\n")
 
     write(context, "agents/assistant.md", """
     ---
@@ -40,6 +40,14 @@ defmodule WardrikDaemon.OperatorToolsTest do
     policy: sets
     ---
     You run the deployment.
+    """)
+
+    write(context, "agents/builder.md", """
+    ---
+    tools: ["*"]
+    tools_on_demand: false
+    ---
+    You build.
     """)
 
     start_daemon(context)
@@ -112,6 +120,60 @@ defmodule WardrikDaemon.OperatorToolsTest do
     assert sent =~ ~s("asleep")
   end
 
+  test "saves a computer, and gives its agents the tools", context do
+    aide = id(context, "acme", "assistant")
+    secrets = [%{"name" => "NPM_TOKEN", "key" => "NPM"}]
+
+    answers([
+      calling([
+        {"c1", "computer_save", %{"name" => "app", "image" => "node:24"}},
+        {"c2", "computer_save", %{"name" => "api", "image" => "node:24", "secrets" => secrets}},
+        {"c3", "settings_list", %{"kind" => "computers"}}
+      ]),
+      answer("Done.")
+    ])
+
+    {:ok, _reply} = Wardrik.Agent.reply(context.admin, aide, "Set up a computer.")
+
+    sent = results()
+    assert sent =~ "acme holds no secret NPM sealed as an api_key."
+    assert sent =~ "node:24"
+
+    running = Wardrik.Instance.fetch!(context.admin.wardrik)
+    principal = %Wardrik.Principal{id: "acme"}
+    assert %{"app" => _tools} = WardrikDaemon.OwnedComputers.list_reached(running, principal)
+  end
+
+  test "an awake agent with every tool gets a saved computer, and loses a removed one", context do
+    builder = id(context, "acme", "builder")
+    answers([answer("One."), answer("Two."), answer("Three.")])
+
+    daemon = %{
+      wardrik: context.wardrik,
+      store: context.daemon_store,
+      config: %WardrikDaemon.Config{}
+    }
+
+    operations = WardrikDaemon.Operations.new(daemon, context.admin)
+    named = %{"owner" => "acme", "name" => "box"}
+
+    {:ok, _reply} = Wardrik.Agent.reply(context.admin, builder, "Start.")
+    assert_received {:tools, tools}
+    refute "box__run" in tools
+
+    {:ok, _saved} =
+      WardrikDaemon.OwnedComputers.put(operations, Map.put(named, "image", "node:24"))
+
+    {:ok, _reply} = Wardrik.Agent.reply(context.admin, builder, "Again.")
+    assert_received {:tools, tools}
+    assert "box__run" in tools
+
+    {:ok, _removed} = WardrikDaemon.OwnedComputers.remove(operations, named)
+    {:ok, _reply} = Wardrik.Agent.reply(context.admin, builder, "And again.")
+    assert_received {:tools, tools}
+    refute "box__run" in tools
+  end
+
   test "opens the settings tools together when it needs them", context do
     aide = id(context, "acme", "assistant")
     answers([calling([{"c1", "tools_open", %{"names" => ["settings"]}}]), answer("Done.")])
@@ -122,7 +184,10 @@ defmodule WardrikDaemon.OperatorToolsTest do
     assert "tools_open" in before and "docs_search" in before
     refute "server_save" in before
     assert_received {:tools, opened}
-    settings = ~w(oauth_app_save notify_target_save server_save settings_list secret_request)
+
+    settings =
+      ~w(computer_save oauth_app_save notify_target_save server_save settings_list secret_request)
+
     assert settings -- opened == []
   end
 

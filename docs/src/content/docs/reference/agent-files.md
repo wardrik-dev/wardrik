@@ -81,6 +81,7 @@ tools: [web_search, files, github/*, agents/*]
 | `agent_create` | creates another agent in the same organization |
 | `files` | `read_file`, `write_file`, `edit_file`, `list_files`, `search_files`, `search_memory` and `delete_file`, on the agent's workspace and mounts |
 | `NAME/*` | every tool of the MCP server `NAME` |
+| `COMPUTER` | the tools of the [computer](/build/computers/) with that name, such as `app__run` |
 | `servers/*` | every tool of every MCP server the agent's owner added |
 | `workers/*` | every tool that connected [tool workers](/build/tool-workers/) serve to the agent |
 | `workers/NAME` | the tool `NAME` that connected tool workers serve to the agent. `NAME` can contain `*`, as in `workers/ship_*` |
@@ -88,7 +89,7 @@ tools: [web_search, files, github/*, agents/*]
 | `agents/*` | `agents_list`, `agent_read`, `agent_definition_read`, `agent_ask`, `agent_define`, `agent_schedule`, `agent_trigger_set`, `agent_trigger_remove` |
 | `ops/read` | every operation that only reads, as a tool named after it: `agent_runs`, `agent_timeline`, `agent_calls`, `agent_resolved`, `agent_runtime`, `interrupts_list`, `audit_list`, `deployment_nodes`, `deployment_runtime` and the rest |
 | `ops/ID` | one operation, such as `ops/agent.runs` or `ops/agent.stop`. No tool can approve or deny a call |
-| `settings` | `settings_list`, `server_save`, `notify_target_save`, `oauth_app_save`, `secret_request` |
+| `settings` | `settings_list`, `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `secret_request` |
 | `help` | `wardrik_about`, `wardrik_doctor`, `docs_search`, `docs_read` |
 | `*` | all of the above but `ops/` |
 

@@ -98,6 +98,25 @@ defmodule Wardrik.ResolverTest do
     assert_receive {:servers, ["github"]}
   end
 
+  test "an agent's tools reach the capabilities it's resolved with, for as long as it is", %{
+    wardrik: wardrik,
+    resolved: resolved,
+    scope: scope
+  } do
+    assert {:error, %Wardrik.Error{message: "There's no tool crm here."}} =
+             define(scope, %{"tools" => ["crm"]})
+
+    given = {Wardrik.Test.Priced, team: "acme"}
+    set(resolved, @scout, {:ok, %Resolved{capabilities: %{"crm" => given}}})
+    assert {:ok, _agent} = define(scope, %{"tools" => ["crm"]})
+
+    for tools <- [["crm"], ["*"]] do
+      definition = %{"model" => @model, "tools" => tools}
+      assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, @scout, definition)
+      assert given in opts[:capabilities]
+    end
+  end
+
   test "an agent acts for the principal it's resolved with, never the one its ID names", %{
     wardrik: wardrik,
     resolved: resolved
@@ -153,6 +172,10 @@ defmodule Wardrik.ResolverTest do
           %Resolved{principal: "acme/@maria"},
           %Resolved{servers: %{"github" => :github}},
           %Resolved{notify: ["audit"]},
+          %Resolved{capabilities: ["crm"]},
+          %Resolved{capabilities: %{"priced" => Wardrik.Test.Priced}},
+          %Resolved{capabilities: %{"crm" => nil}},
+          %Resolved{capabilities: %{"crm" => %{team: "acme"}}},
           %Resolved{policy: [nope: ["*"]]},
           %Resolved{policy: %{"deny" => 5}},
           %Resolved{policy: [%{"default" => "allow"}, %{"deny" => 5}]},

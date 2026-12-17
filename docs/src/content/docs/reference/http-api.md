@@ -275,7 +275,8 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runtime -H "Authorization: Bearer $WA
 `GET /v1/agents/{agent}/resolved`
 
 Returns what the agent gets from its owner and from `config.yaml`: the user it works for, its
-policies, its MCP servers with the tools each one offers, notify targets, channels and workspaces.
+policies, its MCP servers with the tools each one offers, the names of the saved
+[computers](/build/computers/) it can use, notify targets, channels and workspaces.
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/resolved -H "Authorization: Bearer $WARDRIK_TOKEN"
@@ -284,6 +285,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/resolved -H "Authorization: Bearer $W
 ```json
 {"agent": "agt_01JF8X5RQ2", "principal": {"id": "user_42"},
  "servers": [{"name": "github", "server": "acme:github", "tools": ["github__search_issues", "github__create_issue"]}],
+ "capabilities": ["app"],
  "policy": [{"deny": ["shell/*"]}], "policies": {}, "defaults": {"model": "anthropic:claude-haiku-4-5"},
  "notify": [{"name": "ops", "target": "ops"}], "channels": {"slack": "T0123"}, "workspaces": {"agt_runbooks": "read"}}
 ```
@@ -1327,6 +1329,65 @@ Removes one of the owner's targets. Returns its last state.
 
 ```sh
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/notify_targets/ops -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+## Computers
+
+These routes manage the [computers](/build/computers/) that an owner saves for its agents. They need
+a role with the verbs `read`, `put` and `delete` on the `computer` kind.
+
+### List computers
+
+`GET /v1/owners/{owner}/computers`
+
+Lists the owner's computers. The deployment's include those in `config.yaml`, with `"source": "config"`.
+`agents` lists the agents that name the computer in their `tools`, of those you can read.
+
+```sh
+curl $WARDRIK_URL/v1/owners/acme/computers -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"computers": [{"owner": "acme", "name": "app", "source": "runtime", "image": "node:24-bookworm",
+                "cpus": 4, "secrets": [{"name": "GH_TOKEN", "credential": "github"}],
+                "agents": [{"id": "agt_01JZ8QK5V7M3T9", "name": "builder"}]}]}
+```
+
+### Save a computer
+
+`PUT /v1/owners/{owner}/computers/{name}`
+
+Saves a computer, or replaces the owner's computer with that name. Agents use the new version from
+their next turn. If a tool in the configuration has the same name, the request returns `409`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `image` | string, required | the container image that a computer starts from, with a tag |
+| `setup` | array of strings | shell commands that prepare the computer, in order |
+| `directory` | string | the absolute path that commands run in; default `/workspace` |
+| `cpus`, `memory_gb` | integer | the computer's size; default `2` and `4` |
+| `network` | `"open"` or array of strings | the domains that the computer can reach; default `"open"`, which is every domain |
+| `secrets` | array | environment variables for each command. Each has a `name`, and either `key`, the name of the owner's secret sealed for `api_key`, or `credential`, the name of an OAuth app or of a broker's credential |
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/owners/acme/computers/app -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"image": "node:24-bookworm", "cpus": 4, "secrets": [{"name": "GH_TOKEN", "credential": "github"}]}'
+```
+
+```json
+{"owner": "acme", "name": "app", "source": "runtime", "image": "node:24-bookworm", "cpus": 4,
+ "secrets": [{"name": "GH_TOKEN", "credential": "github"}], "agents": []}
+```
+
+### Remove a computer
+
+`DELETE /v1/owners/{owner}/computers/{name}`
+
+Removes one of the owner's computers. Returns its last state. If an agent names the computer in its
+`tools`, the request returns `409`.
+
+```sh
+curl -X DELETE $WARDRIK_URL/v1/owners/acme/computers/app -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
 ## Knowledge

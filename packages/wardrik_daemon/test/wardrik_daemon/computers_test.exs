@@ -25,7 +25,7 @@ defmodule WardrikDaemon.ComputersTest do
       }
     }
 
-    [child] = Computers.children(wardrik, config)
+    child = Computers.child(wardrik, config, vault: fn _name -> :error end)
     start_supervised!(child)
     capabilities = Computers.capabilities(wardrik, context.store, config)
     assert Enum.map(capabilities, &elem(&1, 0)) == ["app", "api"]
@@ -37,8 +37,25 @@ defmodule WardrikDaemon.ComputersTest do
     assert list_tools(context, capabilities, "growth") == []
   end
 
-  test "starts nothing without computers" do
-    assert Computers.children(__MODULE__, %Config{}) == []
+  test "runs computers without any in config.yaml, with the deployment's token" do
+    test = self()
+
+    Req.Test.stub(__MODULE__, fn conn ->
+      send(test, {:asked, Plug.Conn.get_req_header(conn, "authorization")})
+      Req.Test.json(conn, %{sprites: [], has_more: false})
+    end)
+
+    sprites = [req_options: [plug: {Req.Test, __MODULE__}]]
+    computers = %Config.Computers{adapter: {WardrikComputer.Sprites, sprites}, templates: []}
+    vault = fn "SPRITES_TOKEN" -> {:ok, "saved"} end
+    config = %Config{computers: computers}
+
+    {WardrikComputer, opts} = Computers.child(__MODULE__, config, vault: vault)
+    opts = Keyword.put(opts, :sweep, :infinity)
+    start_supervised!({WardrikComputer, opts})
+
+    assert WardrikComputer.sweep(opts[:name]) == {:ok, []}
+    assert_received {:asked, ["Bearer saved"]}
   end
 
   defp list_tools(context, capabilities, owner) do

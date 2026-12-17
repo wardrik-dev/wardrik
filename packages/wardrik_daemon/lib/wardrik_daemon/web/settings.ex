@@ -1,14 +1,15 @@
 defmodule WardrikDaemon.Web.Settings do
   @moduledoc false
 
-  # Gives the dashboard's MCP servers, notify targets and OAuth apps pages the daemon's own,
+  # Gives the dashboard's MCP servers, notify targets, OAuth apps and computers pages the daemon's own,
   # through WardrikDaemon.Settings. The router passes each page's options:
   #
-  #   * `:kind` - `servers`, `notify_targets` or `oauth_apps`.
+  #   * `:kind` - `servers`, `notify_targets`, `oauth_apps` or `computers`.
   #   * `:columns` and `:common` - what the page shows.
 
   @behaviour WardrikWeb.Settings
 
+  alias WardrikDaemon.Operations
   alias WardrikDaemon.Settings
   alias WardrikDaemon.Web.Endpoint
 
@@ -17,7 +18,9 @@ defmodule WardrikDaemon.Web.Settings do
 
   @impl true
   def list(scope, owner, opts) do
-    with {:ok, items} <- Settings.list(scope, opts[:kind], owner),
+    operations = build_operations(scope)
+
+    with {:ok, items} <- Settings.list(operations, opts[:kind], owner),
          do: {:ok, Enum.map(items, &show/1)}
   end
 
@@ -31,11 +34,20 @@ defmodule WardrikDaemon.Web.Settings do
   def common(opts), do: opts[:common]
 
   @impl true
-  def put(scope, owner, input, opts), do: Settings.put(scope, opts[:kind], owner, input)
+  def put(scope, owner, input, opts) do
+    scope
+    |> build_operations()
+    |> Settings.put(opts[:kind], owner, input)
+  end
 
   @impl true
-  def remove(scope, owner, name, opts),
-    do: Settings.remove(scope, opts[:kind], owner, name)
+  def remove(scope, owner, name, opts) do
+    scope
+    |> build_operations()
+    |> Settings.remove(opts[:kind], owner, name)
+  end
+
+  defp build_operations(scope), do: Operations.new(daemon(), scope)
 
   defp show(item) do
     input = Map.put(item["settings"] || item, "name", item["name"])

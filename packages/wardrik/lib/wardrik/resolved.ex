@@ -7,6 +7,7 @@ defmodule Wardrik.Resolved do
         policy: [deny: ["shell/*"]],
         defaults: %{"model" => "anthropic:claude-haiku-4-5"},
         servers: %{"github" => "acme:github"},
+        capabilities: %{"crm" => {MyApp.CRM, team: "acme"}},
         notify: %{
           "ops" => "ops",
           "alerts" => {Wardrik.Notify.Webhook, url: "https://hooks.acme.test", secret: secret}
@@ -26,6 +27,8 @@ defmodule Wardrik.Resolved do
     * `:defaults` - what its definition gets where it says nothing.
     * `:middleware` - run after Wardrik's, as `{module, opts}`.
     * `:servers` - MCP servers by the name its `tools` use, to the `Wardrik.MCP` name.
+    * `:capabilities` - tools by the name its `tools` use, to a `Wardrik.Capability` module or
+      `{module, opts}`, beside Wardrik's `:capabilities`. A name must differ from theirs.
     * `:notify` - targets by the name its `notify` uses, to a `:notify` target or `{module, opts}`.
     * `:channels` - the workspace each channel posts its notices in, by channel name.
     * `:workspaces` - other agents' workspaces it may mount, `:read` or `:write`.
@@ -38,6 +41,7 @@ defmodule Wardrik.Resolved do
             defaults: %{},
             middleware: [],
             servers: %{},
+            capabilities: %{},
             notify: %{},
             channels: %{},
             workspaces: %{},
@@ -50,6 +54,7 @@ defmodule Wardrik.Resolved do
           defaults: map(),
           middleware: [Wardrik.Context.entry()],
           servers: %{optional(String.t()) => String.t()},
+          capabilities: %{optional(String.t()) => Wardrik.Context.entry()},
           notify: notify(),
           channels: %{optional(String.t()) => String.t()},
           workspaces: %{optional(String.t()) => :read | :write},

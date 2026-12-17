@@ -68,6 +68,11 @@ export type ANumber1 = number;
 export type Never1 = "infinity";
 export type ANumber2 = number;
 export type Never2 = "infinity";
+export type EveryDomain = "open";
+/**
+ * Domains such as github.com or *.npmjs.org.
+ */
+export type TheseDomains = string[];
 
 /**
  * A message in OpenTelemetry's GenAI shape. On message.started and message.delta only its id is given.
@@ -760,6 +765,10 @@ export interface AgentResolved {
      */
     tools: string[];
   }[];
+  /**
+   * The names of the tools the agent can use beside those every agent of the deployment can, such as computers someone saved.
+   */
+  capabilities?: string[];
   /**
    * The deployment's policies for the agent, in the same format as a policy file. Each tool call is checked against all of them.
    */
@@ -2447,6 +2456,34 @@ export interface CallKilledData {
   assumed_by?: AssumedBy;
 }
 /**
+ * Someone removed a computer an owner kept for their agents.
+ */
+export interface ComputerRemovedData {
+  computer: {
+    name: string;
+  };
+  /**
+   * The owner that keeps the computer.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone saved a computer an owner keeps for their agents.
+ */
+export interface ComputerSavedData {
+  computer: {
+    name: string;
+  };
+  /**
+   * The owner that keeps the computer.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * Someone saved the deployment's settings.
  */
 export interface ConfigSavedData {
@@ -3552,6 +3589,19 @@ export interface ConfigInput {
       };
     };
   };
+  /**
+   * Sprites, which computers run on.
+   */
+  sprites?: {
+    /**
+     * What the names of this deployment's Sprites start with. wardrik unless set. A Sprite with this prefix is deleted once it is unused for a week, so deployments that share an organization each need their own.
+     */
+    prefix?: string;
+    /**
+     * Where the Sprites API is. https://api.sprites.dev unless set.
+     */
+    base_url?: string;
+  };
 }
 export interface Config {
   /**
@@ -3619,6 +3669,118 @@ export interface Health {
     restart: boolean;
   }[];
 }
+export interface ComputerInput {
+  /**
+   * The container image a computer starts from, with a tag, such as node:24-bookworm. It needs sh, setsid and base64.
+   */
+  image: string;
+  /**
+   * Shell commands that prepare the computer, in order. They run once, and each computer starts from the result.
+   */
+  setup?: string[];
+  /**
+   * The absolute path commands run in. /workspace unless set.
+   */
+  directory?: string;
+  /**
+   * How many CPUs a computer has. 2 unless set.
+   */
+  cpus?: number;
+  /**
+   * How much memory a computer has, in GB. 4 unless set.
+   */
+  memory_gb?: number;
+  /**
+   * The domains a computer can reach once it is prepared. Every domain unless set. setup always runs with an open network.
+   */
+  network?: EveryDomain | TheseDomains;
+  /**
+   * Environment variables that each command gets. setup and served apps do not get them.
+   */
+  secrets?: ({
+    [k: string]: unknown;
+  } & {
+    /**
+     * The environment variable, such as GH_TOKEN.
+     */
+    name: string;
+    /**
+     * The name of the owner's secret, sealed for api_key. Give a key or a credential.
+     */
+    key?: string;
+    /**
+     * The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential.
+     */
+    credential?: string;
+  })[];
+}
+export interface Computer {
+  /**
+   * The owner that keeps the computer.
+   */
+  owner: string;
+  /**
+   * The computer's name.
+   */
+  name: string;
+  /**
+   * config for a computer in config.yaml, or runtime for one that was saved.
+   */
+  source: "config" | "runtime";
+  /**
+   * The container image a computer starts from, with a tag, such as node:24-bookworm. It needs sh, setsid and base64.
+   */
+  image: string;
+  /**
+   * Shell commands that prepare the computer, in order. They run once, and each computer starts from the result.
+   */
+  setup?: string[];
+  /**
+   * The absolute path commands run in. /workspace unless set.
+   */
+  directory?: string;
+  /**
+   * How many CPUs a computer has. 2 unless set.
+   */
+  cpus?: number;
+  /**
+   * How much memory a computer has, in GB. 4 unless set.
+   */
+  memory_gb?: number;
+  /**
+   * The domains a computer can reach once it is prepared. Every domain unless set. setup always runs with an open network.
+   */
+  network?: "open" | string[];
+  /**
+   * Environment variables that each command gets. setup and served apps do not get them.
+   */
+  secrets?: ({
+    [k: string]: unknown;
+  } & {
+    /**
+     * The environment variable, such as GH_TOKEN.
+     */
+    name: string;
+    /**
+     * The name of the owner's secret, sealed for api_key. Give a key or a credential.
+     */
+    key?: string;
+    /**
+     * The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential.
+     */
+    credential?: string;
+  })[];
+  /**
+   * The agents that list the computer in their tools, of those the caller can read.
+   */
+  agents: {
+    id: string;
+    name: string;
+  }[];
+}
+export interface Computers {
+  computers: Computer[];
+}
 
 /** Each event type, and the data its events carry. */
 export interface EventData {
@@ -3633,6 +3795,8 @@ export interface EventData {
   "wardrik.agent.stopped": AgentStoppedData;
   "wardrik.agents.reloaded": AgentsReloadedData;
   "wardrik.call.killed": CallKilledData;
+  "wardrik.computer.removed": ComputerRemovedData;
+  "wardrik.computer.saved": ComputerSavedData;
   "wardrik.config.saved": ConfigSavedData;
   "wardrik.conversation.cleared": ConversationClearedData;
   "wardrik.conversation.compacted": ConversationCompactedData;

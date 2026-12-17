@@ -42,6 +42,10 @@ the file path.
 A policy checks each call. After a turn reads untrusted content, its gated tools need approval.
 See [Policy](/concepts/policy/) and [Untrusted content](/concepts/outside-content/).
 
+Agents run commands in a [computer](/build/computers/), not on the host. All computers use the
+deployment's Sprites token, so everyone who can save a computer can spend that Sprites account's
+money. Agents never see the token.
+
 MCP servers, webhooks, and OAuth apps added at runtime must use public HTTPS URLs. For local
 development, `allow_private_urls: true` permits private addresses.
 

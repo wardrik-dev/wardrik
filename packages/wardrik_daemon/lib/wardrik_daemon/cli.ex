@@ -19,6 +19,7 @@ defmodule WardrikDaemon.CLI do
   alias WardrikDaemon.CLI.Agents
   alias WardrikDaemon.CLI.Approvals
   alias WardrikDaemon.CLI.Command
+  alias WardrikDaemon.CLI.Computers
   alias WardrikDaemon.CLI.Context
   alias WardrikDaemon.CLI.Files
   alias WardrikDaemon.CLI.Help
@@ -44,7 +45,8 @@ defmodule WardrikDaemon.CLI do
         Files.commands() ++
         Knowledge.commands() ++
         Triggers.commands() ++
-        Servers.commands() ++ Access.commands() ++ VaultSetup.commands() ++ Tokens.commands()
+        Servers.commands() ++
+        Computers.commands() ++ Access.commands() ++ VaultSetup.commands() ++ Tokens.commands()
 
   @doc """
   Runs the command `argv` names, as `bin/wardrik` does, then halts the VM with its exit status.

@@ -150,7 +150,7 @@ wardrik_dashboard "/wardrik",
   ]
 ```
 
-`:servers`, `:secrets`, `:notify_targets`, `:oauth_apps` and `:prices` take a `WardrikWeb.Settings`.
+`:servers`, `:secrets`, `:notify_targets`, `:oauth_apps`, `:computers` and `:prices` take a `WardrikWeb.Settings`.
 `:connections` takes a `WardrikWeb.Connections`.
 
 ## Show a daemon's health and settings

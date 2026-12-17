@@ -3,6 +3,14 @@
 ## Unreleased
 
 - An MCP server with many tools needs much less memory. Each tool held its own copy of the configuration.
+- Orgs and people can save computers for their agents while the daemon runs, with
+  `wardrik computer save`, over HTTP, on the dashboard's Computers page, or by asking the assistant. An
+  agent uses one with its name in `tools`. A computer's commands can get the owner's API keys and tokens
+  from OAuth apps.
+- The Sprites token can be a secret. Seal it with `wardrik vault put SPRITES_TOKEN --for api_key` and
+  agents use it from their next call. `sprites.token` in `config.yaml` still works.
+- `sprites.base_url` in `config.yaml` sends requests for computers to another address, such as a proxy.
+- Roles have a new kind, `computer`.
 
 ## 0.1.8 (2026-12-17)
 

@@ -20,10 +20,12 @@ defmodule Wardrik.Operations.Resolved do
   defp view(wardrik, id, %Resolved{} = resolved) do
     policy = List.wrap(resolved.policy)
     notify = Enum.sort(resolved.notify)
+    capabilities = Map.keys(resolved.capabilities)
 
     view = %{
       "agent" => id,
       "servers" => servers(Wardrik.mcp(wardrik), resolved.servers),
+      "capabilities" => Enum.sort(capabilities),
       "policy" => Enum.map(policy, &Wardrik.Policy.to_json/1),
       "policies" =>
         Map.new(resolved.policies, fn {name, p} -> {name, Wardrik.Policy.to_json(p)} end),

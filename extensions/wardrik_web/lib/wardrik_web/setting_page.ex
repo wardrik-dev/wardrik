@@ -90,6 +90,16 @@ defmodule WardrikWeb.SettingPage do
         "OAuth apps that people use to connect their accounts, such as Google or GitHub. Agents then call the service as the person who connected."
     },
     %{
+      key: :computers,
+      path: "computers",
+      label: "Computers",
+      noun: "computer",
+      behaviour: WardrikWeb.Settings,
+      live: WardrikWeb.SettingsLive,
+      lead:
+        "Computers that agents work in, to run commands, write code and serve apps. To give an agent a computer, add the computer's name to the agent's tools."
+    },
+    %{
       key: :prices,
       path: "prices",
       label: "Model prices",

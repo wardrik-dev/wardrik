@@ -17,6 +17,7 @@ defmodule WardrikDaemon.Allowed do
     mcp_server: "MCP servers",
     notify_target: "notify targets",
     policy: "policies",
+    computer: "computers",
     provider: "OAuth apps",
     connection: "connections"
   }

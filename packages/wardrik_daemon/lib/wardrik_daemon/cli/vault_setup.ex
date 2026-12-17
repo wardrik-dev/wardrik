@@ -22,8 +22,9 @@ defmodule WardrikDaemon.CLI.VaultSetup do
         summary: "ask for each secret the deployment needs that nothing holds",
         details: [
           "It reads config.yaml, agents/ and policies/ to find the secrets the deployment needs:",
-          "each ${NAME} in config.yaml, the API key of each model provider, and BRAVE_API_KEY for",
-          "web_search. It skips a secret that the vault or the env file already holds.",
+          "each ${NAME} in config.yaml, the API key of each model provider, BRAVE_API_KEY for",
+          "web_search, and SPRITES_TOKEN for config.yaml's computers. It skips a secret",
+          "that the vault or the env file already holds.",
           "If a missing secret is set in this shell's environment, it seals that value without",
           "asking. At a terminal, it asks for each other secret and hides what you type.",
           "Press Enter to skip a secret. --check lists the missing secrets without asking.",

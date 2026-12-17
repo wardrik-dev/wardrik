@@ -14,12 +14,12 @@ defmodule WardrikComputer.Sprites.Client do
   @operation_timeout :timer.minutes(10)
   @margin :timer.seconds(30)
 
-  @spec new(keyword()) :: t()
-  def new(opts) do
+  @spec new(String.t(), keyword()) :: t()
+  def new(token, opts) do
     req =
       [
         base_url: opts[:base_url],
-        auth: {:bearer, opts[:token]},
+        auth: {:bearer, token},
         headers: %{"sprites-api-version" => @version},
         receive_timeout: @operation_timeout,
         retry: false

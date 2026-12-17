@@ -6,9 +6,9 @@ defmodule WardrikDaemon.Running do
 
     1. Extensions, each on its own: `WardrikBrave`, for `web_search`, `WardrikGateway`, which every
        model call goes through, `WardrikACP`,
-       `WardrikDaemon.Rest`, which reads `rest`'s APIs, `WardrikComputer`, if `computers` names
-       any, and `WardrikDaemon.EventWebhook`, if `events` is set. Agents look each up by name, so
-       one that crashes restarts alone.
+       `WardrikDaemon.Rest`, which reads `rest`'s APIs, `WardrikComputer`, which runs the computers
+       agents work in, and `WardrikDaemon.EventWebhook`, if `events` is set. Agents look each up by
+       name, so one that crashes restarts alone.
     2. Wardrik, with `WardrikDaemon.Authorizer`, and what restarts with it:
         * `WardrikDaemon.Pairings`.
         * `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`. Before it
@@ -165,8 +165,9 @@ defmodule WardrikDaemon.Running do
          name: WardrikDaemon.Rest.name(name),
          apis: config.rest,
          dir: dirs.config,
-         egress: WardrikDaemon.Egress.check(config)}
-      ] ++ WardrikDaemon.Computers.children(name, config) ++ events
+         egress: WardrikDaemon.Egress.check(config)},
+        WardrikDaemon.Computers.child(name, config, vault: vault)
+      ] ++ events
 
     http =
       [

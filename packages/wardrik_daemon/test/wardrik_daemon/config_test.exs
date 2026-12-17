@@ -631,7 +631,7 @@ defmodule WardrikDaemon.ConfigTest do
       {"harnesses: {c: {command: x, timeout: soon}}", "harnesses.c: invalid value for :timeout"},
       {"harnesses: {c: {command: x, zzz_colour: red}}",
        "harnesses.c.zzz_colour: isn't an option"},
-      {"computers: {a: {image: x}}", "computers: need sprites, with a token, to run on"},
+      {"sprites: {colour: red}", "sprites: unknown options [:colour]"},
       {"sprites: {token: t}\ncomputers: {a: 1}",
        "computers.a: is a computer's keys, with an image"},
       {"sprites: {token: t}\ncomputers: {a: {cpus: 1}}",

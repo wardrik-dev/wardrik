@@ -17,6 +17,8 @@ defmodule WardrikDaemon.HTTP do
   | --- | --- |
   | `GET`, `POST /v1/owners/{owner}/agents` | finds agents by `?name=`; makes one |
   | `GET /v1/owners/{owner}/ceilings` | an org's spend against each ceiling |
+  | `GET /v1/owners/{owner}/computers` | the computers an owner's agents work in |
+  | `PUT`, `DELETE /v1/owners/{owner}/computers/{name}` | saves or removes one; see `WardrikDaemon.OwnedComputers` |
   | `POST /v1/connections/{provider}/pair` | finishes a browser sign-in with its code |
   | `GET`, `PUT /v1/config` | the settings saved on the dashboard; see `WardrikDaemon.ConfigEditor` |
   | `GET /v1/health` | the checks of the deployment, and the secrets it needs; see `WardrikDaemon.Health` |
@@ -137,6 +139,18 @@ defmodule WardrikDaemon.HTTP do
 
   get "/v1/owners/:owner/ceilings" do
     run_operation(conn, "ceilings.list", %{"owner" => owner})
+  end
+
+  get "/v1/owners/:owner/computers" do
+    run_operation(conn, "computers.list", %{"owner" => owner})
+  end
+
+  put "/v1/owners/:owner/computers/:name" do
+    run_operation(conn, "computers.put", %{"owner" => owner, "name" => name})
+  end
+
+  delete "/v1/owners/:owner/computers/:name" do
+    run_operation(conn, "computers.remove", %{"owner" => owner, "name" => name})
   end
 
   post "/v1/connections/:provider/pair" do

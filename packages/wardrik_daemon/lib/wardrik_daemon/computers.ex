@@ -8,27 +8,36 @@ defmodule WardrikDaemon.Computers do
     * The agent's org must use the computer. See `WardrikDaemon.Config.Orgs`.
     * Each tool is named `<computer>__<tool>`, as `app__run`.
 
-  See `WardrikDaemon.Config.Computers` and `WardrikComputer`.
+  It also starts the process that runs every computer, including those that owners save. See
+  `WardrikDaemon.OwnedComputers`, `WardrikDaemon.Config.Computers` and `WardrikComputer`.
   """
 
   @behaviour Wardrik.Capability
 
   alias WardrikDaemon.Config
   alias WardrikDaemon.Config.Orgs
+  alias WardrikDaemon.DeploymentKeys
   alias WardrikDaemon.Owners
 
-  @doc "Returns the process that runs the computers, or none if `config.yaml` names none."
-  @spec children(atom(), Config.t()) :: [Supervisor.child_spec() | {module(), keyword()}]
-  def children(_wardrik, %Config{computers: %{templates: []}}), do: []
+  @doc """
+  Returns the child spec of the process that runs the computers. Without `sprites.token` in
+  `config.yaml`, it reads the deployment's secret `SPRITES_TOKEN` for each request, so a token saved
+  while the daemon runs works at once.
 
-  def children(wardrik, %Config{computers: computers}) do
-    [
-      {WardrikComputer,
-       name: name(wardrik),
-       adapter: computers.adapter,
-       templates: computers.templates,
-       storage: computers.storage}
-    ]
+  ## Options
+
+    * `:vault` - required. The deployment's secrets, as `t:WardrikDaemon.Config.vault/0`.
+  """
+  @spec child(atom(), Config.t(), vault: Config.vault()) :: {module(), keyword()}
+  def child(wardrik, %Config{computers: computers}, opts) do
+    {adapter, sprites} = computers.adapter
+    keys = {DeploymentKeys, vault: Keyword.fetch!(opts, :vault)}
+
+    {WardrikComputer,
+     name: name(wardrik),
+     adapter: {adapter, Keyword.put(sprites, :keys, keys)},
+     templates: computers.templates,
+     storage: computers.storage}
   end
 
   @doc "Returns each computer by name, as Wardrik's `:capabilities` option takes them."
@@ -49,5 +58,7 @@ defmodule WardrikDaemon.Computers do
       else: []
   end
 
-  defp name(wardrik), do: Module.concat(wardrik, Computers)
+  @doc "Returns the name of the process that runs `wardrik`'s computers."
+  @spec name(atom()) :: atom()
+  def name(wardrik), do: Module.concat(wardrik, Computers)
 end

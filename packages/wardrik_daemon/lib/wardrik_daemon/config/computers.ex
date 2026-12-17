@@ -20,7 +20,9 @@ defmodule WardrikDaemon.Config.Computers do
     * `secrets` gives each command environment variables: `{credential: NAME}`, a token of the
       person the agent acts for, or `{key: NAME}`, a key sealed `--for api_key`. See
       `WardrikDaemon.Keys`.
-    * They run on `sprites`. See `WardrikComputer.Sprites`.
+    * They run on `sprites`. Without a `token` there, they use the deployment's secret
+      `SPRITES_TOKEN`, sealed `--for api_key`. See `WardrikComputer.Sprites`.
+    * Owners can also save computers while the daemon runs. See `WardrikDaemon.OwnedComputers`.
     * A computer no entry in `orgs` lists is the deployment's org's.
   """
 
@@ -33,29 +35,22 @@ defmodule WardrikDaemon.Config.Computers do
 
   @typedoc "Where computers run, what each starts as, and where what agents share is kept, as `WardrikComputer` takes them."
   @type t() :: %__MODULE__{
-          adapter: {module(), keyword()} | nil,
+          adapter: {module(), keyword()},
           templates: [{String.t(), keyword()}],
           storage: {module(), keyword()} | nil
         }
 
-  @doc "Returns no computers."
+  @doc "Returns no computers, on Sprites with its default options."
   @spec none() :: t()
-  def none, do: %__MODULE__{adapter: nil, templates: []}
+  def none, do: %__MODULE__{adapter: {WardrikComputer.Sprites, []}, templates: []}
 
   @doc """
   Returns the computers `section` names, the `sprites` they run on and the `storage` for what
   agents share, or the key that doesn't read.
   """
-  @spec read(map(), keyword() | nil, {module(), keyword()} | nil) ::
-          {:ok, t()} | {:error, String.t()}
-  def read(section, nil, storage) when map_size(section) == 0,
-    do: {:ok, %{none() | storage: storage}}
-
-  def read(_section, nil, _storage),
-    do: {:error, "computers: need sprites, with a token, to run on"}
-
+  @spec read(map(), keyword(), {module(), keyword()} | nil) :: {:ok, t()} | {:error, String.t()}
   def read(section, sprites, storage) do
-    with {:ok, templates} <- Options.each(section, &read_computer/2) do
+    with {:ok, templates} <- Options.each(section, &read_template/2) do
       {:ok,
        %__MODULE__{
          adapter: {WardrikComputer.Sprites, sprites},
@@ -75,7 +70,9 @@ defmodule WardrikDaemon.Config.Computers do
     %{computers | templates: templates}
   end
 
-  defp read_computer(name, computer) when is_map(computer) do
+  @doc "Returns the `WardrikComputer.Template` options that `computer` gives, or what's wrong with them."
+  @spec read_template(String.t(), term()) :: {:ok, keyword()} | {:error, String.t()}
+  def read_template(name, computer) when is_map(computer) do
     path = "computers.#{name}"
     schema = Template.schema()
 
@@ -84,6 +81,6 @@ defmodule WardrikDaemon.Config.Computers do
          do: Options.validate_schema(opts, schema, path)
   end
 
-  defp read_computer(name, _computer),
+  def read_template(name, _computer),
     do: {:error, "computers.#{name}: is a computer's keys, with an image"}
 end
