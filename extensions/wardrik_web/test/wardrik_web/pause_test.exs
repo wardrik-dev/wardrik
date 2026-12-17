@@ -26,6 +26,9 @@ defmodule WardrikWeb.PauseTest do
   test "fills the path's parameters in the links, and shows the host's sidebar", %{conn: conn} do
     {:ok, view, html} = live(conn, @chat)
     assert html =~ "Project of ana"
+    assert has_element?(view, "#wardrik-nav .foot", "Signed in as ana")
+    refute html =~ "Documentation"
+    refute html =~ "operators"
     assert has_element?(view, ~s(a.nav[href="/projects/acme/ops/chat/digest"]))
   end
 

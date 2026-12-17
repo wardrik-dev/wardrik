@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The new `:sidebar_footer` option shows your own component at the bottom of the sidebar.
+- Only the pages in the sidebar scroll. The top and the bottom stay in place.
+- On a narrow screen, the top bar of a dashboard with its own `:sidebar` no longer says "operators".
+
 ## 0.1.4 (2026-12-16)
 
 - A Knowledge page shows and edits the files that agents share. Turn it on with

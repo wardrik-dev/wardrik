@@ -60,6 +60,8 @@ defmodule WardrikWeb.Test.Sidebar do
   use Phoenix.Component
 
   def top(assigns), do: ~H"<b>Project of {@scope.principal.id}</b>"
+
+  def account(assigns), do: ~H"<b>Signed in as {@scope.principal.id}</b>"
 end
 
 defmodule WardrikWeb.Test.Router do
@@ -101,6 +103,7 @@ defmodule WardrikWeb.Test.Router do
       resolver: {WardrikWeb.Test.Resolver, WardrikWeb.Test.Server},
       live_session: :project,
       sidebar: {WardrikWeb.Test.Sidebar, :top},
+      sidebar_footer: {WardrikWeb.Test.Sidebar, :account},
       pause_after: :timer.minutes(10)
     )
   end

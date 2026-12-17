@@ -121,12 +121,15 @@ scope "/projects/:project" do
     resolver: {MyAppWeb.ProjectResolver, []},
     on_mount: [{MyAppWeb.UserAuth, :require_user}, MyAppWeb.ProjectHook],
     sidebar: {MyAppWeb.ProjectComponents, :sidebar},
+    sidebar_footer: {MyAppWeb.ProjectComponents, :account},
     pause_after: :timer.minutes(25)
 end
 ```
 
 * `:sidebar` is the function component at the top of the sidebar. It takes the place of the
   Wardrik wordmark. Use it to link back to the rest of your app.
+* `:sidebar_footer` is the function component at the bottom of the sidebar. It takes the place of the
+  link to the documentation. Use it to show who is signed in.
 * `:pause_after` is how long a page stays live when nobody uses it. After that time, the page
   sends no requests until the person clicks or returns to the browser window. Set it if the
   server sleeps when it's idle, because an open page would keep the server awake.
