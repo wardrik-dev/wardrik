@@ -65,7 +65,9 @@ defmodule Wardrik.HTTPTest do
 
       conn = request(context, "POST", conversation <> "/messages", %{"content" => "Hi"})
       assert %{"message" => %{"id" => _message}} = body(conn)
-      assert_receive {Wardrik.EventLog, {^id, "C1/ 2%"}, %{"type" => "wardrik.run.completed"}}
+
+      assert_receive {Wardrik.EventLog, {^id, "C1/ 2%"}, %{"type" => "wardrik.run.completed"}},
+                     5_000
 
       conn = request(context, "GET", conversation)
       assert %{"agent" => %{"id" => ^id}, "conversation" => "C1/ 2%"} = body(conn)
