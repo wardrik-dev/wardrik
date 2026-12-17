@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- `knowledge_open` lists a source's read-only tools, one line each, and the agent then opens only the
+  tools it needs. Before, it opened all of them, so a source with many tools made each later model call
+  much larger.
+- `knowledge_open` connects to a source that needs a credential. Before, the agent had to call the
+  server's `connect` tool first.
+- `servers.put` takes `{"broker": {"credential": name}}` as `auth`, so a server added while Wardrik
+  runs can use a credential from your broker. `Wardrik.MCPServer`'s `:auth` can be `:broker`.
+- The broker's `:credentials` takes globs, as `["team-*"]`.
+- A call that waits for a sign-in no longer also has a `wardrik.tool_call.completed` event that says it
+  failed.
+
 ## 0.1.4 (2026-12-16)
 
 - `servers.put` takes `trusted`. Set it to `true` if you trust what the server returns. An agent that
@@ -12,11 +25,6 @@
 - An MCP server with `knowledge: true` is a knowledge source for every agent that reaches it. An agent
   opens it with the `knowledge_open` tool, and the conversation then has the server's read-only tools.
 - A definition with `knowledge: false` gets neither.
-- `servers.put` takes `{"broker": {"credential": name}}` as `auth`, so a server added while Wardrik
-  runs can use a credential from your broker. `Wardrik.MCPServer`'s `:auth` can be `:broker`.
-- The broker's `:credentials` takes globs, as `["team-*"]`.
-- A call that waits for a sign-in no longer also has a `wardrik.tool_call.completed` event that says it
-  failed.
 - A call to a tool the agent doesn't have fails at once. Before, a policy could ask a person to
   approve the call, which then failed.
 

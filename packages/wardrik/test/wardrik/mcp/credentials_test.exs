@@ -1,6 +1,8 @@
 defmodule Wardrik.MCP.CredentialsTest do
   use Wardrik.MCPCase, async: true
 
+  alias Wardrik.MCP.Servers
+
   describe "a server each principal reaches with their own credential" do
     setup do
       server = [
@@ -48,6 +50,18 @@ defmodule Wardrik.MCP.CredentialsTest do
       assert {:ok, "ada-renewed", _context} = ask(renewed, "whoami")
 
       assert {:park, %Wardrik.Credentials.Authorization{}} = ask(grace, "whoami")
+    end
+
+    test "lists its tools for whoever asks first, once they've signed in" do
+      grace = context("grace", %{})
+      ada = context("ada", %{"ada" => "ada-token"})
+
+      assert {:park, %Wardrik.Credentials.Authorization{url: "https://sign.in/grace"}} =
+               Servers.fetch_tools(@mcp, "own", grace)
+
+      for context <- [ada, grace] do
+        assert {:ok, [%{name: "own__whoami"}]} = Servers.fetch_tools(@mcp, "own", context)
+      end
     end
 
     test "says when it can't be reached, or there's nothing to reach it with" do

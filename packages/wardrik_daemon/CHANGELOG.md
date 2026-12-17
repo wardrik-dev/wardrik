@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- An agent that opens a knowledge source gets a short list of the source's tools, and opens only those it
+  needs. It connects to the source by itself.
+- An MCP server added at runtime can use a credential from your broker, with
+  `wardrik server save --broker CREDENTIAL` or over HTTP. The broker's `credentials` takes globs, such
+  as `team-*`.
+- When a call waits for a sign-in, `wardrik agent ask` no longer also shows it as failed.
+
 ## 0.1.6 (2026-12-16)
 
 - You can mark an MCP server added at runtime as trusted, with `wardrik server save --trusted`, on the
@@ -10,10 +19,6 @@
   with `wardrik knowledge`, on the dashboard's Knowledge page, or let the assistant write them.
 - With `knowledge: true` on an MCP server, or `wardrik server save --knowledge`, every agent that can
   use the server can open it to search it. Its tools aren't sent to the model until then.
-- An MCP server added at runtime can use a credential from your broker, with
-  `wardrik server save --broker CREDENTIAL` or over HTTP. The broker's `credentials` takes globs, such
-  as `team-*`.
-- When a call waits for a sign-in, `wardrik agent ask` no longer also shows it as failed.
 - `wardrik init` lets the assistant write shared knowledge. For an earlier setup, add
   `ops/knowledge.list` and `ops/knowledge.put` to its tools, and `knowledge` to the kinds of the
   `workers` role's `[read, put]` rule.
