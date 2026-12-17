@@ -55,7 +55,9 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
     @impl Wardrik.Middleware
     def call(%Context{step: {:tool_call, call}} = context, next, policies) do
-      if callable?(context, call),
+      resumed? = context.resume != nil
+
+      if resumed? or Context.tool(context, call) != nil,
         do: check_call(context, call, next, policies),
         else: refuse(context, call, "Unknown tool: #{call.name}")
     end
@@ -88,9 +90,6 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     end
 
     def call(context, next, _policies), do: next.(context)
-
-    defp callable?(%Context{resume: nil} = context, call), do: Context.tool(context, call) != nil
-    defp callable?(_context, _call), do: true
 
     defp check_call(context, call, next, policies) do
       decision = Wardrik.Policy.explain(policies, call.name, decide_opts(context, call))
