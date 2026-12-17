@@ -34,7 +34,8 @@ defmodule WardrikWeb.ComponentsTest do
   test "previews an event's data from its first values" do
     data = %{"b" => [1, true, nil], "a" => %{"text" => "hello", "empty" => ""}, "c" => "skip"}
     assert preview(data) == "hello · 1 · true"
-    assert preview(data, "hello") == "1 · true · skip"
+    assert preview(data, except: "hello") == "1 · true · skip"
+    assert preview(data, names: %{"hello" => "Greeting"}) == "Greeting · 1 · true"
   end
 
   test "formats numbers, costs, durations and times" do

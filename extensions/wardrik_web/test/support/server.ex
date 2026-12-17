@@ -355,8 +355,7 @@ defmodule WardrikWeb.Test.Server do
              "id" => "a1",
              "type" => "wardrik.agent.defined",
              "time" => "2026-11-10T18:00:00Z",
-             "agent" => "triage",
-             "data" => %{"actor" => "ana"}
+             "data" => %{"agent" => %{"id" => "triage"}, "actor" => %{"id" => "acme/@ana"}}
            }
          ],
          "next" => 1

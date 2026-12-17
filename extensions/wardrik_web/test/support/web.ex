@@ -9,7 +9,8 @@ defmodule WardrikWeb.Test.Resolver do
   def scope(_request, _server), do: {:error, Wardrik.Error.new(:unauthorized, "Sign in first.")}
 
   @impl true
-  def names(_request, ids, _server), do: Map.take(%{"triage" => "Triage desk"}, ids)
+  def names(_request, ids, _server),
+    do: Map.take(%{"triage" => "Triage desk", "acme/@ana" => "Ana Silva"}, ids)
 end
 
 defmodule WardrikWeb.Test.Extension do
