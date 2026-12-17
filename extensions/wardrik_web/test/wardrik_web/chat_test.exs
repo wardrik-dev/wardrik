@@ -20,15 +20,23 @@ defmodule WardrikWeb.ChatTest do
         if(asked == id, do: input, else: last)
       end)
 
-  test "lists the agents to chat with, and links the dashboard both ways", %{conn: conn} do
+  test "lists the agents to chat with, under the links to the other pages", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/chat")
 
     assert html =~ "Pick an agent to chat with."
     assert has_element?(view, ~s(a[href="/ops/chat/triage"]))
-    assert has_element?(view, ~s(.side a[href="/ops"]), "Dashboard")
+    assert has_element?(view, ~s(.side a.nav.on[href="/ops/chat"]), "Chat")
+    assert has_element?(view, ~s(.side a.nav[href="/ops"]), "Agents")
+    assert has_element?(view, ~s(.side a.nav[href="/ops/approvals"]), "Approvals")
+
+    {:ok, chat, _html} = live(conn, "/ops/chat/triage")
+    assert has_element?(chat, ~s(.side a.nav.on[href="/ops/chat/triage"]))
+    refute has_element?(chat, ~s(.side a.nav.on[href="/ops/chat"]))
+    assert has_element?(chat, ~s(.side a.nav[href="/ops/audit"]), "Audit")
 
     {:ok, dashboard, _html} = live(conn, "/ops")
     assert has_element?(dashboard, ~s(a.nav[href="/ops/chat"]), "Chat")
+    refute has_element?(dashboard, ".side .chats")
   end
 
   test "chats with an agent: its answers as markdown, approvals, and asking", %{conn: conn} do
