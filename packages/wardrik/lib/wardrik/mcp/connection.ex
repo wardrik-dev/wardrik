@@ -5,7 +5,8 @@ defmodule Wardrik.MCP.Connection do
   alias Anubis.MCP.Response
   alias Wardrik.MCP.Server
   alias Wardrik.MCP.Servers
-  alias Wardrik.MCP.ToolList
+  alias Wardrik.MCP.Tool
+  alias Wardrik.ToolCache
 
   require Logger
 
@@ -43,7 +44,7 @@ defmodule Wardrik.MCP.Connection do
     registry = registry(mcp)
 
     case Registry.lookup(registry, {:up, name}) do
-      [{_pid, true}] -> ToolList.get(mcp, name)
+      [{_pid, true}] -> ToolCache.get({mcp, name}, [])
       _down -> []
     end
   end
@@ -337,7 +338,8 @@ defmodule Wardrik.MCP.Connection do
   defp next_page(_client, _result, listed), do: {:ok, listed}
 
   defp offer(%{server: server, who: nil} = state, definitions) do
-    :ok = ToolList.put(server, definitions)
+    tools = Tool.build_offered(server, definitions)
+    :ok = ToolCache.put({server.mcp, server.name}, tools)
     put_up(server, true)
     tell(server, count_tools(server))
     state
@@ -356,8 +358,8 @@ defmodule Wardrik.MCP.Connection do
   end
 
   defp count_tools(server) do
-    server.mcp
-    |> ToolList.get(server.name)
+    {server.mcp, server.name}
+    |> ToolCache.get([])
     |> length()
   end
 

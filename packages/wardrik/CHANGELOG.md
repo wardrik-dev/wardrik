@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Wardrik.ToolCache` keeps large tool data, such as an MCP server's tools, as one copy that every
+  process shares.
 - An MCP server with many tools needs much less memory. Each tool held its own copy of the configuration.
 - A resolver can give an agent tools of its own, with `:capabilities` in `Wardrik.Resolved`. `agent.resolved`
   lists their names.

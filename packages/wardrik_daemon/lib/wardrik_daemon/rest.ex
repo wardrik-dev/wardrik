@@ -7,7 +7,7 @@ defmodule WardrikDaemon.Rest do
     * Each API's description is read as the daemon starts. One that doesn't read is logged, and
       read again each minute. Until it reads, it offers no tools.
     * An agent waits for the first read of its API, and never for a later one.
-    * An API is kept in `:persistent_term`. Its description can be many megabytes, and every process
+    * An API is kept in `Wardrik.ToolCache`. Its description can be many megabytes, and every process
       that uses its tools then shares one copy.
     * A description's URL is checked as any URL the daemon reaches is. See `WardrikDaemon.Egress`.
     * The agent's org must use the API. See `WardrikDaemon.Config.Orgs`.
@@ -20,6 +20,7 @@ defmodule WardrikDaemon.Rest do
   use GenServer
 
   alias Wardrik.Reason
+  alias Wardrik.ToolCache
   alias WardrikDaemon.Config
   alias WardrikDaemon.Config.Orgs
   alias WardrikDaemon.Config.Rest, as: Entry
@@ -55,11 +56,11 @@ defmodule WardrikDaemon.Rest do
   end
 
   defp fetch_api(rest, name) do
-    key = {__MODULE__, rest, name}
+    key = {rest, name}
 
-    with :reading <- :persistent_term.get(key, :reading) do
+    with :reading <- ToolCache.get(key, :reading) do
       :ok = GenServer.call(rest, :await_read, :infinity)
-      :persistent_term.get(key, :unread)
+      ToolCache.get(key, :unread)
     end
   end
 
@@ -100,11 +101,11 @@ defmodule WardrikDaemon.Rest do
   end
 
   defp read?({name, entry}, settings) do
-    key = {__MODULE__, settings.name, name}
+    key = {settings.name, name}
 
     case load(settings, name, entry) do
       {:ok, api} ->
-        :persistent_term.put(key, api)
+        :ok = ToolCache.put(key, api)
         true
 
       {:error, reason} ->
@@ -115,8 +116,8 @@ defmodule WardrikDaemon.Rest do
   end
 
   defp mark_unread(key) do
-    if :persistent_term.get(key, :reading) == :reading,
-      do: :persistent_term.put(key, :unread)
+    if ToolCache.get(key, :reading) == :reading,
+      do: ToolCache.put(key, :unread)
   end
 
   defp load(settings, name, %Entry{} = entry) do

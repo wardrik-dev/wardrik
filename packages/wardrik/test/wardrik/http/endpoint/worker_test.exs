@@ -7,7 +7,7 @@ defmodule Wardrik.HTTP.Endpoint.WorkerTest do
   @lookup %{"name" => "lookup", "inputSchema" => %{"type" => "object"}}
 
   # Each message crosses a real socket, which a busy runner can take longer than 100ms over.
-  @wait 1_000
+  @wait 5_000
 
   setup context do
     name = :"server #{context.test}"

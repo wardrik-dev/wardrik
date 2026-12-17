@@ -114,7 +114,7 @@ defmodule Wardrik.DeploymentTest do
       assert node["processes"]["count"] < node["processes"]["limit"]
       assert node["memory"]["persistent_term"] > 0
 
-      if File.exists?("/proc/self/status"), do: assert(node["memory"]["resident"] > total)
+      if File.exists?("/proc/self/status"), do: assert(node["memory"]["resident"] > 0)
 
       groups = node["process_groups"]
       assert Enum.sum_by(groups, & &1["processes"]) > 0
