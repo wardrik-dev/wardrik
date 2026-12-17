@@ -217,9 +217,11 @@ defmodule Wardrik.MCP.Connection do
   defp handle_open(server, who, token) do
     registry = registry(server.mcp)
 
-    case Registry.lookup(registry, {:connection, server.name, who}) do
-      [{pid, hashed}] -> reopen(server, who, token, pid, hashed == hash(token))
-      [] -> start(server, who, token)
+    with [{pid, hashed}] <- Registry.lookup(registry, {:connection, server.name, who}),
+         true <- Process.alive?(pid) do
+      reopen(server, who, token, pid, hashed == hash(token))
+    else
+      _stopped -> start(server, who, token)
     end
   end
 

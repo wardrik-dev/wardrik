@@ -7,6 +7,8 @@
   much larger.
 - `knowledge_open` connects to a source that needs a credential. Before, the agent had to call the
   server's `connect` tool first.
+- A call to an MCP server that needs a credential connects again if the connection has just stopped.
+  Before, the call could fail, or `connect` could say that it connected when it hadn't.
 - `servers.put` takes `{"broker": {"credential": name}}` as `auth`, so a server added while Wardrik
   runs can use a credential from your broker. `Wardrik.MCPServer`'s `:auth` can be `:broker`.
 - The broker's `:credentials` takes globs, as `["team-*"]`.

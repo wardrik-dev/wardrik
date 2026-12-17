@@ -130,6 +130,22 @@ defmodule Wardrik.MCP.CredentialsTest do
       assert Process.alive?(linus_connection)
     end
 
+    test "connects again while the registry still names a connection that stopped" do
+      ada = context("ada", %{"ada" => "ada-token"})
+      assert {:ok, "Connected to own." <> _} = ask(ada, "connect")
+
+      registry = Wardrik.MCP.Connection.registry(@mcp)
+      [{_id, partition, _type, _modules}] = Supervisor.which_children(registry)
+      :sys.suspend(partition)
+      on_exit(fn -> :sys.resume(partition) end)
+
+      :ok = Wardrik.MCP.disconnect(@mcp, credential: "stub", principal: "ada")
+      assert [{stopped, _hash}] = Registry.lookup(registry, {:connection, "own", "ada"})
+      refute Process.alive?(stopped)
+
+      assert {:ok, "ada-token", _context} = ask(ada, "whoami")
+    end
+
     test "closes every connection to it when it's removed" do
       ada = context("ada", %{"ada" => "ada-token"})
       assert {:ok, "Connected to own." <> _} = ask(ada, "connect")
