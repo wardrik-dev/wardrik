@@ -89,7 +89,6 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
     def call(context, next, _policies), do: next.(context)
 
-    # A call that waited on a person is still settled by the answer, even if its tool is gone.
     defp callable?(%Context{resume: nil} = context, call), do: Context.tool(context, call) != nil
     defp callable?(_context, _call), do: true
 
