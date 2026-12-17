@@ -1,9 +1,9 @@
 defmodule Wardrik.MCP.Sources.Loader do
   @moduledoc false
 
-  # Adds the tools of the sources that a conversation opened. What it opened is in its messages, so
-  # nothing else is kept, and a source closes once compaction summarizes the call that opened it. A
-  # model call without tools, such as one that summarizes, stays without them.
+  # Adds the tools that a conversation opened. What it opened is in its messages, so nothing else is
+  # kept, and a tool closes once compaction summarizes the call that opened it. A model call without
+  # tools, such as one that summarizes, stays without them.
 
   @behaviour Wardrik.Middleware
 
@@ -27,9 +27,9 @@ defmodule Wardrik.MCP.Sources.Loader do
     sources = Sources.list(context, opts)
 
     tools =
-      for name <- opened,
-          key = sources[name],
-          tool <- Sources.read_tools(context, key, opts),
+      for {source, names} <- opened,
+          key = sources[source],
+          tool <- Sources.pick_tools(key, names, opts),
           do: tool
 
     %{context | tools: Enum.uniq_by(context.tools ++ tools, & &1.name)}

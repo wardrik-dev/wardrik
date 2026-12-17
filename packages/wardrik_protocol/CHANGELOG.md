@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `servers.put` takes `{"broker": {"credential": name}}` as `auth`, and a server's `auth` can be
+  `broker`.
+
 ## 0.1.3 (2026-12-16)
 
 - `servers.put` takes `trusted`. Set it to `true` if you trust what the server returns. An agent that
@@ -10,8 +15,6 @@
   `Wardrik.Knowledge` runs them. New events: `wardrik.knowledge.written` and
   `wardrik.knowledge.removed`.
 - `servers.put` and an agent definition take `knowledge`.
-- `servers.put` takes `{"broker": {"credential": name}}` as `auth`, and a server's `auth` can be
-  `broker`.
 
 ## 0.1.2 (2026-12-16)
 

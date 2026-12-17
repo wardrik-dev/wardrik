@@ -73,12 +73,13 @@ defmodule Wardrik.MCP.SourcesTest do
   defp ask(scope, text),
     do: run!(scope, "agent.ask", %{"agent" => "acme/support", "content" => text})
 
-  test "a source costs one small tool until the conversation opens it", %{
+  test "a source costs one small tool until the conversation opens some of its tools", %{
     fake: fake,
     scope: scope
   } do
     script(fake, [
-      calling([call("c1", "knowledge_open", %{"source" => "wiki"})]),
+      calling([call("c0", "knowledge_open", %{"source" => "wiki"})]),
+      calling([call("c1", "knowledge_open", %{"source" => "wiki", "tools" => ["wiki__echo"]})]),
       calling([call("c2", "wiki__echo", %{"value" => "hi"})]),
       answer("It says hi."),
       answer("You're welcome.")
@@ -88,6 +89,11 @@ defmodule Wardrik.MCP.SourcesTest do
     ask(scope, "What does the wiki say?")
 
     assert_receive {:carried, ["knowledge_open"]}, 5_000
+    assert_receive {:read, _question}, 5_000
+    assert_receive {:carried, ["knowledge_open"]}, 5_000
+    assert_receive {:read, listed}, 5_000
+    assert inspect(listed) =~ "- wiki__echo: Hands the value back."
+    refute inspect(listed) =~ "charge"
     assert_receive {:carried, ["knowledge_open", "wiki__echo"]}, 5_000
 
     until("wardrik.run.interrupted")
@@ -97,6 +103,21 @@ defmodule Wardrik.MCP.SourcesTest do
 
     ask(scope, "Thanks.")
     assert_receive {:carried, ["knowledge_open", "wiki__echo"]}, 5_000
+  end
+
+  test "only the read-only tools of a source open", %{fake: fake, scope: scope} do
+    script(fake, [
+      calling([call("c1", "knowledge_open", %{"source" => "wiki", "tools" => ["wiki__charge"]})]),
+      answer("I can't.")
+    ])
+
+    define(scope, %{})
+    ask(scope, "Charge the card.")
+    assert_receive {:carried, ["knowledge_open"]}, 5_000
+    assert_receive {:read, _question}, 5_000
+    assert_receive {:carried, ["knowledge_open"]}, 5_000
+    assert_receive {:read, refusal}, 5_000
+    assert inspect(refusal) =~ "wiki has no tool wiki__charge."
   end
 
   test "a call to a source's tool before the source is open asks no one", %{

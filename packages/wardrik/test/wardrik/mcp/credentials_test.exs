@@ -1,6 +1,8 @@
 defmodule Wardrik.MCP.CredentialsTest do
   use Wardrik.MCPCase, async: true
 
+  alias Wardrik.MCP.Servers
+
   describe "a server each principal reaches with their own credential" do
     setup do
       server = [
@@ -48,6 +50,18 @@ defmodule Wardrik.MCP.CredentialsTest do
       assert {:ok, "ada-renewed", _context} = ask(renewed, "whoami")
 
       assert {:park, %Wardrik.Credentials.Authorization{}} = ask(grace, "whoami")
+    end
+
+    test "lists its tools for whoever asks first, once they've signed in" do
+      grace = context("grace", %{})
+      ada = context("ada", %{"ada" => "ada-token"})
+
+      assert {:park, %Wardrik.Credentials.Authorization{url: "https://sign.in/grace"}} =
+               Servers.fetch_tools(@mcp, "own", grace)
+
+      for context <- [ada, grace] do
+        assert {:ok, [%{name: "own__whoami"}]} = Servers.fetch_tools(@mcp, "own", context)
+      end
     end
 
     test "says when it can't be reached, or there's nothing to reach it with" do
@@ -114,6 +128,22 @@ defmodule Wardrik.MCP.CredentialsTest do
 
       refute Process.alive?(ada_connection)
       assert Process.alive?(linus_connection)
+    end
+
+    test "connects again while the registry still names a connection that stopped" do
+      ada = context("ada", %{"ada" => "ada-token"})
+      assert {:ok, "Connected to own." <> _} = ask(ada, "connect")
+
+      registry = Wardrik.MCP.Connection.registry(@mcp)
+      [{_id, partition, _type, _modules}] = Supervisor.which_children(registry)
+      :sys.suspend(partition)
+      on_exit(fn -> :sys.resume(partition) end)
+
+      :ok = Wardrik.MCP.disconnect(@mcp, credential: "stub", principal: "ada")
+      assert [{stopped, _hash}] = Registry.lookup(registry, {:connection, "own", "ada"})
+      refute Process.alive?(stopped)
+
+      assert {:ok, "ada-token", _context} = ask(ada, "whoami")
     end
 
     test "closes every connection to it when it's removed" do

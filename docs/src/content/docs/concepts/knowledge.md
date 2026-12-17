@@ -47,14 +47,15 @@ mcp:
     trusted: true
 ```
 
-- Every agent that can use the server gets one tool, `knowledge_open`, which names the sources. When
-  the agent opens one, the conversation gets the source's read-only tools. Until then, the source's
-  tools aren't sent to the model, so they don't cost tokens.
+- Every agent that can use the server gets one tool, `knowledge_open`, which names the sources. It
+  lists what each tool of a source does, in one line. The agent then opens only the tools it needs, and
+  can call them for the rest of the conversation. The other tools aren't sent to the model, so a source
+  can have many tools without costing many tokens.
 - The agent can't open tools that change things, or tools that the server doesn't mark read-only. To
   give those to an agent, list them in its `tools`.
 - Policies and approvals apply to each tool by its own name, such as `wiki/search`.
-- If Wardrik summarizes the part of the conversation where the agent opened a source, the source
-  closes. The agent can open it again.
+- If Wardrik summarizes the part of the conversation where the agent opened a tool, the tool closes.
+  The agent can open it again.
 - Wardrik doesn't copy the knowledge base. Agents search it when they need it.
 - Without `trusted: true`, what agents read there is
   [untrusted content](/concepts/outside-content/), so their next gated call needs approval. Set it
