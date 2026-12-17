@@ -2094,7 +2094,7 @@ export class ServersOperations {
   /**
    * Add or replace an MCP server for an owner's agents.
    *
-   * Adds an MCP server for the owner, or replaces the owner's server with the same name. The server starts on every node, and a replaced server's connections close. Agents that the deployment gives the server to get its tools from their next turn. An agent that uses another owner's server needs mcp_server.use. The URL must pass the deployment's egress check. People stay signed in to a replaced server while it signs in the same way. You can't replace a server in the deployment's configuration.
+   * Adds an MCP server for the owner, or replaces the owner's server with the same name. The server starts on every node, and a replaced server's connections close. Agents that the deployment gives the server to get its tools from their next turn. An agent that uses another owner's server needs mcp_server.use. The URL must pass the deployment's egress check. People stay signed in to a replaced server while it signs in the same way. You can't replace a server in the deployment's configuration. Saving a server with trusted set to true also requires mcp_server.trust.
    */
   put(
     owner: string,

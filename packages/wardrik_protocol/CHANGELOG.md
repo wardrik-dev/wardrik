@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `servers.put` takes `trusted`. Set it to `true` if you trust what the server returns. An agent that
+  reads the server's results can then still call its gated tools without approval. The
+  `wardrik.server.added` event says when a server is saved as trusted.
+
 ## 0.1.2 (2026-12-16)
 
 - `prices.list`, `prices.put` and `prices.remove` read and change what models cost, at

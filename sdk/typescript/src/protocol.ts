@@ -1988,7 +1988,7 @@ export interface Server {
    */
   auth: "oauth" | "secret" | "none";
   /**
-   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only and except. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
+   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
    */
   settings?: {
     url?: string;
@@ -1998,6 +1998,7 @@ export interface Server {
     auth?: {};
     only?: string[];
     except?: string[];
+    trusted?: boolean;
   };
 }
 /**
@@ -2109,6 +2110,10 @@ export interface ServerInput {
    * The tools to exclude, by the names the server uses or by glob, such as delete_*. A tool in both only and except is excluded.
    */
   except?: string[];
+  /**
+   * true if you trust what the server returns. An agent's gated tools then don't need approval after it reads the server's results. Defaults to false, which treats the results as untrusted content. Setting it to true requires mcp_server.trust.
+   */
+  trusted?: boolean;
 }
 /**
  * What servers.list answers: the MCP servers an owner keeps.
@@ -2840,6 +2845,10 @@ export interface ServerAddedData {
   server: {
     name: string;
     url: string;
+    /**
+     * true if the server was saved as trusted. Omitted otherwise.
+     */
+    trusted?: boolean;
   };
   /**
    * The owner whose agents use the server.

@@ -14,6 +14,7 @@ defmodule Wardrik.Operations.Servers do
   @behaviour Wardrik.Owned
   @behaviour Wardrik.Format
 
+  alias Wardrik.Authorizer
   alias Wardrik.Error
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.Changes
@@ -24,7 +25,8 @@ defmodule Wardrik.Operations.Servers do
 
   @use {"mcp_server.use", :mcp_server}
   @fields ~w(owner name url auth provider credential settings)a
-  @settings ~w(url auth only except)
+  @untrusted "You may not mark an MCP server as trusted. Save it without trusted, or ask someone who may."
+  @settings ~w(url auth only except trusted)
 
   @impl Wardrik.Owned
   def kind, do: "servers"
@@ -60,13 +62,16 @@ defmodule Wardrik.Operations.Servers do
   People stay signed in to a replaced server while it signs in the same way. A replaced server
   that signed in with its own OAuth app, and now signs in another way, forgets that app and the
   accounts connected with it.
+
+  A server saved with `trusted` set to `true` also needs `mcp_server.trust` on its owner.
   """
   @spec put(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def put(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name} = input) do
     key = Owned.reference(owner, name)
     replaced = Owned.get(wardrik, __MODULE__, key)
 
-    with :ok <- check_undeclared(wardrik, owner, name),
+    with :ok <- authorize_trust(scope, input),
+         :ok <- check_undeclared(wardrik, owner, name),
          :ok <- reachable(wardrik, input["url"]),
          {:ok, reached, auth} <- signs_in(wardrik, owner, input),
          opts = options(owner, input, reached),
@@ -74,7 +79,7 @@ defmodule Wardrik.Operations.Servers do
          :ok <- Owned.put(wardrik, __MODULE__, record(owner, input, auth, opts)),
          :ok <- forget_replaced(wardrik, replaced, opts[:credential_name]) do
       :ok = :erpc.multicast(Node.list(), Wardrik.MCP, :put, [Wardrik.mcp(wardrik), key, opts])
-      change(scope, "server.added", {owner, name, %{"url" => input["url"]}})
+      change(scope, "server.added", {owner, name, describe(input)})
       answer(wardrik, owner, opts[:credential_name], name)
     end
   end
@@ -164,6 +169,15 @@ defmodule Wardrik.Operations.Servers do
   defp headers?({:streamable_http, http}), do: Enum.any?(http[:headers] || %{})
   defp headers?(_stdio), do: false
 
+  defp authorize_trust(scope, %{"trusted" => true, "owner" => owner}) do
+    case Authorizer.authorize(scope, action: "mcp_server.trust", resource: {:mcp_server, owner}) do
+      :ok -> :ok
+      {:error, _reason} -> {:error, Error.new(:forbidden, @untrusted)}
+    end
+  end
+
+  defp authorize_trust(_scope, _input), do: :ok
+
   defp check_undeclared(wardrik, owner, name) do
     if owner == Owned.deployment() and declared?(wardrik, name),
       do: {:error, Error.new(:conflict, "#{name} is an MCP server Wardrik starts with.")},
@@ -236,7 +250,11 @@ defmodule Wardrik.Operations.Servers do
     http = if headers, do: [url: url, headers: headers], else: [url: url]
 
     narrowed =
-      for {key, value} <- [only: input["only"], except: input["except"]],
+      for {key, value} <- [
+            only: input["only"],
+            except: input["except"],
+            trusted: input["trusted"]
+          ],
           value != nil,
           do: {key, value}
 
@@ -263,6 +281,9 @@ defmodule Wardrik.Operations.Servers do
       settings: Map.take(input, @settings)
     }
   end
+
+  defp describe(%{"trusted" => true, "url" => url}), do: %{"url" => url, "trusted" => true}
+  defp describe(%{"url" => url}), do: %{"url" => url}
 
   defp recover_settings(%{"url" => url} = record),
     do: put(%{"url" => url}, "auth", recover_auth(record))

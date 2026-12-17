@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- You can mark an MCP server added at runtime as trusted, with `wardrik server save --trusted`, on the
+  dashboard or over HTTP. An agent that reads the server's results can then still call its gated
+  tools without approval. It requires the `trust` verb on `mcp_server`, which the `admin` and
+  `operator` roles have.
+
 ## 0.1.5 (2026-12-16)
 
 - `GET /v1/health` returns what `wardrik doctor` checks, and the secrets that the deployment needs and

@@ -13,6 +13,8 @@ defmodule WardrikDaemon.Authorizer do
     * An agent calling tools is `agent:NAME`. It gets its own bindings, never its owner's.
     * Everyone may do anything to what they own: their agents, secrets, servers, webhooks and
       OAuth apps. See `WardrikDaemon.Owners`.
+    * Marking an MCP server as trusted is `trust` on `mcp_server`. Owning the server doesn't allow
+      it, so it needs a role.
     * Everyone manages their own connections.
     * Making an agent is `create` on `agent`. A rule with `names` doesn't allow it.
     * Removing a secret, MCP server, webhook, OAuth app, connection or token is `delete`.
@@ -100,6 +102,9 @@ defmodule WardrikDaemon.Authorizer do
       _anyone_else -> {:error, :forbidden}
     end
   end
+
+  # What a trusted server returns no longer makes gated calls wait for a person, so a role decides.
+  defp decide(%Request{action: "mcp_server.trust"} = request, opts), do: bind(request, opts)
 
   # Using what another owner holds, as an OAuth app, is for its owner's people alone, and the
   # deployment's is for everyone. No role grants more.

@@ -131,6 +131,27 @@ defmodule WardrikDaemon.ServersTest do
     assert {:ok, %{"name" => "notes"}} = remove(cy, "growth/@cy", "notes")
   end
 
+  test "only a role with trust may save a server as trusted, even its owner", context do
+    docs = server("docs")
+    trusted = Map.put(docs, "trusted", true)
+
+    for {subject, owner} <- [
+          {"user:payments/@bo", "payments"},
+          {"user:payments/@bo", "payments/@bo"}
+        ],
+        client = client(context, subject) do
+      assert {:error, "forbidden", message} = add(client, owner, trusted)
+      assert message =~ "may not mark an MCP server as trusted"
+      assert {:ok, _added} = add(client, owner, docs)
+    end
+
+    ana = client(context, "user:payments/@ana")
+    assert {:ok, _added} = add(ana, "payments", trusted)
+
+    assert {:ok, %{"servers" => [%{"settings" => %{"trusted" => true}} | _rest]}} =
+             list(ana, "payments")
+  end
+
   test "reaches a server with a secret named, never kept or answered", context do
     admin = client(context, "user:admin")
     input = server("crm", %{"secret" => %{"name" => "CRM_KEY", "scheme" => "Token"}})
