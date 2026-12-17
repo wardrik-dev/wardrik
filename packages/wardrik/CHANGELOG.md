@@ -5,6 +5,7 @@
 - An MCP server with many tools needs much less memory. Each tool held its own copy of the configuration.
 - A resolver can give an agent tools of its own, with `:capabilities` in `Wardrik.Resolved`. `agent.resolved`
   lists their names.
+- Agents share one copy of the tools of each MCP server, instead of holding one each.
 
 ## 0.1.6 (2026-12-17)
 

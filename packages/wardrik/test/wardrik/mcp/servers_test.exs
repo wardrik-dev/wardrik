@@ -20,6 +20,14 @@ defmodule Wardrik.MCP.ServersTest do
       assert {:error, :not_found} = Wardrik.MCP.remove(@mcp, "added")
     end
 
+    test "gives every process the same copy of a server's tools" do
+      listen()
+      assert :ok = Wardrik.MCP.put(@mcp, "one_copy", transport: @stub)
+      assert_receive {:tools, @mcp, "one_copy", %{}}, 10_000
+      assert [_ | _] = tools = Wardrik.MCP.Servers.tools(@mcp, "one_copy")
+      assert :erts_debug.same(tools, Wardrik.MCP.Servers.tools(@mcp, "one_copy"))
+    end
+
     test "replaces a server it added, with the options given last" do
       listen()
       assert :ok = Wardrik.MCP.put(@mcp, "replaced", transport: @stub, prefix: "old")

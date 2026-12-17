@@ -5,7 +5,7 @@ defmodule Wardrik.MCP.Connection do
   alias Anubis.MCP.Response
   alias Wardrik.MCP.Server
   alias Wardrik.MCP.Servers
-  alias Wardrik.MCP.Tool
+  alias Wardrik.MCP.ToolList
 
   require Logger
 
@@ -37,13 +37,14 @@ defmodule Wardrik.MCP.Connection do
   @spec supervisor(atom()) :: atom()
   def supervisor(mcp), do: Module.concat(mcp, "Connections")
 
+  @doc "Returns the tools of the server `name` while it's up, else `[]`."
   @spec tools(atom(), String.t()) :: [Wardrik.Tool.t()]
   def tools(mcp, name) do
     registry = registry(mcp)
 
-    case Registry.lookup(registry, {:tools, name}) do
-      [{_pid, tools}] -> tools
-      [] -> []
+    case Registry.lookup(registry, {:up, name}) do
+      [{_pid, true}] -> ToolList.get(mcp, name)
+      _down -> []
     end
   end
 
@@ -199,8 +200,9 @@ defmodule Wardrik.MCP.Connection do
       do: {:stop, :normal, state}
 
   def handle_info({:EXIT, client, reason}, %{client: client} = state) do
-    state = offer(%{state | client: nil}, [])
-    {:noreply, retry_later(state, reason)}
+    put_up(state.server, false)
+    tell(state.server, 0)
+    {:noreply, retry_later(%{state | client: nil}, reason)}
   end
 
   def handle_info({:EXIT, _gone, _reason}, state), do: {:noreply, state}
@@ -259,7 +261,7 @@ defmodule Wardrik.MCP.Connection do
     registry = registry(server.mcp)
 
     if state.who == nil,
-      do: {:ok, _owner} = Registry.register(registry, {:tools, server.name}, [])
+      do: {:ok, _owner} = Registry.register(registry, {:up, server.name}, false)
 
     %{state | slot: slot(registry, 0)}
   end
@@ -335,17 +337,28 @@ defmodule Wardrik.MCP.Connection do
   defp next_page(_client, _result, listed), do: {:ok, listed}
 
   defp offer(%{server: server, who: nil} = state, definitions) do
-    tools = Tool.build_offered(server, definitions)
-    registry = registry(server.mcp)
-    Registry.update_value(registry, {:tools, server.name}, fn _offered -> tools end)
-    tell(server, length(tools))
+    :ok = ToolList.put(server, definitions)
+    put_up(server, true)
+    tell(server, count_tools(server))
     state
   end
 
   defp offer(%{server: server} = state, definitions) do
-    Servers.store_listed_tools(server.mcp, server.name, definitions)
-    tell(server, length(Tool.build_offered(server, definitions)))
+    :ok = Servers.store_listed_tools(server.mcp, server.name, definitions)
+    tell(server, count_tools(server))
     state
+  end
+
+  defp put_up(server, up?) do
+    server.mcp
+    |> registry()
+    |> Registry.update_value({:up, server.name}, fn _up -> up? end)
+  end
+
+  defp count_tools(server) do
+    server.mcp
+    |> ToolList.get(server.name)
+    |> length()
   end
 
   defp tell(server, count),
