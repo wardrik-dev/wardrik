@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- An MCP server with many tools needs much less memory. Each tool held its own copy of the configuration.
+
 ## 0.1.6 (2026-12-17)
 
 - Agents open large groups of tools when they need them. If an MCP server's tool definitions are

@@ -40,7 +40,7 @@ defmodule Wardrik.MCP.GroupsTest do
     :ok = Wardrik.EventLog.subscribe(event_log, :all)
     mcp = Wardrik.mcp(wardrik)
     for server <- ["wiki", "faq", "crm"], do: assert_receive({:listed, ^mcp, ^server}, 10_000)
-    %{fake: fake, scope: owner(wardrik)}
+    %{fake: fake, scope: owner(wardrik), wardrik: wardrik}
   end
 
   # A server says when it has listed its tools.
@@ -109,6 +109,17 @@ defmodule Wardrik.MCP.GroupsTest do
 
     ask(scope, "Thanks.")
     assert_receive {:carried, ["faq__echo", "tools_open", "wiki__echo"]}, 5_000
+  end
+
+  test "a server's tools don't each hold a copy of the Wardrik configuration", %{wardrik: wardrik} do
+    tools =
+      wardrik
+      |> Wardrik.mcp()
+      |> Wardrik.MCP.Servers.tools("crm")
+
+    assert [_ | _] = tools
+    size = :erts_debug.flat_size(wardrik)
+    for tool <- tools, do: assert(:erts_debug.flat_size(tool) < size)
   end
 
   test "a policy decides a call to a tool that isn't open", %{fake: fake, scope: scope} do
