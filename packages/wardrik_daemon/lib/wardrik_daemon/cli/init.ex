@@ -583,7 +583,7 @@ defmodule WardrikDaemon.CLI.Init do
     """
   end
 
-  # Named reads in place of ops/read: each tool goes into every model call.
+  # Named reads in place of ops/read, so that tools_open can list each one by name.
   @tools ~w(self/* agents/* agent_create ops/agent.runs ops/agent.timeline ops/agent.resolved
             ops/interrupts.list ops/deployment.runtime ops/agent.trigger_pause
             ops/agent.trigger_resume ops/policies.list ops/policies.check ops/policies.put

@@ -5,6 +5,8 @@
 - If an MCP server's tool definitions are larger than 4 KB together, agents open its tools when they
   need them, with the tool `tools_open`. It replaces `knowledge_open`. To send all of an agent's tools
   with every model call, set `tools_on_demand: false` in its file, or under `defaults` in `config.yaml`.
+- Agents also open their `ops/` tools and their `settings` tools when they need them. This makes each
+  model call of the assistant that `wardrik init` creates much smaller.
 
 ## 0.1.7 (2026-12-16)
 

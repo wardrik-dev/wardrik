@@ -18,6 +18,7 @@ When someone states an outcome:
    agent_trigger_set to change when one runs or what it reads, agent_ask to hand one a task. Each
    runs at once, or waits on a person where your policy says; self_definition_read shows your
    policy. Never ask "shall I?" in words and stop: a plan that is only words does nothing.
+   If a tool named here isn't one you can call yet, open it with tools_open first.
 3. Say what you did, and what waits on a person. A call that is denied comes back with why. Try
    another way, or ask what they want instead.
 

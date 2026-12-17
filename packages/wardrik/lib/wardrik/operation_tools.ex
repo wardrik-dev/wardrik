@@ -7,11 +7,11 @@ defmodule Wardrik.OperationTools do
     * `ops/read` gives every operation that only reads, such as `agent_runs`, `agent_resolved`,
       `audit_list`, `interrupts_list` and `deployment_runtime`. It leaves out the reads
       `agents/*` gives (`agents_list`, `agent_read` and the definition), and streams.
-    * `ops/ID` gives one operation, such as `ops/agent.runs` or `ops/agent.stop`. Name only the
-      ones an agent needs: each tool's description and schema go into every model call.
+    * `ops/ID` gives one operation, such as `ops/agent.runs` or `ops/agent.stop`.
 
   Each tool is named after its operation, with `_` for `.`: `agent.runs` is `agent_runs`. Its
-  arguments are the operation's input.
+  arguments are the operation's input. The tools are the group `ops`. If their definitions are larger
+  than 4 KB together, the agent opens the ones it needs. See `Wardrik.ToolGroups`.
 
     * Each acts for the agent's resolved principal, with actor `{:agent, id}`. Your authorizer
       decides, as for `Wardrik.run/3`. An agent with no principal can use none of them.
@@ -27,6 +27,11 @@ defmodule Wardrik.OperationTools do
 
   alias Wardrik.Context
   alias Wardrik.Tool
+
+  @group Tool.Group.new("ops",
+           summary:
+             "Look into and run this Wardrik deployment: runs, waiting calls, policies, knowledge and resource use."
+         )
 
   # Operations agents/* gives, with its own rules.
   @agent_tools ~w(agents.list agent.read agent.definition agent.define agent.trigger_set
@@ -71,6 +76,7 @@ defmodule Wardrik.OperationTools do
       name: String.replace(operation.id, ".", "_"),
       description: Wardrik.HTTP.MCP.Tool.build_description(operation),
       schema: operation.input,
+      group: @group,
       run: fn args, context ->
         run(Map.put(me, :labels, Context.labels(context)), operation.id, args)
       end,

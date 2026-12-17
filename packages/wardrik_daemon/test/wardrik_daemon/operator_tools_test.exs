@@ -50,7 +50,8 @@ defmodule WardrikDaemon.OperatorToolsTest do
     test = self()
     stub(ReqLLM.StreamResponse, :process_stream, fn response, _opts -> {:ok, response} end)
 
-    stub(ReqLLM, :stream_text, fn _model, messages, _opts ->
+    stub(ReqLLM, :stream_text, fn _model, messages, opts ->
+      send(test, {:tools, Enum.map(opts[:tools], & &1.name)})
       send(test, {:sent, Enum.map_join(messages, "\n", &text/1)})
       {:ok, Agent.get_and_update(queue, fn [next | rest] -> {next, rest} end)}
     end)
@@ -109,6 +110,20 @@ defmodule WardrikDaemon.OperatorToolsTest do
     assert sent =~ "wardrik vault put GITHUB_TOKEN --for api_key --org acme"
     assert sent =~ "runs"
     assert sent =~ ~s("asleep")
+  end
+
+  test "opens the settings tools together when it needs them", context do
+    aide = id(context, "acme", "assistant")
+    answers([calling([{"c1", "tools_open", %{"names" => ["settings"]}}]), answer("Done.")])
+
+    {:ok, _reply} = Wardrik.Agent.reply(context.admin, aide, "Add a server.")
+
+    assert_received {:tools, before}
+    assert "tools_open" in before and "docs_search" in before
+    refute "server_save" in before
+    assert_received {:tools, opened}
+    settings = ~w(oauth_app_save notify_target_save server_save settings_list secret_request)
+    assert settings -- opened == []
   end
 
   test "can't add what its role doesn't reach, or see a secret's value", context do

@@ -52,6 +52,8 @@ needs them:
 3. Opened tools stay open for the rest of the conversation. If Wardrik summarizes the part of the
    conversation where the agent opened a tool, the tool closes, and the agent can open it again.
 
+Wardrik's own `ops/` tools and `settings` tools work the same way. Each set counts as one server.
+
 Opening a tool doesn't change what the agent may do. Policies and approvals apply to each call.
 
 `tools_open` is read-only. If a policy asks or denies by default, allow `tools_open` by name.

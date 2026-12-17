@@ -99,10 +99,11 @@ defmodule Wardrik.OperationToolsTest do
     until("wardrik.run.completed")
 
     assert_received {:prompted, "How are things?", tools}
-    assert "agent_runs" in tools and "deployment_runtime" in tools and "audit_list" in tools
-    assert Enum.count(tools, &(&1 == "agent_read")) == 1
-    refute Enum.any?(tools, &(&1 in ["agent_approve", "agent_deny", "agent_decide"]))
-    refute Enum.any?(tools, &String.starts_with?(&1, ["hook_", "channel_", "agent_stop"]))
+    assert "tools_open" in tools
+    refute "agent_runs" in tools
+    assert_received {:prompted, _results, opened}
+    assert "agent_runs" in opened and "deployment_nodes" in opened
+    refute "audit_list" in opened
 
     assert %{"runs" => [%{"status" => "completed"}]} =
              run!(scope, "agent.runs", %{"agent" => "acme/ops"})
@@ -111,6 +112,28 @@ defmodule Wardrik.OperationToolsTest do
     assert_received {:sent, _first}
     assert_received {:sent, after_calls}
     assert after_calls =~ ~s("file":true)
+  end
+
+  test "gives every read but the ones agents/* gives, and no deciding calls", %{
+    fake: fake,
+    scope: scope
+  } do
+    model(fake, [{"How are things", answer("All quiet.")}])
+
+    define(scope, "acme/ops", %{
+      "model" => @model,
+      "tools" => ["agents/*", "ops/read"],
+      "tools_on_demand" => false
+    })
+
+    run!(scope, "agent.ask", %{"agent" => "acme/ops", "content" => "How are things?"})
+    until("wardrik.run.completed")
+
+    assert_received {:prompted, "How are things?", tools}
+    assert "agent_runs" in tools and "deployment_runtime" in tools and "audit_list" in tools
+    assert Enum.count(tools, &(&1 == "agent_read")) == 1
+    refute Enum.any?(tools, &(&1 in ["agent_approve", "agent_deny", "agent_decide"]))
+    refute Enum.any?(tools, &String.starts_with?(&1, ["hook_", "channel_", "agent_stop"]))
   end
 
   test "gives a read by name, without the rest", %{fake: fake, scope: scope} do

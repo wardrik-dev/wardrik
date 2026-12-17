@@ -15,6 +15,8 @@ defmodule WardrikDaemon.SettingsTools do
       API checks it. See `WardrikDaemon.Settings`.
     * The owner is the agent's principal unless the call names another.
     * An agent never sees or sets a secret's value. A person seals it.
+    * The tools are the group `settings`, which the agent opens when it needs them. See
+      `Wardrik.ToolGroups`.
     * Removing one is a person's job, in the dashboard or with the CLI.
   """
 
@@ -26,6 +28,11 @@ defmodule WardrikDaemon.SettingsTools do
   alias WardrikDaemon.Config
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Settings
+
+  @group Tool.Group.new("settings",
+           summary:
+             "Read and save MCP servers, notify targets and OAuth apps, and ask a person to seal a secret."
+         )
 
   @saves [
     {"server_save", "servers",
@@ -54,6 +61,7 @@ defmodule WardrikDaemon.SettingsTools do
   defp list(me) do
     Tool.new!(
       name: "settings_list",
+      group: @group,
       description:
         "List an owner's MCP servers, notify targets, OAuth apps or secrets. Secrets are listed by name and purpose, never by value.",
       schema: %{
@@ -76,6 +84,7 @@ defmodule WardrikDaemon.SettingsTools do
 
     Tool.new!(
       name: name,
+      group: @group,
       description: about <> " " <> (input["description"] || ""),
       schema: put_in(input, ["properties", "owner"], @owner),
       run: fn args, _context ->
@@ -90,6 +99,7 @@ defmodule WardrikDaemon.SettingsTools do
   defp request(me) do
     Tool.new!(
       name: "secret_request",
+      group: @group,
       description:
         "Answer where a person seals a secret, such as an API key: a link to the dashboard's Secrets page and the command to run. Give both to the person. You never see or set the value.",
       schema: %{
