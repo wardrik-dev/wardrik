@@ -99,7 +99,7 @@ defmodule WardrikDaemon.Doctor do
       Enum.map(config.mcp, &WardrikDaemon.Doctor.MCP.check(&1, req_options)) ++
       Enum.map(config.harnesses, &harness/1) ++
       Enum.map(config.checkouts, &checkout/1) ++
-      sprites(config.computers.adapter, req_options) ++
+      sprites(config.computers, opts) ++
       media(config.computers.storage, req_options) ++
       Enum.map(config.channels, &channel(&1, req_options)) ++
       oauth(config) ++
@@ -109,10 +109,24 @@ defmodule WardrikDaemon.Doctor do
       assistant(config, dirs)
   end
 
-  defp sprites(nil, _req_options), do: []
+  defp sprites(%Config.Computers{adapter: {adapter, sprites}, templates: templates}, opts) do
+    if Keyword.has_key?(sprites, :token),
+      do: check_token(adapter, [req_options: req_options(opts)] ++ sprites),
+      else: check_saved_token(templates, "SPRITES_TOKEN" in Keyword.get(opts, :held, []))
+  end
 
-  defp sprites({adapter, sprites}, req_options) do
-    case adapter.list([req_options: req_options] ++ sprites) do
+  defp check_saved_token(_templates, true), do: [{:ok, "sprites", "computers have a token"}]
+  defp check_saved_token([], false), do: []
+
+  defp check_saved_token(_templates, false),
+    do: [
+      {:warn, "sprites",
+       "config.yaml gives computers no token, so agents need the deployment's secret SPRITES_TOKEN " <>
+         "to use them. Seal it with `wardrik vault put SPRITES_TOKEN --for api_key`"}
+    ]
+
+  defp check_token(adapter, sprites) do
+    case adapter.list(sprites) do
       {:ok, entries} ->
         [{:ok, "sprites", "answers, with #{pluralize(length(entries), "Sprite")}"}]
 

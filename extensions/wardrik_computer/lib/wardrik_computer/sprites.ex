@@ -1,6 +1,14 @@
 defmodule WardrikComputer.Sprites do
   @options NimbleOptions.new!(
-             token: [type: :string, required: true, doc: "A Sprites access token."],
+             token: [
+               type: :string,
+               doc: "A Sprites access token. Required unless `:keys` is set."
+             ],
+             keys: [
+               type: {:tuple, [:atom, :any]},
+               doc:
+                 "A `Wardrik.Keys` module that gives the token, as `{module, opts}`. Each request asks it for the key `SPRITES_TOKEN`, for no principal, so a new token works at once."
+             ],
              prefix: [
                type: :string,
                default: "wardrik",
@@ -38,6 +46,7 @@ defmodule WardrikComputer.Sprites do
   `--max-sprites` counts every attempt to create a Sprite for as long as the token lives, so a token
   made with it stops creating computers in the end.
 
+    * Without a token, each tool call says that one is missing, and `list/1` returns no computers.
     * The first computer for a template prepares a Sprite: it pulls the image, runs `setup`, sets
       the network rules and saves a checkpoint. Each computer is a fork of that checkpoint, so later
       ones start in seconds. Changing the template prepares another.
@@ -58,6 +67,8 @@ defmodule WardrikComputer.Sprites do
 
   @behaviour WardrikComputer.Adapter
 
+  alias Wardrik.Keys
+  alias Wardrik.Reason
   alias WardrikComputer.Command
   alias WardrikComputer.Computer
   alias WardrikComputer.Entry
@@ -68,6 +79,7 @@ defmodule WardrikComputer.Sprites do
   alias WardrikComputer.Sprites.Client
   alias WardrikComputer.Unavailable
 
+  @token "SPRITES_TOKEN"
   @checkpoint "ready"
   @pause 1_000
   @most_output 10_485_760
@@ -78,8 +90,8 @@ defmodule WardrikComputer.Sprites do
 
   @impl true
   def open(%Computer{} = computer, opts) do
-    client = new_client(opts)
-    open(client, computer, opts, div(client.wait, @pause))
+    with {:ok, client} <- new_client(opts),
+         do: open(client, computer, opts, div(client.wait, @pause))
   end
 
   @impl true
@@ -91,16 +103,33 @@ defmodule WardrikComputer.Sprites do
 
   @impl true
   def write(id, %File{} = file, opts) do
-    client = new_client(opts)
-
-    client
-    |> Client.upload(sprite_path(client, id) <> "/fs/write", file)
-    |> drop_result()
+    with {:ok, client} <- new_client(opts) do
+      client
+      |> Client.upload(sprite_path(client, id) <> "/fs/write", file)
+      |> drop_result()
+    end
   end
 
   @impl true
   def serve(id, %Service{} = service, opts) do
-    client = new_client(opts)
+    with {:ok, client} <- new_client(opts), do: start_service(client, id, service)
+  end
+
+  @impl true
+  def delete(id, opts) do
+    with {:ok, client} <- new_client(opts), do: delete_sprite(client, id)
+  end
+
+  @impl true
+  def list(opts) do
+    case build_client(opts) do
+      {:ok, client} -> list_pages(client, nil, [])
+      {:error, :not_found} -> {:ok, []}
+      {:error, reason} -> {:error, describe_unread(reason)}
+    end
+  end
+
+  defp start_service(client, id, service) do
     path = sprite_path(client, id) <> "/services/" <> service.name
 
     definition = %{
@@ -118,22 +147,12 @@ defmodule WardrikComputer.Sprites do
     end
   end
 
-  @impl true
-  def delete(id, opts) do
-    client = new_client(opts)
-
+  defp delete_sprite(client, id) do
     case Client.delete(client, sprite_path(client, id)) do
       {:ok, _deleted} -> :ok
       {:error, {"not_found", _message}} -> :ok
       {:error, {_code, message}} -> {:error, message}
     end
-  end
-
-  @impl true
-  def list(opts) do
-    opts
-    |> new_client()
-    |> list_pages(nil, [])
   end
 
   defp open(client, computer, opts, tries) do
@@ -160,8 +179,10 @@ defmodule WardrikComputer.Sprites do
   end
 
   defp send_command(id, command, opts) do
-    client = new_client(opts)
+    with {:ok, client} <- new_client(opts), do: post_command(client, id, command)
+  end
 
+  defp post_command(client, id, command) do
     body = %{
       argv: split_long(command.argv),
       env: command.env,
@@ -202,10 +223,29 @@ defmodule WardrikComputer.Sprites do
   end
 
   defp new_client(opts) do
-    opts
-    |> NimbleOptions.validate!(@options)
-    |> Client.new()
+    with {:error, reason} <- build_client(opts), do: {:error, describe_unread(reason)}
   end
+
+  defp build_client(opts) do
+    opts = NimbleOptions.validate!(opts, @options)
+    with {:ok, token} <- fetch_token(opts), do: {:ok, Client.new(token, opts)}
+  end
+
+  defp fetch_token(opts) do
+    case Keyword.fetch(opts, :token) do
+      {:ok, token} -> {:ok, token}
+      :error -> fetch_key(Keyword.fetch!(opts, :keys))
+    end
+  end
+
+  defp fetch_key({module, opts}),
+    do: module.fetch(%Keys.Request{name: @token, principal: nil}, opts)
+
+  defp describe_unread(:not_found),
+    do:
+      "Computers can't run, because there's no #{@token}. Ask a person to save one. It works at once."
+
+  defp describe_unread(reason), do: "#{@token} can't be read: #{Reason.message(reason)}"
 
   defp sprite_path(client, id), do: "/v1/sprites/" <> name_sprite(client, id)
   defp name_sprite(client, id), do: client.prefix <> "-" <> id

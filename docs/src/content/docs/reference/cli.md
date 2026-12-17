@@ -189,6 +189,19 @@ wardrik notify save ops --url https://hooks.acme.example/wardrik --secret OPS_HO
 wardrik provider save github --issuer https://github.com/login/oauth --client-id Iv1.abc --secret GITHUB_CLIENT_SECRET --flow device
 ```
 
+## Computers
+
+These apply to the deployment's org, or to `--org ORG` or `--user USER`. See
+[Give agents computers](/build/computers/).
+
+| Command | Does |
+| --- | --- |
+| `computer ls` | lists the owner's computers, and the agents that use each |
+| `computer save NAME --image IMAGE [--setup COMMAND] [--directory PATH] [--cpus N] [--memory-gb N] [--network DOMAIN] [--key VAR=SECRET] [--credential VAR=APP]` | saves a computer, or replaces the owner's computer with that name; agents use it with `tools: [NAME]` |
+| `computer rm NAME` | removes a computer that no agent uses |
+
+You can give `--setup`, `--network`, `--key` and `--credential` more than once.
+
 ## Connections
 
 Connections are your own OAuth accounts, which your agents use.

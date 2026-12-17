@@ -1,14 +1,14 @@
 defmodule WardrikDaemon.SettingsTools do
   @moduledoc """
-  The `settings` tools: an agent reads the daemon's MCP servers, notify targets, OAuth apps and
-  secret names, and proposes new or changed ones.
+  The `settings` tools: an agent reads the daemon's MCP servers, notify targets, OAuth apps,
+  computers and secret names, and proposes new or changed ones.
 
       tools: [settings]
 
   | Tool | What it does |
   | --- | --- |
-  | `settings_list` | Lists an owner's servers, notify targets, OAuth apps or secrets, never a secret's value. |
-  | `server_save`, `notify_target_save`, `oauth_app_save` | Adds one, or replaces the one with the same name. It asks a person unless the policy allows it. |
+  | `settings_list` | Lists an owner's servers, notify targets, OAuth apps, computers or secrets, never a secret's value. |
+  | `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save` | Adds one, or replaces the one with the same name. It asks a person unless the policy allows it. |
   | `secret_request` | Answers where a person seals a secret: the dashboard's Secrets page, and the `wardrik vault put` command. |
 
     * Each acts for the agent's principal, with actor `{:agent, id}`, and is checked as the HTTP
@@ -26,12 +26,13 @@ defmodule WardrikDaemon.SettingsTools do
   alias Wardrik.Tool
   alias WardrikDaemon.Allowed
   alias WardrikDaemon.Config
+  alias WardrikDaemon.Operations
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Settings
 
   @group Tool.Group.new("settings",
            summary:
-             "Read and save MCP servers, notify targets and OAuth apps, and ask a person to seal a secret."
+             "Read and save MCP servers, notify targets, OAuth apps and computers, and ask a person to seal a secret."
          )
 
   @saves [
@@ -40,7 +41,9 @@ defmodule WardrikDaemon.SettingsTools do
     {"notify_target_save", "notify_targets",
      "Add a notify target, or replace the owner's target with the same name. A notify target is a webhook that gets a notice when an agent parks, fails or finishes. Notices are signed only when secret names a secret sealed for signing_secret."},
     {"oauth_app_save", "oauth_apps",
-     "Add an OAuth app, such as Google or GitHub, that people connect their accounts with, or replace the owner's app with the same name."}
+     "Add an OAuth app, such as Google or GitHub, that people connect their accounts with, or replace the owner's app with the same name."},
+    {"computer_save", "computers",
+     "Save a computer that agents work in, to run commands, write code and serve apps, or replace the owner's computer with the same name. To give it to an agent, add its name to the agent's tools. Computers need a Sprites access token: if the deployment has none, call secret_request with name SPRITES_TOKEN, purpose api_key and owner deployment. Seal each key that secrets names first, with purpose api_key."}
   ]
 
   @purposes WardrikProtocol.schema("secret_input")["properties"]["purpose"]["enum"]
@@ -63,7 +66,7 @@ defmodule WardrikDaemon.SettingsTools do
       name: "settings_list",
       group: @group,
       description:
-        "List an owner's MCP servers, notify targets, OAuth apps or secrets. Secrets are listed by name and purpose, never by value.",
+        "List an owner's MCP servers, notify targets, OAuth apps, computers or secrets. Secrets are listed by name and purpose, never by value.",
       schema: %{
         "type" => "object",
         "required" => ["kind"],
@@ -73,7 +76,7 @@ defmodule WardrikDaemon.SettingsTools do
         }
       },
       run: fn args, _context ->
-        run(me, args, fn scope, owner -> handle_list(scope, args["kind"], owner) end)
+        run(me, args, fn operations, owner -> handle_list(operations, args["kind"], owner) end)
       end,
       annotations: [read_only: true, idempotent: true]
     )
@@ -88,9 +91,8 @@ defmodule WardrikDaemon.SettingsTools do
       description: about <> " " <> (input["description"] || ""),
       schema: put_in(input, ["properties", "owner"], @owner),
       run: fn args, _context ->
-        run(me, args, fn scope, owner ->
-          Settings.put(scope, kind, owner, Map.delete(args, "owner"))
-        end)
+        input = Map.delete(args, "owner")
+        run(me, args, fn operations, owner -> Settings.put(operations, kind, owner, input) end)
       end,
       annotations: [gated: true]
     )
@@ -110,13 +112,13 @@ defmodule WardrikDaemon.SettingsTools do
           "purpose" => %{
             "enum" => @purposes,
             "description" =>
-              "What it's read for, and only that: header for an MCP server's token, api_key for a model's or a tool's key such as BRAVE_API_KEY, client_secret for an OAuth app, signing_secret for signing notices or webhooks."
+              "What it's read for, and only that: header for an MCP server's token, api_key for a model's or a tool's key such as BRAVE_API_KEY or SPRITES_TOKEN, client_secret for an OAuth app, signing_secret for signing notices or webhooks."
           },
           "owner" => @owner
         }
       },
       run: fn args, _context ->
-        run(me, args, fn scope, owner -> where(me.daemon, scope, owner, args) end)
+        run(me, args, fn operations, owner -> where(operations, owner, args) end)
       end,
       annotations: [read_only: true, idempotent: true]
     )
@@ -127,22 +129,26 @@ defmodule WardrikDaemon.SettingsTools do
 
   defp run(me, args, fun) do
     scope = Wardrik.as(me.daemon.wardrik, me.principal, actor: {:agent, me.id})
+    operations = Operations.new(me.daemon, scope)
 
-    case fun.(scope, args["owner"] || me.principal.id) do
+    case fun.(operations, args["owner"] || me.principal.id) do
       {:ok, answer} -> {:ok, answer}
       {:error, %Error{message: message}} -> {:error, message}
     end
   end
 
-  defp handle_list(scope, "secrets", owner),
+  defp handle_list(%Operations{scope: scope}, "secrets", owner),
     do: Wardrik.run(scope, "secrets.list", %{"owner" => owner})
 
-  defp handle_list(scope, kind, owner) do
-    with {:ok, items} <- Settings.list(scope, kind, owner), do: {:ok, %{kind => items}}
+  defp handle_list(operations, kind, owner) do
+    with {:ok, items} <- Settings.list(operations, kind, owner), do: {:ok, %{kind => items}}
   end
 
   # The agent can't seal a secret, so it hands a person the page and the command.
-  defp where(daemon, scope, owner, %{"name" => name, "purpose" => purpose}) do
+  defp where(%Operations{daemon: daemon, scope: scope}, owner, %{
+         "name" => name,
+         "purpose" => purpose
+       }) do
     with :ok <- Allowed.check_owned(daemon, scope, owner, {"secret.read", :secret}) do
       {:ok,
        %{}

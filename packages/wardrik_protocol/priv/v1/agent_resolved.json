@@ -57,6 +57,13 @@
         }
       }
     },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the tools the agent can use beside those every agent of the deployment can, such as computers someone saved."
+    },
     "policy": {
       "type": "array",
       "items": {

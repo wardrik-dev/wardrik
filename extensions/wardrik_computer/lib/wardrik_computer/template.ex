@@ -36,15 +36,17 @@ defmodule WardrikComputer.Template do
                   {:or,
                    [
                      {:tuple, [{:in, [:credential]}, :string]},
-                     {:tuple, [{:in, [:key]}, :string]}
+                     {:tuple, [{:in, [:key]}, :string]},
+                     {:tuple, [{:in, [:key]}, :string, {:tuple, [:atom, :any]}]}
                    ]}},
                default: %{},
                doc: """
                Environment variables that each `computer_run` command gets, by name, such as
                `%{"GH_TOKEN" => {:credential, "github"}}`. `{:credential, name}` is the token of
                whoever the turn acts for, from `Wardrik.Credentials`. `{:key, name}` is a key from
-               `Wardrik.Keys`. Each is fetched again for each command. `setup` and apps that
-               `computer_serve` starts don't get them.
+               the agent's `Wardrik.Keys`. `{:key, name, {module, opts}}` is a key from that
+               `Wardrik.Keys` module, whichever keys the agent has. Each is fetched again for each
+               command. `setup` and apps that `computer_serve` starts don't get them.
                """
              ]
            )
@@ -72,7 +74,10 @@ defmodule WardrikComputer.Template do
   defstruct @enforce_keys
 
   @typedoc "Where a secret comes from."
-  @type source() :: {:credential, String.t()} | {:key, String.t()}
+  @type source() ::
+          {:credential, String.t()}
+          | {:key, String.t()}
+          | {:key, String.t(), {module(), opts :: term()}}
 
   @type t() :: %__MODULE__{
           name: String.t(),

@@ -10,6 +10,7 @@ defmodule Wardrik.AgentResolved do
       agent: "agent",
       principal: "principal",
       servers: "servers",
+      capabilities: "capabilities",
       policy: "policy",
       policies: "policies",
       defaults: "defaults",

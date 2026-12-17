@@ -3,6 +3,29 @@ defmodule WardrikDaemon.CLI.OwnersTest do
 
   setup :start_daemon
 
+  test "saves, lists and removes a computer", context do
+    argv = ~w(computer save app --image node:24 --cpus 4 --network github.com)
+    assert {0, "Saved app. Agents use it with tools: [app].\n"} = wardrik(context, argv)
+
+    argv = ~w(computer ls)
+    assert {0, listed} = wardrik(context, argv)
+    assert listed =~ ~r/app\s+node:24/
+
+    assert {0, json} = wardrik(context, argv ++ ["--json"])
+
+    assert %{"computers" => [%{"cpus" => 4, "network" => ["github.com"], "secrets" => []}]} =
+             JSON.decode!(json)
+
+    argv = ~w(computer save app --image node:24 --key NPM_TOKEN)
+    assert failing(context, argv) =~ "Give --key as VARIABLE=NAME."
+
+    argv = ~w(computer save app --image node:24 --key NPM_TOKEN=NPM)
+    assert failing(context, argv) =~ "holds no secret NPM"
+
+    assert failing(context, ~w(computer save app)) =~ "Give the computer's --image."
+    assert {0, "Removed app.\n"} = wardrik(context, ~w(computer rm app))
+  end
+
   test "adds and removes an MCP server, and says which accounts are offered", context do
     assert {0, "Saved docs. Agents reach it as docs/*.\n"} =
              wardrik(context, ["server", "save", "docs", "--url", "http://127.0.0.1:1/mcp"])

@@ -46,6 +46,11 @@ defmodule WardrikDaemon.Web.Router do
              {"Scopes", "scopes"}
            ],
            common: ~w(name issuer client_id client_secret scopes)},
+        computers:
+          {WardrikDaemon.Web.Settings,
+           kind: "computers",
+           columns: [{"Image", "image"}, {"CPUs", "cpus"}, {"Memory (GB)", "memory_gb"}],
+           common: ~w(name image setup network secrets)},
         prices: {WardrikDaemon.Web.PriceSettings, []},
         connections: {WardrikDaemon.Web.ConnectionSettings, []}
       ],

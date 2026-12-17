@@ -1,6 +1,6 @@
 defmodule WardrikDaemon.Settings do
   @moduledoc """
-  Lists, saves and removes an owner's MCP servers, notify targets and OAuth apps: what
+  Lists, saves and removes an owner's MCP servers, notify targets, OAuth apps and computers: what
   `config.yaml` sets, and what was saved at runtime. The dashboard's settings pages and the
   `settings` tools use it. See `WardrikDaemon.SettingsTools`.
 
@@ -9,18 +9,21 @@ defmodule WardrikDaemon.Settings do
   | `servers` | Wardrik's `servers.*` | `mcp_server` |
   | `notify_targets` | Wardrik's `notify_targets.*` | `notify_target` |
   | `oauth_apps` | Wardrik's `providers.*` | `provider` |
+  | `computers` | the daemon's `computers.*` | `computer` |
 
-  Each runs Wardrik's operation as the scope, so it checks `read`, `put` or `delete` on the
-  owner's kind, as the HTTP API does.
+  Each function runs the operation for the caller in `WardrikDaemon.Operations`, so it checks
+  `read`, `put` or `delete` on the owner's kind, as the HTTP API does.
   """
 
   alias Wardrik.Error
+  alias WardrikDaemon.Operations
   alias WardrikDaemon.Owners
 
   @kinds %{
     "servers" => %{operation: "servers"},
     "notify_targets" => %{operation: "notify_targets", listed: "targets"},
-    "oauth_apps" => %{operation: "providers"}
+    "oauth_apps" => %{operation: "providers"},
+    "computers" => %{operation: "computers"}
   }
 
   @typedoc "The Wardrik's `:wardrik` name, the daemon's `:store`, and `:config`."
@@ -31,20 +34,21 @@ defmodule WardrikDaemon.Settings do
           optional(atom()) => term()
         }
 
-  @typedoc "One of `servers`, `notify_targets` or `oauth_apps`."
+  @typedoc "One of `servers`, `notify_targets`, `oauth_apps` or `computers`."
   @type kind() :: String.t()
 
   @doc "Returns the kinds, in the order the dashboard shows them."
   @spec kinds() :: [kind()]
-  def kinds, do: ~w(servers notify_targets oauth_apps)
+  def kinds, do: ~w(servers notify_targets oauth_apps computers)
 
   @doc "Returns the JSON Schema of the input that saves one of `kind`, without its owner."
   @spec input(kind()) :: map()
   def input(kind) do
     %{operation: operation} = @kinds[kind]
+    id = operation <> ".put"
 
     %{input: %{"properties" => properties, "required" => required} = input} =
-      WardrikProtocol.operation(operation <> ".put")
+      Operations.get(id) || WardrikProtocol.operation(id)
 
     %{
       input
@@ -64,29 +68,35 @@ defmodule WardrikDaemon.Settings do
   Lists the owner's settings of `kind`. A notify target's signing secret is listed by name, and
   each one `config.yaml` sets has `"source" => "config"`.
   """
-  @spec list(Wardrik.Scope.t(), kind(), String.t()) :: {:ok, [map()]} | {:error, Error.t()}
-  def list(scope, kind, owner) do
+  @spec list(Operations.t(), kind(), String.t()) :: {:ok, [map()]} | {:error, Error.t()}
+  def list(operations, kind, owner) do
     %{operation: operation} = settings = @kinds[kind]
     listed = Map.get(settings, :listed, operation)
 
     with {:ok, %{^listed => items}} <-
-           Wardrik.run(scope, operation <> ".list", %{"owner" => owner}),
+           run(operations, operation <> ".list", %{"owner" => owner}),
          do: {:ok, items}
   end
 
   @doc "Adds one of `kind` to the owner, or replaces the one with the same name."
-  @spec put(Wardrik.Scope.t(), kind(), String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
-  def put(scope, kind, owner, input) do
+  @spec put(Operations.t(), kind(), String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def put(operations, kind, owner, input) do
     %{operation: operation} = @kinds[kind]
-
-    Wardrik.run(scope, operation <> ".put", Map.put(input, "owner", owner))
+    input = Map.put(input, "owner", owner)
+    run(operations, operation <> ".put", input)
   end
 
   @doc "Removes the owner's `name` of `kind`."
-  @spec remove(Wardrik.Scope.t(), kind(), String.t(), String.t()) :: :ok | {:error, Error.t()}
-  def remove(scope, kind, owner, name) do
+  @spec remove(Operations.t(), kind(), String.t(), String.t()) :: :ok | {:error, Error.t()}
+  def remove(operations, kind, owner, name) do
     %{operation: operation} = @kinds[kind]
     input = %{"owner" => owner, "name" => name}
-    with {:ok, _removed} <- Wardrik.run(scope, operation <> ".remove", input), do: :ok
+    with {:ok, _removed} <- run(operations, operation <> ".remove", input), do: :ok
+  end
+
+  defp run(%Operations{scope: scope} = operations, id, input) do
+    if Operations.get(id),
+      do: Operations.run(operations, id, input),
+      else: Wardrik.run(scope, id, input)
   end
 end

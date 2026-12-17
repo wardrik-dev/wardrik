@@ -153,6 +153,7 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `wardrik.secret.stored`, `wardrik.secret.removed` | `secret`, `owner?` (absent for deployment secrets) |
 | `wardrik.server.added`, `wardrik.server.removed` | `server`, `owner` |
 | `wardrik.notify_target.added`, `wardrik.notify_target.removed` | `notify_target`, `owner` |
+| `wardrik.computer.saved`, `wardrik.computer.removed` | `computer` (its `name`), `owner` |
 | `wardrik.policy.saved`, `wardrik.policy.removed` | `policy` (its `name`), `owner` |
 | `wardrik.knowledge.written`, `wardrik.knowledge.removed` | `file` (its `path`, and `version` when written), `owner` |
 | `wardrik.price.saved`, `wardrik.price.removed` | `price` (its `model`) |

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `client.computers` lists, saves and removes the computers that an owner's agents work in.
+- The result of `agent.resolved` has `capabilities`.
+
 ## 0.1.6 (2026-12-17)
 
 - `AgentDefinition` has `tools_on_demand`. Set it to `false` to send all the agent's tools with every

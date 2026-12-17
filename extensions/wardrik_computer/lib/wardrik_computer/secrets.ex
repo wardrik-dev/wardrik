@@ -36,11 +36,17 @@ defmodule WardrikComputer.Secrets do
   defp fetch_source(context, {:credential, name}), do: Credentials.fetch(context, name)
   defp fetch_source(context, {:key, name}), do: Keys.fetch(context, name)
 
-  defp describe_missing(name, {:key, key}, :not_found),
-    do: "The command needs #{name}, and no key named #{key} is set."
+  defp fetch_source(context, {:key, name, keys}),
+    do: Keys.fetch(%{context | keys: keys}, name)
+
+  defp describe_missing(name, {:key, key}, :not_found), do: describe_unset(name, key)
+  defp describe_missing(name, {:key, key, _keys}, :not_found), do: describe_unset(name, key)
 
   defp describe_missing(name, _source, reason),
     do: "The command needs #{name}, which can't be fetched: #{Reason.message(reason)}"
+
+  defp describe_unset(name, key),
+    do: "The command needs #{name}, and no key named #{key} is set."
 
   defp replace(text, secrets) do
     for {name, value} <- secrets, value != "", reduce: text do

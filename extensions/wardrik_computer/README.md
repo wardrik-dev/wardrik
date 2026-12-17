@@ -100,6 +100,9 @@ templates: [
 
 All options are in `WardrikComputer.Template`.
 
+To run computers from templates that you keep elsewhere, such as in a database, pass a
+`WardrikComputer.Template` to `WardrikComputer.build_tools/3` from a capability of your own.
+
 ### Secrets
 
 `secrets` gives commands environment variables, such as a GitHub token. Each one is fetched again for

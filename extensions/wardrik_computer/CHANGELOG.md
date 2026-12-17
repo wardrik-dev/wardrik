@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikComputer.build_tools/3` returns the tools for a template that isn't in `:templates`, such as one
+  that a user saved. `:templates` can now be empty.
+- `WardrikComputer.Sprites` takes `:keys` instead of `:token`, to look up the token for each request.
+- A template's secret can name the `Wardrik.Keys` that holds its key, as `{:key, name, {module, opts}}`.
+
 ## 0.1.0 (2026-12-16)
 
 - The first release. Each piece of an agent's work gets a computer of its own, with the tools

@@ -76,14 +76,15 @@ defmodule Wardrik.Resolution do
     |> Keyword.update(:middleware, middleware, &(&1 ++ middleware))
   end
 
-  defp within(wardrik, %Resolved{policies: policies, defaults: defaults}, replacing),
+  defp within(wardrik, %Resolved{policies: policies} = resolved, replacing),
     do: %{
       wardrik
-      | policies:
+      | capabilities: Map.merge(wardrik.capabilities, resolved.capabilities),
+        policies:
           wardrik.policies
           |> Map.merge(policies)
           |> Map.merge(replacing),
-        defaults: Map.merge(wardrik.defaults, defaults)
+        defaults: Map.merge(wardrik.defaults, resolved.defaults)
     }
 
   # Every check runs, so a definition's problems come back together.

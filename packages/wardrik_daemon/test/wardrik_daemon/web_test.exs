@@ -260,6 +260,22 @@ defmodule WardrikDaemon.WebTest do
     assert has_element?(servers, "input[name='input[url]'][value='http://127.0.0.1:1/mcp']")
     assert render_click(servers, "remove", %{"name" => "nope"}) =~ "nope"
 
+    {:ok, computers, _html} = live(conn, "/web/computers")
+    render_click(computers, "form-add", %{"path" => ~s(["secrets"])})
+    assert has_element?(computers, "#settings-form [name^='input[secrets][0]']")
+    render_click(computers, "form-remove", %{"path" => ~s(["secrets","0"])})
+
+    input = %{"image" => "node:24", "cpus" => "4"}
+    render_change(computers, "change", %{"name" => "app", "input" => input})
+
+    assert render_submit(computers, "save", %{"name" => "app", "input" => input}) =~
+             "Saved app."
+
+    render_click(computers, "open", %{"name" => "app"})
+    assert has_element?(computers, "#f-setting-name[readonly][value=app]")
+    assert has_element?(computers, "input[name='input[image]'][value='node:24']")
+    assert render_click(computers, "remove", %{"name" => "app"}) =~ "Removed app."
+
     {:ok, tokens, _html} = live(conn, "/web/x/tokens")
     assert render_submit(tokens, "create", %{"input" => %{"name" => ""}}) =~ "flash error"
 

@@ -9,6 +9,7 @@ defmodule WardrikDaemon.CorpusTest do
 
   alias Wardrik.Store.Format
   alias WardrikDaemon.AgentRecords
+  alias WardrikDaemon.OwnedComputers
   alias WardrikDaemon.SavedConfig
   alias WardrikDaemon.Tokens
 
@@ -17,7 +18,8 @@ defmodule WardrikDaemon.CorpusTest do
   @formats %{
     "wardrik_daemon" => Format.JSON,
     "wardrik_daemon/tokens" => Tokens,
-    "wardrik_daemon/agent_records" => AgentRecords
+    "wardrik_daemon/agent_records" => AgentRecords,
+    "wardrik_owned/computers" => OwnedComputers
   }
 
   test "reads what every release kept" do
@@ -93,6 +95,22 @@ defmodule WardrikDaemon.CorpusTest do
     {:ok, _vsn} = Wardrik.Store.put(daemon, "ceilings/acme/monthly", ceiling)
 
     :ok = SavedConfig.put(daemon, %{"agents" => %{"max_per_node" => 100}})
+
+    computer = %{
+      owner: "acme",
+      name: "app",
+      fields: %{
+        "image" => "node:24",
+        "cpus" => 4,
+        "network" => ["github.com"],
+        "secrets" => [%{"name" => "GH_TOKEN", "credential" => "github"}]
+      },
+      references: %{"github" => "deployment:github"}
+    }
+
+    owned = Wardrik.Store.scope(store, "wardrik_owned")
+    computers = Wardrik.Store.scope(owned, "computers", format: OwnedComputers)
+    {:ok, _vsn} = Wardrik.Store.put(computers, "acme:app", computer)
 
     raw(store)
   end

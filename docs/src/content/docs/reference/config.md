@@ -73,6 +73,7 @@ notify:
 | [`models`](#models) | `{}` | prices, call options and the gateway for models |
 | [`mcp`](#mcp) | `{}` | MCP servers |
 | [`harnesses`](#harnesses) | `{}` | coding agents over ACP |
+| [`computers`, `sprites`](#computers) | `{}` | computers that agents work in, and where they run |
 | [`rest`](#rest) | `{}` | HTTP APIs, from their descriptions |
 | [`checkouts`](#checkouts) | `{}` | git repositories coding agents work in |
 | [`oauth`](#oauth) | none | OAuth providers |
@@ -142,7 +143,7 @@ bindings:
 | Rule key | Description |
 | --- | --- |
 | `verbs` | the operation name after the dot (`ask` for `agent.ask`), or `"*"` |
-| `kinds` | `agent`, `ceiling`, `connection`, `deployment`, `mcp_server`, `notify_target`, `policy`, `provider`, `secret`, `token`, or `"*"` |
+| `kinds` | `agent`, `ceiling`, `computer`, `connection`, `deployment`, `mcp_server`, `notify_target`, `policy`, `provider`, `secret`, `token`, or `"*"` |
 | `names` | exact resources: agents by name, other kinds by ID; default: all |
 
 | Binding key | Description |
@@ -289,6 +290,38 @@ commits are all in `base`.
 
 A harness works without checkouts. A call that names no checkout works in a scratch directory in
 `worktrees/`. The sweep removes a scratch directory a week after its last call.
+
+## computers
+
+```yaml
+sprites: {token: "${SPRITES_TOKEN}"}
+computers:
+  app:
+    image: node:24-bookworm
+    setup: ["npm install -g pnpm"]
+    cpus: 4
+    memory_gb: 8
+    network: [github.com, registry.npmjs.org]
+    secrets: {GH_TOKEN: {credential: github}}
+```
+
+| `computers` key | Description |
+| --- | --- |
+| `image` | required; the container image that a computer starts from, with a tag |
+| `setup` | shell commands that prepare the computer, in order |
+| `directory` | the absolute path that commands run in; default `/workspace` |
+| `cpus`, `memory_gb` | the computer's size; default `2` and `4` |
+| `network` | the domains that the computer can reach; default: every domain |
+| `secrets` | environment variables for each command, from `{credential: NAME}` or `{key: NAME}` |
+
+| `sprites` key | Description |
+| --- | --- |
+| `token` | the access token; default: the deployment's secret `SPRITES_TOKEN`, sealed `--for api_key` |
+| `prefix` | how the names of this deployment's computers start; default `wardrik` |
+| `base_url` | the URL of the Sprites API, such as a proxy of your own |
+
+Agents reference a computer by its name, as `tools: [app]`. Orgs and users add their own with
+[`wardrik computer save`](/reference/cli/#computers). See [Give agents computers](/build/computers/).
 
 ## rest
 

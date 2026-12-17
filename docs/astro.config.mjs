@@ -105,6 +105,7 @@ export default defineConfig({
 										'build/assistant',
 										'build/mcp',
 										'build/harnesses',
+										'build/computers',
 										'build/accounts',
 										'build/vault',
 										'build/slack',

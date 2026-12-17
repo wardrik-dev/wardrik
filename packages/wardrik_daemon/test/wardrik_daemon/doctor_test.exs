@@ -280,6 +280,18 @@ defmodule WardrikDaemon.DoctorTest do
     assert [{:ok, "1 agent file" <> _rest}] = find_check(run(context.env), "agents")
   end
 
+  test "says whether computers have a token that the vault holds", context do
+    write(context, "config.yaml", "org: acme\n")
+    assert find_check(run(context.env), "sprites") == []
+
+    write(context, "config.yaml", "computers: {app: {image: node}}\n")
+    assert [{:warn, why}] = find_check(run(context.env), "sprites")
+    assert why =~ "wardrik vault put SPRITES_TOKEN --for api_key"
+
+    checks = WardrikDaemon.Doctor.run(context.env, held: ["SPRITES_TOKEN"])
+    assert find_check(checks, "sprites") == [{:ok, "computers have a token"}]
+  end
+
   test "says whether Sprites takes the token", context do
     write(context, "config.yaml", "sprites: {token: t0k}\ncomputers: {app: {image: node}}\n")
 

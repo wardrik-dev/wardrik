@@ -80,6 +80,18 @@ defmodule WardrikComputer.ToolsTest do
     refute Enum.any?(tools, &(&1.description =~ "share"))
   end
 
+  test "takes a template that the app didn't start with", context do
+    computers = Module.concat(__MODULE__, "T#{context.line}")
+    saved = Path.join(context.tmp_dir, "saved")
+    template = WardrikComputer.Template.new!("api", image: "node:24", directory: saved)
+    tools = WardrikComputer.build_tools(computers, template, prefix: "api__")
+
+    args = %{"work" => "fix", "command" => "pwd"}
+
+    assert call(%{context | tools: tools}, "api__run", args) ==
+             {:ok, %{"status" => 0, "output" => saved <> "\n"}}
+  end
+
   test "stops a command at timeout_seconds, and says what to do", context do
     args = %{"work" => "w", "command" => "echo begun; tail -f /dev/null", "timeout_seconds" => 1}
     assert {:error, message} = call(context, "computer_run", args)

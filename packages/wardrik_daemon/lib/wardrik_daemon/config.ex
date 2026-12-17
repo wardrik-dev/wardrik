@@ -150,9 +150,19 @@ defmodule WardrikDaemon.Config do
             ],
             sprites: [
               type: :keyword_list,
-              doc: "Sprites, which `computers` run on. See `WardrikComputer.Sprites`.",
+              default: [],
+              doc: "Sprites, which computers run on. See `WardrikComputer.Sprites`.",
               keys: [
-                token: [type: :string, required: true, doc: "A Sprites access token."],
+                token: [
+                  type: :string,
+                  doc:
+                    "A Sprites access token. The deployment's secret `SPRITES_TOKEN`, sealed for " <>
+                      "`api_key`, unless set."
+                ],
+                base_url: [
+                  type: :string,
+                  doc: "Where the Sprites API is. `https://api.sprites.dev` unless set."
+                ],
                 prefix: [
                   type: :string,
                   default: "wardrik",
@@ -667,13 +677,8 @@ defmodule WardrikDaemon.Config do
   # Wardrik signs in with the app a reference names, so a credential written as one of oauth's
   # providers becomes the deployment's app of that name. Other credentials are secrets or a
   # broker's, by their own names.
-  defp refer_credentials(%__MODULE__{oauth: nil} = config), do: config
-
-  defp refer_credentials(%__MODULE__{oauth: oauth} = config) do
-    references =
-      Map.new(oauth[:providers], fn {name, _opts} ->
-        {name, Wardrik.OAuth.Apps.reference(%{owner: Wardrik.Owned.deployment(), name: name})}
-      end)
+  defp refer_credentials(%__MODULE__{} = config) do
+    references = list_references(config)
 
     %{
       config
@@ -681,6 +686,16 @@ defmodule WardrikDaemon.Config do
         rest: Enum.map(config.rest, &refer_api(&1, references)),
         computers: Computers.refer(config.computers, references)
     }
+  end
+
+  @doc "Returns the reference of each OAuth app that `config.yaml`'s `oauth` names, by its name."
+  @spec list_references(t()) :: %{String.t() => String.t()}
+  def list_references(%__MODULE__{oauth: oauth}) do
+    providers = oauth[:providers] || []
+
+    Map.new(providers, fn {name, _opts} ->
+      {name, Wardrik.OAuth.Apps.reference(%{owner: Wardrik.Owned.deployment(), name: name})}
+    end)
   end
 
   defp refer_server({name, opts}, references) do

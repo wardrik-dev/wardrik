@@ -7,7 +7,7 @@ defmodule WardrikDaemon.Resolver do
     * It's held to `"*"`'s policy and its org's, and their shared budgets. See `WardrikDaemon.Orgs`.
     * It reaches its owner's MCP server of each name, else the one its owner may use as
       `WardrikDaemon.Authorizer` allows, else the deployment's that serves its org. It reaches
-      notify targets the same way.
+      notify targets and saved computers the same way. See `WardrikDaemon.OwnedComputers`.
     * A channel posts its notices in the workspace its owner added it to, else its org's.
     * It mounts the workspaces `workspace.shared` gives it.
     * It gets its owner's shared knowledge, its org's and the deployment's.
@@ -21,6 +21,7 @@ defmodule WardrikDaemon.Resolver do
   alias Wardrik.Resolved
   alias Wardrik.Resolver.Request
   alias WardrikDaemon.AgentRecords
+  alias WardrikDaemon.OwnedComputers
   alias WardrikDaemon.Owners
 
   @impl Wardrik.Resolver
@@ -36,6 +37,7 @@ defmodule WardrikDaemon.Resolver do
          servers: servers(opts, owner, org),
          notify: targets(opts, owner, org),
          policies: policies(opts, owner),
+         capabilities: list_computers(opts, owner),
          channels: channels(opts, owner),
          workspaces: workspaces(opts.store, opts.config.workspace, record),
          knowledge: Enum.uniq([owner, org, "deployment"])
@@ -99,6 +101,13 @@ defmodule WardrikDaemon.Resolver do
   defp policies(%{wardrik: wardrik}, owner) do
     case Wardrik.Instance.fetch(wardrik) do
       {:ok, running} -> Wardrik.Operations.Policies.list_reached(running, %Principal{id: owner})
+      :error -> %{}
+    end
+  end
+
+  defp list_computers(%{wardrik: wardrik}, owner) do
+    case Wardrik.Instance.fetch(wardrik) do
+      {:ok, running} -> OwnedComputers.list_reached(running, %Principal{id: owner})
       :error -> %{}
     end
   end

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A Computers page shows, saves and removes the computers that agents work in. Turn it on with
+  `computers: {module, opts}` in the router's `:settings`, where `module` is a `WardrikWeb.Settings`.
+
 ## 0.1.5 (2026-12-16)
 
 - The new `:sidebar_footer` option shows your own component at the bottom of the sidebar.

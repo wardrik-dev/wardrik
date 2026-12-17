@@ -29,6 +29,10 @@
       "description": "The MCP servers orgs and people add for their agents."
     },
     {
+      "name": "Computers",
+      "description": "The computers orgs and people save for their agents to work in."
+    },
+    {
       "name": "Notify targets",
       "description": "The webhooks orgs and people add for their agents' notices."
     },
@@ -191,6 +195,152 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/computers": {
+      "get": {
+        "operationId": "computers.list",
+        "summary": "List an owner's computers",
+        "description": "The computers the owner saved, with the agents that use each one. The deployment's include those in config.yaml, which have source set to config and can be changed only there.",
+        "tags": [
+          "Computers"
+        ],
+        "x-wardrik-action": "computer.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-resource": "computer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The owner's computers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/computers"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/computers/{name}": {
+      "put": {
+        "operationId": "computers.put",
+        "summary": "Save a computer for an owner's agents",
+        "description": "Saves a computer for the owner's agents to work in, or replaces the owner's computer with the same name. Running agents that use the computer apply the new version from their next turn. A computer that an agent already started keeps its image and setup. You can't use the name of a tool in the deployment's configuration. Computers run on Sprites with the deployment's token: sprites.token in config.yaml, or the deployment's secret SPRITES_TOKEN.",
+        "tags": [
+          "Computers"
+        ],
+        "x-wardrik-action": "computer.put",
+        "x-wardrik-effect": "change",
+        "x-wardrik-resource": "computer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/computer_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/computer_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The computer, as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/computer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "computers.remove",
+        "summary": "Remove a computer",
+        "description": "Removes one of the owner's computers. You can't remove a computer while an agent lists it in its tools. Computers that agents started from it are deleted once they're unused for a week.",
+        "tags": [
+          "Computers"
+        ],
+        "x-wardrik-action": "computer.delete",
+        "x-wardrik-effect": "destructive",
+        "x-wardrik-resource": "computer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/computer_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The computer, as it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/computer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           }
         }
       }
@@ -654,6 +804,18 @@
         "description": "The agent's name, as triage. Every agent of the org unless set.",
         "schema": {
           "type": "string"
+        }
+      },
+      "computer_name": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "The computer's name.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:_?[A-Za-z0-9-]){0,31}$",
+          "maxLength": 32,
+          "description": "The computer's name. To give an agent this computer, add the name to the agent's tools. Each tool is named name__tool. Use up to 32 letters, digits, - and _. Don't use __."
         }
       }
     },
@@ -1436,6 +1598,24 @@
                 "description": "Models on servers of your own, by name. An agent uses one when its model is the name."
               }
             }
+          },
+          "sprites": {
+            "type": "object",
+            "description": "Sprites, which computers run on.",
+            "additionalProperties": false,
+            "properties": {
+              "prefix": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "maxLength": 16,
+                "description": "What the names of this deployment's Sprites start with. wardrik unless set. A Sprite with this prefix is deleted once it is unused for a week, so deployments that share an organization each need their own."
+              },
+              "base_url": {
+                "type": "string",
+                "format": "uri",
+                "description": "Where the Sprites API is. https://api.sprites.dev unless set."
+              }
+            }
           }
         },
         "examples": [
@@ -1568,6 +1748,248 @@
                   "description": "Whether Wardrik uses it only after a restart."
                 }
               }
+            }
+          }
+        }
+      },
+      "computer_input": {
+        "title": "A computer to save",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "image"
+        ],
+        "properties": {
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The container image a computer starts from, with a tag, such as node:24-bookworm. It needs sh, setsid and base64."
+          },
+          "setup": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Shell commands that prepare the computer, in order. They run once, and each computer starts from the result."
+          },
+          "directory": {
+            "type": "string",
+            "pattern": "^/",
+            "description": "The absolute path commands run in. /workspace unless set."
+          },
+          "cpus": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many CPUs a computer has. 2 unless set."
+          },
+          "memory_gb": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How much memory a computer has, in GB. 4 unless set."
+          },
+          "network": {
+            "description": "The domains a computer can reach once it is prepared. Every domain unless set. setup always runs with an open network.",
+            "oneOf": [
+              {
+                "title": "Every domain",
+                "const": "open"
+              },
+              {
+                "title": "These domains",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Domains such as github.com or *.npmjs.org."
+              }
+            ]
+          },
+          "secrets": {
+            "type": "array",
+            "description": "Environment variables that each command gets. setup and served apps do not get them.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "key"
+                  ]
+                },
+                {
+                  "required": [
+                    "credential"
+                  ]
+                }
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                  "description": "The environment variable, such as GH_TOKEN."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The name of the owner's secret, sealed for api_key. Give a key or a credential."
+                },
+                "credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential."
+                }
+              }
+            }
+          }
+        }
+      },
+      "computer": {
+        "title": "A computer",
+        "type": "object",
+        "required": [
+          "owner",
+          "name",
+          "source",
+          "image",
+          "agents"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "The owner that keeps the computer."
+          },
+          "name": {
+            "type": "string",
+            "description": "The computer's name."
+          },
+          "source": {
+            "enum": [
+              "config",
+              "runtime"
+            ],
+            "description": "config for a computer in config.yaml, or runtime for one that was saved."
+          },
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The container image a computer starts from, with a tag, such as node:24-bookworm. It needs sh, setsid and base64."
+          },
+          "setup": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Shell commands that prepare the computer, in order. They run once, and each computer starts from the result."
+          },
+          "directory": {
+            "type": "string",
+            "pattern": "^/",
+            "description": "The absolute path commands run in. /workspace unless set."
+          },
+          "cpus": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many CPUs a computer has. 2 unless set."
+          },
+          "memory_gb": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How much memory a computer has, in GB. 4 unless set."
+          },
+          "network": {
+            "description": "The domains a computer can reach once it is prepared. Every domain unless set. setup always runs with an open network.",
+            "oneOf": [
+              {
+                "const": "open"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Domains such as github.com or *.npmjs.org."
+              }
+            ]
+          },
+          "secrets": {
+            "type": "array",
+            "description": "Environment variables that each command gets. setup and served apps do not get them.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "key"
+                  ]
+                },
+                {
+                  "required": [
+                    "credential"
+                  ]
+                }
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                  "description": "The environment variable, such as GH_TOKEN."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The name of the owner's secret, sealed for api_key. Give a key or a credential."
+                },
+                "credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential."
+                }
+              }
+            }
+          },
+          "agents": {
+            "type": "array",
+            "description": "The agents that list the computer in their tools, of those the caller can read.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "computers": {
+        "title": "An owner's computers",
+        "type": "object",
+        "required": [
+          "computers"
+        ],
+        "properties": {
+          "computers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/computer"
             }
           }
         }

@@ -79,7 +79,7 @@ defmodule WardrikComputer do
              ],
              templates: [
                type: {:list, {:tuple, [{:or, [:atom, :string]}, :keyword_list]}},
-               required: true,
+               default: [],
                doc:
                  "What computers start as, as a list of name and options. See `WardrikComputer.Template`."
              ],
@@ -152,18 +152,35 @@ defmodule WardrikComputer do
   """
   @impl Wardrik.Capability
   def tools(_context, opts) do
-    settings =
-      opts
-      |> Keyword.fetch!(:name)
-      |> fetch_settings()
+    computers = Keyword.fetch!(opts, :name)
 
     name =
       opts
       |> Keyword.fetch!(:template)
       |> to_string()
 
+    %{templates: templates} = fetch_settings(computers)
+    build_tools(computers, Map.fetch!(templates, name), Keyword.take(opts, [:prefix]))
+  end
+
+  @doc """
+  Returns the tools for the computers of a template that isn't one of the `:templates`. Use it
+  when people save templates while your app runs.
+
+      template = WardrikComputer.Template.new!("api", image: "node:24-bookworm")
+      WardrikComputer.build_tools(MyApp.Computers, template, prefix: "api_")
+
+  ## Options
+
+    * `:prefix` - what each tool's name starts with. `"computer_"` unless set.
+  """
+  @spec build_tools(atom(), Template.t(), prefix: String.t()) :: [Wardrik.Tool.t()]
+  def build_tools(computers, %Template{} = template, opts \\ []) do
     prefix = Keyword.get(opts, :prefix, "computer_")
-    Tools.new(settings, Map.fetch!(settings.templates, name), prefix)
+
+    computers
+    |> fetch_settings()
+    |> Tools.new(template, prefix)
   end
 
   @doc """
