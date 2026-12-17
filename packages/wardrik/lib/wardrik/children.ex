@@ -97,7 +97,7 @@ defmodule Wardrik.Children do
   # The deployment's servers read the deployment's secrets, each owner's server its owner's.
   @doc false
   @spec mcp_spec(Wardrik.t()) :: Supervisor.child_spec()
-  def mcp_spec(wardrik) do
+  def mcp_spec(%Wardrik{name: instance} = wardrik) do
     servers =
       for {name, opts} <- wardrik.mcp,
           do: {name, Keyword.put(opts, :owner, "deployment")}
@@ -107,7 +107,7 @@ defmodule Wardrik.Children do
       servers: servers,
       store: wardrik.store,
       check: wardrik.egress,
-      secret: &Wardrik.Vault.Lookup.fetch(wardrik, owner: &1, name: &2, kind: :header)
+      secret: &Wardrik.Vault.Lookup.fetch(instance, owner: &1, name: &2, kind: :header)
     )
   end
 

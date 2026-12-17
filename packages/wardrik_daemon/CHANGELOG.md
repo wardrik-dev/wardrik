@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- An MCP server with many tools needs much less memory. Each tool held its own copy of the configuration.
+
 ## 0.1.8 (2026-12-17)
 
 - What a person owns is now private: their agents, secrets, MCP servers and the rest. A role that a
