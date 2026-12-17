@@ -91,6 +91,12 @@ defmodule WardrikWeb.Test.Router do
       sign_in: "/sign-in"
     )
 
+    wardrik_dashboard("/daemon",
+      resolver: {WardrikWeb.Test.Resolver, WardrikWeb.Test.Server},
+      live_session: :daemon,
+      deployment: {WardrikWeb.Test.Daemon, ["acme", "acme/@ana"]}
+    )
+
     wardrik_dashboard("/projects/:project/ops",
       resolver: {WardrikWeb.Test.Resolver, WardrikWeb.Test.Server},
       live_session: :project,

@@ -6,6 +6,8 @@
   `knowledge: {module, opts}` in the router's `:settings`, where `module` is a `WardrikWeb.Knowledge`.
 - People can search for an agent's model by name. Define the resolver's new optional `models/2` to list
   the models. Without it, people type the model's ID.
+- People can create agents on a dashboard that shows a Wardrik daemon, if its `WardrikWeb.Deployment` defines
+  the new optional `owners/2`. They choose the agent's name and owner.
 
 ## 0.1.3 (2026-12-16)
 

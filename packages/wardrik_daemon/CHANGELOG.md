@@ -15,6 +15,8 @@
   `workers` role's `[read, put]` rule.
 - On the dashboard, you choose an agent's model, and the default model, by searching for its name. The
   list has the models of the providers that Wardrik has a key for, and your model endpoints.
+- "New agent" and "Save as new agent" on the dashboard create the agent. Before, they answered that there's
+  no such agent.
 
 ## 0.1.5 (2026-12-16)
 
