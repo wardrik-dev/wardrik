@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- What a person owns is now private: their agents, secrets, MCP servers and the rest. A role that a
+  binding gives in an org covers what the org owns, and no longer what the org's people own. This also
+  applies to `operator`, and to the role that `wardrik init` gives the assistant. Only the person, agents
+  that they own, and the `admin` role can reach it. Everyone else gets `404`. A tool worker also no
+  longer serves other people's agents. To share an agent, create it with the org as its owner.
 - If an MCP server's tool definitions are larger than 4 KB together, agents open its tools when they
   need them, with the tool `tools_open`. It replaces `knowledge_open`. To send all of an agent's tools
   with every model call, set `tools_on_demand: false` in its file, or under `defaults` in `config.yaml`.

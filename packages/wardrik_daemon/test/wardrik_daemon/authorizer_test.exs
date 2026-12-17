@@ -121,7 +121,7 @@ defmodule WardrikDaemon.AuthorizerTest do
                action: action,
                resource: {kind, "payments/@bo"}
              ) ==
-               :ok
+               {:error, :not_found}
 
       assert decide(access,
                principal: "payments/@ana",
@@ -290,7 +290,8 @@ defmodule WardrikDaemon.AuthorizerTest do
     assert secret.("growth/@jon", "growth/@ana") == {:error, :not_found}
     assert secret.("growth/@jon", "growth") == {:error, :not_found}
     assert secret.("payments/@ana", "payments") == :ok
-    assert secret.("payments/@ana", "payments/@bo") == :ok
+    assert secret.("payments/@ana", "payments/@bo") == {:error, :not_found}
+    assert secret.("admin", "payments/@bo") == :ok
     assert secret.("payments/@ana", "growth") == {:error, :not_found}
     assert secret.("deployment", "deployment") == {:error, :not_found}
     assert secret.("payments/@ana", "deployment") == {:error, :not_found}
@@ -306,6 +307,38 @@ defmodule WardrikDaemon.AuthorizerTest do
              resource: {:ceiling, "growth"}
            ) ==
              {:error, :not_found}
+  end
+
+  test "what a person owns is private, also from an operator and the org's agents", context do
+    %{access: access} = context
+    notes = {:agent, "growth/@jon/notes"}
+    read = [action: "agent.read", resource: notes]
+    engineer = %{groups: ["growth-eng"]}
+
+    assert decide(access, [principal: "growth/@eve", attributes: engineer] ++ read) ==
+             {:error, :not_found}
+
+    assert decide(access, [principal: "growth/@jon"] ++ read) == :ok
+    assert decide(access, [principal: "admin"] ++ read) == :ok
+
+    for principal <- ["payments/@ana", "payments"], verb <- ~w(read ask define) do
+      assert decide(access,
+               principal: principal,
+               actor: {:agent, "payments/triage"},
+               action: "agent." <> verb,
+               resource: {:agent, "payments/@ana/notes"}
+             ) == {:error, :not_found}
+    end
+  end
+
+  test "a role covers what its own person owns", %{access: access} do
+    trust = [action: "mcp_server.trust", resource: {:mcp_server, "payments/@ana"}]
+    assert decide(access, [principal: "payments/@ana"] ++ trust) == :ok
+    assert decide(access, [principal: "payments/@dee"] ++ trust) == {:error, :not_found}
+
+    helper = [principal: "payments/@ana", actor: {:agent, "payments/@ana/helper"}]
+    read = [action: "agent.read", resource: {:agent, "payments/@ana/notes"}]
+    assert decide(access, helper ++ read) == :ok
   end
 
   test "the deployment needs a binding in every org", %{access: access} do
@@ -382,7 +415,7 @@ defmodule WardrikDaemon.AuthorizerTest do
     assert create.("growth/@jon", "growth/@jon") == :ok
     assert create.("growth/@jon", "growth") == {:error, :not_found}
     assert create.("growth/@lee", "growth") == :ok
-    assert create.("growth/@lee", "growth/@jon") == :ok
+    assert create.("growth/@lee", "growth/@jon") == {:error, :not_found}
     assert create.("growth/@lee", "payments") == {:error, :not_found}
     assert create.("growth/@mo", "growth") == {:error, :forbidden}
     assert create.("growth/@bo", "growth") == {:error, :forbidden}

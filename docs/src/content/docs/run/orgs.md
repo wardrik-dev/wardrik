@@ -85,6 +85,10 @@ bindings:
   OAuth apps. The exception is marking an MCP server as
   [trusted](/build/mcp/#trust-a-servers-results), which requires a role with the `trust` verb on
   `mcp_server`.
+- **Private things.** A role in an org covers what the org owns. It doesn't cover what the org's
+  people own. Only the person, agents that they own, and `admin` can reach a person's agents, secrets
+  and servers. An `operator` can't. To share an agent, create it with the org as its
+  owner.
 - **Agents.** An agent calling its tools has only its own bindings, not its owner's.
 - **Connections.** Each user manages only their own connected accounts.
 - **Channels.** A chat member acts as the user that `channels.<name>.domains` or `members` maps

@@ -15,6 +15,8 @@ defmodule WardrikDaemon.Authorizer do
       OAuth apps. See `WardrikDaemon.Owners`.
     * Marking an MCP server as trusted is `trust` on `mcp_server`. Owning the server doesn't allow
       it, so it needs a role.
+    * What a person owns is private. Their own roles cover it, and so do the roles of agents that
+      they own. The only other role that covers it is `admin`.
     * Everyone manages their own connections.
     * Making an agent is `create` on `agent`. A rule with `names` doesn't allow it.
     * Removing a secret, MCP server, webhook, OAuth app, connection or token is `delete`.
@@ -146,10 +148,12 @@ defmodule WardrikDaemon.Authorizer do
 
   defp bind(request, %{access: %{roles: roles, bindings: bindings}} = opts) do
     org = Owners.org_of(opts.store, request.resource)
+    private = private?(request, opts.record)
 
     reaching =
       for binding <- bindings,
           reaches?(binding.org, org, request.resource),
+          binding.role == @admin or not private,
           subjects = subjects(request, bind_in(binding.org, opts), opts),
           Enum.any?(binding.subjects, &(&1 in subjects)),
           do: Map.fetch!(roles, binding.role)
@@ -160,6 +164,17 @@ defmodule WardrikDaemon.Authorizer do
       true -> {:error, :forbidden}
     end
   end
+
+  defp private?(%Request{resource: {:agent, _id}} = request, record),
+    do: another_person?(record.owner, request.principal)
+
+  defp private?(%Request{resource: {kind, owner}} = request, _record)
+       when kind in [:connection | @held],
+       do: another_person?(owner, request.principal)
+
+  defp private?(_request, _record), do: false
+
+  defp another_person?(owner, %{id: id}), do: Owners.user?(owner) and owner != id
 
   # A binding in deployment reaches what's in no org, but tokens, which only "*" reaches.
   defp reaches?("*", _org, _resource), do: true
