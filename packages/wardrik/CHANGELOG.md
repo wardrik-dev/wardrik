@@ -12,6 +12,8 @@
 - An MCP server with `knowledge: true` is a knowledge source for every agent that reaches it. An agent
   opens it with the `knowledge_open` tool, and the conversation then has the server's read-only tools.
 - A definition with `knowledge: false` gets neither.
+- A call to a tool the agent doesn't have fails at once. Before, a policy could ask a person to
+  approve the call, which then failed.
 
 ## 0.1.3 (2026-12-16)
 

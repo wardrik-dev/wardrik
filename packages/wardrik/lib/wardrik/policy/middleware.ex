@@ -7,7 +7,7 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
         middleware: [{Wardrik.Policy.Middleware, [app_policy, agent_policy]}]
 
       * Decides each tool call by the rules and judge before it runs. A refusal becomes the call's
-        error.
+        error. A call to a tool the agent doesn't have isn't decided. It fails, and asks no one.
       * Checks each model call against the budgets, and counts its cost. Spending survives restarts.
       * Each judge call is recorded as `wardrik.evaluation.completed`, with its answers and cost.
         Budgets count it; the tool call's own cost leaves it out.
@@ -55,15 +55,11 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
     @impl Wardrik.Middleware
     def call(%Context{step: {:tool_call, call}} = context, next, policies) do
-      decision = Wardrik.Policy.explain(policies, call.name, decide_opts(context, call))
-      emit(:decision, context, call, %{decision: decision})
+      resumed? = context.resume != nil
 
-      context =
-        context
-        |> decide(decision)
-        |> Context.add_reported(decision.measurements)
-
-      follow(decision, context, call, next, next)
+      if resumed? or Context.tool(context, call) != nil,
+        do: check_call(context, call, next, policies),
+        else: refuse(context, call, "Unknown tool: #{call.name}")
     end
 
     def call(%Context{step: :generate} = context, next, policies) do
@@ -94,6 +90,18 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     end
 
     def call(context, next, _policies), do: next.(context)
+
+    defp check_call(context, call, next, policies) do
+      decision = Wardrik.Policy.explain(policies, call.name, decide_opts(context, call))
+      emit(:decision, context, call, %{decision: decision})
+
+      context =
+        context
+        |> decide(decision)
+        |> Context.add_reported(decision.measurements)
+
+      follow(decision, context, call, next, next)
+    end
 
     defp record_spending(context, next, policies) do
       with {:ok, context} <- next.(context), do: {:ok, Spending.record(context, policies)}

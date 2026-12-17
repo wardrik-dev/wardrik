@@ -18,6 +18,7 @@ defmodule Wardrik.Policy.MiddlewareTest do
       tool("refund_order"),
       tool("open_issue"),
       tool("list_issues", read_only: true),
+      tool("web_search"),
       tool("books__create_bill"),
       tool("shell__exec")
     ]
@@ -41,6 +42,16 @@ defmodule Wardrik.Policy.MiddlewareTest do
              run(context, "books__create_bill", %{amount: 5})
 
     assert %Wardrik.ToolCall{name: "books__create_bill", arguments: %{"amount" => 5}} = call
+  end
+
+  test "a call to a tool the agent doesn't have fails, and asks no one", %{context: context} do
+    assert {:ok, %Context{response: {:error, "Unknown tool: books__gone"}}} =
+             run(context, "books__gone")
+  end
+
+  test "a person's answer settles a call whose tool is gone since", %{context: context} do
+    assert {:ok, %Context{response: {:error, "Not now."}}} =
+             resume(context, "books__gone", %{"1" => {:deny, "Not now."}})
   end
 
   test "the default turns on the tool's annotations", %{context: context} do
