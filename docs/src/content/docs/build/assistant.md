@@ -134,8 +134,7 @@ You are Wardrik, the one place the people of this org come to get things done. â
 - `agents/*` reads, messages and redefines the org's agents. `agent_create` creates another agent.
 - `ops/agent.runs`, `ops/agent.timeline`, `ops/agent.resolved`, `ops/interrupts.list` and
   `ops/deployment.runtime` read runs, timelines, what an agent gets, waiting calls and each node's
-  resource use. Every listed tool is sent with every model call, so the file lists these reads
-  instead of all of `ops/read`.
+  resource use.
 - `ops/agent.trigger_pause` and `ops/agent.trigger_resume` pause and resume a worker's triggers.
 - `ops/policies.list`, `ops/policies.check`, `ops/policies.put` and `ops/agent.policy_replay`
   turn limits you state in plain words into policies for its workers. See
@@ -148,6 +147,9 @@ You are Wardrik, the one place the people of this org come to get things done. â
 - `files` gives it a workspace. `MEMORY.md` is loaded into every turn.
 - No `model`: it uses `defaults` from `config.yaml`.
 - Agents it creates inherit its policy and budget.
+- The assistant opens its `ops/` tools and its `settings` tools when it needs them, so their
+  definitions aren't sent with every model call. See
+  [Servers with many tools](/build/mcp/#servers-with-many-tools).
 - `web_search` needs a Brave Search API key, sealed with
   `wardrik vault put BRAVE_API_KEY --for api_key`. Without the key, the assistant explains how to
   add one.
