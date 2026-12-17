@@ -45,6 +45,17 @@ defmodule WardrikDaemon.WebTest do
     secret
   end
 
+  defp create_token(context, subject) do
+    {:ok, %{secret: secret}} =
+      Tokens.create(context.daemon_store,
+        name: "test",
+        subject: subject,
+        expires: DateTime.add(DateTime.utc_now(), 1, :day)
+      )
+
+    secret
+  end
+
   defp fetch(url, cookie \\ nil),
     do:
       Req.get!(url,
@@ -308,7 +319,7 @@ defmodule WardrikDaemon.WebTest do
     write(context, "agents/broken.md", "---\ntools: [\n---\nYou fail.\n")
     conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
 
-    {:ok, health, html} = live(conn, "/web/x/health")
+    {:ok, health, html} = live(conn, "/web/health")
     assert html =~ "Checking…"
 
     html = render_async(health, 20_000)
@@ -327,6 +338,22 @@ defmodule WardrikDaemon.WebTest do
     refute has_element?(health, "#secret-BRAVE_API_KEY")
     refute html =~ "Restart it"
     assert render_async(health, 20_000) =~ "web_search has a key"
+  end
+
+  test "returns the checks and the missing secrets over HTTP", context do
+    context = daemon(context, true)
+    write(context, "agents/finder.md", "---\ntools: [web_search]\n---\nYou find.\n")
+
+    assert {:ok, %{"checks" => checks, "missing" => missing}} =
+             Client.run(context.admin, "health.check", %{})
+
+    assert %{"status" => "ok"} = Enum.find(checks, &(&1["name"] == "config"))
+    secret = Enum.find(missing, &(&1["name"] == "BRAVE_API_KEY"))
+    assert %{"purpose" => "api_key", "restart" => false, "link" => "https://" <> _rest} = secret
+
+    secret = create_token(context, "user:payments/@ana")
+    ana = %{context.admin | secret: secret}
+    assert {:error, "not_found", _why} = Client.run(ana, "health.check", %{})
   end
 
   test "imports the chosen variables of a pasted .env file", context do
@@ -375,17 +402,11 @@ defmodule WardrikDaemon.WebTest do
   test "hides the checks from a person who may not read the configuration", context do
     context = daemon(context, true)
 
-    {:ok, %{secret: secret}} =
-      Tokens.create(context.daemon_store,
-        name: "ana",
-        subject: "user:payments/@ana",
-        expires: DateTime.add(DateTime.utc_now(), 1, :day)
-      )
-
+    secret = create_token(context, "user:payments/@ana")
     conn = init_test_session(build_conn(), %{"wardrik_token" => secret})
-    {:ok, health, html} = live(conn, "/web/x/health")
+    {:ok, health, _html} = live(conn, "/web/health")
 
-    assert html =~ "flash error"
+    assert render_async(health) =~ "flash error"
     refute has_element?(health, "button", "Check again")
   end
 

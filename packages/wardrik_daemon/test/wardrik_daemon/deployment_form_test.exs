@@ -1,8 +1,8 @@
-defmodule WardrikDaemon.Web.SettingsFormTest do
+defmodule WardrikDaemon.DeploymentFormTest do
   use ExUnit.Case, async: true
 
   alias WardrikDaemon.Operations
-  alias WardrikDaemon.Web.SettingsForm
+  alias WardrikWeb.DeploymentForm
 
   @settings %{
     "agents" => %{"max_per_node" => 200},
@@ -25,25 +25,25 @@ defmodule WardrikDaemon.Web.SettingsFormTest do
   }
 
   setup do
-    %{form: SettingsForm.new(Operations.get("config.save").input)}
+    %{form: DeploymentForm.new(Operations.get("config.save").input)}
   end
 
   test "reads back the settings that fill it", %{form: form} do
-    params = SettingsForm.fill(form, @settings)
+    params = DeploymentForm.fill(form, @settings)
 
     assert params["max_per_node"] == "200"
     assert params["max_concurrency"] == %{"0" => %{"model" => "openai:gpt-5", "calls" => "8"}}
-    assert SettingsForm.read(form, params) == {:ok, @settings}
+    assert DeploymentForm.read(form, params) == {:ok, @settings}
   end
 
   test "leaves out the settings of empty fields", %{form: form} do
-    assert SettingsForm.read(form, %{"max_per_node" => "", "wait" => "60"}) ==
+    assert DeploymentForm.read(form, %{"max_per_node" => "", "wait" => "60"}) ==
              {:ok, %{"models" => %{"gateway" => %{"wait" => 60}}}}
 
-    assert SettingsForm.read(form, %{}) == {:ok, %{}}
+    assert DeploymentForm.read(form, %{}) == {:ok, %{}}
   end
 
   test "says which field doesn't read", %{form: form} do
-    assert {:error, "max_cpu" <> _why} = SettingsForm.read(form, %{"max_cpu" => "many"})
+    assert {:error, "max_cpu" <> _why} = DeploymentForm.read(form, %{"max_cpu" => "many"})
   end
 end

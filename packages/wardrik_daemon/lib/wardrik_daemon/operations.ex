@@ -18,6 +18,7 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.Connections
   alias WardrikDaemon.CreateAgent
   alias WardrikDaemon.Docs
+  alias WardrikDaemon.Health
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Tokens
 
@@ -140,6 +141,8 @@ defmodule WardrikDaemon.Operations do
 
   @inputs Map.new(@operations, fn {id, operation} -> {id, JSV.build!(operation.input)} end)
 
+  @deployment ~w(config.read config.save health.check)
+
   @doc "Returns the daemon's operations for `daemon`, run in `scope`."
   @spec new(map(), Wardrik.Scope.t()) :: t()
   def new(daemon, scope), do: %__MODULE__{daemon: daemon, scope: scope}
@@ -212,15 +215,8 @@ defmodule WardrikDaemon.Operations do
          do: Connections.pair(daemon, scope.principal, {provider, code})
   end
 
-  defp perform(%{daemon: daemon, scope: scope}, "config.read", _input) do
-    with :ok <- Allowed.check_authorized(scope, "config.read", {:deployment, "config"}),
-         do: ConfigEditor.read(daemon.editor, config_schema())
-  end
-
-  defp perform(%{daemon: daemon, scope: scope}, "config.save", settings) do
-    with :ok <- Allowed.check_authorized(scope, "config.save", {:deployment, "config"}),
-         do: ConfigEditor.save(daemon.editor, scope, settings: settings, schema: config_schema())
-  end
+  defp perform(operations, id, input) when id in @deployment,
+    do: perform_deployment(operations, id, input)
 
   defp perform(%{daemon: daemon}, "docs.search", %{"query" => query}),
     do: Docs.search(daemon.docs, query)
@@ -253,6 +249,21 @@ defmodule WardrikDaemon.Operations do
   defp perform(%{daemon: daemon, scope: scope}, "tokens.web", input) do
     with {:ok, url} <- WardrikDaemon.Web.sign_in(daemon, scope, agent: input["agent"]),
          do: {:ok, %{"url" => url}}
+  end
+
+  defp perform_deployment(%{daemon: daemon, scope: scope}, "config.read", _input) do
+    with :ok <- Allowed.check_authorized(scope, "config.read", {:deployment, "config"}),
+         do: ConfigEditor.read(daemon.editor, config_schema())
+  end
+
+  defp perform_deployment(%{daemon: daemon, scope: scope}, "config.save", settings) do
+    with :ok <- Allowed.check_authorized(scope, "config.save", {:deployment, "config"}),
+         do: ConfigEditor.save(daemon.editor, scope, settings: settings, schema: config_schema())
+  end
+
+  defp perform_deployment(%{daemon: daemon, scope: scope}, "health.check", _input) do
+    with :ok <- Allowed.check_authorized(scope, "config.read", {:deployment, "config"}),
+         do: {:ok, Health.check(daemon.health, scope)}
   end
 
   defp config_schema, do: Map.fetch!(@operations, "config.save").input

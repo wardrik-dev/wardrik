@@ -34,13 +34,14 @@ defmodule WardrikDaemon.ConfigEditor do
 
   @doc """
   Returns the `"saved"` settings, and those that `"config"` sets, which `config.yaml` is. `"problem"`
-  says why the daemon can't use the saved settings, and is there only when it can't.
+  says why the daemon can't use the saved settings, and is there only when it can't. `"schema"` is
+  `schema`, which describes the settings that `save/3` takes.
   """
   @spec read(t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def read(%__MODULE__{} = editor, schema) do
     with {:ok, yaml} <- read_file(editor.dirs) do
       saved = SavedConfig.read(editor.store)
-      settings = %{"saved" => saved, "config" => take(yaml, schema)}
+      settings = %{"saved" => saved, "config" => take(yaml, schema), "schema" => schema}
       {:ok, add_problem(settings, editor.read_config.(saved))}
     end
   end
@@ -62,17 +63,11 @@ defmodule WardrikDaemon.ConfigEditor do
          do: read(editor, schema)
   end
 
-  @doc """
-  Returns the path of each setting in `schema`.
-
-      [["agents", "max_per_node"], ["models", "gateway", "wait"]]
-  """
-  @spec list_paths(map()) :: [[String.t()]]
-  def list_paths(%{"properties" => properties}) do
+  defp list_paths(%{"properties" => properties}) do
     for {key, schema} <- properties, path <- list_paths(schema), do: [key | path]
   end
 
-  def list_paths(_setting), do: [[]]
+  defp list_paths(_setting), do: [[]]
 
   defp read_file(dirs) do
     with {:error, why} <- Config.read_yaml(dirs),

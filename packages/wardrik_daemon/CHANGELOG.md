@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `GET /v1/health` returns what `wardrik doctor` checks, and the secrets that the deployment needs and
+  doesn't have.
+- `GET /v1/config` also returns `schema`, which describes the settings that you can save.
+- The dashboard's Health and Settings pages moved to `/web/health` and `/web/settings`.
+
 ## 0.1.4 (2026-12-16)
 
 - If you send a message again with the same ID, the agent ignores it, and the response's cursor still

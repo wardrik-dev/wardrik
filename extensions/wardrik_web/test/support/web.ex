@@ -79,6 +79,7 @@ defmodule WardrikWeb.Test.Router do
         secrets: {WardrikWeb.Test.Secrets, []},
         connections: {WardrikWeb.Test.Connections, []}
       ],
+      deployment: {WardrikWeb.Test.Deployment, []},
       sign_in: "/sign-in"
     )
 

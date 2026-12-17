@@ -122,7 +122,7 @@ defmodule WardrikDaemon.ConfigEditorTest do
   test "the Settings page shows config.yaml's settings read-only, and saves the others",
        context do
     conn = init_test_session(build_conn(), %{"wardrik_token" => context.secret})
-    {:ok, page, html} = live(conn, "/web/x/settings")
+    {:ok, page, html} = live(conn, "/web/settings")
 
     assert html =~ "Set in configuration"
     refute has_element?(page, "input[name='input[max_cpu]']")
@@ -153,7 +153,7 @@ defmodule WardrikDaemon.ConfigEditorTest do
 
   test "the Settings page reloads the files, and shows what doesn't read", context do
     conn = init_test_session(build_conn(), %{"wardrik_token" => context.secret})
-    {:ok, page, _html} = live(conn, "/web/x/settings")
+    {:ok, page, _html} = live(conn, "/web/settings")
     assert render_click(page, "reload", %{}) =~ "Read the files again"
 
     write(context, "policies/broken.yaml", "budget: [\n")
@@ -166,7 +166,7 @@ defmodule WardrikDaemon.ConfigEditorTest do
   test "the Settings page says when someone may not read it", context do
     secret = create_token(context, "user:default/@ana")
     conn = init_test_session(build_conn(), %{"wardrik_token" => secret})
-    {:ok, page, html} = live(conn, "/web/x/settings")
+    {:ok, page, html} = live(conn, "/web/settings")
 
     assert html =~ "flash error"
     refute has_element?(page, "#settings-form")

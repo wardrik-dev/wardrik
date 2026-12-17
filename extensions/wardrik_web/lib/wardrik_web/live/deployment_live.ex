@@ -1,11 +1,11 @@
-defmodule WardrikDaemon.Web.SettingsLive do
+defmodule WardrikWeb.DeploymentLive do
   @moduledoc false
   use Phoenix.LiveView
 
   import WardrikWeb.Components
 
-  alias WardrikDaemon.Operations
-  alias WardrikDaemon.Web.SettingsForm
+  alias WardrikWeb.Deployment
+  alias WardrikWeb.DeploymentForm
   alias WardrikWeb.Form
 
   @sections [
@@ -32,15 +32,11 @@ defmodule WardrikDaemon.Web.SettingsLive do
     %{id: "endpoints", title: "Model endpoints", fields: ~w(endpoints)}
   ]
 
-  @restarted "/web/x/settings?restarted=true"
-
   @impl true
   def mount(_params, _session, socket) do
-    form = SettingsForm.new(Operations.get("config.save").input)
-
     {:ok,
      socket
-     |> assign(page_title: "Settings", form: form, params: %{}, saved: %{})
+     |> assign(page_title: "Settings", form: nil, params: %{}, saved: %{})
      |> assign(config: %{}, problem: nil, error: nil, notice: nil)
      |> load()}
   end
@@ -60,27 +56,25 @@ defmodule WardrikDaemon.Web.SettingsLive do
     end
   end
 
-  defp show(%{assigns: %{form: form}} = socket, settings) do
+  defp show(socket, settings) do
+    form = DeploymentForm.new(settings["schema"])
+
     config =
       form
-      |> SettingsForm.list(settings["config"])
+      |> DeploymentForm.list(settings["config"])
       |> Map.new()
 
     assign(socket,
+      form: form,
       saved: settings["saved"],
-      params: SettingsForm.fill(form, settings["saved"]),
+      params: DeploymentForm.fill(form, settings["saved"]),
       config: config,
       problem: settings["problem"]
     )
   end
 
-  defp run(socket, operation, input) do
-    daemon = socket.endpoint.config(:daemon)
-
-    daemon
-    |> Operations.new(socket.assigns.scope)
-    |> Operations.run(operation, input)
-  end
+  defp run(%{assigns: %{dashboard: dashboard, scope: scope}}, operation, input),
+    do: Deployment.run(dashboard, scope, operation, input)
 
   @impl true
   def handle_event("change", params, socket),
@@ -90,32 +84,32 @@ defmodule WardrikDaemon.Web.SettingsLive do
     params = params["input"] || %{}
     socket = assign(socket, params: params)
 
-    case SettingsForm.read(socket.assigns.form, params) do
+    case DeploymentForm.read(socket.assigns.form, params) do
       {:ok, settings} -> {:noreply, save(socket, settings)}
       {:error, why} -> {:noreply, assign(socket, notice: {:error, why})}
     end
   end
 
   def handle_event("reload", _params, socket) do
-    case Wardrik.run(socket.assigns.scope, "deployment.reload", %{}) do
-      {:ok, %{"problems" => []}} ->
-        {:noreply,
-         put_flash(
-           socket,
-           :info,
-           "Read the files again. If config.yaml or a policy changed, Wardrik is restarting."
-         )}
-
-      {:ok, %{"problems" => problems}} ->
-        {:noreply, put_flash(socket, :error, Enum.map_join(problems, " ", &"Wardrik #{&1}"))}
-
-      {:error, error} ->
-        {:noreply, put_flash(socket, :error, error.message)}
-    end
+    result = Wardrik.Scope.run(socket.assigns.scope, "deployment.reload", %{})
+    {:noreply, show_reloaded(socket, result)}
   end
 
   def handle_event(event, value, socket),
     do: {:noreply, assign(socket, params: Form.handle(event, value, socket.assigns.params))}
+
+  defp show_reloaded(socket, {:ok, %{"problems" => []}}),
+    do:
+      put_flash(
+        socket,
+        :info,
+        "Read the files again. If config.yaml or a policy changed, Wardrik is restarting."
+      )
+
+  defp show_reloaded(socket, {:ok, %{"problems" => problems}}),
+    do: put_flash(socket, :error, Enum.map_join(problems, " ", &"Wardrik #{&1}"))
+
+  defp show_reloaded(socket, {:error, error}), do: put_flash(socket, :error, error.message)
 
   defp save(%{assigns: %{saved: saved}} = socket, saved),
     do: assign(socket, notice: {:info, "Nothing changed, so Wardrik keeps running."})
@@ -123,10 +117,12 @@ defmodule WardrikDaemon.Web.SettingsLive do
   defp save(socket, settings) do
     case run(socket, "config.save", settings) do
       {:ok, settings} ->
+        path = WardrikWeb.path(socket.assigns.dashboard, ["settings"], %{"restarted" => "true"})
+
         socket
         |> show(settings)
         |> assign(notice: {:info, "Saved. Wardrik is restarting to use the new settings."})
-        |> push_patch(to: @restarted)
+        |> push_patch(to: path)
 
       {:error, error} ->
         assign(socket, notice: {:error, error.message})
@@ -134,7 +130,7 @@ defmodule WardrikDaemon.Web.SettingsLive do
   end
 
   defp list_editable(section, config),
-    do: Enum.reject(section.fields, &(is_map_key(config, &1) and not SettingsForm.rows?(&1)))
+    do: Enum.reject(section.fields, &(is_map_key(config, &1) and not DeploymentForm.rows?(&1)))
 
   defp list_fixed(section, config),
     do: for(field <- section.fields, is_map_key(config, field), do: {field, config[field]})

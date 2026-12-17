@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `client.health.check()` returns the daemon's checks, and the secrets that the deployment needs and
+  doesn't have.
+- The result of `client.config.read()` has `schema`, which describes the settings that you can save.
+
 ## 0.1.2 (2026-12-16)
 
 - `prices.list`, `prices.put` and `prices.remove` read and change what models cost.

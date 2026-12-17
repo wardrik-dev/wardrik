@@ -46,6 +46,14 @@ defmodule WardrikWeb.Router do
               `WardrikWeb.Policies`.
               """
             ],
+            deployment: [
+              type: {:or, [:mod_arg, nil]},
+              default: nil,
+              doc: """
+              Turns on the Health and Settings pages for a Wardrik daemon, as `{module, opts}`.
+              The module is a `WardrikWeb.Deployment`.
+              """
+            ],
             socket_path: [
               type: :string,
               default: "/live",
@@ -118,6 +126,11 @@ defmodule WardrikWeb.Router do
 
           for page <- WardrikWeb.SettingPage.all(),
               do: live("/#{page.path}", page.live, page.key)
+
+          if dashboard.deployment do
+            live "/health", WardrikWeb.HealthLive
+            live "/settings", WardrikWeb.DeploymentLive
+          end
 
           for page <- WardrikWeb.Dashboard.pages(dashboard),
               do: live("/x/#{page.path}", page.live)
