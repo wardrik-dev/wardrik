@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-16)
 
 - `servers.put` takes `trusted`. Set it to `true` if you trust what the server returns. An agent that
   reads the server's results can then still call its gated tools without approval. The

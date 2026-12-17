@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-16)
 
 - A Knowledge page shows and edits the files that agents share. Turn it on with
   `knowledge: {module, opts}` in the router's `:settings`, where `module` is a `WardrikWeb.Knowledge`.

@@ -15,7 +15,7 @@ You need a [running Wardrik daemon](/getting-started/install/), Node 22.18+, and
 ```sh
 mkdir statuspage && cd statuspage
 npm init -y && npm pkg set type=module
-npm install @wardrik/sdk@0.1.3 zod
+npm install @wardrik/sdk@0.1.4 zod
 ```
 
 ## 2. Write the tool
