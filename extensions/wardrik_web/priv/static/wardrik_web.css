@@ -311,6 +311,10 @@ details[open] > summary { margin-bottom: 6px; }
 .side .btn.new { margin: 0 4px 8px; justify-content: center; }
 .side a.nav .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side a.nav.sub { padding-left: 22px; font-size: 13px; }
+.side a.nav.deep { padding-left: 34px; }
+.side .chats { max-height: 50vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a424c transparent; }
+.side .chats .btn.new { width: calc(100% - 8px); margin: 6px 4px; }
+.side .chats .older > summary { padding-left: 34px; }
 .side .older > summary { padding: 7px 10px 7px 22px; border-radius: 6px; color: var(--side-text); }
 .side .older > summary:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
 .side .older[open] > summary { margin-bottom: 4px; }

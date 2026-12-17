@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The chat page shows the links to the other pages. The agents and their conversations are listed
+  under Chat.
+
 ## 0.1.2 (2026-12-16)
 
 - The dashboard's path can have parameters, such as `/projects/:project/agents`. The dashboard's

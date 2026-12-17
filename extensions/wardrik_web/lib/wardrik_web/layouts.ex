@@ -44,44 +44,17 @@ defmodule WardrikWeb.Layouts do
     ~H"""
     <.shell
       dashboard={@dashboard}
+      here={@here}
       flash={@flash}
-      label="operators"
-      home={[]}
       content={@inner_content}
       page={assigns}
-    >
-      <.nav dashboard={@dashboard} here={@here} to={["chat"]} label="Chat" />
-      <.nav dashboard={@dashboard} here={@here} to={[]} label="Agents" also={["agents"]} />
-      <.nav dashboard={@dashboard} here={@here} to={["approvals"]} label="Approvals" />
-      <.nav dashboard={@dashboard} here={@here} to={["audit"]} label="Audit" />
-      <.nav dashboard={@dashboard} here={@here} to={["nodes"]} label="Nodes" />
-      <.nav dashboard={@dashboard} here={@here} to={["operations"]} label="Operations" />
-      <div class="group">Settings</div>
-      <.nav
-        :for={page <- WardrikWeb.SettingPage.all()}
-        dashboard={@dashboard}
-        here={@here}
-        to={[page.path]}
-        label={page.label}
-        off={!Map.has_key?(@dashboard.settings, page.key)}
-      />
-      <div :if={Dashboard.pages(@dashboard) != []} class="group">More</div>
-      <.nav
-        :for={page <- Dashboard.pages(@dashboard)}
-        dashboard={@dashboard}
-        here={@here}
-        to={["x", page.path]}
-        label={page.label}
-      />
-      <:foot>
-        <a href="https://wardrik.tech" target="_blank" rel="noopener">Documentation ↗</a>
-      </:foot>
-    </.shell>
+    />
     """
   end
 
   @doc """
-  The layout of the chat page: the agents to chat with, and the open agent's conversations.
+  The layout of the chat page: the navigation, with the agents to chat with and the open agent's
+  conversations under "Chat".
 
   It reads `@chats`, `@agent`, `@conversation` and `@waiting`, the calls waiting on a person, from
   the page. Each agent and conversation shows how many of them are its own. The newest #{@recent}
@@ -90,39 +63,29 @@ defmodule WardrikWeb.Layouts do
   @spec chat(map()) :: Phoenix.LiveView.Rendered.t()
   def chat(assigns) do
     ~H"""
-    <.shell
-      dashboard={@dashboard}
-      flash={@flash}
-      label="chat"
-      home={["chat"]}
-      content={@inner_content}
-      page={assigns}
-    >
-      <button :if={@agent} class="btn new" type="button" phx-click="new">New chat</button>
-      <div class="group">Agents</div>
-      <%= for chat <- @chats do %>
-        <.link
-          class={["nav", chat.id == @agent && !@conversation && "on"]}
-          navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}
-          aria-current={chat.id == @agent && !@conversation && "page"}
-          title={chat.id}
-        >
-          <span class="name">{chat.name}</span>
-          <.waiting count={waits(@waiting, chat.id)} />
-        </.link>
-        <.conversations
-          :if={chat.id == @agent}
-          dashboard={@dashboard}
-          agent={chat.id}
-          conversations={chat.conversations}
-          open={@conversation}
-          waiting={@waiting}
-        />
-      <% end %>
-      <:foot>
-        <.link navigate={WardrikWeb.path(@dashboard, [])}>Dashboard</.link>
-        <a href="https://wardrik.tech" target="_blank" rel="noopener">Documentation ↗</a>
-      </:foot>
+    <.shell dashboard={@dashboard} here={@here} flash={@flash} content={@inner_content} page={assigns}>
+      <:chats>
+        <button :if={@agent} class="btn new" type="button" phx-click="new">New chat</button>
+        <%= for chat <- @chats do %>
+          <.link
+            class={["nav", "sub", chat.id == @agent && !@conversation && "on"]}
+            navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}
+            aria-current={chat.id == @agent && !@conversation && "page"}
+            title={chat.id}
+          >
+            <span class="name">{chat.name}</span>
+            <.waiting count={waits(@waiting, chat.id)} />
+          </.link>
+          <.conversations
+            :if={chat.id == @agent}
+            dashboard={@dashboard}
+            agent={chat.id}
+            conversations={chat.conversations}
+            open={@conversation}
+            waiting={@waiting}
+          />
+        <% end %>
+      </:chats>
     </.shell>
     """
   end
@@ -169,7 +132,7 @@ defmodule WardrikWeb.Layouts do
   defp conversation(assigns) do
     ~H"""
     <.link
-      class={["nav", "sub", @conversation == @open && "on"]}
+      class={["nav", "sub", "deep", @conversation == @open && "on"]}
       navigate={WardrikWeb.path(@dashboard, ["chat", @agent], %{"conversation" => @conversation})}
       aria-current={@conversation == @open && "page"}
       title={@conversation}
@@ -218,13 +181,11 @@ defmodule WardrikWeb.Layouts do
   end
 
   attr :dashboard, Dashboard, required: true
+  attr :here, :string, required: true
   attr :flash, :map, required: true
-  attr :label, :string, required: true
-  attr :home, :list, required: true
   attr :content, :any, required: true
   attr :page, :map, required: true
-  slot :inner_block, required: true
-  slot :foot, required: true
+  slot :chats
 
   defp shell(assigns) do
     ~H"""
@@ -253,13 +214,15 @@ defmodule WardrikWeb.Layouts do
             />
           </svg>
         </button>
-        <.wordmark dashboard={@dashboard} home={@home} label={@label} />
+        <.wordmark dashboard={@dashboard} />
       </header>
       <div class="scrim" phx-click={close_menu()} aria-hidden="true"></div>
       <nav class="side" id="wardrik-nav" aria-label="Dashboard" phx-click={close_menu()}>
         <.top shell={assigns} />
-        {render_slot(@inner_block)}
-        <div class="foot">{render_slot(@foot)}</div>
+        <.pages dashboard={@dashboard} here={@here} chats={@chats} />
+        <div class="foot">
+          <a href="https://wardrik.tech" target="_blank" rel="noopener">Documentation ↗</a>
+        </div>
       </nav>
       <main class="main">
         <div
@@ -304,18 +267,49 @@ defmodule WardrikWeb.Layouts do
 
   defp top(assigns) do
     ~H"""
-    <.wordmark dashboard={@shell.dashboard} home={@shell.home} label={@shell.label} />
+    <.wordmark dashboard={@shell.dashboard} />
     """
   end
 
   attr :dashboard, Dashboard, required: true
-  attr :home, :list, required: true
-  attr :label, :string, required: true
+  attr :here, :string, required: true
+  attr :chats, :list, required: true
+
+  defp pages(assigns) do
+    ~H"""
+    <.nav dashboard={@dashboard} here={@here} to={["chat"]} label="Chat" exact />
+    <div :if={@chats != []} class="chats">{render_slot(@chats)}</div>
+    <.nav dashboard={@dashboard} here={@here} to={[]} label="Agents" also={["agents"]} />
+    <.nav dashboard={@dashboard} here={@here} to={["approvals"]} label="Approvals" />
+    <.nav dashboard={@dashboard} here={@here} to={["audit"]} label="Audit" />
+    <.nav dashboard={@dashboard} here={@here} to={["nodes"]} label="Nodes" />
+    <.nav dashboard={@dashboard} here={@here} to={["operations"]} label="Operations" />
+    <div class="group">Settings</div>
+    <.nav
+      :for={page <- WardrikWeb.SettingPage.all()}
+      dashboard={@dashboard}
+      here={@here}
+      to={[page.path]}
+      label={page.label}
+      off={!Map.has_key?(@dashboard.settings, page.key)}
+    />
+    <div :if={Dashboard.pages(@dashboard) != []} class="group">More</div>
+    <.nav
+      :for={page <- Dashboard.pages(@dashboard)}
+      dashboard={@dashboard}
+      here={@here}
+      to={["x", page.path]}
+      label={page.label}
+    />
+    """
+  end
+
+  attr :dashboard, Dashboard, required: true
 
   defp wordmark(assigns) do
     ~H"""
-    <.link class="wordmark" navigate={WardrikWeb.path(@dashboard, @home)}>
-      <span>Wardrik<span class="dot">.</span></span><small>{@label}</small>
+    <.link class="wordmark" navigate={WardrikWeb.path(@dashboard, [])}>
+      <span>Wardrik<span class="dot">.</span></span><small>operators</small>
     </.link>
     """
   end
@@ -341,13 +335,17 @@ defmodule WardrikWeb.Layouts do
   attr :also, :list, default: []
   attr :off, :boolean, default: false
 
+  attr :exact, :boolean,
+    default: false,
+    doc: "marks the link only on its own page, not on pages under it"
+
   defp nav(assigns) do
     path = WardrikWeb.path(assigns.dashboard, assigns.to)
     also = Enum.map(assigns.also, &WardrikWeb.path(assigns.dashboard, [&1]))
 
     on =
       assigns.here == path or
-        (assigns.to != [] and String.starts_with?(assigns.here, path <> "/")) or
+        (assigns.to != [] and not assigns.exact and String.starts_with?(assigns.here, path <> "/")) or
         Enum.any?(also, &String.starts_with?(assigns.here, &1 <> "/"))
 
     assigns = assign(assigns, path: path, on: on)
