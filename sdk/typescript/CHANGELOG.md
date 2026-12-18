@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-17)
 
 - `client.channels` lists, saves and removes the chat apps of an org or the deployment.
 - `config.save` takes `events`, where agents' events are posted.

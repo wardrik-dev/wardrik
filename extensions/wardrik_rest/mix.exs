@@ -4,7 +4,7 @@ defmodule WardrikRest.MixProject do
   def project do
     [
       app: :wardrik_rest,
-      version: "0.1.1",
+      version: "0.1.2",
       elixir: "~> 1.20",
       description:
         "Tools for agents from an HTTP API's description, such as a Google Discovery document, with its sign-in and keys.",
