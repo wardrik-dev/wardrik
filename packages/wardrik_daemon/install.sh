@@ -241,7 +241,7 @@ main() {
   note "$rik."
 
   if [ -n "$previous" ] && [ "$previous" != "$version" ] && "$bin_dir/wardrik" status > /dev/null 2>&1; then
-    note "The daemon runs $previous until it is started again: wardrik stop, then wardrik start."
+    note "The daemon runs $previous until it restarts: wardrik restart."
   fi
 
   case ":$PATH:" in
