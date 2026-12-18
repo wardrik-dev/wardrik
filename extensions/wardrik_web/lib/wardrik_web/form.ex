@@ -527,14 +527,17 @@ defmodule WardrikWeb.Form do
     """
   end
 
-  attr :kind, :atom, required: true
+  @doc """
+  Renders a field where people search the `models` by name, or type a model's ID. It submits the
+  model's ID as `name`.
+  """
   attr :id, :string, required: true
   attr :name, :string, required: true
-  attr :schema, :map, required: true
   attr :value, :any, default: nil
-  attr :models, :list, required: true
+  attr :models, :list, required: true, doc: "The models to choose from, as `{name, id}`."
 
-  defp input(%{kind: :model} = assigns) do
+  @spec model_picker(map()) :: Phoenix.LiveView.Rendered.t()
+  def model_picker(assigns) do
     listed? = assigns.value in [nil, ""] or List.keymember?(assigns.models, assigns.value, 1)
     assigns = assign(assigns, :listed?, listed?)
 
@@ -560,6 +563,19 @@ defmodule WardrikWeb.Form do
         <ul id={@id <> "-options"} role="listbox" aria-label="Models" hidden></ul>
       </div>
     </div>
+    """
+  end
+
+  attr :kind, :atom, required: true
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :schema, :map, required: true
+  attr :value, :any, default: nil
+  attr :models, :list, required: true
+
+  defp input(%{kind: :model} = assigns) do
+    ~H"""
+    <.model_picker id={@id} name={@name} value={@value} models={@models} />
     """
   end
 

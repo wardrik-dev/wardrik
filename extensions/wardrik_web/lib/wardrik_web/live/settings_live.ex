@@ -23,6 +23,7 @@ defmodule WardrikWeb.SettingsLive do
         params: %{},
         name: "",
         opened: nil,
+        model_choices: [],
         saved: nil,
         error: nil
       )
@@ -39,6 +40,7 @@ defmodule WardrikWeb.SettingsLive do
         else: schema["required"] || []
 
     assign(socket,
+      model_choices: list_model_choices(socket),
       owners: module.owners(scope, opts),
       columns: module.columns(opts),
       schema: schema,
@@ -135,6 +137,11 @@ defmodule WardrikWeb.SettingsLive do
       params: Form.params(schema, values) || %{}
     )
   end
+
+  defp list_model_choices(%{assigns: %{page: %{named: "model"}, models: list_models}}),
+    do: list_models.()
+
+  defp list_model_choices(_socket), do: []
 
   defp close(socket), do: assign(socket, opened: nil, name: "", params: %{})
 
@@ -241,7 +248,15 @@ defmodule WardrikWeb.SettingsLive do
         <fieldset disabled={@opened == :view}>
           <div class="field">
             <label for="f-setting-name"><code>{@page.named}</code><span class="req">required</span></label>
+            <Form.model_picker
+              :if={@model_choices != [] and @opened in [nil, :copy]}
+              id="f-setting-name"
+              name="name"
+              value={@name}
+              models={@model_choices}
+            />
             <input
+              :if={@model_choices == [] or @opened not in [nil, :copy]}
               id="f-setting-name"
               type="text"
               name="name"

@@ -263,4 +263,32 @@ defmodule WardrikWeb.SettingsTest do
     assert html =~ "read only"
     assert html =~ "zai:glm"
   end
+
+  test "the prices page offers the catalog's models by name, and saves the chosen ID", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/prices")
+
+    assert has_element?(view, "#f-setting-name-picker[phx-hook=ModelPicker]")
+
+    assert has_element?(
+             view,
+             "#f-setting-name-value option[value='anthropic:claude-haiku-4-5']",
+             "Claude Haiku"
+           )
+
+    html =
+      view
+      |> form("#settings-form", name: "anthropic:claude-haiku-4-5", input: %{input: "3"})
+      |> render_submit()
+
+    assert html =~ "Saved anthropic:claude-haiku-4-5."
+
+    view
+    |> element("button[phx-click=open][phx-value-name='zai:glm-5']")
+    |> render_click()
+
+    refute has_element?(view, "#f-setting-name-picker")
+    assert has_element?(view, "input#f-setting-name[value='zai:glm-5']")
+  end
 end

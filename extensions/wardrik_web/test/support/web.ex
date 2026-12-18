@@ -87,7 +87,8 @@ defmodule WardrikWeb.Test.Router do
         policies: {WardrikWeb.Test.PolicyOwners, []},
         servers: {WardrikWeb.Test.Servers, []},
         secrets: {WardrikWeb.Test.Secrets, []},
-        connections: {WardrikWeb.Test.Connections, []}
+        connections: {WardrikWeb.Test.Connections, []},
+        prices: {WardrikWeb.Test.Prices, []}
       ],
       deployment: {WardrikWeb.Test.Deployment, []},
       sign_in: "/sign-in"
