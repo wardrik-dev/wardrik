@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A turn gathers its capabilities' tools again after each round of tool calls. A tool that a call
+  adds is offered at the turn's next model call. Before, it was offered from the agent's next turn.
+
 ## 0.1.4 (2026-12-17)
 
 - A tool can belong to a `Wardrik.Tool.Group`. With the new capability `Wardrik.ToolGroups`, the tools
