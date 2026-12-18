@@ -65,25 +65,37 @@ defmodule WardrikWeb.Layouts do
     ~H"""
     <.shell dashboard={@dashboard} here={@here} flash={@flash} content={@inner_content} page={assigns}>
       <:chats>
-        <button :if={@agent} class="btn new" type="button" phx-click="new">New chat</button>
         <%= for chat <- @chats do %>
-          <.link
-            class={["nav", "sub", chat.id == @agent && !@conversation && "on"]}
-            navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}
-            aria-current={chat.id == @agent && !@conversation && "page"}
-            title={chat.id}
-          >
-            <span class="name">{chat.name}</span>
-            <.waiting count={waits(@waiting, chat.id)} />
-          </.link>
-          <.conversations
-            :if={chat.id == @agent}
-            dashboard={@dashboard}
-            agent={chat.id}
-            conversations={chat.conversations}
-            open={@conversation}
-            waiting={@waiting}
-          />
+          <div class={["agent", chat.id == @agent && "open"]}>
+            <.link
+              class={["nav", "sub", chat.id == @agent && !@conversation && "on"]}
+              navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}
+              aria-current={chat.id == @agent && !@conversation && "page"}
+              title={chat.id}
+            >
+              <span class="name">{chat.name}</span>
+              <.waiting count={waits(@waiting, chat.id)} />
+            </.link>
+            <button
+              :if={chat.id == @agent}
+              class="new"
+              type="button"
+              phx-click="new"
+              title="New chat"
+              aria-label="New chat"
+            >
+              +
+            </button>
+          </div>
+          <div :if={chat.id == @agent} class="threads">
+            <.conversations
+              dashboard={@dashboard}
+              agent={chat.id}
+              conversations={chat.conversations}
+              open={@conversation}
+              waiting={@waiting}
+            />
+          </div>
         <% end %>
       </:chats>
     </.shell>
@@ -132,7 +144,7 @@ defmodule WardrikWeb.Layouts do
   defp conversation(assigns) do
     ~H"""
     <.link
-      class={["nav", "sub", "deep", @conversation == @open && "on"]}
+      class={["nav", "sub", "thread", @conversation == @open && "on"]}
       navigate={WardrikWeb.path(@dashboard, ["chat", @agent], %{"conversation" => @conversation})}
       aria-current={@conversation == @open && "page"}
       title={@conversation}

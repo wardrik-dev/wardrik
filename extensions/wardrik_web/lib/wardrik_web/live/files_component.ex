@@ -10,6 +10,8 @@ defmodule WardrikWeb.FilesComponent do
   import WardrikWeb.Components
   import WardrikWeb.Document
 
+  alias Phoenix.LiveView.JS
+
   @max_bytes 4 * 1024 * 1024
 
   @impl true
@@ -371,6 +373,7 @@ defmodule WardrikWeb.FilesComponent do
           aria-label="Content"
           spellcheck="true"
           phx-debounce="500"
+          phx-mounted={JS.ignore_attributes(["style"])}
         >{Phoenix.HTML.Form.normalize_value("textarea", @draft)}</textarea>
       </div>
     </form>
