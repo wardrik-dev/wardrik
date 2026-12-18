@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-18)
 
 - `agent.timeline` takes `"limit"`, to return only the newest items, and `"before"`, an item ID, to
   return the items before that item. Its answer says in `"more"` whether older items remain.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-18)
 
 - `agent.timeline` takes the `limit` and `before` query parameters, to read a conversation one page
   at a time. The timeline has a `more` field that says whether older items remain.
