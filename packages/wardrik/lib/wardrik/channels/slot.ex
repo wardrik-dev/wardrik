@@ -2,7 +2,7 @@ defmodule Wardrik.Channels.Slot do
   @moduledoc """
   Runs one channel added while Wardrik runs, and holds its name in the instance's registry with
   its adapter and options, so that `Wardrik.Channels.fetch/2` finds it. The name is free again
-  once the channel stops.
+  once the channel stops, even before the registry forgets it.
 
   It supervises the adapter's process, which reads the channel's secrets each time it starts. A
   channel that gives up stays stopped, so it takes down no other channel: add it again to start it.
@@ -69,6 +69,7 @@ defmodule Wardrik.Channels.Slot do
     instance
     |> Instance.registry()
     |> Registry.lookup(key(name))
+    |> Enum.filter(fn {pid, _channel} -> Process.alive?(pid) end)
   end
 
   defp key(name), do: {Wardrik.Channel, name}

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 (2026-12-17)
 
 - New events: `wardrik.channel.saved` and `wardrik.channel.removed`.
 - `agent.resolved` has `capabilities`, the names of the tools that the resolver gives the agent.

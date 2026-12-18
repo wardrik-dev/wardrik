@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-17)
 
 - A key's source can name the keys it comes from, as `{:key, name, {module, opts}}`, so an API reads
   the keys of whoever saved it, whoever the agent works for.
