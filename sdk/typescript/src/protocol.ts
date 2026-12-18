@@ -2278,6 +2278,10 @@ export interface Timeline {
    * The position in the log, to follow it from.
    */
   cursor: string;
+  /**
+   * Whether older items remain, when the answer holds only the newest.
+   */
+  more?: boolean;
 }
 /**
  * What the agent is doing changed, on the span of the event that changed it. Live: never stored.

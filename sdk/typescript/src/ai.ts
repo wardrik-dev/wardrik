@@ -121,7 +121,7 @@ export function toUIMessageStreamResponse(
  * ```
  */
 export async function loadUIMessages(agent: Agent, options: { signal?: AbortSignal | undefined } = {}): Promise<WardrikUIMessage[]> {
-  const timeline = await agent.timeline({ signal: options.signal });
+  const timeline = await agent.timeline({}, { signal: options.signal });
   return timeline.items.map((item) => (item.kind === "user" ? userMessage(item.id, item.text) : runMessage(item)));
 }
 
