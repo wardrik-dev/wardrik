@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The Model prices page offers the models that the dashboard knows, to search by name, as an agent's
+  model field does. A model that isn't listed can still be typed as its ID. `WardrikWeb.Form.model_picker/1`
+  renders that field for other pages.
+
 ## 0.1.6 (2026-12-17)
 
 - A **Channels** settings page saves, edits and removes an org's or the deployment's chat apps.
