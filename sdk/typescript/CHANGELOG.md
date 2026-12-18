@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-18)
 
 - `agent.timeline(input, options)` takes `limit` and `before` in `input`, to read a conversation one
   page at a time, and its result has `more`. Call options such as `signal` move to the second

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-18)
 
 - A call that waits for a person to sign in shows as a card with a button to connect the account,
   in place of Approve. The button opens the sign-in page in a new tab, and the agent goes on by
