@@ -24,6 +24,8 @@ defmodule WardrikWeb.Form do
 
   use Phoenix.Component
 
+  alias Phoenix.LiveView.JS
+
   @long ~w(instructions prompt content description)
   @variant "__variant"
 
@@ -604,7 +606,13 @@ defmodule WardrikWeb.Form do
       )
 
     ~H"""
-    <textarea id={@id} name={@name} placeholder={@placeholder} class={@class}>{@value}</textarea>
+    <textarea
+      id={@id}
+      name={@name}
+      placeholder={@placeholder}
+      class={@class}
+      phx-mounted={JS.ignore_attributes(["style"])}
+    >{@value}</textarea>
     """
   end
 

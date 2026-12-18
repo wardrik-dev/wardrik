@@ -14,6 +14,8 @@
 - A chat stays at its newest message while the reader is there, whatever makes the page grow, such as
   the message box or the calls waiting in other chats.
 - A text box that the reader resized keeps its size when the page updates.
+- A tool call or thinking step that the reader opened in a chat stays open while the run goes on. Each
+  step updates in place instead of being drawn again.
 - In the chat's sidebar, a + next to the open agent starts a new chat, and the agent's chats are
   indented under it. The full-width New chat button is gone.
 

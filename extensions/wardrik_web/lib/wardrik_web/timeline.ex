@@ -38,6 +38,8 @@ defmodule WardrikWeb.Timeline do
 
   import WardrikWeb.Components
 
+  alias Phoenix.LiveView.JS
+
   @draw_every 100
 
   @markdown [
@@ -259,7 +261,13 @@ defmodule WardrikWeb.Timeline do
           <.status value={@item["status"]} />
         </span>
       </header>
-      <.step :for={step <- @item["steps"] || []} step={step} chat={@chat} />
+      <.step
+        :for={{step, index} <- Enum.with_index(@item["steps"] || [])}
+        :key={index}
+        id={"#{@id}-step-#{index}"}
+        step={step}
+        chat={@chat}
+      />
       <div :if={@item["error"]} class="step">
         <span class="pill error">error</span> {@item["error"]}
       </div>
@@ -292,6 +300,7 @@ defmodule WardrikWeb.Timeline do
         placeholder={@placeholder}
         aria-label="Message"
         phx-hook="SendOnEnter"
+        phx-mounted={JS.ignore_attributes(["style"])}
         id="composer"
       ></textarea>
       <button class="btn primary">Send</button>
@@ -311,6 +320,7 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
+  attr :id, :string, required: true
   attr :step, :map, required: true
   attr :chat, :boolean, required: true
 
@@ -322,7 +332,7 @@ defmodule WardrikWeb.Timeline do
 
   defp step(%{step: %{"type" => "thinking"}, chat: true} = assigns) do
     ~H"""
-    <details class="step thinking">
+    <details class="step thinking" id={@id} phx-mounted={JS.ignore_attributes(["open"])}>
       <summary>Thinking</summary>
       <div class="text">{@step["text"]}</div>
     </details>
@@ -344,7 +354,7 @@ defmodule WardrikWeb.Timeline do
         <span class="sub">tool</span><code>{@step["name"]}</code><.status value={@step["status"]} />
       </div>
       <div :if={@step["error"]} class="sub">{@step["error"]}</div>
-      <details>
+      <details id={"#{@id}-calls"} phx-mounted={JS.ignore_attributes(["open"])}>
         <summary>Arguments and result</summary>
         <.json value={%{"arguments" => @step["arguments"], "result" => @step["result"]}} />
       </details>
@@ -392,7 +402,10 @@ defmodule WardrikWeb.Timeline do
           <dd><code>{value}</code></dd>
         <% end %>
       </dl>
-      <details :if={@interrupt["arguments"] && !plain?(@interrupt["arguments"])}>
+      <details
+        :if={@interrupt["arguments"] && !plain?(@interrupt["arguments"])}
+        phx-mounted={JS.ignore_attributes(["open"])}
+      >
         <summary>Arguments</summary>
         <.json value={@interrupt["arguments"]} />
       </details>

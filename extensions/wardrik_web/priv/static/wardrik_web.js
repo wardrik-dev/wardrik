@@ -214,16 +214,10 @@
     params: { _csrf_token: meta("csrf-token") },
     hooks,
     // A <details> the reader opened or closed stays that way when the page updates. Until then,
-    // the page decides. A colored code block whose text is unchanged stays as it is. A text box
-    // the reader resized keeps its size: the browser sets it as a style the page doesn't have.
+    // the page decides. A colored code block whose text is unchanged stays as it is.
     dom: {
       onBeforeElUpdated(from, to) {
         if (from.tagName === "CODE" && from.dataset.colored === to.textContent) return false
-        if (from.tagName === "TEXTAREA") {
-          for (const side of ["height", "width"]) {
-            if (from.style[side] && !to.style[side]) to.style[side] = from.style[side]
-          }
-        }
         if (from.tagName === "DETAILS" && from.dataset.toggled) {
           to.open = from.open
           to.dataset.toggled = "1"

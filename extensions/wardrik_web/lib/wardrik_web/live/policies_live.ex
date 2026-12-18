@@ -4,6 +4,7 @@ defmodule WardrikWeb.PoliciesLive do
 
   import WardrikWeb.Components
 
+  alias Phoenix.LiveView.JS
   alias WardrikWeb.SettingPage
 
   @order ~w(allow ask deny default budget judge)
@@ -281,7 +282,13 @@ defmodule WardrikWeb.PoliciesLive do
               phx-update="ignore"
             >
               <pre class="code" aria-hidden="true"><code class="language-yaml">{@yaml}</code></pre>
-              <textarea name="yaml" spellcheck="false" phx-debounce="300" aria-label="Policy">{@yaml}</textarea>
+              <textarea
+                name="yaml"
+                spellcheck="false"
+                phx-debounce="300"
+                aria-label="Policy"
+                phx-mounted={JS.ignore_attributes(["style"])}
+              >{@yaml}</textarea>
             </div>
             <p :if={@problem} class="problem" role="alert">{@problem}</p>
             <p :if={!@problem} class="sub">
