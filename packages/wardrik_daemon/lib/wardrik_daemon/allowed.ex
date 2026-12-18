@@ -18,6 +18,7 @@ defmodule WardrikDaemon.Allowed do
     notify_target: "notify targets",
     policy: "policies",
     computer: "computers",
+    api: "APIs",
     provider: "OAuth apps",
     connection: "connections"
   }

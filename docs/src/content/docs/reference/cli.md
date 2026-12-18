@@ -202,6 +202,19 @@ These apply to the deployment's org, or to `--org ORG` or `--user USER`. See
 
 You can give `--setup`, `--network`, `--key` and `--credential` more than once.
 
+## APIs
+
+These apply to the deployment's org, or to `--org ORG` or `--user USER`. See
+[Give agents HTTP APIs](/build/apis/).
+
+| Command | Does |
+| --- | --- |
+| `api ls` | lists the owner's HTTP APIs, and the agents that use each |
+| `api save NAME (--openapi URL \| --discovery URL) --base-url URL [--only OPERATION] [--read-only OPERATION] [--scheme NAME=bearer\|header:HEADER\|query:PARAMETER] [--key SCHEME=SECRET] [--credential SCHEME=APP]` | reads the API's description, and saves the API, or replaces the owner's API with that name; agents use it with `tools: [NAME]` |
+| `api rm NAME` | removes an API that no agent uses |
+
+You can give `--only`, `--read-only`, `--scheme`, `--key` and `--credential` more than once.
+
 ## Connections
 
 Connections are your own OAuth accounts, which your agents use.

@@ -21,6 +21,9 @@ import type {
   AgentRuntime,
   AgentSnapshot,
   Agents,
+  Api,
+  ApiInput,
+  Apis,
   Approve,
   Ask,
   Asked,
@@ -689,6 +692,28 @@ export const operations = {
     query: [],
     body: false,
   },
+  "apis.list": {
+    method: "GET",
+    path: "/v1/owners/{owner}/apis",
+    path_params: ["owner"],
+    query: [],
+    body: false,
+    unwrap: "apis",
+  },
+  "apis.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/apis/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "apis.remove": {
+    method: "DELETE",
+    path: "/v1/owners/{owner}/apis/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
   "connections.pair": {
     method: "POST",
     path: "/v1/connections/{provider}/pair",
@@ -1175,6 +1200,22 @@ export interface Inputs {
     /** The computer's name. */
     name: string;
   };
+  "apis.list": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+  };
+  "apis.put": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+    /** The API's name. */
+    name: string;
+  } & ApiInput;
+  "apis.remove": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+    /** The API's name. */
+    name: string;
+  };
   "connections.pair": {
     /** The account's name, as connections.list answers it. */
     provider: string;
@@ -1280,6 +1321,9 @@ export interface Outputs {
   "computers.list": Computers["computers"];
   "computers.put": Computer;
   "computers.remove": Computer;
+  "apis.list": Apis["apis"];
+  "apis.put": Api;
+  "apis.remove": Api;
   "connections.pair": Connection;
   "tokens.list": Tokens["tokens"];
   "tokens.create": TokenCreated;
@@ -2566,6 +2610,54 @@ export class ComputersOperations {
   }
 }
 
+/** The `apis.*` operations. */
+export class ApisOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List an owner's APIs.
+   *
+   * The HTTP APIs the owner saved, with the agents that use each one. The deployment's include those in config.yaml, which have source set to config and can be changed only there.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  list(owner: string, options: CallOptions = {}): Promise<Outputs["apis.list"]> {
+    return this.#runner.call("apis.list", { owner }, options);
+  }
+
+  /**
+   * Save an HTTP API for an owner's agents.
+   *
+   * Saves an HTTP API for the owner's agents to call, or replaces the owner's API with the same name. Its description is read from its URL first, and an API whose description doesn't read is refused. Saving it again reads the description again. Running agents that use the API apply the new version from their next turn. You can't use the name of a tool in the deployment's configuration. An API larger than 20 MB once read is refused: offer fewer of its operations with only.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  put(
+    owner: string,
+    name: string,
+    input: ApiInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["apis.put"]> {
+    return this.#runner.call("apis.put", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Remove an HTTP API.
+   *
+   * Removes one of the owner's APIs. You can't remove an API while an agent lists it in its tools.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  remove(owner: string, name: string, options: CallOptions = {}): Promise<Outputs["apis.remove"]> {
+    return this.#runner.call("apis.remove", { owner, name }, options);
+  }
+}
+
 /** The `tokens.*` operations. */
 export class TokensOperations {
   readonly #runner: Runner;
@@ -2749,6 +2841,8 @@ export class Operations {
   readonly ceilings: CeilingsOperations;
   /** The `computers.*` operations. */
   readonly computers: ComputersOperations;
+  /** The `apis.*` operations. */
+  readonly apis: ApisOperations;
   /** The `tokens.*` operations. */
   readonly tokens: TokensOperations;
   /** The `config.*` operations. */
@@ -2775,6 +2869,7 @@ export class Operations {
     this.policies = new PoliciesOperations(runner);
     this.ceilings = new CeilingsOperations(runner);
     this.computers = new ComputersOperations(runner);
+    this.apis = new ApisOperations(runner);
     this.tokens = new TokensOperations(runner);
     this.config = new ConfigOperations(runner);
     this.health = new HealthOperations(runner);

@@ -449,6 +449,38 @@ defmodule WardrikRestTest do
       end
     end
 
+    test "reads a key from the keys that its source names, not the agent's", %{
+      tools: tools,
+      test: test,
+      test_pid: pid
+    } do
+      Req.Test.stub(test, fn conn ->
+        send(pid, {:called, conn.req_headers})
+        Req.Test.json(conn, %{})
+      end)
+
+      owner_keys = {WardrikRest.Test.Keys, %{"PROJECT" => "owner-project"}}
+      metadata = tools["ga4__properties_getMetadata"]
+      run = metadata.run
+      context = context(keys: %{"PROJECT" => "agent-project"})
+
+      api =
+        [
+          auth: %{"oauth2" => {:credential, "google"}},
+          headers: %{"x-goog-user-project" => {:key, "PROJECT", owner_keys}}
+        ]
+        |> Keyword.merge(stub(test))
+        |> tools()
+
+      assert {:ok, %{}} = run.(%{}, context)
+      assert_received {:called, headers}
+      assert {"x-goog-user-project", "agent-project"} in headers
+
+      assert {:ok, %{}} = api["ga4__properties_getMetadata"].run.(%{}, context)
+      assert_received {:called, headers}
+      assert {"x-goog-user-project", "owner-project"} in headers
+    end
+
     test "says why it can't sign in or read a key", %{tools: tools} do
       metadata = tools["ga4__properties_getMetadata"]
       broken = %{context() | keys: {__MODULE__.BrokenKeys, []}, credentials: nil}

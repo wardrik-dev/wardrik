@@ -276,6 +276,22 @@ defmodule WardrikDaemon.WebTest do
     assert has_element?(computers, "input[name='input[image]'][value='node:24']")
     assert render_click(computers, "remove", %{"name" => "app"}) =~ "Removed app."
 
+    port = free_port()
+
+    start_supervised!(
+      {Bandit, plug: {WardrikDaemon.Test.Notes, self()}, port: port, ip: {127, 0, 0, 1}}
+    )
+
+    url = "http://127.0.0.1:#{port}"
+    {:ok, apis, _html} = live(conn, "/web/apis")
+    input = %{"openapi" => url <> "/openapi.json", "base_url" => url}
+    render_change(apis, "change", %{"name" => "notes", "input" => input})
+    assert render_submit(apis, "save", %{"name" => "notes", "input" => input}) =~ "Saved notes."
+
+    render_click(apis, "open", %{"name" => "notes"})
+    assert has_element?(apis, "input[name='input[base_url]'][value='#{url}']")
+    assert render_click(apis, "remove", %{"name" => "notes"}) =~ "Removed notes."
+
     {:ok, tokens, _html} = live(conn, "/web/x/tokens")
     assert render_submit(tokens, "create", %{"input" => %{"name" => ""}}) =~ "flash error"
 

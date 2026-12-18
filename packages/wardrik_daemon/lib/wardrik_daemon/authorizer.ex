@@ -12,14 +12,14 @@ defmodule WardrikDaemon.Authorizer do
       of its groups.
     * An agent calling tools is `agent:NAME`. It gets its own bindings, never its owner's.
     * Everyone may do anything to what they own: their agents, secrets, servers, webhooks,
-      computers and OAuth apps. See `WardrikDaemon.Owners`.
+      computers, APIs and OAuth apps. See `WardrikDaemon.Owners`.
     * Marking an MCP server as trusted is `trust` on `mcp_server`. Owning the server doesn't allow
       it, so it needs a role.
     * What a person owns is private. Their own roles cover it, and so do the roles of agents that
       they own. The only other role that covers it is `admin`.
     * Everyone manages their own connections.
     * Making an agent is `create` on `agent`. A rule with `names` doesn't allow it.
-    * Removing a secret, MCP server, webhook, computer, OAuth app, connection or token is `delete`.
+    * Removing a secret, MCP server, webhook, computer, API, OAuth app, connection or token is `delete`.
     * A chat member acts as the user `WardrikDaemon.ChannelMembers` maps them to. They may only
       `ask`, `read`, `events` and decide, on the agents of the workspace's owner. Whoever asked
       for a turn may always decide its calls, and stop it.
@@ -47,13 +47,14 @@ defmodule WardrikDaemon.Authorizer do
   @member ~w(ask read events)
   @asker_may ~w(decide approve deny cancel)
 
-  @uses ~w(secret.use provider.use mcp_server.use notify_target.use policy.use computer.use)
+  @uses ~w(secret.use provider.use mcp_server.use notify_target.use policy.use computer.use api.use)
   @held [
     :secret,
     :mcp_server,
     :notify_target,
     :policy,
     :computer,
+    :api,
     :provider,
     :knowledge,
     :ceiling,
@@ -149,6 +150,7 @@ defmodule WardrikDaemon.Authorizer do
               :notify_target,
               :policy,
               :computer,
+              :api,
               :provider,
               :knowledge,
               :agents

@@ -40,7 +40,7 @@ defmodule WardrikWeb.Router do
               default: [],
               doc: """
               The settings pages to turn on, as `{module, opts}` for each page. `:servers`,
-              `:secrets`, `:notify_targets`, `:oauth_apps`, `:computers` and `:prices` take a
+              `:secrets`, `:notify_targets`, `:oauth_apps`, `:computers`, `:apis` and `:prices` take a
               `WardrikWeb.Settings`.
               `:connections` takes a `WardrikWeb.Connections`, `:knowledge` takes a
               `WardrikWeb.Knowledge`, and `:policies` takes a `WardrikWeb.Policies`.

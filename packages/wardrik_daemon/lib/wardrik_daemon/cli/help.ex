@@ -14,6 +14,7 @@ defmodule WardrikDaemon.CLI.Help do
     "Knowledge",
     "MCP servers",
     "Computers",
+    "APIs",
     "Notify targets",
     "OAuth apps",
     "Connections",

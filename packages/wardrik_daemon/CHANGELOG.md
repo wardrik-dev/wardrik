@@ -7,6 +7,13 @@
   `wardrik computer save`, over HTTP, on the dashboard's Computers page, or by asking the assistant. An
   agent uses one with its name in `tools`. A computer's commands can get the owner's API keys and tokens
   from OAuth apps.
+- Orgs and people can save HTTP APIs for their agents while the daemon runs, with `wardrik api save`,
+  over HTTP, on the dashboard's APIs page, or by asking the assistant. The API's OpenAPI or Discovery
+  description must be at a URL. The daemon reads it when the API is saved, and again after a restart,
+  and refuses an API that takes more than 20 MB of memory once read. Owners that save the same API
+  share one copy. Each call can use the owner's API key, or the token of the person the agent works
+  for.
+- Roles can name the `api` kind.
 - The Sprites token can be a secret. Seal it with `wardrik vault put SPRITES_TOKEN --for api_key` and
   agents use it from their next call. `sprites.token` in `config.yaml` still works.
 - `sprites.base_url` in `config.yaml` sends requests for computers to another address, such as a proxy.

@@ -88,7 +88,15 @@ defmodule WardrikRest.Call do
     end
   end
 
-  defp fetch(%__MODULE__{api: api, context: context}, {:key, name}) do
+  defp fetch(%__MODULE__{api: api, context: context}, {:key, name}),
+    do: read_key(api, context, name)
+
+  defp fetch(%__MODULE__{api: api, context: context}, {:key, name, keys}),
+    do: read_key(api, %{context | keys: keys}, name)
+
+  defp fetch(_call, value) when is_binary(value), do: {:ok, value}
+
+  defp read_key(api, context, name) do
     case Keys.fetch(context, name) do
       {:ok, key} ->
         {:ok, key}
@@ -100,8 +108,6 @@ defmodule WardrikRest.Call do
         {:error, "#{api.name} can't read its #{name} key: #{Reason.message(reason)}"}
     end
   end
-
-  defp fetch(_call, value) when is_binary(value), do: {:ok, value}
 
   defp credentials(api, schemes) do
     for scheme <- schemes, {:credential, name} <- [api.auth[scheme]], do: name

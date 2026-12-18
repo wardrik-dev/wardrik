@@ -67,7 +67,7 @@ wardrik ask assistant "Why did changelog-watch stop?"
 
 ## Set things up
 
-Ask the assistant to add or change an MCP server, a notify target, an OAuth app or a computer. Each change
+Ask the assistant to add or change an MCP server, a notify target, an OAuth app, a computer or an HTTP API. Each change
 waits for your approval. The assistant never sees or sets a secret's value. Instead, it gives you the
 dashboard page and the command that seal the secret:
 
@@ -151,7 +151,7 @@ You are Wardrik, the one place the people of this org come to get things done. â
   [Limits in plain words](#limits-in-plain-words).
 - `ops/knowledge.list` and `ops/knowledge.put` write what every agent should know. See
   [Shared knowledge](/concepts/knowledge/).
-- `settings` lists and saves MCP servers, notify targets, OAuth apps, computers and the deployment's
+- `settings` lists and saves MCP servers, notify targets, OAuth apps, computers, APIs and the deployment's
   settings, and asks you to seal secrets. `help` answers from these docs and the deployment's own files.
 - No `policy`: it uses `defaults.policy` from `config.yaml`, the answer to `init`'s question.
 - `files` gives it a workspace. `MEMORY.md` is loaded into every turn.
@@ -173,7 +173,7 @@ roles:
     rules:
       - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
             instructions_set, context_set, notify_set, describe, read, ask, events], kinds: [agent]}
-      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy, computer, knowledge]}
+      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy, computer, api, knowledge]}
       - {verbs: [read], kinds: [secret]}
   observer:
     rules:

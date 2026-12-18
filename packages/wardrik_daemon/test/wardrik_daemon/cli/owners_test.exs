@@ -3,6 +3,40 @@ defmodule WardrikDaemon.CLI.OwnersTest do
 
   setup :start_daemon
 
+  test "saves, lists and removes an API", context do
+    port = free_port()
+
+    start_supervised!(
+      {Bandit, plug: {WardrikDaemon.Test.Notes, self()}, port: port, ip: {127, 0, 0, 1}}
+    )
+
+    url = "http://127.0.0.1:#{port}"
+
+    assert failing(context, ~w(api save notes --base-url #{url})) =~ "--openapi or --discovery"
+
+    argv = ~w(api save notes --openapi #{url}/openapi.json --base-url #{url})
+    assert failing(context, argv ++ ~w(--scheme token=cookie)) =~ "Give --scheme as NAME=bearer"
+    assert failing(context, argv ++ ~w(--key token=NOTES)) =~ "holds no secret NOTES"
+
+    assert {0, "Saved notes. Agents use it with tools: [notes].\n"} =
+             wardrik(context, argv ++ ~w(--scheme extra=header:X-Key --only notes_*))
+
+    assert_receive :described
+    assert {0, listed} = wardrik(context, ~w(api ls))
+    assert listed =~ ~r/notes\s+#{url}/
+
+    assert {0, json} = wardrik(context, ~w(api ls --json))
+
+    assert %{
+             "apis" => [
+               %{"only" => ["notes_*"], "schemes" => [%{"name" => "extra", "in" => "header"}]}
+             ]
+           } =
+             JSON.decode!(json)
+
+    assert {0, "Removed notes.\n"} = wardrik(context, ~w(api rm notes))
+  end
+
   test "saves, lists and removes a computer", context do
     argv = ~w(computer save app --image node:24 --cpus 4 --network github.com)
     assert {0, "Saved app. Agents use it with tools: [app].\n"} = wardrik(context, argv)

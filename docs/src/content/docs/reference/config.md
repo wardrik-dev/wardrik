@@ -396,6 +396,9 @@ per operation, as `ga4__properties_runReport`. If an API's tool definitions are 
 together, the agent [opens the tools it needs](/build/mcp/#servers-with-many-tools), so you can offer a
 whole API. Use `only` to limit what agents can do with it.
 
+The APIs here belong to the deployment, and change only when Wardrik restarts. To save an API while
+Wardrik runs, for an org or a person, see [Give agents HTTP APIs](/build/apis/).
+
 - `{credential: NAME}` is the signed-in account of the person the agent acts for, from the
   [`oauth`](#oauth) provider `NAME` or an app added for it. The call waits until the person signs in.
 - `{key: NAME}` is a key in the vault, sealed with `wardrik vault put NAME --for api_key` for the

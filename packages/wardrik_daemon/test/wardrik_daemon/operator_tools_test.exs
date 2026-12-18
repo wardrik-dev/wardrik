@@ -210,7 +210,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
     assert_received {:tools, opened}
 
     settings =
-      ~w(computer_save oauth_app_save notify_target_save server_save settings_list secret_request)
+      ~w(api_save computer_save oauth_app_save notify_target_save server_save settings_list secret_request)
 
     assert settings -- opened == []
   end

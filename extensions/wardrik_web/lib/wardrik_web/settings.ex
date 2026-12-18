@@ -1,7 +1,7 @@
 defmodule WardrikWeb.Settings do
   @moduledoc """
   Gives a settings page its data: MCP servers, secrets, notify targets, OAuth apps,
-  computers or model prices.
+  computers, APIs or model prices.
 
   Your app keeps these settings. Wardrik reads them through your `Wardrik.Resolver`. Implement
   this behaviour to list, save and remove them from the dashboard, then turn the page on in the
