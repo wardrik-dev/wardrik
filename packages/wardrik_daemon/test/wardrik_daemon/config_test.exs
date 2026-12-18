@@ -478,6 +478,9 @@ defmodule WardrikDaemon.ConfigTest do
     assert {:ok, config} = read(context, events <> "}")
     assert "wardrik.agent.defined" in config.events[:types]
     refute "wardrik.message.delta" in config.events[:types]
+
+    assert {:ok, config} = read(context, "events: {url: https://e.test}")
+    refute Keyword.has_key?(config.events, :secret)
   end
 
   test "reads media, the bucket for what agents share", context do
@@ -650,7 +653,8 @@ defmodule WardrikDaemon.ConfigTest do
        "computers.a: required :image option not found"},
       {"sprites: {token: t}\ncomputers: {a: {image: x, secrets: {T: plain}}}",
        "computers.a.secrets.T: is {credential: NAME} or {key: NAME}"},
-      {"events: {url: https://e.test}", "events: required :secret option not found"},
+      {"events: {secret: s}", "events: required :url option not found"},
+      {"events: {url: https://e.test, vault: x}", "events: unknown options [:vault]"},
       {"events: {url: https://e.test, secret: s, types: [wardrik.run.done]}",
        "events: invalid list in :types option"},
       {"media: {bucket: b, colour: red}", "media: unknown options [:colour]"},

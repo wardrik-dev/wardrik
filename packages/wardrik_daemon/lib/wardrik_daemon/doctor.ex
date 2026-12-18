@@ -23,6 +23,7 @@ defmodule WardrikDaemon.Doctor do
   alias WardrikDaemon.DeploymentKeys
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EnvFile
+  alias WardrikDaemon.EventWebhook
 
   @typedoc "One check: whether it passed, what it looked at, and what it found."
   @type check() :: {:ok | :warn | :fail, String.t(), String.t()}
@@ -108,6 +109,7 @@ defmodule WardrikDaemon.Doctor do
       Enum.map(config.checkouts, &checkout/1) ++
       sprites(config.computers, opts) ++
       media(config.computers.storage, opts) ++
+      events(config.events, opts) ++
       Enum.map(config.channels, &channel(&1, req_options)) ++
       oauth(config) ++
       Enum.map(config.warnings, &{:warn, "config", &1}) ++
@@ -143,6 +145,23 @@ defmodule WardrikDaemon.Doctor do
   rescue
     error in WardrikComputer.Unavailable -> [{:fail, "sprites", Exception.message(error)}]
   end
+
+  defp events(nil, _opts), do: []
+
+  defp events(events, opts) do
+    secret = EventWebhook.secret()
+
+    cond do
+      Keyword.has_key?(events, :secret) -> []
+      secret in Keyword.get(opts, :held, []) -> [{:ok, "events", "are signed with #{secret}"}]
+      true -> [{:warn, "events", describe_missing_secret(secret)}]
+    end
+  end
+
+  defp describe_missing_secret(secret),
+    do:
+      "events gives no secret, so they aren't posted until the deployment holds #{secret}. " <>
+        "Seal it with `wardrik vault put #{secret} --for signing_secret`"
 
   defp media(nil, _opts), do: []
 

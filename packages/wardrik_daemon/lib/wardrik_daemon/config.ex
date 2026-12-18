@@ -191,7 +191,7 @@ defmodule WardrikDaemon.Config do
               type: :keyword_list,
               doc:
                 "Where agents' events and the audit's changes go. See `WardrikDaemon.EventWebhook`.",
-              keys: EventWebhook.schema()
+              keys: Options.public(EventWebhook.schema(), [:vault])
             ],
             workspace: [
               type: {:map, :string, :any},

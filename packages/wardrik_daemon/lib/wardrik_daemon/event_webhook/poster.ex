@@ -16,13 +16,16 @@ defmodule WardrikDaemon.EventWebhook.Poster do
   @wait_ms 1_000
   @retries [attempts: 6, max_wait: 60_000]
 
-  @doc "Starts it with `:name`, the `Task.Supervisor` `:tasks`, and the webhook's `:url` and `:secret`."
+  @doc """
+  Starts it with `:name`, the `Task.Supervisor` `:tasks`, the webhook's `:url`, and `:read_secret`, a
+  function that returns `{:ok, secret}` for each request, or `{:error, reason}`.
+  """
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: opts[:name])
 
   @impl GenServer
   def init(opts) do
-    webhook = %{url: opts[:url], secret: opts[:secret]}
+    webhook = %{url: opts[:url], read_secret: opts[:read_secret]}
 
     state = %{
       webhook: webhook,
@@ -122,8 +125,13 @@ defmodule WardrikDaemon.EventWebhook.Poster do
   end
 
   defp request(webhook, body) do
-    signature = Webhook.sign(webhook.secret, body)
+    with {:ok, secret} <- webhook.read_secret.() do
+      signature = Webhook.sign(secret, body)
+      send_signed(webhook, {body, signature})
+    end
+  end
 
+  defp send_signed(webhook, {body, signature}) do
     case Req.post(webhook.url,
            body: body,
            headers: [

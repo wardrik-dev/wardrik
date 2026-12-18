@@ -1842,6 +1842,29 @@
                 }
               }
             ]
+          },
+          "events": {
+            "type": "object",
+            "description": "Where agents' events and the audit's changes are posted, about a second after they happen. Each request is signed with the deployment's secret EVENTS_SECRET, sealed for signing_secret.",
+            "additionalProperties": false,
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "pattern": "^https?://",
+                "description": "The URL that receives the events."
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^wardrik\\."
+                },
+                "description": "The event types to send, such as wardrik.run.completed. Every stored event unless set."
+              }
+            }
           }
         },
         "examples": [

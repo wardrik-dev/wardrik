@@ -7,7 +7,8 @@ defmodule WardrikDaemon.RequiredSecrets do
       its `compaction` or a judge names, unless `models.endpoints` serves the model;
     * `BRAVE_API_KEY`, when an agent has `web_search` and `config.yaml` gives it no key;
     * `SPRITES_TOKEN`, when `config.yaml` names `computers` and gives them no `sprites.token`;
-    * the keys of `media`, when it gives none. See `WardrikDaemon.Config.Media`.
+    * the keys of `media`, when it gives none. See `WardrikDaemon.Config.Media`;
+    * `EVENTS_SECRET`, when `events` gives no `secret`. See `WardrikDaemon.EventWebhook`.
 
   Each is a `WardrikDaemon.RequiredSecrets.Secret`, with where to get one from
   `WardrikDaemon.RequiredSecrets.Hints`. `wardrik vault setup` asks for those nothing holds.
@@ -16,6 +17,7 @@ defmodule WardrikDaemon.RequiredSecrets do
   alias WardrikDaemon.AgentFile
   alias WardrikDaemon.Config
   alias WardrikDaemon.Dirs
+  alias WardrikDaemon.EventWebhook
   alias WardrikDaemon.RequiredSecrets.Hints
   alias WardrikDaemon.RequiredSecrets.Secret
   alias WardrikDaemon.SavedConfig
@@ -47,7 +49,8 @@ defmodule WardrikDaemon.RequiredSecrets do
       list_model_secrets(config, agents, policies),
       list_search_secrets(config, agents),
       list_computer_secrets(config),
-      list_media_secrets(config)
+      list_media_secrets(config),
+      list_event_secrets(config)
     ]
     |> Enum.concat()
     |> merge_uses()
@@ -270,6 +273,22 @@ defmodule WardrikDaemon.RequiredSecrets do
       uses: ["the images and videos agents share"],
       ask: "A key for the storage of the images and videos that agents share."
     }
+
+  defp list_event_secrets(%{"events" => %{"secret" => _secret}}), do: []
+
+  defp list_event_secrets(%{"events" => %{}}) do
+    [
+      %Secret{
+        name: EventWebhook.secret(),
+        purpose: "signing_secret",
+        uses: ["the events posted to a URL"],
+        ask:
+          "A secret that signs the events Wardrik posts. Make up a long random one, and give the receiver the same."
+      }
+    ]
+  end
+
+  defp list_event_secrets(_config), do: []
 
   defp search?(fields) do
     fields

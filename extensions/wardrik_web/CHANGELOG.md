@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Settings page of a Wardrik daemon has an Events section, for where agents' events are posted.
 - A Computers page shows, saves and removes the computers that agents work in. Turn it on with
   `computers: {module, opts}` in the router's `:settings`, where `module` is a `WardrikWeb.Settings`.
 - An APIs page shows, saves and removes the HTTP APIs that agents call. Turn it on with

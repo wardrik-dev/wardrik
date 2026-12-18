@@ -34,14 +34,43 @@ you only while you are connected.
 
 ## Receive events at a URL
 
-To receive the events of every agent as they happen, set [`events`](/reference/config/#events) in
-`config.yaml`. The daemon sends each batch of events as a `POST` request:
+To receive the events of every agent as they happen, give the daemon a URL. Seal a secret that signs
+each request, then save the URL on the dashboard's Settings page, with
+[`wardrik config save`](/reference/cli/#daemon), or with [`config.save`](/reference/http-api/#settings):
+
+```sh
+openssl rand -hex 32 | wardrik vault put EVENTS_SECRET --for signing_secret
+wardrik config show > settings.json
+# add "events": {"url": "https://example.com/wardrik/events"} to settings.json
+wardrik config save settings.json
+```
+
+```ts
+import { Wardrik } from "@wardrik/sdk";
+
+const wardrik = new Wardrik();
+const { saved } = await wardrik.config.read();
+
+await wardrik.config.save({
+  ...saved,
+  events: { url: "https://example.com/wardrik/events", types: ["wardrik.run.completed"] },
+});
+```
+
+- Saving restarts Wardrik, which takes a few seconds.
+- The daemon reads `EVENTS_SECRET` for each request, so a new secret works at once. Until the
+  deployment holds one, requests fail and are retried as below.
+- `types` limits the events that are sent. Without it, every stored event is.
+- You can also set [`events`](/reference/config/#events) in `config.yaml`, which wins over the saved
+  setting.
+
+The daemon sends each batch of events as a `POST` request:
 
 | Part | Value |
 | --- | --- |
 | Body | a JSON array of 1 to 100 CloudEvents |
 | `content-type` | `application/cloudevents-batch+json` |
-| `x-wardrik-signature` | `sha256=<hex>`, the HMAC-SHA256 of the raw body with your `secret`. Check it as you do for a [notice](/build/notices/#webhook-payload) |
+| `x-wardrik-signature` | `sha256=<hex>`, the HMAC-SHA256 of the raw body with the secret. Check it as you do for a [notice](/build/notices/#webhook-payload) |
 
 - Return a `2xx` status once you have stored the events. The daemon waits 10 seconds for an answer.
 - If a request fails, the daemon sends it again up to 6 times within about a minute. After that, it

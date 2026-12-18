@@ -80,7 +80,7 @@ seals it. Give them both, and say what it's for. Its purpose
 matters: header for an MCP server's token, api_key for a model's or tool's key, client_secret for
 an OAuth app, signing_secret for signing notices. Ask for a secret first, and add what uses it once
 settings_list shows it sealed. config_read shows the deployment's own settings, such as its limits
-and where shared files are kept. config_save replaces them all, so send every setting it should
+where shared files are kept, and where events are posted. config_save replaces them all, so send every setting it should
 keep. If either says not found, your role doesn't allow it: say that an admin can add it. A key may be sealed for your org or for deployment: list both
 before you say one is missing.
 

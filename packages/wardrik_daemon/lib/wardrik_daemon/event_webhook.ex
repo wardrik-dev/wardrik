@@ -1,12 +1,20 @@
 defmodule WardrikDaemon.EventWebhook do
   @types Enum.reject(WardrikProtocol.types(), &WardrikProtocol.live?/1)
+  @secret "EVENTS_SECRET"
 
   @options [
     url: [type: :string, required: true, doc: "Where to post."],
     secret: [
       type: :string,
-      required: true,
-      doc: "Signs the body in `x-wardrik-signature`. See `Wardrik.Notify.Webhook.sign/2`."
+      doc: """
+      Signs the body in `x-wardrik-signature`. See `Wardrik.Notify.Webhook.sign/2`. Without it, each
+      request reads the deployment's secret `EVENTS_SECRET` from `:vault`.
+      """
+    ],
+    vault: [
+      type: {:fun, 1},
+      doc:
+        "The deployment's secrets, as `t:WardrikDaemon.Config.vault/0`. Required without `:secret`."
     ],
     types: [
       type: {:list, {:in, @types}},
@@ -24,8 +32,11 @@ defmodule WardrikDaemon.EventWebhook do
 
       events:
         url: https://example.com/wardrik/events
-        secret: "${EVENTS_SECRET}"
         types: [wardrik.run.completed, wardrik.run.interrupted]
+
+  People can also save `events` while the daemon runs. See `WardrikDaemon.ConfigEditor`. Its signing
+  secret is the deployment's secret `EVENTS_SECRET`, read for each request, so a new one works at
+  once. `config.yaml` can set `secret` instead.
 
     * The body is a JSON array of up to 100 CloudEvents, as `application/cloudevents-batch+json`.
     * Events are posted within about a second of when they happen.
@@ -54,6 +65,10 @@ defmodule WardrikDaemon.EventWebhook do
   @spec schema() :: keyword()
   def schema, do: @options
 
+  @doc "Returns the name of the deployment's secret that signs requests when `:secret` isn't set."
+  @spec secret() :: String.t()
+  def secret, do: @secret
+
   @doc "Starts it with the options above, and `:name`."
   @spec start_link(keyword()) :: Supervisor.on_start()
   def start_link(opts), do: Supervisor.start_link(__MODULE__, opts, name: opts[:name])
@@ -72,11 +87,25 @@ defmodule WardrikDaemon.EventWebhook do
 
     children = [
       {Task.Supervisor, name: tasks},
-      {Poster, name: poster, tasks: tasks, url: opts[:url], secret: opts[:secret]}
+      {Poster, name: poster, tasks: tasks, url: opts[:url], read_secret: build_reader(opts)}
     ]
 
     Supervisor.init(children, strategy: :one_for_all)
   end
 
   defp poster(name), do: Module.concat(name, "Poster")
+
+  defp build_reader(opts) do
+    case Keyword.fetch(opts, :secret) do
+      {:ok, secret} -> fn -> {:ok, secret} end
+      :error -> read_vault(Keyword.fetch!(opts, :vault))
+    end
+  end
+
+  defp read_vault(vault) do
+    fn ->
+      with :error <- vault.(@secret),
+           do: {:error, "the deployment holds no secret #{@secret} to sign them with"}
+    end
+  end
 end

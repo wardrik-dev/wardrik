@@ -139,6 +139,31 @@ defmodule WardrikDaemon.EventWebhookTest do
     assert log =~ "Dropped 3 events, because more than 10000 were waiting."
   end
 
+  test "signs each request with the deployment's secret as it is then, and waits for one",
+       context do
+    secrets = start_supervised!(Supervisor.child_spec({Agent, fn -> %{} end}, id: :secrets))
+    vault = fn name -> Agent.get(secrets, &Map.fetch(&1, name)) end
+    url = receive_events()
+    opts = [name: :"webhook #{context.test}", url: url, vault: vault, types: [@completed]]
+    start_supervised!({EventWebhook, opts})
+
+    log =
+      capture_log(fn ->
+        send_event(opts, 1)
+        refute_receive {:request, _status, _body, _headers}, 1_500
+        Agent.update(secrets, &Map.put(&1, "EVENTS_SECRET", "first"))
+        assert_receive {:request, 204, body, headers}, 5_000
+        assert headers["x-wardrik-signature"] == Webhook.sign("first", body)
+      end)
+
+    assert log =~ "the deployment holds no secret EVENTS_SECRET to sign them with. Trying again."
+
+    Agent.update(secrets, &Map.put(&1, "EVENTS_SECRET", "second"))
+    send_event(opts, 2)
+    assert_receive {:request, 204, body, headers}, 5_000
+    assert headers["x-wardrik-signature"] == Webhook.sign("second", body)
+  end
+
   test "posts later events after posting crashes", context do
     url = receive_events()
     opts = start_webhook(context, url)
