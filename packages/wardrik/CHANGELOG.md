@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `agent.timeline` takes `"limit"`, to return only the newest items, and `"before"`, an item ID, to
+  return the items before that item. Its answer says in `"more"` whether older items remain.
+  `Wardrik.EventLog.Timeline.page/2` returns one page of a timeline.
+
 ## 0.1.7 (2026-12-17)
 
 - An option's secret can be `{:secret, owner, name}`, a secret that the owner holds, read each time

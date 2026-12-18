@@ -106,6 +106,14 @@ defmodule Wardrik.HTTP.EndpointTest do
       assert request(context, "GET", "/v1/agents/acme/notes/timeline").status == 404
     end
 
+    test "reads a page of a timeline from the query", context do
+      path = "/v1/agents/acme%2Fnotes/conversations/C1/timeline?limit=30&before=msg_1"
+      assert request(context, "GET", path).status == 200
+
+      assert_received {:ran, "agent.timeline",
+                       %{"agent" => "acme/notes", "limit" => 30, "before" => "msg_1"}}
+    end
+
     test "won't start without a server, or without an authenticator" do
       assert_raise NimbleOptions.ValidationError, ~r/required :server option not found/, fn ->
         Endpoint.init(authenticator: {Wardrik.HTTP.Test.Authenticator, []})

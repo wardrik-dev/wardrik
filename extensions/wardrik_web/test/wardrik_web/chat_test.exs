@@ -50,14 +50,17 @@ defmodule WardrikWeb.ChatTest do
     assert html =~ "Open an issue?"
     assert has_element?(view, ~s(a[href="/ops/agents/triage"]), "Details")
 
-    view
-    |> form(".composer", %{"content" => "Any news?"})
-    |> render_submit()
+    sending =
+      view
+      |> form(".composer", %{"content" => "Any news?"})
+      |> render_submit()
+
+    assert sending =~ ~r/class="msg user sending"[^>]*>\s*<div class="text">Any news\?/
+    assert_push_event(view, "composer:sent", %{})
+    render_async(view)
 
     assert %{"agent" => "triage", "content" => "Any news?"} =
              last("agent.ask")
-
-    assert_push_event(view, "composer:sent", %{})
 
     view
     |> form(".ask form", %{"note" => "ok"})
@@ -142,6 +145,85 @@ defmodule WardrikWeb.ChatTest do
     assert render_component(Drafts, id: "drafts", doing: thinking) =~ "Thinking"
   end
 
+  test "puts a message the agent didn't get back in the composer", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage")
+
+    view
+    |> form(".composer", %{"content" => "fail"})
+    |> render_submit()
+
+    assert render_async(view) =~ "too busy to confirm"
+    refute has_element?(view, ".msg.user.sending")
+    assert_push_event(view, "composer:unsent", %{content: "fail"})
+  end
+
+  test "sends a decision while the page goes on, and frees the card when it fails", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage")
+
+    view
+    |> form(".ask form", %{"note" => "Go ahead"})
+    |> render_submit()
+
+    assert render_async(view) =~ "Approved."
+    assert %{"interrupt" => "toolu_1", "note" => "Go ahead"} = last("agent.approve")
+
+    view
+    |> form(".ask form", %{"note" => "fail"})
+    |> render_submit()
+
+    assert render_async(view) =~ "The agent waits on nothing."
+    assert_push_event(view, "timeline:undecided", %{interrupt: "toolu_1"})
+  end
+
+  test "shows the newest page, and the page before it once the reader scrolls up", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage")
+
+    assert %{"limit" => 30} = last("agent.timeline")
+    assert has_element?(view, ~s(#timeline[phx-viewport-top="older"]))
+    refute has_element?(view, "#item-m0")
+
+    render_hook(view, "older", %{"id" => "item-m1"})
+
+    assert %{"before" => "m1"} = last("agent.timeline")
+    assert has_element?(view, "#item-m0", "Morning")
+    refute has_element?(view, "#timeline[phx-viewport-top]")
+  end
+
+  test "keeps the older items it shows while the newest page moves on" do
+    [m1, r1, m2, r2, m3] =
+      for id <- ~w(m1 r1 m2 r2 m3), do: %{"id" => id, "kind" => "user", "text" => id}
+
+    socket =
+      %Phoenix.LiveView.Socket{
+        private: %{live_temp: %{}, lifecycle: %Phoenix.LiveView.Lifecycle{}}
+      }
+      |> Timeline.init()
+      |> Timeline.put_timeline(%{"items" => [m2, r2], "more" => true})
+      |> mark_sent()
+      |> Timeline.put_older(%{"items" => [m1, r1], "more" => false})
+      |> mark_sent()
+      |> Timeline.put_timeline(%{"items" => [r2, m3], "more" => true})
+
+    assert list_inserted(socket) == [m3]
+    refute socket.assigns.streams.items.reset?
+    assert Enum.map(socket.assigns.shown, &elem(&1, 0)) == ~w(m1 r1 m2 r2 m3)
+    refute socket.assigns.more
+
+    cleared = %{"id" => "m9", "kind" => "user", "text" => "m9"}
+
+    socket =
+      socket
+      |> mark_sent()
+      |> Timeline.put_timeline(%{"items" => [cleared], "more" => false})
+
+    assert socket.assigns.streams.items.reset?
+    assert socket.assigns.shown == [{"m9", :erlang.phash2(cleared)}]
+  end
+
   test "shows items that are new or changed, and replaces them all once one is gone" do
     ask = %{"id" => "m1", "kind" => "user", "text" => "Hi"}
     run = %{"id" => "r1", "kind" => "run", "status" => "running"}
@@ -152,14 +234,14 @@ defmodule WardrikWeb.ChatTest do
         private: %{live_temp: %{}, lifecycle: %Phoenix.LiveView.Lifecycle{}}
       }
       |> Timeline.init()
-      |> Timeline.put_items([ask, run])
+      |> Timeline.put_timeline(%{"items" => [ask, run]})
 
     assert list_inserted(socket) == [ask, run]
 
     socket =
       socket
       |> mark_sent()
-      |> Timeline.put_items([ask, done])
+      |> Timeline.put_timeline(%{"items" => [ask, done]})
 
     assert list_inserted(socket) == [done]
     refute socket.assigns.streams.items.reset?
@@ -167,7 +249,7 @@ defmodule WardrikWeb.ChatTest do
     socket =
       socket
       |> mark_sent()
-      |> Timeline.put_items([done])
+      |> Timeline.put_timeline(%{"items" => [done]})
 
     assert list_inserted(socket) == [done]
     assert socket.assigns.streams.items.reset?

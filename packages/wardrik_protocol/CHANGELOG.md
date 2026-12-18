@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `agent.timeline` takes the `limit` and `before` query parameters, to read a conversation one page
+  at a time. The timeline has a `more` field that says whether older items remain.
+
 ## 0.1.6 (2026-12-17)
 
 - New events: `wardrik.channel.saved` and `wardrik.channel.removed`.

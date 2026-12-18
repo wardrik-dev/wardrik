@@ -244,6 +244,10 @@
     "cursor": {
       "type": "string",
       "description": "The position in the log, to follow it from."
+    },
+    "more": {
+      "type": "boolean",
+      "description": "Whether older items remain, when the answer holds only the newest."
     }
   }
 }

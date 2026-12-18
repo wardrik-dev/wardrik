@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- The chat and agent pages show the newest 30 items of a conversation, and add the 30 before them
+  when the reader scrolls to the top. They read only the newest items each time the conversation
+  changes. `WardrikWeb.Timeline.put_timeline/2` replaces `put_items/2`, and pages call
+  `agent.timeline` with `WardrikWeb.Timeline.limit_to_page/1`.
+- A message the person sends shows at once, and an approval card says at once that the decision is
+  being sent. The page sends both to the agent in the background. If the agent doesn't get the
+  message, it goes back into the composer. `WardrikWeb.Timeline.handle_event/3` replaces
+  `handle_event/4`, and pages pass it `"older"` too.
+
 ## 0.1.7 (2026-12-17)
 
 - The owner menu on the settings, Policies and Knowledge pages says how many items each owner has,

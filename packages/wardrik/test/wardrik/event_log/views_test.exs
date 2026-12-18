@@ -313,6 +313,37 @@ defmodule Wardrik.EventLog.ViewsTest do
       assert Timeline.list_touched(timeline) == ["run-" <> @run]
     end
 
+    test "gives the newest items a page at a time, and says whether older ones remain" do
+      timeline =
+        View.fold(
+          for id <- ~w(msg_1 msg_2 msg_3 msg_4 msg_5) do
+            event("message.created", %{
+              "message" => %{
+                "id" => id,
+                "role" => "user",
+                "parts" => [%{"type" => "text", "content" => id}]
+              }
+            })
+          end,
+          Timeline
+        )
+
+      assert {newest, true} = Timeline.page(timeline, limit: 2)
+      assert Enum.map(newest, & &1.text) == ~w(msg_4 msg_5)
+
+      oldest = hd(newest).id
+      assert {older, true} = Timeline.page(timeline, limit: 2, before: oldest)
+      assert Enum.map(older, & &1.text) == ~w(msg_2 msg_3)
+
+      second = hd(older).id
+      assert {first, false} = Timeline.page(timeline, limit: 2, before: second)
+      assert Enum.map(first, & &1.text) == ~w(msg_1)
+
+      assert {every, false} = Timeline.page(timeline, [])
+      assert every == Timeline.items(timeline)
+      assert Timeline.page(timeline, limit: 2, before: "gone") == {[], false}
+    end
+
     test "waits on a person, and runs on once they answer" do
       timeline =
         View.fold(

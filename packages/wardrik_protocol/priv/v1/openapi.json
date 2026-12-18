@@ -631,6 +631,12 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/agent"
+          },
+          {
+            "$ref": "#/components/parameters/timeline_limit"
+          },
+          {
+            "$ref": "#/components/parameters/timeline_before"
           }
         ],
         "responses": {
@@ -2803,6 +2809,12 @@
           },
           {
             "$ref": "#/components/parameters/conversation"
+          },
+          {
+            "$ref": "#/components/parameters/timeline_limit"
+          },
+          {
+            "$ref": "#/components/parameters/timeline_before"
           }
         ],
         "responses": {
@@ -4456,6 +4468,25 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 500
+        }
+      },
+      "timeline_limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "The most items to return: the newest ones. Without it, every item.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "timeline_before": {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "Return the items before the item with this ID, to read older pages.",
+        "schema": {
+          "type": "string"
         }
       },
       "starting_after": {

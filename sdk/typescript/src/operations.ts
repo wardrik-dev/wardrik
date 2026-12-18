@@ -207,7 +207,7 @@ export const operations = {
     path: "/v1/agents/{agent}/timeline",
     conversation: "/v1/agents/{agent}/conversations/{conversation}/timeline",
     path_params: ["agent"],
-    query: [],
+    query: ["limit", "before"],
     body: false,
   },
   "agent.runs": {
@@ -888,6 +888,10 @@ export interface Inputs {
   "agent.timeline": {
     /** The agent ID, URL-encoded as one path segment. */
     agent: string;
+    /** The most items to return: the newest ones. Without it, every item. */
+    limit?: number | undefined;
+    /** Return the items before the item with this ID, to read older pages. */
+    before?: string | undefined;
     /** The conversation to act on. The agent's own history where left out. */
     conversation?: string | undefined;
   };
@@ -1527,10 +1531,18 @@ export class AgentOperations {
   /**
    * Read an agent's conversation.
    */
-  timeline(options: CallOptions = {}): Promise<Outputs["agent.timeline"]> {
+  timeline(
+    input: {
+      /** The most items to return: the newest ones. Without it, every item. */
+      limit?: number | undefined;
+      /** Return the items before the item with this ID, to read older pages. */
+      before?: string | undefined;
+    } = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["agent.timeline"]> {
     return this.#runner.call(
       "agent.timeline",
-      { agent: this.agent, conversation: this.conversation },
+      { ...input, agent: this.agent, conversation: this.conversation },
       options,
     );
   }

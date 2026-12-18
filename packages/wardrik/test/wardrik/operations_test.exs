@@ -43,6 +43,16 @@ defmodule Wardrik.OperationsTest do
 
       assert %{"status" => "completed", "steps" => [%{"text" => "Nothing's on fire."}]} = run
 
+      assert %{"items" => [%{"kind" => "run", "id" => newest}], "more" => true} =
+               run!(scope, "agent.timeline", %{"agent" => "acme/triage", "limit" => 1})
+
+      assert %{"items" => [%{"kind" => "user"}], "more" => false} =
+               run!(scope, "agent.timeline", %{
+                 "agent" => "acme/triage",
+                 "limit" => 1,
+                 "before" => newest
+               })
+
       assert %{"runs" => [%{"status" => "completed"}], "totals" => %{"runs" => 1}} =
                run!(scope, "agent.runs", %{"agent" => "acme/triage"})
     end

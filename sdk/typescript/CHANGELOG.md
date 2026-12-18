@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `agent.timeline(input, options)` takes `limit` and `before` in `input`, to read a conversation one
+  page at a time, and its result has `more`. Call options such as `signal` move to the second
+  argument: `agent.timeline({}, { signal })`.
+
 ## 0.1.7 (2026-12-17)
 
 - `client.channels` lists, saves and removes the chat apps of an org or the deployment.
