@@ -151,6 +151,19 @@ defmodule WardrikDaemon.CLI.Context do
   def owner(cx, %{user: user}, _default), do: "#{cx.org}/@#{String.trim_leading(user, "@")}"
   def owner(_cx, _flags, default), do: default
 
+  @doc "Returns each `NAME=VALUE` that the repeated `switch` gives, as `{name, value}`."
+  @spec read_pairs(map(), atom()) :: {:ok, [{String.t(), String.t()}]} | {:error, String.t()}
+  def read_pairs(flags, switch) do
+    pairs =
+      flags
+      |> Map.get(switch, [])
+      |> Enum.map(&String.split(&1, "=", parts: 2))
+
+    if Enum.all?(pairs, &match?([_name, _value], &1)),
+      do: {:ok, Enum.map(pairs, &List.to_tuple/1)},
+      else: {:error, "Give --#{switch} as NAME=VALUE."}
+  end
+
   @doc "Puts `value` in `map` under `key`, unless it's `nil`."
   @spec put(map(), String.t(), term()) :: map()
   def put(map, _key, nil), do: map

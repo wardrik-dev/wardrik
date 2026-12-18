@@ -473,6 +473,9 @@ channels:
 - Members without a `domains` or `members` mapping receive an access-denied message.
 - An agent is available in a channel if its definition's [`channels`](/reference/agent-files/#keys) lists it.
 
+The channels here change only when Wardrik restarts. To save a chat app while Wardrik runs, for an
+org or the deployment, see [Save a Slack app while Wardrik runs](/build/slack/#save-a-slack-app-while-wardrik-runs).
+
 See [Slack](/build/slack/).
 
 ## notify

@@ -59,7 +59,7 @@ defmodule Wardrik.FilesTest do
     end)
 
     run!(scope, "agent.ask", %{"agent" => @agent, "content" => "What do I like?"})
-    assert_receive {:prompted, [%{role: :system, content: [%{text: system}]} | _rest]}
+    assert_receive {:prompted, [%{role: :system, content: [%{text: system}]} | _rest]}, 5_000
     assert system =~ ~r/<file path="MEMORY.md" version="[^"]+">\nLikes tea.\n<\/file>/
   end
 

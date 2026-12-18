@@ -50,10 +50,10 @@ roles:
 
 - A verb is the operation name after the dot: `ask` for `agent.ask`. `"*"` matches every verb.
 - Kinds are `agent`, `secret`, `ceiling`, `mcp_server`, `notify_target`, `policy`, `provider`,
-  `knowledge`, `computer`, `api`, `connection`, `deployment` and `token`.
+  `knowledge`, `computer`, `api`, `channel`, `connection`, `deployment` and `token`.
 - `names` lists agents by name, and other resources by ID.
 - Creating an agent is `create` on `agent`. A rule with `names` doesn't allow it.
-- Removing a secret, server, webhook, computer, API, OAuth app, connection or token is `delete`. `create`
+- Removing a secret, server, webhook, computer, API, channel, OAuth app, connection or token is `delete`. `create`
   doesn't include it.
 
 A binding grants a role to users, groups, or agents in one organization, in `deployment`, or in

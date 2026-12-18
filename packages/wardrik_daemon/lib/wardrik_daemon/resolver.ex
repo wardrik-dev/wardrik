@@ -9,7 +9,8 @@ defmodule WardrikDaemon.Resolver do
       `WardrikDaemon.Authorizer` allows, else the deployment's that serves its org. It reaches
       notify targets, saved computers and saved APIs the same way. See
       `WardrikDaemon.OwnedComputers` and `WardrikDaemon.OwnedAPIs`.
-    * A channel posts its notices in the workspace its owner added it to, else its org's.
+    * A channel, from `config.yaml` or saved, posts its notices in the workspace its owner added
+      it to, else its org's. See `WardrikDaemon.OwnedChannels`.
     * It mounts the workspaces `workspace.shared` gives it.
     * It gets its owner's shared knowledge, its org's and the deployment's.
     * An agent of an undeclared org, or whose policy is missing, isn't started.
@@ -23,6 +24,7 @@ defmodule WardrikDaemon.Resolver do
   alias Wardrik.Resolver.Request
   alias WardrikDaemon.AgentRecords
   alias WardrikDaemon.OwnedAPIs
+  alias WardrikDaemon.OwnedChannels
   alias WardrikDaemon.OwnedComputers
   alias WardrikDaemon.Owners
 
@@ -62,8 +64,10 @@ defmodule WardrikDaemon.Resolver do
     ]
 
   defp channels(%{wardrik: wardrik, config: config}, owner) do
-    for {name, _channel} <- config.channels,
-        name = to_string(name),
+    saved = list_saved_channels(wardrik)
+    declared = for {name, _channel} <- config.channels, do: to_string(name)
+
+    for name <- declared ++ saved,
         workspace = workspace(wardrik, name, owner),
         workspace != nil,
         into: %{},
@@ -104,6 +108,13 @@ defmodule WardrikDaemon.Resolver do
     case Wardrik.Instance.fetch(wardrik) do
       {:ok, running} -> Wardrik.Operations.Policies.list_reached(running, %Principal{id: owner})
       :error -> %{}
+    end
+  end
+
+  defp list_saved_channels(wardrik) do
+    case Wardrik.Instance.fetch(wardrik) do
+      {:ok, running} -> OwnedChannels.list_names(running)
+      :error -> []
     end
   end
 

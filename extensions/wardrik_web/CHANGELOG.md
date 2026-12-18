@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A **Channels** settings page saves, edits and removes an org's or the deployment's chat apps.
 - The Settings page of a Wardrik daemon has an Events section, for where agents' events are posted.
 - A Computers page shows, saves and removes the computers that agents work in. Turn it on with
   `computers: {module, opts}` in the router's `:settings`, where `module` is a `WardrikWeb.Settings`.

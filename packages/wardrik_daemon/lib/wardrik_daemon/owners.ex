@@ -18,6 +18,7 @@ defmodule WardrikDaemon.Owners do
     :policy,
     :computer,
     :api,
+    :channel,
     :provider,
     :knowledge,
     :connection,

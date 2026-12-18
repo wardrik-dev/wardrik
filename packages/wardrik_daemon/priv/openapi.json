@@ -37,6 +37,10 @@
       "description": "The HTTP APIs orgs and people save for their agents to call."
     },
     {
+      "name": "Channels",
+      "description": "The chat apps orgs and the deployment save for their agents to be reached through."
+    },
+    {
       "name": "Notify targets",
       "description": "The webhooks orgs and people add for their agents' notices."
     },
@@ -473,6 +477,152 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/api"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/channels": {
+      "get": {
+        "operationId": "channels.list",
+        "summary": "List an owner's chat apps",
+        "description": "The chat apps, such as Slack apps, that an org or the deployment saved, with the agents that list each one. The listing includes those that config.yaml gives the owner, with source set to config, which can be changed only there.",
+        "tags": [
+          "Channels"
+        ],
+        "x-wardrik-action": "channel.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-resource": "channel",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The owner's chat apps.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/channels"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/channels/{name}": {
+      "put": {
+        "operationId": "channels.put",
+        "summary": "Save a chat app",
+        "description": "Saves a chat app, such as a Slack app, for an org's agents, or for every org's when the owner is the deployment, or replaces the owner's chat app with the same name. It starts at once, with no restart. Seal its secrets for the owner first, and give their names. A channel's name is the deployment's own: you can't use one that config.yaml or another owner uses. An org's channel maps members only to that org.",
+        "tags": [
+          "Channels"
+        ],
+        "x-wardrik-action": "channel.put",
+        "x-wardrik-effect": "change",
+        "x-wardrik-resource": "channel",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/channel_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/channel_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The chat app, as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/channel"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "channels.remove",
+        "summary": "Remove a chat app",
+        "description": "Removes one of the owner's chat apps, and stops it. You can't remove a chat app while an agent lists it in its channels.",
+        "tags": [
+          "Channels"
+        ],
+        "x-wardrik-action": "channel.delete",
+        "x-wardrik-effect": "destructive",
+        "x-wardrik-resource": "channel",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/channel_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The chat app, as it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/channel"
                 }
               }
             }
@@ -978,6 +1128,18 @@
           "pattern": "^[A-Za-z0-9](?:_?[A-Za-z0-9-]){0,31}$",
           "maxLength": 32,
           "description": "The API's name. To give an agent this API, add the name to the agent's tools. Each tool is named name__operation. Use up to 32 letters, digits, - and _. Don't use __."
+        }
+      },
+      "channel_name": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "The channel's name.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "The channel's name, which is in its address, as /v1/channels/support/events. Use lower-case letters, digits and -, starting with a letter. shell, ssh, terminal and oauth are taken. To make it available to an agent, add the name to the agent's channels."
         }
       }
     },
@@ -2777,6 +2939,272 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/computer"
+            }
+          }
+        }
+      },
+      "channel_input": {
+        "title": "A chat app to save",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "slack"
+            ],
+            "description": "The kind of channel."
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The name of the owner's secret that holds the bot token, xoxb-..., in the one workspace the channel reaches. Without it, the channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it."
+          },
+          "signing_secret": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The name of the owner's secret that holds the app's signing secret. With it, the channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, sealed for signing_secret. The channel reads it each time it uses it."
+          },
+          "app_token": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The name of the owner's secret that holds an app-level token, xapp-..., with connections:write. With it, the channel takes Slack's requests over Socket Mode, with no public address, sealed for api_key. The channel reads it each time it uses it."
+          },
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The app's client ID, to add one app to many workspaces, with client_secret."
+          },
+          "client_secret": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The name of the owner's secret that holds the app's client secret, sealed for client_secret. The channel reads it each time it uses it."
+          },
+          "redirect_uri": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where Slack sends someone once they've added the app."
+          },
+          "domains": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The org each email domain's members are users in, as {\"acme.com\": \"acme\"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."
+          },
+          "members": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^user:"
+            },
+            "description": "The user each member acts as, by member ID, as {\"U012AB3CD\": \"user:acme/@ana\"}. An org's channel maps only to people in that org."
+          },
+          "direct": {
+            "description": "The agent, by name, that answers direct messages, or {\"agent\": NAME, \"per\": \"member\"} for an agent of each member's own made from it. None unless set.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "agent",
+                  "per"
+                ],
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  },
+                  "per": {
+                    "enum": [
+                      "member"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The prompts suggested when a member starts a conversation with the app. Wardrik's own unless set."
+          },
+          "offering": {
+            "type": "string",
+            "description": "What a room with no agent is told."
+          },
+          "deciding": {
+            "type": "string",
+            "description": "What a member who may not decide is told."
+          },
+          "reasoning": {
+            "type": "boolean",
+            "description": "Whether a thread shows the end of the model's reasoning while the agent works."
+          }
+        }
+      },
+      "channel": {
+        "title": "A chat app",
+        "type": "object",
+        "required": [
+          "owner",
+          "name",
+          "source",
+          "type",
+          "agents"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "The org or the deployment that keeps the channel."
+          },
+          "name": {
+            "type": "string",
+            "description": "The channel's name."
+          },
+          "source": {
+            "enum": [
+              "config",
+              "runtime"
+            ],
+            "description": "config for a channel in config.yaml, listed with only its name and type, or runtime for one that was saved."
+          },
+          "agents": {
+            "type": "array",
+            "description": "The agents that list the channel in their channels, of those you may read.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "type": {
+            "enum": [
+              "slack"
+            ],
+            "description": "The kind of channel."
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The name of the owner's secret that holds the bot token, xoxb-..., in the one workspace the channel reaches. Without it, the channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it."
+          },
+          "signing_secret": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The name of the owner's secret that holds the app's signing secret. With it, the channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, sealed for signing_secret. The channel reads it each time it uses it."
+          },
+          "app_token": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The name of the owner's secret that holds an app-level token, xapp-..., with connections:write. With it, the channel takes Slack's requests over Socket Mode, with no public address, sealed for api_key. The channel reads it each time it uses it."
+          },
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The app's client ID, to add one app to many workspaces, with client_secret."
+          },
+          "client_secret": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The name of the owner's secret that holds the app's client secret, sealed for client_secret. The channel reads it each time it uses it."
+          },
+          "redirect_uri": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where Slack sends someone once they've added the app."
+          },
+          "domains": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The org each email domain's members are users in, as {\"acme.com\": \"acme\"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."
+          },
+          "members": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^user:"
+            },
+            "description": "The user each member acts as, by member ID, as {\"U012AB3CD\": \"user:acme/@ana\"}. An org's channel maps only to people in that org."
+          },
+          "direct": {
+            "description": "The agent, by name, that answers direct messages, or {\"agent\": NAME, \"per\": \"member\"} for an agent of each member's own made from it. None unless set.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "agent",
+                  "per"
+                ],
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  },
+                  "per": {
+                    "enum": [
+                      "member"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The prompts suggested when a member starts a conversation with the app. Wardrik's own unless set."
+          },
+          "offering": {
+            "type": "string",
+            "description": "What a room with no agent is told."
+          },
+          "deciding": {
+            "type": "string",
+            "description": "What a member who may not decide is told."
+          },
+          "reasoning": {
+            "type": "boolean",
+            "description": "Whether a thread shows the end of the model's reasoning while the agent works."
+          }
+        }
+      },
+      "channels": {
+        "title": "An org's or the deployment's chat apps",
+        "type": "object",
+        "required": [
+          "channels"
+        ],
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/channel"
             }
           }
         }

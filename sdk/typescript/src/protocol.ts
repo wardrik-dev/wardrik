@@ -2486,6 +2486,34 @@ export interface CallKilledData {
   assumed_by?: AssumedBy;
 }
 /**
+ * Someone removed a chat app that an org or the deployment kept, and stopped it.
+ */
+export interface ChannelRemovedData {
+  channel: {
+    name: string;
+  };
+  /**
+   * The org or the deployment that keeps the channel.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone saved a chat app that an org or the deployment keeps, and started it.
+ */
+export interface ChannelSavedData {
+  channel: {
+    name: string;
+  };
+  /**
+   * The org or the deployment that keeps the channel.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * Someone removed a computer an owner kept for their agents.
  */
 export interface ComputerRemovedData {
@@ -4134,6 +4162,162 @@ export interface Computer {
 export interface Computers {
   computers: Computer[];
 }
+export interface ChannelInput {
+  /**
+   * The kind of channel.
+   */
+  type: "slack";
+  /**
+   * The name of the owner's secret that holds the bot token, xoxb-..., in the one workspace the channel reaches. Without it, the channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
+   */
+  token?: string;
+  /**
+   * The name of the owner's secret that holds the app's signing secret. With it, the channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, sealed for signing_secret. The channel reads it each time it uses it.
+   */
+  signing_secret?: string;
+  /**
+   * The name of the owner's secret that holds an app-level token, xapp-..., with connections:write. With it, the channel takes Slack's requests over Socket Mode, with no public address, sealed for api_key. The channel reads it each time it uses it.
+   */
+  app_token?: string;
+  /**
+   * The app's client ID, to add one app to many workspaces, with client_secret.
+   */
+  client_id?: string;
+  /**
+   * The name of the owner's secret that holds the app's client secret, sealed for client_secret. The channel reads it each time it uses it.
+   */
+  client_secret?: string;
+  /**
+   * Where Slack sends someone once they've added the app.
+   */
+  redirect_uri?: string;
+  /**
+   * The org each email domain's members are users in, as {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org.
+   */
+  domains?: {
+    [k: string]: string;
+  };
+  /**
+   * The user each member acts as, by member ID, as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org.
+   */
+  members?: {
+    [k: string]: string;
+  };
+  /**
+   * The agent, by name, that answers direct messages, or {"agent": NAME, "per": "member"} for an agent of each member's own made from it. None unless set.
+   */
+  direct?:
+    | string
+    | {
+        agent: string;
+        per: "member";
+      };
+  /**
+   * The prompts suggested when a member starts a conversation with the app. Wardrik's own unless set.
+   */
+  prompts?: string[];
+  /**
+   * What a room with no agent is told.
+   */
+  offering?: string;
+  /**
+   * What a member who may not decide is told.
+   */
+  deciding?: string;
+  /**
+   * Whether a thread shows the end of the model's reasoning while the agent works.
+   */
+  reasoning?: boolean;
+}
+export interface Channel {
+  /**
+   * The org or the deployment that keeps the channel.
+   */
+  owner: string;
+  /**
+   * The channel's name.
+   */
+  name: string;
+  /**
+   * config for a channel in config.yaml, listed with only its name and type, or runtime for one that was saved.
+   */
+  source: "config" | "runtime";
+  /**
+   * The agents that list the channel in their channels, of those you may read.
+   */
+  agents: {
+    id: string;
+    name: string;
+  }[];
+  /**
+   * The kind of channel.
+   */
+  type: "slack";
+  /**
+   * The name of the owner's secret that holds the bot token, xoxb-..., in the one workspace the channel reaches. Without it, the channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
+   */
+  token?: string;
+  /**
+   * The name of the owner's secret that holds the app's signing secret. With it, the channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, sealed for signing_secret. The channel reads it each time it uses it.
+   */
+  signing_secret?: string;
+  /**
+   * The name of the owner's secret that holds an app-level token, xapp-..., with connections:write. With it, the channel takes Slack's requests over Socket Mode, with no public address, sealed for api_key. The channel reads it each time it uses it.
+   */
+  app_token?: string;
+  /**
+   * The app's client ID, to add one app to many workspaces, with client_secret.
+   */
+  client_id?: string;
+  /**
+   * The name of the owner's secret that holds the app's client secret, sealed for client_secret. The channel reads it each time it uses it.
+   */
+  client_secret?: string;
+  /**
+   * Where Slack sends someone once they've added the app.
+   */
+  redirect_uri?: string;
+  /**
+   * The org each email domain's members are users in, as {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org.
+   */
+  domains?: {
+    [k: string]: string;
+  };
+  /**
+   * The user each member acts as, by member ID, as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org.
+   */
+  members?: {
+    [k: string]: string;
+  };
+  /**
+   * The agent, by name, that answers direct messages, or {"agent": NAME, "per": "member"} for an agent of each member's own made from it. None unless set.
+   */
+  direct?:
+    | string
+    | {
+        agent: string;
+        per: "member";
+      };
+  /**
+   * The prompts suggested when a member starts a conversation with the app. Wardrik's own unless set.
+   */
+  prompts?: string[];
+  /**
+   * What a room with no agent is told.
+   */
+  offering?: string;
+  /**
+   * What a member who may not decide is told.
+   */
+  deciding?: string;
+  /**
+   * Whether a thread shows the end of the model's reasoning while the agent works.
+   */
+  reasoning?: boolean;
+}
+export interface Channels {
+  channels: Channel[];
+}
 
 /** Each event type, and the data its events carry. */
 export interface EventData {
@@ -4150,6 +4334,8 @@ export interface EventData {
   "wardrik.api.removed": ApiRemovedData;
   "wardrik.api.saved": ApiSavedData;
   "wardrik.call.killed": CallKilledData;
+  "wardrik.channel.removed": ChannelRemovedData;
+  "wardrik.channel.saved": ChannelSavedData;
   "wardrik.computer.removed": ComputerRemovedData;
   "wardrik.computer.saved": ComputerSavedData;
   "wardrik.config.saved": ConfigSavedData;

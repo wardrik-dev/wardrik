@@ -35,7 +35,11 @@ defmodule WardrikDaemon.Direct do
   Adds the daemon and an org to each channel's `agents` option, so it finds its agent in that org. `org` is the
   deployment's.
   """
-  @spec place(keyword(), WardrikDaemon.CreateAgent.daemon(), String.t()) :: keyword()
+  @spec place(
+          [{atom() | String.t(), {module(), keyword()}}],
+          WardrikDaemon.CreateAgent.daemon(),
+          String.t()
+        ) :: [{atom() | String.t(), {module(), keyword()}}]
   def place(channels, daemon, org) do
     for {name, {adapter, opts}} <- channels do
       {name,

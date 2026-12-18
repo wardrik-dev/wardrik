@@ -56,6 +56,11 @@ defmodule WardrikDaemon.Web.Router do
            kind: "apis",
            columns: [{"Description", "openapi"}, {"Base URL", "base_url"}],
            common: ~w(name openapi discovery base_url auth schemes only)},
+        channels:
+          {WardrikDaemon.Web.Settings,
+           kind: "channels",
+           columns: [{"Type", "type"}],
+           common: ~w(name type token signing_secret app_token domains members direct)},
         prices: {WardrikDaemon.Web.PriceSettings, []},
         connections: {WardrikDaemon.Web.ConnectionSettings, []}
       ],

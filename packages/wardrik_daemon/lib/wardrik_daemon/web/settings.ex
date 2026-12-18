@@ -1,10 +1,10 @@
 defmodule WardrikDaemon.Web.Settings do
   @moduledoc false
 
-  # Gives the dashboard's MCP servers, notify targets, OAuth apps, computers and APIs pages the daemon's own,
+  # Gives the dashboard's MCP servers, notify targets, OAuth apps, computers, APIs and channels pages the daemon's own,
   # through WardrikDaemon.Settings. The router passes each page's options:
   #
-  #   * `:kind` - `servers`, `notify_targets`, `oauth_apps`, `computers` or `apis`.
+  #   * `:kind` - `servers`, `notify_targets`, `oauth_apps`, `computers`, `apis` or `channels`.
   #   * `:columns` and `:common` - what the page shows.
 
   @behaviour WardrikWeb.Settings

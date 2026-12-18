@@ -138,6 +138,53 @@ Socket Mode needs no public address. It's for testing.
 
 Use a separate app for each daemon. Slack spreads an app's events across all of its connections.
 
+## Save a Slack app while Wardrik runs
+
+An org can connect its own Slack app without editing `config.yaml` or restarting Wardrik. Seal
+the app's secrets for the org, then save the app with the names of those secrets:
+
+```ts
+import { Wardrik } from "@wardrik/sdk";
+
+const wardrik = new Wardrik();
+
+await wardrik.secrets.put("acme", "SLACK_BOT_TOKEN", {
+  value: process.env.SLACK_BOT_TOKEN!,
+  purpose: "api_key",
+});
+await wardrik.secrets.put("acme", "SLACK_SIGNING_SECRET", {
+  value: process.env.SLACK_SIGNING_SECRET!,
+  purpose: "signing_secret",
+});
+
+await wardrik.channels.put("acme", "support", {
+  type: "slack",
+  token: "SLACK_BOT_TOKEN",
+  signing_secret: "SLACK_SIGNING_SECRET",
+  domains: { "acme.com": "acme" },
+});
+```
+
+From a shell, the same is:
+
+```sh
+echo "xoxb-..." | wardrik vault put SLACK_BOT_TOKEN --for api_key --org acme
+echo "..." | wardrik vault put SLACK_SIGNING_SECRET --for signing_secret --org acme
+wardrik channel save support --org acme --token SLACK_BOT_TOKEN \
+  --signing-secret SLACK_SIGNING_SECRET --domain acme.com=acme
+```
+
+- The app starts at once. In its manifest, `support` takes the place of `slack` in each URL.
+- An org's app serves that org's agents, and maps members only to people in that org. The
+  deployment's app, saved with the owner `deployment`, serves every org.
+- `token`, `signing_secret`, `app_token` and `client_secret` name the owner's secrets. The app reads
+  each one when it uses it, so a new value takes effect at once.
+- A name is the deployment's own: an org can't use a name that `config.yaml` or another org uses.
+- Saving the app again restarts it with what you saved. An app that an agent lists in `channels`
+  can't be removed.
+- The dashboard's **Channels** page, the [HTTP API](/reference/http-api/#save-a-chat-app) and the
+  assistant save apps too. Saving one needs `put` on `channel`. See [Roles](/run/orgs/).
+
 ## In a channel
 
 > :wave: **books** answers here now.

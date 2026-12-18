@@ -75,6 +75,12 @@ defmodule Wardrik.VaultTest do
     assert {:error, :not_found} = Wardrik.Vault.value(vault, {:secret, "NONE"})
 
     {:ok, _vsn} =
+      Wardrik.Vault.put(vault, %Secret{principal: @acme, name: "SIGNING", value: "acme's"})
+
+    assert Wardrik.Vault.value(vault, {:secret, @acme.id, "SIGNING"}) == {:ok, "acme's"}
+    assert {:error, :not_found} = Wardrik.Vault.value(vault, {:secret, @acme.id, "NONE"})
+
+    {:ok, _vsn} =
       Wardrik.Vault.put(vault, %Secret{principal: deployment, name: "SIGNING", value: "new"})
 
     assert Wardrik.Vault.value(vault, {:secret, "SIGNING"}) == {:ok, "new"}
