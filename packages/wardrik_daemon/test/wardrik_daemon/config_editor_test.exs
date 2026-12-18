@@ -216,6 +216,53 @@ defmodule WardrikDaemon.ConfigEditorTest do
     refute Enum.any?(missing, &(&1["name"] == "MEDIA_TOKEN"))
   end
 
+  test "saves where events are posted, and signs them with the secret that's sealed", context do
+    plug = fn conn, test ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test, {:events, body, Plug.Conn.get_req_header(conn, "x-wardrik-signature")})
+      Plug.Conn.send_resp(conn, 204, "")
+    end
+
+    receiver =
+      start_supervised!(
+        {Bandit, plug: {plug, self()}, ip: :loopback, port: 0, startup_log: false}
+      )
+
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(receiver)
+    url = "http://127.0.0.1:#{port}/events"
+    settings = %{"events" => %{"url" => url, "types" => ["wardrik.secret.stored"]}}
+
+    secret = %{
+      "owner" => "deployment",
+      "name" => "EVENTS_SECRET",
+      "purpose" => "signing_secret",
+      "value" => "sealed"
+    }
+
+    assert {:error, "invalid_request", _why} =
+             Client.run(
+               context.client,
+               "config.save",
+               put_in(settings, ["events", "secret"], "leaked")
+             )
+
+    capture_log(fn ->
+      assert {:ok, %{"saved" => ^settings}} = Client.run(context.client, "config.save", settings)
+      await_restart(context)
+    end)
+
+    {:ok, %{"missing" => missing}} = Client.run(context.client, "health.check", %{})
+    assert %{"restart" => false} = Enum.find(missing, &(&1["name"] == "EVENTS_SECRET"))
+
+    assert {:ok, _saved} = Client.run(context.client, "secrets.put", secret)
+    assert_receive {:events, body, [signature]}, 5_000
+    assert signature == Wardrik.Notify.Webhook.sign("sealed", body)
+    assert [%{"type" => "wardrik.secret.stored"}] = JSON.decode!(body)
+
+    {:ok, %{"checks" => checks}} = Client.run(context.client, "health.check", %{})
+    assert %{"status" => "ok"} = Enum.find(checks, &(&1["name"] == "events"))
+  end
+
   test "leaves the keys in config.yaml's media out of what it returns", context do
     path = Path.join(context.root, "media")
     dirs = %{WardrikDaemon.Dirs.new(context.env) | config: path}

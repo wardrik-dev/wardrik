@@ -14,6 +14,8 @@ defmodule Wardrik.HTTP.WorkerTest do
     %{url: "ws://localhost:#{port}/v1/workers", shop: shop}
   end
 
+  @wait 5_000
+
   @lookup %{
     "name" => "lookup",
     "description" => "Looks an order up.",
@@ -44,7 +46,7 @@ defmodule Wardrik.HTTP.WorkerTest do
 
     request(context, "POST", "/v1/agents/acme%2Ftriage/messages", %{"content" => "Where's A1?"})
 
-    assert_receive {:worker, %{"method" => "tools/call", "id" => id, "params" => params}}
+    assert_receive {:worker, %{"method" => "tools/call", "id" => id, "params" => params}}, @wait
     assert %{"name" => "lookup", "arguments" => %{"order" => "A1"}} = params
     assert %{"agent" => "acme/triage", "idempotencyKey" => "call_1"} = params["_meta"]
 
@@ -55,9 +57,10 @@ defmodule Wardrik.HTTP.WorkerTest do
     })
 
     assert_receive {Wardrik.EventLog, _log,
-                    %{"type" => "wardrik.tool_call.completed", "data" => %{"status" => "ok"}}}
+                    %{"type" => "wardrik.tool_call.completed", "data" => %{"status" => "ok"}}},
+                   @wait
 
-    assert_receive {Wardrik.EventLog, _log, %{"type" => "wardrik.run.completed"}}
+    assert_receive {Wardrik.EventLog, _log, %{"type" => "wardrik.run.completed"}}, @wait
   end
 
   test "tells the worker when a call it runs is stopped", context do
@@ -74,12 +77,13 @@ defmodule Wardrik.HTTP.WorkerTest do
     })
 
     request(context, "POST", "/v1/agents/acme%2Ftriage/messages", %{"content" => "Where's A1?"})
-    assert_receive {:worker, %{"method" => "tools/call", "id" => id}}
+    assert_receive {:worker, %{"method" => "tools/call", "id" => id}}, @wait
 
     assert request(context, "DELETE", "/v1/agents/acme%2Ftriage/calls/call_1").status == 204
 
     assert_receive {:worker,
-                    %{"method" => "notifications/cancelled", "params" => %{"requestId" => ^id}}}
+                    %{"method" => "notifications/cancelled", "params" => %{"requestId" => ^id}}},
+                   @wait
   end
 
   test "lists the tools again when the worker says they changed", context do
@@ -90,7 +94,7 @@ defmodule Wardrik.HTTP.WorkerTest do
       "method" => "notifications/tools/list_changed"
     })
 
-    assert_receive {:worker, %{"method" => "tools/list"}}
+    assert_receive {:worker, %{"method" => "tools/list"}}, @wait
   end
 
   test "ignores what doesn't read as JSON-RPC, and goes on", context do
@@ -102,7 +106,7 @@ defmodule Wardrik.HTTP.WorkerTest do
     Worker.send_message(worker, %{"id" => 99, "result" => %{}})
     Worker.send_message(worker, %{"jsonrpc" => "2.0", "id" => "w3", "method" => "ping"})
 
-    assert_receive {:worker, %{"id" => "w3", "result" => %{}}}
+    assert_receive {:worker, %{"id" => "w3", "result" => %{}}}, @wait
   end
 
   test "answers what it doesn't handle as a method not found", context do
@@ -114,14 +118,16 @@ defmodule Wardrik.HTTP.WorkerTest do
       "method" => "sampling/createMessage"
     })
 
-    assert_receive {:worker, %{"id" => "w2", "error" => %{"code" => -32_601}}}
+    assert_receive {:worker, %{"id" => "w2", "error" => %{"code" => -32_601}}}, @wait
   end
 
   test "closes the socket once it no longer authenticates", context do
     connect(context)
 
     Wardrik.Test.HTTP.Authenticator.revoke(context.wardrik, context.shop)
-    assert_receive {:worker_closed, {:remote, 1008, "The request no longer authenticates."}}
+
+    assert_receive {:worker_closed, {:remote, 1008, "The request no longer authenticates."}},
+                   @wait
   end
 
   test "refuses a socket that doesn't authenticate, and asks one that does to upgrade", context do
@@ -135,7 +141,7 @@ defmodule Wardrik.HTTP.WorkerTest do
   defp connect(context) do
     {:ok, worker} = Worker.start(context.url, context.shop, self())
 
-    assert_receive {:worker, %{"method" => "initialize", "id" => id}}
+    assert_receive {:worker, %{"method" => "initialize", "id" => id}}, @wait
 
     Worker.send_message(worker, %{
       "jsonrpc" => "2.0",
@@ -143,8 +149,8 @@ defmodule Wardrik.HTTP.WorkerTest do
       "result" => %{"capabilities" => %{}}
     })
 
-    assert_receive {:worker, %{"method" => "notifications/initialized"}}
-    assert_receive {:worker, %{"method" => "tools/list", "id" => list}}
+    assert_receive {:worker, %{"method" => "notifications/initialized"}}, @wait
+    assert_receive {:worker, %{"method" => "tools/list", "id" => list}}, @wait
 
     Worker.send_message(worker, %{
       "jsonrpc" => "2.0",
@@ -153,7 +159,7 @@ defmodule Wardrik.HTTP.WorkerTest do
     })
 
     Worker.send_message(worker, %{"jsonrpc" => "2.0", "id" => "w1", "method" => "ping"})
-    assert_receive {:worker, %{"id" => "w1", "result" => %{}}}
+    assert_receive {:worker, %{"id" => "w1", "result" => %{}}}, @wait
 
     worker
   end

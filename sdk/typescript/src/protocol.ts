@@ -3636,6 +3636,19 @@ export interface ConfigInput {
    * Where the images and videos that agents share from their computers are kept. Anyone with a file's link can open it. Agents can't share files unless it's set.
    */
   media?: ABucket | AService;
+  /**
+   * Where agents' events and the audit's changes are posted, about a second after they happen. Each request is signed with the deployment's secret EVENTS_SECRET, sealed for signing_secret.
+   */
+  events?: {
+    /**
+     * The URL that receives the events.
+     */
+    url: string;
+    /**
+     * The event types to send, such as wardrik.run.completed. Every stored event unless set.
+     */
+    types?: string[];
+  };
 }
 /**
  * An S3 bucket. Its access key is the deployment's secrets MEDIA_ACCESS_KEY_ID and MEDIA_SECRET_ACCESS_KEY.

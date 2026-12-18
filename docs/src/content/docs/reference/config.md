@@ -498,17 +498,17 @@ notify:
 ```yaml
 events:
   url: https://example.com/wardrik/events
-  secret: "${EVENTS_SECRET}"
   types: [wardrik.run.completed, wardrik.run.interrupted]
 ```
 
 The daemon posts each agent's [events](/reference/events/), and the changes in the audit log, to
-`url` about a second after they happen.
+`url` about a second after they happen. People can also save `events` while Wardrik runs. See
+[Receive events at a URL](/reference/events/#receive-events-at-a-url).
 
 | Key | Default | Description |
 | --- | --- | --- |
 | `url` | required | the URL that receives the events |
-| `secret` | required | signs each request; see [Receive events at a URL](/reference/events/#receive-events-at-a-url) |
+| `secret` | the deployment's secret `EVENTS_SECRET` | signs each request. Without it, the daemon reads `EVENTS_SECRET` for each request, so a new one works at once |
 | `types` | every stored event | the event types to send |
 
 ## workspace

@@ -30,7 +30,8 @@ defmodule WardrikWeb.DeploymentLive do
       fields: ~w(max_per_provider max_concurrency limits fallbacks wait failures within open_for)
     },
     %{id: "endpoints", title: "Model endpoints", fields: ~w(endpoints)},
-    %{id: "computers", title: "Computers", fields: ~w(media prefix base_url)}
+    %{id: "computers", title: "Computers", fields: ~w(media prefix base_url)},
+    %{id: "events", title: "Events", fields: ~w(url types)}
   ]
 
   @impl true

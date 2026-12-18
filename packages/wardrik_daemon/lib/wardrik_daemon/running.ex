@@ -86,7 +86,7 @@ defmodule WardrikDaemon.Running do
     orgs = %{org: config.org, orgs: config.orgs, policies: policies}
     gateway = gateway(name)
     web = if config.web[:enabled], do: WardrikDaemon.Web.key(keys)
-    events = event_webhooks(name, config.events)
+    events = event_webhooks(name, {config.events, vault})
 
     own = %{
       wardrik: name,
@@ -222,11 +222,11 @@ defmodule WardrikDaemon.Running do
 
   defp gateway(name), do: Module.concat(name, Gateway)
 
-  defp event_webhooks(_name, nil), do: []
+  defp event_webhooks(_name, {nil, _vault}), do: []
 
-  defp event_webhooks(name, opts) do
+  defp event_webhooks(name, {opts, vault}) do
     webhook = Module.concat(name, EventWebhook)
-    [{EventWebhook, [name: webhook] ++ opts}]
+    [{EventWebhook, [name: webhook, vault: vault] ++ opts}]
   end
 
   defp dashboard(nil, _daemon), do: []

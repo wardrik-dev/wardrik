@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- People can save where agents' events are posted while the daemon runs, as `events` in the saved
+  settings: on the dashboard's Settings page, with `wardrik config save`, over HTTP, or by asking the
+  assistant. Without a `secret`, each request is signed with the deployment's secret `EVENTS_SECRET`,
+  read for each request, so a new one works at once. `events.secret` in `config.yaml` still works.
 - An MCP server with many tools needs much less memory. Each tool held its own copy of the configuration.
 - Orgs and people can save computers for their agents while the daemon runs, with
   `wardrik computer save`, over HTTP, on the dashboard's Computers page, or by asking the assistant. An
