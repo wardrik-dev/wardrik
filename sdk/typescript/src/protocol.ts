@@ -573,6 +573,10 @@ export interface AgentDefinition {
    */
   knowledge?: boolean;
   /**
+   * Whether the agent's history keeps the model's reasoning after each turn. The model needs its reasoning only while a turn runs, so by default a finished turn's messages lose it, and later model calls and the saved history are smaller. Set it to true to keep the reasoning and send it with later model calls. Defaults to false.
+   */
+  keep_reasoning?: boolean;
+  /**
    * Whether the agent opens large groups of tools, such as an MCP server's, when it needs them. Until it opens them, the model sees only each group's name and a list of its tools, so model calls use fewer tokens. If false, every model call has the definitions of all the agent's tools. Defaults to true.
    */
   tools_on_demand?: boolean;

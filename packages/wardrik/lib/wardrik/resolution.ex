@@ -134,7 +134,8 @@ defmodule Wardrik.Resolution do
          prices: Prices.all(wardrik),
          policy: Enum.reject([got.boundary, gating(got.policy)], &is_nil/1),
          timeout: seconds(definition["timeout"]),
-         max_rounds: rounds(definition["max_iterations"])
+         max_rounds: rounds(definition["max_iterations"]),
+         keep_reasoning: Map.get(definition, "keep_reasoning", false)
        ]}
     end
   end

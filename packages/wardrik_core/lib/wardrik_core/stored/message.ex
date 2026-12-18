@@ -84,7 +84,7 @@ defmodule WardrikCore.Stored.Message do
   end
 
   defp read_message(%{"role" => role, "parts" => parts} = message) do
-    %Message{
+    read = %Message{
       role: Map.fetch!(@roles, role),
       content: Enum.map(parts, &read_part/1),
       name: message["name"],
@@ -94,6 +94,8 @@ defmodule WardrikCore.Stored.Message do
         message["reasoning"] && Enum.map(message["reasoning"], &read_reasoning/1),
       metadata: read_metadata(Map.get(message, "metadata", %{}))
     }
+
+    WardrikCore.Reasoning.join(read)
   end
 
   defp part_type(type, modality) do

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `AgentDefinition` has `keep_reasoning`.
 - `agent.timeline(input, options)` takes `limit` and `before` in `input`, to read a conversation one
   page at a time, and its result has `more`. Call options such as `signal` move to the second
   argument: `agent.timeline({}, { signal })`.

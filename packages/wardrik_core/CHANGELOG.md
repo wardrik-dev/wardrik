@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- An agent's history no longer keeps the model's reasoning one streamed word at a time. The pieces
+  of plain reasoning in each answer are joined into one, and a history saved before is joined as
+  it's read. A long conversation took about 25 times the space its reasoning needs.
+- When a turn ends, its messages lose their reasoning, which the model needs only while the turn
+  runs. The `:keep_reasoning` option keeps it in the history and sends it with later model calls.
+- A running turn's checkpoint and a parked turn keep only the messages the turn added, not the
+  whole conversation again. A state saved by this release can't be read by an earlier release.
 - A turn gathers its capabilities' tools again after each round of tool calls. A tool that a call
   adds is offered at the turn's next model call. Before, it was offered from the agent's next turn.
 
