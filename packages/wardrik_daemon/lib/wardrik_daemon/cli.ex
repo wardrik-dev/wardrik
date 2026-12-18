@@ -17,6 +17,7 @@ defmodule WardrikDaemon.CLI do
   alias WardrikDaemon.CLI.Access
   alias WardrikDaemon.CLI.Admin
   alias WardrikDaemon.CLI.Agents
+  alias WardrikDaemon.CLI.APIs
   alias WardrikDaemon.CLI.Approvals
   alias WardrikDaemon.CLI.Command
   alias WardrikDaemon.CLI.Computers
@@ -48,6 +49,7 @@ defmodule WardrikDaemon.CLI do
         Triggers.commands() ++
         Servers.commands() ++
         Computers.commands() ++
+        APIs.commands() ++
         Settings.commands() ++ Access.commands() ++ VaultSetup.commands() ++ Tokens.commands()
 
   @doc """

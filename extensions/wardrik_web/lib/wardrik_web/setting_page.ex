@@ -100,6 +100,16 @@ defmodule WardrikWeb.SettingPage do
         "Computers that agents work in, to run commands, write code and serve apps. To give an agent a computer, add the computer's name to the agent's tools."
     },
     %{
+      key: :apis,
+      path: "apis",
+      label: "APIs",
+      noun: "API",
+      behaviour: WardrikWeb.Settings,
+      live: WardrikWeb.SettingsLive,
+      lead:
+        "HTTP APIs that agents call, from an OpenAPI or Discovery description at a URL. Each of the API's operations is a tool. To give an agent an API, add the API's name to the agent's tools."
+    },
+    %{
       key: :prices,
       path: "prices",
       label: "Model prices",

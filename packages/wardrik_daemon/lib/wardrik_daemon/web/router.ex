@@ -51,6 +51,11 @@ defmodule WardrikDaemon.Web.Router do
            kind: "computers",
            columns: [{"Image", "image"}, {"CPUs", "cpus"}, {"Memory (GB)", "memory_gb"}],
            common: ~w(name image setup network secrets)},
+        apis:
+          {WardrikDaemon.Web.Settings,
+           kind: "apis",
+           columns: [{"Description", "openapi"}, {"Base URL", "base_url"}],
+           common: ~w(name openapi discovery base_url auth schemes only)},
         prices: {WardrikDaemon.Web.PriceSettings, []},
         connections: {WardrikDaemon.Web.ConnectionSettings, []}
       ],

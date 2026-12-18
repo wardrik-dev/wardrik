@@ -4,6 +4,8 @@
 
 - A Computers page shows, saves and removes the computers that agents work in. Turn it on with
   `computers: {module, opts}` in the router's `:settings`, where `module` is a `WardrikWeb.Settings`.
+- An APIs page shows, saves and removes the HTTP APIs that agents call. Turn it on with
+  `apis: {module, opts}` in the router's `:settings`.
 
 - The Settings page of a Wardrik daemon has a Computers section, for where computers run and where the
   files that agents share are kept.

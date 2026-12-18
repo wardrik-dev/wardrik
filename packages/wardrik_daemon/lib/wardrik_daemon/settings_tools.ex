@@ -1,14 +1,14 @@
 defmodule WardrikDaemon.SettingsTools do
   @moduledoc """
   The `settings` tools: an agent reads the daemon's MCP servers, notify targets, OAuth apps,
-  computers and secret names, and proposes new or changed ones.
+  computers, APIs and secret names, and proposes new or changed ones.
 
       tools: [settings]
 
   | Tool | What it does |
   | --- | --- |
-  | `settings_list` | Lists an owner's servers, notify targets, OAuth apps, computers or secrets, never a secret's value. |
-  | `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save` | Adds one, or replaces the one with the same name. It asks a person unless the policy allows it. |
+  | `settings_list` | Lists an owner's servers, notify targets, OAuth apps, computers, APIs or secrets, never a secret's value. |
+  | `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `api_save` | Adds one, or replaces the one with the same name. It asks a person unless the policy allows it. |
   | `config_read` | Reads the deployment's settings, such as limits, model endpoints and `media`. |
   | `config_save` | Saves the deployment's settings in place of those saved before. It asks a person unless the policy allows it. |
   | `secret_request` | Answers where a person seals a secret: the dashboard's Secrets page, and the `wardrik vault put` command. |
@@ -36,7 +36,7 @@ defmodule WardrikDaemon.SettingsTools do
 
   @group Tool.Group.new("settings",
            summary:
-             "Read and save MCP servers, notify targets, OAuth apps, computers and the deployment's settings, and ask a person to seal a secret."
+             "Read and save MCP servers, notify targets, OAuth apps, computers, APIs and the deployment's settings, and ask a person to seal a secret."
          )
 
   @saves [
@@ -47,7 +47,9 @@ defmodule WardrikDaemon.SettingsTools do
     {"oauth_app_save", "oauth_apps",
      "Add an OAuth app, such as Google or GitHub, that people connect their accounts with, or replace the owner's app with the same name."},
     {"computer_save", "computers",
-     "Save a computer that agents work in, to run commands, write code and serve apps, or replace the owner's computer with the same name. To give it to an agent, add its name to the agent's tools. Computers need a Sprites access token: if the deployment has none, call secret_request with name SPRITES_TOKEN, purpose api_key and owner deployment. Seal each key that secrets names first, with purpose api_key."}
+     "Save a computer that agents work in, to run commands, write code and serve apps, or replace the owner's computer with the same name. To give it to an agent, add its name to the agent's tools. Computers need a Sprites access token: if the deployment has none, call secret_request with name SPRITES_TOKEN, purpose api_key and owner deployment. Seal each key that secrets names first, with purpose api_key."},
+    {"api_save", "apis",
+     "Save an HTTP API that agents call, from the URL of its OpenAPI or Discovery description, or replace the owner's API with the same name. Each of its operations becomes a tool, named after the API. To give it to an agent, add its name to the agent's tools. Use only to offer the operations the agent needs. Seal each key that auth or headers names first, with purpose api_key."}
   ]
 
   @purposes WardrikProtocol.schema("secret_input")["properties"]["purpose"]["enum"]
@@ -71,7 +73,7 @@ defmodule WardrikDaemon.SettingsTools do
       name: "settings_list",
       group: @group,
       description:
-        "List an owner's MCP servers, notify targets, OAuth apps, computers or secrets. Secrets are listed by name and purpose, never by value.",
+        "List an owner's MCP servers, notify targets, OAuth apps, computers, APIs or secrets. Secrets are listed by name and purpose, never by value.",
       schema: %{
         "type" => "object",
         "required" => ["kind"],

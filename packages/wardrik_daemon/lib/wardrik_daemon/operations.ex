@@ -19,6 +19,7 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.CreateAgent
   alias WardrikDaemon.Docs
   alias WardrikDaemon.Health
+  alias WardrikDaemon.OwnedAPIs
   alias WardrikDaemon.OwnedComputers
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Tokens
@@ -142,7 +143,12 @@ defmodule WardrikDaemon.Operations do
 
   @inputs Map.new(@operations, fn {id, operation} -> {id, JSV.build!(operation.input)} end)
 
-  @computers ~w(computers.list computers.put computers.remove)
+  @saved %{"computers" => OwnedComputers, "apis" => OwnedAPIs}
+  @verbs %{"list" => "read", "put" => "put", "remove" => "delete"}
+  @saved_operations for {kind, module} <- @saved,
+                        {verb, permission} <- @verbs,
+                        into: %{},
+                        do: {"#{kind}.#{verb}", {module, verb, permission}}
   @deployment ~w(config.read config.save health.check)
 
   @doc "Returns the daemon's operations for `daemon`, run in `scope`."
@@ -204,8 +210,10 @@ defmodule WardrikDaemon.Operations do
          do: {:ok, %{"ceilings" => ceilings}}
   end
 
-  defp perform(operations, id, input) when id in @computers,
-    do: perform_computers(operations, id, input)
+  defp perform(operations, id, input) when is_map_key(@saved_operations, id) do
+    saved = Map.fetch!(@saved_operations, id)
+    perform_saved(operations, saved, input)
+  end
 
   # A caller's connections are their own, as the principal their token acts as.
   defp perform(%{daemon: daemon, scope: scope}, "connections.pair", input) do
@@ -256,23 +264,23 @@ defmodule WardrikDaemon.Operations do
          do: {:ok, %{"url" => url}}
   end
 
-  defp perform_computers(operations, "computers.list", %{"owner" => owner}) do
-    with :ok <- check_computers(operations, owner, "computer.read"),
-         do: OwnedComputers.list(operations, owner)
+  defp perform_saved(
+         %{daemon: daemon, scope: scope} = operations,
+         {module, verb, permission},
+         %{"owner" => owner} = input
+       ) do
+    {_use, resource} = module.use()
+    action = "#{resource}.#{permission}"
+
+    with :ok <- Allowed.check_owned(daemon, scope, owner, {action, resource}),
+         do: run_saved(operations, {module, verb}, input)
   end
 
-  defp perform_computers(operations, "computers.put", %{"owner" => owner} = input) do
-    with :ok <- check_computers(operations, owner, "computer.put"),
-         do: OwnedComputers.put(operations, input)
-  end
+  defp run_saved(operations, {module, "list"}, %{"owner" => owner}),
+    do: module.list(operations, owner)
 
-  defp perform_computers(operations, "computers.remove", %{"owner" => owner} = input) do
-    with :ok <- check_computers(operations, owner, "computer.delete"),
-         do: OwnedComputers.remove(operations, input)
-  end
-
-  defp check_computers(%{daemon: daemon, scope: scope}, owner, action),
-    do: Allowed.check_owned(daemon, scope, owner, {action, :computer})
+  defp run_saved(operations, {module, "put"}, input), do: module.put(operations, input)
+  defp run_saved(operations, {module, "remove"}, input), do: module.remove(operations, input)
 
   defp perform_deployment(%{daemon: daemon, scope: scope}, "config.read", _input) do
     with :ok <- Allowed.check_authorized(scope, "config.read", {:deployment, "config"}),

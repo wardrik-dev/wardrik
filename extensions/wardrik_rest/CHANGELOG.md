@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A key's source can name the keys it comes from, as `{:key, name, {module, opts}}`, so an API reads
+  the keys of whoever saved it, whoever the agent works for.
+
 ## 0.1.1 (2026-12-17)
 
 - An API's tools are a group, with a summary from the API's description. An agent with

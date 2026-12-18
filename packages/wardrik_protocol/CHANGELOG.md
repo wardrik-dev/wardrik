@@ -3,7 +3,8 @@
 ## Unreleased
 
 - `agent.resolved` has `capabilities`, the names of the tools that the resolver gives the agent.
-- New events: `wardrik.computer.saved` and `wardrik.computer.removed`.
+- New events: `wardrik.computer.saved`, `wardrik.computer.removed`, `wardrik.api.saved` and
+  `wardrik.api.removed`.
 
 ## 0.1.5 (2026-12-17)
 

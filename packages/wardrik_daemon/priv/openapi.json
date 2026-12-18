@@ -33,6 +33,10 @@
       "description": "The computers orgs and people save for their agents to work in."
     },
     {
+      "name": "APIs",
+      "description": "The HTTP APIs orgs and people save for their agents to call."
+    },
+    {
       "name": "Notify targets",
       "description": "The webhooks orgs and people add for their agents' notices."
     },
@@ -323,6 +327,152 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/computer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/apis": {
+      "get": {
+        "operationId": "apis.list",
+        "summary": "List an owner's APIs",
+        "description": "The HTTP APIs the owner saved, with the agents that use each one. The deployment's include those in config.yaml, which have source set to config and can be changed only there.",
+        "tags": [
+          "APIs"
+        ],
+        "x-wardrik-action": "api.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-resource": "api",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The owner's APIs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apis"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/apis/{name}": {
+      "put": {
+        "operationId": "apis.put",
+        "summary": "Save an HTTP API for an owner's agents",
+        "description": "Saves an HTTP API for the owner's agents to call, or replaces the owner's API with the same name. Its description is read from its URL first, and an API whose description doesn't read is refused. Saving it again reads the description again. Running agents that use the API apply the new version from their next turn. You can't use the name of a tool in the deployment's configuration. An API larger than 20 MB once read is refused: offer fewer of its operations with only.",
+        "tags": [
+          "APIs"
+        ],
+        "x-wardrik-action": "api.put",
+        "x-wardrik-effect": "change",
+        "x-wardrik-resource": "api",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/api_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The API, as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "apis.remove",
+        "summary": "Remove an HTTP API",
+        "description": "Removes one of the owner's APIs. You can't remove an API while an agent lists it in its tools.",
+        "tags": [
+          "APIs"
+        ],
+        "x-wardrik-action": "api.delete",
+        "x-wardrik-effect": "destructive",
+        "x-wardrik-resource": "api",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/api_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The API, as it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api"
                 }
               }
             }
@@ -816,6 +966,18 @@
           "pattern": "^[A-Za-z0-9](?:_?[A-Za-z0-9-]){0,31}$",
           "maxLength": 32,
           "description": "The computer's name. To give an agent this computer, add the name to the agent's tools. Each tool is named name__tool. Use up to 32 letters, digits, - and _. Don't use __."
+        }
+      },
+      "api_name": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "The API's name.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:_?[A-Za-z0-9-]){0,31}$",
+          "maxLength": 32,
+          "description": "The API's name. To give an agent this API, add the name to the agent's tools. Each tool is named name__operation. Use up to 32 letters, digits, - and _. Don't use __."
         }
       }
     },
@@ -1909,6 +2071,544 @@
                 }
               }
             }
+          }
+        }
+      },
+      "apis": {
+        "title": "An owner's APIs",
+        "type": "object",
+        "required": [
+          "apis"
+        ],
+        "properties": {
+          "apis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/api"
+            }
+          }
+        }
+      },
+      "api": {
+        "title": "An API",
+        "type": "object",
+        "required": [
+          "owner",
+          "name",
+          "source",
+          "base_url",
+          "agents"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "The owner that keeps the API."
+          },
+          "name": {
+            "type": "string",
+            "description": "The API's name."
+          },
+          "source": {
+            "enum": [
+              "config",
+              "runtime"
+            ],
+            "description": "config for an API in config.yaml, or runtime for one that was saved."
+          },
+          "base_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The URL that calls go to. Wardrik sends secrets only to this URL."
+          },
+          "auth": {
+            "type": "array",
+            "description": "Where the token of each security scheme comes from, for each scheme the description or schemes names.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "scheme"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "key"
+                  ]
+                },
+                {
+                  "required": [
+                    "credential"
+                  ]
+                }
+              ],
+              "properties": {
+                "scheme": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The scheme's name, as the description or schemes names it."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The name of the owner's secret, sealed for api_key. Give a key or a credential."
+                },
+                "credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential."
+                }
+              }
+            }
+          },
+          "schemes": {
+            "type": "array",
+            "description": "Schemes the description doesn't name. Every operation sends them before its own, and auth gives each one a source.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "in"
+              ],
+              "oneOf": [
+                {
+                  "title": "A bearer token",
+                  "properties": {
+                    "in": {
+                      "const": "bearer"
+                    }
+                  }
+                },
+                {
+                  "title": "A header or query parameter",
+                  "required": [
+                    "parameter"
+                  ],
+                  "properties": {
+                    "in": {
+                      "enum": [
+                        "header",
+                        "query"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The scheme's name, which auth names."
+                },
+                "in": {
+                  "enum": [
+                    "bearer",
+                    "header",
+                    "query"
+                  ],
+                  "description": "bearer sends the token as Authorization: Bearer. header and query send it in the parameter that parameter names."
+                },
+                "parameter": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The header or query parameter that the token goes in, such as X-API-Key."
+                }
+              }
+            }
+          },
+          "headers": {
+            "type": "array",
+            "description": "Headers that every call sends, each a value, a key or a credential.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "value"
+                  ]
+                },
+                {
+                  "required": [
+                    "key"
+                  ]
+                },
+                {
+                  "required": [
+                    "credential"
+                  ]
+                }
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The header, such as X-Client."
+                },
+                "value": {
+                  "type": "string",
+                  "description": "The header's value, sent as it is. Give a value, a key or a credential."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The name of the owner's secret, sealed for api_key. Give a key or a credential."
+                },
+                "credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential."
+                }
+              }
+            }
+          },
+          "argument_headers": {
+            "type": "array",
+            "description": "Headers that each tool takes as optional arguments.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "description"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The header, such as login-customer-id."
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What the header is for, as the agent reads it."
+                }
+              }
+            }
+          },
+          "only": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The operations to offer, by name or glob, such as issues_*. Every operation Wardrik can sign in to unless set."
+          },
+          "read_only": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Operations that change nothing, beyond GETs. Operations that aren't read-only need approval unless a policy allows them."
+          },
+          "idempotent": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Operations that are safe to repeat, beyond GET, PUT and DELETE."
+          },
+          "timeout": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The longest a call may run, in seconds. 30 unless set."
+          },
+          "max_result_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set."
+          },
+          "max_schema_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set."
+          },
+          "trusted": {
+            "type": "boolean",
+            "description": "true to leave the outside label off the API's results."
+          },
+          "openapi": {
+            "type": "string",
+            "description": "Where the API's OpenAPI description is read from."
+          },
+          "discovery": {
+            "type": "string",
+            "description": "Where the API's Discovery document is read from."
+          },
+          "agents": {
+            "type": "array",
+            "description": "The agents that list the API in their tools, of those the caller can read.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "api_input": {
+        "title": "An API to save",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "base_url"
+        ],
+        "oneOf": [
+          {
+            "title": "An OpenAPI description",
+            "required": [
+              "openapi"
+            ]
+          },
+          {
+            "title": "A Discovery document",
+            "required": [
+              "discovery"
+            ]
+          }
+        ],
+        "properties": {
+          "openapi": {
+            "type": "string",
+            "format": "uri",
+            "description": "The URL of the API's OpenAPI 3 description, in JSON or YAML. Give openapi or discovery."
+          },
+          "discovery": {
+            "type": "string",
+            "format": "uri",
+            "description": "The URL of the API's Google Discovery document. Give openapi or discovery."
+          },
+          "base_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The URL that calls go to. Wardrik sends secrets only to this URL."
+          },
+          "auth": {
+            "type": "array",
+            "description": "Where the token of each security scheme comes from, for each scheme the description or schemes names.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "scheme"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "key"
+                  ]
+                },
+                {
+                  "required": [
+                    "credential"
+                  ]
+                }
+              ],
+              "properties": {
+                "scheme": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The scheme's name, as the description or schemes names it."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The name of the owner's secret, sealed for api_key. Give a key or a credential."
+                },
+                "credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential."
+                }
+              }
+            }
+          },
+          "schemes": {
+            "type": "array",
+            "description": "Schemes the description doesn't name. Every operation sends them before its own, and auth gives each one a source.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "in"
+              ],
+              "oneOf": [
+                {
+                  "title": "A bearer token",
+                  "properties": {
+                    "in": {
+                      "const": "bearer"
+                    }
+                  }
+                },
+                {
+                  "title": "A header or query parameter",
+                  "required": [
+                    "parameter"
+                  ],
+                  "properties": {
+                    "in": {
+                      "enum": [
+                        "header",
+                        "query"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The scheme's name, which auth names."
+                },
+                "in": {
+                  "enum": [
+                    "bearer",
+                    "header",
+                    "query"
+                  ],
+                  "description": "bearer sends the token as Authorization: Bearer. header and query send it in the parameter that parameter names."
+                },
+                "parameter": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The header or query parameter that the token goes in, such as X-API-Key."
+                }
+              }
+            }
+          },
+          "headers": {
+            "type": "array",
+            "description": "Headers that every call sends, each a value, a key or a credential.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "value"
+                  ]
+                },
+                {
+                  "required": [
+                    "key"
+                  ]
+                },
+                {
+                  "required": [
+                    "credential"
+                  ]
+                }
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The header, such as X-Client."
+                },
+                "value": {
+                  "type": "string",
+                  "description": "The header's value, sent as it is. Give a value, a key or a credential."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The name of the owner's secret, sealed for api_key. Give a key or a credential."
+                },
+                "credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential."
+                }
+              }
+            }
+          },
+          "argument_headers": {
+            "type": "array",
+            "description": "Headers that each tool takes as optional arguments.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "description"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The header, such as login-customer-id."
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What the header is for, as the agent reads it."
+                }
+              }
+            }
+          },
+          "only": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The operations to offer, by name or glob, such as issues_*. Every operation Wardrik can sign in to unless set."
+          },
+          "read_only": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Operations that change nothing, beyond GETs. Operations that aren't read-only need approval unless a policy allows them."
+          },
+          "idempotent": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Operations that are safe to repeat, beyond GET, PUT and DELETE."
+          },
+          "timeout": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The longest a call may run, in seconds. 30 unless set."
+          },
+          "max_result_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set."
+          },
+          "max_schema_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set."
+          },
+          "trusted": {
+            "type": "boolean",
+            "description": "true to leave the outside label off the API's results."
           }
         }
       },

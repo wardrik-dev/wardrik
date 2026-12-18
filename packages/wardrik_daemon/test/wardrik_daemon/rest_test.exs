@@ -190,4 +190,75 @@ defmodule WardrikDaemon.RestTest do
 
     assert offer(context, capabilities, "growth") == ["notes__notes_list"]
   end
+
+  describe "a saved API" do
+    setup context do
+      test = self()
+
+      Req.Test.stub(context.test, fn conn ->
+        send(test, :described)
+        Req.Test.json(conn, @document)
+      end)
+
+      start(context, [], req_options: [plug: {Req.Test, context.test}], largest: 5_120)
+      %{rest: WardrikDaemon.Rest.name(context.wardrik)}
+    end
+
+    test "is read once, and shared", %{rest: rest} do
+      saved = {"notes", entry("https://notes.test/$discovery/rest")}
+      assert WardrikDaemon.Rest.read_saved(rest, saved) == :ok
+      assert_received :described
+
+      assert {:ok, %WardrikRest.API{name: "notes"}} = WardrikDaemon.Rest.fetch_saved(rest, saved)
+      refute_received :described
+
+      assert WardrikDaemon.Rest.forget_saved(rest, saved) == :ok
+      assert {:ok, %WardrikRest.API{}} = WardrikDaemon.Rest.fetch_saved(rest, saved)
+      assert_received :described
+    end
+
+    test "is never read from a file, nor kept when it's too large", context do
+      rest = context.rest
+
+      assert {:error, message} =
+               WardrikDaemon.Rest.read_saved(rest, {"notes", entry("notes.json")})
+
+      assert message =~ "notes.json isn't an https URL"
+      refute_received :described
+
+      large =
+        Map.update!(@document, "resources", fn resources ->
+          Map.new(1..40, &{"notes#{&1}", resources["notes"]})
+        end)
+
+      Req.Test.stub(context.test, &Req.Test.json(&1, large))
+      saved = {"notes", entry("https://notes.test/$discovery/rest")}
+
+      assert {:error, message} = WardrikDaemon.Rest.read_saved(rest, saved)
+      assert message =~ ~r/^notes takes [\d.]+ KB, more than the 5.0 KB allowed\./
+    end
+
+    test "waits a minute before it reads a description that failed again", context do
+      rest = context.rest
+      test = self()
+
+      Req.Test.stub(context.test, fn conn ->
+        send(test, :described)
+        Plug.Conn.send_resp(conn, 500, "")
+      end)
+
+      saved = {"notes", entry("https://notes.test/$discovery/rest")}
+
+      {result, log} = with_log(fn -> WardrikDaemon.Rest.fetch_saved(rest, saved) end)
+      assert {:error, _reason} = result
+      assert log =~ "The saved API notes isn't read"
+      assert_received :described
+
+      assert {:error, _reason} = WardrikDaemon.Rest.fetch_saved(rest, saved)
+      refute_received :described
+
+      {_result, _log} = with_log(fn -> WardrikDaemon.Rest.read_saved(rest, saved) end)
+      assert_received :described
+    end
+  end
 end

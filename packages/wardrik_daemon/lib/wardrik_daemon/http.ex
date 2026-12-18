@@ -19,6 +19,8 @@ defmodule WardrikDaemon.HTTP do
   | `GET /v1/owners/{owner}/ceilings` | an org's spend against each ceiling |
   | `GET /v1/owners/{owner}/computers` | the computers an owner's agents work in |
   | `PUT`, `DELETE /v1/owners/{owner}/computers/{name}` | saves or removes one; see `WardrikDaemon.OwnedComputers` |
+  | `GET /v1/owners/{owner}/apis` | the HTTP APIs an owner's agents call |
+  | `PUT`, `DELETE /v1/owners/{owner}/apis/{name}` | saves or removes one; see `WardrikDaemon.OwnedAPIs` |
   | `POST /v1/connections/{provider}/pair` | finishes a browser sign-in with its code |
   | `GET`, `PUT /v1/config` | the settings saved on the dashboard; see `WardrikDaemon.ConfigEditor` |
   | `GET /v1/health` | the checks of the deployment, and the secrets it needs; see `WardrikDaemon.Health` |
@@ -151,6 +153,18 @@ defmodule WardrikDaemon.HTTP do
 
   delete "/v1/owners/:owner/computers/:name" do
     run_operation(conn, "computers.remove", %{"owner" => owner, "name" => name})
+  end
+
+  get "/v1/owners/:owner/apis" do
+    run_operation(conn, "apis.list", %{"owner" => owner})
+  end
+
+  put "/v1/owners/:owner/apis/:name" do
+    run_operation(conn, "apis.put", %{"owner" => owner, "name" => name})
+  end
+
+  delete "/v1/owners/:owner/apis/:name" do
+    run_operation(conn, "apis.remove", %{"owner" => owner, "name" => name})
   end
 
   post "/v1/connections/:provider/pair" do

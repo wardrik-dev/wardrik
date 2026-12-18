@@ -1390,6 +1390,76 @@ Removes one of the owner's computers. Returns its last state. If an agent names 
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/computers/app -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
+## APIs
+
+These routes manage the [HTTP APIs](/build/apis/) that an owner saves for its agents. They need a
+role with the verbs `read`, `put` and `delete` on the `api` kind.
+
+### List APIs
+
+`GET /v1/owners/{owner}/apis`
+
+Lists the owner's APIs. The deployment's include those in `config.yaml`, with `"source": "config"`.
+`agents` lists the agents that name the API in their `tools`, of those you can read.
+
+```sh
+curl $WARDRIK_URL/v1/owners/acme/apis -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"apis": [{"owner": "acme", "name": "crm", "source": "runtime",
+           "openapi": "https://crm.example.com/openapi.json", "base_url": "https://crm.example.com",
+           "auth": [{"scheme": "token", "key": "CRM_TOKEN"}],
+           "agents": [{"id": "agt_01JZ8QK5V7M3T9", "name": "sales"}]}]}
+```
+
+### Save an API
+
+`PUT /v1/owners/{owner}/apis/{name}`
+
+Saves an API, or replaces the owner's API with that name. Wardrik reads the description first, and
+returns `400` with the reason if it can't. Agents use the new version from their next turn. If a tool
+in the configuration has the same name, the request returns `409`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `openapi` or `discovery` | string, required | the URL of the API's OpenAPI 3 description, in JSON or YAML, or of its Google Discovery document |
+| `base_url` | string, required | the URL that calls go to. Wardrik sends secrets only to this URL |
+| `auth` | array | where each scheme's token comes from. Each has a `scheme`, and either `key`, the name of the owner's secret sealed for `api_key`, or `credential`, the name of an OAuth app or of a broker's credential |
+| `schemes` | array | schemes that the description doesn't name. Each has a `name` and `in`: `bearer`, `header` or `query`. A `header` or `query` scheme also has `parameter`, the header or query parameter that the token goes in |
+| `headers` | array | headers that every call sends. Each has a `name`, and one of `value`, `key` or `credential` |
+| `argument_headers` | array | headers that each tool takes as optional arguments. Each has a `name` and a `description` |
+| `only` | array of strings | the operations to offer, by name or with `*`; default: every operation that Wardrik can sign in to |
+| `read_only` | array of strings | operations that change nothing, beyond `GET`s |
+| `idempotent` | array of strings | operations that are safe to repeat, beyond `GET`, `PUT` and `DELETE` |
+| `timeout` | number | the longest a call may run, in seconds; default `30` |
+| `max_result_bytes` | integer | the most bytes of an answer that the model reads, as JSON; default `131072` |
+| `max_schema_bytes` | integer | the size, as JSON, that each tool's schema is cut to where possible; default `16384` |
+| `trusted` | boolean | `true` leaves the `outside` label off the API's results |
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/owners/acme/apis/crm -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"openapi": "https://crm.example.com/openapi.json", "base_url": "https://crm.example.com",
+           "auth": [{"scheme": "token", "key": "CRM_TOKEN"}], "only": ["contacts_*"]}'
+```
+
+```json
+{"owner": "acme", "name": "crm", "source": "runtime", "openapi": "https://crm.example.com/openapi.json",
+ "base_url": "https://crm.example.com", "auth": [{"scheme": "token", "key": "CRM_TOKEN"}],
+ "only": ["contacts_*"], "agents": []}
+```
+
+### Remove an API
+
+`DELETE /v1/owners/{owner}/apis/{name}`
+
+Removes one of the owner's APIs. Returns its last state. If an agent names the API in its `tools`,
+the request returns `409`.
+
+```sh
+curl -X DELETE $WARDRIK_URL/v1/owners/acme/apis/crm -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
 ## Knowledge
 
 These routes read and write the files an owner shares with agents. See

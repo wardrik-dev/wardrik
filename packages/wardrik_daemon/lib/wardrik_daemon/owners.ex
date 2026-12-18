@@ -17,6 +17,7 @@ defmodule WardrikDaemon.Owners do
     :notify_target,
     :policy,
     :computer,
+    :api,
     :provider,
     :knowledge,
     :connection,

@@ -1,6 +1,6 @@
 defmodule WardrikDaemon.Settings do
   @moduledoc """
-  Lists, saves and removes an owner's MCP servers, notify targets, OAuth apps and computers: what
+  Lists, saves and removes an owner's MCP servers, notify targets, OAuth apps, computers and APIs: what
   `config.yaml` sets, and what was saved at runtime. The dashboard's settings pages and the
   `settings` tools use it. See `WardrikDaemon.SettingsTools`.
 
@@ -10,6 +10,7 @@ defmodule WardrikDaemon.Settings do
   | `notify_targets` | Wardrik's `notify_targets.*` | `notify_target` |
   | `oauth_apps` | Wardrik's `providers.*` | `provider` |
   | `computers` | the daemon's `computers.*` | `computer` |
+  | `apis` | the daemon's `apis.*` | `api` |
 
   Each function runs the operation for the caller in `WardrikDaemon.Operations`, so it checks
   `read`, `put` or `delete` on the owner's kind, as the HTTP API does.
@@ -23,7 +24,8 @@ defmodule WardrikDaemon.Settings do
     "servers" => %{operation: "servers"},
     "notify_targets" => %{operation: "notify_targets", listed: "targets"},
     "oauth_apps" => %{operation: "providers"},
-    "computers" => %{operation: "computers"}
+    "computers" => %{operation: "computers"},
+    "apis" => %{operation: "apis"}
   }
 
   @typedoc "The Wardrik's `:wardrik` name, the daemon's `:store`, and `:config`."
@@ -34,12 +36,12 @@ defmodule WardrikDaemon.Settings do
           optional(atom()) => term()
         }
 
-  @typedoc "One of `servers`, `notify_targets`, `oauth_apps` or `computers`."
+  @typedoc "One of `servers`, `notify_targets`, `oauth_apps`, `computers` or `apis`."
   @type kind() :: String.t()
 
   @doc "Returns the kinds, in the order the dashboard shows them."
   @spec kinds() :: [kind()]
-  def kinds, do: ~w(servers notify_targets oauth_apps computers)
+  def kinds, do: ~w(servers notify_targets oauth_apps computers apis)
 
   @doc "Returns the JSON Schema of the input that saves one of `kind`, without its owner."
   @spec input(kind()) :: map()

@@ -73,6 +73,8 @@ export type EveryDomain = "open";
  * Domains such as github.com or *.npmjs.org.
  */
 export type TheseDomains = string[];
+export type ApiInput = ApiInput1 & ApiInput2;
+export type ApiInput1 = AnOpenAPIDescription | ADiscoveryDocument;
 
 /**
  * A message in OpenTelemetry's GenAI shape. On message.started and message.delta only its id is given.
@@ -2436,6 +2438,34 @@ export interface AgentsReloadedData {
   assumed_by?: AssumedBy;
 }
 /**
+ * Someone removed an HTTP API an owner kept for their agents.
+ */
+export interface ApiRemovedData {
+  api: {
+    name: string;
+  };
+  /**
+   * The owner that keeps the API.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone saved an HTTP API an owner keeps for their agents.
+ */
+export interface ApiSavedData {
+  api: {
+    name: string;
+  };
+  /**
+   * The owner that keeps the API.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * Someone stopped a tool call an agent was running. The model receives an error, and the turn continues.
  */
 export interface CallKilledData {
@@ -3756,6 +3786,274 @@ export interface ComputerInput {
     credential?: string;
   })[];
 }
+export interface Apis {
+  apis: Api[];
+}
+export interface Api {
+  /**
+   * The owner that keeps the API.
+   */
+  owner: string;
+  /**
+   * The API's name.
+   */
+  name: string;
+  /**
+   * config for an API in config.yaml, or runtime for one that was saved.
+   */
+  source: "config" | "runtime";
+  /**
+   * The URL that calls go to. Wardrik sends secrets only to this URL.
+   */
+  base_url: string;
+  /**
+   * Where the token of each security scheme comes from, for each scheme the description or schemes names.
+   */
+  auth?: ({
+    [k: string]: unknown;
+  } & {
+    /**
+     * The scheme's name, as the description or schemes names it.
+     */
+    scheme: string;
+    /**
+     * The name of the owner's secret, sealed for api_key. Give a key or a credential.
+     */
+    key?: string;
+    /**
+     * The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential.
+     */
+    credential?: string;
+  })[];
+  /**
+   * Schemes the description doesn't name. Every operation sends them before its own, and auth gives each one a source.
+   */
+  schemes?: ((ABearerToken | AHeaderOrQueryParameter) & {
+    /**
+     * The scheme's name, which auth names.
+     */
+    name: string;
+    /**
+     * bearer sends the token as Authorization: Bearer. header and query send it in the parameter that parameter names.
+     */
+    in: "bearer" | "header" | "query";
+    /**
+     * The header or query parameter that the token goes in, such as X-API-Key.
+     */
+    parameter?: string;
+  })[];
+  /**
+   * Headers that every call sends, each a value, a key or a credential.
+   */
+  headers?: ({
+    [k: string]: unknown;
+  } & {
+    /**
+     * The header, such as X-Client.
+     */
+    name: string;
+    /**
+     * The header's value, sent as it is. Give a value, a key or a credential.
+     */
+    value?: string;
+    /**
+     * The name of the owner's secret, sealed for api_key. Give a key or a credential.
+     */
+    key?: string;
+    /**
+     * The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential.
+     */
+    credential?: string;
+  })[];
+  /**
+   * Headers that each tool takes as optional arguments.
+   */
+  argument_headers?: {
+    /**
+     * The header, such as login-customer-id.
+     */
+    name: string;
+    /**
+     * What the header is for, as the agent reads it.
+     */
+    description: string;
+  }[];
+  /**
+   * The operations to offer, by name or glob, such as issues_*. Every operation Wardrik can sign in to unless set.
+   */
+  only?: string[];
+  /**
+   * Operations that change nothing, beyond GETs. Operations that aren't read-only need approval unless a policy allows them.
+   */
+  read_only?: string[];
+  /**
+   * Operations that are safe to repeat, beyond GET, PUT and DELETE.
+   */
+  idempotent?: string[];
+  /**
+   * The longest a call may run, in seconds. 30 unless set.
+   */
+  timeout?: number;
+  /**
+   * The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set.
+   */
+  max_result_bytes?: number;
+  /**
+   * The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set.
+   */
+  max_schema_bytes?: number;
+  /**
+   * true to leave the outside label off the API's results.
+   */
+  trusted?: boolean;
+  /**
+   * Where the API's OpenAPI description is read from.
+   */
+  openapi?: string;
+  /**
+   * Where the API's Discovery document is read from.
+   */
+  discovery?: string;
+  /**
+   * The agents that list the API in their tools, of those the caller can read.
+   */
+  agents: {
+    id: string;
+    name: string;
+  }[];
+}
+export interface ABearerToken {
+  in?: "bearer";
+}
+export interface AHeaderOrQueryParameter {
+  in?: "header" | "query";
+}
+export interface AnOpenAPIDescription {
+  [k: string]: unknown;
+}
+export interface ADiscoveryDocument {
+  [k: string]: unknown;
+}
+export interface ApiInput2 {
+  /**
+   * The URL of the API's OpenAPI 3 description, in JSON or YAML. Give openapi or discovery.
+   */
+  openapi?: string;
+  /**
+   * The URL of the API's Google Discovery document. Give openapi or discovery.
+   */
+  discovery?: string;
+  /**
+   * The URL that calls go to. Wardrik sends secrets only to this URL.
+   */
+  base_url: string;
+  /**
+   * Where the token of each security scheme comes from, for each scheme the description or schemes names.
+   */
+  auth?: ({
+    [k: string]: unknown;
+  } & {
+    /**
+     * The scheme's name, as the description or schemes names it.
+     */
+    scheme: string;
+    /**
+     * The name of the owner's secret, sealed for api_key. Give a key or a credential.
+     */
+    key?: string;
+    /**
+     * The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential.
+     */
+    credential?: string;
+  })[];
+  /**
+   * Schemes the description doesn't name. Every operation sends them before its own, and auth gives each one a source.
+   */
+  schemes?: ((ABearerToken1 | AHeaderOrQueryParameter1) & {
+    /**
+     * The scheme's name, which auth names.
+     */
+    name: string;
+    /**
+     * bearer sends the token as Authorization: Bearer. header and query send it in the parameter that parameter names.
+     */
+    in: "bearer" | "header" | "query";
+    /**
+     * The header or query parameter that the token goes in, such as X-API-Key.
+     */
+    parameter?: string;
+  })[];
+  /**
+   * Headers that every call sends, each a value, a key or a credential.
+   */
+  headers?: ({
+    [k: string]: unknown;
+  } & {
+    /**
+     * The header, such as X-Client.
+     */
+    name: string;
+    /**
+     * The header's value, sent as it is. Give a value, a key or a credential.
+     */
+    value?: string;
+    /**
+     * The name of the owner's secret, sealed for api_key. Give a key or a credential.
+     */
+    key?: string;
+    /**
+     * The OAuth app, or the broker's credential, that gives a token of the person the agent works for, such as github. Give a key or a credential.
+     */
+    credential?: string;
+  })[];
+  /**
+   * Headers that each tool takes as optional arguments.
+   */
+  argument_headers?: {
+    /**
+     * The header, such as login-customer-id.
+     */
+    name: string;
+    /**
+     * What the header is for, as the agent reads it.
+     */
+    description: string;
+  }[];
+  /**
+   * The operations to offer, by name or glob, such as issues_*. Every operation Wardrik can sign in to unless set.
+   */
+  only?: string[];
+  /**
+   * Operations that change nothing, beyond GETs. Operations that aren't read-only need approval unless a policy allows them.
+   */
+  read_only?: string[];
+  /**
+   * Operations that are safe to repeat, beyond GET, PUT and DELETE.
+   */
+  idempotent?: string[];
+  /**
+   * The longest a call may run, in seconds. 30 unless set.
+   */
+  timeout?: number;
+  /**
+   * The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set.
+   */
+  max_result_bytes?: number;
+  /**
+   * The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set.
+   */
+  max_schema_bytes?: number;
+  /**
+   * true to leave the outside label off the API's results.
+   */
+  trusted?: boolean;
+}
+export interface ABearerToken1 {
+  in?: "bearer";
+}
+export interface AHeaderOrQueryParameter1 {
+  in?: "header" | "query";
+}
 export interface Computer {
   /**
    * The owner that keeps the computer.
@@ -3836,6 +4134,8 @@ export interface EventData {
   "wardrik.agent.started": AgentStartedData;
   "wardrik.agent.stopped": AgentStoppedData;
   "wardrik.agents.reloaded": AgentsReloadedData;
+  "wardrik.api.removed": ApiRemovedData;
+  "wardrik.api.saved": ApiSavedData;
   "wardrik.call.killed": CallKilledData;
   "wardrik.computer.removed": ComputerRemovedData;
   "wardrik.computer.saved": ComputerSavedData;

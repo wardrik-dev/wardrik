@@ -96,7 +96,7 @@ defmodule WardrikDaemon.CorpusTest do
 
     :ok = SavedConfig.put(daemon, %{"agents" => %{"max_per_node" => 100}})
 
-    computer = %{
+    computer = %WardrikDaemon.SavedTool{
       owner: "acme",
       name: "app",
       fields: %{

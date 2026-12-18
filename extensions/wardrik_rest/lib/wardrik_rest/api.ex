@@ -120,6 +120,8 @@ defmodule WardrikRest.API do
     * `{:credential, name}` - the token of whoever the turn acts for, from the agent's
       `Wardrik.Credentials`. Until they sign in, the call waits for them.
     * `{:key, name}` - a key from the agent's `Wardrik.Keys`, such as the org's own.
+    * `{:key, name, keys}` - a key from `keys`, a `Wardrik.Keys` as `{module, opts}`, whoever the
+      agent works for. Use it for keys that the API's owner holds.
     * A string, for a header only, sent as it is.
 
   Secrets go only to `:base_url`, never into arguments, answers or errors.
@@ -159,7 +161,10 @@ defmodule WardrikRest.API do
     req_options: []
   ]
 
-  @type source() :: {:credential, String.t()} | {:key, String.t()}
+  @type source() ::
+          {:credential, String.t()}
+          | {:key, String.t()}
+          | {:key, String.t(), Wardrik.Context.entry()}
 
   @type t() :: %__MODULE__{
           name: String.t(),
