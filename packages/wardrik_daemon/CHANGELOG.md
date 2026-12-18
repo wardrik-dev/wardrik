@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- When one of its tools needs an account that a person hasn't connected, the assistant that
+  `wardrik init` writes calls the tool anyway, and the chat asks the person to connect the account,
+  instead of the assistant pasting sign-in links. An
+  assistant file that `init` wrote before keeps its instructions.
+
 ## 0.1.10 (2026-12-17)
 
 - The dashboard comes with wardrik_web 0.1.7: the Model prices page searches models by name, and the

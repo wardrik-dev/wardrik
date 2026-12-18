@@ -231,6 +231,38 @@ defmodule WardrikWeb.Test.Server do
   defp reply("agent.read", _input),
     do: {:error, Wardrik.Error.new(:not_found, "There's no such agent.")}
 
+  defp reply("agent.timeline", %{"conversation" => "sign-in" <> _person}),
+    do:
+      {:ok,
+       %{
+         "cursor" => "c1",
+         "more" => false,
+         "items" => [
+           %{"id" => "m1", "kind" => "user", "text" => "Email Ana the notes", "sender" => "ana"},
+           %{
+             "id" => "r1",
+             "kind" => "run",
+             "status" => "waiting",
+             "steps" => [],
+             "interrupts" => [
+               %{
+                 "id" => "toolu_9",
+                 "reason" => "authorization",
+                 "message" => "Sign in to team-gmail at https://example.com/connect.",
+                 "name" => "gmail__send_email",
+                 "arguments" => %{"to" => "ana@example.com"}
+               }
+             ]
+           }
+         ]
+       }}
+
+  defp reply("agent.authorization", %{"conversation" => "sign-in other"}),
+    do: {:error, Wardrik.Error.new(:forbidden, "Only the person who signs in can see the link.")}
+
+  defp reply("agent.authorization", %{"interrupt" => "toolu_9"}),
+    do: {:ok, %{"url" => "https://example.com/connect/gmail"}}
+
   defp reply("agent.timeline", %{"before" => "m1"}),
     do:
       {:ok,
