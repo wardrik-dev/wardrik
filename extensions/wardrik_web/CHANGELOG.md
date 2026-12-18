@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-17)
 
 - The owner menu on the settings, Policies and Knowledge pages says how many items each owner has,
   and calls the deployment "Whole deployment" and the signed-in person "You".
