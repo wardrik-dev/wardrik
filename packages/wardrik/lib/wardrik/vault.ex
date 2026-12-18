@@ -58,8 +58,11 @@ defmodule Wardrik.Vault do
   @spec kinds() :: [kind()]
   def kinds, do: @kinds
 
-  @typedoc "An option's secret: the value itself, or `{:secret, name}` for one of `deployment/0`'s."
-  @type value() :: String.t() | {:secret, String.t()} | nil
+  @typedoc """
+  An option's secret: the value itself, `{:secret, name}` for one of `deployment/0`'s, or
+  `{:secret, owner, name}` for one that `owner` holds.
+  """
+  @type value() :: String.t() | {:secret, String.t()} | {:secret, String.t(), String.t()} | nil
 
   @deployment %Principal{id: "deployment"}
 
@@ -234,14 +237,21 @@ defmodule Wardrik.Vault do
       Wardrik.Vault.value(MyApp.Vault, {:secret, "SLACK_SIGNING_SECRET"})
       #=> {:ok, "8f14..."}
 
+      Wardrik.Vault.value(MyApp.Vault, {:secret, "acme", "SLACK_SIGNING_SECRET"})
+      #=> {:ok, "3c9a..."}
+
       Wardrik.Vault.value(MyApp.Vault, "8f14...")
       #=> {:ok, "8f14..."}
 
-  `{:secret, name}` is read on each call, so a new secret takes effect at once. A string or `nil`
-  comes back as it is.
+  A secret is read on each call, so a new secret takes effect at once. A string or `nil` comes back
+  as it is.
   """
   @spec value(t(), value()) :: {:ok, String.t() | nil} | {:error, term()}
   def value(vault, {:secret, name}) when is_binary(name), do: fetch(vault, @deployment, name)
+
+  def value(vault, {:secret, owner, name}) when is_binary(name),
+    do: fetch(vault, %Principal{id: owner}, name)
+
   def value(_vault, value) when is_binary(value) or is_nil(value), do: {:ok, value}
 
   @doc "Like `value/2`, without a running vault. See `read/4`."

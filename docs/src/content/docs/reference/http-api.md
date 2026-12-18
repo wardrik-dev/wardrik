@@ -1460,6 +1460,72 @@ the request returns `409`.
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/apis/crm -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
+## Chat apps
+
+These routes manage the [chat apps](/build/slack/#save-a-slack-app-while-wardrik-runs) that an org
+or the deployment saves for its agents. They need a role with the verbs `read`, `put` and `delete`
+on the `channel` kind.
+
+### List chat apps
+
+`GET /v1/owners/{owner}/channels`
+
+Lists the owner's chat apps. Those that `config.yaml` gives the owner come first, with
+`"source": "config"` and only their name and type. `agents` lists the agents that name the app in
+their `channels`, of those you can read.
+
+```sh
+curl $WARDRIK_URL/v1/owners/acme/channels -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"channels": [{"owner": "acme", "name": "support", "source": "runtime", "type": "slack",
+               "token": "SLACK_BOT_TOKEN", "signing_secret": "SLACK_SIGNING_SECRET",
+               "domains": {"acme.com": "acme"},
+               "agents": [{"id": "agt_01JZ8QK5V7M3T9", "name": "helpdesk"}]}]}
+```
+
+### Save a chat app
+
+`PUT /v1/owners/{owner}/channels/{name}`
+
+Saves a chat app and starts it, or replaces the owner's app with that name and starts it again. The
+owner is an org, whose agents the app serves, or `deployment`, for every org's. Seal the app's
+secrets for the owner first. A name that `config.yaml` or another owner uses returns `409`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | string, required | the kind of chat app: `slack` |
+| `token` | string | the name of the owner's secret that holds the bot token, sealed for `api_key`. Without it, the app keeps a token for each workspace it's added to |
+| `signing_secret` | string | the name of the owner's secret that holds the app's signing secret, sealed for `signing_secret`. The app then takes Slack's requests at `/v1/channels/{name}/events` and `/v1/channels/{name}/actions` |
+| `app_token` | string | the name of the owner's secret that holds an app-level token, sealed for `api_key`, to take Slack's requests over Socket Mode |
+| `client_id` | string | the app's client ID, to add one app to many workspaces |
+| `client_secret` | string | the name of the owner's secret that holds the app's client secret, sealed for `client_secret` |
+| `redirect_uri` | string | where Slack sends someone once they've added the app |
+| `domains` | object | the org each email domain's members are users in. An org's app maps only to that org |
+| `members` | object | the user each member acts as, by member ID, as `user:acme/@ana`. An org's app maps only to people in that org |
+| `direct` | string or object | the agent that answers direct messages, or `{"agent": NAME, "per": "member"}` |
+| `prompts` | array of strings | the prompts suggested when a member starts a conversation with the app |
+| `offering`, `deciding` | string | what a room with no agent, and a member who may not decide, are told |
+| `reasoning` | boolean | whether a thread shows the end of the model's reasoning while the agent works |
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/owners/acme/channels/support -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"type": "slack", "token": "SLACK_BOT_TOKEN", "signing_secret": "SLACK_SIGNING_SECRET",
+           "domains": {"acme.com": "acme"}}'
+```
+
+### Remove a chat app
+
+`DELETE /v1/owners/{owner}/channels/{name}`
+
+Stops and removes one of the owner's chat apps. Returns its last state. If an agent names the app
+in its `channels`, the request returns `409`.
+
+```sh
+curl -X DELETE $WARDRIK_URL/v1/owners/acme/channels/support -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
 ## Knowledge
 
 These routes read and write the files an owner shares with agents. See

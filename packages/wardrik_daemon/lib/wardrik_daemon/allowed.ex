@@ -19,6 +19,7 @@ defmodule WardrikDaemon.Allowed do
     policy: "policies",
     computer: "computers",
     api: "APIs",
+    channel: "channels",
     provider: "OAuth apps",
     connection: "connections"
   }

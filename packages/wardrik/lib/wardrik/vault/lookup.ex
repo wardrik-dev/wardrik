@@ -36,7 +36,8 @@ defmodule Wardrik.Vault.Lookup do
   end
 
   @doc """
-  Returns `opts` with each `{:secret, name}` read from the deployment's secrets, or `nil`.
+  Returns `opts` with each `{:secret, name}` read from the deployment's secrets, and each
+  `{:secret, owner, name}` from the owner's. A secret that isn't held becomes `nil`.
   """
   @spec resolve_secrets(Wardrik.t(), String.t(), keyword() | map()) :: keyword() | map()
   def resolve_secrets(wardrik, what, opts) when is_map(opts),
@@ -45,21 +46,27 @@ defmodule Wardrik.Vault.Lookup do
   def resolve_secrets(wardrik, what, opts) when is_list(opts),
     do: Enum.map(opts, &resolve_pair(wardrik, what, &1))
 
-  defp resolve_pair(wardrik, what, {key, {:secret, name} = ref}) when is_binary(name) do
+  defp resolve_pair(wardrik, what, {_key, {:secret, _name}} = pair),
+    do: read_pair(wardrik, what, pair)
+
+  defp resolve_pair(wardrik, what, {_key, {:secret, _owner, _name}} = pair),
+    do: read_pair(wardrik, what, pair)
+
+  defp resolve_pair(_wardrik, _what, pair), do: pair
+
+  defp read_pair(wardrik, what, {key, ref}) do
     case value(wardrik, ref) do
       {:ok, value} ->
         {key, value}
 
       {:error, _reason} ->
-        Logger.warning(
-          "#{what}'s #{key} names the secret #{name}, which the deployment hasn't sealed"
-        )
-
+        Logger.warning("#{what}'s #{key} names the secret #{name(ref)}, which isn't sealed")
         {key, nil}
     end
   end
 
-  defp resolve_pair(_wardrik, _what, pair), do: pair
+  defp name({:secret, name}), do: name
+  defp name({:secret, _owner, name}), do: name
 
   defp value(%Wardrik{vault_keys: []}, _ref), do: {:error, :no_keys}
 

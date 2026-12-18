@@ -80,10 +80,10 @@ defmodule WardrikDaemon.CLI.APIs do
 
   defp save([name], flags, cx) do
     with :ok <- check_description(flags),
-         {:ok, schemes} <- read_pairs(flags, :scheme),
+         {:ok, schemes} <- Context.read_pairs(flags, :scheme),
          {:ok, schemes} <- read_schemes(schemes),
-         {:ok, keys} <- read_pairs(flags, :key),
-         {:ok, credentials} <- read_pairs(flags, :credential) do
+         {:ok, keys} <- Context.read_pairs(flags, :key),
+         {:ok, credentials} <- Context.read_pairs(flags, :credential) do
       auth =
         for({scheme, secret} <- keys, do: %{"scheme" => scheme, "key" => secret}) ++
           for {scheme, app} <- credentials, do: %{"scheme" => scheme, "credential" => app}
@@ -107,17 +107,6 @@ defmodule WardrikDaemon.CLI.APIs do
 
   defp check_description(_flags),
     do: {:error, "Give the URL of the API's --openapi or --discovery description."}
-
-  defp read_pairs(flags, switch) do
-    pairs =
-      flags
-      |> Map.get(switch, [])
-      |> Enum.map(&String.split(&1, "=", parts: 2))
-
-    if Enum.all?(pairs, &match?([_name, _value], &1)),
-      do: {:ok, Enum.map(pairs, &List.to_tuple/1)},
-      else: {:error, "Give --#{switch} as NAME=VALUE."}
-  end
 
   defp read_schemes(pairs) do
     schemes = Enum.map(pairs, &read_scheme/1)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Orgs and the deployment save chat apps, such as Slack apps, while Wardrik runs, with `channels.list`,
+  `channels.put` and `channels.remove`, `wardrik channel`, and the assistant's `channel_save`. A
+  saved app starts at once on every node, reads the owner's secrets each time it uses them, and
+  can't be removed while an agent lists it.
 - People can save where agents' events are posted while the daemon runs, as `events` in the saved
   settings: on the dashboard's Settings page, with `wardrik config save`, over HTTP, or by asking the
   assistant. Without a `secret`, each request is signed with the deployment's secret `EVENTS_SECRET`,

@@ -20,6 +20,7 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.Docs
   alias WardrikDaemon.Health
   alias WardrikDaemon.OwnedAPIs
+  alias WardrikDaemon.OwnedChannels
   alias WardrikDaemon.OwnedComputers
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Tokens
@@ -143,7 +144,7 @@ defmodule WardrikDaemon.Operations do
 
   @inputs Map.new(@operations, fn {id, operation} -> {id, JSV.build!(operation.input)} end)
 
-  @saved %{"computers" => OwnedComputers, "apis" => OwnedAPIs}
+  @saved %{"computers" => OwnedComputers, "apis" => OwnedAPIs, "channels" => OwnedChannels}
   @verbs %{"list" => "read", "put" => "put", "remove" => "delete"}
   @saved_operations for {kind, module} <- @saved,
                         {verb, permission} <- @verbs,

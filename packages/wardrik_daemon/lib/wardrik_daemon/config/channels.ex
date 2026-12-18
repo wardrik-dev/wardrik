@@ -60,6 +60,21 @@ defmodule WardrikDaemon.Config.Channels do
     Options.each(section, &channel(&1, &2, org))
   end
 
+  @doc """
+  Reads one channel, `{name, channel}`, as `read/2` reads each, serving `org`'s agents, or every
+  org's for `"*"`.
+  """
+  @spec read_channel({String.t(), map()}, String.t()) ::
+          {:ok, {module(), keyword()}} | {:error, String.t()}
+  def read_channel({name, channel}, org), do: channel(name, channel, org)
+
+  @doc "Returns the kind of channel that `adapter` runs, as `type` names it."
+  @spec type(module()) :: String.t()
+  def type(adapter) do
+    {type, ^adapter} = Enum.find(@types, &match?({_type, ^adapter}, &1))
+    type
+  end
+
   defp channel(name, %{"type" => type} = channel, org) do
     path = "channels.#{name}"
 

@@ -110,6 +110,16 @@ defmodule WardrikWeb.SettingPage do
         "HTTP APIs that agents call, from an OpenAPI or Discovery description at a URL. Each of the API's operations is a tool. To give an agent an API, add the API's name to the agent's tools."
     },
     %{
+      key: :channels,
+      path: "channels",
+      label: "Channels",
+      noun: "channel",
+      behaviour: WardrikWeb.Settings,
+      live: WardrikWeb.SettingsLive,
+      lead:
+        "Chat apps, such as Slack apps, that people reach agents through. An org's serves its agents, and the deployment's serves every org's. Seal its secrets first, and give their names. To make one available to an agent, add its name to the agent's channels."
+    },
+    %{
       key: :prices,
       path: "prices",
       label: "Model prices",

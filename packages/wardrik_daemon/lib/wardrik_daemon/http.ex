@@ -21,6 +21,8 @@ defmodule WardrikDaemon.HTTP do
   | `PUT`, `DELETE /v1/owners/{owner}/computers/{name}` | saves or removes one; see `WardrikDaemon.OwnedComputers` |
   | `GET /v1/owners/{owner}/apis` | the HTTP APIs an owner's agents call |
   | `PUT`, `DELETE /v1/owners/{owner}/apis/{name}` | saves or removes one; see `WardrikDaemon.OwnedAPIs` |
+  | `GET /v1/owners/{owner}/channels` | the chat apps an org or the deployment saved |
+  | `PUT`, `DELETE /v1/owners/{owner}/channels/{name}` | saves or removes one; see `WardrikDaemon.OwnedChannels` |
   | `POST /v1/connections/{provider}/pair` | finishes a browser sign-in with its code |
   | `GET`, `PUT /v1/config` | the settings saved on the dashboard; see `WardrikDaemon.ConfigEditor` |
   | `GET /v1/health` | the checks of the deployment, and the secrets it needs; see `WardrikDaemon.Health` |
@@ -165,6 +167,18 @@ defmodule WardrikDaemon.HTTP do
 
   delete "/v1/owners/:owner/apis/:name" do
     run_operation(conn, "apis.remove", %{"owner" => owner, "name" => name})
+  end
+
+  get "/v1/owners/:owner/channels" do
+    run_operation(conn, "channels.list", %{"owner" => owner})
+  end
+
+  put "/v1/owners/:owner/channels/:name" do
+    run_operation(conn, "channels.put", %{"owner" => owner, "name" => name})
+  end
+
+  delete "/v1/owners/:owner/channels/:name" do
+    run_operation(conn, "channels.remove", %{"owner" => owner, "name" => name})
   end
 
   post "/v1/connections/:provider/pair" do

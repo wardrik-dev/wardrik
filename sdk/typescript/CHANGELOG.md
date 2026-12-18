@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `client.channels` lists, saves and removes the chat apps of an org or the deployment.
 - `config.save` takes `events`, where agents' events are posted.
 - `client.computers` lists, saves and removes the computers that an owner's agents work in.
 - `client.apis` lists, saves and removes the HTTP APIs that an owner's agents call.

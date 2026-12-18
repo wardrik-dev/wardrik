@@ -45,6 +45,7 @@ see [From another machine](#from-another-machine).
 | MCP servers, Secrets, Notify targets, OAuth apps | add, edit and remove each. An entry from `config.yaml` opens read-only, but you can save a copy under a new name. A secret's value is never shown, so enter it again to change the secret. Paste an `.env` file on the Secrets page to save several at once |
 | Computers | save, edit and remove the [computers](/build/computers/) that agents work in, and see which agents use each |
 | APIs | save, edit and remove the [HTTP APIs](/build/apis/) that agents call, and see which agents use each |
+| Channels | save, edit and remove an org's or the deployment's [chat apps](/build/slack/#save-a-slack-app-while-wardrik-runs), and see which agents list each |
 | Model prices | what models cost, for models the catalog has no price for. Use another model's price, or set your own. A price from `config.yaml` can't be changed here |
 | Connections | your accounts on other services; connect and disconnect them |
 | Health | the checks [`wardrik doctor`](/reference/cli/) runs, with failures first, and a field for each secret the deployment needs and doesn't have |

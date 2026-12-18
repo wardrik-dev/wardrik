@@ -19,7 +19,8 @@ defmodule WardrikDaemon.Authorizer do
       they own. The only other role that covers it is `admin`.
     * Everyone manages their own connections.
     * Making an agent is `create` on `agent`. A rule with `names` doesn't allow it.
-    * Removing a secret, MCP server, webhook, computer, API, OAuth app, connection or token is `delete`.
+    * Removing a secret, MCP server, webhook, computer, API, channel, OAuth app, connection or token
+      is `delete`.
     * A chat member acts as the user `WardrikDaemon.ChannelMembers` maps them to. They may only
       `ask`, `read`, `events` and decide, on the agents of the workspace's owner. Whoever asked
       for a turn may always decide its calls, and stop it.
@@ -55,6 +56,7 @@ defmodule WardrikDaemon.Authorizer do
     :policy,
     :computer,
     :api,
+    :channel,
     :provider,
     :knowledge,
     :ceiling,
@@ -151,6 +153,7 @@ defmodule WardrikDaemon.Authorizer do
               :policy,
               :computer,
               :api,
+              :channel,
               :provider,
               :knowledge,
               :agents

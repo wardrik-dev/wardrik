@@ -128,6 +128,13 @@ defmodule WardrikDaemon.Running do
               %{wardrik: name, store: daemon},
               config.org
             ),
+          added_channels: fn ->
+            WardrikDaemon.OwnedChannels.list_started(%{
+              wardrik: name,
+              store: daemon,
+              org: config.org
+            })
+          end,
           notify: config.notify,
           sinks: events,
           defaults: config.defaults,

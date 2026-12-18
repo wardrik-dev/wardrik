@@ -32,6 +32,9 @@ import type {
   Calls,
   Cancelled,
   Ceilings,
+  Channel,
+  ChannelInput,
+  Channels,
   Computer,
   ComputerInput,
   Computers,
@@ -714,6 +717,28 @@ export const operations = {
     query: [],
     body: false,
   },
+  "channels.list": {
+    method: "GET",
+    path: "/v1/owners/{owner}/channels",
+    path_params: ["owner"],
+    query: [],
+    body: false,
+    unwrap: "channels",
+  },
+  "channels.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/channels/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "channels.remove": {
+    method: "DELETE",
+    path: "/v1/owners/{owner}/channels/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
   "connections.pair": {
     method: "POST",
     path: "/v1/connections/{provider}/pair",
@@ -1216,6 +1241,22 @@ export interface Inputs {
     /** The API's name. */
     name: string;
   };
+  "channels.list": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+  };
+  "channels.put": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+    /** The channel's name. */
+    name: string;
+  } & ChannelInput;
+  "channels.remove": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+    /** The channel's name. */
+    name: string;
+  };
   "connections.pair": {
     /** The account's name, as connections.list answers it. */
     provider: string;
@@ -1324,6 +1365,9 @@ export interface Outputs {
   "apis.list": Apis["apis"];
   "apis.put": Api;
   "apis.remove": Api;
+  "channels.list": Channels["channels"];
+  "channels.put": Channel;
+  "channels.remove": Channel;
   "connections.pair": Connection;
   "tokens.list": Tokens["tokens"];
   "tokens.create": TokenCreated;
@@ -2658,6 +2702,58 @@ export class ApisOperations {
   }
 }
 
+/** The `channels.*` operations. */
+export class ChannelsOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List an owner's chat apps.
+   *
+   * The chat apps, such as Slack apps, that an org or the deployment saved, with the agents that list each one. The listing includes those that config.yaml gives the owner, with source set to config, which can be changed only there.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  list(owner: string, options: CallOptions = {}): Promise<Outputs["channels.list"]> {
+    return this.#runner.call("channels.list", { owner }, options);
+  }
+
+  /**
+   * Save a chat app.
+   *
+   * Saves a chat app, such as a Slack app, for an org's agents, or for every org's when the owner is the deployment, or replaces the owner's chat app with the same name. It starts at once, with no restart. Seal its secrets for the owner first, and give their names. A channel's name is the deployment's own: you can't use one that config.yaml or another owner uses. An org's channel maps members only to that org.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  put(
+    owner: string,
+    name: string,
+    input: ChannelInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["channels.put"]> {
+    return this.#runner.call("channels.put", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Remove a chat app.
+   *
+   * Removes one of the owner's chat apps, and stops it. You can't remove a chat app while an agent lists it in its channels.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  remove(
+    owner: string,
+    name: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["channels.remove"]> {
+    return this.#runner.call("channels.remove", { owner, name }, options);
+  }
+}
+
 /** The `tokens.*` operations. */
 export class TokensOperations {
   readonly #runner: Runner;
@@ -2843,6 +2939,8 @@ export class Operations {
   readonly computers: ComputersOperations;
   /** The `apis.*` operations. */
   readonly apis: ApisOperations;
+  /** The `channels.*` operations. */
+  readonly channels: ChannelsOperations;
   /** The `tokens.*` operations. */
   readonly tokens: TokensOperations;
   /** The `config.*` operations. */
@@ -2870,6 +2968,7 @@ export class Operations {
     this.ceilings = new CeilingsOperations(runner);
     this.computers = new ComputersOperations(runner);
     this.apis = new ApisOperations(runner);
+    this.channels = new ChannelsOperations(runner);
     this.tokens = new TokensOperations(runner);
     this.config = new ConfigOperations(runner);
     this.health = new HealthOperations(runner);
