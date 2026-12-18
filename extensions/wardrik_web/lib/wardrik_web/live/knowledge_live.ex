@@ -4,6 +4,7 @@ defmodule WardrikWeb.KnowledgeLive do
 
   import WardrikWeb.Components
 
+  alias WardrikWeb.Owners
   alias WardrikWeb.SettingPage
 
   @impl true
@@ -18,6 +19,7 @@ defmodule WardrikWeb.KnowledgeLive do
         source: source,
         owners: list_owners(source, socket.assigns.scope),
         owner: nil,
+        counts: %{},
         file: nil
       )
 
@@ -29,8 +31,16 @@ defmodule WardrikWeb.KnowledgeLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    owner = params["owner"] || List.first(socket.assigns.owners)
-    {:noreply, assign(socket, owner: owner, file: params["file"])}
+    %{owners: owners, scope: scope} = socket.assigns
+    owner = params["owner"] || List.first(owners)
+    counts = Owners.count(owners, &list_files(scope, &1))
+    {:noreply, assign(socket, owner: owner, file: params["file"], counts: counts)}
+  end
+
+  defp list_files(scope, owner) do
+    with {:ok, %{"files" => files}} <-
+           Wardrik.Scope.run(scope, "knowledge.list", %{"owner" => owner}),
+         do: {:ok, files}
   end
 
   @impl true
@@ -72,7 +82,7 @@ defmodule WardrikWeb.KnowledgeLive do
   def render(assigns) do
     ~H"""
     <.head title={@page.label} lead={@page.lead} />
-    <.owner_picker owners={@owners} owner={@owner} />
+    <.owner_picker owners={@owners} owner={@owner} counts={@counts} person={@scope.principal.id} />
     <.live_component
       module={WardrikWeb.FilesComponent}
       id={"knowledge-" <> @owner}

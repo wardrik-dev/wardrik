@@ -46,6 +46,8 @@ defmodule WardrikWeb.SettingsTest do
     refute has_element?(view, "button[phx-click=remove][phx-value-name=github]")
     refute has_element?(view, "button[phx-click=remove][phx-value-name=search]")
     assert has_element?(view, "input[type=password][name='input[token]']")
+    assert has_element?(view, "#owner-select option[value=acme]", "acme (3)")
+    assert has_element?(view, "#owner-select option[value=ana]", "You (1)")
 
     view
     |> element("#owner-picker")
@@ -85,6 +87,7 @@ defmodule WardrikWeb.SettingsTest do
     assert html =~ "Saved jira."
     refute html =~ "That name is taken."
     assert html =~ "https://jira.test"
+    assert has_element?(view, "#owner-select option[value=acme]", "acme (4)")
 
     html =
       view
@@ -100,6 +103,7 @@ defmodule WardrikWeb.SettingsTest do
 
     assert html =~ "Removed jira."
     refute render(view) =~ "jira.test"
+    assert has_element?(view, "#owner-select option[value=acme]", "acme (3)")
   end
 
   test "changes a server in place, and copies one it can't change", %{conn: conn} do
