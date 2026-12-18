@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A call that waits for a person to sign in shows as a card with a button to connect the account,
+  in place of Approve. The button opens the sign-in page in a new tab, and the agent goes on by
+  itself once the person signs in. Only the person who can sign in sees the button.
 - The chat and agent pages show the newest 30 items of a conversation, and add the 30 before them
   when the reader scrolls to the top. They read only the newest items each time the conversation
   changes. `WardrikWeb.Timeline.put_timeline/2` replaces `put_items/2`, and pages call

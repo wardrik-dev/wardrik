@@ -113,16 +113,39 @@ defmodule WardrikWeb.Timeline do
 
     case follow_on(before, page, timeline["more"]) do
       {:ok, older} ->
+        changed = list_changed(items, page, before)
+
         socket
         |> assign(:shown, older ++ page)
-        |> stream(:items, list_changed(items, page, before))
+        |> stream_items(changed, [])
 
       :error ->
         socket
         |> assign(shown: page, more: timeline["more"] == true)
-        |> stream(:items, items, reset: true)
+        |> stream_items(items, reset: true)
     end
   end
+
+  defp stream_items(socket, items, opts) do
+    linked = Enum.map(items, &link_sign_ins(socket, &1))
+    stream(socket, :items, linked, opts)
+  end
+
+  defp link_sign_ins(socket, %{"status" => "waiting", "interrupts" => [_ | _]} = item),
+    do: Map.update!(item, "interrupts", fn asks -> Enum.map(asks, &link_sign_in(socket, &1)) end)
+
+  defp link_sign_ins(_socket, item), do: item
+
+  defp link_sign_in(socket, %{"reason" => "authorization", "id" => id} = interrupt) do
+    input = Map.put(socket.assigns.input, "interrupt", id)
+
+    case Wardrik.Scope.run(socket.assigns.scope, "agent.authorization", input) do
+      {:ok, %{"url" => url}} -> Map.put(interrupt, "url", url)
+      {:error, _error} -> interrupt
+    end
+  end
+
+  defp link_sign_in(_socket, interrupt), do: interrupt
 
   defp drop_finished(%{assigns: %{finished: []}} = socket), do: socket
 
@@ -228,9 +251,11 @@ defmodule WardrikWeb.Timeline do
   def put_older(socket, %{"items" => items} = timeline) do
     older = Enum.map(items, &{&1["id"], :erlang.phash2(&1)})
 
+    oldest_last = Enum.reverse(items)
+
     socket
     |> assign(shown: older ++ socket.assigns.shown, more: timeline["more"] == true)
-    |> stream(:items, Enum.reverse(items), at: 0)
+    |> stream_items(oldest_last, at: 0)
   end
 
   defp run_async(socket, action, id, input) do
@@ -422,6 +447,14 @@ defmodule WardrikWeb.Timeline do
   def tool_name(nil), do: "a tool"
   def tool_name(name), do: String.replace(name, "__", "/", global: false)
 
+  defp describe_sign_in(nil),
+    do: %{title: "Connect an account", need: "The agent needs one of your accounts."}
+
+  defp describe_sign_in(tool) do
+    [server | _rest] = String.split(tool, "__", parts: 2)
+    %{title: "Connect #{server}", need: "The agent needs your #{server} account."}
+  end
+
   @doc "The box to write a message in. Enter sends it; Shift+Enter starts a new line. It empties once the message is sent."
   attr :placeholder, :string, default: "Send a message"
 
@@ -519,6 +552,44 @@ defmodule WardrikWeb.Timeline do
   defp short?(value), do: is_number(value) or is_boolean(value)
 
   attr :interrupt, :map, required: true
+
+  defp ask(%{interrupt: %{"reason" => "authorization"}} = assigns) do
+    assigns = assign(assigns, :sign_in, describe_sign_in(assigns.interrupt["name"]))
+
+    ~H"""
+    <div
+      class="ask sign-in"
+      data-interrupt={@interrupt["id"]}
+      data-undecided={JS.remove_class("deciding")}
+    >
+      <div class="why">{@sign_in.title}</div>
+      <div class="sub">
+        {@sign_in.need} Once you connect it, the agent goes on by itself.
+      </div>
+      <p :if={!@interrupt["url"]} class="sub">
+        Only the person that the agent works for can connect the account.
+      </p>
+      <p class="deciding-note" role="status">Sending your decision…</p>
+      <div class="actions">
+        <a
+          :if={@interrupt["url"]}
+          class="btn primary"
+          href={@interrupt["url"]}
+          target="_blank"
+          rel="noopener"
+        >{@sign_in.title}</a>
+        <button
+          class="btn danger"
+          type="button"
+          phx-click={
+            JS.push("deny", value: %{interrupt: @interrupt["id"]})
+            |> JS.add_class("deciding", to: {:closest, ".ask"})
+          }
+        >Reject</button>
+      </div>
+    </div>
+    """
+  end
 
   defp ask(assigns) do
     ~H"""

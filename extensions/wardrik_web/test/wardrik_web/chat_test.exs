@@ -193,6 +193,37 @@ defmodule WardrikWeb.ChatTest do
     refute has_element?(view, "#timeline[phx-viewport-top]")
   end
 
+  test "asks the person to connect an account with a button, and links it only for them", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage?conversation=sign-in")
+
+    assert has_element?(view, ".ask.sign-in .why", "Connect gmail")
+    assert has_element?(view, ".ask.sign-in .sub", "The agent needs your gmail account.")
+
+    assert has_element?(
+             view,
+             ~s(.ask.sign-in a.btn[href="https://example.com/connect/gmail"][target="_blank"]),
+             "Connect gmail"
+           )
+
+    refute has_element?(view, ".ask.sign-in", "Approve")
+    refute render(view) =~ "https://example.com/connect."
+    assert %{"interrupt" => "toolu_9"} = last("agent.authorization")
+
+    view
+    |> element(".ask.sign-in button", "Reject")
+    |> render_click()
+
+    render_async(view)
+    assert %{"interrupt" => "toolu_9"} = last("agent.deny")
+
+    {:ok, other, _html} = live(conn, "/ops/chat/triage?conversation=sign-in%20other")
+    assert has_element?(other, ".ask.sign-in .why", "Connect gmail")
+    refute has_element?(other, ".ask.sign-in a.btn")
+    assert has_element?(other, ".ask.sign-in", "Only the person that the agent works for")
+  end
+
   test "keeps the older items it shows while the newest page moves on" do
     [m1, r1, m2, r2, m3] =
       for id <- ~w(m1 r1 m2 r2 m3), do: %{"id" => id, "kind" => "user", "text" => id}
