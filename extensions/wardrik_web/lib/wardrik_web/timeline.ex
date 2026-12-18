@@ -52,7 +52,7 @@ defmodule WardrikWeb.Timeline do
     socket
     |> stream_configure(:items, dom_id: &"item-#{&1["id"]}")
     |> stream(:items, [])
-    |> assign(shown: [], received: %{}, draw_due: false)
+    |> assign(shown: [], received: %{}, finished: [], draw_due: false)
     |> attach_hook(:draw_drafts, :handle_info, &draw_drafts/2)
   end
 
@@ -69,16 +69,30 @@ defmodule WardrikWeb.Timeline do
   changed since the last call.
 
   When an item it showed before is gone, as after the conversation is cleared, it replaces them all.
+  The answers that finished streaming go in the same update, since the items now hold them.
   """
   @spec put_items(Phoenix.LiveView.Socket.t(), [map()]) :: Phoenix.LiveView.Socket.t()
   def put_items(socket, items) do
     shown = Enum.map(items, &{&1["id"], :erlang.phash2(&1)})
     before = socket.assigns.shown
-    socket = assign(socket, :shown, shown)
+
+    socket =
+      socket
+      |> assign(:shown, shown)
+      |> drop_finished()
 
     if continues?(shown, before),
       do: stream(socket, :items, list_changed(items, shown, before)),
       else: stream(socket, :items, items, reset: true)
+  end
+
+  defp drop_finished(%{assigns: %{finished: []}} = socket), do: socket
+
+  defp drop_finished(socket) do
+    socket
+    |> update(:received, &Map.drop(&1, socket.assigns.finished))
+    |> assign(:finished, [])
+    |> draw()
   end
 
   defp continues?(shown, before) do
@@ -154,7 +168,8 @@ defmodule WardrikWeb.Timeline do
   defp put_present(map, key, value), do: Map.put(map, key, value)
 
   @doc """
-  Adds a streamed piece of an answer, and drops the answer once it's complete.
+  Adds a streamed piece of an answer. A complete answer stays until `put_items/2` shows the items
+  that hold it, so it never leaves the page in between.
 
   `WardrikWeb.Drafts` shows the pieces at most once every #{@draw_every} ms.
   """
@@ -175,9 +190,7 @@ defmodule WardrikWeb.Timeline do
         %{"type" => "wardrik.message.completed", "data" => %{"message" => %{"id" => id}}},
         socket
       ) do
-    socket
-    |> update(:received, &Map.delete(&1, id))
-    |> draw()
+    update(socket, :finished, &[id | &1])
   end
 
   def add_draft(_event, socket), do: socket

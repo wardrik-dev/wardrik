@@ -1,11 +1,29 @@
 (() => {
   const meta = (name) => document.querySelector(`meta[name='${name}']`).getAttribute("content")
+  // The page stays at its end while the reader is there, whatever makes it grow: a new message,
+  // the composer box below it, an image that loads. Scrolling up stops it until they scroll back down.
+  const follow = { hooks: 0, pinned: true }
+  const atEnd = () => window.innerHeight + window.scrollY >= document.body.scrollHeight - 80
+  const toEnd = () => window.scrollTo(0, document.body.scrollHeight)
+  const watchScroll = () => { follow.pinned = atEnd() }
+  const grown = new ResizeObserver(() => { if (follow.pinned) toEnd() })
   const hooks = {
     // Keeps a growing timeline pinned to its end while the reader is already there.
     FollowEnd: {
-      mounted() { window.scrollTo(0, document.body.scrollHeight) },
-      beforeUpdate() { this.pinned = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80 },
-      updated() { if (this.pinned) window.scrollTo(0, document.body.scrollHeight) }
+      mounted() {
+        if (follow.hooks++ === 0) {
+          follow.pinned = true
+          window.addEventListener("scroll", watchScroll, { passive: true })
+          grown.observe(document.body)
+        }
+        toEnd()
+      },
+      destroyed() {
+        if (--follow.hooks === 0) {
+          window.removeEventListener("scroll", watchScroll)
+          grown.disconnect()
+        }
+      }
     },
     // Sends the composer's form on Enter; Shift+Enter makes a new line. Empties it once sent.
     SendOnEnter: {
@@ -196,10 +214,16 @@
     params: { _csrf_token: meta("csrf-token") },
     hooks,
     // A <details> the reader opened or closed stays that way when the page updates. Until then,
-    // the page decides. A colored code block whose text is unchanged stays as it is.
+    // the page decides. A colored code block whose text is unchanged stays as it is. A text box
+    // the reader resized keeps its size: the browser sets it as a style the page doesn't have.
     dom: {
       onBeforeElUpdated(from, to) {
         if (from.tagName === "CODE" && from.dataset.colored === to.textContent) return false
+        if (from.tagName === "TEXTAREA") {
+          for (const side of ["height", "width"]) {
+            if (from.style[side] && !to.style[side]) to.style[side] = from.style[side]
+          }
+        }
         if (from.tagName === "DETAILS" && from.dataset.toggled) {
           to.open = from.open
           to.dataset.toggled = "1"

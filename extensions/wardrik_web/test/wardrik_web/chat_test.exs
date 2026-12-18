@@ -70,7 +70,10 @@ defmodule WardrikWeb.ChatTest do
   test "starts a new chat, which reads as empty until its first message", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/chat/triage")
 
-    render_click(view, "new", %{})
+    view
+    |> element(".side .agent.open button.new")
+    |> render_click()
+
     assert {path, _flash} = assert_redirect(view)
     assert %URI{path: "/ops/chat/triage", query: query} = URI.parse(path)
     assert %{"conversation" => "web " <> _stamp = conversation} = URI.decode_query(query)
@@ -179,7 +182,9 @@ defmodule WardrikWeb.ChatTest do
   defp mark_sent(socket),
     do: update_in(socket.assigns.streams.items, &Phoenix.LiveView.LiveStream.prune/1)
 
-  test "draws the pieces of an answer together, and drops it once complete", %{conn: conn} do
+  test "draws the pieces of an answer together, and keeps it until the timeline holds it", %{
+    conn: conn
+  } do
     {:ok, view, _html} = live(conn, "/ops/chat/triage")
     message = %{"message" => %{"id" => "m9"}}
 
@@ -196,6 +201,10 @@ defmodule WardrikWeb.ChatTest do
 
     event = %{"type" => "wardrik.message.completed", "data" => message}
     send(view.pid, {WardrikWeb.Follow, {:event, event, nil}})
+    render(view)
+    assert has_element?(view, "#draft-m9 p", "Two.")
+
+    send(view.pid, {WardrikWeb.Follow, :reload})
     render(view)
     refute has_element?(view, "#draft-m9")
   end
