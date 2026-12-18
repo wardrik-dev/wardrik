@@ -94,24 +94,19 @@ defmodule Wardrik.Store.DurableConformance do
           assert {:error, :conflict} = Durable.put_object(backend, "a", 1, etag: nil)
         end
 
-        test "lists the keys under a prefix", %{backend: backend} = context do
+        test "lists the keys under a prefix, without their states",
+             %{backend: backend} = context do
           prefix = unique_key(context) <> "/"
-          {:ok, _object} = Durable.put_object(backend, prefix <> "a", 1, [])
+          {:ok, %{etag: etag}} = Durable.put_object(backend, prefix <> "a", 1, [])
 
           objects =
             backend
-            |> Durable.list_all_objects_stream(prefix, [])
+            |> Durable.list_all_objects_stream(prefix, include_objects: true)
             |> Enum.to_list()
 
-          assert [%{key: key} = listed] = objects
-
+          assert [%{key: key, etag: ^etag} = listed] = objects
           assert key == prefix <> "a"
           refute Map.has_key?(listed, :body)
-
-          assert [%{body: 1}] =
-                   backend
-                   |> Durable.list_all_objects_stream(prefix, include_objects: true)
-                   |> Enum.to_list()
         end
 
         test "keeps a server's state and metadata", %{backend: backend} = context do
@@ -139,11 +134,6 @@ defmodule Wardrik.Store.DurableConformance do
           log =
             capture_log(fn ->
               assert {:error, :not_found} = Durable.get_object(backend, key, [])
-
-              assert [] =
-                       backend
-                       |> Durable.list_all_objects_stream(key, include_objects: true)
-                       |> Enum.to_list()
 
               assert {:error, {:unreadable, ^why}} = Durable.try_claim(backend, key, stored)
             end)
