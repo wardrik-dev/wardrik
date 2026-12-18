@@ -11,6 +11,12 @@
 - `agent.timeline` takes `"limit"`, to return only the newest items, and `"before"`, an item ID, to
   return the items before that item. Its answer says in `"more"` whether older items remain.
   `Wardrik.EventLog.Timeline.page/2` returns one page of a timeline.
+- Saving an agent writes only the part of its conversation that changed. `Wardrik.Store.Durable`
+  keeps each list longer than 16 items in pages beside the saved state, and a save writes only
+  new pages. Before, each step of a turn saved the whole conversation again, twice.
+- DurableServer's discovery no longer reads every saved agent every 30 seconds. Listings name each
+  saved state without reading it, so sleeping agents cost nothing until they change.
+- A saved state written by this release can't be read by an earlier release.
 
 ## 0.1.7 (2026-12-17)
 

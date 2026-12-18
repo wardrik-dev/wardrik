@@ -15,6 +15,17 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
       * Discovery passes it over, and starting it again is refused with
         `{:unreadable, reason}`. Only `discard/2` removes it.
 
+    A saved state can hold long lists, such as an agent's conversation. The backend keeps each
+    list longer than 16 items in pages of up to 16 items, in the `pages` scope beside the
+    state. Each page is named by a hash of its items. A save writes only the pages that the
+    previous save didn't have, and removes the pages that the new state no longer uses. Saving
+    an agent after each step of a long conversation therefore writes only the last page or two,
+    not the whole conversation again.
+
+    Listings name each saved state and its version, without the state itself. DurableServer's
+    discovery then reads only the states it might start, and doesn't read sleeping agents again
+    until they change.
+
     ## Options
 
       * `:store` - required. The `Wardrik.Store` to keep agents in.
@@ -29,6 +40,8 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     require Logger
 
     @max_retries 5
+    @page_size 16
+    @pages "$pages"
 
     @impl DurableServer.StorageBackend
     def init_backend(opts) when is_map(opts) do
@@ -50,7 +63,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
            heartbeat_interval_ms: heartbeat,
            heartbeat_reconcile_interval_ms: heartbeat
          },
-         features: %{list_includes_body?: true, conditional_delete?: true}
+         features: %{list_includes_body?: false, conditional_delete?: true}
        }}
     end
 
@@ -67,10 +80,10 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
 
     # DurableServer takes a state it can't load as never written; try_claim/3 then refuses it.
     defp read(store, key, value, vsn) do
-      case body(value) do
-        {:ok, body} ->
-          {:ok, %{body: body, etag: etag(vsn)}}
-
+      with {:ok, joined} <- join_pages(store, key, value),
+           {:ok, body} <- body(joined) do
+        {:ok, %{body: body, etag: etag(vsn)}}
+      else
         {:error, reason} ->
           note(store, key, reason, value)
           {:error, :not_found}
@@ -78,15 +91,14 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     end
 
     @impl DurableServer.StorageBackend
-    def list_all_objects_stream(store, prefix, opts) do
-      with_body? = Keyword.get(opts, :include_objects, false)
-      list(store, prefix, with_body?)
-    end
+    def list_all_objects_stream(store, prefix, _opts),
+      do:
+        for({key, vsn} <- Wardrik.Store.versions(store, prefix), do: %{key: key, etag: etag(vsn)})
 
     @impl DurableServer.StorageBackend
     def put_object(store, key, data, opts) do
       with {:ok, put_opts} <- condition(opts),
-           {:ok, vsn} <- Wardrik.Store.put(store, key, store(data), put_opts) do
+           {:ok, vsn} <- save(store, key, data, put_opts) do
         {:ok, %{body: data, etag: etag(vsn)}}
       end
     end
@@ -109,7 +121,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
 
     @impl DurableServer.StorageBackend
     def try_claim(store, key, body) do
-      case Wardrik.Store.put(store, key, store(body), if_vsn: nil) do
+      case save(store, key, body, if_vsn: nil) do
         {:ok, vsn} -> {:ok, {:claimed, etag(vsn)}}
         {:error, :conflict} -> hold(store, key)
         {:error, reason} -> {:error, reason}
@@ -126,26 +138,144 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     @impl DurableServer.StorageBackend
     def decode(_store, data), do: body(data)
 
-    defp list(store, prefix, true) do
-      for {key, value, vsn} <- Wardrik.Store.entries(store, prefix),
-          listed <- list_with_body(store, key, value, vsn),
-          do: listed
+    defp save(store, key, data, put_opts) do
+      {value, pages} =
+        data
+        |> store()
+        |> split_pages(%{})
+
+      kept = read_hashes(store, key)
+      write_pages(store, key, Map.drop(pages, kept))
+      unused = kept -- Map.keys(pages)
+
+      store
+      |> Wardrik.Store.put(key, value, put_opts)
+      |> drop_unused(store, key, unused)
     end
 
-    defp list(store, prefix, false),
-      do:
-        for({key, vsn} <- Wardrik.Store.versions(store, prefix), do: %{key: key, etag: etag(vsn)})
-
-    defp list_with_body(store, key, value, vsn) do
-      case body(value) do
-        {:ok, body} ->
-          [%{key: key, etag: etag(vsn), body: body}]
-
-        {:error, reason} ->
-          note(store, key, reason, value)
-          []
+    defp read_hashes(store, key) do
+      case Wardrik.Store.lookup(store, key) do
+        {value, _vsn} -> unique_hashes(value)
+        nil -> []
       end
     end
+
+    defp write_pages(store, key, pages) do
+      paged = pages(store)
+
+      for {hash, items} <- pages do
+        page = page_key(key, hash)
+        {:ok, _vsn} = Wardrik.Store.put(paged, page, items)
+      end
+
+      :ok
+    end
+
+    defp drop_unused({:ok, _vsn} = saved, store, key, hashes) do
+      paged = pages(store)
+
+      for hash <- hashes do
+        page = page_key(key, hash)
+        :ok = Wardrik.Store.delete(paged, page)
+      end
+
+      saved
+    end
+
+    defp drop_unused(failed, _store, _key, _hashes), do: failed
+
+    defp drop_all_pages(store, key) do
+      paged = pages(store)
+      prefix = key <> "/"
+
+      for page <- Wardrik.Store.keys(paged, prefix),
+          page_of?(page, prefix),
+          do: :ok = Wardrik.Store.delete(paged, page)
+
+      :ok
+    end
+
+    defp page_of?(page, prefix) do
+      hash = String.replace_prefix(page, prefix, "")
+      byte_size(hash) == 64 and not String.contains?(hash, "/")
+    end
+
+    defp join_pages(store, key, value) do
+      hashes = unique_hashes(value)
+      pages = read_pages(store, key, hashes)
+
+      if Enum.all?(hashes, &Map.has_key?(pages, &1)),
+        do: {:ok, join(value, pages)},
+        else: {:error, "some of the pages it was saved in are missing"}
+    end
+
+    defp read_pages(_store, _key, []), do: %{}
+
+    defp read_pages(store, key, hashes) do
+      keys = Enum.map(hashes, &page_key(key, &1))
+
+      found =
+        store
+        |> pages()
+        |> Wardrik.Store.lookup_many(keys)
+
+      for hash <- hashes,
+          {items, _vsn} <- [Map.get(found, page_key(key, hash))],
+          into: %{},
+          do: {hash, items}
+    end
+
+    defp split_pages(value, pages) when is_list(value) and length(value) > @page_size do
+      hashed =
+        value
+        |> Enum.chunk_every(@page_size)
+        |> Enum.map(&{hash_page(&1), &1})
+
+      {%{@pages => Enum.map(hashed, &elem(&1, 0))}, Enum.into(hashed, pages)}
+    end
+
+    defp split_pages(%{} = value, pages) when not is_struct(value) do
+      {entries, pages} =
+        Enum.map_reduce(value, pages, fn {name, inner}, acc ->
+          {split, acc} = split_pages(inner, acc)
+          {{name, split}, acc}
+        end)
+
+      {Map.new(entries), pages}
+    end
+
+    defp split_pages(value, pages), do: {value, pages}
+
+    defp join(%{@pages => hashes} = value, pages) when map_size(value) == 1,
+      do: Enum.flat_map(hashes, &Map.fetch!(pages, &1))
+
+    defp join(%{} = value, pages) when not is_struct(value),
+      do: Map.new(value, fn {name, inner} -> {name, join(inner, pages)} end)
+
+    defp join(value, _pages), do: value
+
+    defp unique_hashes(value) do
+      value
+      |> list_hashes()
+      |> Enum.uniq()
+    end
+
+    defp list_hashes(%{@pages => hashes} = value) when map_size(value) == 1, do: hashes
+
+    defp list_hashes(%{} = value) when not is_struct(value),
+      do: Enum.flat_map(value, fn {_name, inner} -> list_hashes(inner) end)
+
+    defp list_hashes(_value), do: []
+
+    defp hash_page(items) do
+      binary = :erlang.term_to_binary(items, [:deterministic])
+
+      :sha256
+      |> :crypto.hash(binary)
+      |> Base.encode16(case: :lower)
+    end
+
+    defp page_key(key, hash), do: key <> "/" <> hash
 
     defp hold(store, key) do
       with {value, _vsn} <- Wardrik.Store.lookup(store, key),
@@ -221,6 +351,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
       notes = notes(durable)
 
       with :ok <- Wardrik.Store.delete(durable, key),
+           :ok <- drop_all_pages(durable, key),
            do: Wardrik.Store.delete(notes, key)
     end
 
@@ -248,6 +379,8 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     defp durable(store), do: Wardrik.Store.scope(store, "durable")
 
     defp notes(durable), do: Wardrik.Store.scope(durable, "unreadable")
+
+    defp pages(durable), do: Wardrik.Store.scope(durable, "pages")
 
     # DurableServer writes its own data, such as which node runs the server, beside the state;
     # a note lasts until the state itself changes.
@@ -286,7 +419,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
       end
     end
 
-    defp delete(:ok, _store, _key), do: :ok
+    defp delete(:ok, store, key), do: drop_all_pages(store, key)
 
     defp delete({:error, :conflict}, store, key) do
       if Wardrik.Store.lookup(store, key) == nil,

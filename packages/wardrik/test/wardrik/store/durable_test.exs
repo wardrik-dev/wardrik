@@ -1,6 +1,7 @@
 defmodule Wardrik.Store.DurableTest do
   use ExUnit.Case, async: true
   use Wardrik.Store.DurableConformance
+  use Wardrik.Store.DurablePagesConformance
 
   alias Wardrik.Store.Counter
 
