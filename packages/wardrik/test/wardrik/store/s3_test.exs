@@ -2,6 +2,7 @@ defmodule Wardrik.Store.S3Test do
   use ExUnit.Case, async: false
   use Wardrik.Store.Conformance
   use Wardrik.Store.DurableConformance
+  use Wardrik.Store.DurablePagesConformance
 
   alias Wardrik.Store.S3
   alias Wardrik.Store.Test.S3Bucket
@@ -247,6 +248,7 @@ if endpoint = System.get_env("S3_TEST_ENDPOINT") do
     use ExUnit.Case, async: false
     use Wardrik.Store.Conformance
     use Wardrik.Store.DurableConformance
+    use Wardrik.Store.DurablePagesConformance
 
     @endpoint endpoint
 
