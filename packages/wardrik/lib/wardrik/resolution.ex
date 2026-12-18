@@ -461,7 +461,7 @@ defmodule Wardrik.Resolution do
 
   defp channels(wardrik, names) do
     names
-    |> Enum.reject(&Map.has_key?(wardrik.channels, &1))
+    |> Enum.filter(&(Wardrik.Operations.Channels.find(wardrik, &1) == :error))
     |> Enum.map(&{:error, Error.new(:invalid_request, "There's no channel #{&1} here.")})
     |> join()
   end

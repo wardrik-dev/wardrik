@@ -171,6 +171,15 @@ defmodule Wardrik do
               default: [],
               doc: "Chat apps, as `[slack: {WardrikSlack, opts}]`. See `Wardrik.Channel`."
             ],
+            added_channels: [
+              type: {:fun, 0},
+              default: &Wardrik.Channels.Slots.none/0,
+              doc: """
+              Returns the chat apps added while Wardrik runs, as
+              `[{"support", {WardrikSlack, opts}}]`. Wardrik starts them after `:channels`, and
+              again whenever they restart after a crash. `Wardrik.Channels.add/2` adds one more.
+              """
+            ],
             notify: [
               type: :keyword_list,
               default: [],
@@ -316,6 +325,7 @@ defmodule Wardrik do
     :listeners,
     :sinks,
     :channels,
+    :added_channels,
     :notify,
     :declarations,
     :resolver,
@@ -361,6 +371,7 @@ defmodule Wardrik do
           listeners: [module() | {module(), keyword()}],
           sinks: [module() | {module(), keyword()}],
           channels: %{String.t() => {module(), keyword()}},
+          added_channels: (-> [{String.t(), {module(), keyword()}}]),
           notify: %{targets: %{String.t() => {module(), keyword()}}, retries: keyword()},
           declarations: {module(), term()} | nil,
           resolver: {module(), term()},

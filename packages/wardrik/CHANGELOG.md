@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Wardrik.Channels.add/2` starts a chat app while Wardrik runs, and `Wardrik.Channels.remove/2`
+  stops it. The `:added_channels` option returns the chat apps to start again after a restart.
 - `Wardrik.ToolCache` keeps large tool data, such as an MCP server's tools, as one copy that every
   process shares.
 - An MCP server with many tools needs much less memory. Each tool held its own copy of the configuration.

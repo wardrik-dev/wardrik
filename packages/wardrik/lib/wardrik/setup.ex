@@ -22,6 +22,7 @@ defmodule Wardrik.Setup do
       listeners: opts[:listeners],
       sinks: opts[:sinks],
       channels: Map.new(opts[:channels], fn {name, entry} -> {to_string(name), entry} end),
+      added_channels: opts[:added_channels],
       notify: Wardrik.Notify.settings(opts[:notify]),
       declarations: opts[:declarations],
       resolver: opts[:resolver],

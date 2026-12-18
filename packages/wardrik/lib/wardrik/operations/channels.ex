@@ -7,7 +7,7 @@ defmodule Wardrik.Operations.Channels do
   @doc "Passes a chat app's request to the channel it names. Returns the channel's response."
   @spec deliver(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def deliver(%Scope{wardrik: wardrik}, %{"channel" => name} = input) do
-    case Map.fetch(wardrik.channels, name) do
+    case find(wardrik, name) do
       {:ok, {module, opts}} ->
         request = %{path: input["path"], body: input["body"], headers: headers(input["headers"])}
         response = module.request(request, options(wardrik, name, opts))
@@ -27,8 +27,18 @@ defmodule Wardrik.Operations.Channels do
   def fetch(instance, name) do
     wardrik = Wardrik.Instance.fetch!(instance)
 
-    with {:ok, {module, opts}} <- Map.fetch(wardrik.channels, name),
+    with {:ok, {module, opts}} <- find(wardrik, name),
          do: {:ok, {module, options(wardrik, name, opts)}}
+  end
+
+  @doc """
+  Returns the channel `name` as `{module, opts}`, with its secrets unread: one Wardrik started with,
+  or one added since. Returns `:error` if there's neither.
+  """
+  @spec find(Wardrik.t(), String.t()) :: {:ok, {module(), keyword()}} | :error
+  def find(wardrik, name) do
+    with :error <- Map.fetch(wardrik.channels, name),
+         do: Wardrik.Channels.Slot.fetch(wardrik.name, name)
   end
 
   @doc """

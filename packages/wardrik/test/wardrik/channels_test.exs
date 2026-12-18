@@ -30,6 +30,11 @@ defmodule Wardrik.ChannelsTest do
     store = Wardrik.Test.Store.new(store_name)
     name = :"wardrik #{context.test}"
     channels = [slack: {Wardrik.Test.Echo, test: self()}]
+    test = self()
+
+    added = fn ->
+      [{"refused", {Wardrik.Test.Channel.Refused, []}}, {"kept", {Wardrik.Test.Echo, test: test}}]
+    end
 
     start_supervised!({Wardrik.Store, store})
 
@@ -40,7 +45,8 @@ defmodule Wardrik.ChannelsTest do
          resolver: {Wardrik.Test.Owned, name},
          name: name,
          store: store,
-         channels: channels
+         channels: channels,
+         added_channels: added
        )}
     )
 
@@ -113,6 +119,98 @@ defmodule Wardrik.ChannelsTest do
     assert opts[:channel] == "slack"
     assert opts[:wardrik] == name
     assert {:error, "There's no channel teams here."} = Wardrik.Channels.fetch(name, "teams")
+  end
+
+  test "adds a channel while it runs, and removes it", %{name: name, scope: scope} do
+    channel = {Wardrik.Test.Echo, test: self()}
+    request = %{"channel" => "support", "path" => "events", "body" => "{}", "headers" => %{}}
+
+    assert Wardrik.Channels.add(name, {"support", channel}) == :ok
+    assert_receive {:started, ^name, "support"}
+    assert %{"status" => 200, "body" => "events: {} ()"} = run!(scope, "channel.deliver", request)
+
+    assert {:ok, %Wardrik.Agent{}} =
+             name
+             |> Wardrik.as("acme/@maria")
+             |> Wardrik.Agent.define("acme/triage",
+               model: "anthropic:claude-haiku-4-5",
+               channels: ["support"]
+             )
+
+    assert Wardrik.Channels.add(name, {"support", channel}) ==
+             {:error, "There's a channel support here already."}
+
+    assert Wardrik.Channels.add(name, {"slack", channel}) ==
+             {:error, "There's a channel slack here already."}
+
+    assert Wardrik.Channels.remove(name, "support") == :ok
+    assert assert_refused(scope, "channel.deliver", request) == :not_found
+    assert {:error, _missing} = Wardrik.Channels.fetch(name, "support")
+
+    assert Wardrik.Channels.remove(name, "slack") ==
+             {:error, "There's no channel slack that was added here."}
+  end
+
+  test "says why an added channel didn't start", %{name: name} do
+    assert {:error, "The channel late didn't start: " <> _why} =
+             Wardrik.Channels.add(name, {"late", {Wardrik.Test.Channel.Refused, []}})
+
+    assert {:error, _missing} = Wardrik.Channels.fetch(name, "late")
+  end
+
+  test "starts the added channels it reads, past one that doesn't start", %{name: name} do
+    assert_receive {:started, ^name, "kept"}
+    assert {:ok, {Wardrik.Test.Echo, _opts}} = Wardrik.Channels.fetch(name, "kept")
+    assert {:error, _missing} = Wardrik.Channels.fetch(name, "refused")
+
+    slots =
+      name
+      |> Module.concat(ChannelSlots)
+      |> Process.whereis()
+
+    ref = Process.monitor(slots)
+    Process.exit(slots, :kill)
+    assert_receive {:DOWN, ^ref, :process, ^slots, :killed}
+
+    assert_receive {:started, ^name, "kept"}
+    assert {:ok, {Wardrik.Test.Echo, _opts}} = Wardrik.Channels.fetch(name, "kept")
+  end
+
+  test "an added channel that keeps failing stops alone", %{name: name} do
+    assert_receive {:started, ^name, "kept"}
+    assert Wardrik.Channels.add(name, {"support", {Wardrik.Test.Echo, test: self()}}) == :ok
+    assert_receive {:started, ^name, "support"}
+
+    {:ok, slot} = Wardrik.Channels.Slot.whereis(name, "kept")
+    ref = Process.monitor(slot)
+
+    for _kill <- 1..3 do
+      kill_adapter(slot)
+      assert_receive {:started, ^name, "kept"}
+    end
+
+    kill_adapter(slot)
+    assert_receive {:DOWN, ^ref, :process, ^slot, :shutdown}
+    refute_received {:started, ^name, "kept"}
+    assert {:error, _missing} = Wardrik.Channels.fetch(name, "kept")
+    assert {:ok, _channel} = Wardrik.Channels.fetch(name, "support")
+    assert {:ok, _channel} = Wardrik.Channels.fetch(name, "slack")
+  end
+
+  test "starts an added channel again when its slot is killed", %{name: name} do
+    assert_receive {:started, ^name, "kept"}
+    {:ok, slot} = Wardrik.Channels.Slot.whereis(name, "kept")
+    ref = Process.monitor(slot)
+    Process.exit(slot, :kill)
+    assert_receive {:DOWN, ^ref, :process, ^slot, :killed}
+
+    assert_receive {:started, ^name, "kept"}
+    assert {:ok, {Wardrik.Test.Echo, _opts}} = Wardrik.Channels.fetch(name, "kept")
+  end
+
+  defp kill_adapter(slot) do
+    [{_id, adapter, _type, _modules}] = Supervisor.which_children(slot)
+    Process.exit(adapter, :kill)
   end
 
   test "answers in Elixir", %{scope: scope} do

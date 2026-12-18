@@ -1,6 +1,11 @@
 defmodule Wardrik.Channels do
   @moduledoc """
-  Installs chat apps into people's workspaces, from your app's pages.
+  Adds chat apps while Wardrik runs, and installs them into people's workspaces from your app's
+  pages.
+
+      # Add a chat app, and remove it
+      :ok = Wardrik.Channels.add(MyApp.AgentRuntime, {"support", {WardrikSlack, opts}})
+      :ok = Wardrik.Channels.remove(MyApp.AgentRuntime, "support")
 
       # 1. Send the person to the chat app
       {:ok, url} =
@@ -30,11 +35,45 @@ defmodule Wardrik.Channels do
 
   `:owner` is whatever your app calls who installs it. The adapter, such as `WardrikSlack`, does
   the work, and returns an error if it can't.
+
+  An added chat app runs on this node only, and only until Wardrik stops. To keep it, keep it
+  where your `:added_channels` function reads it, and add it on each node. See `Wardrik.start_link/1`.
   """
 
   alias Wardrik.Channel.Installation
+  alias Wardrik.Channels.Slots
 
   @arities %{install_url: 2, complete_install: 2, uninstall: 2}
+
+  @doc """
+  Starts the chat app `name` on this node, as `{name, {adapter, opts}}`. Returns an error if
+  there's a chat app of that name here already, or if it doesn't start.
+  """
+  @spec add(atom(), {String.t(), {module(), keyword()}}) :: :ok | {:error, String.t()}
+  def add(instance, {name, _channel} = channel) do
+    wardrik = Wardrik.Instance.fetch!(instance)
+
+    with :error <- Wardrik.Operations.Channels.find(wardrik, name),
+         {:ok, _slot} <- Slots.start_child(wardrik, channel) do
+      :ok
+    else
+      {:ok, _channel} -> {:error, "There's a channel #{name} here already."}
+      {:error, {:already_started, _slot}} -> {:error, "There's a channel #{name} here already."}
+      {:error, why} -> {:error, "The channel #{name} didn't start: #{inspect(why)}"}
+    end
+  end
+
+  @doc """
+  Stops the chat app `name` that `add/2` started on this node. Returns an error if none was added
+  by that name: one Wardrik started with stays.
+  """
+  @spec remove(atom(), String.t()) :: :ok | {:error, String.t()}
+  def remove(instance, name) do
+    case Slots.stop_child(instance, name) do
+      :ok -> :ok
+      :error -> {:error, "There's no channel #{name} that was added here."}
+    end
+  end
 
   @doc """
   Returns the URL that installs `:channel`'s chat app for `:owner`.
