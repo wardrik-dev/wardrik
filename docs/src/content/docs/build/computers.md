@@ -55,7 +55,8 @@ The agent gets these tools:
 - You can't remove a computer while an agent lists it in `tools`.
 - `wardrik doctor` can't see saved computers. If a file in `agents/` lists one, the check says that there
   is no such tool, but the agent works.
-- A computer that an agent doesn't use for 7 days is deleted, with its files.
+- A computer that an agent doesn't use for 7 days is deleted, with its files. That includes the
+  computers of an agent that was removed, and those started from a computer that was removed.
 
 ## Give it a GitHub token
 
@@ -65,6 +66,16 @@ environment variable:
 ```sh
 wardrik computer save app --image my-registry.example.com/node-with-gh:24 \
   --setup "gh auth setup-git --hostname github.com --force" \
+  --credential GH_TOKEN=github
+```
+
+Setup runs once for the computer, before any person's token exists, so it gets no credential.
+`--force` lets `gh` set up git without a token. Older versions of `gh`, such as Debian 12's, don't
+have `--force`. With those, tell git to read the token itself when a command runs:
+
+```sh
+wardrik computer save app --image debian:bookworm-slim \
+  --setup "apt-get update -qq && apt-get install -y -qq git gh ca-certificates && git config --system credential.https://github.com.helper '!f() { echo username=x-access-token; echo \"password=\$GH_TOKEN\"; }; f'" \
   --credential GH_TOKEN=github
 ```
 
