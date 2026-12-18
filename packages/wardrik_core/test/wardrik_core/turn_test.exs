@@ -42,6 +42,30 @@ defmodule WardrikCore.TurnTest do
     end
   end
 
+  defmodule Growing do
+    @behaviour Wardrik.Capability
+
+    @impl true
+    def tools(_context, names) do
+      names
+      |> Agent.get(& &1)
+      |> Enum.map(&build_tool(&1, names))
+    end
+
+    defp build_tool(name, names) do
+      Wardrik.Tool.new!(
+        name: name,
+        description: name,
+        run: fn _args, _context -> add_tool(names) end
+      )
+    end
+
+    defp add_tool(names) do
+      Agent.update(names, &(&1 ++ ["added"]))
+      {:ok, "added a tool"}
+    end
+  end
+
   defmodule Lookup do
     @behaviour Wardrik.Capability
 
@@ -206,6 +230,22 @@ defmodule WardrikCore.TurnTest do
 
     assert {:ok, %Context{tools: tools}} = Turn.run(context)
     assert ["crm_1", "crm_2", "crm_3", "tools_open"] = Enum.map(tools, & &1.name)
+  end
+
+  test "a tool that a call adds is offered at the turn's next model call", %{context: context} do
+    names = start_supervised!({Agent, fn -> ["add"] end})
+
+    ReqLLM
+    |> expect(:stream_text, fn _, _, opts ->
+      assert ["add"] = Enum.map(opts[:tools], & &1.name)
+      {:ok, calling([call("1", "add")])}
+    end)
+    |> expect(:stream_text, fn _, _, opts ->
+      assert ["add", "added"] = Enum.map(opts[:tools], & &1.name)
+      {:ok, answer("done")}
+    end)
+
+    assert {:ok, _context} = Turn.run(%{context | capabilities: [{Growing, names}]})
   end
 
   test "runs tool calls and hands their results back to the model", %{context: context} do

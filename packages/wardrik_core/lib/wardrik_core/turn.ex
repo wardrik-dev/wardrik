@@ -226,6 +226,7 @@ defmodule WardrikCore.Turn do
     else
       context
       |> append_messages(ToolRunner.messages(results, context.tools))
+      |> with_tools()
       |> loop(less(rounds))
     end
   end

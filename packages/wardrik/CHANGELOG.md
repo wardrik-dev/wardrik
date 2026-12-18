@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An agent can call an MCP server's tools in the same turn that it connects to the server with the
+  server's `connect` tool. A server that is added while a turn runs is offered at the turn's next
+  model call.
 - `agent.timeline` takes `"limit"`, to return only the newest items, and `"before"`, an item ID, to
   return the items before that item. Its answer says in `"more"` whether older items remain.
   `Wardrik.EventLog.Timeline.page/2` returns one page of a timeline.

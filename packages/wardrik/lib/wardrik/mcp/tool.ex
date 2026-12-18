@@ -127,8 +127,7 @@ defmodule Wardrik.MCP.Tool do
   defp handle_connect(server, context) do
     case Connection.open(server, context) do
       {:ok, _client} ->
-        {:ok,
-         "Connected to #{server.name}. If you don't see its tools yet, they come with the next turn."}
+        {:ok, "Connected to #{server.name}. You can call its tools now."}
 
       {:park, authorization} ->
         {:park, authorization}
