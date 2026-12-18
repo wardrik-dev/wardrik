@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-19)
 
 - An agent compacts its memory as soon as it has nothing to run: after it loads, after a turn
   ends, and after a parked turn waits for a person. Before, the garbage of loading and of each

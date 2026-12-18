@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-19)
 
 - `AgentDefinition` has `keep_reasoning`.
 - `agent.timeline(input, options)` takes `limit` and `before` in `input`, to read a conversation one

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-19)
 
 - An agent definition takes `keep_reasoning`. Set it to `true` to keep the model's reasoning in the
   agent's history after each turn.

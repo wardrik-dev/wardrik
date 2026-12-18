@@ -1,14 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.1.11 (2026-12-19)
 
 - Agents keep much smaller histories. A finished turn's reasoning is removed unless the agent sets
   `keep_reasoning: true`, and a running turn's checkpoint no longer saves the whole conversation
   again. A conversation that was saved before is made smaller the next time it's read.
+- Agents use far less memory. Saving an agent writes only the part of its conversation that
+  changed, an agent compacts its memory as soon as it has nothing to run, and waking an agent no
+  longer copies the running instance. 300 agents that woke at once took about 1 GB, and now take
+  about 90 MB.
 - When one of its tools needs an account that a person hasn't connected, the assistant that
   `wardrik init` writes calls the tool anyway, and the chat asks the person to connect the account,
   instead of the assistant pasting sign-in links. An
   assistant file that `init` wrote before keeps its instructions.
+- The dashboard comes with wardrik_web 0.1.8: a call that waits for a person to sign in shows a
+  button to connect the account, the chat reads a long conversation a page at a time, and a sent
+  message or decision shows at once.
 
 ## 0.1.10 (2026-12-17)
 

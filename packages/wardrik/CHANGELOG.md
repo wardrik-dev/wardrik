@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-19)
 
 - An idle agent compacts its memory after 15 seconds by default. A turn leaves garbage that an idle
   agent held until its next turn, often ten times the data it keeps. To change the wait, set
