@@ -7,7 +7,8 @@ defmodule Wardrik.Children do
         one_for_one Parts
           one_for_one Services    the vault, OAuth, MCP servers, tool workers, notices
           rest_for_one Runtime    the event log, the agents, then Followers
-            one_for_one Followers triggers, the sleeper, channels, listeners, delegation
+            one_for_one Followers triggers, the sleeper, channels, added channels, listeners,
+                                delegation
 
     * Agents look each service up by name when they need it, so a service restarts alone.
     * The followers subscribe to the event log as they start, so they restart with it.
@@ -26,7 +27,9 @@ defmodule Wardrik.Children do
 
     followers =
       [triggers(wardrik), sleeper(wardrik)] ++
-        channels(wardrik) ++ listeners(wardrik) ++ [{Wardrik.Delegation, wardrik}]
+        channels(wardrik) ++
+        [{Wardrik.Channels.Slots, wardrik}] ++
+        listeners(wardrik) ++ [{Wardrik.Delegation, wardrik}]
 
     runtime = [
       events(wardrik),

@@ -241,7 +241,8 @@ defmodule Wardrik.Notify do
 
   defp room(wardrik, name) do
     with [channel, room] <- String.split(name, ":", parts: 2),
-         true <- Map.has_key?(wardrik.channels, channel) and room != "" do
+         {:ok, _channel} <- Wardrik.Operations.Channels.find(wardrik, channel),
+         true <- room != "" do
       {:room, channel, room}
     else
       _neither -> :error
