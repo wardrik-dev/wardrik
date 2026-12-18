@@ -264,7 +264,11 @@ defmodule Wardrik do
                 ],
                 hibernate_after: [
                   type: :pos_integer,
-                  doc: "Seconds idle before an agent's process compacts its memory."
+                  default: 15,
+                  doc: """
+                  Seconds an agent's process waits idle before it compacts its memory to the data
+                  it keeps. A turn leaves garbage that an idle process would hold otherwise.
+                  """
                 ]
               ]
             ],
