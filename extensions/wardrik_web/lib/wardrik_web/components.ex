@@ -61,9 +61,14 @@ defmodule WardrikWeb.Components do
   @doc """
   A menu for choosing an owner, such as an org or a person. Choosing one sends the `"owner"`
   event with `%{"owner" => owner}`.
+
+  The menu calls the `"deployment"` owner "Whole deployment", and `person`, the signed-in person,
+  "You". Each owner that `counts` has shows how many items it has.
   """
   attr :owners, :list, required: true
   attr :owner, :string, required: true
+  attr :counts, :map, default: %{}
+  attr :person, :string, default: nil
 
   @spec owner_picker(map()) :: Phoenix.LiveView.Rendered.t()
   def owner_picker(assigns) do
@@ -71,11 +76,24 @@ defmodule WardrikWeb.Components do
     <form :if={length(@owners) > 1} id="owner-picker" class="filters" phx-change="owner">
       <label class="check" for="owner-select">Owner</label>
       <select id="owner-select" name="owner">
-        <option :for={owner <- @owners} value={owner} selected={owner == @owner}>{owner}</option>
+        <option :for={owner <- @owners} value={owner} selected={owner == @owner}>
+          {label_owner(owner, @person, @counts)}
+        </option>
       </select>
     </form>
     """
   end
+
+  defp label_owner(owner, person, counts) do
+    case counts do
+      %{^owner => count} -> "#{name_owner(owner, person)} (#{count})"
+      _counts -> name_owner(owner, person)
+    end
+  end
+
+  defp name_owner("deployment", _person), do: "Whole deployment"
+  defp name_owner(person, person), do: "You"
+  defp name_owner(owner, _person), do: owner
 
   @doc "Says a settings page is off, and how to turn it on."
   attr :key, :atom, required: true

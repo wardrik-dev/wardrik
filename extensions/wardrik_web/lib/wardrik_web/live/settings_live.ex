@@ -5,6 +5,7 @@ defmodule WardrikWeb.SettingsLive do
   import WardrikWeb.Components
 
   alias WardrikWeb.Form
+  alias WardrikWeb.Owners
   alias WardrikWeb.SettingPage
 
   @impl true
@@ -19,6 +20,7 @@ defmodule WardrikWeb.SettingsLive do
         source: source,
         owners: [],
         owner: nil,
+        counts: %{},
         items: [],
         params: %{},
         name: "",
@@ -156,9 +158,11 @@ defmodule WardrikWeb.SettingsLive do
   end
 
   defp load(%{assigns: %{source: {module, opts}, scope: scope, owner: owner}} = socket) do
+    counts = Owners.count(socket.assigns.owners, &module.list(scope, &1, opts))
+
     case module.list(scope, owner, opts) do
-      {:ok, items} -> assign(socket, items: items, error: nil)
-      {:error, error} -> assign(socket, items: [], error: message(error))
+      {:ok, items} -> assign(socket, items: items, counts: counts, error: nil)
+      {:error, error} -> assign(socket, items: [], counts: counts, error: message(error))
     end
   end
 
@@ -187,7 +191,7 @@ defmodule WardrikWeb.SettingsLive do
   def render(assigns) do
     ~H"""
     <.head title={@page.label} lead={@page.lead} />
-    <.owner_picker owners={@owners} owner={@owner} />
+    <.owner_picker owners={@owners} owner={@owner} counts={@counts} person={@scope.principal.id} />
     <div :if={@error} class="flash error" role="alert">{@error}</div>
 
     <div :if={!@error} class="card">

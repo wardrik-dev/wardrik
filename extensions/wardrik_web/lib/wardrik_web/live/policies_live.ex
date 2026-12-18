@@ -5,6 +5,7 @@ defmodule WardrikWeb.PoliciesLive do
   import WardrikWeb.Components
 
   alias Phoenix.LiveView.JS
+  alias WardrikWeb.Owners
   alias WardrikWeb.SettingPage
 
   @order ~w(allow ask deny default budget judge)
@@ -22,6 +23,7 @@ defmodule WardrikWeb.PoliciesLive do
         source: source,
         owners: list_owners(source, socket.assigns.scope),
         owner: nil,
+        counts: %{},
         policies: [],
         policy: nil,
         name: "",
@@ -50,13 +52,19 @@ defmodule WardrikWeb.PoliciesLive do
     |> then(&{:noreply, &1})
   end
 
-  defp load(%{assigns: %{scope: scope, owner: owner}} = socket) do
-    with {:ok, %{"policies" => own}} <- list(scope, owner),
-         {:ok, declared} <- list_declared(scope, owner) do
-      assign(socket, policies: declared ++ own, error: nil)
-    else
-      {:error, error} -> assign(socket, policies: [], error: message(error))
+  defp load(%{assigns: %{scope: scope, owner: owner, owners: owners}} = socket) do
+    counts = Owners.count(owners, &list_shown(scope, &1))
+
+    case list_shown(scope, owner) do
+      {:ok, policies} -> assign(socket, policies: policies, counts: counts, error: nil)
+      {:error, error} -> assign(socket, policies: [], counts: counts, error: message(error))
     end
+  end
+
+  defp list_shown(scope, owner) do
+    with {:ok, %{"policies" => own}} <- list(scope, owner),
+         {:ok, declared} <- list_declared(scope, owner),
+         do: {:ok, declared ++ own}
   end
 
   defp list(scope, owner), do: Wardrik.Scope.run(scope, "policies.list", %{"owner" => owner})
@@ -229,7 +237,7 @@ defmodule WardrikWeb.PoliciesLive do
         </.link>
       </:actions>
     </.head>
-    <.owner_picker owners={@owners} owner={@owner} />
+    <.owner_picker owners={@owners} owner={@owner} counts={@counts} person={@scope.principal.id} />
     <div :if={@error} class="flash error" role="alert">{@error}</div>
 
     <div :if={!@error} class="policies">

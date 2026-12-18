@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The owner menu on the settings, Policies and Knowledge pages says how many items each owner has,
+  and calls the deployment "Whole deployment" and the signed-in person "You".
 - The Model prices page offers the models that the dashboard knows, to search by name, as an agent's
   model field does. A model that isn't listed can still be typed as its ID. `WardrikWeb.Form.model_picker/1`
   renders that field for other pages.

@@ -1,7 +1,31 @@
 defmodule WardrikWeb.ComponentsTest do
   use ExUnit.Case, async: true
 
+  import Phoenix.LiveViewTest
   import WardrikWeb.Components
+
+  test "names the deployment and the signed-in person in the owner picker, with counts" do
+    html =
+      render_component(&owner_picker/1,
+        owners: ["acme", "usr_1", "deployment", "globex"],
+        owner: "acme",
+        counts: %{"acme" => 2, "usr_1" => 0, "deployment" => 5},
+        person: "usr_1"
+      )
+
+    options =
+      html
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("#owner-select option")
+      |> Enum.map(&read_option/1)
+
+    assert options == [
+             {["acme"], "acme (2)"},
+             {["usr_1"], "You (0)"},
+             {["deployment"], "Whole deployment (5)"},
+             {["globex"], "globex"}
+           ]
+  end
 
   test "says what an agent is doing" do
     tool = %{"name" => "github__create_issue"}
@@ -66,5 +90,14 @@ defmodule WardrikWeb.ComponentsTest do
     assert ago("2026-11-10T17:59:30Z", now) == "30s ago"
     assert ago("2026-11-10T15:00:00Z", now) == "3h ago"
     assert ago("2026-11-08T18:00:00Z", now) == "2d ago"
+  end
+
+  defp read_option(option) do
+    text =
+      option
+      |> LazyHTML.text()
+      |> String.trim()
+
+    {LazyHTML.attribute(option, "value"), text}
   end
 end
