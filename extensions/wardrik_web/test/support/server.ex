@@ -231,11 +231,21 @@ defmodule WardrikWeb.Test.Server do
   defp reply("agent.read", _input),
     do: {:error, Wardrik.Error.new(:not_found, "There's no such agent.")}
 
+  defp reply("agent.timeline", %{"before" => "m1"}),
+    do:
+      {:ok,
+       %{
+         "cursor" => "c1",
+         "more" => false,
+         "items" => [%{"id" => "m0", "kind" => "user", "text" => "Morning", "sender" => "ana"}]
+       }}
+
   defp reply("agent.timeline", _input),
     do:
       {:ok,
        %{
          "cursor" => "c1",
+         "more" => true,
          "items" => [
            %{"id" => "m1", "kind" => "user", "text" => "File the flaky test", "sender" => "ana"},
            %{
@@ -269,11 +279,17 @@ defmodule WardrikWeb.Test.Server do
          ]
        }}
 
+  defp reply(decision, %{"note" => "fail"}) when decision in ["agent.approve", "agent.deny"],
+    do: {:error, Wardrik.Error.new(:conflict, "The agent waits on nothing.")}
+
   defp reply("agent.approve", _input),
     do: {:ok, %{"decisions" => [%{"id" => "toolu_1", "decision" => "approved"}]}}
 
   defp reply("agent.deny", _input),
     do: {:ok, %{"decisions" => [%{"id" => "toolu_1", "decision" => "rejected"}]}}
+
+  defp reply("agent.ask", %{"content" => "fail"}),
+    do: {:error, Wardrik.Error.new(:unavailable, "The agent is too busy to confirm the message.")}
 
   defp reply("agent.ask", _input), do: {:ok, %{"message" => %{"id" => "m2", "cursor" => "c2"}}}
 

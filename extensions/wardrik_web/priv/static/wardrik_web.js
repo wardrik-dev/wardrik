@@ -32,6 +32,8 @@
           if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); this.el.form.requestSubmit() }
         })
         this.handleEvent("composer:sent", () => { this.el.value = "" })
+        // A message the agent didn't get comes back, unless a new one is being written.
+        this.handleEvent("composer:unsent", ({ content }) => { if (!this.el.value) this.el.value = content })
       }
     },
     // Colors the YAML in a text box as it's typed: the box is transparent over a colored copy.
@@ -256,6 +258,11 @@
   document.addEventListener("click", (e) => {
     const summary = e.target.closest("summary")
     if (summary && summary.parentElement.tagName === "DETAILS") summary.parentElement.dataset.toggled = "1"
+  })
+  // An approval card whose decision didn't reach the agent can be used again.
+  window.addEventListener("phx:timeline:undecided", (e) => {
+    const card = document.querySelector(`.ask[data-interrupt="${CSS.escape(e.detail.interrupt)}"]`)
+    if (card) liveSocket.execJS(card, card.dataset.undecided)
   })
   liveSocket.connect()
   window.liveSocket = liveSocket

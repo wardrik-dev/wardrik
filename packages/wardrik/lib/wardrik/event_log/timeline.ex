@@ -77,6 +77,37 @@ defmodule Wardrik.EventLog.Timeline do
     |> Enum.map(&Map.fetch!(items, &1))
   end
 
+  @doc """
+  Returns one page of the items, oldest first, and whether older items remain.
+
+  The page holds the newest items, up to `:limit` of them. With `:before`, an item ID, it holds the
+  items before that item. An ID the timeline doesn't have gives an empty page.
+
+      {items, more?} = Wardrik.EventLog.Timeline.page(timeline, limit: 30)
+      {older, more?} = Wardrik.EventLog.Timeline.page(timeline, limit: 30, before: "msg_1")
+  """
+  @spec page(t(), keyword()) :: {[map()], boolean()}
+  def page(%__MODULE__{items: items, order: order}, opts) do
+    opts = Keyword.validate!(opts, [:limit, :before])
+    newest = drop_until(order, opts[:before])
+    {kept, older} = Enum.split(newest, opts[:limit] || length(newest))
+
+    kept =
+      kept
+      |> Enum.reverse()
+      |> Enum.map(&Map.fetch!(items, &1))
+
+    {kept, older != []}
+  end
+
+  defp drop_until(order, nil), do: order
+
+  defp drop_until(order, id) do
+    order
+    |> Enum.drop_while(&(&1 != id))
+    |> Enum.drop(1)
+  end
+
   @doc "Returns the item `id`, or `nil`."
   @spec item(t(), String.t()) :: map() | nil
   def item(%__MODULE__{items: items}, id), do: Map.get(items, id)

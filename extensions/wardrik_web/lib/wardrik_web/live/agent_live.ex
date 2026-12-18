@@ -69,8 +69,8 @@ defmodule WardrikWeb.AgentLive do
   defp follow(socket), do: Follow.start(socket, "agent.events", socket.assigns.input)
 
   @impl true
-  def handle_event(event, params, socket) when event in ~w(ask approve deny),
-    do: {:noreply, Timeline.handle_event(event, params, socket, &load/1)}
+  def handle_event(event, params, socket) when event in ~w(ask approve deny older),
+    do: {:noreply, Timeline.handle_event(event, params, socket)}
 
   def handle_event("move", %{"node" => node}, socket) when node != "",
     do: {:noreply, act(socket, "agent.move", %{"node" => node}, "Moving to #{node}.")}
@@ -130,10 +130,10 @@ defmodule WardrikWeb.AgentLive do
     end
   end
 
-  defp put_data(%{assigns: %{tab: "timeline"}} = socket, %{"items" => items}) do
+  defp put_data(%{assigns: %{tab: "timeline"}} = socket, timeline) do
     socket
     |> assign(:data, %{})
-    |> Timeline.put_items(items)
+    |> Timeline.put_timeline(timeline)
   end
 
   defp put_data(socket, data), do: assign(socket, :data, data)
@@ -159,7 +159,9 @@ defmodule WardrikWeb.AgentLive do
 
   defp work(_assigns, _runtime, _now), do: nil
 
-  defp tab(scope, "timeline", input), do: Wardrik.Scope.run(scope, "agent.timeline", input)
+  defp tab(scope, "timeline", input),
+    do: Wardrik.Scope.run(scope, "agent.timeline", Timeline.limit_to_page(input))
+
   defp tab(scope, "runs", input), do: Wardrik.Scope.run(scope, "agent.runs", input)
   defp tab(scope, "calls", input), do: Wardrik.Scope.run(scope, "agent.calls", input)
 
@@ -268,7 +270,7 @@ defmodule WardrikWeb.AgentLive do
 
     <div :if={@tab != "files"} class="layout">
       <div>
-        <Timeline.timeline :if={@tab == "timeline" && @data} items={@streams.items} />
+        <Timeline.timeline :if={@tab == "timeline" && @data} items={@streams.items} more={@more} />
         <.live_component :if={@tab == "timeline"} module={WardrikWeb.Drafts} id="drafts" />
         <Timeline.composer :if={@tab == "timeline"} />
         <.runs :if={@tab == "runs" && @data} runs={@data["runs"]} totals={@data["totals"]} />

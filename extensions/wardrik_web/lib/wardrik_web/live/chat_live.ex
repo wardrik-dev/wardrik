@@ -64,8 +64,8 @@ defmodule WardrikWeb.ChatLive do
   end
 
   @impl true
-  def handle_event(event, params, socket) when event in ~w(ask approve deny),
-    do: {:noreply, Timeline.handle_event(event, params, socket, &load/1)}
+  def handle_event(event, params, socket) when event in ~w(ask approve deny older),
+    do: {:noreply, Timeline.handle_event(event, params, socket)}
 
   def handle_event("cancel", _params, socket),
     do: {:noreply, Timeline.act(socket, "agent.cancel", %{}, nil, &load/1)}
@@ -89,11 +89,15 @@ defmodule WardrikWeb.ChatLive do
     scope = socket.assigns.scope
 
     with {:ok, read} <- read(scope, socket.assigns.input),
-         {:ok, %{"items" => items}} <-
-           Wardrik.Scope.run(scope, "agent.timeline", socket.assigns.input) do
+         {:ok, timeline} <-
+           Wardrik.Scope.run(
+             scope,
+             "agent.timeline",
+             Timeline.limit_to_page(socket.assigns.input)
+           ) do
       socket
       |> assign(:read, read)
-      |> Timeline.put_items(items)
+      |> Timeline.put_timeline(timeline)
       |> refresh()
     else
       {:error, error} -> put_flash(socket, :error, error.message)
@@ -203,6 +207,7 @@ defmodule WardrikWeb.ChatLive do
       </.head>
       <Timeline.timeline
         items={@streams.items}
+        more={@more}
         chat={true}
         empty={"Ask #{@name} anything."}
       />

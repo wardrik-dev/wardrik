@@ -5,21 +5,32 @@ defmodule WardrikWeb.Timeline do
   both show it.
 
   A page that shows it assigns `:scope` and `:input` (the agent and conversation). It calls
-  `init/1` when it mounts, and `put_items/2` each time it reads `agent.timeline`:
+  `init/1` when it mounts. Each time the page loads, it calls `agent.timeline` with the input that
+  `limit_to_page/1` returns, and passes the answer to `put_timeline/2`:
 
       def mount(_params, _session, socket), do: {:ok, socket |> WardrikWeb.Timeline.init() |> load()}
 
-      <WardrikWeb.Timeline.timeline items={@streams.items} />
+      <WardrikWeb.Timeline.timeline items={@streams.items} more={@more} />
       <.live_component module={WardrikWeb.Drafts} id="drafts" />
 
   The items are a LiveView stream: the server doesn't keep them, and the browser updates only the
-  items that changed. `WardrikWeb.Drafts` shows the answer being written. The page passes its events here:
+  items that changed. The page shows the newest 30 items. When the reader scrolls to the top, the
+  page adds the 30 items before them. `WardrikWeb.Drafts` shows the answer being written.
 
-      def handle_event(event, params, socket) when event in ~w(ask approve deny),
-        do: {:noreply, WardrikWeb.Timeline.handle_event(event, params, socket, &load/1)}
+  The page follows its agent with `WardrikWeb.Follow`, and passes its events here:
+
+      def handle_event(event, params, socket) when event in ~w(ask approve deny older),
+        do: {:noreply, WardrikWeb.Timeline.handle_event(event, params, socket)}
 
       def handle_info({WardrikWeb.Follow, _message} = message, socket),
         do: {:noreply, WardrikWeb.Follow.handle(message, socket, &load/1, on_event: &WardrikWeb.Timeline.add_draft/2)}
+
+  When the person sends a message, the message shows at once. When they approve or reject a call,
+  the approval card says at once that the decision is being sent. The page sends the message or
+  the decision to the agent in the background, and keeps updating in the meantime. Once the agent
+  has it, the page loads the conversation again through `WardrikWeb.Follow`. If the agent doesn't
+  get it, the flash says why, the message goes back into the composer, and the approval card shows
+  its buttons again.
   """
 
   use Phoenix.Component
@@ -30,9 +41,12 @@ defmodule WardrikWeb.Timeline do
       push_event: 3,
       send_update: 2,
       put_flash: 3,
+      start_async: 3,
       stream: 3,
       stream: 4,
       stream_configure: 3,
+      stream_delete: 3,
+      stream_insert: 3,
       attach_hook: 4
     ]
 
@@ -41,6 +55,7 @@ defmodule WardrikWeb.Timeline do
   alias Phoenix.LiveView.JS
 
   @draw_every 100
+  @page 30
 
   @markdown [
     extension: [strikethrough: true, table: true, autolink: true, tasklist: true],
@@ -54,12 +69,17 @@ defmodule WardrikWeb.Timeline do
     socket
     |> stream_configure(:items, dom_id: &"item-#{&1["id"]}")
     |> stream(:items, [])
-    |> assign(shown: [], received: %{}, finished: [], draw_due: false)
+    |> assign(shown: [], more: false, sent: [], received: %{}, finished: [], draw_due: false)
     |> attach_hook(:draw_drafts, :handle_info, &draw_drafts/2)
+    |> attach_hook(:settle_async, :handle_async, &settle_async/3)
   end
 
+  @doc "Adds the limit to `input` that makes `agent.timeline` return the newest page of items."
+  @spec limit_to_page(map()) :: map()
+  def limit_to_page(input), do: Map.put(input, "limit", @page)
+
   @doc """
-  Forgets which items the browser has, so the next `put_items/2` sends all of them.
+  Forgets which items the browser has, so the next `put_timeline/2` sends all of them.
 
   Call it before the page shows the timeline again after hiding it.
   """
@@ -67,25 +87,41 @@ defmodule WardrikWeb.Timeline do
   def forget_shown(socket), do: assign(socket, :shown, [])
 
   @doc """
-  Shows `items`, as `agent.timeline` returns them. Sends the browser the items that are new or
-  changed since the last call.
+  Shows the newest page of the conversation, as `agent.timeline` returns it for the input from
+  `limit_to_page/1`. Sends the browser the items that are new or changed since the last call, and
+  keeps the older items that the reader scrolled back to.
 
-  When an item it showed before is gone, as after the conversation is cleared, it replaces them all.
-  The answers that finished streaming go in the same update, since the items now hold them.
+  It replaces every item in the browser in two cases:
+
+    1. The page doesn't continue the items that the browser shows, for example after the
+       conversation is cleared.
+    2. The page holds the whole conversation, with `"more"` false, and an item that the browser
+       shows is missing from it.
+
+  The answers that finished streaming and the messages sent from this page leave the page in the
+  same update, since the items now hold them.
   """
-  @spec put_items(Phoenix.LiveView.Socket.t(), [map()]) :: Phoenix.LiveView.Socket.t()
-  def put_items(socket, items) do
-    shown = Enum.map(items, &{&1["id"], :erlang.phash2(&1)})
+  @spec put_timeline(Phoenix.LiveView.Socket.t(), map()) :: Phoenix.LiveView.Socket.t()
+  def put_timeline(socket, %{"items" => items} = timeline) do
+    page = Enum.map(items, &{&1["id"], :erlang.phash2(&1)})
     before = socket.assigns.shown
 
     socket =
       socket
-      |> assign(:shown, shown)
       |> drop_finished()
+      |> drop_sent()
 
-    if continues?(shown, before),
-      do: stream(socket, :items, list_changed(items, shown, before)),
-      else: stream(socket, :items, items, reset: true)
+    case follow_on(before, page, timeline["more"]) do
+      {:ok, older} ->
+        socket
+        |> assign(:shown, older ++ page)
+        |> stream(:items, list_changed(items, page, before))
+
+      :error ->
+        socket
+        |> assign(shown: page, more: timeline["more"] == true)
+        |> stream(:items, items, reset: true)
+    end
   end
 
   defp drop_finished(%{assigns: %{finished: []}} = socket), do: socket
@@ -97,12 +133,24 @@ defmodule WardrikWeb.Timeline do
     |> draw()
   end
 
-  defp continues?(shown, before) do
-    before_ids = Enum.map(before, &elem(&1, 0))
+  defp drop_sent(%{assigns: %{sent: []}} = socket), do: socket
 
-    shown
-    |> Enum.map(&elem(&1, 0))
-    |> List.starts_with?(before_ids)
+  defp drop_sent(socket) do
+    socket.assigns.sent
+    |> Enum.reduce(socket, &stream_delete(&2, :items, %{"id" => &1}))
+    |> assign(:sent, [])
+  end
+
+  defp follow_on([], [], _more), do: {:ok, []}
+  defp follow_on(_before, [], _more), do: :error
+
+  defp follow_on(before, [{first, _version} | _rest] = page, more) do
+    {older, overlap} = Enum.split_while(before, &(elem(&1, 0) != first))
+    ids = Enum.map(overlap, &elem(&1, 0))
+    page_ids = Enum.map(page, &elem(&1, 0))
+    continues = ids != [] and List.starts_with?(page_ids, ids)
+
+    if continues and (older == [] or more == true), do: {:ok, older}, else: :error
   end
 
   defp list_changed(items, shown, before) do
@@ -115,36 +163,115 @@ defmodule WardrikWeb.Timeline do
   end
 
   @doc """
-  Runs the page's `"ask"`, `"approve"` or `"deny"` event on the agent, then calls `reload` with
-  the socket. An error goes to the flash.
+  Runs the page's `"ask"`, `"approve"`, `"deny"` or `"older"` event.
+
+  The page sends `"ask"`, `"approve"` and `"deny"` to the agent in the background, and loads the
+  conversation again once the agent has them. An error goes to the flash. `"older"` adds the items
+  before the oldest item that the browser shows.
   """
-  @spec handle_event(String.t(), map(), Phoenix.LiveView.Socket.t(), (term() -> term())) ::
+  @spec handle_event(String.t(), map(), Phoenix.LiveView.Socket.t()) ::
           Phoenix.LiveView.Socket.t()
-  def handle_event("ask", %{"content" => content}, socket, reload) do
+  def handle_event("ask", %{"content" => content}, socket) do
     case String.trim(content) do
       "" ->
         socket
 
       content ->
-        act(socket, "agent.ask", %{"content" => content}, nil, &clear_composer(&1, reload))
+        number = System.unique_integer([:positive])
+        id = "sending-#{number}"
+
+        socket
+        |> stream_insert(:items, %{
+          "id" => id,
+          "kind" => "user",
+          "text" => content,
+          "sending" => true
+        })
+        |> push_event("composer:sent", %{})
+        |> run_async({:ask, id, content}, "agent.ask", %{"content" => content})
     end
   end
 
-  def handle_event("approve", %{"interrupt" => id} = params, socket, reload) do
+  def handle_event("approve", %{"interrupt" => id} = params, socket) do
     input = put_present(%{"interrupt" => id}, "note", params["note"])
-    act(socket, "agent.approve", input, "Approved.", reload)
+    run_async(socket, {:approve, id}, "agent.approve", input)
   end
 
-  def handle_event("deny", %{"interrupt" => id} = params, socket, reload) do
+  def handle_event("deny", %{"interrupt" => id} = params, socket) do
     input = put_present(%{"interrupt" => id}, "reason", params["reason"])
-    act(socket, "agent.deny", input, "Rejected.", reload)
+    run_async(socket, {:deny, id}, "agent.deny", input)
   end
 
-  # A message that fails to send stays in the composer.
-  defp clear_composer(socket, reload) do
+  def handle_event(
+        "older",
+        _params,
+        %{assigns: %{more: true, shown: [{oldest, _version} | _]}} = socket
+      ) do
+    input =
+      socket.assigns.input
+      |> limit_to_page()
+      |> Map.put("before", oldest)
+
+    case Wardrik.Scope.run(socket.assigns.scope, "agent.timeline", input) do
+      {:ok, timeline} -> put_older(socket, timeline)
+      {:error, error} -> put_flash(socket, :error, error.message)
+    end
+  end
+
+  def handle_event("older", _params, socket), do: socket
+
+  @doc """
+  Shows the items before the oldest item that the browser shows. `timeline` is the answer of
+  `agent.timeline` when it's called with `"before"` set to that item's ID.
+  """
+  @spec put_older(Phoenix.LiveView.Socket.t(), map()) :: Phoenix.LiveView.Socket.t()
+  def put_older(socket, %{"items" => items} = timeline) do
+    older = Enum.map(items, &{&1["id"], :erlang.phash2(&1)})
+
     socket
-    |> push_event("composer:sent", %{})
-    |> reload.()
+    |> assign(shown: older ++ socket.assigns.shown, more: timeline["more"] == true)
+    |> stream(:items, Enum.reverse(items), at: 0)
+  end
+
+  defp run_async(socket, action, id, input) do
+    %{scope: scope, input: page} = socket.assigns
+    input = Map.merge(page, input)
+    start_async(socket, {__MODULE__, action}, fn -> Wardrik.Scope.run(scope, id, input) end)
+  end
+
+  defp settle_async({__MODULE__, action}, result, socket),
+    do: {:halt, settle(socket, action, result)}
+
+  defp settle_async(_name, _result, socket), do: {:cont, socket}
+
+  defp settle(socket, action, {:ok, {:ok, _answer}}) do
+    send(self(), {WardrikWeb.Follow, :reload})
+
+    socket
+    |> clear_flash()
+    |> confirm(action)
+  end
+
+  defp settle(socket, action, {:ok, {:error, error}}), do: undo(socket, action, error.message)
+
+  defp settle(socket, action, {:exit, _reason}),
+    do: undo(socket, action, "Sending to the agent failed. Try again.")
+
+  defp confirm(socket, {:ask, id, _content}), do: update(socket, :sent, &[id | &1])
+  defp confirm(socket, {:approve, _interrupt}), do: put_flash(socket, :info, "Approved.")
+  defp confirm(socket, {:deny, _interrupt}), do: put_flash(socket, :info, "Rejected.")
+
+  defp undo(socket, {:ask, id, content}, why) do
+    socket
+    |> stream_delete(:items, %{"id" => id})
+    |> push_event("composer:unsent", %{content: content})
+    |> put_flash(:error, why)
+  end
+
+  defp undo(socket, {_decision, interrupt}, why) do
+    socket
+    |> push_event("timeline:undecided", %{interrupt: interrupt})
+    |> put_flash(:error, why)
   end
 
   @doc """
@@ -170,7 +297,7 @@ defmodule WardrikWeb.Timeline do
   defp put_present(map, key, value), do: Map.put(map, key, value)
 
   @doc """
-  Adds a streamed piece of an answer. A complete answer stays until `put_items/2` shows the items
+  Adds a streamed piece of an answer. A complete answer stays until `put_timeline/2` shows the items
   that hold it, so it never leaves the page in between.
 
   `WardrikWeb.Drafts` shows the pieces at most once every #{@draw_every} ms.
@@ -222,16 +349,23 @@ defmodule WardrikWeb.Timeline do
   `chat` shows it as a chat: no run headers, costs or models, and thinking folded away.
   """
   attr :items, :any, required: true, doc: "The page's `@streams.items`."
+  attr :more, :boolean, default: false, doc: "Whether older items remain: the page's `@more`."
   attr :chat, :boolean, default: false
   attr :empty, :string, default: "No messages yet."
 
   @spec timeline(map()) :: Phoenix.LiveView.Rendered.t()
   def timeline(assigns) do
     ~H"""
-    <div class={["timeline", @chat && "chat"]} id="timeline" phx-hook="FollowEnd" phx-update="stream">
-      <div class="card empty" id="timeline-empty">{@empty}</div>
+    <div
+      class={["timeline", @chat && "chat"]}
+      id="timeline"
+      phx-update="stream"
+      phx-viewport-top={@more && "older"}
+    >
       <.item :for={{id, item} <- @items} id={id} item={item} chat={@chat} />
+      <div class="card empty" id="timeline-empty">{@empty}</div>
     </div>
+    <div id="timeline-end" phx-hook="FollowEnd" hidden></div>
     """
   end
 
@@ -241,7 +375,7 @@ defmodule WardrikWeb.Timeline do
 
   defp item(%{item: %{"kind" => "user"}} = assigns) do
     ~H"""
-    <article id={@id} class="msg user">
+    <article id={@id} class={["msg user", @item["sending"] && "sending"]}>
       <header :if={!@chat}>
         <b>{@item["sender"] || "user"}</b><span>{ago(@item["at"])}</span>
       </header>
@@ -388,7 +522,11 @@ defmodule WardrikWeb.Timeline do
 
   defp ask(assigns) do
     ~H"""
-    <div class="ask">
+    <div
+      class="ask"
+      data-interrupt={@interrupt["id"]}
+      data-undecided={JS.remove_class("deciding")}
+    >
       <div class="why">
         {@interrupt["message"] || "Allow #{tool_name(@interrupt["name"])}?"}
       </div>
@@ -409,15 +547,18 @@ defmodule WardrikWeb.Timeline do
         <summary>Arguments</summary>
         <.json value={@interrupt["arguments"]} />
       </details>
-      <form phx-submit="approve">
+      <p class="deciding-note" role="status">Sending your decision…</p>
+      <form phx-submit={JS.push("approve") |> JS.add_class("deciding", to: {:closest, ".ask"})}>
         <input type="hidden" name="interrupt" value={@interrupt["id"]} />
         <input type="text" name="note" placeholder="Note (optional)" aria-label="Note" />
         <button class="btn primary">Approve</button>
         <button
           class="btn danger"
           type="button"
-          phx-click="deny"
-          phx-value-interrupt={@interrupt["id"]}
+          phx-click={
+            JS.push("deny", value: %{interrupt: @interrupt["id"]})
+            |> JS.add_class("deciding", to: {:closest, ".ask"})
+          }
         >Reject</button>
       </form>
     </div>

@@ -157,13 +157,18 @@ defmodule Wardrik.Operations.Agent do
          do: {:ok, Stream.map(stream, fn {event, cursor} -> {event, Cursor.encode(cursor)} end)}
   end
 
-  @doc "Returns the agent's conversation as a timeline for people to read."
+  @doc """
+  Returns the agent's conversation as a timeline for people to read.
+
+  With `"limit"`, it returns that many of the newest items, and `"more"` says whether older items
+  remain. With `"before"`, an item ID, it returns the items before that item.
+  """
   @spec timeline(Wardrik.Scope.t(), map()) :: {:ok, map()}
   def timeline(scope, input) do
     events = Wardrik.events(scope.wardrik)
     {timeline, cursor} = Wardrik.EventLog.view(events, Running.key(input), Timeline)
-    items = Timeline.items(timeline)
-    {:ok, %{"items" => JSON.json(items), "cursor" => Cursor.encode(cursor)}}
+    {items, more} = Timeline.page(timeline, limit: input["limit"], before: input["before"])
+    {:ok, %{"items" => JSON.json(items), "more" => more, "cursor" => Cursor.encode(cursor)}}
   end
 
   @doc "Returns the agent's runs, with what each did and cost."
