@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.10 (2026-12-17)
+
+- The dashboard comes with wardrik_web 0.1.7: the Model prices page searches models by name, and the
+  owner menu says how many items each owner has, and calls the deployment "Whole deployment" and the
+  signed-in person "You".
+
 ## 0.1.9 (2026-12-17)
 
 - Orgs and the deployment save chat apps, such as Slack apps, while Wardrik runs, with `channels.list`,
