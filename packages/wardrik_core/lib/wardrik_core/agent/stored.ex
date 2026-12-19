@@ -228,7 +228,8 @@ defmodule WardrikCore.Agent.Stored do
 
   defp checkpoint(checkpoint) do
     %{
-      "messages" => Message.dump(checkpoint.messages),
+      "history" => checkpoint.history,
+      "added" => Message.dump(checkpoint.added),
       "calls" => Enum.map(checkpoint.calls, &call/1),
       "rounds" => rounds(checkpoint.rounds),
       "private" => private(checkpoint.private),
@@ -238,36 +239,45 @@ defmodule WardrikCore.Agent.Stored do
   end
 
   defp read_checkpoint(checkpoint, formats) do
-    %{
-      messages: Message.load_messages(checkpoint["messages"]),
+    checkpoint
+    |> read_split_messages()
+    |> Map.merge(%{
       calls: Enum.map(checkpoint["calls"], &read_call/1),
       rounds: read_rounds(checkpoint["rounds"]),
       metadata: %{},
       private: read_private(checkpoint["private"], formats),
       span: read_span(checkpoint["span"]),
       measurements: read_measurements(checkpoint["measurements"])
-    }
+    })
   end
+
+  defp read_split_messages(%{"history" => history, "added" => added}),
+    do: %{history: history, added: Message.load_messages(added)}
+
+  defp read_split_messages(%{"messages" => messages}),
+    do: %{history: 0, added: Message.load_messages(messages)}
 
   defp encode_parked(parked) do
     %{
       "reason" => reason(parked.reason),
       "at" => DateTime.to_iso8601(parked.at),
-      "messages" => Message.dump(parked.messages),
+      "history" => parked.history,
+      "added" => Message.dump(parked.added),
       "span" => span(parked.span),
       "measurements" => measurements(parked.measurements)
     }
   end
 
   defp read_parked(parked, formats) do
-    %{
+    parked
+    |> read_split_messages()
+    |> Map.merge(%{
       reason: read_reason(parked["reason"], formats),
       at: read_at(parked["at"]),
-      messages: Message.load_messages(parked["messages"]),
       metadata: %{},
       span: read_span(parked["span"]),
       measurements: read_measurements(parked["measurements"])
-    }
+    })
   end
 
   defp read_at(text) do

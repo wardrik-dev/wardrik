@@ -34,7 +34,8 @@ defmodule Wardrik.StoredProtocolTest do
     parked = %{
       at: ~U[2026-11-13 12:00:00.000000Z],
       reason: reason,
-      messages: messages,
+      history: 0,
+      added: messages,
       metadata: %{},
       span: Span.root(),
       measurements: %{usd: 0.01}
@@ -116,7 +117,7 @@ defmodule Wardrik.StoredProtocolTest do
     ]
 
     state = waiting(:in_doubt, messages)
-    completed = &show([:turn, :stop], %{kind: :run, outcome: :ok, messages: &1.parked.messages})
+    completed = &show([:turn, :stop], %{kind: :run, outcome: :ok, messages: &1.parked.added})
     restored = keep(state)
 
     assert completed.(restored) == completed.(state)

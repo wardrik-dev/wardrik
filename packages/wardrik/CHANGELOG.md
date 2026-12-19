@@ -5,6 +5,8 @@
 - An idle agent compacts its memory after 15 seconds by default. A turn leaves garbage that an idle
   agent held until its next turn, often ten times the data it keeps. To change the wait, set
   `hibernate_after` in `:agents`.
+- An agent definition's `keep_reasoning` sets whether the history keeps the model's reasoning after
+  each turn. By default, a finished turn's reasoning is removed.
 - An agent can call an MCP server's tools in the same turn that it connects to the server with the
   server's `connect` tool. A server that is added while a turn runs is offered at the turn's next
   model call.

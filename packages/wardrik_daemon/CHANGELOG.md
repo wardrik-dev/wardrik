@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Agents keep much smaller histories. A finished turn's reasoning is removed unless the agent sets
+  `keep_reasoning: true`, and a running turn's checkpoint no longer saves the whole conversation
+  again. A conversation that was saved before is made smaller the next time it's read.
 - When one of its tools needs an account that a person hasn't connected, the assistant that
   `wardrik init` writes calls the tool anyway, and the chat asks the person to connect the account,
   instead of the assistant pasting sign-in links. An
