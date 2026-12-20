@@ -46,6 +46,7 @@ defmodule Wardrik.EventLog do
   alias Wardrik.EventLog.Retention
   alias Wardrik.EventLog.Subscribers
   alias Wardrik.EventLog.Tail
+  alias Wardrik.EventLog.View
 
   require Logger
 
@@ -329,6 +330,43 @@ defmodule Wardrik.EventLog do
     |> settings()
     |> Reader.all(log)
     |> Enum.reduce({view.init(opts), %{log => 0}}, &fold(view, &1, &2))
+  end
+
+  @doc """
+  Folds a log's newest kept events into a `Wardrik.EventLog.View`. Returns its state and the cursor
+  after.
+
+  `take` gets the log's events newest first, as a stream, and returns the ones to fold, oldest first.
+  Reading stops where `take` stops, so a view that needs only the newest events doesn't read the
+  whole log.
+
+      Wardrik.EventLog.view_back(MyApp.Events, "agt_1", Timeline, &Timeline.take_page(&1, limit: 30))
+  """
+  @spec view_back(atom(), agent(), module(), (Enumerable.t() -> [CloudEvent.t()])) ::
+          {term(), Cursor.t()}
+  def view_back(events, agent, view, take) do
+    log = log(agent)
+
+    taken =
+      events
+      |> settings()
+      |> Reader.all_back(log)
+      |> Stream.map(&elem(&1, 2))
+      |> take.()
+
+    {View.fold(taken, view), cursor_after(log, taken)}
+  end
+
+  defp cursor_after(log, []), do: %{log => 0}
+
+  defp cursor_after(log, taken) do
+    sequence =
+      taken
+      |> List.last()
+      |> Map.fetch!("sequence")
+      |> String.to_integer()
+
+    %{log => sequence}
   end
 
   @doc """

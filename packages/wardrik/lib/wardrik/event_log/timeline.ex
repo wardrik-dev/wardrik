@@ -100,6 +100,61 @@ defmodule Wardrik.EventLog.Timeline do
     {kept, older != []}
   end
 
+  @doc """
+  Takes the events that `page/2` needs from a conversation's events, newest first, and returns them
+  oldest first, to fold.
+
+  It takes events until it has passed the start of the item `:before`, then the starts of `:limit`
+  items and one more, so that `page/2` knows whether older items remain. It stops early where the
+  conversation was cleared. Without `:limit`, it takes every event. An item's later events, such as
+  the end of a run, can come after newer items start, so it keeps every event newer than the
+  oldest item it takes.
+
+      events = Wardrik.EventLog.Timeline.take_page(newest_first, limit: 30)
+      {items, more?} = events |> View.fold(Timeline) |> Timeline.page(limit: 30)
+  """
+  @spec take_page(Enumerable.t(), keyword()) :: [map()]
+  def take_page(events, opts) do
+    opts = Keyword.validate!(opts, [:limit, :before])
+    wanted = if opts[:limit], do: opts[:limit] + 1, else: :all
+
+    events
+    |> Enum.reduce_while({[], {opts[:before], wanted}}, &take_event/2)
+    |> elem(0)
+  end
+
+  defp take_event(event, {taken, seeking}) do
+    taken = [event | taken]
+
+    case seek(seeking, event) do
+      :done -> {:halt, {taken, :done}}
+      seeking -> {:cont, {taken, seeking}}
+    end
+  end
+
+  defp seek(_seeking, %{"type" => "wardrik.conversation.cleared"}), do: :done
+  defp seek({nil, wanted}, event), do: count_start(wanted, start_of(event))
+
+  defp seek({before, wanted}, event) do
+    if start_of(event) == before, do: {nil, wanted}, else: {before, wanted}
+  end
+
+  defp count_start(wanted, nil), do: {nil, wanted}
+  defp count_start(:all, _item), do: {nil, :all}
+  defp count_start(1, _item), do: :done
+  defp count_start(wanted, _item), do: {nil, wanted - 1}
+
+  defp start_of(%{
+         "type" => "wardrik.message.created",
+         "data" => %{"message" => %{"role" => "user", "id" => id}}
+       }),
+       do: "msg-" <> id
+
+  defp start_of(%{"type" => "wardrik.run.started", "data" => %{"run" => %{"id" => id}}}),
+    do: "run-" <> id
+
+  defp start_of(_event), do: nil
+
   defp drop_until(order, nil), do: order
 
   defp drop_until(order, id) do
