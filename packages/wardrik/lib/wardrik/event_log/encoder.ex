@@ -245,6 +245,8 @@ defmodule Wardrik.EventLog.Encoder do
 
   defp step_started(:turn, _metadata), do: []
 
+  defp step_stopped(:generate, %{metadata: %{status: :park}}), do: []
+
   defp step_stopped(:generate, %{metadata: metadata, measurements: measurements}) do
     id = message_id(metadata.span)
 

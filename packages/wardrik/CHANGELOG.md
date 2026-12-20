@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A model call that waits for approval, for example because the agent spent its budget, no longer
+  writes a `message.completed` event. The event had repeated the previous answer and given the
+  ceiling's question as an error, which stayed at the end of the run in the timeline after the call
+  was approved.
+
 ## 0.1.10 (2026-12-20)
 
 - Saving an MCP server keeps how long its calls may take, how much of a result the model gets,

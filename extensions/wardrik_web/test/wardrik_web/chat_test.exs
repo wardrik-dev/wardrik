@@ -79,8 +79,16 @@ defmodule WardrikWeb.ChatTest do
     assert_push_event(view, "composer:sent", %{})
     render_async(view)
 
-    assert %{"agent" => "triage", "content" => "Any news?"} =
-             last("agent.ask")
+    assert %{"agent" => "triage", "content" => "Any news?", "id" => id} = last("agent.ask")
+    assert has_element?(view, "#item-msg-#{id}.sending")
+
+    stored = %{"id" => "msg-#{id}", "kind" => "user", "text" => "Any news?", "sender" => "ana"}
+    send(view.pid, {WardrikWeb.Follow, {:event, %{"items" => [stored]}, nil}})
+
+    assert has_element?(view, "#item-msg-#{id}:not(.sending)", "Any news?")
+
+    html = render(view)
+    assert [_before, _after] = String.split(html, "Any news?")
 
     view
     |> form(".ask form", %{"note" => "ok"})
