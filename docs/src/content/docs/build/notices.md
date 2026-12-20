@@ -60,6 +60,9 @@ defaults:
 ```
 
 - The target names an agent in the same org as the agent that sends the notice.
+- You can also save `defaults.notify` while Wardrik runs, on the dashboard's Settings page or with
+  `wardrik config save`. A saved route has `to` and `on`. A route with a `judge` goes in
+  `config.yaml`.
 - `conversation` delivers the notices to a separate conversation of the receiving agent, so they
   don't mix with people's messages: `assistant: {agent: assistant, conversation: reports}`.
 - The message starts with `From agent NAME (ID):` and keeps the labels of the conversation that

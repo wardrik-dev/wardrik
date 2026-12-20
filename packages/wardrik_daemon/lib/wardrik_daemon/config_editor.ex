@@ -8,12 +8,20 @@ defmodule WardrikDaemon.ConfigEditor do
       saved = put_in(saved, ["agents"], %{"max_per_node" => 200})
       {:ok, _settings} = ConfigEditor.save(editor, scope, saved)
 
+  Saving `defaults.notify` checks that each target that its routes name is a notify target that the
+  deployment keeps, or a channel's room. Wardrik can't define an agent whose route names a target
+  that doesn't exist.
+
   `WardrikDaemon.SavedConfig` keeps the settings, and `config.yaml` wins over them. Saving a change
   restarts Wardrik on every node of the cluster, because Wardrik reads its settings as it starts.
   """
 
   alias Wardrik.Error
+  alias Wardrik.Notify
   alias Wardrik.Operations.Changes
+  alias Wardrik.Operations.NotifyTargets
+  alias Wardrik.Owned
+  alias Wardrik.Principal
   alias Wardrik.Scope
   alias WardrikDaemon.Config
   alias WardrikDaemon.Running
@@ -61,6 +69,7 @@ defmodule WardrikDaemon.ConfigEditor do
 
     with {:ok, config} <- check(editor, settings),
          :ok <- check_default_model(settings["defaults"], config),
+         :ok <- check_default_notify(settings["defaults"], editor),
          :ok <- apply_changes(editor, scope, {settings, changed}),
          do: read(editor, schema)
   end
@@ -116,6 +125,15 @@ defmodule WardrikDaemon.ConfigEditor do
   end
 
   defp check_default_model(_defaults, _config), do: :ok
+
+  defp check_default_notify(%{"notify" => _routes} = defaults, editor) do
+    {:ok, wardrik} = Wardrik.Instance.fetch(editor.wardrik)
+    deployment = %Principal{id: Owned.deployment()}
+    targets = NotifyTargets.list_reached(wardrik, deployment)
+    Notify.check(wardrik, targets, defaults)
+  end
+
+  defp check_default_notify(_defaults, _editor), do: :ok
 
   defp list_changes(before, settings, schema) do
     for path <- list_paths(schema),

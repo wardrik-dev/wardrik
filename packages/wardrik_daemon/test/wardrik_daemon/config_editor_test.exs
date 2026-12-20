@@ -263,6 +263,41 @@ defmodule WardrikDaemon.ConfigEditorTest do
     assert %{"status" => "ok"} = Enum.find(checks, &(&1["name"] == "events"))
   end
 
+  test "saves where agents send their notifications, to targets that the deployment keeps",
+       context do
+    route = %{"to" => ["team"], "on" => ["failed", "finished"]}
+    settings = %{"defaults" => %{"notify" => [route]}}
+
+    assert {:error, "invalid_request", why} = Client.run(context.client, "config.save", settings)
+    assert why =~ "no notify target team"
+
+    secret = %{
+      "owner" => "deployment",
+      "name" => "TEAM_SECRET",
+      "purpose" => "signing_secret",
+      "value" => "sealed"
+    }
+
+    target = %{
+      "owner" => "deployment",
+      "name" => "team",
+      "url" => "https://93.184.215.14/team",
+      "secret" => %{"name" => "TEAM_SECRET"}
+    }
+
+    assert {:ok, _sealed} = Client.run(context.client, "secrets.put", secret)
+    assert {:ok, _target} = Client.run(context.client, "notify_targets.put", target)
+
+    capture_log(fn ->
+      assert {:ok, %{"saved" => ^settings}} = Client.run(context.client, "config.save", settings)
+      await_restart(context)
+    end)
+
+    {:ok, wardrik} = Wardrik.Instance.fetch(context.wardrik)
+    assert wardrik.defaults["notify"] == [route]
+    assert wardrik.defaults["model"] == model()
+  end
+
   test "leaves the keys in config.yaml's media out of what it returns", context do
     path = Path.join(context.root, "media")
     dirs = %{WardrikDaemon.Dirs.new(context.env) | config: path}

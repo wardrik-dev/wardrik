@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Settings page of a Wardrik daemon has a Notify field in Agent defaults, for where agents that
+  don't set `notify` send their notifications.
 - A call that waits for a person to sign in shows as a card with a button to connect the account,
   in place of Approve. The button opens the sign-in page in a new tab, and the agent goes on by
   itself once the person signs in. Only the person who can sign in sees the button.
