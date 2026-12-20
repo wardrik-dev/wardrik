@@ -179,10 +179,24 @@ wardrik_dashboard "/wardrik",
   extensions: [MyAppWeb.DashboardExtension]
 ```
 
+## Draw an agent's UI
+
+`WardrikWeb.Surface` draws an [A2UI](https://a2ui.org) 1.0 surface with the components of A2UI's
+basic catalog. Pass it the surface's messages so far, and pass the whole list again as more arrive:
+
+```elixir
+<.live_component module={WardrikWeb.Surface} id="answer-surface" messages={@messages} />
+```
+
+When a person clicks a button whose action has an event, the page's process gets
+`{WardrikWeb.Surface, message}`, with the A2UI `action` message. The timeline sends it to the agent
+as the person's message.
+
 ## Related
 
 * [Wardrik](https://hexdocs.pm/wardrik)
 * [WardrikProtocol](https://hexdocs.pm/wardrik_protocol)
+* [WardrikA2UI](https://hexdocs.pm/wardrik_a2ui) checks and applies A2UI messages.
 * [WardrikWebPro](https://github.com/wardrik-dev/wardrik_web_pro) adds fleet pages and bulk
   actions.
 * The [Wardrik daemon](https://wardrik.tech) serves this dashboard at `/web`.

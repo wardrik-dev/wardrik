@@ -39,6 +39,26 @@ defmodule WardrikWeb.ChatTest do
     refute has_element?(dashboard, ".side .chats")
   end
 
+  test "sends a click on an agent's surface as the person's message", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage")
+
+    send(view.pid, {WardrikWeb.Surface, %{"action" => %{"userMessage" => "Use the blue plan"}}})
+    assert render(view) =~ "Use the blue plan"
+    render_async(view)
+
+    assert %{"agent" => "triage", "content" => "Use the blue plan"} = last("agent.ask")
+
+    send(
+      view.pid,
+      {WardrikWeb.Surface, %{"action" => %{"name" => "pick", "context" => %{"plan" => "blue"}}}}
+    )
+
+    render(view)
+    render_async(view)
+
+    assert %{"content" => ~s(pick {"plan":"blue"})} = last("agent.ask")
+  end
+
   test "chats with an agent: its answers as markdown, approvals, and asking", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/chat/triage")
 

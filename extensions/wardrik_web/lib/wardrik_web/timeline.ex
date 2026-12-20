@@ -54,6 +54,7 @@ defmodule WardrikWeb.Timeline do
 
   alias Phoenix.LiveView.JS
 
+  @basic WardrikA2UI.Catalog.basic().id
   @draw_every 100
   @page 30
 
@@ -72,7 +73,18 @@ defmodule WardrikWeb.Timeline do
     |> assign(shown: [], more: false, sent: [], received: %{}, finished: [], draw_due: false)
     |> attach_hook(:draw_drafts, :handle_info, &draw_drafts/2)
     |> attach_hook(:settle_async, :handle_async, &settle_async/3)
+    |> attach_hook(:surface_actions, :handle_info, &send_action/2)
   end
+
+  defp send_action({WardrikWeb.Surface, %{"action" => action}}, socket),
+    do: {:halt, handle_event("ask", %{"content" => describe_action(action)}, socket)}
+
+  defp send_action(_message, socket), do: {:cont, socket}
+
+  defp describe_action(%{"userMessage" => message}) when is_binary(message), do: message
+
+  defp describe_action(%{"name" => name, "context" => context}),
+    do: "#{name} #{JSON.encode!(context)}"
 
   @doc "Adds the limit to `input` that makes `agent.timeline` return the newest page of items."
   @spec limit_to_page(map()) :: map()
@@ -572,7 +584,8 @@ defmodule WardrikWeb.Timeline do
   end
 
   defp step(%{step: %{"type" => "tool"}} = assigns) do
-    assigns = assign(assigns, :sign_in, read_sign_in(assigns.step["result"]))
+    sign_in = describe_sign_in_surface(assigns.id, assigns.step["result"])
+    assigns = assign(assigns, :sign_in, sign_in)
 
     ~H"""
     <div class="step">
@@ -580,19 +593,12 @@ defmodule WardrikWeb.Timeline do
         <span class="sub">tool</span><code>{@step["name"]}</code><.status value={@step["status"]} />
       </div>
       <div :if={@step["error"]} class="sub">{@step["error"]}</div>
-      <div :if={@sign_in} class="ask sign-in started">
-        <div class="why">Sign in to {@sign_in.name}</div>
-        <div class="sub">
-          Sign in with your account, so that agents can use {@sign_in.name}. The link works for 15
-          minutes.
-        </div>
-        <p :if={@sign_in.code} class="sub">Enter the code <code>{@sign_in.code}</code> there.</p>
-        <div class="actions">
-          <a class="btn primary" href={@sign_in.url} target="_blank" rel="noopener">
-            Sign in to {@sign_in.name}
-          </a>
-        </div>
-      </div>
+      <.live_component
+        :if={@sign_in}
+        module={WardrikWeb.Surface}
+        id={"#{@id}-sign-in"}
+        messages={@sign_in}
+      />
       <details id={"#{@id}-calls"} phx-mounted={JS.ignore_attributes(["open"])}>
         <summary>Arguments and result</summary>
         <.json value={%{"arguments" => @step["arguments"], "result" => @step["result"]}} />
@@ -627,6 +633,55 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
+  defp describe_sign_in_surface(
+         id,
+         %{"authorization" => %{"url" => url} = authorization} = result
+       ) do
+    name = name_account(result)
+    surface = "#{id}-sign-in"
+
+    why =
+      "Sign in with your account, so that agents can use #{name}. The link works for 15 minutes."
+
+    components = [
+      %{"id" => "root", "component" => "Card", "child" => "body"},
+      %{"id" => "body", "component" => "Column", "children" => ["title", "why", "actions"]},
+      %{"id" => "title", "component" => "Text", "text" => "**Sign in to #{name}**"},
+      %{
+        "id" => "why",
+        "component" => "Text",
+        "variant" => "caption",
+        "text" => why <> ask_code(authorization)
+      },
+      %{"id" => "actions", "component" => "Row", "children" => ["signIn"]},
+      %{
+        "id" => "signIn",
+        "component" => "Button",
+        "variant" => "primary",
+        "child" => "label",
+        "action" => %{"functionCall" => %{"@call" => "openUrl", "args" => %{"url" => url}}}
+      },
+      %{"id" => "label", "component" => "Text", "text" => "Sign in to #{name}"}
+    ]
+
+    [
+      %{"version" => "1.0", "createSurface" => %{"surfaceId" => surface, "catalogId" => @basic}},
+      %{
+        "version" => "1.0",
+        "updateComponents" => %{"surfaceId" => surface, "components" => components}
+      }
+    ]
+  end
+
+  defp describe_sign_in_surface(_id, _result), do: nil
+
+  defp name_account(%{"server" => server}) when is_binary(server), do: server
+  defp name_account(%{"provider" => provider}) when is_binary(provider), do: provider
+  defp name_account(_result), do: "the account"
+
+  defp ask_code(%{"code" => code}) when is_binary(code), do: " Enter the code `#{code}` there."
+  defp ask_code(_authorization), do: ""
+
   defp describe_decision(%{"decision" => "expired"} = step),
     do: "Nobody answered in time, so #{name_call(step)} was rejected."
 
@@ -648,15 +703,6 @@ defmodule WardrikWeb.Timeline do
 
   defp short?(value) when is_binary(value), do: String.length(value) <= 300
   defp short?(value), do: is_number(value) or is_boolean(value)
-
-  defp read_sign_in(%{"authorization" => %{"url" => url} = authorization} = result),
-    do: %{
-      url: url,
-      code: authorization["code"],
-      name: result["server"] || result["provider"] || "the account"
-    }
-
-  defp read_sign_in(_result), do: nil
 
   attr :interrupt, :map, required: true
 

@@ -371,7 +371,10 @@ defmodule WardrikWeb.Test.Server do
                  "result" => %{
                    "server" => "trading",
                    "connected" => false,
-                   "authorization" => %{"url" => "https://auth.test/authorize?state=s"}
+                   "authorization" => %{
+                     "url" => "https://auth.test/authorize?state=s",
+                     "code" => "WXYZ-1234"
+                   }
                  }
                },
                %{

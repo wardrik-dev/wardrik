@@ -2,6 +2,10 @@
 
 ## 0.1.10 (2026-12-20)
 
+- `WardrikWeb.Surface` draws an A2UI 1.0 surface with the components of A2UI's basic catalog, as
+  its messages stream in. What a person enters, and the open tab and dialog, stay in place when the
+  page renders again. A click on a button with an event goes to the agent as the person's message.
+- The card with a sign-in link is now an A2UI surface.
 - The Settings page has fields for every default for agents, for orgs and for the workspaces that
   agents share.
 - Every collapsible row in the dashboard opens and closes from anywhere on the row, and shows a
