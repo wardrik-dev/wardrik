@@ -241,7 +241,6 @@ defmodule Wardrik do
               doc: """
               Where agents run in a cluster, and how idle ones keep memory. Each new agent, and
               each one a lost node ran, starts on the node with the most room under these limits.
-              With none set, it starts on the node that asked.
               """,
               keys: [
                 max_per_node: [
@@ -253,7 +252,13 @@ defmodule Wardrik do
                 ],
                 max_memory: [
                   type: {:in, 1..100},
-                  doc: "Percent of the machine's memory above which a node takes no new agents."
+                  default: 85,
+                  doc: """
+                  Percent of the machine's memory above which a node takes no new agents. Memory
+                  the system can reclaim, such as its file cache, counts as free. A node above it
+                  still runs the agents it has, so a machine with too many awake agents refuses new
+                  ones before it runs out of memory. Set `100` to turn it off.
+                  """
                 ],
                 max_cpu: [
                   type: :pos_integer,

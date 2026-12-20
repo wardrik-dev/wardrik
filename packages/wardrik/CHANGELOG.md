@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A node takes no new agents once 85% of the machine's memory is in use, unless `max_memory` in
+  `:agents` says otherwise. Memory the system can reclaim counts as free. A node above the limit
+  keeps running its agents, and new agents start on the node with the most room. Set `100` to
+  turn it off.
 - An idle agent compacts its memory after 15 seconds by default. A turn leaves garbage that an idle
   agent held until its next turn, often ten times the data it keeps. To change the wait, set
   `hibernate_after` in `:agents`.

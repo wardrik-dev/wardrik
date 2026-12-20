@@ -591,7 +591,7 @@ The daemon reads `cluster` when it starts. See [Run a cluster](/run/cluster/).
 ```yaml
 agents:
   max_per_node: 5000
-  max_memory: 80
+  max_memory: 85
   max_cpu: 90
   hibernate_after: 60
 ```
@@ -599,7 +599,7 @@ agents:
 | Key | Default | Description |
 | --- | --- | --- |
 | `max_per_node` | none | the most agents and conversations a node runs |
-| `max_memory` | none | percent of the machine's memory above which a node takes no new agents |
+| `max_memory` | `85` | percent of the machine's memory above which a node takes no new agents; memory the system can reclaim, such as its file cache, counts as free; `100` turns it off |
 | `max_cpu` | none | percent of the machine's CPU above which a node takes no new agents |
 | `hibernate_after` | `15` | the seconds an agent stays idle before Wardrik shrinks its memory use |
 
