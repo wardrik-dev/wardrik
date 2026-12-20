@@ -2,6 +2,11 @@
 
 ## 0.1.11 (2026-12-19)
 
+- A recurring trigger skips a run while its agent is busy, unless it sets `overlap`. Before, the
+  next run cancelled a turn that waited on a person. A trigger saved before this release keeps
+  `overlap: settle`.
+- An agent file can set `approval_timeout`, the seconds a turn waits for a person, or `infinity`.
+- A node takes no new agents once 85% of the machine's memory is in use.
 - People can save where agents that don't set `notify` send their notifications while the daemon
   runs, as `defaults.notify` in the saved settings: a list of routes, each with `to` and `on`.
   Saving checks that each target is one that the deployment keeps, or a channel's room.
@@ -17,8 +22,9 @@
   instead of the assistant pasting sign-in links. An
   assistant file that `init` wrote before keeps its instructions.
 - The dashboard comes with wardrik_web 0.1.8: a call that waits for a person to sign in shows a
-  button to connect the account, the chat reads a long conversation a page at a time, and a sent
-  message or decision shows at once.
+  button to connect the account, the chat reads a long conversation a page at a time and follows
+  its changes as they come, a sent message or decision shows at once, and Settings has a Notify
+  field in Agent defaults.
 
 ## 0.1.10 (2026-12-17)
 
