@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `Ask` takes `action`, the A2UI action of a click on a surface the agent showed, and `data_model`,
+  the surface's data model. `MessageCreatedData` has the `action`.
+
 ## 0.1.10 (2026-12-20)
 
 - A server's input takes `timeout`, `max_result_bytes`, `gated` and `cost`.

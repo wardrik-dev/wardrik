@@ -43,7 +43,7 @@ export type AgentDescription1 = {
   [k: string]: unknown;
 };
 /**
- * The message, as content or as parts, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.
+ * The message, as content, as parts, or as the action of a click on a surface that the agent showed, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.
  */
 export type Ask = Ask1 & Ask2;
 export type Ask1 = {
@@ -944,6 +944,22 @@ export interface Ask2 {
    * @minItems 1
    */
   parts?: Part[];
+  /**
+   * The A2UI 1.0 action that a click on a surface sends, with its name, surfaceId, sourceComponentId, timestamp and context. The agent reads it as JSON. The conversation shows its userMessage, or the action's name.
+   */
+  action?: {
+    name: string;
+    surfaceId: string;
+    sourceComponentId: string;
+    userMessage?: string;
+    timestamp?: string;
+    catalogId?: string;
+    context?: {};
+  };
+  /**
+   * The data model of the surface that the action came from, when the surface asks for it with sendDataModel.
+   */
+  data_model?: {};
 }
 /**
  * What agent.ask answers: the message's id, and the cursor at the end of the agent's log. The turn that answers the message is written after that cursor.
@@ -2835,6 +2851,10 @@ export interface MessageCreatedData {
    * The name of the trigger that sent the message. Absent if no trigger sent it.
    */
   trigger?: string;
+  /**
+   * The A2UI 1.0 action of a click on a surface that the agent showed, when the message is such a click. Absent otherwise.
+   */
+  action?: {};
 }
 /**
  * Text of an assistant message as it streams. Live: never stored.
