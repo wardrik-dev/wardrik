@@ -391,6 +391,20 @@ defmodule Wardrik.EventLog.ViewsTest do
                |> View.fold(Timeline)
                |> Timeline.page(before)
 
+      through = [limit: 1, through: "run-" <> a]
+
+      assert {[%{id: "run-" <> ^a, status: :completed}], true} =
+               newest_first
+               |> Timeline.take_page(through)
+               |> View.fold(Timeline)
+               |> Timeline.page(through)
+
+      assert {[%{id: "msg-m1"}, %{id: "run-" <> ^a}], false} =
+               newest_first
+               |> Timeline.take_page(limit: 2, through: "run-" <> a)
+               |> View.fold(Timeline)
+               |> Timeline.page(limit: 2, through: "run-" <> a)
+
       cleared =
         Enum.reverse([said.("m1"), event("conversation.cleared", %{}), said.("m2")])
 

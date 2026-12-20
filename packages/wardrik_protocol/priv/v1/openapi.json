@@ -637,6 +637,9 @@
           },
           {
             "$ref": "#/components/parameters/timeline_before"
+          },
+          {
+            "$ref": "#/components/parameters/timeline_through"
           }
         ],
         "responses": {
@@ -2820,6 +2823,9 @@
           },
           {
             "$ref": "#/components/parameters/timeline_before"
+          },
+          {
+            "$ref": "#/components/parameters/timeline_through"
           }
         ],
         "responses": {
@@ -4495,6 +4501,15 @@
         "in": "query",
         "required": false,
         "description": "Return the items before the item with this ID, to read older pages.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "timeline_through": {
+        "name": "through",
+        "in": "query",
+        "required": false,
+        "description": "Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID.",
         "schema": {
           "type": "string"
         }

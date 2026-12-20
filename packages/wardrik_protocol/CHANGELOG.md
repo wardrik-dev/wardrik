@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The timeline routes take `through`, an item ID: they return that item and the items before it.
+
 ## 0.1.7 (2026-12-19)
 
 - An agent definition takes `approval_timeout`: the seconds a turn waits for a person to answer

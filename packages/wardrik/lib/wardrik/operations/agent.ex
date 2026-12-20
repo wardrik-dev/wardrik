@@ -161,12 +161,14 @@ defmodule Wardrik.Operations.Agent do
   Returns the agent's conversation as a timeline for people to read.
 
   With `"limit"`, it returns that many of the newest items, and `"more"` says whether older items
-  remain. With `"before"`, an item ID, it returns the items before that item.
+  remain. With `"before"`, an item ID, it returns the items before that item. With `"through"`, an
+  item ID, it returns that item and the items before it, so `"through": "run-1", "limit": 1`
+  returns the run alone.
   """
   @spec timeline(Wardrik.Scope.t(), map()) :: {:ok, map()}
   def timeline(scope, input) do
     events = Wardrik.events(scope.wardrik)
-    page = [limit: input["limit"], before: input["before"]]
+    page = [limit: input["limit"], before: input["before"], through: input["through"]]
 
     {timeline, cursor} =
       Wardrik.EventLog.view_back(

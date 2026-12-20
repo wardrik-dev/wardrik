@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Each run on an agent's runs opens its steps, tool calls and error under the list. It needs a
+  Wardrik whose `agent.timeline` takes `"through"`.
+- An agent's page opens on its runs, with their totals, instead of its timeline, and doesn't scroll
+  to the bottom. The runs load sooner than the timeline, which is one click away. A link to one of
+  the agent's conversations still opens on its timeline.
+
 ## 0.1.8 (2026-12-19)
 
 - The chat page follows the timeline's stream and shows each change as it comes, instead of reading

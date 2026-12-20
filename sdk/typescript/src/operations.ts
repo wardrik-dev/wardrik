@@ -207,7 +207,7 @@ export const operations = {
     path: "/v1/agents/{agent}/timeline",
     conversation: "/v1/agents/{agent}/conversations/{conversation}/timeline",
     path_params: ["agent"],
-    query: ["limit", "before"],
+    query: ["limit", "before", "through"],
     body: false,
     stream: true,
   },
@@ -893,6 +893,8 @@ export interface Inputs {
     limit?: number | undefined;
     /** Return the items before the item with this ID, to read older pages. */
     before?: string | undefined;
+    /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. */
+    through?: string | undefined;
     /** The conversation to act on. The agent's own history where left out. */
     conversation?: string | undefined;
   };
@@ -1538,6 +1540,8 @@ export class AgentOperations {
       limit?: number | undefined;
       /** Return the items before the item with this ID, to read older pages. */
       before?: string | undefined;
+      /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. */
+      through?: string | undefined;
     } = {},
     options: CallOptions = {},
   ): Promise<Outputs["agent.timeline"]> {
@@ -1556,6 +1560,8 @@ export class AgentOperations {
     input: {
       /** The most items to return: the newest ones. Without it, every item. */
       limit?: number | undefined;
+      /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. */
+      through?: string | undefined;
     } = {},
     options: StreamOptions = {},
   ): TimelineStream {

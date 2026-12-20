@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `agent.timeline` takes `through`, an item ID, and returns that item and the items before it.
+
 ## 0.1.8 (2026-12-19)
 
 - `agent.streamTimeline({ limit })` returns a `TimelineStream`: the newest page, then the items each
