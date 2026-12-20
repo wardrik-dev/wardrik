@@ -3,11 +3,12 @@ defmodule WardrikDaemon.Health do
   Runs the checks of `WardrikDaemon.Doctor` in the running daemon, and lists the secrets that the
   deployment needs and doesn't have.
 
-      health = %WardrikDaemon.Health{dirs: dirs, env: env, store: store, vault: vault}
+      health = %WardrikDaemon.Health{wardrik: name, dirs: dirs, env: env, store: store, vault: vault}
       %{"checks" => _checks, "missing" => _secrets} = WardrikDaemon.Health.check(health, scope)
 
-  The daemon can open its vault and its store, so it knows which secrets and settings are saved.
-  `wardrik doctor` doesn't.
+  The daemon can open its vault and its store, so it knows which secrets and settings are saved, and
+  which notify targets, MCP servers, channels, computers and APIs people saved for the agent files to
+  name. `wardrik doctor` doesn't.
   """
 
   alias WardrikDaemon.Config
@@ -17,14 +18,15 @@ defmodule WardrikDaemon.Health do
   alias WardrikDaemon.RequiredSecrets
   alias WardrikDaemon.SavedConfig
 
-  @enforce_keys [:dirs, :env, :store, :vault]
+  @enforce_keys [:wardrik, :dirs, :env, :store, :vault]
   defstruct @enforce_keys
 
   @typedoc """
-  The daemon's directories, the environment it started with, the store it keeps its settings in, and
-  the deployment's secrets.
+  The running Wardrik's name, the daemon's directories, the environment it started with, the store
+  it keeps its settings in, and the deployment's secrets.
   """
   @type t() :: %__MODULE__{
+          wardrik: atom(),
           dirs: Dirs.t(),
           env: %{String.t() => String.t()},
           store: Wardrik.Store.t(),
@@ -42,7 +44,7 @@ defmodule WardrikDaemon.Health do
 
     checks =
       env
-      |> Doctor.run(held: held, saved: saved, vault: health.vault)
+      |> Doctor.run(held: held, saved: saved, vault: health.vault, wardrik: health.wardrik)
       |> Enum.map(&encode_check/1)
 
     %{"checks" => checks, "missing" => Enum.map(missing, &encode_secret/1)}

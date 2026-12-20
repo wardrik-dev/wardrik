@@ -80,7 +80,7 @@ defmodule WardrikDaemon.Running do
       read_config: &Config.read(dirs, env, vault, &1)
     }
 
-    health = %Health{dirs: dirs, env: env, store: daemon, vault: vault}
+    health = %Health{wardrik: name, dirs: dirs, env: env, store: daemon, vault: vault}
     read = fn -> read(editor) end
     {config, policies} = started = WardrikDaemon.ok!(read.())
     orgs = %{org: config.org, orgs: config.orgs, policies: policies}
