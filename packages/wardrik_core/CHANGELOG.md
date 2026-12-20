@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 (2026-12-19)
 
 - `WardrikCore.placements/1` reads the list of saved agents and the running processes, and no
   agent's state. Before, it read and decoded every saved agent's whole state, which took half a

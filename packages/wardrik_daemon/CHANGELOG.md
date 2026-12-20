@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12 (2026-12-19)
+
+- An agent's page in the dashboard opens about half a second sooner. Finding the node that runs
+  each agent no longer reads every saved agent's whole state, so `deployment.nodes` takes a few
+  milliseconds however long the agents' histories are.
+
 ## 0.1.11 (2026-12-19)
 
 - A recurring trigger skips a run while its agent is busy, unless it sets `overlap`. Before, the
