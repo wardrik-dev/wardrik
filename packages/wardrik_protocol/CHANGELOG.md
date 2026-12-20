@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-19)
 
 - An agent definition takes `approval_timeout`: the seconds a turn waits for a person to answer
   before Wardrik rejects its pending calls, or `infinity`. It wins over the server's setting.

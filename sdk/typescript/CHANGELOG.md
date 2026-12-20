@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-19)
 
 - `agent.streamTimeline({ limit })` returns a `TimelineStream`: the newest page, then the items each
   change touches, a clear, or a piece of streamed text, as `TimelineChange`s. Each reconnect starts

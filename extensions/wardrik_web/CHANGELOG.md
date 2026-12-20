@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-19)
 
 - The chat page follows the timeline's stream and shows each change as it comes, instead of reading
   the newest page again after each event. It needs a Wardrik with a streaming `agent.timeline`.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-19)
 
 - A recurring trigger skips a run while its agent is busy, unless it sets `overlap`. Before, it
   defaulted to `settle`, which cancelled a turn waiting on a person once the next run came due, so a
