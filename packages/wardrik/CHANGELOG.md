@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10 (2026-12-20)
 
 - Saving an MCP server keeps how long its calls may take, how much of a result the model gets,
   which of its tools ask a person, and what each call costs.
