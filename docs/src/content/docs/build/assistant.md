@@ -76,22 +76,19 @@ Seal GITHUB_TOKEN at http://127.0.0.1:4747/web/secrets?owner=acme, or run:
 wardrik vault put GITHUB_TOKEN --for header --org acme
 ```
 
-The assistant can also change the deployment's [settings](/run/dashboard/#change-settings), such as
-limits and where shared files are kept, if you let it. Add the verbs `read` and `save` to the
-`deployment` rule of its `observer` role in `config.yaml`:
-
-```yaml
-- {verbs: [nodes, runtime, audit, read, save], kinds: [deployment]}
-```
-
-Each change still waits for your approval.
+The assistant also changes the deployment's [settings](/run/dashboard/#change-settings): limits,
+model endpoints, the defaults for agents, orgs, which workspaces agents share, and where shared
+files are kept. It sets model prices, reloads `config.yaml` and moves agents between nodes. Each
+change waits for your approval, as its policy says. A setting that `config.yaml` sets wins over a
+saved one.
 
 A secret is read only for its purpose: `header` for an MCP server's token, `api_key` for a model's
 or tool's key, `client_secret` for an OAuth app, `signing_secret` for signing notices. The
 assistant asks for a secret before it adds the server, target or app that uses it.
 
-The assistant can't remove a server, target or app. Remove them in the
-[dashboard](/run/dashboard/) or with the CLI.
+The assistant removes policies, and stops, clears and forgets the org's agents, each once you
+approve it. It can't remove a server, target or app. Remove them in the [dashboard](/run/dashboard/)
+or with the CLI.
 
 ## Limits in plain words
 
@@ -170,24 +167,34 @@ You are Wardrik, the one place the people of this org come to get things done. â
   add one.
 
 `init` also writes the roles and bindings that let the assistant act on the org's agents and
-settings, read the deployment, and list the deployment's secrets by name:
+settings, run the deployment, and list secrets by name:
 
 ```yaml title="~/.config/wardrik/config.yaml"
 roles:
   workers:
     rules:
       - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
-            instructions_set, context_set, notify_set, describe, read, ask, events], kinds: [agent]}
-      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy, computer, api, channel, knowledge]}
+            instructions_set, context_set, notify_set, describe, read, ask, events, stop, cancel,
+            clear, forget], kinds: [agent]}
+      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy, computer,
+            knowledge, api, channel]}
+      - {verbs: [delete], kinds: [policy]}
       - {verbs: [read], kinds: [secret]}
-  observer:
+  maintainer:
     rules:
-      - {verbs: [nodes, runtime, audit], kinds: [deployment]}
+      - {verbs: [nodes, runtime, audit, activity, read, save, put, delete, reload, move],
+            kinds: [deployment]}
+      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, computer, api,
+            channel, policy, knowledge]}
       - {verbs: [read], kinds: [secret]}
 bindings:
   - {org: acme, role: workers, subjects: [agent:assistant]}
-  - {org: deployment, role: observer, subjects: [agent:assistant]}
+  - {org: deployment, role: maintainer, subjects: [agent:assistant]}
 ```
+
+A deployment that `init` set up before these roles had an `observer` role in their place. Replace
+it with the `maintainer` role above, and add the new verbs to `workers`, to let the assistant do all
+of this.
 
 See [Organizations, roles, and tokens](/run/orgs/).
 

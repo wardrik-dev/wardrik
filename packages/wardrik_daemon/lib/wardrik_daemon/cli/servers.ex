@@ -186,8 +186,13 @@ defmodule WardrikDaemon.CLI.Servers do
       |> Context.put("trusted", flags[:trusted])
 
     with {:ok, answer} <- Context.call(cx, "servers.put", input),
-         do: Context.report_done(cx, answer, "Saved #{name}. Agents reach it as #{name}/*.")
+         do: Context.report_done(cx, answer, describe_saved(name, server["owner"], answer))
   end
+
+  defp describe_saved(name, owner, %{"authorization" => %{"url" => url}}),
+    do: "Saved #{name}. Agents reach it as #{name}/*. Sign in to it for #{owner} at #{url}"
+
+  defp describe_saved(name, _owner, _answer), do: "Saved #{name}. Agents reach it as #{name}/*."
 
   defp save_server([_name], _flags, _cx), do: {:error, "Give the server's --url."}
 

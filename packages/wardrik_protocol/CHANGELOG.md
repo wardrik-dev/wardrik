@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A server's input takes `timeout`, `max_result_bytes`, `gated` and `cost`.
 - A run in the timeline has a `decision` step for each answer to a call that waited for approval,
   with `decision`, `name`, `by`, `note` and `reason`.
 

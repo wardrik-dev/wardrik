@@ -13,7 +13,9 @@ defmodule WardrikWeb.DeploymentForm do
     "max_concurrency" => %{name: "model", value: "calls"},
     "fallbacks" => %{name: "model", value: "fallbacks"},
     "limits" => %{name: "provider"},
-    "endpoints" => %{name: "name"}
+    "endpoints" => %{name: "name"},
+    "orgs" => %{name: "org"},
+    "shared" => %{name: "agent"}
   }
 
   @enforce_keys [:schema, :paths]

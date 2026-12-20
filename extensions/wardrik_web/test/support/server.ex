@@ -362,6 +362,19 @@ defmodule WardrikWeb.Test.Server do
                  "result" => nil
                },
                %{
+                 "id" => "s2b",
+                 "type" => "tool",
+                 "name" => "server_save",
+                 "status" => "ok",
+                 "error" => nil,
+                 "arguments" => %{"name" => "trading"},
+                 "result" => %{
+                   "server" => "trading",
+                   "connected" => false,
+                   "authorization" => %{"url" => "https://auth.test/authorize?state=s"}
+                 }
+               },
+               %{
                  "id" => "s3",
                  "type" => "delegate",
                  "name" => "research",

@@ -27,7 +27,7 @@ defmodule Wardrik.Operations.Servers do
   @use {"mcp_server.use", :mcp_server}
   @fields ~w(owner name url auth provider credential settings)a
   @untrusted "You may not mark an MCP server as trusted. Save it without trusted, or ask someone who may."
-  @settings ~w(url auth only except trusted)
+  @settings ~w(url auth only except trusted timeout max_result_bytes gated cost)
 
   @impl Wardrik.Owned
   def kind, do: "servers"
@@ -266,13 +266,23 @@ defmodule Wardrik.Operations.Servers do
       for {key, value} <- [
             only: input["only"],
             except: input["except"],
-            trusted: input["trusted"]
+            trusted: input["trusted"],
+            timeout: convert_timeout(input["timeout"]),
+            max_result_bytes: input["max_result_bytes"],
+            gated: input["gated"],
+            cost: convert_cost(input["cost"])
           ],
           value != nil,
           do: {key, value}
 
     [transport: {:streamable_http, http}, prefix: name, owner: owner] ++ narrowed ++ reached
   end
+
+  defp convert_timeout(nil), do: nil
+  defp convert_timeout(seconds), do: :timer.seconds(seconds)
+
+  defp convert_cost(nil), do: nil
+  defp convert_cost(%{"usd" => usd}), do: [usd: usd]
 
   defp start(wardrik, key, opts) do
     mcp = Wardrik.mcp(wardrik)

@@ -55,6 +55,16 @@ defmodule WardrikWeb.DashboardTest do
     assert {"agent.approve", %{"agent" => "triage", "interrupt" => "toolu_1", "note" => "ok"}} in Server.list_asks()
   end
 
+  test "shows a sign-in button where a call answers a sign-in link", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=timeline")
+
+    assert has_element?(
+             view,
+             ~s(.step .sign-in a.btn[href="https://auth.test/authorize?state=s"]),
+             "Sign in to trading"
+           )
+  end
+
   test "says who answered each call that waited, and what they said", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=timeline")
 

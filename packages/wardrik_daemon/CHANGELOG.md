@@ -4,6 +4,15 @@
 
 - A deployment with a `base_url` lets people sign in to MCP servers and APIs with OAuth, and add OAuth
   apps, without an `oauth` section in `config.yaml`.
+- `config.save` takes every default for agents, the orgs and what their agents get, and which
+  agents' workspaces others mount.
+- The assistant that `wardrik init` writes runs the whole deployment: it saves its settings, model
+  prices, APIs and channels, reloads `config.yaml`, moves agents, removes policies, and stops, clears
+  and forgets the org's agents. Its deployment role is `maintainer`. Removing something asks a
+  person under the balanced and hands-off policies.
+- The assistant knows that a server people sign in to with OAuth needs no secret, and starts the
+  sign-in as soon as it saves the server, with the link in its answer.
+- `wardrik server save` prints the link that signs in to a server saved with `--oauth`.
 
 ## 0.1.13 (2026-12-20)
 

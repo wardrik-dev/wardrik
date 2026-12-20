@@ -537,26 +537,33 @@ defmodule WardrikDaemon.CLI.Init do
     http:
       port: 4747
 
-    # The assistant makes, changes, reads and asks the org's agents, its workers, and reads their
-    # runs. It can't forget, clear, stop or cancel one. It reads and saves the org's MCP servers,
-    # notify targets, OAuth apps and computers, each change once a person approves it, and lists its
-    # secrets by name.
+    # The assistant makes, changes, reads, asks, stops and forgets the org's agents, its workers,
+    # and reads their runs. It reads and saves the org's MCP servers, notify targets, OAuth apps,
+    # computers, APIs, channels, policies and knowledge, and removes policies. Each change waits
+    # until a person approves it, as its policy says. It lists secrets by name.
     roles:
       workers:
         rules:
           - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
-            instructions_set, context_set, notify_set, describe, read, ask, events], kinds: [agent]}
-          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy, computer, knowledge]}
+            instructions_set, context_set, notify_set, describe, read, ask, events, stop, cancel,
+            clear, forget], kinds: [agent]}
+          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy, computer,
+            knowledge, api, channel]}
+          - {verbs: [delete], kinds: [policy]}
           - {verbs: [read], kinds: [secret]}
-      # It reads the deployment's nodes, resource use and audit, to say how things run, and lists
-      # the deployment's secrets by name.
-      observer:
+      # It runs the deployment: it reads its nodes, resource use and audit, saves its settings and
+      # model prices, reloads config.yaml, moves agents between nodes, and saves the servers,
+      # notify targets, OAuth apps, computers, APIs and channels that every org uses.
+      maintainer:
         rules:
-          - {verbs: [nodes, runtime, audit], kinds: [deployment]}
+          - {verbs: [nodes, runtime, audit, activity, read, save, put, delete, reload, move],
+            kinds: [deployment]}
+          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, computer, api,
+            channel, policy, knowledge]}
           - {verbs: [read], kinds: [secret]}
     bindings:
       - {org: #{org}, role: workers, subjects: [agent:assistant]}
-      - {org: deployment, role: observer, subjects: [agent:assistant]}
+      - {org: deployment, role: maintainer, subjects: [agent:assistant]}
 
     # Orgs and people may add MCP servers and webhooks at public https URLs alone. For local
     # development, with servers on this machine or network, uncomment this. Never in production.
@@ -587,7 +594,11 @@ defmodule WardrikDaemon.CLI.Init do
   @tools ~w(self/* agents/* agent_create org_agent_create ops/agent.runs ops/agent.timeline ops/agent.resolved
             ops/interrupts.list ops/deployment.runtime ops/agent.trigger_pause
             ops/agent.trigger_resume ops/policies.list ops/policies.check ops/policies.put
-            ops/agent.policy_replay ops/knowledge.list ops/knowledge.put settings help files web_search run_lua)
+            ops/agent.policy_replay ops/policies.remove ops/knowledge.list ops/knowledge.put
+            ops/agent.stop ops/agent.cancel ops/agent.clear ops/agent.forget ops/agent.move
+            ops/prices.list ops/prices.put ops/prices.remove ops/deployment.reload ops/audit.list
+            ops/connections.list ops/connections.connect ops/connections.disconnect
+            settings help files web_search run_lua)
   @listed Enum.join(@tools, ", ")
 
   @doc "Returns the tools the assistant `init` writes has. The doctor names any a file leaves out."

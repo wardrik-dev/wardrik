@@ -66,17 +66,22 @@ A binding grants a role to users, groups, or agents in one organization, in `dep
 
 A binding in `deployment` reaches the deployment's own resources: its nodes, runtime and audit,
 and the servers, secrets, notify targets, computers, APIs and OAuth apps it owns. Tokens are reachable only
-through a binding in `"*"`. `wardrik init` adds the following binding, so the assistant can read
-the deployment and list its secrets by name:
+through a binding in `"*"`. `wardrik init` adds the following role and binding, so the assistant runs the deployment: it reads
+its nodes, runtime and audit, saves its settings and model prices, reloads `config.yaml`, moves
+agents, saves the servers, targets, computers, APIs, channels and OAuth apps that every org uses,
+and lists secrets by name:
 
 ```yaml
 roles:
-  observer:
+  maintainer:
     rules:
-      - {verbs: [nodes, runtime, audit], kinds: [deployment]}
+      - {verbs: [nodes, runtime, audit, activity, read, save, put, delete, reload, move],
+            kinds: [deployment]}
+      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, computer, api,
+            channel, policy, knowledge]}
       - {verbs: [read], kinds: [secret]}
 bindings:
-  - {org: deployment, role: observer, subjects: [agent:assistant]}
+  - {org: deployment, role: maintainer, subjects: [agent:assistant]}
 ```
 
 ## Built-in rules

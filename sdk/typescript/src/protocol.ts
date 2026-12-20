@@ -2254,6 +2254,27 @@ export interface ServerInput {
    * true if you trust what the server returns. An agent's gated tools then don't need approval after it reads the server's results. Defaults to false, which treats the results as untrusted content. Setting it to true requires mcp_server.trust.
    */
   trusted?: boolean;
+  /**
+   * Seconds a call to one of the server's tools may take. Defaults to 60.
+   */
+  timeout?: number;
+  /**
+   * The most bytes of a tool's result that the model gets. Defaults to 131072.
+   */
+  max_result_bytes?: number;
+  /**
+   * Which of the server's tools need a person's approval: true for all, false for none, or tool names and globs, such as create_*. Defaults to the tools the server doesn't mark read-only.
+   */
+  gated?: boolean | string[];
+  /**
+   * What each call to one of the server's tools costs, which counts toward budgets.
+   */
+  cost?: {
+    /**
+     * Dollars per call.
+     */
+    usd: number;
+  };
 }
 /**
  * What servers.list answers: the MCP servers an owner keeps.
@@ -3634,6 +3655,113 @@ export interface ConfigInput {
        */
       on?: ("parked" | "failed" | "finished")[];
     }[];
+    /**
+     * The tools the agent can call. Each entry is one of these: the name of a built-in tool. files, for the file tools. server/*, for all tools of the MCP server named server. workers/*, for all tools from connected tool workers. self/*, for operations on the agent itself. agents/*, for operations on other agents. *, for all tools.
+     */
+    tools?: string[];
+    policy?: string | {};
+    /**
+     * The maximum length of a turn, in seconds.
+     */
+    timeout?: number;
+    /**
+     * Whether the agent writes a digest of each conversation to digests/ in its workspace before it sleeps. A later conversation finds it with search_files. It needs the files tool, and counts towards the agent's budget. Defaults to true.
+     */
+    digest?: boolean;
+    /**
+     * The maximum number of tool-call rounds in one turn.
+     */
+    max_iterations?: number | "infinity";
+    /**
+     * How a turn retries a failed model call. Each retry waits a random delay of up to one second, doubling each time, or the provider's Retry-After, capped at max_wait. 4xx responses other than 408, 425 and 429 are not retried. The server's defaults apply if this is not set.
+     */
+    retries?: {
+      /**
+       * Retries for a failed model call. Defaults to 6. 0 disables retries.
+       */
+      attempts?: number;
+      /**
+       * The maximum wait between retries, in seconds. Defaults to 60.
+       */
+      max_wait?: number;
+      /**
+       * What happens when all retries fail. ask asks a person whether to retry. fail fails the turn. Defaults to ask.
+       */
+      on_exhausted?: "ask" | "fail";
+    };
+    /**
+     * When the agent summarizes older history. The values are fractions of the model's context window. Set to false to turn off summarizing.
+     */
+    compaction?:
+      | false
+      | {
+          /**
+           * The fraction of the context window that starts a summary. Defaults to 0.5.
+           */
+          at?: number;
+          /**
+           * The fraction of the context window kept word for word. Defaults to 0.15.
+           */
+          keep?: number;
+          /**
+           * The context window, in tokens. Defaults to the model catalog's window, up to 200000.
+           */
+          window?: number;
+          /**
+           * The model that writes the summary, such as a cheaper one. Defaults to the agent's model.
+           */
+          model?: string;
+          /**
+           * Options for the summary's model call. They merge over the agent's model_options.
+           */
+          model_options?: {
+            /**
+             * The sampling temperature.
+             */
+            temperature?: number;
+            /**
+             * Top-p sampling. The model samples from the most likely tokens whose probabilities add up to this value.
+             */
+            top_p?: number;
+            /**
+             * The maximum number of tokens in one model response.
+             */
+            max_tokens?: number;
+            /**
+             * The reasoning effort for models that support it.
+             */
+            reasoning_effort?:
+              "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "default";
+            /**
+             * Seconds a model call waits for a response. Defaults to 300.
+             */
+            receive_timeout?: number;
+            /**
+             * Seconds a model's stream may be idle. Defaults to 300.
+             */
+            stream_idle_timeout?: number;
+            /**
+             * The maximum length of one model call, in seconds. Defaults to the turn's timeout.
+             */
+            total_timeout?: number;
+          };
+        };
+    /**
+     * Names of the chat channels the agent can reply in.
+     */
+    channels?: string[];
+    /**
+     * Whether the agent gets what every agent should know: the conventions in AGENTS.md, and the tools that search and read the other shared files. Defaults to true.
+     */
+    knowledge?: boolean;
+    /**
+     * Whether the agent's history keeps the model's reasoning after each turn. The model needs its reasoning only while a turn runs, so by default a finished turn's messages lose it, and later model calls and the saved history are smaller. Set it to true to keep the reasoning and send it with later model calls. Defaults to false.
+     */
+    keep_reasoning?: boolean;
+    /**
+     * Whether the agent opens large groups of tools, such as an MCP server's, when it needs them. Until it opens them, the model sees only each group's name and a list of its tools, so model calls use fewer tokens. If false, every model call has the definitions of all the agent's tools. Defaults to true.
+     */
+    tools_on_demand?: boolean;
   };
   /**
    * How agents call models.
@@ -3765,6 +3893,57 @@ export interface ConfigInput {
      * The event types to send, such as wardrik.run.completed. Every stored event unless set.
      */
     types?: string[];
+  };
+  /**
+   * The orgs and what each one's agents get, by org name. "*" is every org. Orgs that config.yaml declares keep what it says.
+   */
+  orgs?: {
+    [k: string]: {
+      /**
+       * The MCP servers in config.yaml that its agents can use.
+       */
+      mcp?: string[];
+      /**
+       * The coding agents in config.yaml that its agents can use.
+       */
+      harnesses?: string[];
+      /**
+       * The APIs in config.yaml that its agents can use.
+       */
+      rest?: string[];
+      /**
+       * The channels in config.yaml that its agents are reached through.
+       */
+      channels?: string[];
+      /**
+       * The notify targets in config.yaml that its agents can send to.
+       */
+      notify?: string[];
+      /**
+       * A policy that applies to all of its agents.
+       */
+      policy?: string;
+    };
+  };
+  /**
+   * Workspaces that agents share.
+   */
+  workspace?: {
+    /**
+     * The agents whose workspaces other agents can mount, each as agent:NAME, with the agents that may read it and the agents that may write it.
+     */
+    shared?: {
+      [k: string]: {
+        /**
+         * The agents that may read it, each as agent:NAME.
+         */
+        read?: string[];
+        /**
+         * The agents that may write it, each as agent:NAME.
+         */
+        write?: string[];
+      };
+    };
   };
 }
 /**

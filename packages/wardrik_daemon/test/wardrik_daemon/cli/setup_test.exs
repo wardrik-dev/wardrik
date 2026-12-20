@@ -244,14 +244,15 @@ defmodule WardrikDaemon.CLI.SetupTest do
     assert {:ok, %Wardrik.Definition{instructions: "Watch."}, _problems} =
              Wardrik.Agent.definition(context.admin, id(context, "acme", "rivals-watch"))
 
-    # It reads and asks the org's agents, but can't forget, clear, stop or cancel them.
     rivals = id(context, "acme", "rivals-watch")
     acting = Wardrik.as(context.wardrik, "acme", actor: {:agent, door})
     assert {:ok, _snapshot} = Wardrik.run(acting, "agent.read", %{"agent" => rivals})
 
-    for action <- ~w(agent.forget agent.clear agent.stop agent.cancel) do
-      assert {:error, %Wardrik.Error{type: :forbidden}} =
+    for action <- ~w(agent.stop agent.clear agent.forget) do
+      refute match?(
+               {:error, %Wardrik.Error{type: :forbidden}},
                Wardrik.run(acting, action, %{"agent" => rivals})
+             )
     end
 
     # A member's own agents are private, so it can't read them.

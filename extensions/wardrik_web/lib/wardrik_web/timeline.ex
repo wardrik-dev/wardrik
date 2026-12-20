@@ -572,12 +572,27 @@ defmodule WardrikWeb.Timeline do
   end
 
   defp step(%{step: %{"type" => "tool"}} = assigns) do
+    assigns = assign(assigns, :sign_in, read_sign_in(assigns.step["result"]))
+
     ~H"""
     <div class="step">
       <div class="tool">
         <span class="sub">tool</span><code>{@step["name"]}</code><.status value={@step["status"]} />
       </div>
       <div :if={@step["error"]} class="sub">{@step["error"]}</div>
+      <div :if={@sign_in} class="ask sign-in started">
+        <div class="why">Sign in to {@sign_in.name}</div>
+        <div class="sub">
+          Sign in with your account, so that agents can use {@sign_in.name}. The link works for 15
+          minutes.
+        </div>
+        <p :if={@sign_in.code} class="sub">Enter the code <code>{@sign_in.code}</code> there.</p>
+        <div class="actions">
+          <a class="btn primary" href={@sign_in.url} target="_blank" rel="noopener">
+            Sign in to {@sign_in.name}
+          </a>
+        </div>
+      </div>
       <details id={"#{@id}-calls"} phx-mounted={JS.ignore_attributes(["open"])}>
         <summary>Arguments and result</summary>
         <.json value={%{"arguments" => @step["arguments"], "result" => @step["result"]}} />
@@ -585,6 +600,15 @@ defmodule WardrikWeb.Timeline do
     </div>
     """
   end
+
+  defp read_sign_in(%{"authorization" => %{"url" => url} = authorization} = result),
+    do: %{
+      url: url,
+      code: authorization["code"],
+      name: result["server"] || result["provider"] || "the account"
+    }
+
+  defp read_sign_in(_result), do: nil
 
   defp step(%{step: %{"type" => "decision"}} = assigns) do
     assigns = assign(assigns, :said, assigns.step["note"] || assigns.step["reason"])

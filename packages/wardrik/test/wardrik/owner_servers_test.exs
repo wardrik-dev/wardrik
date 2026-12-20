@@ -124,6 +124,32 @@ defmodule Wardrik.OwnerServersTest do
              ~w(wardrik.server.added wardrik.server.added wardrik.server.removed)
   end
 
+  test "saves how long a server's calls take, how much of a result the model gets, which calls ask and what each costs",
+       %{wardrik: wardrik, scope: scope} do
+    input = %{
+      "owner" => "acme",
+      "name" => "crm",
+      "url" => "http://127.0.0.1:1/crm",
+      "auth" => %{"none" => %{}},
+      "timeout" => 5,
+      "max_result_bytes" => 2048,
+      "gated" => ["create_*"],
+      "cost" => %{"usd" => 0.01}
+    }
+
+    assert {:ok, %{"server" => "crm"}} = put(scope, input)
+
+    assert %Wardrik.MCP.Server{
+             timeout: 5000,
+             max_result_bytes: 2048,
+             gated: ["create_*"],
+             cost: [usd: 0.01]
+           } = get_server(wardrik, "acme:crm")
+
+    assert {:ok, [crm]} = Wardrik.Servers.list(scope, "acme")
+    assert crm.settings == Map.drop(input, ["owner", "name"])
+  end
+
   test "a server saved as trusted needs mcp_server.trust, and stops being trusted without it", %{
     wardrik: wardrik,
     scope: scope
