@@ -112,20 +112,18 @@ defmodule Wardrik.Channel.PackageTest do
       assert {:asked, {"acme/triage", "chat.T1.C1.1.1"}} =
                Wardrik.Chat.answer_inbound(context.workspace, mention("Hi", "1.1"))
 
-      assert_receive {:delivered, %Outbound{thread: "1.1", body: {:reply, "Hello.", ["1.1"]}}},
-                     1_000
+      assert_receive {:delivered, %Outbound{thread: "1.1", body: {:reply, "Hello.", ["1.1"]}}}
 
       assert {:asked, {"acme/triage", "chat.T1.C1.1.1"}} =
                Wardrik.Chat.answer_inbound(context.workspace, reply("More", "1.1", "1.2"))
 
-      assert_receive {:delivered, %Outbound{thread: "1.1", body: {:reply, "Again.", ["1.2"]}}},
-                     1_000
+      assert_receive {:delivered, %Outbound{thread: "1.1", body: {:reply, "Again.", ["1.2"]}}}
     end
 
     test "carries on from where it posted after the room's process stops", context do
       answers(context, [answer("Hello."), answer("Again.")])
       Wardrik.Chat.answer_inbound(context.workspace, mention("Hi", "1.1"))
-      assert_receive {:delivered, %Outbound{body: {:reply, "Hello.", _answering}}}, 1_000
+      assert_receive {:delivered, %Outbound{body: {:reply, "Hello.", _answering}}}
 
       replies = Module.concat([context.wardrik, "Channels", "chat", "Replies"])
       DurableServer.Supervisor.terminate_child(replies, "T1/C1")
@@ -144,7 +142,7 @@ defmodule Wardrik.Channel.PackageTest do
                asker: "U1"
              ) == :ok
 
-      assert_receive {:delivered, %Outbound{body: {:reply, "Again.", _answering}}}, 1_000
+      assert_receive {:delivered, %Outbound{body: {:reply, "Again.", _answering}}}
       refute_received {:delivered, %Outbound{body: {:reply, "Hello.", _answering}}}
     end
 
@@ -153,8 +151,8 @@ defmodule Wardrik.Channel.PackageTest do
       :counters.put(context.refusals, 1, 1)
       Wardrik.Chat.answer_inbound(context.workspace, mention("Hi", "1.1"))
 
-      assert_receive {:refused, %Outbound{}}, 1_000
-      assert_receive {:delivered, %Outbound{body: {:reply, "Hello.", ["1.1"]}}}, 3_000
+      assert_receive {:refused, %Outbound{}}
+      assert_receive {:delivered, %Outbound{body: {:reply, "Hello.", ["1.1"]}}}
     end
 
     test "says why a run failed", context do
@@ -196,12 +194,10 @@ defmodule Wardrik.Channel.PackageTest do
                       %Outbound{
                         body:
                           {:progress, [%Wardrik.Chat.Step{title: "Thinking", status: :running}]}
-                      }},
-                     1_000
+                      }}
 
       assert_receive {:delivered,
-                      %Outbound{body: {:progress, [%Wardrik.Chat.Step{status: :done}]}}},
-                     1_000
+                      %Outbound{body: {:progress, [%Wardrik.Chat.Step{status: :done}]}}}
     end
   end
 
@@ -217,7 +213,7 @@ defmodule Wardrik.Channel.PackageTest do
       answers(context, [calling("call_1", "echo", %{"text" => "hi"}), answer("Done.")])
       Wardrik.Chat.answer_inbound(context.workspace, mention("Echo hi", "1.1"))
 
-      assert_receive {:delivered, %Outbound{body: {:waiting, [%Waiting{} = waiting]}}}, 1_000
+      assert_receive {:delivered, %Outbound{body: {:waiting, [%Waiting{} = waiting]}}}
 
       %{waiting: waiting}
     end
@@ -244,8 +240,8 @@ defmodule Wardrik.Channel.PackageTest do
       assert {:ok, %Wardrik.Decision{decision: :approved}} =
                Wardrik.Chat.decide(context.workspace, answer)
 
-      assert_receive {:delivered, %Outbound{body: {:said, "Approved by maria."}}}, 1_000
-      assert_receive {:delivered, %Outbound{body: {:reply, "Done.", ["1.1"]}}}, 1_000
+      assert_receive {:delivered, %Outbound{body: {:said, "Approved by maria."}}}
+      assert_receive {:delivered, %Outbound{body: {:reply, "Done.", ["1.1"]}}}
     end
 
     test "lets whoever asked decide, and nobody else", context do
@@ -270,22 +266,21 @@ defmodule Wardrik.Channel.PackageTest do
                    decision: {:deny, "Not now."}
                })
 
-      assert_receive {:delivered, %Outbound{body: {:said, "Denied by ana: Not now."}}}, 1_000
+      assert_receive {:delivered, %Outbound{body: {:said, "Denied by ana: Not now."}}}
     end
 
     test "says a run stopped before it answered", context do
       %Waiting{agent: agent, conversation: conversation} = context.waiting
       Wardrik.Agent.cancel(context.owner, agent, conversation: conversation)
 
-      assert_receive {:delivered, %Outbound{body: {:stopped, ["1.1"]}}}, 1_000
+      assert_receive {:delivered, %Outbound{body: {:stopped, ["1.1"]}}}
     end
 
     test "posts the waiting call again for a message behind it", context do
       assert {:asked, _conversation} =
                Wardrik.Chat.answer_inbound(context.workspace, reply("Well?", "1.1", "1.2"))
 
-      assert_receive {:delivered, %Outbound{body: {:waiting, [%Waiting{asked_by: "acme/@ana"}]}}},
-                     1_000
+      assert_receive {:delivered, %Outbound{body: {:waiting, [%Waiting{asked_by: "acme/@ana"}]}}}
     end
   end
 
