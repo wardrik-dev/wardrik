@@ -16,7 +16,8 @@
 - A saved MCP server keeps its `timeout`, `max_result_bytes`, `gated` and `cost`.
 - The dashboard comes with wardrik_web 0.1.10: an agent's page has Waiting calls and Knowledge
   tabs, its timeline says who approved or rejected each call, the Settings page has a field for
-  every default, and a collapsible row opens from anywhere on it.
+  every default, a collapsible row opens from anywhere on it, and it draws A2UI 1.0 surfaces, such
+  as the card with a sign-in link.
 
 ## 0.1.13 (2026-12-20)
 
