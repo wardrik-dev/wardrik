@@ -69,6 +69,19 @@
       "type": "integer",
       "minimum": 0
     },
+    "conversations": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "In agents.list, how many conversations the agent has, apart from its main one. Absent from agent.read."
+    },
+    "last_message_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "In agents.list, when the latest message in any of its conversations arrived. Absent from agent.read."
+    },
     "activity": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/activity"
     },

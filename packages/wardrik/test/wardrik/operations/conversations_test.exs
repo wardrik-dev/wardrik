@@ -1,0 +1,134 @@
+defmodule Wardrik.Operations.ConversationsTest do
+  use ExUnit.Case, async: true
+
+  import Wardrik.Test.LLM
+  import Wardrik.Test.Wardrik
+
+  alias Wardrik.Operations.Conversations
+  alias Wardrik.Operations.Conversations.Recorder
+  alias Wardrik.Principal
+  alias Wardrik.Testing.Model
+
+  setup :start_wardrik
+
+  setup %{wardrik: wardrik} do
+    event_log = Wardrik.events(wardrik)
+    :ok = Wardrik.EventLog.subscribe(event_log, :all)
+    %{scope: owner(wardrik)}
+  end
+
+  defp define(scope),
+    do:
+      run!(scope, "agent.define", %{
+        "agent" => "acme/triage",
+        "model" => "anthropic:claude-haiku-4-5"
+      })
+
+  defp ask(scope, nil, text), do: send_message(scope, %{"content" => text})
+
+  defp ask(scope, conversation, text),
+    do: send_message(scope, %{"conversation" => conversation, "content" => text})
+
+  defp send_message(scope, input) do
+    run!(scope, "agent.ask", Map.put(input, "agent", "acme/triage"))
+    until("wardrik.run.completed")
+  end
+
+  defp record(wardrik) do
+    wardrik.name
+    |> Recorder.name()
+    |> :sys.get_state()
+  end
+
+  defp list(scope, input) do
+    scope
+    |> run!("conversations.list", input)
+    |> Map.fetch!("conversations")
+  end
+
+  test "titles a conversation by its first message, and lists it by its latest", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    Model.answer(fake, for(_n <- 1..4, do: answer("Done.")))
+    define(scope)
+    slack = Wardrik.as(wardrik, maria(), actor: {:channel, "slack"})
+
+    ask(scope, nil, "The main conversation isn't listed")
+    ask(slack, "conv_a", "  Plan the\nrelease  ")
+    ask(scope, "conv_b", String.duplicate("long ", 30))
+    ask(scope, "conv_a", "And the changelog")
+    record(wardrik)
+
+    assert [a, b] = list(scope, %{})
+
+    assert %{
+             "agent" => "acme/triage",
+             "id" => "conv_a",
+             "title" => "Plan the release",
+             "sender" => %{"id" => "acme/@maria"},
+             "via" => %{"channel" => "slack"},
+             "status" => "idle",
+             "waiting" => 0
+           } = a
+
+    assert a["started_at"] < a["last_message_at"]
+    assert %{"id" => "conv_b", "title" => title} = b
+    assert String.length(title) == 60
+    assert String.ends_with?(title, "…")
+    refute Map.has_key?(b, "via")
+
+    assert [%{"id" => "acme/triage", "conversations" => 2, "last_message_at" => last}] =
+             run!(scope, "agents.list", %{})["agents"]
+
+    assert last == a["last_message_at"]
+  end
+
+  test "finds conversations by agent, sender and title, a page at a time", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    Model.answer(fake, for(_n <- 1..3, do: answer("Done.")))
+    define(scope)
+    ana = Wardrik.as(wardrik, %Principal{id: "acme/@ana", attributes: %{}})
+
+    ask(scope, "c1", "Invoice for March")
+    ask(ana, "c2", "Invoice for April")
+    ask(scope, "c3", "Hiring plan")
+    record(wardrik)
+
+    assert [%{"id" => "c2"}, %{"id" => "c1"}] = list(scope, %{"query" => "INVOICE"})
+    assert [%{"id" => "c2"}] = list(scope, %{"sender" => "acme/@ana"})
+    assert list(scope, %{"agent" => "acme/other"}) == []
+
+    assert %{"conversations" => [%{"id" => "c3"}, %{"id" => "c2"}], "next" => next} =
+             run!(scope, "conversations.list", %{"limit" => 2})
+
+    assert %{"conversations" => [%{"id" => "c1"}], "next" => nil} =
+             run!(scope, "conversations.list", %{"limit" => 2, "after" => next})
+
+    assert assert_refused(scope, "conversations.list", %{"after" => "nope"}) == :invalid_request
+  end
+
+  test "makes the records that saved conversations lack, and forgets them with their agent", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    Model.answer(fake, [answer("Done.")])
+    define(scope)
+    ask(scope, "c1", "Check the backups")
+    record(wardrik)
+
+    :ok = Conversations.delete_agent(wardrik, "acme/triage")
+    assert list(scope, %{}) == []
+
+    :ok = Conversations.catch_up(wardrik)
+    assert [%{"id" => "c1", "title" => "Check the backups"}] = list(scope, %{})
+
+    run!(scope, "agent.forget", %{"agent" => "acme/triage"})
+    assert list(scope, %{}) == []
+  end
+end

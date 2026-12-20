@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agent",
   "title": "An agent, listed",
-  "description": "One agent or conversation of agents.list.",
+  "description": "One agent of agents.list, or the agent or conversation that agent.spawn and agent.stop answer with. conversations.list lists an agent's conversations.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,7 +15,8 @@
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/agent_id"
     },
     "conversation": {
-      "$ref": "urn:wardrik:schema:v1:defs#/$defs/conversation_id"
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/conversation_id",
+      "description": "In what agent.spawn and agent.stop answer for a conversation, its ID. Absent in agents.list, which lists each agent once."
     },
     "description": {
       "type": "string",
@@ -34,7 +35,7 @@
         "asleep",
         "unreadable"
       ],
-      "description": "Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, or unable to start because its saved state can't be read."
+      "description": "Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, or unable to start because its saved state can't be read. It's the most pressing status of its conversations: unreadable, then parked, running, idle and asleep."
     },
     "problem": {
       "type": "string",
@@ -43,7 +44,20 @@
     "pending": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many messages are queued behind the current work."
+      "description": "How many messages are queued, in all its conversations."
+    },
+    "conversations": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many conversations the agent has, apart from its main one."
+    },
+    "last_message_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "When the latest message in any of its conversations arrived. null if none has a message yet."
     },
     "node": {
       "type": [

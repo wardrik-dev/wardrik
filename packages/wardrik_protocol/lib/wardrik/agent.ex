@@ -26,7 +26,10 @@ defmodule Wardrik.Agent do
       starts it again.
     * `:crashed_at` - when it last crashed, while it's `:crashed`.
     * `:node` - the node it runs on.
-    * `:pending` - how many messages wait behind the current one.
+    * `:pending` - how many messages wait behind the current one. Listed, in all its conversations.
+    * `:conversations` - how many conversations it has, apart from its main one. Only in lists.
+    * `:last_message_at` - when the latest message in any of its conversations arrived. Only in
+      lists.
     * `:next_run` - when it next runs.
     * `:spent_today` - what it has spent today.
     * `:activity` - what it's doing now. See `Wardrik.Activity`.
@@ -34,7 +37,9 @@ defmodule Wardrik.Agent do
     * `:cursor` - where its event log stands.
     * `:reset` - what defining it started over because its saved state couldn't be read, and why.
 
-  `Wardrik.Agents.list/2` leaves out `:activity`, `:interrupts` and `:cursor`.
+  `Wardrik.Agents.list/2` lists each agent once, with the most pressing status of its conversations,
+  and leaves out `:conversation`, `:activity`, `:interrupts` and `:cursor`. `Wardrik.Conversations`
+  lists its conversations.
   """
 
   use Wardrik.Type,
@@ -49,6 +54,8 @@ defmodule Wardrik.Agent do
       crashed_at: {"crashed_at", :datetime},
       node: "node",
       pending: "pending",
+      conversations: "conversations",
+      last_message_at: {"last_message_at", :datetime},
       next_run: {"next_run", :datetime},
       spent_today: "spent_today",
       activity: {"activity", Wardrik.Activity},
@@ -162,6 +169,8 @@ defmodule Wardrik.Agent do
         "status" => summary["status"],
         "node" => summary["node"],
         "pending" => summary["pending"],
+        "conversations" => summary["conversations"],
+        "last_message_at" => summary["last_message_at"],
         "next_run" => summary["next_run"],
         "spent_today" => summary["spent_today"]
       })

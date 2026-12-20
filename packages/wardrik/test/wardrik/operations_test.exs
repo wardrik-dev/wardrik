@@ -557,10 +557,16 @@ defmodule Wardrik.OperationsTest do
       scope: scope,
       reader: reader
     } do
-      assert [%{"id" => "acme/triage", "conversation" => "C1"}] =
+      assert [%{"id" => "acme/triage", "conversations" => 1}] =
                run!(reader, "agents.list", %{})["agents"]
 
       assert run!(reader, "agents.list", %{"agents" => ["globex/triage"]})["agents"] == []
+
+      assert [%{"agent" => "acme/triage", "id" => "C1"}] =
+               run!(reader, "conversations.list", %{})["conversations"]
+
+      assert run!(reader, "conversations.list", %{"agent" => "globex/triage"})["conversations"] ==
+               []
 
       assert [%{"agent" => %{"id" => "acme/triage"}, "conversation" => "C1"}] =
                run!(reader, "interrupts.list", %{})["interrupts"]

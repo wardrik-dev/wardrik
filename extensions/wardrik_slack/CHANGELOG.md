@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Home tab reads which conversations wait for a decision from `conversations.list`.
+
 ## 0.1.0 (2026-12-14)
 
 - The first release that isn't a release candidate. A release with a breaking change will be 0.2.0.

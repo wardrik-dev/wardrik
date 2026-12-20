@@ -79,8 +79,7 @@ defmodule WardrikDaemon.DoctorTest do
           Req.Test.json(conn, %{
             "agents" => [
               %{
-                "id" => "acme.old",
-                "conversation" => "C1",
+                "id" => "acme.older",
                 "status" => "unreadable",
                 "problem" => why,
                 "pending" => 0
@@ -104,7 +103,7 @@ defmodule WardrikDaemon.DoctorTest do
              {:fail,
               "acme.old can't start, as its saved state can't be read: #{why}. Define it again to start it over: `wardrik reload` does for agents in agents/."},
              {:fail,
-              "acme.old's conversation C1 can't start, as its saved state can't be read: #{why}. Define it again to start it over: `wardrik reload` does for agents in agents/."}
+              "acme.older can't start, as its saved state can't be read: #{why}. Define it again to start it over: `wardrik reload` does for agents in agents/."}
            ]
 
     Req.Test.stub(__MODULE__, &Req.Test.json(&1, %{"agents" => [], "next" => nil}))

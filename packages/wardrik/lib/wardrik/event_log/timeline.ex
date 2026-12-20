@@ -475,6 +475,14 @@ defmodule Wardrik.EventLog.Timeline do
   defp describe_user_text(_message, %{"action" => %{"name" => name}}), do: "Clicked #{name}"
   defp describe_user_text(message, _data), do: text(message, "text")
 
+  @doc """
+  Returns the text that a person reads for the data of a `wardrik.message.created` event: the
+  message's text, or for a click on a surface, its `userMessage`, else "Clicked" and the action's
+  name.
+  """
+  @spec describe_message(map()) :: String.t()
+  def describe_message(%{"message" => message} = data), do: describe_user_text(message, data)
+
   defp error_text(nil), do: nil
 
   defp error_text(error) do

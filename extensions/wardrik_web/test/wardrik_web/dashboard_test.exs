@@ -21,7 +21,7 @@ defmodule WardrikWeb.DashboardTest do
     {:ok, view, html} = live(conn, "/ops")
 
     assert html =~ "triage"
-    assert html =~ "Panel sees 14 agents"
+    assert html =~ "Panel sees 2 agents"
     assert has_element?(view, "a.nav", "Extra")
 
     html =
@@ -236,7 +236,13 @@ defmodule WardrikWeb.DashboardTest do
   test "lists an agent's conversations, and its runs across them", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/agents/digest?tab=conversations")
     thread = "slack.T0123.C024BE91L.1794787200.000100"
-    assert has_element?(view, ~s(a[href="/ops/agents/digest?conversation=#{thread}"]), thread)
+
+    assert has_element?(
+             view,
+             ~s(a[href="/ops/agents/digest?conversation=#{thread}"]),
+             "Digest for day 0"
+           )
+
     assert has_element?(view, ~s(a[href="/ops/agents/digest?conversation=#{thread}&tab=runs"]))
 
     {:ok, view, _html} = live(conn, "/ops/agents/triage")

@@ -43,6 +43,7 @@ import type {
   Connecting,
   Connection,
   Connections,
+  Conversations,
   Cursor,
   DecidedBody,
   Decisions,
@@ -110,6 +111,13 @@ export const operations = {
     path: "/v1/agents",
     path_params: [],
     query: ["agents"],
+    body: false,
+  },
+  "conversations.list": {
+    method: "GET",
+    path: "/v1/conversations",
+    path_params: [],
+    query: ["agent", "sender", "query", "after", "limit"],
     body: false,
   },
   "interrupts.list": {
@@ -808,6 +816,18 @@ export interface Inputs {
     /** Agent IDs, each listed once. Each includes its conversations. Defaults to every agent you can access. */
     agents?: string[] | undefined;
   };
+  "conversations.list": {
+    /** Only this agent's conversations. */
+    agent?: string | undefined;
+    /** Only the conversations whose first message this person sent, by their ID. */
+    sender?: string | undefined;
+    /** Only the conversations whose title contains this text, in any case. */
+    query?: string | undefined;
+    /** Return results after this cursor. Use the next value from the previous page. */
+    after?: string | undefined;
+    /** The maximum number to return. Defaults to 50. */
+    limit?: number | undefined;
+  };
   "interrupts.list": {
     /** Agent IDs, each listed once. Each includes its conversations. Defaults to every agent you can access. */
     agents?: string[] | undefined;
@@ -1296,6 +1316,7 @@ export interface Inputs {
 export interface Outputs {
   "agents.list": Agents;
   "agents.forget": Forgotten;
+  "conversations.list": Conversations;
   "interrupts.list": Interrupts["interrupts"];
   "events.list": Events;
   "events.head": Cursor["cursor"];
@@ -2023,6 +2044,39 @@ export class AgentsOperations {
     options: CallOptions = {},
   ): Promise<Outputs["agents.create"]> {
     return this.#runner.call("agents.create", { ...input, owner }, options);
+  }
+}
+
+/** The `conversations.*` operations. */
+export class ConversationsOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List conversations.
+   *
+   * Lists the conversations of the agents you can access, the one with the latest message first. An agent's main conversation isn't listed: it's the agent's own.
+   */
+  list(
+    input: {
+      /** Only this agent's conversations. */
+      agent?: string | undefined;
+      /** Only the conversations whose first message this person sent, by their ID. */
+      sender?: string | undefined;
+      /** Only the conversations whose title contains this text, in any case. */
+      query?: string | undefined;
+      /** Return results after this cursor. Use the next value from the previous page. */
+      after?: string | undefined;
+      /** The maximum number to return. Defaults to 50. */
+      limit?: number | undefined;
+    } = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["conversations.list"]> {
+    return this.#runner.call("conversations.list", { ...input }, options);
   }
 }
 
@@ -2957,6 +3011,8 @@ export class DocsOperations {
 export class Operations {
   /** The `agents.*` operations. */
   readonly agents: AgentsOperations;
+  /** The `conversations.*` operations. */
+  readonly conversations: ConversationsOperations;
   /** The `interrupts.*` operations. */
   readonly interrupts: InterruptsOperations;
   /** The `events.*` operations. */
@@ -3001,6 +3057,7 @@ export class Operations {
   /** @internal */
   constructor(runner: Runner) {
     this.agents = new AgentsOperations(runner);
+    this.conversations = new ConversationsOperations(runner);
     this.interrupts = new InterruptsOperations(runner);
     this.events = new EventsOperations(runner);
     this.audit = new AuditOperations(runner);

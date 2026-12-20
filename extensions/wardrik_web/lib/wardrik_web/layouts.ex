@@ -57,8 +57,9 @@ defmodule WardrikWeb.Layouts do
   conversations under "Chat".
 
   It reads `@chats`, `@agent`, `@conversation` and `@waiting`, the calls waiting on a person, from
-  the page. Each agent and conversation shows how many of them are its own. The newest #{@recent}
-  conversations are listed, and the older ones are folded under them.
+  the page. Each agent and conversation shows how many of them are its own. The #{@recent}
+  conversations with the latest messages are listed by title, and the others are folded under
+  them.
   """
   @spec chat(map()) :: Phoenix.LiveView.Rendered.t()
   def chat(assigns) do
@@ -121,7 +122,7 @@ defmodule WardrikWeb.Layouts do
       open={@open}
       waiting={@waiting}
     />
-    <details :if={@older != []} class="older" open={@open in @older}>
+    <details :if={@older != []} class="older" open={Enum.any?(@older, &(&1["id"] == @open))}>
       <summary phx-click={%JS{}}>{length(@older)} older</summary>
       <.conversation
         :for={conversation <- @older}
@@ -137,20 +138,22 @@ defmodule WardrikWeb.Layouts do
 
   attr :dashboard, Dashboard, required: true
   attr :agent, :string, required: true
-  attr :conversation, :string, required: true
+  attr :conversation, :map, required: true
   attr :open, :string, required: true
   attr :waiting, :list, required: true
 
   defp conversation(assigns) do
+    assigns = assign(assigns, :id, assigns.conversation["id"])
+
     ~H"""
     <.link
-      class={["nav", "sub", "thread", @conversation == @open && "on"]}
-      navigate={WardrikWeb.path(@dashboard, ["chat", @agent], %{"conversation" => @conversation})}
-      aria-current={@conversation == @open && "page"}
-      title={@conversation}
+      class={["nav", "sub", "thread", @id == @open && "on"]}
+      navigate={WardrikWeb.path(@dashboard, ["chat", @agent], %{"conversation" => @id})}
+      aria-current={@id == @open && "page"}
+      title={@conversation["title"]}
     >
-      <span class="name">{label_chat(@conversation)}</span>
-      <.waiting count={waits(@waiting, @agent, @conversation)} />
+      <span class="name">{@conversation["title"]}</span>
+      <.waiting count={waits(@waiting, @agent, @id)} />
     </.link>
     """
   end
@@ -168,29 +171,6 @@ defmodule WardrikWeb.Layouts do
 
   defp waits(waiting, agent, conversation),
     do: Enum.count(waiting, &(&1["agent"]["id"] == agent and &1["conversation"] == conversation))
-
-  # The chat page names a chat it starts by when, as "web 2026-11-16 06:38:01 k3fq". A channel's
-  # thread can end in the Unix time it started, as "slack.T0123.C024BE91L.1696000000.123400".
-  defp label_chat("web " <> <<stamp::binary-size(16), _rest::binary>> = conversation) do
-    case NaiveDateTime.from_iso8601(stamp <> ":00") do
-      {:ok, _at} -> stamp
-      {:error, _not_ours} -> conversation
-    end
-  end
-
-  defp label_chat(conversation) do
-    case Regex.run(~r/^(\w+)\..+\.(\d{10})\.\d{6}$/, conversation) do
-      [_all, channel, seconds] -> "#{channel} #{format_unix(seconds)}"
-      nil -> conversation
-    end
-  end
-
-  defp format_unix(seconds) do
-    seconds
-    |> String.to_integer()
-    |> DateTime.from_unix!()
-    |> Calendar.strftime("%Y-%m-%d %H:%M")
-  end
 
   attr :dashboard, Dashboard, required: true
   attr :here, :string, required: true

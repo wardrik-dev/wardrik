@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Wardrik keeps a record of each conversation: its title, from its first message, who sent that
+  message, and when the first and latest messages arrived. `conversations.list` reads the records.
+  Wardrik makes records for saved conversations when it starts, and forgetting an agent deletes
+  them.
+- `agents.list` lists each agent once, with a count of its conversations.
 - A model call that waits for approval, for example because the agent spent its budget, no longer
   writes a `message.completed` event. The event had repeated the previous answer and given the
   ceiling's question as an error, which stayed at the end of the run in the timeline after the call

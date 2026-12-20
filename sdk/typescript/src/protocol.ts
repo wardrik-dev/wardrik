@@ -424,7 +424,25 @@ export interface ModelOptions {
   total_timeout?: number;
 }
 /**
- * One agent or conversation of agents.list.
+ * What sent a message for its sender: a channel by name, another agent by ID, an app by its token's ID, or an agent file by name. Absent when the sender asked directly.
+ */
+export interface Via {
+  /**
+   * The channel's name, as slack.
+   */
+  channel?: string;
+  agent?: AgentId;
+  /**
+   * The ID of the app token it came with.
+   */
+  app?: string;
+  /**
+   * The name of the agent file.
+   */
+  declaration?: string;
+}
+/**
+ * One agent of agents.list, or the agent or conversation that agent.spawn and agent.stop answer with. conversations.list lists an agent's conversations.
  */
 export interface AgentSummary {
   id: AgentId;
@@ -438,7 +456,7 @@ export interface AgentSummary {
    */
   model?: string;
   /**
-   * Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, or unable to start because its saved state can't be read.
+   * Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, or unable to start because its saved state can't be read. It's the most pressing status of its conversations: unreadable, then parked, running, idle and asleep.
    */
   status: "idle" | "running" | "parked" | "asleep" | "unreadable";
   /**
@@ -446,9 +464,17 @@ export interface AgentSummary {
    */
   problem?: string;
   /**
-   * How many messages are queued behind the current work.
+   * How many messages are queued, in all its conversations.
    */
   pending: number;
+  /**
+   * How many conversations the agent has, apart from its main one.
+   */
+  conversations?: number;
+  /**
+   * When the latest message in any of its conversations arrived. null if none has a message yet.
+   */
+  last_message_at?: string | null;
   /**
    * The node the agent runs on. null while the agent is asleep.
    */
@@ -902,6 +928,14 @@ export interface AgentSnapshot {
    */
   node?: string | null;
   pending: number;
+  /**
+   * In agents.list, how many conversations the agent has, apart from its main one. Absent from agent.read.
+   */
+  conversations?: number;
+  /**
+   * In agents.list, when the latest message in any of its conversations arrived. Absent from agent.read.
+   */
+  last_message_at?: string | null;
   activity: Activity;
   /**
    * The calls waiting for a person to decide.
@@ -1117,6 +1151,49 @@ export interface Connection {
  */
 export interface Connections {
   connections: Connection[];
+}
+/**
+ * One conversation of conversations.list: an agent's history apart from its main one, with its title and who started it.
+ */
+export interface Conversation {
+  agent: AgentId;
+  id: ConversationId;
+  /**
+   * The start of the conversation's first message.
+   */
+  title: string;
+  /**
+   * When its first message arrived.
+   */
+  started_at: string;
+  /**
+   * When its latest message arrived.
+   */
+  last_message_at: string;
+  sender?: Principal;
+  via?: Via;
+  /**
+   * The name of the trigger that sent its first message. Absent if no trigger did.
+   */
+  trigger?: string;
+  /**
+   * Whether it waits for a message, answers one, waits for a person, sleeps until a message arrives, or can't start because its saved state can't be read.
+   */
+  status: "idle" | "running" | "parked" | "asleep" | "unreadable";
+  /**
+   * How many calls in it wait for a person.
+   */
+  waiting: number;
+}
+/**
+ * What conversations.list answers: the conversations that match, the one with the latest message first, and the cursor to continue from.
+ */
+export interface Conversations {
+  conversations: Conversation[];
+  /**
+   * The cursor after these conversations, to pass as after. null when no more follow.
+   */
+  next?: string | null;
 }
 /**
  * What events.head answers: the cursor at the end of every log the agents cover.
@@ -2842,11 +2919,12 @@ export interface MessageCompletedData {
   duration_ms: DurationMs;
 }
 /**
- * Someone sent the agent a message for it to answer. sender says who sent it, if known. trigger names the trigger that sent it, if a trigger did.
+ * Someone sent the agent a message for it to answer. sender says who sent it, if known, and via what sent it for them. trigger names the trigger that sent it, if a trigger did.
  */
 export interface MessageCreatedData {
   message: Message;
   sender?: Principal;
+  via?: Via;
   /**
    * The name of the trigger that sent the message. Absent if no trigger sent it.
    */

@@ -290,6 +290,9 @@ describe("many agents", () => {
     server.on("GET", "/v1/interrupts", (_request, response) =>
       json(response, 200, { interrupts: [] }),
     );
+    server.on("GET", "/v1/conversations", (_request, response) =>
+      json(response, 200, { conversations: [], next: null }),
+    );
 
     const agents = ["agt_01JF8X5RQ2", "acme/notes"];
     assert.deepEqual(await wardrik.agents.list({ agents }), {
@@ -301,6 +304,10 @@ describe("many agents", () => {
       "agt_a",
     ]);
     assert.deepEqual(await wardrik.interrupts.list(), []);
+    assert.deepEqual(
+      await wardrik.conversations.list({ agent: "acme/notes", query: "plan" }),
+      { conversations: [], next: null },
+    );
 
     const query = "agents=agt_01JF8X5RQ2&agents=acme%2Fnotes";
     assert.deepEqual(
@@ -310,6 +317,7 @@ describe("many agents", () => {
         ["POST", "/v1/agents/cancel?" + query],
         ["DELETE", "/v1/agents?" + query],
         ["GET", "/v1/interrupts"],
+        ["GET", "/v1/conversations?agent=acme%2Fnotes&query=plan"],
       ],
     );
   });

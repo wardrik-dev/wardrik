@@ -222,7 +222,6 @@ defmodule Wardrik.AgentTools do
          "agents" =>
            for(
              agent <- agents,
-             not Map.has_key?(agent, "conversation"),
              do: declare(wardrik, Map.take(agent, ["id", "status", "description"]))
            )
        }}

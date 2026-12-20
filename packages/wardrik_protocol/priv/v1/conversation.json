@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:conversation",
+  "title": "A conversation, listed",
+  "description": "One conversation of conversations.list: an agent's history apart from its main one, with its title and who started it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "agent",
+    "id",
+    "title",
+    "started_at",
+    "last_message_at",
+    "status",
+    "waiting"
+  ],
+  "properties": {
+    "agent": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/agent_id"
+    },
+    "id": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/conversation_id"
+    },
+    "title": {
+      "type": "string",
+      "description": "The start of the conversation's first message."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When its first message arrived."
+    },
+    "last_message_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When its latest message arrived."
+    },
+    "sender": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal",
+      "description": "Who sent its first message, if known."
+    },
+    "via": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/via"
+    },
+    "trigger": {
+      "type": "string",
+      "description": "The name of the trigger that sent its first message. Absent if no trigger did."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "running",
+        "parked",
+        "asleep",
+        "unreadable"
+      ],
+      "description": "Whether it waits for a message, answers one, waits for a person, sleeps until a message arrives, or can't start because its saved state can't be read."
+    },
+    "waiting": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many calls in it wait for a person."
+    }
+  },
+  "examples": [
+    {
+      "agent": "assistant",
+      "id": "conv_4fq2m8x1k9d3t7wz",
+      "title": "Set up GitHub for the release agent",
+      "started_at": "2026-12-20T14:03:11Z",
+      "last_message_at": "2026-12-20T14:09:52Z",
+      "sender": {
+        "id": "user_42"
+      },
+      "status": "idle",
+      "waiting": 0
+    }
+  ]
+}

@@ -41,6 +41,7 @@ defmodule Wardrik.Catalog do
       operations: @operations,
       handlers: %{
         "agents.list" => &Agents.list/2,
+        "conversations.list" => &Wardrik.Operations.Conversations.list/2,
         "interrupts.list" => &Agents.interrupts/2,
         "events.list" => &Agents.events/2,
         "events.head" => &Agents.head/2,

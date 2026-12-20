@@ -82,14 +82,50 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
 ```json
-{"agents": [{"id": "agt_01JF8X5RQ2", "description": "Watches the incident queue.", "model": "anthropic:claude-sonnet-5", "status": "parked", "pending": 0, "node": "wardrik@box1"}]}
+{"agents": [{"id": "agt_01JF8X5RQ2", "description": "Watches the incident queue.", "model": "anthropic:claude-sonnet-5", "status": "parked", "pending": 0, "node": "wardrik@box1", "conversations": 3, "last_message_at": "2026-12-20T14:09:52Z"}]}
 ```
 
-Each agent has `id`, `conversation`, `description`, `model`, `status`, `pending`, `node`,
-`next_run` and `spent_today`, as [Read an agent](#read-an-agent) describes them.
+Each agent is listed once. It has `id`, `description`, `model`, `status`, `pending`, `node`,
+`next_run` and `spent_today`, as [Read an agent](#read-an-agent) describes them, with these
+differences:
+
+- `status` is the most pressing status of the agent's conversations: `unreadable`, then `parked`,
+  `running`, `idle` and `asleep`.
+- `pending` counts the queued messages in all its conversations.
+- `conversations` counts its conversations, apart from its main one.
+- `last_message_at` is when the latest message in any of its conversations arrived, or `null`.
 
 The list has no names. [Find agents](#find-agents) lists an org's agents with their names and
 owners.
+
+### List conversations
+
+`GET /v1/conversations`
+
+Lists the conversations of the agents the token can access. The conversation with the latest
+message comes first. An agent's main conversation isn't listed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `agent` | string | only this agent's conversations |
+| `sender` | string | only the conversations whose first message this person sent, by their ID |
+| `query` | string | only the conversations whose title contains this text, in any case |
+| `after` | string | the `next` cursor of the previous page |
+| `limit` | integer | how many to return, 50 by default and at most 500 |
+
+```sh
+curl "$WARDRIK_URL/v1/conversations?agent=agt_01JF8X5RQ2" -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"conversations": [{"agent": "agt_01JF8X5RQ2", "id": "conv_4fq2m8x1k9d3t7wz", "title": "Set up GitHub for the release agent", "started_at": "2026-12-20T14:03:11Z", "last_message_at": "2026-12-20T14:09:52Z", "sender": {"id": "user_42"}, "status": "idle", "waiting": 0}], "next": null}
+```
+
+- `title` is the start of the first message.
+- `sender` is who sent the first message, if Wardrik knows. `via` names what sent it for them,
+  such as `{"channel": "slack"}`. Both are absent when unknown.
+- `trigger` names the trigger that sent the first message, if one did.
+- `status` is the conversation's own, and `waiting` counts its calls that wait for a person.
 
 ### Read an agent
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `conversations.list`, at `GET /v1/conversations`, lists conversations with their titles, the one
+  with the latest message first. It finds them by agent, by sender, and by words in the title.
+- `agents.list` lists each agent once, with `conversations`, a count, and `last_message_at`. Its
+  `status` is the most pressing of its conversations', and `pending` counts all of them. It no
+  longer lists a row for each conversation.
+- `message.created` has `via`, what sent the message for its sender, such as `{"channel": "slack"}`.
+- `Wardrik.Conversation.new_id/0` returns an ID for a new conversation.
 - `ask` takes `action`, the A2UI 1.0 action of a click on a surface that the agent showed, and
   `data_model`, the data model of a surface that asks for it.
 

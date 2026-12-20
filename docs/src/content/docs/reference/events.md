@@ -111,7 +111,7 @@ The daemon sends each batch of events as a `POST` request:
 | `wardrik.run.resumed` | `run` | a paused turn resumed |
 | `wardrik.run.deadline_exceeded` | `run`, `message_count` | a turn exceeded its `timeout` |
 | `wardrik.run.rated` | `run`, `rating`, `rated_by` | a person rated a turn's reply `positive` or `negative`, such as with a chat app's feedback buttons |
-| `wardrik.message.created` | `message`, `sender?`, `trigger?` | a message was sent to the agent. `trigger` is the name of the trigger that sent the message, if a trigger did. The run that answers the message lists its `id` in `run.message_ids` |
+| `wardrik.message.created` | `message`, `sender?`, `via?`, `trigger?` | a message was sent to the agent. `via` names what sent it for its sender, such as `{"channel": "slack"}`, `{"agent": id}`, `{"app": token_id}` or `{"declaration": name}`, and is absent when the sender asked directly. `trigger` is the name of the trigger that sent the message, if a trigger did. The run that answers the message lists its `id` in `run.message_ids` |
 | `wardrik.message.started` | `message`, `request`, `provider?`, `decided` | a model call started. It starts before any budget checks it, so `decided.by` is always `default` |
 | `wardrik.message.delta` | `message`, `delta` | text as it streams. **Live** |
 | `wardrik.reasoning.delta` | `message`, `delta` | reasoning as it streams. **Live** |

@@ -10,27 +10,36 @@ defmodule Wardrik.Operations.Visible do
   @spec keys(Scope.t(), map()) :: [Running.key()]
   def keys(scope, input) do
     scope
-    |> visible(input, :start)
+    |> visible(input)
     |> Enum.to_list()
   end
 
   @doc """
-  Returns up to `input["limit"]` of the keys `keys/2` returns, after the cursor `input["after"]`,
-  and the cursor after them, `nil` if none follow. Without a limit, returns them all.
+  Returns a page of the agents that `scope` may see, with the cursor of the next page. Each agent
+  comes with the keys of all its conversations, the main conversation included.
+
+  The page starts after the cursor `input["after"]` and holds at most `input["limit"]` agents.
+  Without a limit, the page holds every agent. The next cursor is `nil` when no agents follow.
   """
-  @spec page(Scope.t(), map()) :: {:ok, [Running.key()], String.t() | nil} | {:error, Error.t()}
+  @spec page(Scope.t(), map()) ::
+          {:ok, [{String.t(), [Running.key()]}], String.t() | nil} | {:error, Error.t()}
   def page(scope, input) do
     with {:ok, start} <- start(input["after"]) do
-      keys = visible(scope, input, start)
+      agents =
+        scope
+        |> visible(input)
+        |> Enum.chunk_by(fn {agent, _conversation} -> agent end)
+        |> Enum.map(fn [{agent, _conversation} | _more] = keys -> {agent, keys} end)
+        |> Enum.drop_while(fn {agent, _keys} -> start != :start and agent <= start end)
 
       case input["limit"] do
-        nil -> {:ok, Enum.to_list(keys), nil}
-        limit -> paginate(Enum.take(keys, limit + 1), limit)
+        nil -> {:ok, agents, nil}
+        limit -> paginate(Enum.take(agents, limit + 1), limit)
       end
     end
   end
 
-  defp visible(%Scope{wardrik: wardrik} = scope, input, start) do
+  defp visible(%Scope{wardrik: wardrik} = scope, input) do
     agents = Wardrik.agents(wardrik)
     saved = WardrikCore.list(agents)
     ids = Definitions.ids(wardrik)
@@ -38,8 +47,7 @@ defmodule Wardrik.Operations.Visible do
     (saved ++ Enum.map(ids, &{&1, nil}))
     |> Enum.uniq()
     |> Enum.sort()
-    |> Stream.drop_while(&(start != :start and &1 <= start))
-    |> Stream.filter(fn {agent, _conversation} -> visible?(scope, input, agent) end)
+    |> Enum.filter(fn {agent, _conversation} -> visible?(scope, input, agent) end)
   end
 
   defp paginate(keys, limit) when length(keys) > limit do
@@ -49,8 +57,8 @@ defmodule Wardrik.Operations.Visible do
 
   defp paginate(keys, _limit), do: {:ok, keys, nil}
 
-  defp cursor({agent, conversation}) do
-    [agent, conversation]
+  defp cursor({agent, _keys}) do
+    [agent]
     |> JSON.encode!()
     |> Base.url_encode64(padding: false)
   end
@@ -59,8 +67,8 @@ defmodule Wardrik.Operations.Visible do
 
   defp start(cursor) do
     with {:ok, json} <- Base.url_decode64(cursor, padding: false),
-         {:ok, [agent, conversation]} when is_binary(agent) <- JSON.decode(json) do
-      {:ok, {agent, conversation}}
+         {:ok, [agent]} when is_binary(agent) <- JSON.decode(json) do
+      {:ok, agent}
     else
       _unreadable -> {:error, Error.new(:invalid_request, "The cursor doesn't read.")}
     end

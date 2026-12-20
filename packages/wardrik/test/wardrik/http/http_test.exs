@@ -89,11 +89,14 @@ defmodule Wardrik.HTTPTest do
       assert body(conn)["events"] == []
 
       conn = request(context, "GET", "/v1/agents?" <> URI.encode_query(%{"agents" => id}))
-
-      assert [%{"id" => ^id} = own, %{"id" => ^id, "conversation" => "C1/ 2%"}] =
-               body(conn)["agents"]
-
+      assert [%{"id" => ^id, "conversations" => 1} = own] = body(conn)["agents"]
       refute Map.has_key?(own, "conversation")
+
+      conn = request(context, "GET", "/v1/conversations?" <> URI.encode_query(%{"agent" => id}))
+
+      assert [%{"agent" => ^id, "id" => "C1/ 2%", "title" => "Hi"}] =
+               body(conn)["conversations"]
+
       assert request(context, "GET", agent <> "/definition").status == 200
       assert request(context, "GET", "/v1/agents/acme/%40maria/50%25%20off%20notes").status == 404
     end

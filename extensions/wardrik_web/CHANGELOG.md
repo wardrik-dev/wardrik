@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Agents page lists each agent once, with a count of its conversations. The chat page and the
+  agent's Conversations tab list conversations by title, the one with the latest message first.
+- A new chat gets an ID that says nothing about when it started, such as `conv_4fq2m8x1k9d3t7wz`.
 - A message sent from the chat shows once. The page sends it under an ID it chooses, so the agent's
   copy replaces the one shown while it was sent, where it is.
 - The chat draws the surfaces that an agent shows with its tool `show`. Each surface stays at the

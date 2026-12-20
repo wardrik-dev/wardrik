@@ -12,11 +12,12 @@ defmodule Wardrik.Operations.Agents do
   alias Wardrik.Operations.Visible
   alias Wardrik.Scope
 
-  @doc "Lists the agents, and their conversations."
+  @doc "Lists the agents, each once. `conversations.list` lists their conversations."
   @spec list(Scope.t(), map()) :: {:ok, map()} | {:error, Wardrik.Error.t()}
   def list(scope, input) do
-    with {:ok, keys, next} <- Visible.page(scope, input),
-         do: {:ok, %{"agents" => Snapshot.summaries(scope.wardrik, keys), "next" => next}}
+    with {:ok, agents, next} <- Visible.page(scope, input),
+         do:
+           {:ok, %{"agents" => Snapshot.summarize_agents(scope.wardrik, agents), "next" => next}}
   end
 
   @doc """

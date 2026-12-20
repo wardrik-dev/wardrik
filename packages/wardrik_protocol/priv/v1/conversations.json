@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:conversations",
+  "title": "Conversations",
+  "description": "What conversations.list answers: the conversations that match, the one with the latest message first, and the cursor to continue from.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "conversations"
+  ],
+  "properties": {
+    "conversations": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:wardrik:schema:v1:conversation"
+      }
+    },
+    "next": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The cursor after these conversations, to pass as after. null when no more follow."
+    }
+  },
+  "examples": [
+    {
+      "conversations": [
+        {
+          "agent": "assistant",
+          "id": "conv_4fq2m8x1k9d3t7wz",
+          "title": "Set up GitHub for the release agent",
+          "started_at": "2026-12-20T14:03:11Z",
+          "last_message_at": "2026-12-20T14:09:52Z",
+          "sender": {
+            "id": "user_42"
+          },
+          "status": "idle",
+          "waiting": 0
+        }
+      ],
+      "next": null
+    }
+  ]
+}

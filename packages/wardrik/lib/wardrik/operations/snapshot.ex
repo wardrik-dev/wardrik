@@ -2,8 +2,11 @@ defmodule Wardrik.Operations.Snapshot do
   @moduledoc false
 
   alias Wardrik.Error
+  alias Wardrik.Operations.Conversations
   alias Wardrik.Operations.Running
   alias Wardrik.Scope
+
+  @pressing ~w(unreadable parked running idle asleep)
 
   @doc ~S|Returns `"idle"`, `"running"`, or `"parked"` when waiting on a person.|
   @spec status(map()) :: String.t()
@@ -80,21 +83,58 @@ defmodule Wardrik.Operations.Snapshot do
   def summary(wardrik, {agent, _conversation} = key),
     do: summarize(wardrik, key, next_run(wardrik, agent), Wardrik.Spending.today(wardrik, agent))
 
-  @doc "Returns the summaries of `keys`, reading their triggers and spending once for all."
-  @spec summaries(Wardrik.t(), [Running.key()]) :: [map()]
-  def summaries(wardrik, keys) do
-    agents =
-      keys
-      |> Enum.map(&elem(&1, 0))
-      |> Enum.uniq()
+  @doc """
+  Returns one summary for each agent in `agents`, as `agents.list` lists them. Each entry of
+  `agents` is the agent's ID and the keys of its conversations. The triggers, spending and
+  conversation records of all the agents are read once.
 
+    * `"status"` - the most pressing status of the agent's conversations: `"unreadable"`, then
+      `"parked"`, `"running"`, `"idle"` and `"asleep"`.
+    * `"pending"` - the number of messages queued in all of the agent's conversations.
+    * `"node"` - the node that runs one of the agent's conversations, checking the main
+      conversation first.
+    * `"conversations"` and `"last_message_at"` - see
+      `Wardrik.Operations.Conversations.summarize_agent/1`.
+  """
+  @spec summarize_agents(Wardrik.t(), [{String.t(), [Running.key()]}]) :: [map()]
+  def summarize_agents(wardrik, agents) do
+    ids = Enum.map(agents, &elem(&1, 0))
     triggers = Wardrik.triggers(wardrik)
-    next_runs = Wardrik.Triggers.next_runs(triggers, agents)
-    spent = Wardrik.Spending.by_agent(wardrik, agents)
+    next_runs = Wardrik.Triggers.next_runs(triggers, ids)
+    spent = Wardrik.Spending.by_agent(wardrik, ids)
 
-    for {agent, _conversation} = key <- keys,
-        do: summarize(wardrik, key, iso8601(next_runs[agent]), Map.fetch!(spent, agent))
+    records =
+      wardrik
+      |> Conversations.list_saved()
+      |> Enum.group_by(& &1.agent)
+
+    for {agent, keys} <- agents do
+      summaries =
+        for key <- keys,
+            do: summarize(wardrik, key, iso8601(next_runs[agent]), Map.fetch!(spent, agent))
+
+      conversations =
+        records
+        |> Map.get(agent, [])
+        |> Conversations.summarize_agent()
+
+      summaries
+      |> combine()
+      |> Map.merge(conversations)
+    end
   end
+
+  defp combine([main | _others] = summaries) do
+    pressing = Enum.min_by(summaries, &rank/1)
+
+    main
+    |> Map.merge(Map.take(pressing, ["status", "problem"]))
+    |> Map.put("pending", Enum.sum_by(summaries, & &1["pending"]))
+    |> Map.put("node", Enum.find_value(summaries, & &1["node"]))
+    |> Map.delete("conversation")
+  end
+
+  defp rank(%{"status" => status}), do: Enum.find_index(@pressing, &(&1 == status))
 
   defp summarize(wardrik, {agent, conversation} = key, next_run, spent) do
     events = Wardrik.events(wardrik)
