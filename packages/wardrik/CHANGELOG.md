@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.9 (2026-12-20)
 
 - On a trusted MCP server, Wardrik labels the results of a tool annotated `openWorldHint: true`
   as untrusted content. Before, a trusted server's results were never labelled. A tool without the

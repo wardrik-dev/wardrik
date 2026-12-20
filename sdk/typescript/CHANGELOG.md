@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.9 (2026-12-20)
 
 - Each waiting call has `run`, `since` and `asked`. Each `doing` entry has `run` and `since`.
 - `agent.timeline` takes `through`, an item ID, and returns that item and the items before it.
