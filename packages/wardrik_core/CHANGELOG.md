@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikCore.placements/1` reads the list of saved agents and the running processes, and no
+  agent's state. Before, it read and decoded every saved agent's whole state, which took half a
+  second for three agents with long histories, and the agent page of the dashboard waited on it.
+
 ## 0.1.5 (2026-12-19)
 
 - `[:wardrik_core, :turn, :start]` for a run has `triggers`: the names of the triggers that sent the

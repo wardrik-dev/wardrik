@@ -337,17 +337,23 @@ defmodule WardrikCore do
     |> Enum.sort()
   end
 
-  @doc "Returns each saved agent's key mapped to the node running it, or `nil` if it isn't running."
+  @doc """
+  Returns each saved agent's key mapped to the node running it, or `nil` if it isn't running.
+
+  It reads the list of saved keys and the running processes. It reads no agent's state, so it takes
+  as long for large agents as for small ones.
+  """
   @spec placements(atom()) :: %{key() => String.t() | nil}
   def placements(instance \\ __MODULE__) do
+    placed =
+      instance
+      |> running()
+      |> Map.new(&place/1)
+
     instance
-    |> agents()
-    |> DurableServer.Supervisor.stream_all_server_info()
-    |> Enum.flat_map(fn info ->
-      keys = key(info.key)
-      Enum.map(keys, &{&1, place(info)})
-    end)
-    |> Map.new()
+    |> list()
+    |> Map.new(&{&1, nil})
+    |> Map.merge(placed)
   end
 
   @doc """
@@ -581,8 +587,14 @@ defmodule WardrikCore do
     end
   end
 
-  defp place(%{running: true, node: node}), do: to_string(node)
-  defp place(_info), do: nil
+  defp place({key, pid}) do
+    node =
+      pid
+      |> node()
+      |> to_string()
+
+    {key, node}
+  end
 
   defp node(node, nodes) do
     if node in nodes,
