@@ -57,6 +57,19 @@ defmodule Wardrik.InstanceTest do
     assert %Wardrik{deployment: "given"} = Wardrik.Instance.fetch!(Instance)
   end
 
+  test "can't be reached by its name once it stops" do
+    start_supervised!({Instance, deployment: "given"})
+    assert {:ok, %Wardrik{deployment: "given"}} = Wardrik.Instance.fetch(Instance)
+
+    :ok = stop_supervised(Instance)
+
+    assert Wardrik.Instance.fetch(Instance) == :error
+
+    assert_raise ArgumentError, ~r/^Wardrik.Test.Instance isn't started/, fn ->
+      Wardrik.Instance.fetch!(Instance)
+    end
+  end
+
   test "says which Wardrik a listener follows isn't started" do
     assert {:error, {{:EXIT, {%ArgumentError{message: message}, _stack}}, _child}} =
              start_supervised(
