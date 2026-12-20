@@ -143,7 +143,8 @@ defmodule WardrikCore.Agent do
       else: {:noreply, state, {:continue, :maybe_run}}
   end
 
-  defp maybe_run(state), do: {:noreply, state}
+  defp maybe_run(%State{state: :running} = state), do: {:noreply, state}
+  defp maybe_run(state), do: {:noreply, state, :hibernate}
 
   @impl true
   def handle_info(:maybe_run, state), do: {:noreply, state, {:continue, :maybe_run}}
@@ -197,7 +198,7 @@ defmodule WardrikCore.Agent do
 
   def handle_info({:call_started, _call_id, _pid}, state), do: {:noreply, state}
 
-  def handle_info({:EXIT, _pid, _reason}, state), do: {:noreply, state}
+  def handle_info({:EXIT, _pid, _reason}, state), do: {:noreply, state, {:continue, :maybe_run}}
 
   def handle_info(message, state) do
     Logger.debug("Unhandled message: #{inspect(message)}")

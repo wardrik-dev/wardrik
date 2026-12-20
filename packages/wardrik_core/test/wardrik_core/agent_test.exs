@@ -133,6 +133,20 @@ defmodule WardrikCore.AgentTest do
     assert %{state: :idle, in_flight: [], messages: [%{role: :user}]} = agent_state(agent)
   end
 
+  test "compacts its memory as soon as a turn ends with nothing else to run" do
+    expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, answer("done")} end)
+    {id, agent} = start_agent()
+    _state = agent_state(agent)
+    :erlang.trace(agent, true, [:running])
+
+    WardrikCore.ask(agent, "hi")
+
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+
+    assert_receive {:trace, ^agent, :out, {_module, hibernate, _arity}}
+                   when hibernate in [:hibernate, :loop_hibernate]
+  end
+
   test "a turn that fails leaves its message in history" do
     expect(ReqLLM, :stream_text, fn _, _, _ -> {:error, :rate_limited} end)
     {id, agent} = start_agent()
