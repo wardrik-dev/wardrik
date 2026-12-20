@@ -8,6 +8,8 @@
 - An agent's page has a Waiting calls tab, which lists the calls it waits on a person for, in every
   conversation, for approving or rejecting. Each call there and on the Approvals page says how long
   it has waited and who asked, and links to its run and its conversation.
+- An agent's page has a Knowledge tab: what the agent reads before every run, the shared knowledge
+  it can search, and a search over its memory and that knowledge together.
 
 ## 0.1.9 (2026-12-20)
 

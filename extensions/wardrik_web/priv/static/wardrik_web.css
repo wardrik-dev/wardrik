@@ -602,3 +602,10 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 .card:has(.picker) { overflow: visible; }
 .waiting-call .links { display: flex; gap: 14px; margin-top: 6px; font-size: 13px; }
 .waiting-calls .card + .card { margin-top: 12px; }
+.knowledge-tab .card + .card { margin-top: 12px; }
+.knowledge-tab ul { margin: 4px 0 10px; padding-left: 18px; }
+.knowledge-tab .owner + .owner { margin-top: 10px; }
+.knowledge-tab .instructions .text { white-space: pre-wrap; margin-top: 6px; }
+.knowledge-tab .hits { margin-top: 12px; }
+.knowledge-tab .hit { margin: 6px 0 0 10px; }
+.knowledge-tab .hit .text { color: var(--muted); white-space: pre-wrap; word-break: break-word; }

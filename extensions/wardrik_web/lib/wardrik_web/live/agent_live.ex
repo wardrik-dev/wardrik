@@ -15,6 +15,7 @@ defmodule WardrikWeb.AgentLive do
     {"waiting", "Waiting calls"},
     {"calls", "Running calls"},
     {"files", "Files"},
+    {"knowledge", "Knowledge"},
     {"triggers", "Triggers"},
     {"definition", "Definition"},
     {"access", "Access"},
@@ -223,7 +224,8 @@ defmodule WardrikWeb.AgentLive do
   end
 
   # These tabs' components load what they show themselves.
-  defp tab(_scope, tab, _input) when tab in ["definition", "files", "triggers"], do: {:ok, nil}
+  defp tab(_scope, tab, _input) when tab in ["definition", "files", "knowledge", "triggers"],
+    do: {:ok, nil}
 
   defp tab(scope, "events", input), do: newest(scope, input)
 
@@ -403,6 +405,15 @@ defmodule WardrikWeb.AgentLive do
           :if={@tab == "calls" && @data}
           calls={@data["calls"]}
           open={&run_path(@dashboard, @agent, %{"id" => &1, "conversation" => @conversation}, nil)}
+        />
+        <.live_component
+          :if={@tab == "knowledge"}
+          module={WardrikWeb.KnowledgeComponent}
+          id="knowledge"
+          scope={@scope}
+          agent={@agent}
+          file_path={link_files(@dashboard, @agent)}
+          knowledge_path={&link_knowledge(@dashboard, &1, &2)}
         />
         <.live_component
           :if={@tab == "definition"}
@@ -854,6 +865,12 @@ defmodule WardrikWeb.AgentLive do
     </div>
     """
   end
+
+  defp link_knowledge(dashboard, owner, nil),
+    do: setting_path(dashboard, :knowledge, %{"owner" => owner})
+
+  defp link_knowledge(dashboard, owner, file),
+    do: setting_path(dashboard, :knowledge, %{"owner" => owner, "file" => file})
 
   defp setting_path(dashboard, key, query) do
     page = WardrikWeb.SettingPage.fetch!(key)
