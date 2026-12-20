@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- People can save where agents that don't set `notify` send their notifications while the daemon
+  runs, as `defaults.notify` in the saved settings: a list of routes, each with `to` and `on`.
+  Saving checks that each target is one that the deployment keeps, or a channel's room.
 - Agents keep much smaller histories. A finished turn's reasoning is removed unless the agent sets
   `keep_reasoning: true`, and a running turn's checkpoint no longer saves the whole conversation
   again. A conversation that was saved before is made smaller the next time it's read.

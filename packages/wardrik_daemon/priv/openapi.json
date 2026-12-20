@@ -1773,6 +1773,29 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "The model for agents that don't name one, as provider:model or the name of a model endpoint."
+              },
+              "notify": {
+                "type": "array",
+                "description": "Where agents that don't set notify send their notifications. Each route names targets that the deployment keeps, or chat rooms like slack:#updates, and the events it sends.",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["to"],
+                  "properties": {
+                    "to": {
+                      "type": "array",
+                      "description": "The notify targets or chat rooms that get the notifications.",
+                      "minItems": 1,
+                      "items": {"type": "string", "minLength": 1}
+                    },
+                    "on": {
+                      "type": "array",
+                      "description": "The events to send: parked, failed or finished. parked and failed unless set.",
+                      "items": {"enum": ["parked", "failed", "finished"]}
+                    }
+                  }
+                }
               }
             }
           },

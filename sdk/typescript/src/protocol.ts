@@ -3553,6 +3553,23 @@ export interface ConfigInput {
      * The model for agents that don't name one, as provider:model or the name of a model endpoint.
      */
     model?: string;
+    /**
+     * Where agents that don't set notify send their notifications. Each route names targets that the deployment keeps, or chat rooms like slack:#updates, and the events it sends.
+     *
+     * @minItems 1
+     */
+    notify?: {
+      /**
+       * The notify targets or chat rooms that get the notifications.
+       *
+       * @minItems 1
+       */
+      to: string[];
+      /**
+       * The events to send: parked, failed or finished. parked and failed unless set.
+       */
+      on?: ("parked" | "failed" | "finished")[];
+    }[];
   };
   /**
    * How agents call models.

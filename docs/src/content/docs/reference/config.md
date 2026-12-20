@@ -175,6 +175,12 @@ defaults:
 - An agent's own setting replaces the default whole. An agent with `compaction: {at: 0.3}` keeps
   `keep` at its built-in `0.15`.
 - `wardrik reload` applies changed defaults to every agent.
+- People can also save `defaults.model` and `defaults.notify` while Wardrik runs, on the dashboard's
+  Settings page, with `wardrik config save`, or over HTTP. A saved `notify` is a list of routes, each
+  with `to` and `on`. Saving checks that each target in `to` is a notify target that the deployment
+  keeps, or a channel's room.
+- Wardrik can't define an agent whose route names a notify target that doesn't exist. Before you
+  remove a notify target, remove it from the routes in `defaults.notify`.
 
 ## models
 

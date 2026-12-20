@@ -22,7 +22,7 @@ defmodule WardrikWeb.DeploymentLive do
     %{
       id: "defaults",
       title: "Agent defaults",
-      fields: ~w(model temperature max_tokens reasoning_effort)
+      fields: ~w(model notify temperature max_tokens reasoning_effort)
     },
     %{
       id: "traffic",
