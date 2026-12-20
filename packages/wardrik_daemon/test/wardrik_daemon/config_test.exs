@@ -144,6 +144,16 @@ defmodule WardrikDaemon.ConfigTest do
     assert config.oauth[:page] == "https://agents.acme.test/oauth"
   end
 
+  test "turns sign-ins on with a base_url, even without oauth", context do
+    assert {:ok, %Config{oauth: nil}} = read(context, "org: acme\n")
+
+    assert {:ok, %Config{oauth: oauth}} =
+             read(context, "base_url: https://agents.acme.test\n")
+
+    assert oauth[:page] == "https://agents.acme.test/oauth"
+    assert oauth[:providers] == []
+  end
+
   test "reads where everything is kept, from the environment alone", context do
     write(context, "config.yaml", "storage: {postgres: {url: \"${DATABASE}\"}}\n")
     env = Map.put(context.env, "DATABASE", "postgres://u:p@db/wardrik")

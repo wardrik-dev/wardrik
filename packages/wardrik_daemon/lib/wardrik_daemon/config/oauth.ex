@@ -15,7 +15,9 @@ defmodule WardrikDaemon.Config.OAuth do
     * It takes `Wardrik.start_link/1`'s `:oauth` options, except `page` and `resolver`, which the
       daemon sets.
     * Each provider takes `Wardrik.OAuth.Provider`'s options, and is named after its credential.
-    * With `oauth` set, orgs and people can add OAuth apps, even with no `providers`.
+    * With `oauth` or `base_url` set, people can sign in to servers and APIs, and orgs and people
+      can add OAuth apps, even with no `providers`. A deployment reached at a public URL needs no
+      `oauth` section for that.
   """
 
   alias WardrikDaemon.Config.Options
@@ -23,7 +25,7 @@ defmodule WardrikDaemon.Config.OAuth do
   @managed [:page, :providers, :resolver]
   @atoms [:flow, :client_auth]
 
-  @doc "Returns `section` as Wardrik's `:oauth` options, or `nil` without `oauth`."
+  @doc "Returns `section` as Wardrik's `:oauth` options, or `nil` when `section` is `nil`."
   @spec read(map() | nil, String.t()) :: {:ok, keyword() | nil} | {:error, String.t()}
   def read(nil, _page), do: {:ok, nil}
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A deployment with a `base_url` lets people sign in to MCP servers and APIs with OAuth, and add OAuth
+  apps, without an `oauth` section in `config.yaml`.
+
 ## 0.1.13 (2026-12-20)
 
 - The dashboard's first render of a page reads the page's query, so a link to an agent's tab, run

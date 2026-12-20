@@ -175,7 +175,9 @@ defmodule WardrikDaemon.Config do
             ],
             oauth: [
               type: {:map, :string, :any},
-              doc: "Services people sign in to. See `WardrikDaemon.Config.OAuth`."
+              doc:
+                "Services people sign in to. Sign-ins are on whenever `base_url` is set, even " <>
+                  "without this section. See `WardrikDaemon.Config.OAuth`."
             ],
             channels: [
               type: {:map, :string, :any},
@@ -669,10 +671,20 @@ defmodule WardrikDaemon.Config do
         wardrik: Keyword.take(opts, @wardrik)
       }
 
-      with {:ok, oauth} <- OAuth.read(opts[:oauth], base_url(config) <> "/oauth"),
+      with {:ok, oauth} <- read_oauth(opts[:oauth], config),
            do: {:ok, refer_credentials(%{config | oauth: oauth})}
     end
   end
+
+  defp read_oauth(section, config) do
+    section
+    |> choose_oauth(config)
+    |> OAuth.read(base_url(config) <> "/oauth")
+  end
+
+  defp choose_oauth(nil, %__MODULE__{base_url: nil}), do: nil
+  defp choose_oauth(nil, %__MODULE__{}), do: %{}
+  defp choose_oauth(section, %__MODULE__{}), do: section
 
   # Wardrik signs in with the app a reference names, so a credential written as one of oauth's
   # providers becomes the deployment's app of that name. Other credentials are secrets or a

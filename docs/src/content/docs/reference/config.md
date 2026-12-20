@@ -77,7 +77,7 @@ notify:
 | [`media`](#media) | none | where the images and videos that agents share are kept |
 | [`rest`](#rest) | `{}` | HTTP APIs, from their descriptions |
 | [`checkouts`](#checkouts) | `{}` | git repositories coding agents work in |
-| [`oauth`](#oauth) | none | OAuth providers |
+| [`oauth`](#oauth) | sign-ins on when `base_url` is set | OAuth providers |
 | [`broker`](#broker) | none | a service of your own that gives credentials |
 | [`channels`](#channels) | `{}` | chat apps |
 | [`notify`](#notify) | `{}` | notice targets |
@@ -431,7 +431,9 @@ oauth:
 - Provider keys: `issuer`, `resource`, `authorization_endpoint`, `token_endpoint`, `client_id`,
   `client_secret`, `client_auth` (`post` or `basic`), `scopes`, `flow` (`browser` or `device`) and
   `authorization_params`.
-- With `oauth` set, orgs and users can add their own OAuth apps, even without `providers`.
+- With `oauth` or `base_url` set, people can sign in to MCP servers and APIs, and orgs and users can
+  add their own OAuth apps, even without `providers`. A deployment with a `base_url` needs no `oauth`
+  section for that.
 - Browser sign-ins redirect to `{base_url}/oauth/callback`.
 
 ## broker
