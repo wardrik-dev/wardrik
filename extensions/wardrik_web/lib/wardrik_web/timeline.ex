@@ -449,11 +449,13 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
+  @doc "One item of a conversation: a person's message, or a run with its steps."
   attr :id, :string, required: true
   attr :item, :map, required: true
   attr :chat, :boolean, required: true
 
-  defp item(%{item: %{"kind" => "user"}} = assigns) do
+  @spec item(map()) :: Phoenix.LiveView.Rendered.t()
+  def item(%{item: %{"kind" => "user"}} = assigns) do
     ~H"""
     <article id={@id} class={["msg user", @item["sending"] && "sending"]}>
       <header :if={!@chat}>
@@ -464,7 +466,7 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
-  defp item(%{item: %{"kind" => "run"}} = assigns) do
+  def item(%{item: %{"kind" => "run"}} = assigns) do
     ~H"""
     <article id={@id} class="msg">
       <header :if={!@chat}>

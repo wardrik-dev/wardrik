@@ -230,7 +230,7 @@ defmodule WardrikWeb.AgentChangesTest do
   end
 
   test "asks, denies, and runs an agent's actions", %{conn: conn} do
-    {:ok, view, _html} = live(conn, "/ops/agents/triage")
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=timeline")
 
     view
     |> form(".composer", %{"content" => "Any news?"})

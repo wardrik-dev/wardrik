@@ -579,6 +579,17 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline -H "Authorization: Bearer $W
 
 Each step of a run is `thinking`, `text` or `tool`. A `tool` step has `name`, `arguments`, `status` and `result`.
 
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `limit` | integer | the most items to return, the newest ones. Without it, every item |
+| `before` | string | an item ID: return the items before that item, to read older pages |
+| `through` | string | an item ID: return that item and the items before it. With `limit=1`, it returns that item alone, such as one run as `run-<ID>` |
+
+```sh
+curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline?through=run-0af7c&limit=1" \
+  -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
 To keep a screen current, read the timeline with `Accept: text/event-stream`. The first event holds
 the newest page, with `items` and `more`, as the answer above does. Each event after it holds one
 change:

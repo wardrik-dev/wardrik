@@ -263,6 +263,27 @@ defmodule WardrikWeb.Test.Server do
   defp reply("agent.authorization", %{"interrupt" => "toolu_9"}),
     do: {:ok, %{"url" => "https://example.com/connect/gmail"}}
 
+  defp reply("agent.timeline", %{"through" => "run-r1", "limit" => 1}),
+    do:
+      {:ok,
+       %{
+         "cursor" => "c1",
+         "more" => true,
+         "items" => [
+           %{
+             "id" => "run-r1",
+             "kind" => "run",
+             "status" => "completed",
+             "model" => "zai:glm",
+             "cost_micro_usd" => 1200,
+             "steps" => [%{"id" => "s1", "type" => "text", "text" => "Filed the flaky test."}]
+           }
+         ]
+       }}
+
+  defp reply("agent.timeline", %{"through" => _gone}),
+    do: {:ok, %{"cursor" => "c1", "more" => false, "items" => []}}
+
   defp reply("agent.timeline", %{"before" => "m1"}),
     do:
       {:ok,

@@ -43,7 +43,7 @@ defmodule WardrikWeb.DashboardTest do
   end
 
   test "approves a call from an agent's timeline", %{conn: conn} do
-    {:ok, view, html} = live(conn, "/ops/agents/triage")
+    {:ok, view, html} = live(conn, "/ops/agents/triage?tab=timeline")
 
     assert html =~ "File the flaky test"
     assert html =~ "Open an issue?"
@@ -174,6 +174,31 @@ defmodule WardrikWeb.DashboardTest do
     assert render(view) =~ "wardrik@box1"
   end
 
+  test "opens an agent on its runs, and a conversation on its timeline", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/agents/triage")
+    assert html =~ "The model timed out."
+    assert has_element?(view, ~s(.tabs a.on), "Runs")
+    refute has_element?(view, ".composer")
+
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?conversation=main")
+    assert has_element?(view, ~s(.tabs a.on), "Timeline")
+  end
+
+  test "opens a run's steps from the runs", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage")
+
+    html =
+      view
+      |> element(~s(td.lead a[href*="run=r1"]))
+      |> render_click()
+
+    assert_patch(view, "/ops/agents/triage?run=r1&tab=runs")
+    assert html =~ "Filed the flaky test."
+
+    {:ok, _view, html} = live(conn, "/ops/agents/triage?tab=runs&run=gone")
+    assert html =~ "This run is no longer in the conversation."
+  end
+
   test "shows an agent's runs, running calls and events", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/ops/agents/triage?tab=runs")
     assert html =~ "The model timed out."
@@ -196,7 +221,7 @@ defmodule WardrikWeb.DashboardTest do
   end
 
   test "shows tool and delegate steps, and drafts while a reply streams", %{conn: conn} do
-    {:ok, view, html} = live(conn, "/ops/agents/triage")
+    {:ok, view, html} = live(conn, "/ops/agents/triage?tab=timeline")
     assert html =~ "Rate limited."
     assert html =~ "Found two reports."
 

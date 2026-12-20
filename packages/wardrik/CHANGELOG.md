@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `agent.timeline` takes `"through"`, an item ID, and returns that item and the items before it.
+  With `"limit": 1`, it returns one item alone, such as a run as `run-<ID>`.
+
 ## 0.1.8 (2026-12-19)
 
 - A recurring trigger skips a run while its agent is busy, unless it sets `overlap`. Before, it
