@@ -445,7 +445,8 @@ curl $WARDRIK_URL/v1/interrupts -H "Authorization: Bearer $WARDRIK_TOKEN"
                  "interrupt": {"id": "toolu_01", "reason": "tool_approval", "message": "Open an issue?", "tool_call_id": "toolu_01"}}]}
 ```
 
-An entry has `conversation` when the call is in a conversation. `run` is the ID of the run that waits, and `since` is when it began to wait. `asked` is who sent the message the run answers: a person's name or ID, or an agent's.
+An entry has `conversation` when the call is in a conversation other than the agent's main one,
+and `title`, the conversation's title as [List conversations](#list-conversations) gives it. `run` is the ID of the run that waits, and `since` is when it began to wait. `asked` is who sent the message the run answers: a person's name or ID, or an agent's.
 
 ### Approve a call
 

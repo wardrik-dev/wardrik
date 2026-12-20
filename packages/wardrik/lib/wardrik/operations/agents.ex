@@ -6,6 +6,7 @@ defmodule Wardrik.Operations.Agents do
   alias Wardrik.EventLog.Runs
   alias Wardrik.Operations.Agent
   alias Wardrik.Operations.Changes
+  alias Wardrik.Operations.Conversations
   alias Wardrik.Operations.Lifecycle
   alias Wardrik.Operations.Running
   alias Wardrik.Operations.Snapshot
@@ -77,7 +78,7 @@ defmodule Wardrik.Operations.Agents do
           askers = find_askers(events, key),
           run <- parked,
           interrupt <- run["interrupts"],
-          do: describe_interrupt(key, run, interrupt, askers)
+          do: describe_interrupt(scope.wardrik, key, {run, interrupt, askers})
 
     {:ok, %{"interrupts" => interrupts}}
   end
@@ -96,9 +97,10 @@ defmodule Wardrik.Operations.Agents do
     |> Map.new(&{&1.id, &1.source})
   end
 
-  defp describe_interrupt({agent, conversation}, run, interrupt, askers) do
+  defp describe_interrupt(wardrik, {agent, conversation} = key, {run, interrupt, askers}) do
     %{"agent" => %{"id" => agent}, "interrupt" => interrupt}
     |> Snapshot.conversation(conversation)
+    |> Conversations.put_title(wardrik, key)
     |> Value.put("run", run["run"])
     |> Value.put("since", run["since"])
     |> Value.put("asked", askers[run["run"]])

@@ -35,7 +35,7 @@ see [From another machine](#from-another-machine).
 
 | Page | Shows |
 | --- | --- |
-| Chat | chat with an agent, approve its calls as they come up, and start new chats; each chat is a conversation of its own |
+| Chat | chat with an agent, approve its calls as they come up, and start new chats; each chat is a conversation of its own. The sidebar lists your recent chats across agents by title, with a search box, and the agents you can chat with. Opening Chat returns you to the chat you wrote in last |
 | Agents | every agent and its status, conversations and runs; send a message, edit the definition, move or delete an agent. The Files tab shows the agent's [files](#files). An agent from `agents/` can't be changed here, but you can save its definition as a new agent, which doesn't get its triggers |
 | Approvals | calls waiting for a person; approve or deny each |
 | Audit | who changed what |

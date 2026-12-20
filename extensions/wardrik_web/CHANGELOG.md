@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The chat sidebar lists your recent chats across agents by title, with a search box, followed by
+  the agents. Each agent has a button that starts a new chat with it. Opening Chat returns you to
+  the chat you wrote in last.
+- The Approvals and Nodes pages show conversations by title.
 - The Agents page lists each agent once, with a count of its conversations. The chat page and the
   agent's Conversations tab list conversations by title, the one with the latest message first.
 - A new chat gets an ID that says nothing about when it started, such as `conv_4fq2m8x1k9d3t7wz`.

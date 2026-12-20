@@ -63,8 +63,8 @@ defmodule WardrikWeb.WaitingCall do
       <header>
         <span>
           <.link :if={@agent} navigate={WardrikWeb.path(@dashboard, ["agents", @id])}>{@id}</.link>
-          <span :if={@conversation} class="sub">
-            {if @agent, do: " · "}{@conversation}
+          <span :if={@conversation} class="sub" title={@conversation}>
+            {if @agent, do: " · "}{@waiting["title"] || @conversation}
           </span>
           <span :if={!@agent and !@conversation} class="sub">Main conversation</span>
         </span>

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `interrupts.list` and `deployment.runtime` give the title of each conversation they name.
 - Wardrik keeps a record of each conversation: its title, from its first message, who sent that
   message, and when the first and latest messages arrived. `conversations.list` reads the records.
   Wardrik makes records for saved conversations when it starts, and forgetting an agent deletes
