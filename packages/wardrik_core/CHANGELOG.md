@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `[:wardrik_core, :turn, :start]` for a run has `triggers`: the names of the triggers that sent the
+  messages the run answers.
 - An agent compacts its memory as soon as it has nothing to run: after it loads, after a turn
   ends, and after a parked turn waits for a person. Before, the garbage of loading and of each
   turn stayed in the agent's memory until `hibernate_after` passed.

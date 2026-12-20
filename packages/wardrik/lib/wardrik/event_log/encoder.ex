@@ -99,8 +99,14 @@ defmodule Wardrik.EventLog.Encoder do
     [{"message.created", "messages/" <> message.metadata[:id], data}]
   end
 
-  defp core([:turn, :start], %{metadata: %{kind: :run} = metadata}),
-    do: [run("run.started", metadata, %{}, Value.put(%{}, "message_ids", metadata[:message_ids]))]
+  defp core([:turn, :start], %{metadata: %{kind: :run} = metadata}) do
+    run =
+      %{}
+      |> Value.put("message_ids", metadata[:message_ids])
+      |> Value.put("triggers", metadata[:triggers])
+
+    [run("run.started", metadata, %{}, run)]
+  end
 
   defp core([:turn, :start], %{metadata: %{kind: :resume} = metadata}),
     do: [run("run.resumed", metadata, %{})]

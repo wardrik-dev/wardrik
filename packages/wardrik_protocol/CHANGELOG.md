@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A run has `triggers`: in `wardrik.run.started`, the names of the triggers that sent the messages
+  the run answers.
 - An agent definition takes `keep_reasoning`. Set it to `true` to keep the model's reasoning in the
   agent's history after each turn.
 - `agent.timeline` takes the `limit` and `before` query parameters, to read a conversation one page
