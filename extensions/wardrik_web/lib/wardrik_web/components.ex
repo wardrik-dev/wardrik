@@ -155,12 +155,14 @@ defmodule WardrikWeb.Components do
   A list of events. Each row shows the time, the event type and a short preview. Click a row to
   see the full event.
 
-  Set `:agent` to show a link to each event's agent. The link needs `:dashboard`.
+  Set `:agent` to show a link to each event's agent. The link needs `:dashboard`. Set `:open` to a
+  function that returns the path of an event's run, or `nil`, to link each event to its run.
   """
   attr :events, :list, required: true
   attr :empty, :string, default: "No events."
   attr :dashboard, :any, default: nil
   attr :agent, :boolean, default: false
+  attr :open, :any, default: nil
 
   @spec events(map()) :: Phoenix.LiveView.Rendered.t()
   def events(assigns) do
@@ -174,6 +176,7 @@ defmodule WardrikWeb.Components do
         event={event}
         dashboard={@dashboard}
         agent={@agent}
+        run={@open && @open.(event)}
       />
     </div>
     """
@@ -223,6 +226,7 @@ defmodule WardrikWeb.Components do
   attr :dashboard, :any, required: true
   attr :agent, :boolean, required: true
   attr :names, :map, default: %{}
+  attr :run, :string, default: nil, doc: "The path of the event's run."
 
   defp event_row(assigns) do
     ~H"""
@@ -240,6 +244,7 @@ defmodule WardrikWeb.Components do
         <span class="preview">
           {preview(@event["data"], except: @event["agent"], names: @names)}
         </span>
+        <.link :if={@run} patch={@run} class="run">Open its run</.link>
       </summary>
       <div class="row-body"><.json value={@event} /></div>
     </details>

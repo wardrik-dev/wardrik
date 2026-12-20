@@ -247,13 +247,15 @@ defmodule Wardrik.Operations.Agent do
   Returns the agent's runs in its conversation, newest first, with what each did and cost, and the
   totals across them. With `"all_conversations": true`, it returns the runs of all the agent's
   conversations, and the totals across all of them. Each run names its `"conversation"`, `nil` for
-  the agent's own. The cursor is the agent's own conversation's.
+  the agent's own, and the `"triggers"` that started it. With `"trigger"`, a trigger's name, it
+  returns only the runs that trigger started, and their totals. The cursor is the agent's
+  own conversation's.
   """
   @spec runs(Wardrik.Scope.t(), map()) :: {:ok, map()}
   def runs(scope, input) do
     key = Running.key(input)
     keys = choose_keys(scope.wardrik, key, input["all_conversations"])
-    views = Enum.map(keys, &view_runs(scope.wardrik, &1))
+    views = Enum.map(keys, &view_runs(scope.wardrik, &1, input["trigger"]))
 
     each =
       views
@@ -287,11 +289,14 @@ defmodule Wardrik.Operations.Agent do
 
   defp choose_keys(_wardrik, key, _all), do: [key]
 
-  defp view_runs(wardrik, key) do
+  defp view_runs(wardrik, key, trigger) do
     events = Wardrik.events(wardrik)
     {runs, cursor} = Wardrik.EventLog.view(events, key, Runs)
-    {key, runs, cursor}
+    {key, filter_trigger(runs, trigger), cursor}
   end
+
+  defp filter_trigger(runs, nil), do: runs
+  defp filter_trigger(runs, trigger), do: Runs.keep_trigger(runs, trigger)
 
   defp list_runs({{_agent, conversation}, runs, _cursor}) do
     runs

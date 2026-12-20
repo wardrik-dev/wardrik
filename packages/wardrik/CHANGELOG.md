@@ -7,6 +7,9 @@
 - `agent.runs` takes `"all_conversations": true` and returns the runs of all the agent's
   conversations, newest first, with the totals across them. Each run names its `"conversation"`.
 - The HTTP API reads `true` and `false` in the query as booleans.
+- `agent.runs` takes `"trigger"`, a trigger's name, and returns only the runs that trigger started,
+  with their totals. Each run has `"triggers"`, the names of the triggers whose messages it answers.
+- Each call that `agent.calls` returns has `"run"`, the ID of the run it's part of.
 
 ## 0.1.8 (2026-12-19)
 

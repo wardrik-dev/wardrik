@@ -189,11 +189,13 @@ defmodule Wardrik.Operations.Lifecycle do
       activity = Wardrik.EventLog.activity(events, key)
 
       calls =
-        for %{"type" => "wardrik.tool_call.started", "tool" => tool, "since" => since} <-
+        for %{"type" => "wardrik.tool_call.started", "tool" => tool, "since" => since} = call <-
               activity["doing"],
+            run = call["run"],
             do: %{
               "id" => tool["call"]["id"],
               "name" => tool["name"],
+              "run" => run,
               "elapsed_ms" => measure_elapsed(since, now)
             }
 

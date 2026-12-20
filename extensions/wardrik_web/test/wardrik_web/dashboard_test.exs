@@ -204,6 +204,35 @@ defmodule WardrikWeb.DashboardTest do
     refute has_element?(view, ".tabs a", "Conversations")
   end
 
+  test "links a trigger to its runs, and its last run", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage")
+    assert has_element?(view, ~s(a[href="/ops/agents/triage?tab=runs&trigger=sweep"]), "sweep")
+
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=runs&trigger=sweep")
+    assert has_element?(view, ".card header", "Runs that sweep started")
+
+    assert {"agent.runs",
+            %{"agent" => "triage", "trigger" => "sweep", "all_conversations" => true}} in Server.list_asks()
+
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=triggers")
+    assert has_element?(view, ~s(a[href="/ops/agents/triage?conversation=C1&run=r2&tab=runs"]))
+
+    assert has_element?(
+             view,
+             ~s(td a[href="/ops/agents/triage?tab=runs&trigger=sweep"]),
+             "All its runs"
+           )
+  end
+
+  test "opens the run of a running call, and of an event", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=calls")
+    assert has_element?(view, ~s(a[href="/ops/agents/triage?run=r1&tab=runs"]), "Open its run")
+
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=events")
+    run = "0af7651916cd43dd8448eb211c80319c"
+    assert has_element?(view, ~s(a.run[href="/ops/agents/triage?run=#{run}&tab=runs"]))
+  end
+
   test "opens a run's steps from the runs", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/agents/triage")
 
