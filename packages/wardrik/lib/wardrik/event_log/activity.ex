@@ -8,10 +8,10 @@ defmodule Wardrik.EventLog.Activity do
         "pending" => 1
       }
 
-    * `"doing"` - every tool call running, oldest first, each with the ID of its `"run"`. With
-      none, the last thing the agent
+    * `"doing"` - every tool call running, oldest first. With none, the last thing the agent
       started, like a model call. Empty once a run ends, and when the agent starts again, but for
-      the calls a parked run waits on.
+      the calls a parked run waits on. Each says
+      `"since"` when it began, and the ID of the `"run"` it is part of.
     * `"since"` - when `"doing"` last changed.
     * `"pending"` - how many messages wait for a run.
 
@@ -87,7 +87,16 @@ defmodule Wardrik.EventLog.Activity do
     end
   end
 
-  defp doing(_doing, type, data, _event) when type in @salient, do: [describe(type, data)]
+  defp doing(_doing, type, data, event) when type in @salient do
+    salient =
+      type
+      |> describe(data)
+      |> Map.put("since", event["time"])
+      |> Map.put("run", CloudEvent.trace_id(event))
+
+    [salient]
+  end
+
   defp doing(doing, _type, _data, _event), do: doing
 
   defp calls?([_call | _calls] = doing),

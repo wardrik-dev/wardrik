@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Each waiting call has `run`, `since` and `asked`. Each `doing` entry has `run` and `since`.
 - `agent.timeline` takes `through`, an item ID, and returns that item and the items before it.
 - Making an agent takes `from`, the ID of another agent of the org to make it from.
 - `agent.runs` takes `all_conversations`, and each run has `conversation`.

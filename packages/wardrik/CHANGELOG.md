@@ -5,6 +5,10 @@
 - On a trusted MCP server, Wardrik labels the results of a tool annotated `openWorldHint: true`
   as untrusted content. Before, a trusted server's results were never labelled. A tool without the
   annotation is still trusted with its server.
+- Each call that `interrupts.list` returns has `"run"`, the ID of the run that waits, `"since"`,
+  when it began to wait, and `"asked"`, who sent the message the run answers.
+- What an agent is doing says `"since"` when each thing began, and the ID of the `"run"` it's part
+  of.
 - `agent.timeline` takes `"through"`, an item ID, and returns that item and the items before it.
   With `"limit": 1`, it returns one item alone, such as a run as `run-<ID>`.
 - `agent.runs` takes `"all_conversations": true` and returns the runs of all the agent's

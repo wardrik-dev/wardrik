@@ -431,13 +431,17 @@
         "since": {
           "type": "string",
           "format": "date-time",
-          "description": "When the tool call began."
+          "description": "When it began."
         },
         "interrupts": {
           "type": "array",
           "items": {
             "$ref": "urn:wardrik:schema:v1:defs#/$defs/interrupt"
           }
+        },
+        "run": {
+          "type": "string",
+          "description": "The ID of the run it's part of."
         }
       },
       "additionalProperties": false,
