@@ -147,6 +147,7 @@ defmodule Wardrik.MixProject do
     [
       sibling(:wardrik_core, "~> 0.1.5"),
       sibling(:wardrik_protocol, "~> 0.1.9"),
+      sibling(:wardrik_a2ui, "~> 0.1.0"),
       {:durable_server, "~> 0.1.9"},
       {:req, "~> 0.7"},
       {:ekv, "~> 0.4.8"},

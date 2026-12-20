@@ -54,6 +54,7 @@ defmodule WardrikWeb.Timeline do
   import WardrikWeb.Components
 
   alias Phoenix.LiveView.JS
+  alias WardrikWeb.Timeline.Surfaces
 
   @basic WardrikA2UI.Catalog.basic().id
   @draw_every 100
@@ -72,20 +73,36 @@ defmodule WardrikWeb.Timeline do
     |> stream_configure(:items, dom_id: &"item-#{&1["id"]}")
     |> stream(:items, [])
     |> assign(shown: [], more: false, received: %{}, finished: [], draw_due: false)
+    |> assign(:surfaces, Surfaces.new())
     |> attach_hook(:draw_drafts, :handle_info, &draw_drafts/2)
     |> attach_hook(:settle_async, :handle_async, &settle_async/3)
     |> attach_hook(:surface_actions, :handle_info, &send_action/2)
   end
 
-  defp send_action({WardrikWeb.Surface, %{"action" => action}}, socket),
-    do: {:halt, handle_event("ask", %{"content" => describe_action(action)}, socket)}
+  defp send_action({WardrikWeb.Surface, %{"action" => action}, data}, socket) do
+    message = name_message()
+    id = "msg-" <> message
+
+    asked = %{"id" => message, "action" => action}
+    input = put_present(asked, "data_model", data)
+
+    socket =
+      socket
+      |> stream_insert(:items, %{
+        "id" => id,
+        "kind" => "user",
+        "text" => describe_action(action),
+        "sending" => true
+      })
+      |> run_async({:click, id}, "agent.ask", input)
+
+    {:halt, socket}
+  end
 
   defp send_action(_message, socket), do: {:cont, socket}
 
   defp describe_action(%{"userMessage" => message}) when is_binary(message), do: message
-
-  defp describe_action(%{"name" => name, "context" => context}),
-    do: "#{name} #{JSON.encode!(context)}"
+  defp describe_action(%{"name" => name}), do: "Clicked #{name}"
 
   @doc "Adds the limit to `input` that makes `agent.timeline` return the newest page of items."
   @spec limit_to_page(map()) :: map()
@@ -191,8 +208,29 @@ defmodule WardrikWeb.Timeline do
   end
 
   defp stream_items(socket, items, opts) do
-    linked = Enum.map(items, &link_sign_ins(socket, &1))
-    stream(socket, :items, linked, opts)
+    order = Enum.map(socket.assigns.shown, &elem(&1, 0))
+
+    {surfaces, marked, updates} =
+      socket
+      |> choose_surfaces(opts)
+      |> Surfaces.put_items(items, order: order)
+
+    Enum.each(updates, fn {id, messages} ->
+      send_update(WardrikWeb.Surface, id: id, messages: messages)
+    end)
+
+    linked = Enum.map(marked, &link_sign_ins(socket, &1))
+
+    socket
+    |> assign(:surfaces, surfaces)
+    |> stream(:items, linked, opts)
+  end
+
+  defp choose_surfaces(socket, opts) do
+    case Keyword.get(opts, :reset, false) do
+      true -> Surfaces.new()
+      false -> socket.assigns.surfaces
+    end
   end
 
   defp link_sign_ins(socket, %{"status" => "waiting", "interrupts" => [_ | _]} = item),
@@ -339,6 +377,7 @@ defmodule WardrikWeb.Timeline do
     do: undo(socket, action, "Sending to the agent failed. Try again.")
 
   defp confirm(socket, {:ask, _id, _content}), do: socket
+  defp confirm(socket, {:click, _id}), do: socket
   defp confirm(socket, {:approve, _interrupt}), do: put_flash(socket, :info, "Approved.")
   defp confirm(socket, {:deny, _interrupt}), do: put_flash(socket, :info, "Rejected.")
 
@@ -346,6 +385,12 @@ defmodule WardrikWeb.Timeline do
     socket
     |> stream_delete(:items, %{"id" => id})
     |> push_event("composer:unsent", %{content: content})
+    |> put_flash(:error, why)
+  end
+
+  defp undo(socket, {:click, id}, why) do
+    socket
+    |> stream_delete(:items, %{"id" => id})
     |> put_flash(:error, why)
   end
 
@@ -593,6 +638,16 @@ defmodule WardrikWeb.Timeline do
         id={"#{@id}-sign-in"}
         messages={@sign_in}
       />
+      <.live_component
+        :for={drawn <- Map.get(@step, "drawn", [])}
+        :key={drawn["id"]}
+        module={WardrikWeb.Surface}
+        id={drawn["id"]}
+        messages={drawn["messages"]}
+      />
+      <p :for={changed <- Map.get(@step, "changed", [])} :key={changed} class="sub">
+        Changed {changed} above.
+      </p>
       <details id={"#{@id}-calls"} phx-mounted={JS.ignore_attributes(["open"])}>
         <summary>Arguments and result</summary>
         <.json value={%{"arguments" => @step["arguments"], "result" => @step["result"]}} />

@@ -17,7 +17,8 @@ defmodule WardrikWeb.Surface do
   A refused message changes nothing, and the component says that part of the answer can't be shown.
 
   When a person clicks a button whose action has an event, the component sends the page's process
-  `{WardrikWeb.Surface, message}`, where `message` is the A2UI `action` message.
+  `{WardrikWeb.Surface, message, data_model}`, where `message` is the A2UI `action` message, and
+  `data_model` is the surface's data model if the surface sets `sendDataModel`, or `nil`.
   """
 
   use Phoenix.LiveComponent
@@ -136,7 +137,7 @@ defmodule WardrikWeb.Surface do
 
     case Action.build(scope, component) do
       {:ok, message} ->
-        send(self(), {__MODULE__, message})
+        send(self(), {__MODULE__, message, share_data(surface)})
         {:noreply, socket}
 
       {:error, error} ->
@@ -157,6 +158,9 @@ defmodule WardrikWeb.Surface do
 
     update(socket, :surfaces, &Surfaces.put(&1, surface))
   end
+
+  defp share_data(%Surface{send_data_model: true, data: data}), do: data
+  defp share_data(_surface), do: nil
 
   defp read_indexes(""), do: []
 

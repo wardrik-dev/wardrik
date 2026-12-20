@@ -7,6 +7,8 @@ defmodule WardrikA2UI.Catalog do
     * `:components` - each component's name, mapped to its built schema.
     * `:functions` - the names of the functions it offers.
     * `:instructions` - how an agent should compose surfaces with it, written for a model.
+    * `:reference` - each component's properties and each function's arguments, one per line,
+      and what the shared types take, written for a model.
 
   A renderer takes the catalogs it can draw, and a surface that names another catalog is refused
   with `"CATALOG_NOT_FOUND"`. `basic/0` is A2UI's basic catalog, and `wardrik/0` adds
@@ -16,14 +18,15 @@ defmodule WardrikA2UI.Catalog do
   alias WardrikA2UI.Error
   alias WardrikA2UI.Schemas
 
-  @enforce_keys [:id, :components, :functions, :instructions]
+  @enforce_keys [:id, :components, :functions, :instructions, :reference]
   defstruct @enforce_keys
 
   @type t() :: %__MODULE__{
           id: String.t(),
           components: %{String.t() => JSV.Root.t()},
           functions: MapSet.t(String.t()),
-          instructions: String.t()
+          instructions: String.t(),
+          reference: String.t()
         }
 
   @basic "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
@@ -52,15 +55,49 @@ defmodule WardrikA2UI.Catalog do
       |> Map.keys()
       |> MapSet.new()
 
-    %{id: id, components: components, functions: functions, instructions: catalog["instructions"]}
+    %{
+      id: id,
+      components: components,
+      functions: functions,
+      instructions: catalog["instructions"],
+      lines: WardrikA2UI.Reference.describe_components(catalog),
+      function_lines: WardrikA2UI.Reference.describe_functions(catalog)
+    }
+  end
+
+  write_reference = fn lines, function_lines ->
+    [
+      "Components:",
+      lines,
+      "",
+      "Functions:",
+      function_lines,
+      "",
+      WardrikA2UI.Reference.describe_shared()
+    ]
+    |> List.flatten()
+    |> Enum.join("\n")
   end
 
   @basic_catalog build.(@basic)
   @wardrik_catalog build.(@wardrik)
+  @basic_reference write_reference.(@basic_catalog.lines, @basic_catalog.function_lines)
+  @wardrik_reference @basic_catalog.lines
+                     |> Enum.concat(@wardrik_catalog.lines)
+                     |> Enum.sort()
+                     |> write_reference.(@basic_catalog.function_lines)
 
   @doc "Returns A2UI's basic catalog: 18 components, such as `Text` and `Button`, and 14 functions."
   @spec basic() :: t()
-  def basic, do: struct!(__MODULE__, @basic_catalog)
+  def basic do
+    %__MODULE__{
+      id: @basic,
+      components: @basic_catalog.components,
+      functions: @basic_catalog.functions,
+      instructions: @basic_catalog.instructions,
+      reference: @basic_reference
+    }
+  end
 
   @doc """
   Returns Wardrik's catalog: every component and function of the basic catalog, and `Chart`, which
@@ -72,7 +109,8 @@ defmodule WardrikA2UI.Catalog do
       id: @wardrik,
       components: Map.merge(@basic_catalog.components, @wardrik_catalog.components),
       functions: @basic_catalog.functions,
-      instructions: @wardrik_catalog.instructions <> "\n\n" <> @basic_catalog.instructions
+      instructions: @wardrik_catalog.instructions <> "\n\n" <> @basic_catalog.instructions,
+      reference: @wardrik_reference
     }
   end
 

@@ -30,8 +30,8 @@ defmodule WardrikWeb.SurfaceTest do
 
     def handle_info(:render, socket), do: {:noreply, update(socket, :renders, &(&1 + 1))}
 
-    def handle_info({WardrikWeb.Surface, message}, socket),
-      do: {:noreply, update(socket, :sent, &[message | &1])}
+    def handle_info({WardrikWeb.Surface, message, data}, socket),
+      do: {:noreply, update(socket, :sent, &[%{"message" => message, "data" => data} | &1])}
   end
 
   defp open(messages) do
@@ -147,16 +147,36 @@ defmodule WardrikWeb.SurfaceTest do
 
     assert [
              %{
-               "version" => "1.0",
-               "action" => %{
-                 "name" => "greet",
-                 "surfaceId" => "form",
-                 "sourceComponentId" => "send",
-                 "userMessage" => "Greet Ana",
-                 "context" => %{"name" => "Ana"}
-               }
+               "message" => %{
+                 "version" => "1.0",
+                 "action" => %{
+                   "name" => "greet",
+                   "surfaceId" => "form",
+                   "sourceComponentId" => "send",
+                   "userMessage" => "Greet Ana",
+                   "context" => %{"name" => "Ana"}
+                 }
+               },
+               "data" => nil
              }
            ] = read_sent(view)
+  end
+
+  test "sends the data model with a click when the surface asks for it" do
+    create =
+      put_in(create(%{"form" => %{"plan" => "blue"}}), ["createSurface", "sendDataModel"], true)
+
+    view = open([create, components(@form)])
+
+    view
+    |> element("#s-form")
+    |> render_change(%{"_target" => ["text", "/form/name"], "text" => %{"/form/name" => "Ana"}})
+
+    view
+    |> element("#s-send")
+    |> render_click()
+
+    assert [%{"data" => %{"form" => %{"name" => "Ana", "plan" => "blue"}}}] = read_sent(view)
   end
 
   test "shows a check's message only once the person has changed the field" do
