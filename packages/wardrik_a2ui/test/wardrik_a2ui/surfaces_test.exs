@@ -126,6 +126,16 @@ defmodule WardrikA2UI.SurfacesTest do
     assert {:ok, %Surface{data: %{"a" => 1}}} = Surfaces.fetch(surfaces, "card")
   end
 
+  test "keeps what a person enters in a surface", %{surfaces: surfaces} do
+    {:ok, surfaces} = Surfaces.apply(surfaces, create("card"))
+    {:ok, surface} = Surfaces.fetch(surfaces, "card")
+
+    named = Surface.put_data(surface, "/name", "Ana")
+    surfaces = Surfaces.put(surfaces, named)
+
+    assert {:ok, %Surface{data: %{"name" => "Ana"}}} = Surfaces.fetch(surfaces, "card")
+  end
+
   test "deleting a surface that doesn't exist does nothing", %{surfaces: surfaces} do
     message = %{"version" => "1.0", "deleteSurface" => %{"surfaceId" => "none"}}
     assert {:ok, ^surfaces} = Surfaces.apply(surfaces, message)

@@ -39,6 +39,13 @@ defmodule WardrikA2UI.Surfaces do
          do: apply_valid(surfaces, message)
   end
 
+  @doc """
+  Keeps `surface` in place of the surface with its ID, for example after a person enters data in
+  it with `WardrikA2UI.Surface.put_data/3`.
+  """
+  @spec put(t(), Surface.t()) :: t()
+  def put(%__MODULE__{} = surfaces, %Surface{} = surface), do: keep(surfaces, surface)
+
   @doc "Returns the surface `id`, or `:error` when there is none."
   @spec fetch(t(), String.t()) :: {:ok, Surface.t()} | :error
   def fetch(%__MODULE__{} = surfaces, id), do: Map.fetch(surfaces.surfaces, id)
