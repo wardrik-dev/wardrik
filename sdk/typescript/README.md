@@ -3,7 +3,7 @@
 Send messages to Wardrik agents over HTTP and run agent tools in your TypeScript process.
 
 ```sh
-npm install @wardrik/sdk@0.1.10 zod
+npm install @wardrik/sdk@0.1.11 zod
 ```
 
 Runs on Node 22.18+, Bun or Deno. `zod` 4 is a peer dependency, for tool inputs.
@@ -116,7 +116,7 @@ text.
 It needs version 7 of the `ai` package:
 
 ```sh
-npm install @wardrik/sdk@0.1.10 ai
+npm install @wardrik/sdk@0.1.11 ai
 ```
 
 A Next.js route handler, in `app/api/chat/route.ts`:

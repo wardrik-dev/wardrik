@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.11 (2026-12-20)
 
 - The `agents/*` tools include `conversations_list`, which lists the conversations an agent may
   reach by title. It can list one agent's conversations, or the ones whose title contains some text.

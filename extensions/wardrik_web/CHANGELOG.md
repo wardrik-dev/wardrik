@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.11 (2026-12-20)
 
 - The chat sidebar lists your recent chats across agents by title, with a search box, followed by
   the agents. Each agent has a button that starts a new chat with it. Opening Chat returns you to

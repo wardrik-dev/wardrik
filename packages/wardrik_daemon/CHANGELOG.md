@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.15 (2026-12-20)
 
 - `wardrik agent conversations [AGENT] [--search TEXT]` lists conversations by title, the one with
   the latest message first.
@@ -22,6 +22,11 @@
 - The health check reads each agent file against the notify targets, MCP servers, channels,
   computers and APIs that people saved in the running daemon, not only those in `config.yaml`. An
   agent whose `notify` names a saved target no longer fails the check.
+- Agents show people cards, forms, buttons and charts in the chat with the tool `show`, and a
+  click goes back to the agent. It comes with wardrik 0.1.11 and wardrik_web 0.1.11, whose chat
+  draws the surfaces and shows a sent message once.
+- The dashboard and Slack's Home tab list conversations by title, and the chat lists recent chats
+  across agents. It comes with wardrik_web 0.1.11 and wardrik_slack 0.1.1.
 
 ## 0.1.14 (2026-12-20)
 

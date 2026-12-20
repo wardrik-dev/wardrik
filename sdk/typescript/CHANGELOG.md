@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.11 (2026-12-20)
 
 - `newConversationId()` returns an ID for a new conversation, in the form the daemon uses.
 - `interrupts.list` entries and the agents of `deployment.runtime` have `title`.
