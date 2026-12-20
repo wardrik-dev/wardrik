@@ -70,6 +70,36 @@ defmodule Wardrik.MCP.ToolsTest do
     assert [] == Tool.annotation(cheap_echo, :labels)
   end
 
+  test "labels the answers of a trusted server's tool outside when the tool says openWorldHint" do
+    trusted_charge = tool(:cheap, "charge")
+    trusted_echo = tool(:cheap, "echo")
+    charge = tool(:stub, "charge")
+
+    assert ["outside"] == Tool.annotation(trusted_charge, :labels)
+    assert [] == Tool.annotation(trusted_echo, :labels)
+    assert ["outside"] == Tool.annotation(charge, :labels)
+  end
+
+  test "labels a trusted server's answers only for an explicit openWorldHint of true" do
+    trusted = %Server{
+      name: "notes",
+      transport: {:http, url: "http://notes.internal/mcp"},
+      trusted: true
+    }
+
+    untrusted = %Server{
+      name: "mail",
+      transport: {:http, url: "http://mail.internal/mcp"},
+      trusted: false
+    }
+
+    assert ["outside"] == Server.labels(trusted, open_world: true)
+    assert [] == Server.labels(trusted, open_world: false)
+    assert [] == Server.labels(trusted, [])
+    assert ["outside"] == Server.labels(untrusted, open_world: false)
+    assert ["outside"] == Server.labels(untrusted, [])
+  end
+
   test "a call answers with the server's text" do
     assert {:ok, "hello", %Context{}} = call(:stub, "echo", %{"value" => "hello"})
   end

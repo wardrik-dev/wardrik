@@ -67,7 +67,7 @@ defmodule Wardrik.MCP.Tool do
       timeout: server.timeout + @margin,
       max_result_bytes: server.max_result_bytes,
       gated: Server.gated?(server, name, Keyword.get(hints, :read_only, false)),
-      labels: Server.labels(server)
+      labels: Server.labels(server, hints)
     ] ++ hints
   end
 
