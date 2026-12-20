@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An entry of `GET /v1/interrupts` has `run`, `since` and `asked`. `Wardrik.Interrupt` has them
+  too, when `interrupts.list` returns it.
+- A `doing` entry has `run`, and `since` for every kind of entry.
 - The timeline routes take `through`, an item ID: they return that item and the items before it.
 - `GET /v1/agents/{agent}/runs` takes `all_conversations`. Each run has `conversation`.
 - `GET /v1/agents/{agent}/runs` takes `trigger`. Each run has `triggers`.

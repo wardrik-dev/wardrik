@@ -36,6 +36,19 @@
           },
           "interrupt": {
             "$ref": "urn:wardrik:schema:v1:defs#/$defs/interrupt"
+          },
+          "run": {
+            "type": "string",
+            "description": "The ID of the run that waits."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the run began to wait."
+          },
+          "asked": {
+            "type": "string",
+            "description": "Who sent the message the run answers: a person's name or ID, or an agent's."
           }
         }
       }

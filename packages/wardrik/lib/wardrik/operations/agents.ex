@@ -2,6 +2,8 @@ defmodule Wardrik.Operations.Agents do
   @moduledoc false
 
   alias Wardrik.EventLog.Cursor
+  alias Wardrik.EventLog.Encoder.Value
+  alias Wardrik.EventLog.Runs
   alias Wardrik.Operations.Agent
   alias Wardrik.Operations.Changes
   alias Wardrik.Operations.Lifecycle
@@ -59,24 +61,46 @@ defmodule Wardrik.Operations.Agents do
      }}
   end
 
-  @doc "Lists the calls the agents wait on a person for."
+  @doc """
+  Lists the calls the agents wait on a person for. Each names the `"run"` it's part of, `"since"`
+  when the run has waited, and who `"asked"`: whoever sent the message the run answers.
+  """
   @spec interrupts(Scope.t(), map()) :: {:ok, map()}
   def interrupts(scope, input) do
     events = Wardrik.events(scope.wardrik)
 
     interrupts =
-      for {agent, conversation} = key <- Visible.keys(scope, input),
-          interrupt <-
-            events
-            |> Wardrik.EventLog.activity(key)
-            |> Snapshot.interrupts(),
-          do:
-            Snapshot.conversation(
-              %{"agent" => %{"id" => agent}, "interrupt" => interrupt},
-              conversation
-            )
+      for key <- Visible.keys(scope, input),
+          parked = list_parked(events, key),
+          parked != [],
+          askers = find_askers(events, key),
+          run <- parked,
+          interrupt <- run["interrupts"],
+          do: describe_interrupt(key, run, interrupt, askers)
 
     {:ok, %{"interrupts" => interrupts}}
+  end
+
+  defp list_parked(events, key) do
+    events
+    |> Wardrik.EventLog.activity(key)
+    |> Snapshot.list_parked()
+  end
+
+  defp find_askers(events, key) do
+    {runs, _cursor} = Wardrik.EventLog.view(events, key, Runs)
+
+    runs
+    |> Runs.runs()
+    |> Map.new(&{&1.id, &1.source})
+  end
+
+  defp describe_interrupt({agent, conversation}, run, interrupt, askers) do
+    %{"agent" => %{"id" => agent}, "interrupt" => interrupt}
+    |> Snapshot.conversation(conversation)
+    |> Value.put("run", run["run"])
+    |> Value.put("since", run["since"])
+    |> Value.put("asked", askers[run["run"]])
   end
 
   @doc "Returns a page of the agents' events."

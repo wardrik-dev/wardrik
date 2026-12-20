@@ -403,10 +403,13 @@ curl $WARDRIK_URL/v1/interrupts -H "Authorization: Bearer $WARDRIK_TOKEN"
 
 ```json
 {"interrupts": [{"agent": {"id": "agt_01JF8X5RQ2"},
+                 "run": "0af7651916cd43dd8448eb211c80319c",
+                 "since": "2026-12-19T09:00:00Z",
+                 "asked": "Ana",
                  "interrupt": {"id": "toolu_01", "reason": "tool_approval", "message": "Open an issue?", "tool_call_id": "toolu_01"}}]}
 ```
 
-An entry has `conversation` when the call is in a conversation.
+An entry has `conversation` when the call is in a conversation. `run` is the ID of the run that waits, and `since` is when it began to wait. `asked` is who sent the message the run answers: a person's name or ID, or an agent's.
 
 ### Approve a call
 

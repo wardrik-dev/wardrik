@@ -299,10 +299,21 @@ defmodule Wardrik.OperationsTest do
 
       assert %{
                "interrupts" => [
-                 %{"agent" => %{"id" => "acme/triage"}, "interrupt" => %{"id" => "call_1"}}
+                 %{
+                   "agent" => %{"id" => "acme/triage"},
+                   "interrupt" => %{"id" => "call_1"},
+                   "run" => run,
+                   "since" => since,
+                   "asked" => asked
+                 }
                ]
              } =
                run!(scope, "interrupts.list", %{})
+
+      assert [%{"id" => ^run, "source" => ^asked}] =
+               run!(scope, "agent.runs", %{"agent" => "acme/triage"})["runs"]
+
+      assert {:ok, _since, 0} = DateTime.from_iso8601(since)
 
       assert %{"agents" => [%{"id" => "acme/triage", "status" => "parked"}]} =
                run!(scope, "agents.list", %{"agents" => ["acme/triage"]})

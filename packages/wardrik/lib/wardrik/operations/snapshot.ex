@@ -17,12 +17,16 @@ defmodule Wardrik.Operations.Snapshot do
 
   @doc "Returns the calls the agent waits on a person for."
   @spec interrupts(map()) :: [map()]
-  def interrupts(%{"doing" => doing}) do
-    Enum.flat_map(doing, fn
-      %{"type" => "wardrik.run.interrupted", "interrupts" => interrupts} -> interrupts
-      _doing -> []
-    end)
+  def interrupts(activity) do
+    activity
+    |> list_parked()
+    |> Enum.flat_map(& &1["interrupts"])
   end
+
+  @doc "Returns the runs that wait on a person, each with its `\"interrupts\"`."
+  @spec list_parked(map()) :: [map()]
+  def list_parked(%{"doing" => doing}),
+    do: Enum.filter(doing, &(&1["type"] == "wardrik.run.interrupted"))
 
   @doc """
   Returns the agent `key`'s `"status"`: its activity's while it runs, else `"asleep"`, or

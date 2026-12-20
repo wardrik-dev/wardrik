@@ -286,10 +286,14 @@ export interface Doing {
     };
   };
   /**
-   * When the tool call began.
+   * When it began.
    */
   since?: string;
   interrupts?: Interrupt[];
+  /**
+   * The ID of the run it's part of.
+   */
+  run?: string;
 }
 /**
  * What an agent is doing now.
@@ -1263,6 +1267,18 @@ export interface Interrupts {
     };
     conversation?: ConversationId;
     interrupt: Interrupt;
+    /**
+     * The ID of the run that waits.
+     */
+    run?: string;
+    /**
+     * When the run began to wait.
+     */
+    since?: string;
+    /**
+     * Who sent the message the run answers: a person's name or ID, or an agent's.
+     */
+    asked?: string;
   }[];
 }
 /**
