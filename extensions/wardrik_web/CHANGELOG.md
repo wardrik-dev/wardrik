@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.9 (2026-12-20)
 
 - An agent's Access tab links each MCP server, named policy, notify target and knowledge owner to
   the settings page that manages it, when the dashboard has that page.

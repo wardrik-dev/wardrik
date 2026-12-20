@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-20)
 
 - An entry of `GET /v1/interrupts` has `run`, `since` and `asked`. `Wardrik.Interrupt` has them
   too, when `interrupts.list` returns it.

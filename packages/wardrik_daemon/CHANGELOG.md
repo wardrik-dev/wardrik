@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.13 (2026-12-20)
 
 - The dashboard's first render of a page reads the page's query, so a link to an agent's tab, run
   or conversation opens on it at once, and loads only what it shows.
@@ -17,6 +17,11 @@
   reach the org's. It still can't reach another person's things.
 - `org_agent_create` from a person's own assistant is also checked as that person, so it makes the
   org's agents only for a person who may.
+- On a trusted MCP server, the results of a tool annotated `openWorldHint: true` are labelled as
+  outside content, as an untrusted server's results are.
+- The dashboard comes with wardrik_web 0.1.9: an agent's page opens on its runs, across all its
+  conversations, with the last 30 days charted; each run opens its steps; a Conversations tab lists
+  the agent's conversations; and the Access tab links to the pages that manage each thing.
 
 ## 0.1.12 (2026-12-19)
 
