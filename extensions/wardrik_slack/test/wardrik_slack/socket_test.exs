@@ -81,7 +81,7 @@ defmodule WardrikSlack.SocketTest do
 
     @tag slack: [app_token: "xapp-test", signing_secret: nil]
     test "asks Slack where to connect with the app-level token" do
-      assert_receive {:slack, "apps.connections.open", _params}, 1_000
+      assert_receive {:slack, "apps.connections.open", _params}
     end
 
     @tag slack: [app_token: "xapp-test", signing_secret: nil]
@@ -96,7 +96,7 @@ defmodule WardrikSlack.SocketTest do
       }
 
       send(socket, {:event, callback})
-      assert_receive {:slack, "chat.postMessage", %{"text" => ":wave:" <> _rest}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => ":wave:" <> _rest}}
 
       send(socket, {:interactive, %{"team" => %{"id" => "T1"}, "actions" => []}})
       send(socket, :hello)

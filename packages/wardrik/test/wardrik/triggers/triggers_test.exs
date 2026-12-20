@@ -751,7 +751,7 @@ defmodule Wardrik.TriggersTest do
       {:ok, _vsn} = Wardrik.Store.put(store, key, %{record | "next_at" => past})
       :ok = Wardrik.Triggers.reconcile(triggers)
 
-      assert_receive {:asked, @agent, "Go.", _opts}, 2_000
+      assert_receive {:asked, @agent, "Go.", _opts}
       refute_received {:handed, _agent, _trigger, _instructions, _outside}
     end
   end

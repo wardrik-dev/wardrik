@@ -16,4 +16,4 @@ Logger.configure(level: :warning)
     server: false
   )
 
-ExUnit.start()
+ExUnit.start(assert_receive_timeout: 5_000)

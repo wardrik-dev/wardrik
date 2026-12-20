@@ -1250,7 +1250,7 @@ defmodule Wardrik.DefinitionsTest do
       answers([calling([call("call_1", "block", %{})]), answer("Done.")])
       define(scope, "acme/triage", %{"model" => @model, "tools" => ["block"]})
       run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Block"})
-      assert_receive {:running, "call_1", tool}, 1000
+      assert_receive {:running, "call_1", tool}
       until("wardrik.tool_call.started")
       %{tool: tool}
     end

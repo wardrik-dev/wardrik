@@ -29,8 +29,7 @@ defmodule Wardrik.InstanceTest do
     {:ok, agent} = Wardrik.Agent.define(me, "me/assistant", model: "anthropic:claude-haiku-4-5")
     assert {:ok, %Wardrik.Reply{text: _text}} = Wardrik.Agent.reply(me, agent, "Hi")
 
-    assert_receive {:sunk, %Wardrik.Event{type: "wardrik.run.completed", agent: "me/assistant"}},
-                   1000
+    assert_receive {:sunk, %Wardrik.Event{type: "wardrik.run.completed", agent: "me/assistant"}}
 
     assert_receive {:handled, %Wardrik.Event{type: "wardrik.run.completed"},
                     %Wardrik.Listener{cursor: cursor}},

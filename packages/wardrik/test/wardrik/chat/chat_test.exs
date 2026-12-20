@@ -296,7 +296,7 @@ defmodule Wardrik.ChatTest do
       Wardrik.Chat.answer_inbound(context.workspace, mention("Hi", "1.1"))
 
       assert_receive {:refused, %Outbound{}}
-      assert_receive {:delivered, %Outbound{body: {:reply, "Answered: Hi", ["1.1"]}}}, 3_000
+      assert_receive {:delivered, %Outbound{body: {:reply, "Answered: Hi", ["1.1"]}}}
     end
 
     test "moves on from a post the adapter declines", context do

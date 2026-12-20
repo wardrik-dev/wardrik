@@ -14,4 +14,4 @@ Mimic.copy(ReqLLM.StreamResponse)
     strategy: :rest_for_one
   )
 
-ExUnit.start()
+ExUnit.start(assert_receive_timeout: 5_000)

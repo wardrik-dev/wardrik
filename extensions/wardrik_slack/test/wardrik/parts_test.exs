@@ -79,8 +79,7 @@ defmodule Wardrik.Slack.PartsTest do
         actions: [%{action_id: "wardrik_room_answers", value: "mentions"}]
       })
 
-      assert_receive {:slack, {:respond, _path}, %{"text" => "No agent answers here yet." <> _}},
-                     1_000
+      assert_receive {:slack, {:respond, _path}, %{"text" => "No agent answers here yet." <> _}}
 
       press(context, %{
         user: %{id: "U1"},

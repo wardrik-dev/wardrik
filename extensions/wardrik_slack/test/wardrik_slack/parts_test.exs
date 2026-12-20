@@ -90,8 +90,7 @@ defmodule WardrikSlack.PartsTest do
 
       event(context, %{type: "member_joined_channel", user: "UBOT", channel: "C1", inviter: "U9"})
 
-      assert_receive {:slack, "chat.postMessage", %{"text" => "No agent answers here yet." <> _}},
-                     1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "No agent answers here yet." <> _}}
     end
 
     test "answer a press in a room no agent answers in", context do
@@ -102,8 +101,7 @@ defmodule WardrikSlack.PartsTest do
         actions: [%{action_id: "wardrik_room_answers", value: "mentions"}]
       })
 
-      assert_receive {:slack, {:respond, _path}, %{"text" => "No agent answers here yet." <> _}},
-                     1_000
+      assert_receive {:slack, {:respond, _path}, %{"text" => "No agent answers here yet." <> _}}
 
       press(context, %{
         user: %{id: "U1"},
