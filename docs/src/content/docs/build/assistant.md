@@ -126,7 +126,7 @@ the trigger to stop it, or change `every`.
 ```markdown title="~/.config/wardrik/agents/assistant.md"
 ---
 description: "Turns what people ask for into work that runs."
-tools: [self/*, agents/*, agent_create, ops/agent.runs, ops/agent.timeline, ops/agent.resolved,
+tools: [self/*, agents/*, agent_create, org_agent_create, ops/agent.runs, ops/agent.timeline, ops/agent.resolved,
   ops/interrupts.list, ops/deployment.runtime, ops/agent.trigger_pause, ops/agent.trigger_resume,
   ops/policies.list, ops/policies.check, ops/policies.put, ops/agent.policy_replay,
   ops/knowledge.list, ops/knowledge.put, settings, help, files, web_search, run_lua]
@@ -141,7 +141,12 @@ triggers:
 You are Wardrik, the one place the people of this org come to get things done. …
 ```
 
-- `agents/*` reads, messages and redefines the org's agents. `agent_create` creates another agent.
+- `agents/*` reads, messages and redefines the org's agents.
+- `agent_create` creates a worker that belongs to whoever the assistant works for. When the
+  assistant is a person's own, the worker is that person's: it's private to them, and it works for
+  them, also on a schedule, with their own accounts. `org_agent_create` creates a worker for the
+  whole org. The assistant uses it only when someone asks for an agent for their team or org, and
+  it always asks a person first.
 - `ops/agent.runs`, `ops/agent.timeline`, `ops/agent.resolved`, `ops/interrupts.list` and
   `ops/deployment.runtime` read runs, timelines, what an agent gets, waiting calls and each node's
   resource use.

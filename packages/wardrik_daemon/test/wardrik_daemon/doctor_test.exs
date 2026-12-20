@@ -540,7 +540,7 @@ defmodule WardrikDaemon.DoctorTest do
     )
 
     assert [{:warn, found}] = find_check(run(context.env), "assistant")
-    assert found =~ "doesn't give ops/agent.runs, ops/agent.timeline"
+    assert found =~ "doesn't give org_agent_create, ops/agent.runs, ops/agent.timeline"
     assert found =~ "settings, help, web_search, run_lua"
 
     tools = Enum.join(WardrikDaemon.CLI.Init.assistant_tools(), ", ")

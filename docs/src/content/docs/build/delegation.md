@@ -19,7 +19,8 @@ Send each request to the agent that handles it. Create another agent when none d
 | `agents_list` | lists the agents it can access, with ID and status |
 | `agent_read`, `agent_definition_read` | returns an agent's status or definition |
 | `agent_ask` | sends an agent a message; the reply arrives later |
-| `agent_create` | creates an agent by name |
+| `agent_create` | creates an agent by name, for whoever the agent works for |
+| `org_agent_create` | creates an agent by name, for the agent's whole org |
 | `agent_define` | replaces an agent's definition |
 | `agent_schedule` | schedules a message to an agent, once or repeatedly |
 | `agent_trigger_set`, `agent_trigger_remove` | sets or removes an agent's triggers: schedules, feeds and webhooks |

@@ -68,7 +68,8 @@ needs approval unless an `allow` rule matches it. `default: allow` doesn't allow
   server in `config.yaml` to override.
 - A tool worker's tools are gated unless marked `readOnly`.
 - Not gated: the file tools, `web_search`, `deep_research`, `run_lua`.
-- Gated: `agent_create`, and the `agents/*` and `self/*` tools that change something.
+- Gated: `agent_create`, `org_agent_create`, and the `agents/*` and `self/*` tools that change
+  something.
 
 ```yaml
 default: {read_only: allow, else: ask}   # by the tool's own read-only flag

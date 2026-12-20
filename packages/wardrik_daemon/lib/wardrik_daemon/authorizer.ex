@@ -10,7 +10,9 @@ defmodule WardrikDaemon.Authorizer do
 
     * A token's user is `user:` and their owner, as `user:acme/@ana`, plus `group:NAME` for each
       of its groups.
-    * An agent calling tools is `agent:NAME`. It gets its own bindings, never its owner's.
+    * An agent calling tools is `agent:NAME`. It gets its own bindings, never its owner's. An agent
+      made from another, as a person's own assistant is made from `assistant`, is also bound as
+      that agent is, since it's defined as that agent is.
     * Everyone may do anything to what they own: their agents, secrets, servers, webhooks,
       computers, APIs and OAuth apps. See `WardrikDaemon.Owners`.
     * Marking an MCP server as trusted is `trust` on `mcp_server`. Owning the server doesn't allow
@@ -202,11 +204,13 @@ defmodule WardrikDaemon.Authorizer do
   defp bind_in("deployment", opts), do: opts.access.home
   defp bind_in(org, _opts), do: org
 
-  # An agent is bound by its name in the binding's org.
   defp subjects(%Request{actor: {:agent, id}}, org, opts) do
     case AgentRecords.fetch(opts.store, id) do
-      {:ok, %{org: ^org, name: name}} -> ["agent:" <> name]
-      _elsewhere -> []
+      {:ok, %{org: ^org, name: name, from: from}} ->
+        ["agent:" <> name | name_original(opts, from)]
+
+      _elsewhere ->
+        []
     end
   end
 
@@ -217,6 +221,15 @@ defmodule WardrikDaemon.Authorizer do
     do: ["user:" <> principal.id | for(group <- groups(principal), do: "group:" <> group)]
 
   defp subjects(_request, _org, _opts), do: []
+
+  defp name_original(_opts, nil), do: []
+
+  defp name_original(opts, from) do
+    case AgentRecords.fetch(opts.store, from) do
+      {:ok, %{name: name}} -> ["agent:" <> name]
+      :error -> []
+    end
+  end
 
   defp groups(%{attributes: attributes}), do: Map.get(attributes, :groups, [])
 

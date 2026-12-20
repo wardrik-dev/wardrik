@@ -108,6 +108,7 @@ defmodule WardrikDaemon.ServerTest do
              web_search: {WardrikBrave, brave: _name},
              deep_research: WardrikResearch,
              agent_create: {WardrikDaemon.CreateAgent, wardrik: :w, store: :store},
+             org_agent_create: {WardrikDaemon.CreateAgent, wardrik: :w, store: :store, for: :org},
              settings: {WardrikDaemon.SettingsTools, daemon: ^daemon},
              help: {WardrikDaemon.HelpTools, daemon: ^daemon}
            ] = WardrikDaemon.Capabilities.all(daemon)
