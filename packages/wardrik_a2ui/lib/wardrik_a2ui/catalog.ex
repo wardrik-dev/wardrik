@@ -9,7 +9,8 @@ defmodule WardrikA2UI.Catalog do
     * `:instructions` - how an agent should compose surfaces with it, written for a model.
 
   A renderer takes the catalogs it can draw, and a surface that names another catalog is refused
-  with `"CATALOG_NOT_FOUND"`. `basic/0` is A2UI's basic catalog.
+  with `"CATALOG_NOT_FOUND"`. `basic/0` is A2UI's basic catalog, and `wardrik/0` adds
+  `Chart` to it.
   """
 
   alias WardrikA2UI.Error
@@ -26,43 +27,52 @@ defmodule WardrikA2UI.Catalog do
         }
 
   @basic "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  @wardrik "https://wardrik.tech/a2ui/v1/catalog.json"
   @common "https://a2ui.org/specification/v1_0/common_types.json"
   @resolver [Schemas, JSV.Resolver.Embedded]
 
-  @basic_catalog @basic
-                 |> Schemas.fetch!()
-                 |> then(fn catalog ->
-                   components =
-                     Map.new(catalog["components"], fn {name, _schema} ->
-                       schema = %{
-                         "$schema" => "https://json-schema.org/draft/2020-12/schema",
-                         "allOf" => [
-                           %{"$ref" => @common <> "#/$defs/ComponentCommon"},
-                           %{"$ref" => @basic <> "#/components/" <> name}
-                         ]
-                       }
+  build = fn id ->
+    catalog = Schemas.fetch!(id)
 
-                       {name, JSV.build!(schema, resolver: @resolver)}
-                     end)
+    components =
+      Map.new(catalog["components"], fn {name, _schema} ->
+        schema = %{
+          "$schema" => "https://json-schema.org/draft/2020-12/schema",
+          "allOf" => [
+            %{"$ref" => @common <> "#/$defs/ComponentCommon"},
+            %{"$ref" => id <> "#/components/" <> name}
+          ]
+        }
 
-                   %{
-                     components: components,
-                     functions:
-                       catalog["functions"]
-                       |> Map.keys()
-                       |> MapSet.new(),
-                     instructions: catalog["instructions"]
-                   }
-                 end)
+        {name, JSV.build!(schema, resolver: @resolver)}
+      end)
+
+    functions =
+      catalog["functions"]
+      |> Map.keys()
+      |> MapSet.new()
+
+    %{id: id, components: components, functions: functions, instructions: catalog["instructions"]}
+  end
+
+  @basic_catalog build.(@basic)
+  @wardrik_catalog build.(@wardrik)
 
   @doc "Returns A2UI's basic catalog: 18 components, such as `Text` and `Button`, and 14 functions."
   @spec basic() :: t()
-  def basic do
+  def basic, do: struct!(__MODULE__, @basic_catalog)
+
+  @doc """
+  Returns Wardrik's catalog: every component and function of the basic catalog, and `Chart`, which
+  draws values over time. A surface that uses it can mix `Chart` with the basic components.
+  """
+  @spec wardrik() :: t()
+  def wardrik do
     %__MODULE__{
-      id: @basic,
-      components: @basic_catalog.components,
+      id: @wardrik,
+      components: Map.merge(@basic_catalog.components, @wardrik_catalog.components),
       functions: @basic_catalog.functions,
-      instructions: @basic_catalog.instructions
+      instructions: @wardrik_catalog.instructions <> "\n\n" <> @basic_catalog.instructions
     }
   end
 

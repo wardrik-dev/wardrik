@@ -1,6 +1,7 @@
-defmodule WardrikWeb.BasicCatalog do
+defmodule WardrikWeb.Catalog do
   @moduledoc """
-  Draws the components of A2UI's basic catalog, for `WardrikWeb.Surface`.
+  Draws the components of A2UI's basic catalog and of Wardrik's catalog, for
+  `WardrikWeb.Surface`. `WardrikWeb.Chart` draws `Chart`.
 
   Each element's ID joins the surface's ID, the component's ID and, in a template, the item's
   index, so the same component keeps the same element from one render to the next. Inputs write to
@@ -16,6 +17,7 @@ defmodule WardrikWeb.BasicCatalog do
   alias WardrikA2UI.Conversion
   alias WardrikA2UI.Expression
   alias WardrikA2UI.Scope
+  alias WardrikA2UI.Series
   alias WardrikA2UI.Surface
   alias WardrikWeb.Timeline
 
@@ -296,6 +298,27 @@ defmodule WardrikWeb.BasicCatalog do
         </div>
       </div>
     </div>
+    """
+  end
+
+  defp draw(%{component: %{"component" => "Chart"}} = assigns) do
+    %{scope: scope, component: component} = assigns
+
+    assigns =
+      assigns
+      |> assign(:title, read_text(scope, component["title"]))
+      |> assign(:series, Series.read(scope, component))
+
+    ~H"""
+    <WardrikWeb.Chart.chart
+      id={@dom}
+      title={@title}
+      variant={Map.get(@component, "variant", "line")}
+      unit={@component["unit"]}
+      series={@series}
+      label={@label}
+      style={@style}
+    />
     """
   end
 

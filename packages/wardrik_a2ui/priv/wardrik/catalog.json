@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wardrik.tech/a2ui/v1/catalog.json",
+  "protocolVersion": "1.0",
+  "title": "Wardrik catalog",
+  "description": "A2UI's basic catalog, with Chart for values over time.",
+  "catalogId": "https://wardrik.tech/a2ui/v1/catalog.json",
+  "instructions": "This catalog holds every component and function of A2UI's basic catalog, and Chart. Use Chart for values over time: give each series a label and its points, as a list of objects with t, an ISO 8601 date or time or a Unix time in milliseconds, and v, a number. Bind points with @path to stream them in with updateDataModel. Use at most 8 series, and put values of different units in different charts.",
+  "components": {
+    "Chart": {
+      "type": "object",
+      "description": "A chart of one or more series of values over time, drawn as lines, filled areas or bars on one time axis and one value axis.",
+      "properties": {
+        "component": { "const": "Chart" },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the chart shows, above it."
+        },
+        "variant": {
+          "type": "string",
+          "description": "How the values are drawn.",
+          "enum": ["line", "area", "bar"],
+          "default": "line"
+        },
+        "unit": {
+          "type": "string",
+          "description": "The unit of the values, such as ms or USD, shown after each value."
+        },
+        "series": {
+          "type": "array",
+          "description": "The series to draw, in the order of their colors.",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "The series' name, in the legend."
+              },
+              "points": {
+                "description": "The series' points, oldest first, or a binding to them in the data model.",
+                "oneOf": [
+                  { "$ref": "common_types.json#/$defs/DataBinding" },
+                  { "type": "array", "items": { "$ref": "#/$defs/Point" } }
+                ]
+              }
+            },
+            "required": ["label", "points"],
+            "additionalProperties": false
+          }
+        },
+        "weight": { "$ref": "#/$defs/Weight" }
+      },
+      "required": ["component", "series"]
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "Point": {
+      "type": "object",
+      "description": "One value at one time.",
+      "properties": {
+        "t": {
+          "description": "The time: an ISO 8601 date or date and time, or a Unix time in milliseconds.",
+          "type": ["string", "number"]
+        },
+        "v": { "type": "number", "description": "The value." }
+      },
+      "required": ["t", "v"]
+    },
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, like the CSS flex-grow property."
+    }
+  }
+}
