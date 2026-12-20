@@ -4,6 +4,9 @@
 
 - `agent.timeline` takes `"through"`, an item ID, and returns that item and the items before it.
   With `"limit": 1`, it returns one item alone, such as a run as `run-<ID>`.
+- `agent.runs` takes `"all_conversations": true` and returns the runs of all the agent's
+  conversations, newest first, with the totals across them. Each run names its `"conversation"`.
+- The HTTP API reads `true` and `false` in the query as booleans.
 
 ## 0.1.8 (2026-12-19)
 

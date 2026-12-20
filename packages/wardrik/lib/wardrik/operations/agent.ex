@@ -243,18 +243,29 @@ defmodule Wardrik.Operations.Agent do
     [{%{"items" => items}, nil}]
   end
 
-  @doc "Returns the agent's runs, with what each did and cost."
+  @doc """
+  Returns the agent's runs in its conversation, newest first, with what each did and cost, and the
+  totals across them. With `"all_conversations": true`, it returns the runs of all the agent's
+  conversations, and the totals across all of them. Each run names its `"conversation"`, `nil` for
+  the agent's own. The cursor is the agent's own conversation's.
+  """
   @spec runs(Wardrik.Scope.t(), map()) :: {:ok, map()}
   def runs(scope, input) do
-    events = Wardrik.events(scope.wardrik)
-    {runs, cursor} = Wardrik.EventLog.view(events, Running.key(input), Runs)
+    key = Running.key(input)
+    keys = choose_keys(scope.wardrik, key, input["all_conversations"])
+    views = Enum.map(keys, &view_runs(scope.wardrik, &1))
 
     each =
-      runs
-      |> Runs.runs()
-      |> Enum.map(&Map.put(&1, :duration_ms, Runs.duration_ms(&1)))
+      views
+      |> Enum.flat_map(&list_runs/1)
+      |> Enum.sort_by(& &1.started_at, :desc)
 
-    totals = Runs.totals(runs)
+    totals =
+      views
+      |> Enum.map(fn {_key, runs, _cursor} -> Runs.totals(runs) end)
+      |> Runs.sum()
+
+    {_key, _runs, cursor} = List.keyfind(views, key, 0)
 
     {:ok,
      %{
@@ -262,6 +273,31 @@ defmodule Wardrik.Operations.Agent do
        "totals" => JSON.json(totals),
        "cursor" => Cursor.encode(cursor)
      }}
+  end
+
+  defp choose_keys(wardrik, {agent, nil} = key, true) do
+    conversations =
+      wardrik
+      |> Wardrik.agents()
+      |> WardrikCore.list()
+      |> Enum.filter(&(elem(&1, 0) == agent))
+
+    Enum.uniq([key | conversations])
+  end
+
+  defp choose_keys(_wardrik, key, _all), do: [key]
+
+  defp view_runs(wardrik, key) do
+    events = Wardrik.events(wardrik)
+    {runs, cursor} = Wardrik.EventLog.view(events, key, Runs)
+    {key, runs, cursor}
+  end
+
+  defp list_runs({{_agent, conversation}, runs, _cursor}) do
+    runs
+    |> Runs.runs()
+    |> Enum.map(&Map.put(&1, :duration_ms, Runs.duration_ms(&1)))
+    |> Enum.map(&Map.put(&1, :conversation, conversation))
   end
 
   defp queue(wardrik, pid, key, message) do
