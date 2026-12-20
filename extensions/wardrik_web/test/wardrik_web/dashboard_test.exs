@@ -70,6 +70,28 @@ defmodule WardrikWeb.DashboardTest do
     assert has_element?(view, ".step.decision.expired .said", "Nobody answered within an hour.")
   end
 
+  test "shows what an agent knows, and searches its memory and shared knowledge", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=knowledge")
+
+    assert has_element?(view, ".knowledge-tab .instructions", "Triage issues.")
+
+    assert has_element?(
+             view,
+             ~s(.knowledge-tab a[href="/ops/knowledge?file=AGENTS.md&owner=acme"])
+           )
+
+    assert has_element?(view, ".knowledge-tab .owner", "acme")
+
+    html =
+      view
+      |> element(".knowledge-tab form")
+      |> render_submit(%{"query" => "deploys"})
+
+    assert html =~ "Posted the launch."
+    assert html =~ "acme deploys on Tuesdays."
+    assert {"knowledge.search", %{"owner" => "acme", "query" => "deploys"}} in Server.list_asks()
+  end
+
   test "shows the error an operation answers", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/ops/agents/missing")
     assert html =~ "There&#39;s no such agent."
