@@ -641,11 +641,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Each message sent, and each run that answered, oldest first.",
+            "description": "Each message sent, and each run that answered, oldest first. With Accept: text/event-stream, the newest page as the first event, then the items each change touches as it happens: `items`, the changed items whole; `cleared`, true where the conversation was cleared; or `delta`, a message's ID and the text it streamed.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "urn:wardrik:schema:v1:timeline"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -2819,11 +2824,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Each message sent, and each run that answered, oldest first.",
+            "description": "Each message sent, and each run that answered, oldest first. With Accept: text/event-stream, the newest page as the first event, then the items each change touches as it happens: `items`, the changed items whole; `cleared`, true where the conversation was cleared; or `delta`, a message's ID and the text it streamed.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "urn:wardrik:schema:v1:timeline"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }

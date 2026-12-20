@@ -7,23 +7,33 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { compile, type JSONSchema } from "json-schema-to-typescript";
 import { format } from "prettier";
 
-const schemas = new URL(process.env.WARDRIK_PROTOCOL ?? "../../../packages/wardrik_protocol/priv/v1/", import.meta.url);
+const schemas = new URL(
+  process.env.WARDRIK_PROTOCOL ?? "../../../packages/wardrik_protocol/priv/v1/",
+  import.meta.url,
+);
 const urn = "urn:wardrik:schema:v1:";
 const defsRef = urn + "defs#/$defs/";
 
 type Schema = { [key: string]: any };
 
-const read = (file: string): Schema => JSON.parse(readFileSync(new URL(file, schemas), "utf8")) as Schema;
+const read = (file: string): Schema =>
+  JSON.parse(readFileSync(new URL(file, schemas), "utf8")) as Schema;
 
 // The daemon's own operations, which the daemon and Wardrik Cloud serve beside the protocol's.
-const daemonFile = new URL(process.env.WARDRIK_DAEMON ?? "../../../packages/wardrik_daemon/priv/openapi.json", import.meta.url);
+const daemonFile = new URL(
+  process.env.WARDRIK_DAEMON ??
+    "../../../packages/wardrik_daemon/priv/openapi.json",
+  import.meta.url,
+);
 const daemon = JSON.parse(readFileSync(daemonFile, "utf8")) as Schema;
 const daemonRef = "#/components/schemas/";
 const daemonSchemas = daemon.components.schemas as Record<string, Schema>;
 
 // A daemon schema that adds fields to a protocol schema. JSON Schema can't say so, because the
 // protocol's schema allows no other fields.
-const extending: Record<string, string> = { agent_input: urn + "agent_definition" };
+const extending: Record<string, string> = {
+  agent_input: urn + "agent_definition",
+};
 
 const pascal = (text: string): string =>
   text
@@ -36,19 +46,29 @@ const camel = (text: string): string => {
   return name.charAt(0).toLowerCase() + name.slice(1);
 };
 
-const files = readdirSync(schemas).filter((file) => file.endsWith(".json")).sort();
-const events = files.filter((file) => /^[a-z_]+\.[a-z_]+\.json$/.test(file)).map((file) => file.slice(0, -5));
+const files = readdirSync(schemas)
+  .filter((file) => file.endsWith(".json"))
+  .sort();
+const events = files
+  .filter((file) => /^[a-z_]+\.[a-z_]+\.json$/.test(file))
+  .map((file) => file.slice(0, -5));
 const defs = read("defs.json")["$defs"] as Record<string, Schema>;
 
 // A resource is any schema that is neither an event's data, the shared definitions, nor the
 // document. Two are renamed: one whose name the SDK's own class takes, and the envelope.
-const renamed: Record<string, string> = { agent: "AgentSummary", cloudevent: "CloudEvent" };
+const renamed: Record<string, string> = {
+  agent: "AgentSummary",
+  cloudevent: "CloudEvent",
+};
 
 const resources = files
   .map((file) => file.slice(0, -5))
-  .filter((name) => !name.includes(".") && name !== "defs" && name !== "openapi");
+  .filter(
+    (name) => !name.includes(".") && name !== "defs" && name !== "openapi",
+  );
 
-const defTitle = (name: string): string => (name === "error" ? "ErrorInfo" : pascal(name));
+const defTitle = (name: string): string =>
+  name === "error" ? "ErrorInfo" : pascal(name);
 
 const resourceTitle = (name: string): string =>
   renamed[name] ?? (name in defs ? pascal(name) + "Body" : pascal(name));
@@ -71,7 +91,11 @@ const local = (node: unknown): unknown => {
   if (node === null || typeof node !== "object") return node;
 
   const ref = (node as Schema)["$ref"];
-  if (typeof ref === "string" && (ref.startsWith(urn) || ref.startsWith(daemonRef))) return { $ref: "#/$defs/" + titleOf(ref) };
+  if (
+    typeof ref === "string" &&
+    (ref.startsWith(urn) || ref.startsWith(daemonRef))
+  )
+    return { $ref: "#/$defs/" + titleOf(ref) };
 
   const out: Schema = {};
   for (const [key, value] of Object.entries(node)) {
@@ -82,36 +106,70 @@ const local = (node: unknown): unknown => {
 };
 
 const $defs: Record<string, unknown> = {};
-for (const [name, schema] of Object.entries(defs)) $defs[defTitle(name)] = { ...(local(schema) as Schema), title: defTitle(name) };
-for (const name of resources) $defs[resourceTitle(name)] = { ...(local(read(name + ".json")) as Schema), title: resourceTitle(name) };
-for (const type of events) $defs[eventTitle(type)] = { ...(local(read(type + ".json")) as Schema), title: eventTitle(type) };
+for (const [name, schema] of Object.entries(defs))
+  $defs[defTitle(name)] = {
+    ...(local(schema) as Schema),
+    title: defTitle(name),
+  };
+for (const name of resources)
+  $defs[resourceTitle(name)] = {
+    ...(local(read(name + ".json")) as Schema),
+    title: resourceTitle(name),
+  };
+for (const type of events)
+  $defs[eventTitle(type)] = {
+    ...(local(read(type + ".json")) as Schema),
+    title: eventTitle(type),
+  };
 
 for (const [name, schema] of Object.entries(daemonSchemas)) {
   const { title: _title, ...own } = local(schema) as Schema;
   const base = extending[name];
-  $defs[pascal(name)] = base ? { title: pascal(name), allOf: [{ $ref: "#/$defs/" + titleOf(base) }, own] } : { ...own, title: pascal(name) };
+  $defs[pascal(name)] = base
+    ? {
+        title: pascal(name),
+        allOf: [{ $ref: "#/$defs/" + titleOf(base) }, own],
+      }
+    : { ...own, title: pascal(name) };
 }
 
-const banner = (what: string) => `// Generated by scripts/generate.ts from wardrik_protocol's priv/v1${what} and wardrik_daemon's
+const banner = (
+  what: string,
+) => `// Generated by scripts/generate.ts from wardrik_protocol's priv/v1${what} and wardrik_daemon's
 // priv/openapi.json. Do not edit. Run \`npm run generate\` after either changes.`;
 
-const compiled = await compile({ title: "Protocol", type: "object", additionalProperties: false, $defs } as JSONSchema, "Protocol", {
-  bannerComment: banner(""),
-  ignoreMinAndMaxItems: true,
-  unreachableDefinitions: true,
-  additionalProperties: false,
-  format: true,
-  style: { printWidth: 100 },
-});
+const compiled = await compile(
+  {
+    title: "Protocol",
+    type: "object",
+    additionalProperties: false,
+    $defs,
+  } as JSONSchema,
+  "Protocol",
+  {
+    bannerComment: banner(""),
+    ignoreMinAndMaxItems: true,
+    unreachableDefinitions: true,
+    additionalProperties: false,
+    format: true,
+    style: { printWidth: 100 },
+  },
+);
 
-const eventMap = events.map((type) => `  "wardrik.${type}": ${eventTitle(type)};`).join("\n");
+const eventMap = events
+  .map((type) => `  "wardrik.${type}": ${eventTitle(type)};`)
+  .join("\n");
 
-const referenced = / \*\n \* This interface was referenced by `Protocol`'s JSON-Schema\n \* via the `definition` "[^"]+"\.\n/g;
-const alone = /\/\*\*\n \* This interface was referenced by `Protocol`'s JSON-Schema\n \* via the `definition` "[^"]+"\.\n \*\/\n/g;
+const referenced =
+  / \*\n \* This interface was referenced by `Protocol`'s JSON-Schema\n \* via the `definition` "[^"]+"\.\n/g;
+const alone =
+  /\/\*\*\n \* This interface was referenced by `Protocol`'s JSON-Schema\n \* via the `definition` "[^"]+"\.\n \*\/\n/g;
 
 // A page's events are typed by their type, as a stream's are.
-const page = /(export interface Events \{\n(?:.*\n)*?  events: )CloudEvent\[\];/;
-if (!page.test(compiled)) throw new Error("Events has no `events: CloudEvent[]` to type by event");
+const page =
+  /(export interface Events \{\n(?:.*\n)*?  events: )CloudEvent\[\];/;
+if (!page.test(compiled))
+  throw new Error("Events has no `events: CloudEvent[]` to type by event");
 
 const protocol =
   compiled
@@ -142,7 +200,8 @@ export type EventOf<T extends EventType> = Extract<WardrikEvent, { type: T }>;
 const openapi = read("openapi.json");
 
 // Operations a token calls. Hooks and channels are answered for the services that post to them.
-const offered = (subject: string): boolean => subject !== "hook" && subject !== "channel";
+const offered = (subject: string): boolean =>
+  subject !== "hook" && subject !== "channel";
 
 interface Param {
   name: string;
@@ -171,7 +230,10 @@ interface Operation {
 }
 
 const tsType = (schema: Schema): string => {
-  if (schema.enum) return schema.enum.map((value: unknown) => JSON.stringify(value)).join(" | ");
+  if (schema.enum)
+    return schema.enum
+      .map((value: unknown) => JSON.stringify(value))
+      .join(" | ");
   if (schema.type === "integer" || schema.type === "number") return "number";
   if (schema.type === "boolean") return "boolean";
   if (schema.type === "array") return `${tsType(schema.items)}[]`;
@@ -179,7 +241,11 @@ const tsType = (schema: Schema): string => {
 };
 
 const param = (node: Schema, document: Schema): Param => {
-  const spec = node.$ref ? document.components.parameters[node.$ref.replace("#/components/parameters/", "")]! : node;
+  const spec = node.$ref
+    ? document.components.parameters[
+        node.$ref.replace("#/components/parameters/", "")
+      ]!
+    : node;
   return {
     name: spec.name,
     in: spec.in,
@@ -191,13 +257,17 @@ const param = (node: Schema, document: Schema): Param => {
 
 // The schema a response's JSON body is, or undefined where it has none.
 const answered = (operation: Schema): Schema | undefined => {
-  const [, response] = Object.entries(operation.responses as Record<string, Schema>).find(([code]) => code.startsWith("2"))!;
+  const [, response] = Object.entries(
+    operation.responses as Record<string, Schema>,
+  ).find(([code]) => code.startsWith("2"))!;
   return response.content?.["application/json"]?.schema;
 };
 
 // The schema a reference names, in the protocol or the daemon's document.
 const schemaAt = (ref: string): Schema =>
-  ref.startsWith(daemonRef) ? daemonSchemas[ref.slice(daemonRef.length)]! : read(ref.slice(urn.length) + ".json");
+  ref.startsWith(daemonRef)
+    ? daemonSchemas[ref.slice(daemonRef.length)]!
+    : read(ref.slice(urn.length) + ".json");
 
 // An answer of one property is that property: `{agents: [...]}` is the list.
 const unwrapped = (schema: Schema | undefined): string | undefined => {
@@ -208,25 +278,38 @@ const unwrapped = (schema: Schema | undefined): string | undefined => {
 
 const bodyRequired = (ref: string, required: boolean): boolean => {
   const schema = schemaAt(ref);
-  return required && ((schema.required ?? []).length > 0 || "oneOf" in schema || "anyOf" in schema);
+  return (
+    required &&
+    ((schema.required ?? []).length > 0 ||
+      "oneOf" in schema ||
+      "anyOf" in schema)
+  );
 };
 
 const operations: Operation[] = [];
 const conversationRoutes = new Map<string, { method: string; path: string }>();
 
 for (const document of [openapi, daemon]) {
-  for (const [path, methods] of Object.entries(document.paths as Record<string, Schema>)) {
+  for (const [path, methods] of Object.entries(
+    document.paths as Record<string, Schema>,
+  )) {
     for (const [method, operation] of Object.entries(methods)) {
       if (!offered(operation["x-wardrik-subject"])) continue;
 
       if (operation.operationId === undefined) {
-        conversationRoutes.set(operation["x-wardrik-operation"], { method: method.toUpperCase(), path });
+        conversationRoutes.set(operation["x-wardrik-operation"], {
+          method: method.toUpperCase(),
+          path,
+        });
         continue;
       }
 
       const output = answered(operation);
-      const body = operation.requestBody?.content["application/json"].schema.$ref as string | undefined;
-      const ok = Object.entries(operation.responses as Record<string, Schema>).find(([code]) => code.startsWith("2"))![1];
+      const body = operation.requestBody?.content["application/json"].schema
+        .$ref as string | undefined;
+      const ok = Object.entries(
+        operation.responses as Record<string, Schema>,
+      ).find(([code]) => code.startsWith("2"))![1];
 
       operations.push({
         id: operation.operationId,
@@ -236,9 +319,13 @@ for (const document of [openapi, daemon]) {
         conversation: undefined,
         summary: operation.summary,
         description: operation.description,
-        params: (operation.parameters ?? []).map((node: Schema) => param(node, document)),
+        params: (operation.parameters ?? []).map((node: Schema) =>
+          param(node, document),
+        ),
         body: body && titleOf(body),
-        bodyRequired: body ? bodyRequired(body, operation.requestBody.required ?? false) : false,
+        bodyRequired: body
+          ? bodyRequired(body, operation.requestBody.required ?? false)
+          : false,
         output: output?.$ref && titleOf(output.$ref),
         unwrap: unwrapped(output),
         stream: "text/event-stream" in (ok.content ?? {}),
@@ -249,8 +336,14 @@ for (const document of [openapi, daemon]) {
 
 for (const [id, route] of conversationRoutes) {
   const operation = operations.find((operation) => operation.id === id);
-  if (operation === undefined) throw new Error(`${route.path} is the conversation route of ${id}, which no operation is`);
-  if (operation.method !== route.method) throw new Error(`${route.path} takes ${route.method}, and ${id} ${operation.method}`);
+  if (operation === undefined)
+    throw new Error(
+      `${route.path} is the conversation route of ${id}, which no operation is`,
+    );
+  if (operation.method !== route.method)
+    throw new Error(
+      `${route.path} takes ${route.method}, and ${id} ${operation.method}`,
+    );
   operation.conversation = route.path;
 }
 
@@ -258,23 +351,31 @@ for (const [id, route] of conversationRoutes) {
 const conversation: Param = {
   ...param({ $ref: "#/components/parameters/conversation" }, openapi),
   required: false,
-  description: "The conversation to act on. The agent's own history where left out.",
+  description:
+    "The conversation to act on. The agent's own history where left out.",
 };
 
 const pathParams = (operation: Operation): Param[] =>
-  [...operation.path.matchAll(/\{([a-z_]+)\}/g)].map(([, name]) => operation.params.find((param) => param.name === name)!);
+  [...operation.path.matchAll(/\{([a-z_]+)\}/g)].map(([, name]) =>
+    operation.params.find((param) => param.name === name)!,
+  );
 
-const queryParams = (operation: Operation): Param[] => operation.params.filter((param) => param.in === "query");
+const queryParams = (operation: Operation): Param[] =>
+  operation.params.filter((param) => param.in === "query");
 
 const field = (param: Param): string => {
   const doc = param.description ? `  /** ${param.description} */\n` : "";
   return `${doc}  ${param.name}${param.required ? "" : "?"}: ${param.type}${param.required ? "" : " | undefined"};`;
 };
 
-const fields = (params: Param[]): string => (params.length === 0 ? "{}" : `{\n${params.map(field).join("\n")}\n}`);
+const fields = (params: Param[]): string =>
+  params.length === 0 ? "{}" : `{\n${params.map(field).join("\n")}\n}`;
 
 const inputType = (operation: Operation, params: Param[]): string => {
-  const parts = [...(params.length > 0 ? [fields(params)] : []), ...(operation.body ? [operation.body] : [])];
+  const parts = [
+    ...(params.length > 0 ? [fields(params)] : []),
+    ...(operation.body ? [operation.body] : []),
+  ];
   return parts.length === 0 ? "{}" : parts.join(" & ");
 };
 
@@ -292,7 +393,9 @@ const table = operations
     const entry = {
       method: operation.method,
       path: operation.path,
-      ...(operation.conversation ? { conversation: operation.conversation } : {}),
+      ...(operation.conversation
+        ? { conversation: operation.conversation }
+        : {}),
       path_params: pathParams(operation).map((param) => param.name),
       query: queryParams(operation).map((param) => param.name),
       body: operation.body !== undefined,
@@ -305,14 +408,22 @@ const table = operations
 
 const inputs = operations
   .map((operation) => {
-    const params = operation.conversation ? [...operation.params, conversation] : operation.params;
+    const params = operation.conversation
+      ? [...operation.params, conversation]
+      : operation.params;
     return `  ${JSON.stringify(operation.id)}: ${inputType(operation, params)};`;
   })
   .join("\n");
 
-const outputs = operations.map((operation) => `  ${JSON.stringify(operation.id)}: ${outputType(operation)};`).join("\n");
+const outputs = operations
+  .map(
+    (operation) =>
+      `  ${JSON.stringify(operation.id)}: ${outputType(operation)};`,
+  )
+  .join("\n");
 
-const served = "Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.";
+const served =
+  "Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.";
 
 const doc = (operation: Operation, indent: string, note?: string): string => {
   const lines = [
@@ -328,25 +439,44 @@ const doc = (operation: Operation, indent: string, note?: string): string => {
 // then the rest of the input as one object. An agent's operations that may act on a conversation
 // act on the one the namespace is bound to.
 const signature = (operation: Operation, bound: string[], query: Param[]) => {
-  const positional = pathParams(operation).filter((param) => !bound.includes(param.name));
+  const positional = pathParams(operation).filter(
+    (param) => !bound.includes(param.name),
+  );
   const rest = inputType(operation, query);
   const args = positional.map((param) => `${camel(param.name)}: string`);
 
-  if (rest !== "{}") args.push(`input: ${rest}${required(operation, query) ? "" : " = {}"}`);
+  if (rest !== "{}")
+    args.push(`input: ${rest}${required(operation, query) ? "" : " = {}"}`);
 
   const assigned = [
     ...(rest !== "{}" ? ["...input"] : []),
-    ...bound.filter((name) => operation.path.includes(`{${name}}`)).map((name) => `${name}: this.${camel(name)}`),
-    ...(operation.conversation && bound.includes("agent") ? ["conversation: this.conversation"] : []),
-    ...positional.map((param) => (param.name === camel(param.name) ? param.name : `${param.name}: ${camel(param.name)}`)),
+    ...bound
+      .filter((name) => operation.path.includes(`{${name}}`))
+      .map((name) => `${name}: this.${camel(name)}`),
+    ...(operation.conversation && bound.includes("agent")
+      ? ["conversation: this.conversation"]
+      : []),
+    ...positional.map((param) =>
+      param.name === camel(param.name)
+        ? param.name
+        : `${param.name}: ${camel(param.name)}`,
+    ),
   ];
 
-  return { args, value: assigned.length === 0 ? "{}" : `{ ${assigned.join(", ")} }` };
+  return {
+    args,
+    value: assigned.length === 0 ? "{}" : `{ ${assigned.join(", ")} }`,
+  };
 };
 
 // What an agent's operation that can't act on a conversation says it does on one.
-const agentOnly = (operation: Operation, bound: string[]): string | undefined =>
-  bound.includes("agent") && !operation.conversation ? "Acts on the agent, never a conversation." : undefined;
+const agentOnly = (
+  operation: Operation,
+  bound: string[],
+): string | undefined =>
+  bound.includes("agent") && !operation.conversation
+    ? "Acts on the agent, never a conversation."
+    : undefined;
 
 const call = (operation: Operation, name: string, bound: string[]): string => {
   const { args, value } = signature(operation, bound, queryParams(operation));
@@ -359,9 +489,39 @@ const call = (operation: Operation, name: string, bound: string[]): string => {
   );
 };
 
+// A timeline's changes as a TimelineStream, which starts each connection from the newest page.
+const timelineStream = (
+  operation: Operation,
+  name: string,
+  bound: string[],
+  called: string,
+): string => {
+  const query = queryParams(operation).filter(
+    (param) => param.name !== "before",
+  );
+  const { args, value } = signature(operation, bound, query);
+
+  return (
+    `  /**\n   * Like \`${called}\`, then follows each change as it happens: the newest page first, then the\n` +
+    `   * items each change touches. See \`TimelineStream\`.\n   */\n` +
+    `  ${name}(${[...args, "options: StreamOptions = {}"].join(", ")}): TimelineStream {\n` +
+    `    return this.#runner.streamTimeline(${value}, options);\n  }\n`
+  );
+};
+
 // A streamed operation's events as an EventStream, which follows the log and reconnects.
-const stream = (operation: Operation, name: string, bound: string[], called: string): string => {
-  const query = queryParams(operation).filter((param) => param.name !== "limit");
+const stream = (
+  operation: Operation,
+  name: string,
+  bound: string[],
+  called: string,
+): string => {
+  if (operation.id === "agent.timeline")
+    return timelineStream(operation, name, bound, called);
+
+  const query = queryParams(operation).filter(
+    (param) => param.name !== "limit",
+  );
   const { args, value } = signature(operation, bound, query);
 
   return (
@@ -372,13 +532,23 @@ const stream = (operation: Operation, name: string, bound: string[], called: str
   );
 };
 
-const method = (operation: Operation, prefix: string, bound: string[]): string => {
+const method = (
+  operation: Operation,
+  prefix: string,
+  bound: string[],
+): string => {
   const verb = operation.id.slice(prefix.length + 1);
   const called = call(operation, camel(verb), bound);
-  return operation.stream ? called + "\n" + stream(operation, "stream" + pascal(verb), bound, camel(verb)) : called;
+  return operation.stream
+    ? called +
+        "\n" +
+        stream(operation, "stream" + pascal(verb), bound, camel(verb))
+    : called;
 };
 
-const prefixes = [...new Set(operations.map((operation) => operation.id.split(".")[0]!))];
+const prefixes = [
+  ...new Set(operations.map((operation) => operation.id.split(".")[0]!)),
+];
 
 const namespace = (prefix: string): string => {
   const bound = prefix === "agent" ? ["agent"] : [];
@@ -393,8 +563,14 @@ const namespace = (prefix: string): string => {
         "  /** The conversation the methods act on. `undefined` for the agent's own history. */\n" +
         "  readonly conversation: string | undefined;\n"
       : "";
-  const init = prefix === "agent" ? "    this.agent = agent;\n    this.conversation = conversation;\n" : "";
-  const args = prefix === "agent" ? "runner: Runner, agent: string, conversation?: string | undefined" : "runner: Runner";
+  const init =
+    prefix === "agent"
+      ? "    this.agent = agent;\n    this.conversation = conversation;\n"
+      : "";
+  const args =
+    prefix === "agent"
+      ? "runner: Runner, agent: string, conversation?: string | undefined"
+      : "runner: Runner";
 
   return (
     `/** The \`${prefix}.*\` operations. */\nexport class ${pascal(prefix)}Operations {\n${field}  readonly #runner: Runner;\n\n` +
@@ -406,13 +582,17 @@ const grouped = prefixes.filter((prefix) => prefix !== "agent");
 
 const types = [
   ...new Set(
-    operations.flatMap((operation) => [operation.body, operation.output].filter((name): name is string => name !== undefined)),
+    operations.flatMap((operation) =>
+      [operation.body, operation.output].filter(
+        (name): name is string => name !== undefined,
+      ),
+    ),
   ),
 ].sort();
 
 const operationsFile = `${banner(" openapi.json")}
 
-import type { EventStream } from "./events.ts";
+import type { EventStream, TimelineStream } from "./events.ts";
 import type { CallOptions, Runner, StreamOptions } from "./runner.ts";
 import type {
 ${types.map((name) => `  ${name},`).join("\n")}
@@ -451,12 +631,20 @@ ${grouped.map((prefix) => `    this.${camel(prefix)} = new ${pascal(prefix)}Oper
 
 const targets: [URL, string][] = [
   [new URL("../src/protocol.ts", import.meta.url), protocol],
-  [new URL("../src/operations.ts", import.meta.url), await format(operationsFile, { parser: "typescript", printWidth: 100 })],
+  [
+    new URL("../src/operations.ts", import.meta.url),
+    await format(operationsFile, { parser: "typescript", printWidth: 100 }),
+  ],
 ];
 
 if (process.argv.includes("--check")) {
-  const stale = targets.filter(([target, output]) => readFileSync(target, "utf8") !== output);
-  for (const [target] of stale) console.error(`${target.pathname} is out of date; run \`npm run generate\`.`);
+  const stale = targets.filter(
+    ([target, output]) => readFileSync(target, "utf8") !== output,
+  );
+  for (const [target] of stale)
+    console.error(
+      `${target.pathname} is out of date; run \`npm run generate\`.`,
+    );
   if (stale.length > 0) process.exit(1);
 } else {
   for (const [target, output] of targets) writeFileSync(target, output);

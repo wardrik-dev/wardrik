@@ -4,9 +4,10 @@ defmodule Wardrik.OperationTools do
 
       tools: ["agents/*", "ops/read", "ops/agent.stop", "ops/deployment.reload"]
 
-    * `ops/read` gives every operation that only reads, such as `agent_runs`, `agent_resolved`,
-      `audit_list`, `interrupts_list` and `deployment_runtime`. It leaves out the reads
-      `agents/*` gives (`agents_list`, `agent_read` and the definition), and streams.
+    * `ops/read` gives every operation that only reads, such as `agent_runs`, `agent_timeline`,
+      `agent_resolved`, `audit_list`, `interrupts_list` and `deployment_runtime`. It leaves out the
+      reads `agents/*` gives (`agents_list`, `agent_read` and the definition), and the raw event
+      logs, `agent.events` and `events.list`.
     * `ops/ID` gives one operation, such as `ops/agent.runs` or `ops/agent.stop`.
 
   Each tool is named after its operation, with `_` for `.`: `agent.runs` is `agent_runs`. Its
@@ -42,12 +43,14 @@ defmodule Wardrik.OperationTools do
   @never ~w(agent.decide agent.approve agent.deny hook.broker hook.deliver hook.deliver_with_secret
             channel.deliver agent.files agent.file agent.file_put agent.file_delete)
 
+  @logs ~w(agent.events events.list)
+
   @doc "Returns whether `id` names an operation an agent may be given as `ops/ID`."
   @spec offered?(String.t()) :: boolean()
   def offered?(id) do
     case WardrikProtocol.operation(id) do
-      %{stream: false} -> id not in @agent_tools and id not in @never
-      _none -> false
+      %{} -> id not in @agent_tools and id not in @never and id not in @logs
+      nil -> false
     end
   end
 

@@ -579,6 +579,23 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline -H "Authorization: Bearer $W
 
 Each step of a run is `thinking`, `text` or `tool`. A `tool` step has `name`, `arguments`, `status` and `result`.
 
+To keep a screen current, read the timeline with `Accept: text/event-stream`. The first event holds
+the newest page, with `items` and `more`, as the answer above does. Each event after it holds one
+change:
+
+- `items`: the items that changed, whole. Show each one in place of the item with the same `id`, or
+  after the others if it's new.
+- `cleared`: `true` where the conversation was cleared. The items before it are gone.
+- `delta`: a piece of text that the model streams, as `message`, the message's ID, and `text`. The
+  run holds the whole text once the step ends.
+
+The events carry no cursor. When the stream drops, open it again for a fresh page.
+
+```sh
+curl -N "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline?limit=30" \
+  -H "Authorization: Bearer $WARDRIK_TOKEN" -H "Accept: text/event-stream"
+```
+
 ### Read runs
 
 `GET /v1/agents/{agent}/runs`

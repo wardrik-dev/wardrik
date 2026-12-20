@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { WardrikError } from "./errors.ts";
 import type { Http } from "./http.ts";
-import type { EventOf, EventType, WardrikEvent } from "./protocol.ts";
+import type { EventOf, EventType, Timeline, WardrikEvent } from "./protocol.ts";
 import { messages } from "./sse.ts";
 
 /** Where a stream reads from. */
@@ -60,7 +60,12 @@ export class EventStream implements AsyncIterable<WardrikEvent> {
   #fail!: (error: unknown) => void;
 
   /** @internal */
-  constructor(http: Http, path: string, from: StreamFrom, head: () => Promise<string>) {
+  constructor(
+    http: Http,
+    path: string,
+    from: StreamFrom,
+    head: () => Promise<string>,
+  ) {
     this.#http = http;
     this.#path = path;
     this.#query = from.query ?? {};
@@ -82,7 +87,9 @@ export class EventStream implements AsyncIterable<WardrikEvent> {
 
   async *[Symbol.asyncIterator](): AsyncGenerator<WardrikEvent> {
     const stop = new AbortController();
-    const signal = this.#signal ? AbortSignal.any([this.#signal, stop.signal]) : stop.signal;
+    const signal = this.#signal
+      ? AbortSignal.any([this.#signal, stop.signal])
+      : stop.signal;
 
     try {
       yield* this.#stream(signal);
@@ -103,7 +110,12 @@ export class EventStream implements AsyncIterable<WardrikEvent> {
 
       try {
         response = await this.#http.send("GET", this.#path, {
-          headers: { accept: "text/event-stream", ...(this.#after === undefined ? {} : { "last-event-id": this.#after }) },
+          headers: {
+            accept: "text/event-stream",
+            ...(this.#after === undefined
+              ? {}
+              : { "last-event-id": this.#after }),
+          },
           query: this.#query,
           signal,
         });
@@ -134,3 +146,107 @@ export class EventStream implements AsyncIterable<WardrikEvent> {
   }
 }
 
+/** An item of a timeline: a message someone sent, or a run that answered. */
+export type TimelineItem = Timeline["items"][number];
+
+/**
+ * One element of `streamTimeline`. The first is the newest page, with `more`. Each after it is one
+ * change: the items an event touched, whole; `cleared` where the conversation was cleared and the
+ * items before it are gone; or a `delta` of text a model streams, which the run holds whole once
+ * the step ends.
+ */
+export type TimelineChange =
+  | { items: TimelineItem[]; more: boolean }
+  | { items: TimelineItem[] }
+  | { items: []; cleared: true }
+  | { delta: { message: string; text: string } };
+
+/**
+ * A conversation's timeline as it changes, as an async iterable. Returned by `streamTimeline`.
+ *
+ * Integration fragment: obtain `agent` from a connected client, and implement `show`.
+ *
+ * ```ts
+ * for await (const change of agent.streamTimeline({ limit: 30 })) show(change);
+ * ```
+ *
+ * - Reconnects after any drop. Each connection starts again with the newest page.
+ * - Throws a `WardrikError` for a status below 500.
+ * - Never ends by itself. Stop it with `signal`.
+ */
+export class TimelineStream implements AsyncIterable<TimelineChange> {
+  /** Resolves when the stream first opens. Rejects if it can't open. */
+  readonly opened: Promise<void>;
+
+  readonly #http: Http;
+  readonly #path: string;
+  readonly #query: Record<string, unknown>;
+  readonly #signal: AbortSignal | undefined;
+  #open!: () => void;
+  #fail!: (error: unknown) => void;
+
+  /** @internal */
+  constructor(http: Http, path: string, from: Omit<StreamFrom, "after">) {
+    this.#http = http;
+    this.#path = path;
+    this.#query = from.query ?? {};
+    this.#signal = from.signal;
+
+    this.opened = new Promise((resolve, reject) => {
+      this.#open = resolve;
+      this.#fail = reject;
+    });
+    this.opened.catch(() => {});
+  }
+
+  async *[Symbol.asyncIterator](): AsyncGenerator<TimelineChange> {
+    const stop = new AbortController();
+    const signal = this.#signal
+      ? AbortSignal.any([this.#signal, stop.signal])
+      : stop.signal;
+
+    try {
+      yield* this.#stream(signal);
+    } catch (error) {
+      this.#fail(error);
+      throw error;
+    } finally {
+      stop.abort();
+    }
+  }
+
+  async *#stream(signal: AbortSignal): AsyncGenerator<TimelineChange> {
+    let delay = firstDelay;
+
+    while (!signal.aborted) {
+      let response: Response;
+
+      try {
+        response = await this.#http.send("GET", this.#path, {
+          headers: { accept: "text/event-stream" },
+          query: this.#query,
+          signal,
+        });
+      } catch (error) {
+        if (signal.aborted) return;
+        if (error instanceof WardrikError && error.status < 500) throw error;
+        await sleep(delay, undefined, { signal }).catch(() => {});
+        delay = Math.min(delay * 2, lastDelay);
+        continue;
+      }
+
+      this.#open();
+      delay = firstDelay;
+
+      try {
+        for await (const message of messages(response.body!))
+          yield JSON.parse(message.data) as TimelineChange;
+      } catch (error) {
+        if (signal.aborted) return;
+        if (error instanceof SyntaxError) throw error;
+      }
+
+      await sleep(delay, undefined, { signal }).catch(() => {});
+    }
+  }
+}

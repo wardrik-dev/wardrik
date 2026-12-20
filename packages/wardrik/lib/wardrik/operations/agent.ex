@@ -180,6 +180,67 @@ defmodule Wardrik.Operations.Agent do
     {:ok, %{"items" => JSON.json(items), "more" => more, "cursor" => Cursor.encode(cursor)}}
   end
 
+  @doc """
+  Streams the agent's conversation as a timeline, following new events.
+
+  The first element is the newest page, as `timeline/2` answers it for the same `"limit"`. Each
+  element after it holds, in `"items"`, the items that an event changed, whole. Where the
+  conversation was cleared, an element has `"cleared": true` and no items, and the items before
+  are gone. Text a model streams comes as `"delta"`, the message's ID and the new text, without
+  its run. Streamed reasoning doesn't come at all; the run carries it once the step ends.
+
+  The elements carry no cursor. A stream that starts again starts from a fresh page.
+  """
+  @spec follow_timeline(Wardrik.Scope.t(), map()) :: {:ok, Enumerable.t()} | {:error, Error.t()}
+  def follow_timeline(scope, input) do
+    events = Wardrik.events(scope.wardrik)
+    key = Running.key(input)
+    page = [limit: input["limit"]]
+
+    {timeline, cursor} =
+      Wardrik.EventLog.view_back(events, key, Timeline, &Timeline.take_page(&1, page))
+
+    {items, more} = Timeline.page(timeline, page)
+    first = {%{"items" => JSON.json(items), "more" => more}, nil}
+    after_page = [after: Cursor.encode(cursor), types: :all]
+
+    with {:ok, stream} <- Snapshot.stream(scope, [key], after_page) do
+      changes = Stream.transform(stream, timeline, &change_timeline/2)
+      {:ok, Stream.concat([first], changes)}
+    end
+  end
+
+  defp change_timeline({event, _cursor}, timeline) do
+    timeline = Timeline.handle_event(event, timeline)
+    {describe_change(event, timeline), timeline}
+  end
+
+  defp describe_change(
+         %{"type" => "wardrik.message.delta", "data" => %{"message" => %{"id" => id}} = data},
+         _timeline
+       ),
+       do: [{%{"delta" => %{"message" => id, "text" => data["delta"]}}, nil}]
+
+  defp describe_change(%{"type" => "wardrik.reasoning.delta"}, _timeline), do: []
+
+  defp describe_change(_event, timeline) do
+    timeline
+    |> Timeline.list_touched()
+    |> describe_touched(timeline)
+  end
+
+  defp describe_touched(:reset, _timeline), do: [{%{"items" => [], "cleared" => true}, nil}]
+  defp describe_touched([], _timeline), do: []
+
+  defp describe_touched(ids, timeline) do
+    items =
+      ids
+      |> Enum.map(&Timeline.item(timeline, &1))
+      |> JSON.json()
+
+    [{%{"items" => items}, nil}]
+  end
+
   @doc "Returns the agent's runs, with what each did and cost."
   @spec runs(Wardrik.Scope.t(), map()) :: {:ok, map()}
   def runs(scope, input) do

@@ -60,14 +60,15 @@ defmodule WardrikWeb.PauseTest do
     refute render(view) =~ "Updates are paused"
   end
 
-  test "a lost stream starts again from the last event", %{conn: conn} do
+  test "a lost stream starts again from a fresh page", %{conn: conn} do
     {:ok, view, _html} = live(conn, @chat)
-    send(view.pid, {Follow, {:event, %{"type" => "wardrik.run.started"}, "c9"}})
     send(view.pid, {Follow, {:lost, "The event stream closed."}})
     assert render(view) =~ "The event stream closed."
 
     send(view.pid, {Follow, :retry})
     render(view)
-    assert {"agent.events", %{"agent" => "triage", "after" => "c9"}} in Server.list_streams()
+
+    streams = Server.list_streams()
+    assert {"agent.timeline", %{"agent" => "triage", "limit" => _limit}} = List.last(streams)
   end
 end
