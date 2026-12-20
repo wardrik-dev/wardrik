@@ -601,15 +601,6 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
-  defp read_sign_in(%{"authorization" => %{"url" => url} = authorization} = result),
-    do: %{
-      url: url,
-      code: authorization["code"],
-      name: result["server"] || result["provider"] || "the account"
-    }
-
-  defp read_sign_in(_result), do: nil
-
   defp step(%{step: %{"type" => "decision"}} = assigns) do
     assigns = assign(assigns, :said, assigns.step["note"] || assigns.step["reason"])
 
@@ -635,6 +626,15 @@ defmodule WardrikWeb.Timeline do
     </div>
     """
   end
+
+  defp read_sign_in(%{"authorization" => %{"url" => url} = authorization} = result),
+    do: %{
+      url: url,
+      code: authorization["code"],
+      name: result["server"] || result["provider"] || "the account"
+    }
+
+  defp read_sign_in(_result), do: nil
 
   defp describe_decision(%{"decision" => "expired"} = step),
     do: "Nobody answered in time, so #{name_call(step)} was rejected."
