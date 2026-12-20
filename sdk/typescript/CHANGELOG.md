@@ -5,7 +5,9 @@
 - `agent.streamTimeline({ limit })` returns a `TimelineStream`: the newest page, then the items each
   change touches, a clear, or a piece of streamed text, as `TimelineChange`s. Each reconnect starts
   from a fresh page.
-- `AgentDefinition` has `keep_reasoning`.
+- `AgentDefinition` has `keep_reasoning` and `approval_timeout`.
+- A run in `wardrik.run.started` has `triggers`.
+- The saved settings' `defaults` have `notify`.
 - `agent.timeline(input, options)` takes `limit` and `before` in `input`, to read a conversation one
   page at a time, and its result has `more`. Call options such as `signal` move to the second
   argument: `agent.timeline({}, { signal })`.
