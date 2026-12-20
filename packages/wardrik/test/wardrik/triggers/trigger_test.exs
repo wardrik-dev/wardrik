@@ -12,7 +12,7 @@ defmodule Wardrik.Triggers.TriggerTest do
               every: "0 9 * * *",
               clock: {:cron, _expression},
               timezone: "Etc/UTC",
-              overlap: :settle,
+              overlap: :skip,
               missed: :run_once,
               jitter: 0,
               polled: nil
@@ -22,7 +22,7 @@ defmodule Wardrik.Triggers.TriggerTest do
              "name" => "trigger-2",
              "every" => "0 9 * * *",
              "prompt" => "Go.",
-             "overlap" => "settle",
+             "overlap" => "skip",
              "missed" => "run_once"
            }
   end

@@ -6,7 +6,7 @@ defmodule Wardrik.Triggers.Target.Ask do
         agent: "agt_triage",
         prompt: "Write the digest.",
         trigger: "daily",
-        overlap: :settle,
+        overlap: :skip,
         labels: [],
         conversation: nil
       }
@@ -36,7 +36,7 @@ defmodule Wardrik.Triggers.Target.Ask do
     :conversation,
     :instructions,
     :outside,
-    overlap: :settle,
+    overlap: :skip,
     labels: []
   ]
 

@@ -939,7 +939,7 @@ defmodule Wardrik.DefinitionsTest do
       until("wardrik.run.completed")
     end
 
-    test "cancels a turn nobody answered when the next run comes due", %{
+    test "cancels a turn nobody answered when the next run comes due, with overlap settle", %{
       wardrik: wardrik,
       scope: scope
     } do
@@ -955,7 +955,14 @@ defmodule Wardrik.DefinitionsTest do
       define(scope, "acme/digest", %{
         "model" => @model,
         "retries" => %{"attempts" => 0},
-        "triggers" => [%{"name" => "weekly", "every" => "0 9 * * 1", "prompt" => "Write it."}]
+        "triggers" => [
+          %{
+            "name" => "weekly",
+            "every" => "0 9 * * 1",
+            "prompt" => "Write it.",
+            "overlap" => "settle"
+          }
+        ]
       })
 
       trigger_due(wardrik, "acme/digest", "weekly")
@@ -973,7 +980,10 @@ defmodule Wardrik.DefinitionsTest do
                Enum.find(changes, &(&1["type"] == "wardrik.agent.cancelled"))
     end
 
-    test "skips a run while the agent works, with overlap skip", %{wardrik: wardrik, scope: scope} do
+    test "skips a run while a turn waits on a person, and leaves the turn waiting", %{
+      wardrik: wardrik,
+      scope: scope
+    } do
       stub(ReqLLM, :stream_text, fn _model, _messages, _opts ->
         {:error, %ReqLLM.Error.API.Stream{reason: "Stream failed: :timeout"}}
       end)
@@ -981,14 +991,7 @@ defmodule Wardrik.DefinitionsTest do
       define(scope, "acme/digest", %{
         "model" => @model,
         "retries" => %{"attempts" => 0},
-        "triggers" => [
-          %{
-            "name" => "weekly",
-            "every" => "0 9 * * 1",
-            "prompt" => "Write it.",
-            "overlap" => "skip"
-          }
-        ]
+        "triggers" => [%{"name" => "weekly", "every" => "0 9 * * 1", "prompt" => "Write it."}]
       })
 
       trigger_due(wardrik, "acme/digest", "weekly")
@@ -997,6 +1000,9 @@ defmodule Wardrik.DefinitionsTest do
 
       trigger_due(wardrik, "acme/digest", "weekly")
       fire("busy")
+
+      assert %{"interrupts" => [_waiting]} =
+               run!(scope, "agent.read", %{"agent" => "acme/digest"})
     end
 
     defp fire(status) do
