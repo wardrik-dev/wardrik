@@ -107,6 +107,7 @@ defmodule WardrikCore do
     :timeout,
     :approval_timeout,
     :max_rounds,
+    :keep_reasoning,
     :retries,
     :model_options,
     :principal,
@@ -154,6 +155,10 @@ defmodule WardrikCore do
       `%{expired: true}`, and the turn goes on. Nothing is ever approved by waiting. `:infinity`
       by default.
     * `:max_rounds` - model calls per turn, or `:infinity`. `25` by default.
+    * `:keep_reasoning` - whether the history keeps the model's reasoning after a turn ends.
+      `false` by default: when a turn ends, its messages lose their reasoning, which the model
+      needs only while the turn runs. Set it to `true` to keep the reasoning in the history and
+      send it with later model calls.
     * `:retries` - see `WardrikCore.Retry`.
     * `:model_options` - options for every model call, as `ReqLLM` takes them, such as
       `temperature: 0.2` or `finch_name: MyApp.Finch`. They merge over the defaults. Agents run
@@ -187,8 +192,14 @@ defmodule WardrikCore do
       |> Keyword.replace_lazy(:endpoints, &State.canonical_endpoints!/1)
 
     ids = [agent_id: Keyword.fetch!(opts, :agent_id), conversation: opts[:conversation]]
+    {keep_reasoning, opts} = Keyword.pop(opts, :keep_reasoning, false)
     context = Context.new(ids ++ Keyword.take(opts, @config))
-    state = State.new(ids ++ [model: Keyword.fetch!(opts, :model), context: context])
+
+    state =
+      State.new(
+        ids ++
+          [model: Keyword.fetch!(opts, :model), context: context, keep_reasoning: keep_reasoning]
+      )
 
     child =
       {WardrikCore.Agent,

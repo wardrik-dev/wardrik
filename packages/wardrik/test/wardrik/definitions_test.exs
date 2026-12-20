@@ -118,6 +118,18 @@ defmodule Wardrik.DefinitionsTest do
       end
     end
 
+    test "drops a finished turn's reasoning unless keep_reasoning says to keep it", %{
+      wardrik: wardrik
+    } do
+      definition = %{"model" => @model}
+      assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/triage", definition)
+      assert opts[:keep_reasoning] == false
+
+      definition = Map.put(definition, "keep_reasoning", true)
+      assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/triage", definition)
+      assert opts[:keep_reasoning] == true
+    end
+
     test "refuses what it doesn't know", %{scope: scope} do
       base = %{"agent" => "acme/triage", "model" => @model}
 

@@ -251,7 +251,8 @@ defmodule Wardrik.CorpusTest do
            {%ToolCall{id: "c4", name: "echo"}, {:ok, %{"said" => "done"}}},
            {%ToolCall{id: "c5", name: "fail"}, {:error, "It failed."}}
          ]},
-      messages: messages,
+      history: 1,
+      added: Enum.drop(messages, 1),
       metadata: %{},
       span: span,
       measurements: %{usd: 0.01, input_tokens: 120}
@@ -286,7 +287,8 @@ defmodule Wardrik.CorpusTest do
         state: :running,
         parked: nil,
         checkpoint: %{
-          messages: messages,
+          history: 0,
+          added: messages,
           calls: [%ToolCall{id: "c1", name: "books__pay", arguments: %{}}],
           rounds: 24,
           metadata: %{},

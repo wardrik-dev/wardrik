@@ -476,8 +476,9 @@ defmodule WardrikCore.TurnTest do
          %{context: context} do
       assistant = calling([call("1", "echo", %{text: "a"})]).message
 
+      context = %{context | messages: context.messages ++ [assistant]}
+
       checkpoint = %{
-        messages: context.messages ++ [assistant],
         calls: Enum.map(assistant.tool_calls, &Wardrik.ToolCall.from_req_llm/1),
         rounds: 3,
         metadata: %{trace: "t1"},

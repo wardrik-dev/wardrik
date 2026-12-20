@@ -123,7 +123,8 @@ defmodule WardrikCore.Agent do
   end
 
   defp maybe_run(%State{state: :due, checkpoint: checkpoint} = state) do
-    context = turn_context(state, checkpoint.messages, checkpoint.span)
+    messages = State.join_messages(state, checkpoint)
+    context = turn_context(state, messages, checkpoint.span)
     {:noreply, start_turn(state, :recover, context, fn -> Turn.recover(context, checkpoint) end)}
   end
 
@@ -240,8 +241,10 @@ defmodule WardrikCore.Agent do
     parked = state.parked
     resume = %Resume{reason: parked.reason, input: input, metadata: metadata}
 
+    messages = State.join_messages(state, parked)
+
     context = %{
-      turn_context(state, parked.messages, parked.span)
+      turn_context(state, messages, parked.span)
       | metadata: Map.merge(state.context.metadata, parked.metadata),
         measurements: parked.measurements
     }

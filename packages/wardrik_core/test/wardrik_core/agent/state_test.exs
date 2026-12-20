@@ -117,7 +117,8 @@ defmodule WardrikCore.Agent.StateTest do
              {%ToolCall{id: "3", name: "fail"}, {:error, {:exit, :timeout}}}
            ]},
         at: ~U[2026-12-10 09:00:00.000000Z],
-        messages: [ask("pay")],
+        history: 1,
+        added: [],
         metadata: %{},
         span: WardrikCore.Span.root(),
         measurements: %{usd: 0.25}
@@ -145,7 +146,8 @@ defmodule WardrikCore.Agent.StateTest do
       parked = %{
         reason: :in_doubt,
         at: ~U[2026-12-10 09:00:00.000000Z],
-        messages: [],
+        history: 0,
+        added: [],
         metadata: %{},
         span: nil,
         measurements: %{}
@@ -163,7 +165,8 @@ defmodule WardrikCore.Agent.StateTest do
 
     test "a turn that checkpointed a batch comes back due to recover it", %{state: state} do
       checkpoint = %{
-        messages: [ask("asked")],
+        history: 0,
+        added: [ask("asked")],
         calls: [%ToolCall{id: "1", name: "look", arguments: %{}}],
         rounds: :infinity,
         metadata: %{},
@@ -184,7 +187,8 @@ defmodule WardrikCore.Agent.StateTest do
       parked = %{
         reason: %NeedsApproval{},
         at: ~U[2026-12-10 09:00:00.000000Z],
-        messages: [],
+        history: 0,
+        added: [],
         metadata: %{},
         span: nil,
         measurements: %{}
@@ -336,6 +340,139 @@ defmodule WardrikCore.Agent.StateTest do
                provider: :anthropic,
                tool_output: %{"not_found" => ["a.txt"], note_key => "Nothing."}
              }
+    end
+  end
+
+  describe "a turn's messages" do
+    alias ReqLLM.Message.ReasoningDetails
+
+    setup do
+      context = Wardrik.Context.new(agent_id: "agent_1")
+
+      state =
+        [agent_id: "agent_1", model: "moonshotai:kimi-k3", context: context]
+        |> State.new()
+        |> Map.merge(%{messages: [message("a", nil)], in_flight: [message("b", nil)]})
+
+      %{state: state, context: context}
+    end
+
+    defp checkpoint(messages),
+      do: %{
+        messages: messages,
+        calls: [],
+        rounds: 25,
+        metadata: %{},
+        private: %{},
+        span: nil,
+        measurements: %{}
+      }
+
+    defp thinking(text),
+      do: %{
+        ReqLLM.Context.assistant(text)
+        | reasoning_details: [%ReasoningDetails{text: "Thinking about " <> text}]
+      }
+
+    test "a checkpoint keeps only the messages the agent doesn't hold", %{state: state} do
+      added = [thinking("c")]
+      messages = state.messages ++ state.in_flight ++ added
+
+      state = State.put_checkpoint(state, checkpoint(messages))
+
+      assert %{history: 2, added: ^added} = state.checkpoint
+      refute Map.has_key?(state.checkpoint, :messages)
+      assert State.join_messages(state, state.checkpoint) == messages
+    end
+
+    test "a checkpoint after compaction keeps the messages that compaction wrote",
+         %{state: state} do
+      summary = message("summary", nil)
+      messages = [summary | state.in_flight] ++ [thinking("c")]
+
+      state = State.put_checkpoint(state, checkpoint(messages))
+
+      assert %{history: 0, added: ^messages} = state.checkpoint
+      assert State.join_messages(state, state.checkpoint) == messages
+    end
+
+    test "a parked turn keeps only the messages the agent doesn't hold",
+         %{state: state, context: context} do
+      messages = state.messages ++ state.in_flight ++ [thinking("c")]
+      context = %{context | messages: messages}
+
+      state = State.finish_turn(state, {:park, :in_doubt, context})
+
+      assert %{history: 2, added: [%{reasoning_details: [_]}]} = state.parked
+      assert State.join_messages(state, state.parked) == messages
+    end
+
+    test "a finished turn's messages lose their reasoning", %{state: state, context: context} do
+      context = %{context | messages: [thinking("c")]}
+
+      assert %State{messages: [%{reasoning_details: nil}]} =
+               State.finish_turn(state, {:ok, context})
+    end
+
+    test "with keep_reasoning, a finished turn keeps its reasoning",
+         %{state: state, context: context} do
+      context = %{context | messages: [thinking("c")]}
+      state = State.configure(state, keep_reasoning: true)
+
+      assert %State{keep_reasoning: true, messages: [%{reasoning_details: [_]}]} =
+               State.finish_turn(state, {:ok, context})
+    end
+
+    test "a checkpoint and a parked turn kept before this release read as the whole turn" do
+      turn = [ReqLLM.Context.user("hi")]
+      dumped = WardrikCore.Stored.Message.dump(turn)
+
+      json = %{
+        "agent_id" => "agent_1",
+        "model" => "moonshotai:kimi-k3",
+        "state" => "waiting",
+        "messages" => [],
+        "pending" => [],
+        "in_flight" => [],
+        "private" => %{},
+        "checkpoint" => %{
+          "messages" => dumped,
+          "calls" => [],
+          "rounds" => 25,
+          "private" => %{},
+          "span" => nil,
+          "measurements" => %{}
+        },
+        "parked" => %{
+          "reason" => %{"type" => "in_doubt"},
+          "at" => "2026-12-10T09:00:00Z",
+          "messages" => dumped,
+          "span" => nil,
+          "measurements" => %{}
+        }
+      }
+
+      loaded =
+        json
+        |> State.load()
+        |> State.configure([])
+
+      assert %{history: 0, added: [%{role: :user}]} = loaded.checkpoint
+      assert %{history: 0, added: [%{role: :user}]} = loaded.parked
+    end
+
+    test "a stored message's streamed reasoning is joined as it's read" do
+      pieces = for word <- ["Look", " in", " Drive"], do: %ReasoningDetails{text: word}
+      message = %{ReqLLM.Context.assistant("Done.") | reasoning_details: pieces}
+
+      [loaded] =
+        [message]
+        |> WardrikCore.Stored.Message.dump()
+        |> JSON.encode!()
+        |> JSON.decode!()
+        |> WardrikCore.Stored.Message.load_messages()
+
+      assert [%ReasoningDetails{text: "Look in Drive"}] = loaded.reasoning_details
     end
   end
 

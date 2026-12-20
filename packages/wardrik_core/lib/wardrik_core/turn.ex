@@ -7,6 +7,7 @@ defmodule WardrikCore.Turn do
   alias Wardrik.ToolGroups
   alias WardrikCore.Event
   alias WardrikCore.InDoubt
+  alias WardrikCore.Reasoning
   alias WardrikCore.Retry
   alias WardrikCore.ToolRunner
   alias WardrikCore.Usage
@@ -38,21 +39,17 @@ defmodule WardrikCore.Turn do
   end
 
   @doc """
-  Carries on a turn lost while its tools ran, from the checkpoint it saved. Each call may already
-  have run. A call whose tool is safe to repeat, `read_only` or `idempotent`, is repeated. Any
-  other parks as `:in_doubt`.
+  Carries on a turn lost while its tools ran, from the checkpoint it saved. The context holds the
+  turn's messages as the checkpoint saved them. Each call may already have run. A call whose tool
+  is safe to repeat, `read_only` or `idempotent`, is repeated. Any other parks as `:in_doubt`.
   """
-  @spec recover(Context.t(), checkpoint()) :: Wardrik.Middleware.result()
-  def recover(
-        %Context{} = context,
-        %{messages: messages, calls: calls, rounds: rounds} = checkpoint
-      ) do
+  @spec recover(Context.t(), map()) :: Wardrik.Middleware.result()
+  def recover(%Context{} = context, %{calls: calls, rounds: rounds} = checkpoint) do
     metadata = Map.merge(context.metadata, checkpoint.metadata)
 
     context = %{
       with_tools(context)
-      | messages: messages,
-        metadata: metadata,
+      | metadata: metadata,
         private: checkpoint.private,
         span: checkpoint.span,
         measurements: checkpoint.measurements
@@ -300,7 +297,10 @@ defmodule WardrikCore.Turn do
 
     with {:ok, streamed} <- ReqLLM.stream_text(spec, names_for_model(prompt(context)), opts),
          {:ok, response} <- ReqLLM.StreamResponse.process_stream(streamed, on_chunk: on_chunk) do
-      response = names_from_model(response, context.tools)
+      response =
+        response
+        |> names_from_model(context.tools)
+        |> join_reasoning()
 
       context =
         Context.measure(
@@ -313,6 +313,8 @@ defmodule WardrikCore.Turn do
       {:error, reason} -> {:error, unwrap_rejection(reason)}
     end
   end
+
+  defp join_reasoning(response), do: %{response | message: Reasoning.join(response.message)}
 
   defp unwrap_rejection(%ReqLLM.Error.API.Stream{cause: cause} = broken) do
     case unwrap_rejection(cause) do

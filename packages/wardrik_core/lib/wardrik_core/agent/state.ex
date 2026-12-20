@@ -6,6 +6,11 @@ defmodule WardrikCore.Agent.State do
   require Logger
 
   @type t() :: %__MODULE__{}
+  @type split :: %{
+          required(:history) => non_neg_integer(),
+          required(:added) => [ReqLLM.Message.t()],
+          optional(atom()) => term()
+        }
   @type state :: :idle | :due | :running | :waiting
 
   @remembered 100
@@ -26,6 +31,7 @@ defmodule WardrikCore.Agent.State do
     :unreadable,
     :configure,
     state: :idle,
+    keep_reasoning: false,
     messages: [],
     pending_messages: [],
     in_flight: [],
@@ -85,7 +91,14 @@ defmodule WardrikCore.Agent.State do
 
   def configure(%__MODULE__{} = state, opts) do
     {model, settings} = Keyword.pop(opts, :model, state.model)
-    Stored.resolve(%{state | model: model, context: handle_configure(state, settings)})
+    {keep_reasoning, settings} = Keyword.pop(settings, :keep_reasoning, state.keep_reasoning)
+
+    Stored.resolve(%{
+      state
+      | model: model,
+        keep_reasoning: keep_reasoning,
+        context: handle_configure(state, settings)
+    })
   end
 
   defp handle_configure(%__MODULE__{context: nil} = state, settings),
@@ -167,13 +180,48 @@ defmodule WardrikCore.Agent.State do
         answers: state.answers ++ [{input, metadata}]
     }
 
-  @doc "Keeps a running turn's checkpoint, and the private data it saved."
+  @doc """
+  Keeps a running turn's checkpoint, and the private data it saved. Of the turn's messages, it
+  keeps only those the agent doesn't already hold. See `split_messages/2`.
+  """
   @spec put_checkpoint(t(), map()) :: t()
   def put_checkpoint(%__MODULE__{} = state, checkpoint) do
     state = keep_private(state, checkpoint.private)
-    checkpoint = %{checkpoint | private: state.context.private}
+    {messages, checkpoint} = Map.pop!(checkpoint, :messages)
+
+    checkpoint =
+      state
+      |> split_messages(messages)
+      |> Map.merge(checkpoint)
+      |> Map.put(:private, state.context.private)
+
     %{state | checkpoint: checkpoint, parked: nil}
   end
+
+  @doc """
+  Splits a turn's messages into `history`, how many of the messages the turn started from it still
+  begins with, and `added`, the rest. A turn starts from the agent's messages and the messages in
+  flight, and the agent holds them until the turn ends, so a checkpoint or a parked turn keeps only
+  `added`. If compaction replaced older messages while the turn ran, `history` is the number of
+  messages before the first one it replaced.
+  """
+  @spec split_messages(t(), [ReqLLM.Message.t()]) :: split()
+  def split_messages(%__MODULE__{} = state, messages) do
+    history = count_shared(state.messages ++ state.in_flight, messages, 0)
+    %{history: history, added: Enum.drop(messages, history)}
+  end
+
+  @doc "Returns a turn's messages from what `split_messages/2` returned."
+  @spec join_messages(t(), split()) :: [ReqLLM.Message.t()]
+  def join_messages(%__MODULE__{} = state, %{history: history, added: added}) do
+    started = state.messages ++ state.in_flight
+    Enum.take(started, history) ++ added
+  end
+
+  defp count_shared([message | started], [message | messages], count),
+    do: count_shared(started, messages, count + 1)
+
+  defp count_shared(_started, _messages, count), do: count
 
   @doc """
   Returns when the parked turn stops waiting on a person: `approval_timeout` after it parked. It's
@@ -200,29 +248,39 @@ defmodule WardrikCore.Agent.State do
         parked: nil,
         checkpoint: nil,
         in_flight: [],
-        messages: context.messages,
+        messages: forget_reasoning(context.messages, state),
         answered: [],
         answers: []
     }
 
-  def finish_turn(%__MODULE__{} = state, {:park, reason, context}),
-    do: %{
+  def finish_turn(%__MODULE__{} = state, {:park, reason, context}) do
+    parked =
+      state
+      |> split_messages(context.messages)
+      |> Map.merge(%{
+        reason: reason,
+        at: DateTime.utc_now(),
+        metadata: context.metadata,
+        span: context.span,
+        measurements: context.measurements
+      })
+
+    %{
       keep_private(state, context.private)
       | state: :waiting,
         task: nil,
         checkpoint: nil,
         answered: [],
-        parked: %{
-          reason: reason,
-          at: DateTime.utc_now(),
-          messages: context.messages,
-          metadata: context.metadata,
-          span: context.span,
-          measurements: context.measurements
-        }
+        parked: parked
     }
+  end
 
   def finish_turn(%__MODULE__{} = state, {:error, _reason}), do: drop_turn(state)
+
+  defp forget_reasoning(messages, %__MODULE__{keep_reasoning: true}), do: messages
+
+  defp forget_reasoning(messages, %__MODULE__{keep_reasoning: false}),
+    do: Enum.map(messages, &WardrikCore.Reasoning.drop/1)
 
   @doc "Drops the turn, keeping the messages it was answering in the history."
   @spec drop_turn(t()) :: t()

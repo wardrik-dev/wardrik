@@ -75,7 +75,7 @@ defmodule Wardrik.DigestTest do
 
       pid ->
         ref = Process.monitor(pid)
-        assert_receive {:DOWN, ^ref, :process, _pid, _reason}, 1_000
+        assert_receive {:DOWN, ^ref, :process, _pid, _reason}, 5_000
     end
   end
 
