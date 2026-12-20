@@ -117,6 +117,11 @@ defmodule WardrikWeb.Test.Server do
     reply(id, input)
   end
 
+  defp reply("agents.list", %{"agents" => ids}) do
+    {:ok, %{"agents" => entries}} = reply("agents.list", %{})
+    {:ok, %{"agents" => Enum.filter(entries, &(&1["id"] in ids))}}
+  end
+
   defp reply("agents.list", _input), do: {:ok, %{"agents" => @agents ++ list_threads()}}
 
   defp reply("interrupts.list", _input),
@@ -162,6 +167,7 @@ defmodule WardrikWeb.Test.Server do
            },
            %{
              "id" => "r2",
+             "conversation" => "C1",
              "status" => "failed",
              "started_at" => "2026-11-10T17:00:00Z",
              "error" => "The model timed out.",
@@ -227,6 +233,15 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("agent.runtime", %{"agent" => "triage"}),
     do: {:ok, hd(@runtime["agents"])}
+
+  defp reply("agent.read", %{"agent" => "digest"}) do
+    digest =
+      @agents
+      |> List.last()
+      |> Map.merge(%{"cursor" => "c1", "interrupts" => []})
+
+    {:ok, digest}
+  end
 
   defp reply("agent.read", _input),
     do: {:error, Wardrik.Error.new(:not_found, "There's no such agent.")}

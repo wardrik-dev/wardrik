@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `agent.timeline` takes `through`, an item ID, and returns that item and the items before it.
+- `agent.runs` takes `all_conversations`, and each run has `conversation`.
 
 ## 0.1.8 (2026-12-19)
 

@@ -611,7 +611,12 @@ curl -N "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline?limit=30" \
 
 `GET /v1/agents/{agent}/runs`
 
-Returns each turn, newest first, with its cost, and totals across the turns.
+Returns each turn, newest first, with its cost, and totals across the turns. Each run names its
+`conversation`, `null` for the agent's own.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `all_conversations` | boolean | `true` returns the runs of all the agent's conversations, and the totals across them |
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runs -H "Authorization: Bearer $WARDRIK_TOKEN"

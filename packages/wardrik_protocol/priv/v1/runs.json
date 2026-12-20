@@ -93,6 +93,13 @@
               "string",
               "null"
             ]
+          },
+          "conversation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The conversation it ran in, null for the agent's own."
           }
         }
       }

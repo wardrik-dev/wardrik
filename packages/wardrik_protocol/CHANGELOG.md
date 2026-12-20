@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The timeline routes take `through`, an item ID: they return that item and the items before it.
+- `GET /v1/agents/{agent}/runs` takes `all_conversations`. Each run has `conversation`.
 
 ## 0.1.7 (2026-12-19)
 

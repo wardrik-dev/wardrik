@@ -1759,6 +1759,10 @@ export interface Runs {
     output_tokens: number;
     cost_micro_usd: number;
     error?: string | null;
+    /**
+     * The conversation it ran in, null for the agent's own.
+     */
+    conversation?: string | null;
   }[];
   totals: {
     runs: number;
