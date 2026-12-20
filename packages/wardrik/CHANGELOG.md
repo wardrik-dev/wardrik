@@ -6,6 +6,9 @@
   `:agents` says otherwise. Memory the system can reclaim counts as free. A node above the limit
   keeps running its agents, and new agents start on the node with the most room. Set `100` to
   turn it off.
+- `agent.timeline` reads a conversation back from its newest event and stops once it has the page,
+  so a page takes the same time however long the conversation is. It read every kept event before.
+  `Wardrik.EventLog.view_back/4` and `Wardrik.EventLog.Timeline.take_page/2` do the reading.
 - An idle agent compacts its memory after 15 seconds by default. A turn leaves garbage that an idle
   agent held until its next turn, often ten times the data it keeps. To change the wait, set
   `hibernate_after` in `:agents`.

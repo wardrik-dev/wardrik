@@ -344,6 +344,65 @@ defmodule Wardrik.EventLog.ViewsTest do
       assert Timeline.page(timeline, limit: 2, before: "gone") == {[], false}
     end
 
+    test "takes only the newest events a page needs, with a run's end that came after newer items" do
+      a = String.duplicate("a", 32)
+      b = String.duplicate("b", 32)
+
+      said = fn id ->
+        event("message.created", %{
+          "message" => %{
+            "id" => id,
+            "role" => "user",
+            "parts" => [%{"type" => "text", "content" => id}]
+          }
+        })
+      end
+
+      ran = fn type, id ->
+        "run.#{type}"
+        |> event(%{"run" => %{"id" => id}})
+        |> Map.put("traceparent", "00-#{id}-b7ad6b7169203331-01")
+      end
+
+      newest_first =
+        Enum.reverse([
+          said.("m1"),
+          ran.("started", a),
+          said.("m2"),
+          ran.("completed", a),
+          said.("m3"),
+          ran.("started", b),
+          ran.("completed", b)
+        ])
+
+      taken = Timeline.take_page(newest_first, limit: 2)
+      assert [%{"data" => %{"message" => %{"id" => "m2"}}}, _, _, _, _] = taken
+
+      assert {[%{id: "msg-m3"}, %{id: "run-" <> ^b}], true} =
+               taken
+               |> View.fold(Timeline)
+               |> Timeline.page(limit: 2)
+
+      before = [limit: 2, before: "msg-m3"]
+
+      assert {[%{id: "run-" <> ^a, status: :completed}, %{id: "msg-m2"}], true} =
+               newest_first
+               |> Timeline.take_page(before)
+               |> View.fold(Timeline)
+               |> Timeline.page(before)
+
+      cleared =
+        Enum.reverse([said.("m1"), event("conversation.cleared", %{}), said.("m2")])
+
+      assert {[%{id: "msg-m2"}], false} =
+               cleared
+               |> Timeline.take_page(limit: 5)
+               |> View.fold(Timeline)
+               |> Timeline.page(limit: 5)
+
+      assert Timeline.take_page(newest_first, []) == Enum.reverse(newest_first)
+    end
+
     test "waits on a person, and runs on once they answer" do
       timeline =
         View.fold(

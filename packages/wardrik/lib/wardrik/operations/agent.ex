@@ -166,8 +166,17 @@ defmodule Wardrik.Operations.Agent do
   @spec timeline(Wardrik.Scope.t(), map()) :: {:ok, map()}
   def timeline(scope, input) do
     events = Wardrik.events(scope.wardrik)
-    {timeline, cursor} = Wardrik.EventLog.view(events, Running.key(input), Timeline)
-    {items, more} = Timeline.page(timeline, limit: input["limit"], before: input["before"])
+    page = [limit: input["limit"], before: input["before"]]
+
+    {timeline, cursor} =
+      Wardrik.EventLog.view_back(
+        events,
+        Running.key(input),
+        Timeline,
+        &Timeline.take_page(&1, page)
+      )
+
+    {items, more} = Timeline.page(timeline, page)
     {:ok, %{"items" => JSON.json(items), "more" => more, "cursor" => Cursor.encode(cursor)}}
   end
 

@@ -144,6 +144,17 @@ defmodule Wardrik.EventLog.AgentLogTest do
 
     assert %{type: :text, text: "Hi.", live: false} = answer
 
+    assert {^timeline, %{{"agt_1", nil} => 6}} =
+             Wardrik.EventLog.view_back(:agent_log_events, "agt_1", Timeline, &Enum.reverse/1)
+
+    assert {_newest, %{{"agt_1", nil} => 6}} =
+             Wardrik.EventLog.view_back(
+               :agent_log_events,
+               "agt_1",
+               Timeline,
+               &Timeline.take_page(&1, limit: 1)
+             )
+
     {runs, _cursor} = Wardrik.EventLog.view(:agent_log_events, {"agt_1", nil}, Runs)
 
     assert [%{status: :completed, model: "claude-haiku-4-5" <> _date, source: nil} = run] =
