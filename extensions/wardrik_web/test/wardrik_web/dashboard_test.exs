@@ -55,6 +55,21 @@ defmodule WardrikWeb.DashboardTest do
     assert {"agent.approve", %{"agent" => "triage", "interrupt" => "toolu_1", "note" => "ok"}} in Server.list_asks()
   end
 
+  test "says who answered each call that waited, and what they said", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=timeline")
+
+    assert has_element?(view, ".step.decision.approved", "Ana approved github/search.")
+    assert has_element?(view, ".step.decision.approved .said", "Only open issues.")
+
+    assert has_element?(
+             view,
+             ".step.decision.expired",
+             "Nobody answered in time, so the call was rejected."
+           )
+
+    assert has_element?(view, ".step.decision.expired .said", "Nobody answered within an hour.")
+  end
+
   test "shows the error an operation answers", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/ops/agents/missing")
     assert html =~ "There&#39;s no such agent."

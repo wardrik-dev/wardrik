@@ -350,6 +350,7 @@ function stepParts(step: TimelineStep): Part[] {
     case "tool":
       return [toolPart(step)];
     case "subagent":
+    case "decision":
       return [];
   }
 }

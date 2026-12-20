@@ -586,6 +586,19 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
+  defp step(%{step: %{"type" => "decision"}} = assigns) do
+    assigns = assign(assigns, :said, assigns.step["note"] || assigns.step["reason"])
+
+    ~H"""
+    <div class={"step decision #{@step["decision"]}"}>
+      <div class="tool">
+        <span class="sub">{describe_decision(@step)}</span>
+      </div>
+      <div :if={@said} class="said">{@said}</div>
+    </div>
+    """
+  end
+
   defp step(assigns) do
     ~H"""
     <div class="step">
@@ -598,6 +611,19 @@ defmodule WardrikWeb.Timeline do
     </div>
     """
   end
+
+  defp describe_decision(%{"decision" => "expired"} = step),
+    do: "Nobody answered in time, so #{name_call(step)} was rejected."
+
+  defp describe_decision(%{"decision" => decision} = step),
+    do: "#{decider(step["by"])} #{decision} #{name_call(step)}."
+
+  defp decider(%{"name" => name}) when is_binary(name), do: name
+  defp decider(%{"id" => id}), do: id
+  defp decider(_nobody), do: "Someone"
+
+  defp name_call(%{"name" => nil}), do: "the call"
+  defp name_call(%{"name" => name}), do: tool_name(name)
 
   # Arguments a person can read at a glance: a few short values, none of them nested.
   defp plain?(arguments) when is_map(arguments) and map_size(arguments) in 1..6,

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A run in the timeline has a `:decision` step for each answer to a call that waited for
+  approval: whether it was approved, rejected or expired, who answered, and their note or reason.
+
 ## 0.1.9 (2026-12-20)
 
 - On a trusted MCP server, Wardrik labels the results of a tool annotated `openWorldHint: true`

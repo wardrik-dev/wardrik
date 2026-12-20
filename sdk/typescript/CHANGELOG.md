@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A run's steps include `decision` steps: who approved or rejected a call that waited, and their
+  note or reason. The AI SDK messages leave them out.
+
 ## 0.1.9 (2026-12-20)
 
 - Each waiting call has `run`, `since` and `asked`. Each `doing` entry has `run` and `since`.

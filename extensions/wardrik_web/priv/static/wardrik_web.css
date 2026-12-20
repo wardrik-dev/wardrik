@@ -272,6 +272,9 @@ details[open] > summary { margin-bottom: 6px; }
 .step:first-of-type { border-top: 0; }
 .step .text { white-space: pre-wrap; word-break: break-word; }
 .step.thinking .text { color: var(--muted); font-style: italic; }
+.step.decision .sub::before { content: "✓ "; color: var(--ok); }
+.step.decision.rejected .sub::before, .step.decision.expired .sub::before { content: "✕ "; color: var(--bad); }
+.step.decision .said { margin-top: 4px; padding-left: 10px; border-left: 2px solid var(--line); white-space: pre-wrap; word-break: break-word; }
 .tool { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .tool code { color: var(--ink); font-weight: 600; }
 .ask {
@@ -357,6 +360,7 @@ details[open] > summary { margin-bottom: 6px; }
 .flash[phx-click] { cursor: pointer; }
 .flash .close { opacity: 0.6; font-size: 16px; line-height: 1; }
 .flash:hover .close { opacity: 1; }
+.main > .flash.info, .main > .flash.error { position: sticky; top: 12px; z-index: 5; }
 .flash.info { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 .flash.error { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
 .flash.paused { color: var(--wait); background: var(--wait-soft); border-color: transparent; align-items: center; }

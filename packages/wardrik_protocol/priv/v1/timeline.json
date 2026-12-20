@@ -149,6 +149,65 @@
                       "required": [
                         "id",
                         "type",
+                        "decision"
+                      ],
+                      "description": "A person's answer to a call that waited for approval.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "const": "decision"
+                        },
+                        "decision": {
+                          "type": "string",
+                          "enum": [
+                            "approved",
+                            "rejected",
+                            "expired"
+                          ],
+                          "description": "expired when nobody answered within the approval timeout, so the call was rejected."
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The tool the call was for, or null for a call that isn't a tool's."
+                        },
+                        "by": {
+                          "description": "Who answered, or null when nobody did.",
+                          "oneOf": [
+                            {
+                              "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "What the person told the agent when they approved it."
+                        },
+                        "reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Why the call was rejected."
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "type",
                         "status",
                         "tools"
                       ],

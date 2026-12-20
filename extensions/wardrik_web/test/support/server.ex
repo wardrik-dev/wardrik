@@ -353,6 +353,24 @@ defmodule WardrikWeb.Test.Server do
                  "status" => "completed",
                  "tools" => 3,
                  "answer" => "Found two reports."
+               },
+               %{
+                 "id" => "decision-toolu_0",
+                 "type" => "decision",
+                 "decision" => "approved",
+                 "name" => "github__search",
+                 "by" => %{"id" => "user_ana", "name" => "Ana"},
+                 "note" => "Only open issues.",
+                 "reason" => nil
+               },
+               %{
+                 "id" => "decision-budget",
+                 "type" => "decision",
+                 "decision" => "expired",
+                 "name" => nil,
+                 "by" => nil,
+                 "note" => nil,
+                 "reason" => "Nobody answered within an hour."
                }
              ],
              "interrupts" => [@interrupt]
