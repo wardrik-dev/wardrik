@@ -365,14 +365,14 @@ curl -X POST "$WARDRIK_URL/v1/agents/cancel?agents=agt_01JF8X5RQ2" -H "Authoriza
 
 `GET /v1/agents/{agent}/calls`
 
-Lists the agent's running tool calls. Returns `404` while the agent is asleep.
+Lists the agent's running tool calls. Each call names the tool, how long it has run, and the ID of the run it's part of. Returns `404` while the agent is asleep.
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/calls -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
 ```json
-{"calls": [{"id": "toolu_01", "name": "github__search_issues", "elapsed_ms": 1250}]}
+{"calls": [{"id": "toolu_01", "name": "github__search_issues", "elapsed_ms": 1250, "run": "0af7651916cd43dd8448eb211c80319c"}]}
 ```
 
 ### Stop a tool call
@@ -611,7 +611,13 @@ curl -N "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline?limit=30" \
 
 `GET /v1/agents/{agent}/runs`
 
-Returns each turn, newest first, with its cost, and totals across the turns.
+Returns each turn, newest first, with its cost, and totals across the turns. Each run names its
+`conversation`, `null` for the agent's own.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `all_conversations` | boolean | `true` returns the runs of all the agent's conversations, and the totals across them |
+| `trigger` | string | A trigger's name: returns only the runs that the trigger started, and their totals |
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/runs -H "Authorization: Bearer $WARDRIK_TOKEN"

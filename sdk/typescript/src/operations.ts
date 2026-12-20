@@ -216,7 +216,7 @@ export const operations = {
     path: "/v1/agents/{agent}/runs",
     conversation: "/v1/agents/{agent}/conversations/{conversation}/runs",
     path_params: ["agent"],
-    query: [],
+    query: ["all_conversations", "trigger"],
     body: false,
   },
   "agent.policy_replay": {
@@ -901,6 +901,10 @@ export interface Inputs {
   "agent.runs": {
     /** The agent ID, URL-encoded as one path segment. */
     agent: string;
+    /** true returns the runs of all the agent's conversations, and the totals across them. Each run names its conversation. */
+    all_conversations?: boolean | undefined;
+    /** Return only the runs that the trigger with this name started, and their totals. */
+    trigger?: string | undefined;
     /** The conversation to act on. The agent's own history where left out. */
     conversation?: string | undefined;
   };
@@ -1574,10 +1578,18 @@ export class AgentOperations {
   /**
    * Read an agent's runs and their cost.
    */
-  runs(options: CallOptions = {}): Promise<Outputs["agent.runs"]> {
+  runs(
+    input: {
+      /** true returns the runs of all the agent's conversations, and the totals across them. Each run names its conversation. */
+      all_conversations?: boolean | undefined;
+      /** Return only the runs that the trigger with this name started, and their totals. */
+      trigger?: string | undefined;
+    } = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["agent.runs"]> {
     return this.#runner.call(
       "agent.runs",
-      { agent: this.agent, conversation: this.conversation },
+      { ...input, agent: this.agent, conversation: this.conversation },
       options,
     );
   }

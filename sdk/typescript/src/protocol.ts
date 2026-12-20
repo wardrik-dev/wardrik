@@ -1021,6 +1021,10 @@ export interface Calls {
      * How long it has run, in milliseconds.
      */
     elapsed_ms: number;
+    /**
+     * The ID of the run it's part of.
+     */
+    run?: string | null;
   }[];
 }
 /**
@@ -1763,6 +1767,14 @@ export interface Runs {
     output_tokens: number;
     cost_micro_usd: number;
     error?: string | null;
+    /**
+     * The conversation it ran in, null for the agent's own.
+     */
+    conversation?: string | null;
+    /**
+     * The names of the triggers whose messages it answers. Empty if a person or another agent started it.
+     */
+    triggers?: string[];
   }[];
   totals: {
     runs: number;

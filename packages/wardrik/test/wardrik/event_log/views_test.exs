@@ -45,7 +45,7 @@ defmodule Wardrik.EventLog.ViewsTest do
 
       assert doing(activity) == ["wardrik.tool_call.started a", "wardrik.tool_call.started b"]
 
-      assert [%{"since" => @at}, %{"since" => later}] = activity["doing"]
+      assert [%{"since" => @at, "run" => @run}, %{"since" => later}] = activity["doing"]
       assert later == "2026-10-22T09:00:05.000000Z"
 
       activity =
@@ -517,6 +517,25 @@ defmodule Wardrik.EventLog.ViewsTest do
                cost_micro_usd: 3,
                last_at: "2026-10-22T09:00:00Z"
              }
+    end
+
+    test "says which trigger started a run, and keeps a trigger's runs alone" do
+      runs =
+        View.fold(
+          [
+            event("run.started", %{"run" => %{"id" => @run, "triggers" => ["daily"]}}),
+            event("run.completed", %{})
+          ],
+          Runs
+        )
+
+      assert [%{triggers: ["daily"]}] = Runs.runs(runs)
+      daily = Runs.keep_trigger(runs, "daily")
+      hourly = Runs.keep_trigger(runs, "hourly")
+
+      assert %{runs: 1} = Runs.totals(daily)
+      assert %{runs: 0} = Runs.totals(hourly)
+      assert [] = Runs.runs(hourly)
     end
 
     test "counts what a run's subagents did and spent as the run's" do

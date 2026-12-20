@@ -117,6 +117,11 @@ defmodule WardrikWeb.Test.Server do
     reply(id, input)
   end
 
+  defp reply("agents.list", %{"agents" => ids}) do
+    {:ok, %{"agents" => entries}} = reply("agents.list", %{})
+    {:ok, %{"agents" => Enum.filter(entries, &(&1["id"] in ids))}}
+  end
+
   defp reply("agents.list", _input), do: {:ok, %{"agents" => @agents ++ list_threads()}}
 
   defp reply("interrupts.list", _input),
@@ -162,6 +167,8 @@ defmodule WardrikWeb.Test.Server do
            },
            %{
              "id" => "r2",
+             "conversation" => "C1",
+             "triggers" => ["sweep"],
              "status" => "failed",
              "started_at" => "2026-11-10T17:00:00Z",
              "error" => "The model timed out.",
@@ -185,7 +192,12 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("agent.calls", _input),
     do:
-      {:ok, %{"calls" => [%{"id" => "toolu_2", "name" => "github__search", "elapsed_ms" => 900}]}}
+      {:ok,
+       %{
+         "calls" => [
+           %{"id" => "toolu_2", "name" => "github__search", "elapsed_ms" => 900, "run" => "r1"}
+         ]
+       }}
 
   defp reply("agent.events", _input),
     do:
@@ -197,6 +209,7 @@ defmodule WardrikWeb.Test.Server do
              "type" => "wardrik.run.started",
              "time" => "2026-11-10T18:00:00Z",
              "agent" => "triage",
+             "traceparent" => "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
              "data" => %{"model" => "zai:glm"}
            }
          ]
@@ -227,6 +240,15 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("agent.runtime", %{"agent" => "triage"}),
     do: {:ok, hd(@runtime["agents"])}
+
+  defp reply("agent.read", %{"agent" => "digest"}) do
+    digest =
+      @agents
+      |> List.last()
+      |> Map.merge(%{"cursor" => "c1", "interrupts" => []})
+
+    {:ok, digest}
+  end
 
   defp reply("agent.read", _input),
     do: {:error, Wardrik.Error.new(:not_found, "There's no such agent.")}

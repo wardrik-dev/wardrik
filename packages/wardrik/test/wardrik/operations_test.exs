@@ -57,6 +57,33 @@ defmodule Wardrik.OperationsTest do
                run!(scope, "agent.runs", %{"agent" => "acme/triage"})
     end
 
+    test "reads the runs of one conversation, or of all of them", %{
+      fake: fake,
+      wardrik: wardrik,
+      scope: scope
+    } do
+      answers(fake, [answer("One."), answer("Two.")])
+      start_agent(wardrik, "acme/triage")
+      start_agent(wardrik, "acme/triage", conversation: "ana")
+
+      for conversation <- [nil, "ana"] do
+        ask = %{"agent" => "acme/triage", "content" => "Hi", "conversation" => conversation}
+        run!(scope, "agent.ask", Map.reject(ask, &is_nil(elem(&1, 1))))
+        until("wardrik.run.completed")
+      end
+
+      assert %{"runs" => [%{"conversation" => nil}], "totals" => %{"runs" => 1}} =
+               run!(scope, "agent.runs", %{"agent" => "acme/triage"})
+
+      assert %{"runs" => [%{"conversation" => "ana"}], "totals" => %{"runs" => 1}} =
+               run!(scope, "agent.runs", %{"agent" => "acme/triage", "conversation" => "ana"})
+
+      all = %{"agent" => "acme/triage", "all_conversations" => true}
+
+      assert %{"runs" => runs, "totals" => %{"runs" => 2}} = run!(scope, "agent.runs", all)
+      assert Enum.map(runs, & &1["conversation"]) == ["ana", nil]
+    end
+
     test "reads its newest events first, and pages back before a cursor", %{
       fake: fake,
       wardrik: wardrik,

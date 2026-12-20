@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- An agent's triggers show each trigger's last run, how many of its runs failed in a row, and a link
+  to all its runs. Each run names the triggers that started it, linked to their runs.
+- An agent's running calls and its events link to the run they're part of.
+- An agent's page has a Conversations tab, which lists its conversations with their status, each
+  linked to its timeline and its runs.
+- An agent's runs cover all its conversations, unless the page is on one. Each run links to its
+  conversation, and opens its steps there. It needs a Wardrik whose `agent.runs` takes
+  `"all_conversations"`.
 - Each run on an agent's runs opens its steps, tool calls and error under the list. It needs a
   Wardrik whose `agent.timeline` takes `"through"`.
 - An agent's page opens on its runs, with their totals, instead of its timeline, and doesn't scroll

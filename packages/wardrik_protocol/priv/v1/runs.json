@@ -93,6 +93,20 @@
               "string",
               "null"
             ]
+          },
+          "conversation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The conversation it ran in, null for the agent's own."
+          },
+          "triggers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the triggers whose messages it answers. Empty if a person or another agent started it."
           }
         }
       }

@@ -46,6 +46,16 @@ defmodule Wardrik.HTTPTest do
       assert {conn.status, body(conn)["error"]["type"]} == {400, "invalid_request"}
     end
 
+    test "reads booleans from the query", context do
+      request(context, "PUT", @notes, %{"model" => "anthropic:claude-haiku-4-5"})
+
+      conn = request(context, "GET", @notes <> "/runs?all_conversations=true")
+      assert %{"runs" => [], "totals" => %{"runs" => 0}} = body(conn)
+
+      conn = request(context, "GET", @notes <> "/runs?all_conversations=maybe")
+      assert {conn.status, body(conn)["error"]["type"]} == {400, "invalid_request"}
+    end
+
     test "takes an agent's ID as one segment, whatever it holds, and its conversation's",
          context do
       id = "acme/@maria/50% off notes"

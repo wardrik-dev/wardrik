@@ -686,6 +686,12 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/agent"
+          },
+          {
+            "$ref": "#/components/parameters/all_conversations"
+          },
+          {
+            "$ref": "#/components/parameters/runs_trigger"
           }
         ],
         "responses": {
@@ -4484,6 +4490,24 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 500
+        }
+      },
+      "runs_trigger": {
+        "name": "trigger",
+        "in": "query",
+        "required": false,
+        "description": "Return only the runs that the trigger with this name started, and their totals.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "all_conversations": {
+        "name": "all_conversations",
+        "in": "query",
+        "required": false,
+        "description": "true returns the runs of all the agent's conversations, and the totals across them. Each run names its conversation.",
+        "schema": {
+          "type": "boolean"
         }
       },
       "timeline_limit": {

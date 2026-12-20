@@ -481,6 +481,8 @@ details.row > summary .when { flex: none; width: 72px; color: var(--muted); font
 details.row > summary .type { flex: none; color: var(--ink); }
 details.row > summary .agent { flex: none; font-size: 12.5px; color: var(--muted); text-decoration: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 details.row > summary .agent:hover { color: var(--accent); }
+details.row > summary .run { flex: none; margin-left: auto; font-size: 12.5px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+details.row > summary .run:hover { color: var(--accent); }
 details.row > summary .preview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-family: var(--mono); font-size: 12px; }
 details.row[open] > summary { border-bottom: 1px solid var(--line); }
 details.row .row-body { padding: 12px 14px; }

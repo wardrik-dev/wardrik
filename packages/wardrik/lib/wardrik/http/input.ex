@@ -96,6 +96,14 @@ defmodule Wardrik.HTTP.Input do
     |> integer()
   end
 
+  defp cast_values(values, %{"type" => "boolean"}) do
+    case List.last(values) do
+      "true" -> true
+      "false" -> false
+      text -> text
+    end
+  end
+
   defp cast_values(values, _property), do: List.last(values)
 
   defp integer(text) do

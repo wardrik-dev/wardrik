@@ -4,6 +4,8 @@
 
 - `agent.timeline` takes `through`, an item ID, and returns that item and the items before it.
 - Making an agent takes `from`, the ID of another agent of the org to make it from.
+- `agent.runs` takes `all_conversations`, and each run has `conversation`.
+- `agent.runs` takes `trigger`, and each run has `triggers`. Each running call has `run`.
 
 ## 0.1.8 (2026-12-19)
 

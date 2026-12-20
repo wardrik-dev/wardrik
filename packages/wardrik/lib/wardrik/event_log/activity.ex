@@ -8,7 +8,8 @@ defmodule Wardrik.EventLog.Activity do
         "pending" => 1
       }
 
-    * `"doing"` - every tool call running, oldest first. With none, the last thing the agent
+    * `"doing"` - every tool call running, oldest first, each with the ID of its `"run"`. With
+      none, the last thing the agent
       started, like a model call. Empty once a run ends, and when the agent starts again, but for
       the calls a parked run waits on.
     * `"since"` - when `"doing"` last changed.
@@ -20,6 +21,8 @@ defmodule Wardrik.EventLog.Activity do
   """
 
   @behaviour Wardrik.EventLog.View
+
+  alias Wardrik.EventLog.CloudEvent
 
   @salient ~w(wardrik.run.started wardrik.run.resumed wardrik.run.interrupted wardrik.message.started
               wardrik.message.retrying wardrik.step.started)
@@ -36,11 +39,11 @@ defmodule Wardrik.EventLog.Activity do
   end
 
   @impl Wardrik.EventLog.View
-  def handle_event(%{"type" => type, "data" => data, "time" => time}, activity) do
+  def handle_event(%{"type" => type, "data" => data, "time" => time} = event, activity) do
     activity = %{activity | "pending" => max(activity["pending"] + queue(type, data), 0)}
     current = activity["doing"]
 
-    case doing(current, type, data, time) do
+    case doing(current, type, data, event) do
       ^current -> activity
       doing -> %{activity | "doing" => doing, "since" => time}
     end
@@ -56,25 +59,26 @@ defmodule Wardrik.EventLog.Activity do
   defp queue("wardrik.run.cancelled", %{"dropped" => dropped}), do: -dropped
   defp queue(_type, _data), do: 0
 
-  defp doing(_doing, type, _data, _time) when type in @ended, do: []
+  defp doing(_doing, type, _data, _event) when type in @ended, do: []
 
-  defp doing(doing, "wardrik.agent.started", %{"status" => "parked"}, _time),
+  defp doing(doing, "wardrik.agent.started", %{"status" => "parked"}, _event),
     do: Enum.filter(doing, &(&1["type"] == "wardrik.run.interrupted"))
 
-  defp doing(_doing, "wardrik.agent.started", _data, _time), do: []
+  defp doing(_doing, "wardrik.agent.started", _data, _event), do: []
 
-  defp doing(doing, type, data, time) when type in @running do
+  defp doing(doing, type, data, event) when type in @running do
     call =
       type
       |> describe(data)
-      |> Map.put("since", time)
+      |> Map.put("since", event["time"])
+      |> Map.put("run", CloudEvent.trace_id(event))
 
     if calls?(doing),
       do: Enum.reject(doing, &same_call?(&1, data)) ++ [call],
       else: [call]
   end
 
-  defp doing(doing, type, data, _time) when type in @settled do
+  defp doing(doing, type, data, _event) when type in @settled do
     with true <- calls?(doing),
          [_running | _rest] = running <- Enum.reject(doing, &same_call?(&1, data)) do
       running
@@ -83,8 +87,8 @@ defmodule Wardrik.EventLog.Activity do
     end
   end
 
-  defp doing(_doing, type, data, _time) when type in @salient, do: [describe(type, data)]
-  defp doing(doing, _type, _data, _time), do: doing
+  defp doing(_doing, type, data, _event) when type in @salient, do: [describe(type, data)]
+  defp doing(doing, _type, _data, _event), do: doing
 
   defp calls?([_call | _calls] = doing),
     do: Enum.all?(doing, &(&1["type"] in @running))
