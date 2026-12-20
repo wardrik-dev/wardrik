@@ -81,7 +81,7 @@ releasing() { [[ " ${RELEASING[*]-} " == *" $1 "* ]]; }
 hex_order() {
   for pkg in "${HEX[@]}"; do
     say "$pkg $pkg"
-    grep -oE 'sibling\(:wardrik[a-z_]*' "$(dir_of "$pkg")/mix.exs" | sed 's/sibling(://' |
+    grep -oE 'sibling\(:wardrik[a-z0-9_]*' "$(dir_of "$pkg")/mix.exs" | sed 's/sibling(://' |
       sort -u | while read -r dep; do say "$dep $pkg"; done
   done | tsort
 }
@@ -159,7 +159,7 @@ publish_hex() {
     # In this repo siblings come by path, so a lockfile's Hex pins for them go stale. Unlock them,
     # if it has any, resolve against Hex, publish, then restore the lock.
     (cd "$(dir_of "$pkg")" &&
-      siblings=$(grep -oE '^  "wardrik[a-z_]*"' mix.lock | tr -d ' "' || true) &&
+      siblings=$(grep -oE '^  "wardrik[a-z0-9_]*"' mix.lock | tr -d ' "' || true) &&
       { [[ -z $siblings ]] || WARDRIK_HEX=1 mix deps.unlock $siblings; } &&
       WARDRIK_HEX=1 mix deps.get >/dev/null &&
       WARDRIK_HEX=1 mix hex.publish --yes)
