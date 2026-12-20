@@ -197,7 +197,7 @@ the item and when someone replaces it.
 
 | Type | Fields |
 | --- | --- |
-| `run` | `id` (the turn's W3C trace ID), `message_ids?` |
+| `run` | `id` (the turn's W3C trace ID), `message_ids?`, `triggers?` (in `run.started`, the names of the triggers that sent its messages) |
 | `message` | `id?`, `role?` (`system`, `user`, `assistant`, `tool`), `name?`, `parts` |
 | `message_ref` | `id` |
 | `part` | `type` (`text`, `reasoning`, `tool_call`, `tool_call_response`, `uri`, `file`, `blob`), `content?`, `id?`, `name?`, `arguments?`, `response?`, `modality?`, `mime_type?`, `uri?`, `file_id?`, `truncated?` |

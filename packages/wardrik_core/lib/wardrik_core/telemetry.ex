@@ -11,8 +11,8 @@ defmodule WardrikCore.Telemetry do
     * `[:wardrik_core, :agent, :stop]` - `reason`
     * `[:wardrik_core, :message, :queued]` - `message`. Measures `queued`.
     * `[:wardrik_core, :message, :delta]` - `span`, `kind` (`:content` or `:thinking`), `text`.
-    * `[:wardrik_core, :turn, :start]` - `kind`, `span`, `message_ids`, and the `metadata` given to
-      `WardrikCore.resume/3`.
+    * `[:wardrik_core, :turn, :start]` - `kind`, `span`, `message_ids`, the `triggers` that sent those
+      messages, and the `metadata` given to `WardrikCore.resume/3`.
     * `[:wardrik_core, :turn, :stop]` - `kind`, `span`, `outcome`, and `messages` added, `reason`
       it parked or failed, or `kept` and `dropped` when interrupted. Measures `duration`.
     * `[:wardrik_core, :turn, :checkpoint]` - measures `calls`.

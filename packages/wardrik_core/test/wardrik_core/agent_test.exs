@@ -573,6 +573,18 @@ defmodule WardrikCore.AgentTest do
     assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}
   end
 
+  test "a run says which triggers sent the messages it answers" do
+    expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, answer("done")} end)
+
+    {id, agent} = start_agent()
+    assert_receive {[:agent, :start], %{agent_id: ^id, state: :idle}}
+
+    :ok = WardrikCore.ask(agent, "Check the inbox.", %{trigger: "daily"})
+
+    assert_receive {[:turn, :start], %{agent_id: ^id, kind: :run, triggers: ["daily"]}}
+    assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :ok}}
+  end
+
   describe "waiting on a person" do
     test "rejects what nobody answered within approval_timeout, and goes on" do
       ReqLLM

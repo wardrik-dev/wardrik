@@ -145,6 +145,16 @@ defmodule Wardrik.EventLog.EncoderTest do
 
       assert trace == turn.trace
 
+      assert %{"data" => %{"run" => %{"triggers" => ["daily"]}}} =
+               one(
+                 core([:turn, :start], %{
+                   kind: :run,
+                   span: turn,
+                   message_ids: ["msg_1"],
+                   triggers: ["daily"]
+                 })
+               )
+
       assert %{"type" => "wardrik.run.resumed"} =
                one(core([:turn, :start], %{kind: :resume, span: turn}))
 

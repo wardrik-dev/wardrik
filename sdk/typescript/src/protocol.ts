@@ -195,6 +195,10 @@ export interface ServedBy {
 export interface Run {
   id: string;
   message_ids?: string[];
+  /**
+   * The names of the triggers that sent the messages the run answers. Empty when no trigger sent one.
+   */
+  triggers?: string[];
 }
 export interface Tool {
   name: string;

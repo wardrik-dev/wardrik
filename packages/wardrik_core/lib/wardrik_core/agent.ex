@@ -131,7 +131,12 @@ defmodule WardrikCore.Agent do
   defp maybe_run(%State{state: :idle, pending_messages: [_ | _]} = state) do
     {batch, state} = State.take_batch(state)
     context = turn_context(state, state.messages ++ batch, Span.root())
-    started = %{message_ids: for(%{metadata: %{id: id}} <- batch, do: id)}
+
+    started = %{
+      message_ids: for(%{metadata: %{id: id}} <- batch, do: id),
+      triggers: for(%{metadata: %{trigger: trigger}} <- batch, uniq: true, do: trigger)
+    }
+
     {:noreply, start_turn(state, :run, context, started, fn -> Turn.run(context) end)}
   end
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `wardrik.run.started` names the triggers that sent the messages the run answers, in
+  `run.triggers`. A sink no longer has to match `message_ids` to earlier `message.created` events.
 - A node takes no new agents once 85% of the machine's memory is in use, unless `max_memory` in
   `:agents` says otherwise. Memory the system can reclaim counts as free. A node above the limit
   keeps running its agents, and new agents start on the node with the most room. Set `100` to
