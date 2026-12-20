@@ -148,8 +148,17 @@ defmodule WardrikA2UI.SurfacesTest do
                "deleteSurface" => %{"surfaceId" => "a"}
              })
 
-    assert {:error, %Error{code: "VALIDATION_FAILED"}} =
+    assert {:error, %Error{code: "VALIDATION_FAILED", surface_id: nil}} =
              Surfaces.apply(surfaces, %{"version" => "1.0", "deleteSurface" => %{}})
+
+    bad_id = components("card", [%{"id" => "send-label", "component" => "Text", "text" => "Hi"}])
+
+    assert {:error,
+            %Error{
+              code: "VALIDATION_FAILED",
+              surface_id: "card",
+              path: "/updateComponents/components/0/id"
+            }} = Surfaces.apply(surfaces, bad_id)
   end
 
   test "refuses the function-call messages it doesn't take", %{surfaces: surfaces} do

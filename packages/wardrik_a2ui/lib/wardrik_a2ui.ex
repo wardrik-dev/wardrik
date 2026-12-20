@@ -25,7 +25,8 @@ defmodule WardrikA2UI do
 
   @doc """
   Checks that `message` is an A2UI 1.0 agent-to-renderer message. Its components are checked when
-  they're applied, against their catalog.
+  they're applied, against their catalog. An error names the surface that the message names, if
+  any.
 
       iex> WardrikA2UI.validate(%{"version" => "1.0", "deleteSurface" => %{"surfaceId" => "card"}})
       {:ok, %{"version" => "1.0", "deleteSurface" => %{"surfaceId" => "card"}}}
@@ -34,7 +35,14 @@ defmodule WardrikA2UI do
   def validate(message) do
     case JSV.validate(message, @message) do
       {:ok, _cast} -> {:ok, message}
-      {:error, error} -> {:error, Error.describe(error)}
+      {:error, error} -> {:error, %{Error.describe(error) | surface_id: name_surface(message)}}
     end
+  end
+
+  defp name_surface(message) do
+    Enum.find_value(message, fn
+      {_kind, %{"surfaceId" => id}} when is_binary(id) -> id
+      _field -> nil
+    end)
   end
 end
