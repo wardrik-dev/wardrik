@@ -610,6 +610,19 @@ defmodule Wardrik.EventLog.EncoderTest do
       assert byte_size(text) == 60 * 1024
     end
 
+    test "a model call that waits writes nothing, since it runs again once answered", %{
+      step: step
+    } do
+      assert [] =
+               encode(
+                 core(
+                   [:step, :stop],
+                   %{step: :generate, span: step, status: :park, reason: %URI{}},
+                   duration(2)
+                 )
+               )
+    end
+
     test "a named step that waits writes nothing, not a failure", %{step: step} do
       assert [] =
                encode(

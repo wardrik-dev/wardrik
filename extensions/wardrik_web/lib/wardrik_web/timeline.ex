@@ -25,7 +25,8 @@ defmodule WardrikWeb.Timeline do
       def handle_info({WardrikWeb.Follow, _message} = message, socket),
         do: {:noreply, WardrikWeb.Follow.handle(message, socket, &load/1, on_event: &WardrikWeb.Timeline.add_draft/2)}
 
-  When the person sends a message, the message shows at once. When they approve or reject a call,
+  When the person sends a message, the message shows at once, with the ID that the agent stores it
+  under, so the agent's copy replaces it where it is. When they approve or reject a call,
   the approval card says at once that the decision is being sent. The page sends the message or
   the decision to the agent in the background, and keeps updating in the meantime. Once the agent
   has it, the page loads the conversation again through `WardrikWeb.Follow`. If the agent doesn't
@@ -70,7 +71,7 @@ defmodule WardrikWeb.Timeline do
     socket
     |> stream_configure(:items, dom_id: &"item-#{&1["id"]}")
     |> stream(:items, [])
-    |> assign(shown: [], more: false, sent: [], received: %{}, finished: [], draw_due: false)
+    |> assign(shown: [], more: false, received: %{}, finished: [], draw_due: false)
     |> attach_hook(:draw_drafts, :handle_info, &draw_drafts/2)
     |> attach_hook(:settle_async, :handle_async, &settle_async/3)
     |> attach_hook(:surface_actions, :handle_info, &send_action/2)
@@ -110,18 +111,15 @@ defmodule WardrikWeb.Timeline do
     2. The page holds the whole conversation, with `"more"` false, and an item that the browser
        shows is missing from it.
 
-  The answers that finished streaming and the messages sent from this page leave the page in the
-  same update, since the items now hold them.
+  The answers that finished streaming leave the page in the same update, since the items now hold
+  them.
   """
   @spec put_timeline(Phoenix.LiveView.Socket.t(), map()) :: Phoenix.LiveView.Socket.t()
   def put_timeline(socket, %{"items" => items} = timeline) do
     page = Enum.map(items, &{&1["id"], :erlang.phash2(&1)})
     before = socket.assigns.shown
 
-    socket =
-      socket
-      |> drop_finished()
-      |> drop_sent()
+    socket = drop_finished(socket)
 
     case follow_on(before, page, timeline["more"]) do
       {:ok, older} ->
@@ -166,7 +164,6 @@ defmodule WardrikWeb.Timeline do
     socket
     |> update(:shown, &replace_shown(&1, changed))
     |> drop_answered(items)
-    |> drop_sent()
     |> stream_items(items, [])
   end
 
@@ -223,14 +220,6 @@ defmodule WardrikWeb.Timeline do
     |> draw()
   end
 
-  defp drop_sent(%{assigns: %{sent: []}} = socket), do: socket
-
-  defp drop_sent(socket) do
-    socket.assigns.sent
-    |> Enum.reduce(socket, &stream_delete(&2, :items, %{"id" => &1}))
-    |> assign(:sent, [])
-  end
-
   defp follow_on([], [], _more), do: {:ok, []}
   defp follow_on(_before, [], _more), do: :error
 
@@ -267,8 +256,8 @@ defmodule WardrikWeb.Timeline do
         socket
 
       content ->
-        number = System.unique_integer([:positive])
-        id = "sending-#{number}"
+        message = name_message()
+        id = "msg-" <> message
 
         socket
         |> stream_insert(:items, %{
@@ -278,7 +267,7 @@ defmodule WardrikWeb.Timeline do
           "sending" => true
         })
         |> push_event("composer:sent", %{})
-        |> run_async({:ask, id, content}, "agent.ask", %{"content" => content})
+        |> run_async({:ask, id, content}, "agent.ask", %{"id" => message, "content" => content})
     end
   end
 
@@ -349,7 +338,7 @@ defmodule WardrikWeb.Timeline do
   defp settle(socket, action, {:exit, _reason}),
     do: undo(socket, action, "Sending to the agent failed. Try again.")
 
-  defp confirm(socket, {:ask, id, _content}), do: update(socket, :sent, &[id | &1])
+  defp confirm(socket, {:ask, _id, _content}), do: socket
   defp confirm(socket, {:approve, _interrupt}), do: put_flash(socket, :info, "Approved.")
   defp confirm(socket, {:deny, _interrupt}), do: put_flash(socket, :info, "Rejected.")
 
@@ -383,6 +372,11 @@ defmodule WardrikWeb.Timeline do
       {:error, error} ->
         put_flash(socket, :error, error.message)
     end
+  end
+
+  defp name_message do
+    bytes = :crypto.strong_rand_bytes(12)
+    "msg_" <> Base.url_encode64(bytes, padding: false)
   end
 
   defp put_present(map, _key, value) when value in [nil, ""], do: map

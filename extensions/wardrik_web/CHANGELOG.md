@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A message sent from the chat shows once. The page sends it under an ID it chooses, so the agent's
+  copy replaces the one shown while it was sent, where it is.
 - `WardrikWeb.Surface` also draws Wardrik's A2UI catalog, whose `Chart` shows values over time as
   lines, filled areas or bars. The chart is SVG drawn on the server, keeps its colors and its place
   while points stream in, shows each time's values on hover, and lists every point in a table.
