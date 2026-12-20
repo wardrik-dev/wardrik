@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- An agent's Access tab links each MCP server, named policy, notify target and knowledge owner to
+  the settings page that manages it, when the dashboard has that page.
+- An agent's node links to the Nodes page.
+- An agent's runs show the last 30 days: runs, failed runs and spending per day, and the totals of
+  the last 7 days.
 - An agent's triggers show each trigger's last run, how many of its runs failed in a row, and a link
   to all its runs. Each run names the triggers that started it, linked to their runs.
 - An agent's running calls and its events link to the run they're part of.

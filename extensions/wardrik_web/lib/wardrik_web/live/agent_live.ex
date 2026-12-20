@@ -410,7 +410,14 @@ defmodule WardrikWeb.AgentLive do
                 <dt>Problem</dt><dd>{@read["problem"]}</dd>
               <% end %>
               <dt>Queued</dt><dd>{@read["pending"]}</dd>
-              <dt>Node</dt><dd class="mono">{@read["node"] || "—"}</dd>
+              <dt>Node</dt>
+              <dd class="mono">
+                <.page_link to={
+                  @read["node"] && @nodes != [] && WardrikWeb.path(@dashboard, ["nodes"])
+                }>
+                  {@read["node"] || "—"}
+                </.page_link>
+              </dd>
               <dt>Next run</dt><dd>{ago(@read["next_run"])}</dd>
               <dt>Spent today</dt><dd>{usd(get_in(@read, ["spent_today", "usd"]))}</dd>
               <dt>Tokens today</dt><dd>{number(get_in(@read, ["spent_today", "tokens"]) || 0)}</dd>
@@ -488,6 +495,9 @@ defmodule WardrikWeb.AgentLive do
   attr :everything, :string, required: true, doc: "The path of all the runs."
 
   defp runs(assigns) do
+    days = count_days(assigns.runs, Date.utc_today())
+    assigns = assign(assigns, days: days, week: Enum.take(days, -7))
+
     ~H"""
     <div :if={@trigger} class="card">
       <header>
@@ -512,6 +522,32 @@ defmodule WardrikWeb.AgentLive do
       </div>
       <div class="stat">
         <b title={@totals["last_at"]}>{ago(@totals["last_at"])}</b><span>last run</span>
+      </div>
+    </div>
+    <div :if={@runs != []} class="card" id="trend">
+      <header>The last 30 days</header>
+      <div class="body">
+        <dl class="facts">
+          <dt>Runs</dt>
+          <dd>
+            <.spark values={Enum.map(@days, & &1.runs)} label="Runs per day" />
+            <span class="sub">{number(Enum.sum_by(@week, & &1.runs))} in the last 7 days</span>
+          </dd>
+          <dt>Failed</dt>
+          <dd>
+            <.spark values={Enum.map(@days, & &1.failed)} label="Failed runs per day" />
+            <span class="sub">{number(Enum.sum_by(@week, & &1.failed))} in the last 7 days</span>
+          </dd>
+          <dt>Spent</dt>
+          <dd>
+            <.spark
+              values={Enum.map(@days, & &1.cost)}
+              label="Spent per day"
+              format={&micro_usd/1}
+            />
+            <span class="sub">{micro_usd(Enum.sum_by(@week, & &1.cost))} in the last 7 days</span>
+          </dd>
+        </dl>
       </div>
     </div>
     <div class="card">
@@ -647,7 +683,12 @@ defmodule WardrikWeb.AgentLive do
         </thead>
         <tbody>
           <tr :for={server <- @access["servers"]}>
-            <td class="lead"><code>{server["name"]}</code></td>
+            <td class="lead">
+              <.page_link to={setting_path(@dashboard, :servers, %{"owner" => server["owner"]})}>
+                <code>{server["name"]}</code>
+              </.page_link>
+              <div :if={server["owner"]} class="sub">{server["owner"]}</div>
+            </td>
             <td data-label="Server" class="mono">{server["server"]}</td>
             <td data-label="Tools">
               <span
@@ -678,14 +719,24 @@ defmodule WardrikWeb.AgentLive do
         </p>
         <.json :for={policy <- rules(@access["policy"])} value={policy} />
         <details :for={{name, policy} <- Enum.sort(@access["policies"])} class="group">
-          <summary>Named policy <code>{name}</code></summary>
+          <summary>
+            Named policy
+            <.page_link to={setting_path(@dashboard, :policies, %{"policy" => name})}>
+              <code>{name}</code>
+            </.page_link>
+          </summary>
           <.json value={policy} />
         </details>
       </div>
     </div>
 
     <div class="card">
-      <header>Notify targets</header>
+      <header>
+        Notify targets
+        <.page_link to={setting_path(@dashboard, :notify_targets, %{})} class="btn small">
+          Manage
+        </.page_link>
+      </header>
       <table :if={@access["notify"] != []} class="list">
         <tbody>
           <tr :for={target <- @access["notify"]}>
@@ -712,6 +763,20 @@ defmodule WardrikWeb.AgentLive do
             </dd>
           <% end %>
         </dl>
+      </div>
+    </div>
+
+    <div :if={(@access["knowledge"] || []) != []} class="card">
+      <header>Knowledge</header>
+      <div class="body">
+        <p class="sub">It reads the shared knowledge of:</p>
+        <ul class="plain">
+          <li :for={owner <- @access["knowledge"]}>
+            <.page_link to={setting_path(@dashboard, :knowledge, %{"owner" => owner})}>
+              <code>{owner}</code>
+            </.page_link>
+          </li>
+        </ul>
       </div>
     </div>
 
@@ -754,5 +819,48 @@ defmodule WardrikWeb.AgentLive do
       <div :if={@calls == []} class="empty">No tool call is running.</div>
     </div>
     """
+  end
+
+  defp setting_path(dashboard, key, query) do
+    page = WardrikWeb.SettingPage.fetch!(key)
+    if Map.has_key?(dashboard.settings, key), do: WardrikWeb.path(dashboard, [page.path], query)
+  end
+
+  attr :to, :any,
+    required: true,
+    doc: "The path to link to. Without one, it shows the content alone."
+
+  attr :class, :string, default: nil
+  slot :inner_block, required: true
+
+  defp page_link(%{to: to} = assigns) when is_binary(to) do
+    ~H"""
+    <.link navigate={@to} class={@class}>{render_slot(@inner_block)}</.link>
+    """
+  end
+
+  defp page_link(assigns) do
+    ~H"""
+    {render_slot(@inner_block)}
+    """
+  end
+
+  defp count_days(runs, today) do
+    by_day = Enum.group_by(runs, &find_day/1)
+
+    for back <- 29..0//-1 do
+      started = Map.get(by_day, Date.add(today, -back), [])
+
+      %{
+        runs: length(started),
+        failed: Enum.count(started, &(&1["status"] == "failed")),
+        cost: Enum.sum_by(started, &(&1["cost_micro_usd"] || 0))
+      }
+    end
+  end
+
+  defp find_day(run) do
+    {:ok, started, _offset} = DateTime.from_iso8601(run["started_at"])
+    DateTime.to_date(started)
   end
 end
