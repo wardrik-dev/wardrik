@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An agent's definition can set `approval_timeout`, which wins over the one that `Wardrik.new/1`
+  sets for every agent. Set it to `infinity` for an agent whose questions should wait until someone
+  answers.
 - `wardrik.run.started` names the triggers that sent the messages the run answers, in
   `run.triggers`. A sink no longer has to match `message_ids` to earlier `message.created` events.
 - A node takes no new agents once 85% of the machine's memory is in use, unless `max_memory` in

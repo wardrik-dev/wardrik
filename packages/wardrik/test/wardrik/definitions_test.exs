@@ -104,6 +104,19 @@ defmodule Wardrik.DefinitionsTest do
                run!(scope, "agent.read", %{"agent" => "acme/triage"})
     end
 
+    test "waits on a person as long as the server says, unless the definition sets approval_timeout",
+         %{wardrik: wardrik} do
+      definition = %{"model" => @model}
+      assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/triage", definition)
+      assert opts[:approval_timeout] == :timer.seconds(wardrik.approval_timeout)
+
+      for {timeout, ms} <- [{60, 60_000}, {"infinity", :infinity}] do
+        definition = Map.put(definition, "approval_timeout", timeout)
+        assert {:ok, opts} = Wardrik.Resolution.resolve(wardrik, "acme/triage", definition)
+        assert Wardrik.Setup.agent(wardrik, opts)[:approval_timeout] == ms
+      end
+    end
+
     test "makes 25 rounds of tool calls unless max_iterations says, or infinity for no limit", %{
       wardrik: wardrik
     } do

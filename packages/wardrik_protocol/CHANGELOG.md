@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An agent definition takes `approval_timeout`: the seconds a turn waits for a person to answer
+  before Wardrik rejects its pending calls, or `infinity`. It wins over the server's setting.
 - A run has `triggers`: in `wardrik.run.started`, the names of the triggers that sent the messages
   the run answers.
 - An agent definition takes `keep_reasoning`. Set it to `true` to keep the model's reasoning in the

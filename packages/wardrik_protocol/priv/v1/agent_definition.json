@@ -86,6 +86,18 @@
       "minimum": 1,
       "description": "The maximum length of a turn, in seconds."
     },
+    "approval_timeout": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "const": "infinity"
+        }
+      ],
+      "description": "Seconds a turn waits for a person to answer before Wardrik rejects its pending calls, or infinity to wait until someone answers. Defaults to the server's setting."
+    },
     "idle_timeout": {
       "oneOf": [
         {

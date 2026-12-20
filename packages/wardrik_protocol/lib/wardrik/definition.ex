@@ -32,6 +32,7 @@ defmodule Wardrik.Definition do
       context: "context",
       policy: "policy",
       timeout: "timeout",
+      approval_timeout: {"approval_timeout", :infinity},
       idle_timeout: {"idle_timeout", :infinity},
       digest: "digest",
       max_iterations: {"max_iterations", :infinity},

@@ -70,5 +70,8 @@ wait for as long as it takes:
 approval_timeout: 86400
 ```
 
+An agent's definition can set its own `approval_timeout`, which wins over the server's. For
+example, set it to `infinity` for an agent whose questions should wait until someone answers.
+
 The wait counts from when the turn paused. It continues across restarts, and when the agent moves
 to another node. The event `wardrik.interrupt.resolved` records the rejection with `decision: expired`.
