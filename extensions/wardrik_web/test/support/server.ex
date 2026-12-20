@@ -124,8 +124,23 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("agents.list", _input), do: {:ok, %{"agents" => @agents ++ list_threads()}}
 
-  defp reply("interrupts.list", _input),
-    do: {:ok, %{"interrupts" => [%{"agent" => %{"id" => "triage"}, "interrupt" => @interrupt}]}}
+  defp reply("interrupts.list", input) do
+    waiting = [
+      %{
+        "agent" => %{"id" => "triage"},
+        "interrupt" => @interrupt,
+        "run" => "r1",
+        "since" => "2026-10-22T09:00:00Z",
+        "asked" => "ana"
+      }
+    ]
+
+    {:ok,
+     %{
+       "interrupts" =>
+         Enum.filter(waiting, &(&1["agent"]["id"] in Map.get(input, "agents", ["triage"])))
+     }}
+  end
 
   # A web chat no one has written in yet.
   defp reply("agent.read", %{"conversation" => "web " <> _new}),

@@ -5,6 +5,9 @@
 - An agent's timeline says who approved or rejected each call that waited, and shows their note or
   reason. The flash stays in view while the page scrolls, so a decision's confirmation or error is
   seen at the end of a long timeline.
+- An agent's page has a Waiting calls tab, which lists the calls it waits on a person for, in every
+  conversation, for approving or rejecting. Each call there and on the Approvals page says how long
+  it has waited and who asked, and links to its run and its conversation.
 
 ## 0.1.9 (2026-12-20)
 
