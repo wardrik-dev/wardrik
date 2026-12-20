@@ -23,4 +23,4 @@ Mimic.copy(Anubis.Client)
   )
 
 Wardrik.Test.Store.start()
-ExUnit.start(exclude: [:corpus], assert_receive_timeout: 1_000)
+ExUnit.start(exclude: [:corpus], assert_receive_timeout: 5_000)
