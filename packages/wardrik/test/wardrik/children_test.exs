@@ -111,7 +111,8 @@ defmodule Wardrik.ChildrenTest do
     assert %{total: %{current: 2, limit: 2}} = DurableServer.Supervisor.current_capacity(agents)
   end
 
-  test "has an idle agent compact its memory after 15 seconds unless set", %{test: test} do
+  test "has an idle agent compact its memory after 15 seconds, and a node take no new agents above 85% of memory, unless set",
+       %{test: test} do
     name = :"idle #{test}"
 
     wardrik =
@@ -128,7 +129,10 @@ defmodule Wardrik.ChildrenTest do
       |> Wardrik.agents()
       |> Module.concat(Agents)
 
-    assert %{hibernate_after: 15_000} = DurableServer.Supervisor.__get_config__(agents)
+    assert %{hibernate_after: 15_000, ets_table: table} =
+             DurableServer.Supervisor.__get_config__(agents)
+
+    assert [{:capacity_limits, %{max_memory: 85}}] = :ets.lookup(table, :capacity_limits)
   end
 
   test "connects to the MCP servers it's given", %{test: test} do

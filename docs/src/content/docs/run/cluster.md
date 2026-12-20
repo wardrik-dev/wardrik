@@ -22,14 +22,13 @@ New agents and agents recovering from a failed node start on the node with the m
 ```yaml title="~/.config/wardrik/config.yaml"
 agents:
   max_per_node: 5000   # agents and conversations a node runs
-  max_memory: 80       # percent of the machine's memory
+  max_memory: 85       # percent of the machine's memory; 85 unless set
   max_cpu: 90          # percent of its CPU
   hibernate_after: 60  # seconds idle before an agent frees unused memory
 ```
 
 - [Size a machine](/run/size-a-machine/) helps you choose these numbers.
 - A node at `max_per_node`, or above `max_memory` or `max_cpu`, accepts no new agents.
-- Without placement limits, an agent starts on the node that defined it.
 - Reserve capacity for failover. Three nodes with a 5,000-agent limit each can support 10,000
   agents after one node fails.
 - Running agents stay where they are. `wardrik agent move AGENT NODE` moves one.

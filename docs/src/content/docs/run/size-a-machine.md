@@ -12,45 +12,55 @@ sets how many agents a node keeps running. CPU sets how quickly many of them ans
 
 ## Choose a size
 
-Start with the row that matches your busiest moment. Then set `max_per_node`, so that a busy day
-doesn't use more memory than the machine has.
+Start with the row that matches your busiest moment.
 
-| Machine | Good for | Start with `max_per_node` |
-| --- | --- | --- |
-| 1 shared CPU, 1 GB | a person or a small team; up to 50 agents answering at once | 100 |
-| 4 shared CPUs, 2 GB | a team; up to 200 agents answering at once | 200 |
-| 1 full CPU, 1 GB | steady traffic; up to 500 agents answering at once | 500 |
-| 1 full CPU, 2 GB | a product with many users; 1,000 agents answering at once | 1000 |
-| [A cluster](/run/cluster/) | more agents, or agents that keep running when a machine fails | the same for each node |
+| Machine | Good for |
+| --- | --- |
+| 1 shared CPU, 1 GB | a person or a small team; up to 50 agents answering at once |
+| 4 shared CPUs, 2 GB | a team; up to 200 agents answering at once |
+| 1 full CPU, 1 GB | steady traffic; up to 500 agents answering at once |
+| 1 full CPU, 2 GB | a product with many users; 1,000 agents answering at once |
+| [A cluster](/run/cluster/) | more agents, or agents that keep running when a machine fails |
 
-```yaml title="~/.config/wardrik/config.yaml"
-agents:
-  max_per_node: 100
-```
-
-- `max_per_node` counts agents and conversations that are running, whether they're busy or idle.
+- A node stops waking agents when 85% of the machine's memory is in use. Memory the system can
+  reclaim, such as its file cache, counts as free. The node keeps running the agents it has, and
+  a message to a sleeping agent returns `503` until memory frees up. To change the limit, set
+  `max_memory`.
 - An agent that stays idle for [`idle_timeout`](/reference/config/), 15 minutes unless set, goes to
-  sleep. A sleeping agent uses no memory, doesn't count, and wakes when something asks it. You can
-  have many more agents than `max_per_node`.
+  sleep. A sleeping agent uses no memory and wakes when something asks it. You can have many more
+  agents than a machine keeps awake.
+- `max_per_node` limits the number of agents and conversations a node runs, whether they're busy
+  or idle. It has no default.
 - A shared CPU gives each machine a small part of a CPU all the time, and a full one for short
   bursts. That suits agents that answer a few people at a time.
 
+```yaml title="~/.config/wardrik/config.yaml"
+agents:
+  max_memory: 85
+```
+
 ## Estimate memory
 
-Plan for 300 MB for Wardrik, and 1 MB for each running agent. Agents with short conversations use
-about half of that.
+Plan for 300 MB for Wardrik. Then add the memory of the agents that are awake and of the turns
+that are waiting for a model.
 
-| Running agents | Memory to plan for |
+| What | Memory |
 | --- | --- |
-| 100 | 400 MB |
-| 500 | 800 MB |
-| 1,000 | 1.3 GB |
+| A sleeping agent | none |
+| An awake agent with a short conversation | 0.1 MB |
+| An awake agent with a long conversation | up to 0.5 MB |
+| A turn waiting for its model | 2 to 3 MB |
 
-- Leave room for the programs your agents start, such as MCP servers. They can
-  use more memory than the agents do.
-- To lower memory use, shorten `idle_timeout`, or set `hibernate_after` so that idle agents free
-  memory they don't use.
-- `max_memory: 80` makes a node stop taking new agents at 80% of the machine's memory.
+- An agent's conversation stops growing in memory when [compaction](/reference/agent-files/#compaction)
+  summarises it. Compaction runs when the conversation reaches half of the model's context window.
+  A conversation just below that point is the longest that an awake agent holds.
+- A node makes up to 64 calls to one provider at the same time. Turns that wait for a call to
+  start use little memory.
+- For example, 1,000 awake agents with long conversations and 64 turns waiting for a model need
+  about 300 MB + 500 MB + 200 MB, or 1 GB.
+- Leave room for the programs your agents start, such as MCP servers. They can use more memory
+  than the agents do.
+- To lower memory use, shorten `idle_timeout`.
 
 ## Estimate CPU
 
@@ -84,6 +94,6 @@ test server that took 4 seconds to answer. The times are from the message to the
 
 1. Watch memory and CPU on the dashboard's [Nodes](/run/dashboard/) page.
 2. If replies are slow and the CPU is busy, move from a shared CPU to a full one.
-3. If memory is nearly full, use a larger machine and raise `max_per_node`.
+3. If memory is nearly full, use a larger machine or shorten `idle_timeout`.
 4. For more agents than one machine runs, or to keep agents running when a machine fails,
    [run a cluster](/run/cluster/).
