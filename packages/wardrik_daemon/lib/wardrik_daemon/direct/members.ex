@@ -23,9 +23,6 @@ defmodule WardrikDaemon.Direct.Members do
   alias WardrikDaemon.Direct
   alias WardrikDaemon.Owners
 
-  # A member's agent runs when they write to it, and tells them, not the template's audience.
-  @kept_back ["triggers", "notify"]
-
   @impl Wardrik.Chat.Agents
   def find_agent(%Wardrik.Chat.Agents.Request{direct?: false}, _opts), do: :default
 
@@ -49,10 +46,8 @@ defmodule WardrikDaemon.Direct.Members do
     scope = Agents.scope(wardrik: opts[:wardrik])
 
     with {:ok, template} <- Direct.fetch_agent(opts),
-         {:ok, %{"definition" => definition}} <-
-           Wardrik.run(scope, "agent.definition", %{"agent" => template}),
          {:ok, record} <-
-           CreateAgent.create(daemon, scope, {owner, copy(definition, name)}, from: template) do
+           CreateAgent.create(daemon, scope, {owner, %{"name" => name, "from" => template}}) do
       {:ok, record.id}
     else
       # Two first messages at once: the other made it.
@@ -87,17 +82,11 @@ defmodule WardrikDaemon.Direct.Members do
   end
 
   defp define_again(scope, record, definition) do
-    definition = Map.drop(definition, @kept_back)
+    definition = CreateAgent.copy(definition)
 
     case Wardrik.run(scope, "agent.define", Map.put(definition, "agent", record.id)) do
       {:ok, _snapshot} -> :ok
       {:error, %Error{message: message}} -> "didn't define #{record.name} again: #{message}"
     end
-  end
-
-  defp copy(definition, name) do
-    definition
-    |> Map.drop(@kept_back)
-    |> Map.put("name", name)
   end
 end

@@ -61,6 +61,10 @@ export type AgentInput = AgentDefinition & {
    * Its name, unique in its org: letters, digits, _, . and -.
    */
   name: string;
+  /**
+   * The ID of an agent of its org to make it from. It gets that agent's definition, without its triggers and notify targets, and is defined again whenever that agent is. The fields given beside it replace the copied ones.
+   */
+  from?: string;
 };
 export type ANumber = number;
 export type Never = "infinity";

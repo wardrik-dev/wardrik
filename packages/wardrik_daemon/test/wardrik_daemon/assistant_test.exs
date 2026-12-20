@@ -19,14 +19,14 @@ defmodule WardrikDaemon.AssistantTest do
       workers: {rules: [{verbs: [create, define, trigger_set, trigger_remove, instructions_set, context_set,
             notify_set, describe, read, ask], kinds: [agent]}]}
     bindings:
-      - {org: acme, role: workers, subjects: [agent:assistant, agent:aide]}
+      - {org: acme, role: workers, subjects: [agent:assistant, agent:aide, user:acme/@bo]}
     """)
 
-    write(context, "policies/makes.yaml", "allow: [agent_create]\n")
+    write(context, "policies/makes.yaml", "allow: [agent_create, org_agent_create]\n")
 
     aide = """
     description: The assistant.
-    tools: [agents/*, agent_create]
+    tools: [agents/*, agent_create, org_agent_create]
     policy: makes
     ---
     You make workers.
@@ -108,7 +108,7 @@ defmodule WardrikDaemon.AssistantTest do
   # acme's binding names an aide, but growth's aide is no agent of acme.
   test "an assistant can't make a worker in an org it isn't bound in", context do
     aide = id(context, "growth", "aide")
-    assert inspect(create(context, aide, @worker)) =~ "You may not make agents."
+    assert inspect(create(context, aide, @worker)) =~ "You may not make agents for growth."
 
     assert AgentRecords.fetch_by_name(context.daemon_store, "growth", "rivals-watch") == :error
     assert AgentRecords.fetch_by_name(context.daemon_store, "acme", "rivals-watch") == :error
@@ -122,5 +122,85 @@ defmodule WardrikDaemon.AssistantTest do
     assert AgentRecords.fetch_by_name(context.daemon_store, "growth", "rivals-watch") == :error
     records = AgentRecords.in_org(context.daemon_store, "growth")
     assert Enum.map(records, & &1.name) == ["aide"]
+  end
+
+  defp make_own(context, person) do
+    daemon = %{wardrik: context.wardrik, store: context.daemon_store}
+    input = %{"name" => "assistant." <> person, "from" => id(context, "acme", "assistant")}
+
+    {:ok, record} =
+      WardrikDaemon.CreateAgent.create(daemon, context.admin, {"acme/@" <> person, input})
+
+    record
+  end
+
+  test "a person's own assistant makes workers that are the person's", context do
+    own = make_own(context, "ana")
+    assert %{org: "acme", owner: "acme/@ana", name: "assistant.ana"} = own
+
+    assert {:ok, %Wardrik.Definition{description: "The assistant.", policy: "makes"}, _problems} =
+             Wardrik.Agent.definition(context.admin, own.id)
+
+    create(context, own.id, @worker)
+
+    assert {:ok, %{owner: "acme/@ana"}} =
+             AgentRecords.fetch_by_name(context.daemon_store, "acme", "rivals-watch")
+  end
+
+  test "a worker for the whole org takes org_agent_create", context do
+    aide = id(context, "acme", "assistant")
+    answers(context, [calling("org_agent_create", @worker), answer("Done.")])
+    {:ok, _reply} = Wardrik.Agent.reply(context.admin, aide, "Watch our rivals, for the team.")
+
+    assert {:ok, %{owner: "acme"}} =
+             AgentRecords.fetch_by_name(context.daemon_store, "acme", "rivals-watch")
+  end
+
+  test "a person's assistant can't make the org's workers unless the person may", context do
+    own = make_own(context, "ana")
+    answers(context, [calling("org_agent_create", @worker), answer("Done.")])
+    {:ok, _reply} = Wardrik.Agent.reply(context.admin, own.id, "Watch our rivals, for the team.")
+    {:ok, timeline} = Wardrik.run(context.admin, "agent.timeline", %{"agent" => own.id})
+
+    assert inspect(timeline) =~ "You may not make agents for acme."
+    assert AgentRecords.fetch_by_name(context.daemon_store, "acme", "rivals-watch") == :error
+  end
+
+  test "a person's assistant makes the org's workers for a person who may", context do
+    own = make_own(context, "bo")
+    answers(context, [calling("org_agent_create", @worker), answer("Done.")])
+    {:ok, _reply} = Wardrik.Agent.reply(context.admin, own.id, "Watch our rivals, for the team.")
+
+    assert {:ok, %{owner: "acme"}} =
+             AgentRecords.fetch_by_name(context.daemon_store, "acme", "rivals-watch")
+  end
+
+  test "an agent made from another takes its definition without triggers", context do
+    write(context, "agents/brief.md", """
+    ---
+    description: Briefs.
+    triggers: [{name: daily, every: 1d, prompt: Brief.}]
+    ---
+    You brief.
+    """)
+
+    {:ok, _nodes} = Wardrik.Deployment.reload(context.admin)
+    daemon = %{wardrik: context.wardrik, store: context.daemon_store}
+
+    input = %{
+      "name" => "brief.ana",
+      "from" => id(context, "acme", "brief"),
+      "description" => "Ana's."
+    }
+
+    {:ok, copy} = WardrikDaemon.CreateAgent.create(daemon, context.admin, {"acme/@ana", input})
+
+    assert {:ok, %Wardrik.Definition{description: "Ana's.", triggers: nil}, _problems} =
+             Wardrik.Agent.definition(context.admin, copy.id)
+
+    other = %{"name" => "brief.bo", "from" => id(context, "growth", "aide")}
+
+    assert {:error, %Wardrik.Error{message: "Make it from an agent of acme."}} =
+             WardrikDaemon.CreateAgent.create(daemon, context.admin, {"acme/@bo", other})
   end
 end

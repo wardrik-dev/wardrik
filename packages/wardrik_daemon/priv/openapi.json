@@ -114,7 +114,7 @@
       "post": {
         "operationId": "agents.create",
         "summary": "Make an agent for an owner",
-        "description": "Mints the agent's ID, keeps its record, and defines it as Wardrik's agent.define does, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.",
+        "description": "Mints the agent's ID, keeps its record, and defines it as Wardrik's agent.define does, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org, as a person's own copy of a shared assistant is. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.",
         "tags": [
           "Agents"
         ],
@@ -1225,6 +1225,10 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
             "description": "Its name, unique in its org: letters, digits, _, . and -."
+          },
+          "from": {
+            "type": "string",
+            "description": "The ID of an agent of its org to make it from. It gets that agent's definition, without its triggers and notify targets, and is defined again whenever that agent is. The fields given beside it replace the copied ones."
           }
         },
         "examples": [

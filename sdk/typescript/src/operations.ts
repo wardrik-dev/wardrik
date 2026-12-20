@@ -2001,7 +2001,7 @@ export class AgentsOperations {
   /**
    * Make an agent for an owner.
    *
-   * Mints the agent's ID, keeps its record, and defines it as Wardrik's agent.define does, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.
+   * Mints the agent's ID, keeps its record, and defines it as Wardrik's agent.define does, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org, as a person's own copy of a shared assistant is. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */

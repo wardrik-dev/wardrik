@@ -584,7 +584,7 @@ defmodule WardrikDaemon.CLI.Init do
   end
 
   # Named reads in place of ops/read, so that tools_open can list each one by name.
-  @tools ~w(self/* agents/* agent_create ops/agent.runs ops/agent.timeline ops/agent.resolved
+  @tools ~w(self/* agents/* agent_create org_agent_create ops/agent.runs ops/agent.timeline ops/agent.resolved
             ops/interrupts.list ops/deployment.runtime ops/agent.trigger_pause
             ops/agent.trigger_resume ops/policies.list ops/policies.check ops/policies.put
             ops/agent.policy_replay ops/knowledge.list ops/knowledge.put settings help files web_search run_lua)

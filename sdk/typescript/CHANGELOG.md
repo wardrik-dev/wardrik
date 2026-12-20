@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `agent.timeline` takes `through`, an item ID, and returns that item and the items before it.
+- Making an agent takes `from`, the ID of another agent of the org to make it from.
 
 ## 0.1.8 (2026-12-19)
 

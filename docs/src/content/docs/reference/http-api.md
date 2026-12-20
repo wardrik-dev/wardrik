@@ -1699,6 +1699,7 @@ Creates an agent: generates its ID, records its name and owner, and defines it. 
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` | string, required | letters, digits, `_`, `.` or `-`, unique in the org |
+| `from` | string | the ID of another agent of the org to make it from |
 | any [definition](/reference/agent-files/#keys) key | | the agent's definition |
 
 ```sh
@@ -1711,6 +1712,15 @@ curl $WARDRIK_URL/v1/owners/acme%2F%40jon/agents -H "Authorization: Bearer $WARD
 ```
 
 In the definition, `workspace.shared` names other agents of the org by name. A name that is already in use returns `409`.
+
+With `from`, the new agent gets the other agent's definition, without its `triggers` and `notify`. Any definition keys you send replace the copied ones. Whenever the other agent is defined again, by a reload or through the API, Wardrik defines the copy again too. This is how each person gets their own copy of a shared assistant:
+
+```sh
+curl $WARDRIK_URL/v1/owners/acme%2F%40jon/agents -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"name": "assistant.jon", "from": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN"}'
+```
+
+The copy belongs to `acme/@jon`. It works for Jon, also on a schedule, and the agents it makes with `agent_create` are Jon's too.
 
 ### Find agents
 

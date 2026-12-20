@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- `agent_create` makes a worker for whoever the calling agent works for. A person's own assistant
+  makes workers that are the person's: private to them, and working for them, also on a schedule,
+  with their own accounts.
+- The new tool `org_agent_create` makes a worker for the whole org. `wardrik init`'s assistant has
+  it, and uses it only when someone asks for an agent for their team or org.
+- `POST /v1/owners/{owner}/agents` takes `from`, the ID of another agent of the org. The new agent
+  gets that agent's definition without its triggers and notify targets, and is defined again
+  whenever that agent is.
+- An agent made from another, as each person's own assistant is made from `assistant`, is bound as
+  that agent is. Before, a person's own assistant had no bindings, so it couldn't make agents or
+  reach the org's. It still can't reach another person's things.
+- `org_agent_create` from a person's own assistant is also checked as that person, so it makes the
+  org's agents only for a person who may.
+
 ## 0.1.12 (2026-12-19)
 
 - An agent's page in the dashboard opens about half a second sooner. Finding the node that runs

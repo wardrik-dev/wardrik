@@ -2,13 +2,15 @@ defmodule WardrikDaemon.Capabilities do
   @moduledoc """
   The tools the daemon offers agents by name.
 
-      tools: [run_lua, web_search, deep_research, agent_create, settings, help]
+      tools: [run_lua, web_search, deep_research, agent_create, org_agent_create, settings, help]
 
     * `run_lua` - Lua in a sandbox that calls the agent's other tools and runs scripts from its
       files. See `WardrikLua` and `WardrikDaemon.LuaLibrary`.
     * `web_search` - Brave search. Needs `brave.api_key`. See `WardrikBrave`.
     * `deep_research` - researches a topic with subagents. See `WardrikResearch`.
-    * `agent_create` - makes a worker in the agent's org. See `WardrikDaemon.CreateAgent`.
+    * `agent_create` - makes a worker for whoever the agent works for. See
+      `WardrikDaemon.CreateAgent`.
+    * `org_agent_create` - makes a worker for the agent's whole org, when a person asks for one.
     * `settings` - reads and adds MCP servers, notify targets and OAuth apps, and asks a person to
       seal secrets. See `WardrikDaemon.SettingsTools`.
     * `help` - answers from the documentation and this deployment's files, and runs the doctor's
@@ -30,6 +32,7 @@ defmodule WardrikDaemon.Capabilities do
       web_search: {WardrikBrave, brave: brave(wardrik)},
       deep_research: WardrikResearch,
       agent_create: {WardrikDaemon.CreateAgent, wardrik: wardrik, store: store},
+      org_agent_create: {WardrikDaemon.CreateAgent, wardrik: wardrik, store: store, for: :org},
       settings: {WardrikDaemon.SettingsTools, daemon: daemon},
       help: {WardrikDaemon.HelpTools, daemon: daemon}
     ]
