@@ -2,7 +2,7 @@ defmodule WardrikDaemon.WebTest do
   use ExUnit.Case, async: false
 
   import ExUnit.CaptureIO
-  import Phoenix.ConnTest, only: [build_conn: 0, get: 2, init_test_session: 2]
+  import Phoenix.ConnTest, only: [build_conn: 0, get: 2, html_response: 2, init_test_session: 2]
   import Phoenix.LiveViewTest
   import WardrikDaemon.Test
 
@@ -314,6 +314,10 @@ defmodule WardrikDaemon.WebTest do
     context = daemon(context, true)
     conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
     {:ok, %{"agents" => [%{"id" => id}]}} = Client.run(context.admin, "agents.list", %{})
+
+    page = get(conn, "/web/agents/#{id}?tab=files")
+    assert html_response(page, 200) =~ ~s(class="on">Files)
+
     {:ok, view, html} = live(conn, "/web/agents/#{id}?tab=files")
     assert html =~ "No files yet."
 

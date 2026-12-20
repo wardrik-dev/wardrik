@@ -6,6 +6,7 @@ defmodule WardrikDaemon.Web.Router do
   import WardrikWeb.Router
 
   pipeline :browser do
+    plug :fetch_query_params
     plug :fetch_session
     plug :fetch_live_flash
     plug :protect_from_forgery

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The dashboard's first render of a page reads the page's query, so a link to an agent's tab, run
+  or conversation opens on it at once, and loads only what it shows.
 - `agent_create` makes a worker for whoever the calling agent works for. A person's own assistant
   makes workers that are the person's: private to them, and working for them, also on a schedule,
   with their own accounts.
