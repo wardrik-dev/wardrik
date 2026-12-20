@@ -268,6 +268,18 @@ defmodule WardrikWeb.SettingsTest do
     assert html =~ "zai:glm"
   end
 
+  test "links what an agent gets to the pages that manage it", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=access")
+
+    assert has_element?(view, ~s(a[href="/ops/servers?owner=acme"]), "github")
+    assert has_element?(view, ~s(a[href="/ops/policies?policy=careful"]), "careful")
+    assert has_element?(view, ~s(a[href="/ops/knowledge?owner=acme"]), "acme")
+    refute has_element?(view, ".card header a", "Manage")
+
+    {:ok, view, _html} = live(conn, "/daemon/agents/triage?tab=access")
+    refute has_element?(view, ~s(td a[href^="/daemon/servers"]))
+  end
+
   test "the prices page offers the catalog's models by name, and saves the chosen ID", %{
     conn: conn
   } do

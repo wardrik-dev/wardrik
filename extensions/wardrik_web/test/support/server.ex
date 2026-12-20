@@ -227,7 +227,12 @@ defmodule WardrikWeb.Test.Server do
          "agent" => "triage",
          "principal" => %{"id" => "user_42"},
          "servers" => [
-           %{"name" => "github", "server" => "acme:github", "tools" => ["github__search"]},
+           %{
+             "name" => "github",
+             "server" => "acme:github",
+             "owner" => "acme",
+             "tools" => ["github__search"]
+           },
            %{"name" => "linear", "server" => "acme:linear", "tools" => []}
          ],
          "policy" => [%{"deny" => ["shell/*"]}, %{}],
@@ -235,7 +240,8 @@ defmodule WardrikWeb.Test.Server do
          "defaults" => %{"model" => "zai:glm"},
          "notify" => [%{"name" => "ops", "target" => "ops"}, %{"name" => "pager"}],
          "channels" => %{"slack" => "T0123"},
-         "workspaces" => %{"runbooks" => "read"}
+         "workspaces" => %{"runbooks" => "read"},
+         "knowledge" => ["acme"]
        }}
 
   defp reply("agent.runtime", %{"agent" => "triage"}),

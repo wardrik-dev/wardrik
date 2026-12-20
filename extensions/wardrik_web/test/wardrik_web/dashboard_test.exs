@@ -233,6 +233,12 @@ defmodule WardrikWeb.DashboardTest do
     assert has_element?(view, ~s(a.run[href="/ops/agents/triage?run=#{run}&tab=runs"]))
   end
 
+  test "charts the last 30 days of runs", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage")
+    assert has_element?(view, "#trend svg[aria-label='Runs per day']")
+    assert has_element?(view, "#trend", "in the last 7 days")
+  end
+
   test "opens a run's steps from the runs", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/agents/triage")
 
