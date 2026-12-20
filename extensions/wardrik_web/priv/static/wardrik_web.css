@@ -258,7 +258,11 @@ pre.code code { font: inherit; background: none; border: 0; padding: 0; }
 .token.boolean, .token.null, .token.important { color: #c4a7e7; }
 .token.comment { color: #8b949e; font-style: italic; }
 .token.punctuation, .token.operator { color: #9aa3ae; }
-details > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+details > summary { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; color: var(--muted); font-size: 13px; list-style: none; user-select: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px 0 1px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 120ms; opacity: 0.8; }
+details[open] > summary::before { transform: rotate(45deg); }
+details > summary:hover { color: var(--ink); }
 details[open] > summary { margin-bottom: 6px; }
 
 .timeline { display: flex; flex-direction: column; gap: 12px; }
@@ -339,7 +343,7 @@ details[open] > summary { margin-bottom: 6px; }
 .side .threads a.nav.thread.on { color: var(--side-active); }
 .side .threads .older > summary { padding: 5px 10px; font-size: 12px; color: #6b737e; }
 .side .chats { max-height: 50vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a424c transparent; }
-.side .older > summary { padding: 7px 10px 7px 22px; border-radius: 6px; color: var(--side-text); }
+.side .older > summary { padding: 7px 10px; border-radius: 6px; color: var(--side-text); }
 .side .older > summary:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
 .side .older[open] > summary { margin-bottom: 4px; }
 .side a.nav .count { min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--wait); color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
@@ -453,9 +457,7 @@ details[open] > summary { margin-bottom: 6px; }
 
 /* Forms built from schemas */
 details.group { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 14px; background: var(--bg); }
-details.group > summary { list-style: none; display: flex; align-items: center; gap: 8px; }
-details.group > summary::before { content: "▸"; color: var(--faint); font-size: 11px; transition: transform 120ms; }
-details.group[open] > summary::before { transform: rotate(90deg); }
+details.group > summary { color: var(--ink); }
 details.group > summary label { margin: 0; cursor: pointer; }
 details.group[open] > summary { margin-bottom: 12px; }
 details.group > .hint { margin: -6px 0 12px; }
@@ -470,16 +472,16 @@ textarea.prose { font-family: var(--font); font-size: 14px; min-height: 96px; }
 .move select { flex: 1; }
 
 details.inbound { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 16px; }
-details.inbound > summary { display: flex; flex-direction: column; gap: 2px; list-style: none; cursor: pointer; }
+details.inbound > summary { flex-wrap: wrap; row-gap: 2px; }
 details.inbound > summary b { color: var(--ink); }
-details.inbound > summary b::before { content: "▸ "; color: var(--faint); }
-details.inbound[open] > summary b::before { content: "▾ "; }
+details.inbound > summary .sub { flex-basis: 100%; padding-left: 21px; }
 
 /* Rows that open to show their detail at full width */
 .rows { display: flex; flex-direction: column; gap: 6px; }
 details.row { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-raised); }
-details.row > summary { display: flex; align-items: baseline; gap: 14px; min-width: 0; padding: 9px 14px; cursor: pointer; list-style: none; }
-details.row > summary::-webkit-details-marker { display: none; }
+details.row > summary { align-items: baseline; gap: 14px; min-width: 0; padding: 9px 14px; font-size: inherit; color: inherit; }
+details.row > summary::before { align-self: center; margin-right: -6px; }
+details.row[open] > summary { margin-bottom: 0; }
 details.row > summary:hover { background: var(--bg-sunk); }
 details.row > summary .when { flex: none; width: 72px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 details.row > summary .type { flex: none; color: var(--ink); }
@@ -520,7 +522,7 @@ details.row .row-body { padding: 12px 14px; }
 .tip:hover::after, .tip:focus::after { opacity: 1; visibility: visible; }
 .groups { display: grid; gap: 2px; }
 .groups > details.group { margin-top: 8px; }
-.groups .app > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; list-style: none; }
+.groups .app > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; list-style: none; }
 .groups .app > summary::-webkit-details-marker { display: none; }
 .groups .app > summary:hover { background: var(--bg-sunk); }
 .groups .app > summary .num, .groups .mods .num { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; min-width: 72px; }
