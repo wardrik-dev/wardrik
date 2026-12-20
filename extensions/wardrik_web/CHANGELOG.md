@@ -4,6 +4,8 @@
 
 - Every collapsible row in the dashboard opens and closes from anywhere on the row, and shows a
   larger arrow.
+- An agent's Definition tab no longer crashes when the agent notifies through a list of routes. The
+  form now picks a list field only when every item in the list fits it.
 - An agent's timeline says who approved or rejected each call that waited, and shows their note or
   reason. The flash stays in view while the page scrolls, so a decision's confirmation or error is
   seen at the end of a long timeline.
