@@ -60,9 +60,11 @@ defmodule WardrikWeb.DashboardTest do
 
     assert has_element?(
              view,
-             ~s(.step .sign-in a.btn[href="https://auth.test/authorize?state=s"]),
+             ~s(.step .surface a.btn.primary[href="https://auth.test/authorize?state=s"]),
              "Sign in to trading"
            )
+
+    assert has_element?(view, ".step .surface .a2ui-text.sub", "Enter the code WXYZ-1234 there.")
   end
 
   test "says who answered each call that waited, and what they said", %{conn: conn} do

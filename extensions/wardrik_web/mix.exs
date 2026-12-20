@@ -70,6 +70,7 @@ defmodule WardrikWeb.MixProject do
   defp deps do
     [
       sibling(:wardrik_protocol, "~> 0.1.3"),
+      sibling(:wardrik_a2ui, "~> 0.1.0"),
       {:phoenix, "~> 1.8"},
       {:phoenix_live_view, "~> 1.2"},
       {:phoenix_html, "~> 4.2"},
