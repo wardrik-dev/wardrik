@@ -601,15 +601,6 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
-  defp read_sign_in(%{"authorization" => %{"url" => url} = authorization} = result),
-    do: %{
-      url: url,
-      code: authorization["code"],
-      name: result["server"] || result["provider"] || "the account"
-    }
-
-  defp read_sign_in(_result), do: nil
-
   defp step(%{step: %{"type" => "decision"}} = assigns) do
     assigns = assign(assigns, :said, assigns.step["note"] || assigns.step["reason"])
 
@@ -657,6 +648,15 @@ defmodule WardrikWeb.Timeline do
 
   defp short?(value) when is_binary(value), do: String.length(value) <= 300
   defp short?(value), do: is_number(value) or is_boolean(value)
+
+  defp read_sign_in(%{"authorization" => %{"url" => url} = authorization} = result),
+    do: %{
+      url: url,
+      code: authorization["code"],
+      name: result["server"] || result["provider"] || "the account"
+    }
+
+  defp read_sign_in(_result), do: nil
 
   attr :interrupt, :map, required: true
 
