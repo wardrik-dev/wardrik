@@ -134,6 +134,10 @@ defmodule WardrikWeb.Form do
   defp fits?(%{"type" => "integer"}, value), do: is_integer(value)
   defp fits?(%{"type" => "number"}, value), do: is_number(value)
   defp fits?(%{"type" => "boolean"}, value), do: is_boolean(value)
+
+  defp fits?(%{"type" => "array", "items" => item}, value) when is_list(value),
+    do: Enum.all?(value, &fits?(item, &1))
+
   defp fits?(%{"type" => "array"}, value), do: is_list(value)
 
   defp fits?(%{"type" => "object"} = schema, value) when is_map(value) do
@@ -142,6 +146,19 @@ defmodule WardrikWeb.Form do
   end
 
   defp fits?(%{"type" => "null"}, value), do: is_nil(value)
+
+  defp fits?(%{"oneOf" => _alternatives} = schema, value) do
+    schema
+    |> alternatives()
+    |> Enum.any?(&fits?(&1, value))
+  end
+
+  defp fits?(%{"anyOf" => _alternatives} = schema, value) do
+    schema
+    |> alternatives()
+    |> Enum.any?(&fits?(&1, value))
+  end
+
   defp fits?(_schema, _value), do: false
 
   defp alternatives(schema), do: schema["oneOf"] || schema["anyOf"]

@@ -33,6 +33,19 @@ defmodule WardrikWeb.FormTest do
     assert {:ok, @definition} == Form.read(@define, params)
   end
 
+  test "a list of notify routes reads back as it was shown" do
+    definition = %{
+      "model" => "anthropic:claude-haiku-4-5",
+      "notify" => [%{"on" => ["failed"], "to" => ["cloud"]}]
+    }
+
+    params = Form.params(@define, definition)
+    html = render_component(&Form.fields/1, schema: @define, params: params)
+
+    assert html =~ "cloud"
+    assert {:ok, definition} == Form.read(@define, params)
+  end
+
   test "every operation's input form renders and reads back empty" do
     for operation <- WardrikProtocol.operations() do
       html = render_component(&Form.fields/1, schema: operation.input, params: %{})
