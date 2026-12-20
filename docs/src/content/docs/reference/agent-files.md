@@ -93,7 +93,7 @@ tools: [web_search, files, github/*, agents/*]
 | `agents/*` | `agents_list`, `agent_read`, `agent_definition_read`, `agent_ask`, `agent_define`, `agent_schedule`, `agent_trigger_set`, `agent_trigger_remove` |
 | `ops/read` | every operation that only reads, as a tool named after it: `agent_runs`, `agent_timeline`, `agent_calls`, `agent_resolved`, `agent_runtime`, `interrupts_list`, `audit_list`, `deployment_nodes`, `deployment_runtime` and the rest |
 | `ops/ID` | one operation, such as `ops/agent.runs` or `ops/agent.stop`. No tool can approve or deny a call |
-| `settings` | `settings_list`, `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `api_save`, `config_read`, `config_save`, `secret_request` |
+| `settings` | `settings_list`, `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `api_save`, `channel_save`, `server_remove`, `notify_target_remove`, `oauth_app_remove`, `computer_remove`, `api_remove`, `channel_remove`, `config_read`, `config_save`, `secret_request` |
 | `help` | `wardrik_about`, `wardrik_doctor`, `docs_search`, `docs_read` |
 | `assistant` | the tools of the [assistant](/build/assistant/#assistant-configuration): `self/*`, `agents/*`, `agent_create`, `org_agent_create`, the `ops/` operations it runs the deployment with, `settings`, `help`, `files`, `web_search` and `run_lua`. Each release can add to it |
 | `*` | all of the above but `ops/` and `assistant` |

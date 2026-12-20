@@ -86,9 +86,10 @@ A secret is read only for its purpose: `header` for an MCP server's token, `api_
 or tool's key, `client_secret` for an OAuth app, `signing_secret` for signing notices. The
 assistant asks for a secret before it adds the server, target or app that uses it.
 
-The assistant removes policies, and stops, clears and forgets the org's agents, each once you
-approve it. It can't remove a server, target or app. Remove them in the [dashboard](/run/dashboard/)
-or with the CLI.
+The assistant removes policies, servers, notify targets, OAuth apps, computers, APIs and chat apps,
+and stops, clears and forgets the org's agents, each once you approve it. A `config.yaml` that an
+earlier `init` wrote doesn't let it remove settings. Add `delete` to the verbs of the `workers` and
+`maintainer` roles' `[read, put]` rules.
 
 ## Limits in plain words
 
