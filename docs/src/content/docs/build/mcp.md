@@ -103,6 +103,12 @@ wardrik server save notion --url https://mcp.notion.com/mcp --oauth --trusted --
 ```
 
 - Don't trust a server that returns text from strangers, such as email or support tickets.
+- A trusted server can still mark single tools whose results contain text from strangers. If a
+  tool's annotations say `openWorldHint: true`, Wardrik labels that tool's results as untrusted
+  content, even on a trusted server. A tool without the annotation, or with
+  `openWorldHint: false`, is trusted with its server. The MCP specification treats a missing
+  `openWorldHint` as `true`, but Wardrik labels a trusted server's tool only when the annotation
+  is explicitly `true`, so that marking a server as trusted still trusts its other tools.
 - Marking a runtime server as trusted requires the `trust` verb on `mcp_server`. The `admin` and
   `operator` roles have it. Owning a server isn't enough. See [Roles and bindings](/run/orgs/#roles-and-bindings).
 - Each save replaces all of the server's settings. If you save a trusted server again without

@@ -18,7 +18,11 @@ defmodule StubServer do
     %{
       "name" => "charge",
       "description" => "Charges a card, and says what it cost.",
-      "annotations" => %{"readOnlyHint" => false, "destructiveHint" => true},
+      "annotations" => %{
+        "readOnlyHint" => false,
+        "destructiveHint" => true,
+        "openWorldHint" => true
+      },
       "inputSchema" => %{"type" => "object", "properties" => %{}}
     },
     %{

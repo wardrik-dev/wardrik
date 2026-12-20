@@ -93,7 +93,10 @@ defmodule Wardrik.MCP.Server do
             trusted: [
               type: :boolean,
               default: false,
-              doc: "`true` stops labelling answers `\"outside\"`."
+              doc: """
+              `true` stops labelling answers `\"outside\"`, except the answers of tools annotated
+              `openWorldHint: true`.
+              """
             ]
           )
 
@@ -445,10 +448,23 @@ defmodule Wardrik.MCP.Server do
   def gated?(%__MODULE__{gated: gated}, _name, _read_only) when is_boolean(gated), do: gated
   def gated?(%__MODULE__{gated: names}, name, _read_only), do: listed?(names, name, false)
 
-  @doc "Returns the labels on the server's answers: `[\"outside\"]`, or `[]` if it's trusted."
-  @spec labels(t()) :: [String.t()]
-  def labels(%__MODULE__{trusted: true}), do: []
-  def labels(%__MODULE__{trusted: false}), do: ["outside"]
+  @doc """
+  Returns the labels that Wardrik puts on the answers of one of the server's tools. `hints` are that
+  tool's hints, such as `open_world: true`.
+
+  For an untrusted server, it returns `["outside"]` for every tool. For a trusted server, it returns
+  `["outside"]` only when the tool's hints say `open_world: true`, which a server sends as the
+  annotation `openWorldHint: true`. For any other tool of a trusted server, it returns `[]`.
+  """
+  @spec labels(t(), keyword()) :: [String.t()]
+  def labels(%__MODULE__{trusted: false}, _hints), do: ["outside"]
+
+  def labels(%__MODULE__{trusted: true}, hints) do
+    case Keyword.get(hints, :open_world, false) do
+      true -> ["outside"]
+      false -> []
+    end
+  end
 
   @doc "Returns the prefix for the server's tool names."
   @spec prefix(t()) :: String.t()
