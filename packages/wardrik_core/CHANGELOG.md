@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An agent compacts its memory as soon as it has nothing to run: after it loads, after a turn
+  ends, and after a parked turn waits for a person. Before, the garbage of loading and of each
+  turn stayed in the agent's memory until `hibernate_after` passed.
 - An agent's history no longer keeps the model's reasoning one streamed word at a time. The pieces
   of plain reasoning in each answer are joined into one, and a history saved before is joined as
   it's read. A long conversation took about 25 times the space its reasoning needs.
