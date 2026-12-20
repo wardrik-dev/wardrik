@@ -119,6 +119,17 @@ When a call needs `gmail`, the daemon posts a signed request to `url`:
  "call": "call_1", "refused": false}
 ```
 
+`principal` names who the call acts for:
+
+1. When a person sent the latest message the agent is answering, `principal` is that person. For
+   example, when Maria asks `inbox` something through chat or the HTTP API, `principal` is
+   `acme/@maria`, even if the agent belongs to the deployment or an org.
+2. Otherwise, `principal` is the agent's owner. This covers scheduled runs, webhooks, notices,
+   and answers from agents that the agent delegated to.
+
+A broker can use `principal` to give each person their own account. If the agent has no owner
+and no person sent the message, the daemon doesn't ask the broker, and the call fails.
+
 The broker answers `200` with one of:
 
 | Answer | What happens |
