@@ -10,7 +10,7 @@ Runs agents with tool policies, approval checks, spending limits, and event logs
 
 | Directory | What it holds |
 | --- | --- |
-| `packages/` | Wardrik itself: `wardrik`, `wardrik_core`, `wardrik_protocol` and `wardrik_daemon`. |
+| `packages/` | Wardrik itself: `wardrik`, `wardrik_core`, `wardrik_protocol` and `wardrik_daemon`, and `wardrik_a2ui`, which applies the UI that agents describe in A2UI. |
 | `extensions/` | Packages that add to Wardrik: channels, tools, harnesses, the gateway, the web dashboard. |
 | `sdk/typescript` | The TypeScript SDK, `@wardrik/sdk` on npm. |
 | `docs/` | The source of [docs.wardrik.tech](https://docs.wardrik.tech). |
