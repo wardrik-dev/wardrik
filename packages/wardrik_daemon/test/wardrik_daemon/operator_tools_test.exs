@@ -20,7 +20,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
       workers:
         rules:
           - {verbs: [read, events], kinds: [agent]}
-          - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, computer]}
+          - {verbs: [read, put, delete], kinds: [mcp_server, notify_target, provider, computer]}
           - {verbs: [read], kinds: [secret]}
       observer:
         rules:
@@ -34,7 +34,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
     write(
       context,
       "policies/sets.yaml",
-      "allow: [notify_target_save, computer_save, config_save]\n"
+      "allow: [notify_target_save, notify_target_remove, computer_save, config_save]\n"
     )
 
     write(context, "agents/assistant.md", """
@@ -122,6 +122,32 @@ defmodule WardrikDaemon.OperatorToolsTest do
     assert sent =~ "wardrik vault put GITHUB_TOKEN --for api_key --org acme"
     assert sent =~ "runs"
     assert sent =~ ~s("asleep")
+  end
+
+  test "removes a setting, and asks a person first unless the policy allows it", context do
+    aide = id(context, "acme", "assistant")
+    target = %{"owner" => "acme", "name" => "ops", "url" => "http://127.0.0.1:9/ops"}
+    {:ok, _saved} = Wardrik.run(context.admin, "notify_targets.put", target)
+
+    answers([
+      calling([{"c1", "notify_target_remove", %{"name" => "ops"}}]),
+      calling([{"c2", "server_remove", %{"name" => "github"}}])
+    ])
+
+    :ok =
+      context.wardrik
+      |> Wardrik.Instance.fetch!()
+      |> Wardrik.events()
+      |> Wardrik.EventLog.subscribe(:all)
+
+    {:ok, _asked} =
+      Wardrik.run(context.admin, "agent.ask", %{"agent" => aide, "content" => "Tidy up."})
+
+    assert %{"data" => %{"interrupts" => [interrupt]}} = until("wardrik.run.interrupted")
+    assert %{"id" => "c2", "arguments" => %{"name" => "github"}} = interrupt
+
+    assert {:ok, %{"targets" => []}} =
+             Wardrik.run(context.admin, "notify_targets.list", %{"owner" => "acme"})
   end
 
   test "saves a computer, and gives its agents the tools", context do
@@ -311,4 +337,13 @@ defmodule WardrikDaemon.OperatorToolsTest do
   end
 
   defp daemon, do: WardrikDaemon.Web.Endpoint.config(:daemon)
+
+  defp until(type) do
+    receive do
+      {Wardrik.EventLog, _log, %{"type" => ^type} = event} -> event
+      {Wardrik.EventLog, _log, _event} -> until(type)
+    after
+      5_000 -> flunk("No #{type} came.")
+    end
+  end
 end

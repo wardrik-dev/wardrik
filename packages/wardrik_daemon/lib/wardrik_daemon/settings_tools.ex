@@ -1,7 +1,7 @@
 defmodule WardrikDaemon.SettingsTools do
   @moduledoc """
   The `settings` tools: an agent reads the daemon's MCP servers, notify targets, OAuth apps,
-  computers, APIs, channels and secret names, and proposes new or changed ones.
+  computers, APIs, channels and secret names, and proposes new, changed or removed ones.
 
       tools: [settings]
 
@@ -9,6 +9,7 @@ defmodule WardrikDaemon.SettingsTools do
   | --- | --- |
   | `settings_list` | Lists an owner's servers, notify targets, OAuth apps, computers, APIs, channels or secrets, never a secret's value. |
   | `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `api_save`, `channel_save` | Adds one, or replaces the one with the same name. It asks a person unless the policy allows it. |
+  | `server_remove`, `notify_target_remove`, `oauth_app_remove`, `computer_remove`, `api_remove`, `channel_remove` | Removes the owner's one with the name. It asks a person unless the policy allows it. |
   | `config_read` | Reads the deployment's settings, such as limits, model endpoints, the defaults for agents, orgs, shared workspaces and `media`. |
   | `config_save` | Saves the deployment's settings in place of those saved before. It asks a person unless the policy allows it. |
   | `secret_request` | Answers where a person seals a secret: the dashboard's Secrets page, and the `wardrik vault put` command. |
@@ -19,9 +20,8 @@ defmodule WardrikDaemon.SettingsTools do
     * `config_read` and `config_save` need a role on the deployment, with the verbs `read` and `save`
       on `deployment`.
     * An agent never sees or sets a secret's value. A person seals it.
-    * The tools are the group `settings`, which the agent opens when it needs them. See
-      `Wardrik.ToolGroups`.
-    * Removing one is a person's job, in the dashboard or with the CLI.
+    * The tools are the group `settings`, and the remove tools the group `settings_remove`, which
+      the agent opens when it needs them. See `Wardrik.ToolGroups`.
   """
 
   @behaviour Wardrik.Capability
@@ -54,6 +54,26 @@ defmodule WardrikDaemon.SettingsTools do
      "Save a chat app, such as a Slack app, that people reach agents through, or replace the owner's app with the same name. Its owner is an org, for that org's agents, or deployment, for every org's. It starts at once. To make it available to an agent, add its name to the agent's channels. token, signing_secret, app_token and client_secret name secrets the owner holds: call secret_request for each one first, with purpose api_key for token and app_token, signing_secret for signing_secret, and client_secret for client_secret."}
   ]
 
+  @remove_group Tool.Group.new("settings_remove",
+                  summary:
+                    "Remove MCP servers, notify targets, OAuth apps, computers, APIs and channels."
+                )
+
+  @removes [
+    {"server_remove", "servers",
+     "Remove the owner's MCP server with this name. Agents that use it lose its tools."},
+    {"notify_target_remove", "notify_targets",
+     "Remove the owner's notify target with this name. Agents whose notify names it send it no more notices."},
+    {"oauth_app_remove", "oauth_apps",
+     "Remove the owner's OAuth app with this name. People can no longer connect their accounts with it."},
+    {"computer_remove", "computers",
+     "Remove the owner's computer with this name. Agents that work in it lose its tools."},
+    {"api_remove", "apis",
+     "Remove the owner's API with this name. Agents that call it lose its tools."},
+    {"channel_remove", "channels",
+     "Remove the owner's chat app with this name. It stops, and people can no longer reach agents through it."}
+  ]
+
   @purposes WardrikProtocol.schema("secret_input")["properties"]["purpose"]["enum"]
 
   @owner %{
@@ -67,7 +87,8 @@ defmodule WardrikDaemon.SettingsTools do
     me = %{daemon: Keyword.fetch!(opts, :daemon), id: id, principal: principal}
 
     [list(me), request(me), read_config(me), save_config(me)] ++
-      for {name, kind, about} <- @saves, do: save(me, name, kind, about)
+      Enum.map(@saves, &save(me, &1)) ++
+      Enum.map(@removes, &remove(me, &1))
   end
 
   defp list(me) do
@@ -91,7 +112,7 @@ defmodule WardrikDaemon.SettingsTools do
     )
   end
 
-  defp save(me, name, kind, about) do
+  defp save(me, {name, kind, about}) do
     input = Settings.input(kind)
 
     Tool.new!(
@@ -105,6 +126,30 @@ defmodule WardrikDaemon.SettingsTools do
       end,
       annotations: [gated: true]
     )
+  end
+
+  defp remove(me, {name, kind, about}) do
+    Tool.new!(
+      name: name,
+      group: @remove_group,
+      description: about <> " It asks a person unless the policy allows it.",
+      schema: %{
+        "type" => "object",
+        "required" => ["name"],
+        "properties" => %{
+          "name" => %{"type" => "string", "description" => "Its name, as settings_list shows it"},
+          "owner" => @owner
+        }
+      },
+      run: fn args, _context ->
+        run(me, args, fn operations, owner -> remove_named(operations, kind, owner, args) end)
+      end,
+      annotations: [gated: true, destructive: true]
+    )
+  end
+
+  defp remove_named(operations, kind, owner, %{"name" => name}) do
+    with :ok <- Settings.remove(operations, kind, owner, name), do: {:ok, %{"removed" => name}}
   end
 
   defp read_config(me) do

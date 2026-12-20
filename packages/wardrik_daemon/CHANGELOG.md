@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The `settings` tools include `server_remove`, `notify_target_remove`, `oauth_app_remove`,
+  `computer_remove`, `api_remove` and `channel_remove`, in the group `settings_remove`. Each asks a
+  person unless the policy allows it, as the saves do.
+- The built-in roles `workers` and `maintainer` remove the servers, notify targets, OAuth apps,
+  computers, APIs, channels and knowledge they save.
+
+## Unreleased
+
 - The roles `workers` and `maintainer`, the policies `careful`, `balanced` and `hands-off`, and the
   tools entry `assistant` are built in, and each release keeps them up to date. `wardrik init`
   writes the bindings, `defaults.policy` and `tools: [assistant]`, and no longer writes the roles
