@@ -182,7 +182,7 @@ wardrik_dashboard "/wardrik",
 ## Draw an agent's UI
 
 `WardrikWeb.Surface` draws an [A2UI](https://a2ui.org) 1.0 surface with the components of A2UI's
-basic catalog. Pass it the surface's messages so far, and pass the whole list again as more arrive:
+basic catalog, or of Wardrik's catalog, which adds `Chart` for values over time. Pass it the surface's messages so far, and pass the whole list again as more arrive:
 
 ```elixir
 <.live_component module={WardrikWeb.Surface} id="answer-surface" messages={@messages} />

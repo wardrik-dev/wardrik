@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikWeb.Surface` also draws Wardrik's A2UI catalog, whose `Chart` shows values over time as
+  lines, filled areas or bars. The chart is SVG drawn on the server, keeps its colors and its place
+  while points stream in, shows each time's values on hover, and lists every point in a table.
+
 ## 0.1.10 (2026-12-20)
 
 - `WardrikWeb.Surface` draws an A2UI 1.0 surface with the components of A2UI's basic catalog, as

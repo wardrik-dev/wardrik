@@ -81,9 +81,31 @@ surface's catalog:
 - `WardrikA2UI.Action.build/3` returns the `action` message for a clicked `Button` whose action
   has an `event`.
 
+## Charts
+
+`WardrikA2UI.Catalog.wardrik/0` is Wardrik's catalog. It holds every component and function of the
+basic catalog, and `Chart`, which draws one or more series of values over time as lines, filled
+areas or bars. Each point has a time `t`, as an ISO 8601 date or date and time or as Unix
+milliseconds, and a value `v`:
+
+```json
+{
+  "id": "latency",
+  "component": "Chart",
+  "title": "Latency",
+  "variant": "line",
+  "unit": "ms",
+  "series": [{ "label": "p95", "points": { "@path": "/latency/p95" } }]
+}
+```
+
+`WardrikA2UI.Series.read/2` reads a chart's series in its scope, oldest point first, and leaves out
+points it can't read. A chart whose points are bound to the data model grows as `updateDataModel`
+messages arrive. `WardrikA2UI.Surface.text/1` summarizes each series in one line.
+
 ## Limits
 
-- The basic catalog is the only catalog this package ships. Catalogs that declare `allowedParents`
+- The package ships the basic catalog and Wardrik's catalog. Catalogs that declare `allowedParents`
   or `allowedChildren` aren't checked for them.
 - `callRendererFunction` and `agentFunctionResponse` messages are refused with `NOT_SUPPORTED`.
 - `regex` takes A2UI's dialect, and refuses a pattern whose match takes too many steps. It doesn't

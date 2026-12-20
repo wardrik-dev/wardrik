@@ -28,11 +28,10 @@ defmodule WardrikWeb.Surface do
   alias WardrikA2UI.Scope
   alias WardrikA2UI.Surface
   alias WardrikA2UI.Surfaces
-  alias WardrikWeb.BasicCatalog
 
   @impl true
   def mount(socket) do
-    surfaces = Surfaces.new([Catalog.basic()])
+    surfaces = Surfaces.new([Catalog.wardrik(), Catalog.basic()])
 
     {:ok,
      assign(socket,
@@ -87,10 +86,10 @@ defmodule WardrikWeb.Surface do
         phx-submit="submit"
         phx-target={@myself}
       >
-        <BasicCatalog.component
+        <WardrikWeb.Catalog.component
           id="root"
           scope={Scope.root(@surface)}
-          ui={%BasicCatalog.UI{prefix: @id, target: @myself, open: @open, touched: @touched}}
+          ui={%WardrikWeb.Catalog.UI{prefix: @id, target: @myself, open: @open, touched: @touched}}
         />
       </form>
       <p :if={@problem} class="sub">{@problem}</p>

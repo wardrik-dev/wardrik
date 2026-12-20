@@ -6,6 +6,7 @@ defmodule WardrikWeb.SurfaceTest do
 
   @endpoint WardrikWeb.Test.Endpoint
   @basic "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  @wardrik "https://wardrik.tech/a2ui/v1/catalog.json"
 
   defmodule Host do
     use Phoenix.LiveView
@@ -401,6 +402,97 @@ defmodule WardrikWeb.SurfaceTest do
     |> render_change(%{"_target" => ["number", "/count"], "number" => %{"/count" => "3"}})
 
     assert has_element?(view, ~s(#s-count input[value="3"]))
+  end
+
+  test "draws a chart as its points stream in, keeping each series' color" do
+    points = fn values ->
+      values
+      |> Enum.with_index()
+      |> Enum.map(fn {v, n} -> %{"t" => "2026-12-#{10 + n}", "v" => v} end)
+    end
+
+    create = %{
+      "version" => "1.0",
+      "createSurface" => %{
+        "surfaceId" => "form",
+        "catalogId" => @wardrik,
+        "dataModel" => %{"p50" => [], "p95" => []}
+      }
+    }
+
+    chart = %{
+      "id" => "latency",
+      "component" => "Chart",
+      "title" => "Latency",
+      "unit" => "ms",
+      "series" => [
+        %{"label" => "p50", "points" => %{"@path" => "/p50"}},
+        %{"label" => "p95", "points" => %{"@path" => "/p95"}}
+      ]
+    }
+
+    view =
+      open([
+        create,
+        components([%{"id" => "root", "component" => "Card", "child" => "latency"}, chart])
+      ])
+
+    assert has_element?(view, "#s-latency figcaption", "Latency")
+    assert has_element?(view, "#s-latency svg[role=img][aria-label=Latency]")
+    assert has_element?(view, "#s-latency .a2ui-none", "No data yet.")
+    refute has_element?(view, "#s-latency details")
+    assert has_element?(view, "#s-latency .a2ui-legend .s1", "p95")
+
+    update = %{
+      "version" => "1.0",
+      "updateDataModel" => %{
+        "surfaceId" => "form",
+        "path" => "/p95",
+        "value" => points.([200, 260, 240])
+      }
+    }
+
+    send(view.pid, {:add, [update]})
+
+    assert has_element?(view, "#s-latency g.s1 path.line[d^=M]")
+
+    assert has_element?(view, "#s-latency rect.band title", "Dec 10, 2026 00:00: p95 200 ms")
+
+    assert has_element?(view, "#s-latency g.s0 path.line:not([d])")
+    assert has_element?(view, "#s-latency details td", "260 ms")
+    assert has_element?(view, "#s-latency .a2ui-x span", "Dec 11")
+
+    bars = %{
+      "id" => "latency",
+      "component" => "Chart",
+      "variant" => "bar",
+      "series" => [%{"label" => "p95", "points" => %{"@path" => "/p95"}}]
+    }
+
+    area = %{
+      "id" => "load",
+      "component" => "Chart",
+      "variant" => "area",
+      "series" => [%{"label" => "load", "points" => points.([-1, 2.5])}]
+    }
+
+    send(
+      view.pid,
+      {:add,
+       [
+         components([
+           %{"id" => "root", "component" => "Column", "children" => ["latency", "load"]},
+           bars,
+           area
+         ])
+       ]}
+    )
+
+    assert has_element?(view, ~s(#s-latency rect.bar[height="666.67"]))
+
+    refute has_element?(view, "#s-latency .a2ui-legend")
+    assert has_element?(view, "#s-load path.fill[d$=Z]")
+    assert has_element?(view, "#s-load .a2ui-y span", "-1")
   end
 
   defp link_button(id, url),

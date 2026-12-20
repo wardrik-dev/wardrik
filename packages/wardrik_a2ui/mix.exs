@@ -42,7 +42,7 @@ defmodule WardrikA2UI.MixProject do
         "GitHub" => "https://github.com/wardrik-dev/wardrik/tree/main/packages/wardrik_a2ui",
         "A2UI" => "https://a2ui.org"
       },
-      files: ~w(lib priv/v1_0 mix.exs README.md CHANGELOG.md LICENSE)
+      files: ~w(lib priv/v1_0 priv/wardrik mix.exs README.md CHANGELOG.md LICENSE)
     ]
   end
 

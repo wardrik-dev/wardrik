@@ -3,9 +3,8 @@ defmodule WardrikA2UI.Schemas do
 
   @behaviour JSV.Resolver
 
-  @dir Application.app_dir(:wardrik_a2ui, "priv/v1_0")
-  @files @dir
-         |> Path.join("**/*.json")
+  @files :wardrik_a2ui
+         |> Application.app_dir("priv/{v1_0,wardrik}/**/*.json")
          |> Path.wildcard()
          |> Enum.sort()
 

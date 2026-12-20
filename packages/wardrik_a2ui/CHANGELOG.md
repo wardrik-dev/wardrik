@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Wardrik's catalog adds `Chart` to the basic catalog, for one or more series of values over time.
+  `WardrikA2UI.Series` reads a chart's points, and a surface's text summarizes each series.
+
 ## 0.1.0 (2026-12-20)
 
 - A2UI 1.0: checks messages and components against the spec, applies messages to surfaces,

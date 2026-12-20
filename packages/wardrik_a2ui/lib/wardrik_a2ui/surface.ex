@@ -108,7 +108,8 @@ defmodule WardrikA2UI.Surface do
   end
 
   @doc """
-  Returns the surface's text: what its `Text` components say, from the root down, one per line.
+  Returns the surface's text: what its `Text` components say, and a summary of each series of
+  its charts, from the root down, one per line.
 
   It stands in for the surface where components can't be drawn.
   """
@@ -158,6 +159,20 @@ defmodule WardrikA2UI.Surface do
       |> WardrikA2UI.Conversion.to_text()
 
     [resolved]
+  end
+
+  defp collect_component_text(scope, %{"component" => "Chart"} = chart) do
+    title =
+      scope
+      |> Expression.read(chart["title"])
+      |> WardrikA2UI.Conversion.to_text()
+
+    lines =
+      scope
+      |> WardrikA2UI.Series.read(chart)
+      |> Enum.map(&WardrikA2UI.Series.summarize(&1, chart["unit"]))
+
+    [title | lines]
   end
 
   defp collect_component_text(scope, component) do
