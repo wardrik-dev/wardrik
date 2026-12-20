@@ -60,7 +60,8 @@ defmodule WardrikWeb.ChatLive do
     socket
     |> assign(:input, input)
     |> load()
-    |> Follow.start("agent.events", input)
+    |> load_page()
+    |> Follow.start("agent.timeline", Timeline.limit_to_page(input))
   end
 
   @impl true
@@ -81,25 +82,27 @@ defmodule WardrikWeb.ChatLive do
 
   @impl true
   def handle_info({Follow, _message} = message, socket),
-    do: {:noreply, Follow.handle(message, socket, &load/1, on_event: &Timeline.add_draft/2)}
+    do: {:noreply, Follow.handle(message, socket, &load/1, on_event: &Timeline.put_change/2)}
 
   def handle_info(:refresh, socket), do: {:noreply, refresh(socket)}
 
   defp load(socket) do
-    scope = socket.assigns.scope
+    case read(socket.assigns.scope, socket.assigns.input) do
+      {:ok, read} ->
+        socket
+        |> assign(:read, read)
+        |> refresh()
 
-    with {:ok, read} <- read(scope, socket.assigns.input),
-         {:ok, timeline} <-
-           Wardrik.Scope.run(
-             scope,
-             "agent.timeline",
-             Timeline.limit_to_page(socket.assigns.input)
-           ) do
-      socket
-      |> assign(:read, read)
-      |> Timeline.put_timeline(timeline)
-      |> refresh()
-    else
+      {:error, error} ->
+        put_flash(socket, :error, error.message)
+    end
+  end
+
+  defp load_page(socket) do
+    page = Timeline.limit_to_page(socket.assigns.input)
+
+    case Wardrik.Scope.run(socket.assigns.scope, "agent.timeline", page) do
+      {:ok, timeline} -> Timeline.put_timeline(socket, timeline)
       {:error, error} -> put_flash(socket, :error, error.message)
     end
   end

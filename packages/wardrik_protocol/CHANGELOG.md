@@ -4,6 +4,9 @@
 
 - A run has `triggers`: in `wardrik.run.started`, the names of the triggers that sent the messages
   the run answers.
+- `agent.timeline` streams with `Accept: text/event-stream`: the newest page first, then the items
+  each change touches, a clear, or a piece of streamed text. `Wardrik.Agent.stream_timeline` returns
+  those changes as maps.
 - An agent definition takes `keep_reasoning`. Set it to `true` to keep the model's reasoning in the
   agent's history after each turn.
 - `agent.timeline` takes the `limit` and `before` query parameters, to read a conversation one page

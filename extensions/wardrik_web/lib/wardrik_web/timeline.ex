@@ -126,6 +126,61 @@ defmodule WardrikWeb.Timeline do
     end
   end
 
+  @doc """
+  Shows one element of `agent.timeline`'s stream, as `WardrikWeb.Follow` hands it on with
+  `on_event`: the newest page, the items that an event changed, the conversation cleared, or a
+  piece of an answer as the model streams it.
+
+  A streamed answer stays a draft until its run holds the finished text.
+  """
+  @spec put_change(map(), Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def put_change(%{"more" => _more} = page, socket), do: put_timeline(socket, page)
+
+  def put_change(%{"cleared" => true}, socket) do
+    socket
+    |> assign(shown: [], more: false)
+    |> stream_items([], reset: true)
+  end
+
+  def put_change(%{"delta" => %{"message" => id, "text" => text}}, socket) do
+    socket
+    |> update(:received, &Map.update(&1, id, text, fn received -> received <> text end))
+    |> schedule_draw()
+  end
+
+  def put_change(%{"items" => items}, socket) do
+    changed = Enum.map(items, &{&1["id"], :erlang.phash2(&1)})
+
+    socket
+    |> update(:shown, &replace_shown(&1, changed))
+    |> drop_answered(items)
+    |> drop_sent()
+    |> stream_items(items, [])
+  end
+
+  defp replace_shown(shown, changed) do
+    versions = Map.new(changed)
+    known = MapSet.new(shown, &elem(&1, 0))
+    kept = Enum.map(shown, fn {id, version} -> {id, Map.get(versions, id, version)} end)
+    kept ++ Enum.reject(changed, &MapSet.member?(known, elem(&1, 0)))
+  end
+
+  defp drop_answered(socket, items) do
+    items
+    |> Enum.flat_map(&(&1["steps"] || []))
+    |> Enum.filter(&match?(%{"type" => "text", "live" => false}, &1))
+    |> Enum.map(&String.replace_prefix(&1["id"], "text-", ""))
+    |> drop_drafts(socket)
+  end
+
+  defp drop_drafts([], socket), do: socket
+
+  defp drop_drafts(answered, socket) do
+    socket
+    |> update(:received, &Map.drop(&1, answered))
+    |> draw()
+  end
+
   defp stream_items(socket, items, opts) do
     linked = Enum.map(items, &link_sign_ins(socket, &1))
     stream(socket, :items, linked, opts)

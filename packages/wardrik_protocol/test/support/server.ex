@@ -29,6 +29,15 @@ defmodule Wardrik.Test.Server do
   @impl Wardrik.Server
   def stream(%Wardrik.Server.Request{
         scope: %Wardrik.Scope{wardrik: test},
+        operation: "agent.timeline",
+        input: input
+      }) do
+    send(test, {:streamed, "agent.timeline", input})
+    {:ok, [{%{"items" => [], "more" => false}, nil}, {%{"items" => [], "cleared" => true}, nil}]}
+  end
+
+  def stream(%Wardrik.Server.Request{
+        scope: %Wardrik.Scope{wardrik: test},
         operation: id,
         input: input
       }) do

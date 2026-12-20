@@ -299,12 +299,10 @@ defmodule WardrikWeb.ChatTest do
     conn: conn
   } do
     {:ok, view, _html} = live(conn, "/ops/chat/triage")
-    message = %{"message" => %{"id" => "m9"}}
 
-    for delta <- ["One.\n\n", "Tw", "o."] do
-      data = Map.put(message, "delta", delta)
-      event = %{"type" => "wardrik.message.delta", "data" => data}
-      send(view.pid, {WardrikWeb.Follow, {:event, event, nil}})
+    for text <- ["One.\n\n", "Tw", "o."] do
+      delta = %{"delta" => %{"message" => "m9", "text" => text}}
+      send(view.pid, {WardrikWeb.Follow, {:event, delta, nil}})
     end
 
     send(view.pid, {Timeline, :draw})
@@ -312,14 +310,27 @@ defmodule WardrikWeb.ChatTest do
     assert has_element?(view, "#draft-m9 p", "One.")
     assert has_element?(view, "#draft-m9 p", "Two.")
 
-    event = %{"type" => "wardrik.message.completed", "data" => message}
-    send(view.pid, {WardrikWeb.Follow, {:event, event, nil}})
-    render(view)
-    assert has_element?(view, "#draft-m9 p", "Two.")
+    answer = %{"id" => "text-m9", "type" => "text", "text" => "One.\n\nThree.", "live" => false}
+    run = %{"id" => "r9", "kind" => "run", "status" => "completed", "steps" => [answer]}
+    send(view.pid, {WardrikWeb.Follow, {:event, %{"items" => [run]}, nil}})
 
-    send(view.pid, {WardrikWeb.Follow, :reload})
-    render(view)
+    assert render(view) =~ "Three."
     refute has_element?(view, "#draft-m9")
+  end
+
+  test "shows each item the stream changes, and starts over where the conversation was cleared",
+       %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/chat/triage")
+    assert html =~ "File the flaky test"
+
+    asked = %{"id" => "m9", "kind" => "user", "text" => "Anything else?", "sender" => "ana"}
+    send(view.pid, {WardrikWeb.Follow, {:event, %{"items" => [asked]}, nil}})
+    assert render(view) =~ "Anything else?"
+
+    send(view.pid, {WardrikWeb.Follow, {:event, %{"items" => [], "cleared" => true}, nil}})
+    html = render(view)
+    refute html =~ "File the flaky test"
+    refute html =~ "Anything else?"
   end
 
   test "splits markdown into blocks, and keeps code and lists whole" do

@@ -138,6 +138,54 @@ defmodule Wardrik.OperationsTest do
                run!(scope, "agent.events", %{"agent" => "acme/triage", "after" => next})
     end
 
+    test "streams its timeline: the newest page, then what each change touches", %{
+      fake: fake,
+      wardrik: wardrik,
+      scope: scope
+    } do
+      answers(fake, [answer("One."), answer("Two.")])
+      start_agent(wardrik, "acme/triage")
+      run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Hi"})
+      until("wardrik.run.completed")
+
+      {:ok, stream} =
+        Wardrik.stream(scope, "agent.timeline", %{"agent" => "acme/triage", "limit" => 1})
+
+      test = self()
+      start_supervised!({Task, fn -> Enum.each(stream, &send(test, {:timeline, &1})) end})
+
+      assert_receive {:timeline,
+                      {%{
+                         "items" => [%{"kind" => "run", "status" => "completed"}],
+                         "more" => true
+                       }, nil}}
+
+      run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Again"})
+
+      assert_receive {:timeline, {%{"items" => [%{"kind" => "user", "text" => "Again"}]}, nil}}
+      assert_receive {:timeline, {%{"delta" => %{"message" => _id, "text" => "Two."}}, nil}}
+
+      assert_receive {:timeline,
+                      {%{
+                         "items" => [
+                           %{
+                             "kind" => "run",
+                             "status" => "completed",
+                             "steps" => [%{"text" => "Two."}]
+                           }
+                         ]
+                       }, nil}}
+
+      cleared = {"conversation.cleared", "agents/acme/triage", %{"messages_before" => 4}}
+
+      :ok =
+        wardrik
+        |> Wardrik.events()
+        |> Wardrik.EventLog.append({"acme/triage", nil}, cleared)
+
+      assert_receive {:timeline, {%{"items" => [], "cleared" => true}, nil}}
+    end
+
     test "stops what it's doing", %{fake: fake, wardrik: wardrik, scope: scope} do
       answers(fake, [calling([call("call_1", "echo", %{"text" => "hi"})])])
       start_agent(wardrik, "acme/triage")

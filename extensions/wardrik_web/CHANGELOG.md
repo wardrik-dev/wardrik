@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The chat page follows the timeline's stream and shows each change as it comes, instead of reading
+  the newest page again after each event. It needs a Wardrik with a streaming `agent.timeline`.
 - The Settings page of a Wardrik daemon has a Notify field in Agent defaults, for where agents that
   don't set `notify` send their notifications.
 - A call that waits for a person to sign in shows as a card with a button to connect the account,

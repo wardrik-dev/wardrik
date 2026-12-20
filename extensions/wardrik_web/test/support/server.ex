@@ -496,6 +496,12 @@ defmodule WardrikWeb.Test.Server do
   end
 
   @impl true
+  def stream(%Request{operation: "agent.timeline", input: input}) do
+    Agent.update(__MODULE__, &[{:stream, "agent.timeline", input} | &1])
+    {:ok, page} = reply("agent.timeline", input)
+    {:ok, [{Map.delete(page, "cursor"), nil}]}
+  end
+
   def stream(%Request{operation: id, input: input}) do
     Agent.update(__MODULE__, &[{:stream, id, input} | &1])
 

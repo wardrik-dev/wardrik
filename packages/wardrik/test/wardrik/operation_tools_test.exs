@@ -131,6 +131,8 @@ defmodule Wardrik.OperationToolsTest do
 
     assert_received {:prompted, "How are things?", tools}
     assert "agent_runs" in tools and "deployment_runtime" in tools and "audit_list" in tools
+    assert "agent_timeline" in tools
+    refute Enum.any?(tools, &(&1 in ["agent_events", "events_list"]))
     assert Enum.count(tools, &(&1 == "agent_read")) == 1
     refute Enum.any?(tools, &(&1 in ["agent_approve", "agent_deny", "agent_decide"]))
     refute Enum.any?(tools, &String.starts_with?(&1, ["hook_", "channel_", "agent_stop"]))
@@ -177,11 +179,12 @@ defmodule Wardrik.OperationToolsTest do
     assert %{"status" => "asleep"} = run!(scope, "agent.read", %{"agent" => "acme/worker"})
   end
 
-  test "never gives deciding calls, streams, or what agents/* gives", %{scope: scope} do
+  test "never gives deciding calls, raw event logs, or what agents/* gives", %{scope: scope} do
     for tool <- [
           "ops/agent.approve",
           "ops/hook.deliver",
           "ops/events.list",
+          "ops/agent.events",
           "ops/agent.define",
           "ops/nope"
         ] do

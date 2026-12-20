@@ -52,6 +52,15 @@ defmodule Wardrik.ServerTest do
     assert_received {:streamed, "agent.events", %{"agent" => "acme/triage"}}
   end
 
+  test "streams a timeline as its changes, the newest page first", %{scope: scope} do
+    assert {:ok, stream} = Wardrik.Agent.stream_timeline(scope, "acme/triage")
+
+    assert [%{"items" => [], "more" => false}, %{"items" => [], "cleared" => true}] =
+             Enum.to_list(stream)
+
+    assert_received {:streamed, "agent.timeline", %{"agent" => "acme/triage"}}
+  end
+
   test "replies with what the server follows, and says how the run ended", %{scope: scope} do
     assert {:ok, %Wardrik.Reply{text: "Re: hi"}} = Wardrik.Agent.reply(scope, "acme/triage", "hi")
 

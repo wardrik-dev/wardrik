@@ -59,17 +59,22 @@ defmodule Wardrik.Operations.Functions do
     do: define(operation, name(operation), operation.summary, quote(do: term()), &handle_run/3)
 
   defp stream(operation) do
-    lead =
-      "#{operation.summary}, then follow new events as they arrive. Returns `{:ok, stream}` of `{%Wardrik.Event{}, cursor}` pairs."
-
     define(
       operation,
       :"stream_#{name(operation)}",
-      lead,
+      stream_lead(operation),
       quote(do: {:ok, Enumerable.t()}),
       &handle_stream/3
     )
   end
+
+  defp stream_lead(%{id: "agent.timeline"} = operation),
+    do:
+      "#{operation.summary}, then follow each change as it happens. Returns `{:ok, stream}` of maps: the newest page first, with `\"items\"` and `\"more\"`, then for each change the items it touched, `\"cleared\"` or a streamed `\"delta\"`."
+
+  defp stream_lead(operation),
+    do:
+      "#{operation.summary}, then follow new events as they arrive. Returns `{:ok, stream}` of `{%Wardrik.Event{}, cursor}` pairs."
 
   defp handle_run(id, scope, input) do
     quote do
@@ -81,7 +86,7 @@ defmodule Wardrik.Operations.Functions do
   defp handle_stream(id, scope, input) do
     quote do
       with {:ok, stream} <- Wardrik.Scope.stream(unquote(scope), unquote(id), unquote(input)),
-           do: {:ok, Stream.map(stream, &Types.event/1)}
+           do: {:ok, Types.decode_stream(unquote(id), stream)}
     end
   end
 

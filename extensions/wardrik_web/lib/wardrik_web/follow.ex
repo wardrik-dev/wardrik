@@ -2,7 +2,9 @@ defmodule WardrikWeb.Follow do
   @moduledoc """
   Keeps a LiveView up to date with a streamed operation.
 
-  When events arrive, it reloads the view. It reloads at most once every 250 ms.
+  When events arrive, it reloads the view. It reloads at most once every 250 ms. Streamed text,
+  as a `wardrik.message.delta` event or a timeline's `"delta"`, and progress updates don't change
+  what a reload shows, so they don't reload it.
 
       def mount(_params, _session, socket),
         do: {:ok, socket |> load() |> WardrikWeb.Follow.start("events.list", %{})}
@@ -22,7 +24,6 @@ defmodule WardrikWeb.Follow do
 
   @wait 250
   @retry 5_000
-  # Text deltas and progress updates don't change what a reload shows.
   @quiet ~w(wardrik.message.delta wardrik.reasoning.delta wardrik.tool_call.progress wardrik.subagent.progress)
 
   @doc """
@@ -117,7 +118,7 @@ defmodule WardrikWeb.Follow do
     socket = keep_cursor(socket, cursor)
     socket = Keyword.get(opts, :on_event, fn _event, socket -> socket end).(event, socket)
 
-    if socket.assigns.due or event["type"] in @quiet do
+    if socket.assigns.due or quiet?(event) do
       socket
     else
       Process.send_after(self(), {__MODULE__, :reload}, @wait)
@@ -142,6 +143,9 @@ defmodule WardrikWeb.Follow do
     do: resume(socket)
 
   def handle({__MODULE__, :retry}, socket, _reload, _opts), do: socket
+
+  defp quiet?(%{"delta" => _text}), do: true
+  defp quiet?(event), do: event["type"] in @quiet
 
   defp keep_cursor(%{assigns: %{followed: {id, input}}} = socket, cursor) when is_binary(cursor),
     do: assign(socket, :followed, {id, Map.put(input, "after", cursor)})
