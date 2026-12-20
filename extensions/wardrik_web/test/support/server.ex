@@ -168,6 +168,7 @@ defmodule WardrikWeb.Test.Server do
            %{
              "id" => "r2",
              "conversation" => "C1",
+             "triggers" => ["sweep"],
              "status" => "failed",
              "started_at" => "2026-11-10T17:00:00Z",
              "error" => "The model timed out.",
@@ -191,7 +192,12 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("agent.calls", _input),
     do:
-      {:ok, %{"calls" => [%{"id" => "toolu_2", "name" => "github__search", "elapsed_ms" => 900}]}}
+      {:ok,
+       %{
+         "calls" => [
+           %{"id" => "toolu_2", "name" => "github__search", "elapsed_ms" => 900, "run" => "r1"}
+         ]
+       }}
 
   defp reply("agent.events", _input),
     do:
@@ -203,6 +209,7 @@ defmodule WardrikWeb.Test.Server do
              "type" => "wardrik.run.started",
              "time" => "2026-11-10T18:00:00Z",
              "agent" => "triage",
+             "traceparent" => "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
              "data" => %{"model" => "zai:glm"}
            }
          ]

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An agent's triggers show each trigger's last run, how many of its runs failed in a row, and a link
+  to all its runs. Each run names the triggers that started it, linked to their runs.
+- An agent's running calls and its events link to the run they're part of.
 - An agent's page has a Conversations tab, which lists its conversations with their status, each
   linked to its timeline and its runs.
 - An agent's runs cover all its conversations, unless the page is on one. Each run links to its

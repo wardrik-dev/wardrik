@@ -31,6 +31,7 @@ defmodule Wardrik.EventLog.Runs do
           started_at: String.t(),
           finished_at: String.t() | nil,
           source: String.t() | nil,
+          triggers: [String.t()],
           model: String.t() | nil,
           tool_calls: non_neg_integer(),
           tool_errors: non_neg_integer(),
@@ -70,7 +71,7 @@ defmodule Wardrik.EventLog.Runs do
 
     run =
       id
-      |> start(event, source(runs, data["run"]))
+      |> start(event, data["run"], source(runs, data["run"]))
       |> keep(runs, event)
 
     %{runs | runs: Map.put(runs.runs, id, run), order: [id | runs.order]}
@@ -92,6 +93,13 @@ defmodule Wardrik.EventLog.Runs do
   end
 
   def handle_event(_event, runs), do: runs
+
+  @doc "Keeps only the runs that the trigger `name` started, so that `totals/1` counts only those."
+  @spec keep_trigger(t(), String.t()) :: t()
+  def keep_trigger(%__MODULE__{runs: runs, order: order} = state, name) do
+    kept = Enum.filter(order, &(name in runs[&1].triggers))
+    %{state | order: kept}
+  end
 
   @doc "Returns the runs, newest first."
   @spec runs(t()) :: [run()]
@@ -146,13 +154,14 @@ defmodule Wardrik.EventLog.Runs do
   defp last_at([newest | _older]), do: newest.started_at
   defp last_at([]), do: nil
 
-  defp start(id, event, source) do
+  defp start(id, event, run, source) do
     %{
       id: id,
       status: :running,
       started_at: event["time"],
       finished_at: nil,
       source: source,
+      triggers: Map.get(run, "triggers", []),
       model: nil,
       tool_calls: 0,
       tool_errors: 0,

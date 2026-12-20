@@ -13,7 +13,15 @@ defmodule WardrikWeb.TriggersComponent do
   @impl true
   def mount(socket),
     do:
-      {:ok, assign(socket, triggers: nil, next_runs: %{}, paused: %{}, editing: nil, params: %{})}
+      {:ok,
+       assign(socket,
+         triggers: nil,
+         next_runs: %{},
+         paused: %{},
+         last_runs: %{},
+         editing: nil,
+         params: %{}
+       )}
 
   @impl true
   def update(assigns, socket) do
@@ -29,7 +37,8 @@ defmodule WardrikWeb.TriggersComponent do
         assign(socket,
           triggers: definition["triggers"] || [],
           next_runs: answer["next_runs"] || %{},
-          paused: answer["paused"] || %{}
+          paused: answer["paused"] || %{},
+          last_runs: read_last_runs(socket.assigns)
         )
 
       {:error, error} ->
@@ -37,6 +46,29 @@ defmodule WardrikWeb.TriggersComponent do
         |> assign(triggers: [])
         |> flash(:error, error.message)
     end
+  end
+
+  defp read_last_runs(%{scope: scope, agent: agent}) do
+    input = %{"agent" => agent, "all_conversations" => true}
+
+    case Wardrik.Scope.run(scope, "agent.runs", input) do
+      {:ok, %{"runs" => runs}} ->
+        runs
+        |> Enum.flat_map(&pair_triggers/1)
+        |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+        |> Map.new(fn {name, started} -> {name, summarize(started)} end)
+
+      {:error, _error} ->
+        %{}
+    end
+  end
+
+  defp pair_triggers(run), do: for(name <- run["triggers"] || [], do: {name, run})
+
+  defp summarize([last | _older] = runs) do
+    failing = Enum.find_index(runs, &(&1["status"] != "failed")) || length(runs)
+
+    %{"run" => last, "failing" => failing}
   end
 
   @impl true
@@ -175,7 +207,7 @@ defmodule WardrikWeb.TriggersComponent do
         <table :if={@triggers != []} class="list stack">
           <thead>
             <tr>
-              <th>Name</th><th>Kind</th><th>When</th><th>Next run</th><th></th>
+              <th>Name</th><th>Kind</th><th>When</th><th>Next run</th><th>Last run</th><th></th>
             </tr>
           </thead>
           <tbody>
@@ -190,6 +222,13 @@ defmodule WardrikWeb.TriggersComponent do
               <td data-label="When"><code>{when_text(trigger, @agent)}</code></td>
               <td data-label="Next run" class="when">
                 {next_run(@next_runs[trigger["name"]], @paused[trigger["name"]])}
+              </td>
+              <td data-label="Last run">
+                <.last_run
+                  last={@last_runs[trigger["name"]]}
+                  open={@open}
+                  runs={@started_by.(trigger["name"])}
+                />
               </td>
               <td class="num">
                 <span class="actions" style="justify-content: flex-end">
@@ -256,6 +295,26 @@ defmodule WardrikWeb.TriggersComponent do
           />
         </div>
       </form>
+    </div>
+    """
+  end
+
+  attr :last, :map, default: nil, doc: "The trigger's last run, and how many failed in a row."
+  attr :open, :any, required: true
+  attr :runs, :string, required: true, doc: "The path of the trigger's runs."
+
+  defp last_run(assigns) do
+    ~H"""
+    <span :if={!@last} class="sub">None yet</span>
+    <div :if={@last}>
+      <.link patch={@open.(@last["run"])} class="when" title={@last["run"]["started_at"]}>
+        {ago(@last["run"]["started_at"])}
+      </.link>
+      <.status value={@last["run"]["status"]} />
+      <div class="sub">
+        <span :if={@last["failing"] > 1} class="bad">{@last["failing"]} failed in a row · </span>
+        <.link patch={@runs}>All its runs</.link>
+      </div>
     </div>
     """
   end

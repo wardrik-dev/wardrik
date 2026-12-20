@@ -1,7 +1,7 @@
 defmodule Wardrik.Run do
   @moduledoc """
-  One run of an agent: its conversation, how it ended, how long it took, and what it used and
-  cost.
+  One run of an agent: its conversation, the triggers that started it, how it ended, how long it
+  took, and what it used and cost.
   """
 
   use Wardrik.Type,
@@ -12,6 +12,7 @@ defmodule Wardrik.Run do
       model: "model",
       source: "source",
       conversation: "conversation",
+      triggers: "triggers",
       error: "error",
       started_at: {"started_at", :datetime},
       finished_at: {"finished_at", :datetime},

@@ -1,7 +1,10 @@
 defmodule Wardrik.Call do
-  @moduledoc "A tool call an agent is running: its `id`, the tool's `name`, and `elapsed_ms`."
+  @moduledoc """
+  A tool call an agent is running: its `id`, the tool's `name`, `elapsed_ms`, and the ID of the
+  `run` it's part of.
+  """
 
   use Wardrik.Type,
     schema: ["calls", "properties", "calls", "items"],
-    fields: [id: "id", name: "name", elapsed_ms: "elapsed_ms"]
+    fields: [id: "id", name: "name", elapsed_ms: "elapsed_ms", run: "run"]
 end

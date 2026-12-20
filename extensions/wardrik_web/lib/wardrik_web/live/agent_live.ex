@@ -19,6 +19,9 @@ defmodule WardrikWeb.AgentLive do
     {"events", "Events"}
   ]
 
+  @in_runs ~w(wardrik.run. wardrik.tool_call. wardrik.step. wardrik.message.started
+              wardrik.message.completed wardrik.message.retrying)
+
   @impl true
   def mount(%{"agent" => agent} = params, _session, socket) do
     names = socket.assigns.names.([agent])
@@ -41,7 +44,7 @@ defmodule WardrikWeb.AgentLive do
       )
       |> assign(tabs: tabs(params["conversation"]), tab: nil, file: nil, read: nil)
       |> assign(data: nil, error: nil)
-      |> assign(run_id: nil, run: nil)
+      |> assign(run_id: nil, run: nil, trigger: nil)
       |> Timeline.init()
       |> assign(runtime: nil, runtime_at: nil, work: nil)
       |> assign(:nodes, nodes(socket.assigns.scope))
@@ -59,7 +62,7 @@ defmodule WardrikWeb.AgentLive do
 
     socket =
       socket
-      |> assign(tab: tab, file: params["file"], run_id: params["run"])
+      |> assign(tab: tab, file: params["file"], run_id: params["run"], trigger: params["trigger"])
       |> Timeline.forget_shown()
       |> load()
 
@@ -123,8 +126,10 @@ defmodule WardrikWeb.AgentLive do
   defp load(socket) do
     scope = socket.assigns.scope
 
+    input = put_trigger(socket.assigns.input, socket.assigns.tab, socket.assigns.trigger)
+
     with {:ok, read} <- Wardrik.Scope.run(scope, "agent.read", socket.assigns.input),
-         {:ok, data} <- tab(scope, socket.assigns.tab, socket.assigns.input) do
+         {:ok, data} <- tab(scope, socket.assigns.tab, input) do
       socket
       |> assign(read: read, error: nil)
       |> put_data(data)
@@ -132,6 +137,11 @@ defmodule WardrikWeb.AgentLive do
       {:error, error} -> assign(socket, error: error.message)
     end
   end
+
+  defp put_trigger(input, "runs", trigger) when is_binary(trigger),
+    do: Map.put(input, "trigger", trigger)
+
+  defp put_trigger(input, _tab, _trigger), do: input
 
   defp put_data(%{assigns: %{tab: "timeline"}} = socket, timeline) do
     socket
@@ -233,13 +243,26 @@ defmodule WardrikWeb.AgentLive do
   defp choose_tab(nil), do: "runs"
   defp choose_tab(_conversation), do: "timeline"
 
-  defp run_path(dashboard, agent, run),
+  defp run_path(dashboard, agent, run, trigger),
     do:
       WardrikWeb.path(dashboard, ["agents", agent], %{
         "conversation" => run["conversation"],
         "tab" => "runs",
+        "trigger" => trigger,
         "run" => run["id"]
       })
+
+  defp trigger_path(dashboard, agent, trigger),
+    do: WardrikWeb.path(dashboard, ["agents", agent], %{"tab" => "runs", "trigger" => trigger})
+
+  defp event_run_path(dashboard, agent, conversation, %{"type" => type} = event) do
+    with true <- String.starts_with?(type, @in_runs),
+         "00-" <> <<run::binary-32, "-", _rest::binary>> <- event["traceparent"] do
+      run_path(dashboard, agent, %{"id" => run, "conversation" => conversation}, nil)
+    else
+      _none -> nil
+    end
+  end
 
   defp conversation_path(dashboard, agent, conversation, tab),
     do:
@@ -330,7 +353,10 @@ defmodule WardrikWeb.AgentLive do
           totals={@data["totals"]}
           run={@run}
           run_id={@run_id}
-          open={&run_path(@dashboard, @agent, &1)}
+          open={&run_path(@dashboard, @agent, &1, @trigger)}
+          started_by={&trigger_path(@dashboard, @agent, &1)}
+          trigger={@trigger}
+          everything={tab_path(@dashboard, @agent, @conversation, "runs")}
           converse={&conversation_path(@dashboard, @agent, &1, nil)}
           all={!@conversation}
         />
@@ -339,7 +365,11 @@ defmodule WardrikWeb.AgentLive do
           conversations={@data["conversations"]}
           path={&conversation_path(@dashboard, @agent, &1, &2)}
         />
-        <.calls :if={@tab == "calls" && @data} calls={@data["calls"]} />
+        <.calls
+          :if={@tab == "calls" && @data}
+          calls={@data["calls"]}
+          open={&run_path(@dashboard, @agent, %{"id" => &1, "conversation" => @conversation}, nil)}
+        />
         <.live_component
           :if={@tab == "definition"}
           module={WardrikWeb.DefinitionComponent}
@@ -356,8 +386,14 @@ defmodule WardrikWeb.AgentLive do
           id="triggers"
           scope={@scope}
           agent={@agent}
+          open={&run_path(@dashboard, @agent, &1, nil)}
+          started_by={&trigger_path(@dashboard, @agent, &1)}
         />
-        <.events :if={@tab == "events" && @data} events={@data["events"]} />
+        <.events
+          :if={@tab == "events" && @data}
+          events={@data["events"]}
+          open={&event_run_path(@dashboard, @agent, @conversation, &1)}
+        />
         <.access :if={@tab == "access" && @data} access={@data} dashboard={@dashboard} />
       </div>
 
@@ -447,9 +483,18 @@ defmodule WardrikWeb.AgentLive do
   attr :open, :any, required: true, doc: "Returns the path that opens a run."
   attr :converse, :any, required: true, doc: "Returns the path of a conversation's timeline."
   attr :all, :boolean, default: false, doc: "Whether the runs are of all the conversations."
+  attr :started_by, :any, required: true, doc: "Returns the path of a trigger's runs."
+  attr :trigger, :string, default: nil, doc: "The trigger whose runs these are, if only its."
+  attr :everything, :string, required: true, doc: "The path of all the runs."
 
   defp runs(assigns) do
     ~H"""
+    <div :if={@trigger} class="card">
+      <header>
+        Runs that {@trigger} started
+        <.link patch={@everything} class="btn small">Show all runs</.link>
+      </header>
+    </div>
     <div class="stats">
       <div class="stat">
         <b>{micro_usd(@totals["cost_micro_usd"])}</b><span>spent</span>
@@ -489,6 +534,9 @@ defmodule WardrikWeb.AgentLive do
               <div class="sub">
                 <code :if={run["model"]}>{run["model"]}</code>
                 <span :if={run["source"]}> · from {run["source"]}</span>
+                <span :for={trigger <- run["triggers"] || []}>
+                  · by <.link patch={@started_by.(trigger)}>{trigger}</.link>
+                </span>
               </div>
             </td>
             <td :if={@all} data-label="Conversation">
@@ -678,6 +726,7 @@ defmodule WardrikWeb.AgentLive do
   defp rules(policies), do: Enum.reject(policies, &(&1 == %{}))
 
   attr :calls, :list, required: true
+  attr :open, :any, required: true, doc: "Returns the path that opens a run, given its ID."
 
   defp calls(assigns) do
     ~H"""
@@ -685,13 +734,16 @@ defmodule WardrikWeb.AgentLive do
       <table class="list">
         <thead>
           <tr>
-            <th>Call</th><th>Tool</th><th class="num">Running for</th><th></th>
+            <th>Call</th><th>Tool</th><th>Run</th><th class="num">Running for</th><th></th>
           </tr>
         </thead>
         <tbody>
           <tr :for={call <- @calls} :key={call["id"]}>
             <td class="mono">{call["id"]}</td>
             <td class="mono">{call["name"]}</td>
+            <td>
+              <.link :if={call["run"]} patch={@open.(call["run"])}>Open its run</.link>
+            </td>
             <td class="num">{Float.round(call["elapsed_ms"] / 1000, 1)}s</td>
             <td class="num">
               <button class="btn small danger" phx-click="kill" phx-value-call={call["id"]}>Stop call</button>
