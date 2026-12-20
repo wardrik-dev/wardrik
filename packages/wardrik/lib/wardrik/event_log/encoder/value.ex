@@ -51,6 +51,15 @@ defmodule Wardrik.EventLog.Encoder.Value do
     do: put(%{"id" => id}, "name", attributes[:name])
 
   @doc """
+  Encodes the scope's actor, which sent a message for its sender, as one of
+  `%{"channel" => name}`, `%{"agent" => id}`, `%{"app" => token_id}` or
+  `%{"declaration" => name}`.
+  """
+  @spec encode_actor(Wardrik.Scope.actor() | nil) :: map() | nil
+  def encode_actor(nil), do: nil
+  def encode_actor({kind, name}), do: %{Atom.to_string(kind) => name}
+
+  @doc """
   Encodes any term as JSON. Maps get string keys, atoms become strings and structs become maps.
   Content parts are encoded as in a message, so an image has its type but not its data.
   """

@@ -144,9 +144,7 @@ defmodule Wardrik.Chat.Workspace do
   defp offer_in(workspace, scope) do
     case Wardrik.Agents.list(scope) do
       {:ok, agents} ->
-        agents
-        |> Enum.filter(&(&1.conversation == nil))
-        |> Enum.flat_map(&offer(scope, workspace, &1.id))
+        Enum.flat_map(agents, &offer(scope, workspace, &1.id))
 
       {:error, _error} ->
         []

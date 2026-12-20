@@ -209,11 +209,8 @@ defmodule WardrikWeb.AgentLive do
   defp tab(scope, "runs", input),
     do: Wardrik.Scope.run(scope, "agent.runs", Map.put(input, "all_conversations", true))
 
-  defp tab(scope, "conversations", %{"agent" => agent}) do
-    with {:ok, %{"agents" => entries}} <-
-           Wardrik.Scope.run(scope, "agents.list", %{"agents" => [agent]}),
-         do: {:ok, %{"conversations" => Enum.filter(entries, & &1["conversation"])}}
-  end
+  defp tab(scope, "conversations", %{"agent" => agent}),
+    do: Wardrik.Scope.run(scope, "conversations.list", %{"agent" => agent, "limit" => 500})
 
   defp tab(scope, "calls", input), do: Wardrik.Scope.run(scope, "agent.calls", input)
 
@@ -675,21 +672,20 @@ defmodule WardrikWeb.AgentLive do
       <table class="list stack">
         <thead>
           <tr>
-            <th>Conversation</th><th>Status</th><th class="num">Queued</th><th>Node</th><th></th>
+            <th>Conversation</th><th>Status</th><th class="num">Waiting</th><th>Last message</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr :for={entry <- @conversations} :key={entry["conversation"]}>
+          <tr :for={entry <- @conversations} :key={entry["id"]}>
             <td class="lead">
-              <.link navigate={@path.(entry["conversation"], nil)} class="mono">
-                {entry["conversation"]}
-              </.link>
+              <.link navigate={@path.(entry["id"], nil)} title={entry["id"]}>{entry["title"]}</.link>
             </td>
             <td data-label="Status"><.status value={entry["status"]} /></td>
-            <td class="num" data-label="Queued">{entry["pending"]}</td>
-            <td class="mono" data-label="Node">{entry["node"] || "—"}</td>
+            <td class="num" data-label="Waiting">{entry["waiting"]}</td>
+            <td class="sub" data-label="Last message">{ago(entry["last_message_at"])}</td>
             <td class="num">
-              <.link navigate={@path.(entry["conversation"], "runs")}>Runs</.link>
+              <.link navigate={@path.(entry["id"], "runs")}>Runs</.link>
             </td>
           </tr>
         </tbody>

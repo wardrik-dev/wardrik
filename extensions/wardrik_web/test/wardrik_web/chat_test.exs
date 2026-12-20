@@ -118,7 +118,7 @@ defmodule WardrikWeb.ChatTest do
 
     assert {path, _flash} = assert_redirect(view)
     assert %URI{path: "/ops/chat/triage", query: query} = URI.parse(path)
-    assert %{"conversation" => "web " <> _stamp = conversation} = URI.decode_query(query)
+    assert %{"conversation" => "conv_" <> _id = conversation} = URI.decode_query(query)
 
     {:ok, _chat, html} = live(conn, path)
     refute html =~ "no such"
@@ -462,12 +462,10 @@ defmodule WardrikWeb.ChatTest do
     assert Drafts.split_blocks("1. a\n\n2. b\n\n   c") == [{"1. a\n\n2. b\n\n   c", 0}]
   end
 
-  test "folds older conversations, and names a channel's threads by when they started", %{
-    conn: conn
-  } do
+  test "lists conversations by title, and folds the older ones", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/ops/chat/digest")
 
-    assert html =~ "slack 2026-11-16 00:00"
+    assert html =~ "Digest for day 0"
     assert html =~ "2 older"
   end
 

@@ -29,38 +29,42 @@ defmodule WardrikSlack.Home.Agents do
     do: [header("Agents"), Blocks.section("No agents are available to you here yet.")]
 
   defp page(workspace, scope, offers) do
-    {:ok, conversations} = Wardrik.Agents.list(scope, agents: Enum.map(offers, & &1.agent))
-    waiting = for %Wardrik.Agent{status: :parked} = parked <- conversations, do: parked
+    {:ok, agents} = Wardrik.Agents.list(scope, agents: Enum.map(offers, & &1.agent))
+    waiting = Enum.flat_map(agents, &list_waiting(scope, &1))
 
-    [header("Agents") | Enum.map(offers, &describe_agent(&1, conversations))] ++
+    [header("Agents") | Enum.map(offers, &describe_agent(&1, agents, waiting))] ++
       [header("Waiting for a decision") | calls(workspace, scope, waiting)]
   end
 
+  defp list_waiting(scope, %Wardrik.Agent{id: id, status: :parked}) do
+    {:ok, conversations} = Wardrik.Conversations.list(scope, agent: id)
+    parked = for %Wardrik.Conversation{id: held, status: :parked} <- conversations, do: {id, held}
+    [{id, nil} | parked]
+  end
+
+  defp list_waiting(_scope, _agent), do: []
+
   defp header(text), do: %{type: "header", text: Blocks.plain(text)}
 
-  defp describe_agent(%Offer{agent: agent} = offer, conversations) do
-    statuses = for %Wardrik.Agent{id: ^agent, status: status} <- conversations, do: status
+  defp describe_agent(%Offer{agent: agent} = offer, agents, waiting) do
+    status = Enum.find_value(agents, :asleep, &(&1.id == agent and &1.status))
+    held = Enum.count(waiting, &match?({^agent, conversation} when conversation != nil, &1))
     about = if offer.description, do: "\n" <> offer.description, else: ""
 
-    Blocks.section("*#{offer.name || agent}* · #{describe_status(statuses)}#{about}")
+    Blocks.section("*#{offer.name || agent}* · #{describe_status(status, held)}#{about}")
   end
 
-  defp describe_status(statuses) do
-    waiting = Enum.count(statuses, &(&1 == :parked))
-
-    cond do
-      :running in statuses -> "Working"
-      waiting == 1 -> "Waiting on 1 conversation"
-      waiting > 1 -> "Waiting on #{waiting} conversations"
-      :unreadable in statuses -> "Can't be read"
-      true -> "Idle"
-    end
-  end
+  defp describe_status(:running, _held), do: "Working"
+  defp describe_status(:parked, 1), do: "Waiting on 1 conversation"
+  defp describe_status(:parked, 0), do: "Waiting on a person"
+  defp describe_status(:parked, held), do: "Waiting on #{held} conversations"
+  defp describe_status(:unreadable, _held), do: "Can't be read"
+  defp describe_status(_status, _held), do: "Idle"
 
   defp calls(_workspace, _scope, []), do: [Blocks.section("Nothing is waiting for a decision.")]
 
   defp calls(workspace, scope, waiting) do
-    for %Wardrik.Agent{id: agent, conversation: conversation} <- waiting,
+    for {agent, conversation} <- waiting,
         {:ok, %Wardrik.Agent{interrupts: interrupts}} <-
           [Wardrik.Agent.read(scope, agent, conversation: conversation)],
         link = link(workspace, conversation),

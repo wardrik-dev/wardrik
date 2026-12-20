@@ -116,7 +116,7 @@ defmodule WardrikDaemon.WebTest do
     cookie = hd(String.split(cookie, ";"))
 
     assert fetch(context.url <> "/web", cookie).body =~
-             "All agents and conversations you can access."
+             "All agents you can access."
 
     # With one agent, the chat opens it, by name.
     opened = fetch(context.url <> "/web/chat", cookie)

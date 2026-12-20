@@ -22,8 +22,8 @@ defmodule Wardrik.Testing.Server do
     * `:authorize` decides each operation and stream first.
     * An operation returns the protocol's example output, or `nil`.
     * The agent `missing` is never found.
-    * The `:offered` agents are listed and defined. Conversations that wait on a person are
-      listed too.
+    * The `:offered` agents are listed and defined, each once, parked if a conversation waits on
+      a person. `conversations.list` lists those conversations.
     * `agent.read` says whether the conversation waits on a person.
     * A message is answered as `Wardrik.Testing.Script` says.
     * A stream with `"after" => "nope"` fails with `:invalid_request`.
@@ -165,19 +165,43 @@ defmodule Wardrik.Testing.Server do
     :ok
   end
 
+  defp pick_status(held, agent) do
+    statuses = for {{^agent, _conversation}, {status, _interrupts}} <- held, do: status
+    if "parked" in statuses, do: "parked", else: "idle"
+  end
+
   defp answer(_scope, _id, %{"agent" => "missing" = agent}),
     do: {:error, Error.new(:not_found, "There's no agent #{agent}.")}
 
   defp answer(%Scope{wardrik: name}, "agents.list", _input) do
     %{offered: offered, held: held} = state(name)
-    agents = for offered <- offered, do: %{"id" => elem(offered, 0), "status" => "idle"}
+
+    agents =
+      for offered <- offered,
+          id = elem(offered, 0),
+          do: %{"id" => id, "status" => pick_status(held, id)}
+
+    {:ok, %{"agents" => agents}}
+  end
+
+  defp answer(%Scope{wardrik: name}, "conversations.list", _input) do
+    %{held: held} = state(name)
+    now = DateTime.to_iso8601(DateTime.utc_now())
 
     conversations =
-      for {{agent, conversation}, {status, _interrupts}} <- held,
-          conversation != nil,
-          do: %{"id" => agent, "conversation" => conversation, "status" => status}
+      for {{agent, id}, {status, interrupts}} <- held,
+          id != nil,
+          do: %{
+            "agent" => agent,
+            "id" => id,
+            "title" => id,
+            "started_at" => now,
+            "last_message_at" => now,
+            "status" => status,
+            "waiting" => length(interrupts)
+          }
 
-    {:ok, %{"agents" => agents ++ conversations}}
+    {:ok, %{"conversations" => conversations, "next" => nil}}
   end
 
   defp answer(%Scope{wardrik: name}, "agent.definition", %{"agent" => agent}) do

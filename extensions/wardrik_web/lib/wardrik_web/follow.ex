@@ -35,11 +35,7 @@ defmodule WardrikWeb.Follow do
   def agents(socket) do
     case Wardrik.Scope.run(socket.assigns.scope, "agents.list", %{}) do
       {:ok, %{"agents" => [_ | _] = agents}} ->
-        ids =
-          agents
-          |> Enum.map(& &1["id"])
-          |> Enum.uniq()
-
+        ids = Enum.map(agents, & &1["id"])
         start(socket, "events.list", %{"agents" => ids})
 
       _none ->

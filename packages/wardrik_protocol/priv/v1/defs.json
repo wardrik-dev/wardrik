@@ -754,6 +754,30 @@
         }
       },
       "description": "Options for a model call. Only these keys are accepted. The server sets all other model options."
+    },
+    "via": {
+      "type": "object",
+      "description": "What sent a message for its sender: a channel by name, another agent by ID, an app by its token's ID, or an agent file by name. Absent when the sender asked directly.",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "type": "string",
+          "description": "The channel's name, as slack."
+        },
+        "agent": {
+          "$ref": "urn:wardrik:schema:v1:defs#/$defs/agent_id"
+        },
+        "app": {
+          "type": "string",
+          "description": "The ID of the app token it came with."
+        },
+        "declaration": {
+          "type": "string",
+          "description": "The name of the agent file."
+        }
+      }
     }
   }
 }

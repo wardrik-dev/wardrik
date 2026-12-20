@@ -229,6 +229,7 @@ defmodule Wardrik.Operations.Lifecycle do
   @spec forget_agent(Wardrik.t(), String.t()) :: :ok | {:error, Error.t()}
   def forget_agent(wardrik, id) do
     with :ok <- delete(wardrik, id),
+         :ok <- Wardrik.Operations.Conversations.delete_agent(wardrik, id),
          :ok <- Definitions.delete(wardrik, id),
          triggers = Wardrik.triggers(wardrik),
          :ok <- Wardrik.Triggers.put(triggers, id, []) do

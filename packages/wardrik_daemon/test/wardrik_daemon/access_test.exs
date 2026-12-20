@@ -234,8 +234,11 @@ defmodule WardrikDaemon.AccessTest do
              Client.run(ana, "agent.approve", Map.put(conversation, "interrupt", "call_1"))
 
     assert {:ok, %{"agents" => listed}} = Client.run(gus, "agents.list", %{})
-    assert %{"id" => growth} = Enum.find(listed, &(&1["conversation"] == "C1"))
+    assert %{"conversations" => 1} = Enum.find(listed, &(&1["id"] == context.growth))
+    assert {:ok, %{"conversations" => [held]}} = Client.run(gus, "conversations.list", %{})
+    assert %{"agent" => growth, "id" => "C1", "title" => "Hi"} = held
     assert growth == context.growth
+    assert {:ok, %{"conversations" => []}} = Client.run(ana, "conversations.list", %{})
 
     assert {:ok, %{"agents" => listed}} = Client.run(ana, "agents.list", %{})
     refute Enum.any?(listed, &(&1["id"] == context.growth))

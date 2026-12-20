@@ -115,6 +115,88 @@
         }
       }
     },
+    "/v1/conversations": {
+      "get": {
+        "operationId": "conversations.list",
+        "summary": "List conversations",
+        "description": "Lists the conversations of the agents you can access, the one with the latest message first. An agent's main conversation isn't listed: it's the agent's own.",
+        "tags": [
+          "Agents"
+        ],
+        "x-wardrik-action": "agent.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "agents",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "query",
+            "required": false,
+            "description": "Only this agent's conversations.",
+            "schema": {
+              "$ref": "urn:wardrik:schema:v1:defs#/$defs/agent_id"
+            }
+          },
+          {
+            "name": "sender",
+            "in": "query",
+            "required": false,
+            "description": "Only the conversations whose first message this person sent, by their ID.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Only the conversations whose title contains this text, in any case.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "Return results after this cursor. Use the next value from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "The maximum number to return. Defaults to 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:conversations"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/v1/interrupts": {
       "get": {
         "operationId": "interrupts.list",

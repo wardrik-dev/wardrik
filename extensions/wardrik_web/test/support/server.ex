@@ -122,7 +122,16 @@ defmodule WardrikWeb.Test.Server do
     {:ok, %{"agents" => Enum.filter(entries, &(&1["id"] in ids))}}
   end
 
-  defp reply("agents.list", _input), do: {:ok, %{"agents" => @agents ++ list_threads()}}
+  defp reply("agents.list", _input) do
+    [triage, digest] = @agents
+    {:ok, %{"agents" => [triage, Map.put(digest, "conversations", 12)]}}
+  end
+
+  defp reply("conversations.list", %{"agent" => agent}) when agent != "digest",
+    do: {:ok, %{"conversations" => [], "next" => nil}}
+
+  defp reply("conversations.list", _input),
+    do: {:ok, %{"conversations" => list_threads(), "next" => nil}}
 
   defp reply("interrupts.list", input) do
     waiting = [
@@ -143,7 +152,7 @@ defmodule WardrikWeb.Test.Server do
   end
 
   # A web chat no one has written in yet.
-  defp reply("agent.read", %{"conversation" => "web " <> _new}),
+  defp reply("agent.read", %{"conversation" => "conv_" <> _new}),
     do: {:error, Wardrik.Error.new(:not_found, "There's no such conversation.")}
 
   defp reply("agent.read", %{"agent" => "triage"}) do
@@ -593,8 +602,21 @@ defmodule WardrikWeb.Test.Server do
   defp list_threads do
     for day <- 0..11 do
       started = 1_794_787_200 - day * 86_400
-      digest = List.last(@agents)
-      Map.put(digest, "conversation", "slack.T0123.C024BE91L.#{started}.000100")
+
+      at =
+        started
+        |> DateTime.from_unix!()
+        |> DateTime.to_iso8601()
+
+      %{
+        "agent" => "digest",
+        "id" => "slack.T0123.C024BE91L.#{started}.000100",
+        "title" => "Digest for day #{day}",
+        "started_at" => at,
+        "last_message_at" => at,
+        "status" => "idle",
+        "waiting" => 0
+      }
     end
   end
 

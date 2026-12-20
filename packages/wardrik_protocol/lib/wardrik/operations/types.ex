@@ -10,6 +10,7 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.ChannelResponse
   alias Wardrik.Connecting
   alias Wardrik.Connection
+  alias Wardrik.Conversation
   alias Wardrik.Decision
   alias Wardrik.Definition
   alias Wardrik.DeploymentActivity
@@ -87,6 +88,7 @@ defmodule Wardrik.Operations.Types do
     "prices.list" => {"prices", Price, :from_json},
     "agent.memory_search" => {"hits", MemoryHit, :from_json},
     "agents.list" => {"agents", Agent, :from_summary},
+    "conversations.list" => {"conversations", Conversation, :from_json},
     "interrupts.list" => {"interrupts", Interrupt, :from_listed}
   }
 

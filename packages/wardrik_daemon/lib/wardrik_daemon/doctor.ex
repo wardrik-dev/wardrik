@@ -228,13 +228,10 @@ defmodule WardrikDaemon.Doctor do
     with {:ok, rest} <- list(client, %{"after" => next}), do: {:ok, agents ++ rest}
   end
 
-  defp unreadable(%{"id" => id, "problem" => problem} = agent) do
+  defp unreadable(%{"id" => id, "problem" => problem}) do
     {:fail, "saved",
-     "#{describe_agent(id, agent["conversation"])} can't start, as its saved state can't be read: #{problem}. Define it again to start it over: `wardrik reload` does for agents in agents/."}
+     "#{id} can't start, as its saved state can't be read: #{problem}. Define it again to start it over: `wardrik reload` does for agents in agents/."}
   end
-
-  defp describe_agent(id, nil), do: id
-  defp describe_agent(id, conversation), do: "#{id}'s conversation #{conversation}"
 
   defp env(%Dirs{env_file: path}) do
     case File.stat(path) do

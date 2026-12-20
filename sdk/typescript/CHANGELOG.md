@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `conversations.list` lists conversations with their titles. `agents.list` lists each agent once,
+  with `conversations` and `last_message_at`. `MessageCreatedData` has `via`.
 - `Ask` takes `action`, the A2UI action of a click on a surface the agent showed, and `data_model`,
   the surface's data model. `MessageCreatedData` has the `action`.
 

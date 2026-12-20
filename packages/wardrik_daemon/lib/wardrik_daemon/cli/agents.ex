@@ -24,7 +24,8 @@ defmodule WardrikDaemon.CLI.Agents do
         count: {0, :any},
         summary: "list the agents, and what each is doing",
         details: [
-          "Each agent's conversations, as a Slack thread's, are counted; --all lists them too.",
+          "Each agent's conversations, as a Slack thread's, are counted; --all lists them too,",
+          "each by its title and ID.",
           "A QUERY is words that must all match: text in the name or ID, name:, org:, node:,",
           "user:, as user:acme/@jon, status:idle, status:running, status:parked or status:asleep,",
           "and attention, an agent waiting on a person."
@@ -193,35 +194,37 @@ defmodule WardrikDaemon.CLI.Agents do
   defp show(names, id), do: get_in(names, [id, "shown"]) || id
 
   defp list(query, flags, cx) do
-    with {:ok, %{"agents" => all}} <- Context.call(cx, "agents.list", %{}) do
+    with {:ok, %{"agents" => all}} <- Context.call(cx, "agents.list", %{}),
+         {:ok, conversations} <- list_conversations(cx, flags) do
       names = Context.names(cx)
       agents = Enum.filter(all, &matches?(&1, names[&1["id"]], query))
+      by_agent = Enum.group_by(conversations, & &1["agent"])
 
       Table.show(cx, %{"agents" => agents},
         header: ["AGENT", "STATUS", "QUEUED", "NEXT RUN", "SPENT TODAY", "CONVERSATIONS"],
-        rows: rows(agents, names, Map.get(flags, :all, false)),
+        rows: Enum.flat_map(agents, &rows(&1, names, Map.get(by_agent, &1["id"], []))),
         empty: if(query == [], do: "No agents yet.", else: "No agents match.")
       )
     end
   end
 
-  defp rows(agents, names, true),
-    do:
-      for(
-        agent <- agents,
-        do: row(show(names, agent["id"]), agent, agent["spent_today"], agent["conversation"])
-      )
-
-  defp rows(agents, names, false) do
-    {conversations, own} = Enum.split_with(agents, &Map.has_key?(&1, "conversation"))
-    by_agent = Enum.group_by(conversations, & &1["id"])
-
-    for agent <- own do
-      held = Map.get(by_agent, agent["id"], [])
-      spent = Enum.reduce(held, agent["spent_today"], &add_usage(&2, &1["spent_today"]))
-      row(show(names, agent["id"]), agent, spent, if(held != [], do: length(held)))
-    end
+  defp list_conversations(cx, %{all: true}) do
+    with {:ok, %{"conversations" => conversations}} <-
+           Context.call(cx, "conversations.list", %{"limit" => 500}),
+         do: {:ok, conversations}
   end
+
+  defp list_conversations(_cx, _flags), do: {:ok, []}
+
+  defp rows(agent, names, conversations) do
+    name = show(names, agent["id"])
+    own = row(name, agent, agent["spent_today"], count(agent["conversations"]))
+    held = for conversation <- conversations, do: format_conversation(name, conversation)
+    [own | held]
+  end
+
+  defp count(0), do: nil
+  defp count(conversations), do: conversations
 
   defp row(name, agent, spent, conversations),
     do: [
@@ -233,17 +236,22 @@ defmodule WardrikDaemon.CLI.Agents do
       conversations
     ]
 
+  defp format_conversation(name, conversation),
+    do: [
+      "#{name} · #{conversation["title"]}",
+      status(conversation["status"]),
+      nil,
+      nil,
+      nil,
+      conversation["id"]
+    ]
+
   defp status("running"), do: {"running", :cyan}
   defp status("parked"), do: {"parked", :yellow}
   defp status("asleep"), do: {"asleep", :light_black}
   defp status("unreadable"), do: {"unreadable", :red}
   defp status("crashed"), do: {"crashed", :red}
   defp status(status), do: status
-
-  defp add_usage(%{"tokens" => tokens, "usd" => usd}, %{"tokens" => more, "usd" => more_usd}),
-    do: %{"tokens" => tokens + more, "usd" => usd + more_usd}
-
-  defp add_usage(spent, _none), do: spent
 
   defp spend(%{"tokens" => tokens, "usd" => usd}), do: spend(tokens, usd, usd > 0)
   defp spend(_none), do: nil

@@ -52,6 +52,7 @@ defmodule Wardrik.Operations.Agent do
       scope
       |> metadata(input["id"] || message_id())
       |> put_action(input)
+      |> put_actor(scope.actor)
 
     with {:ok, pid} <- Running.ensure_awake(scope.wardrik, key),
          message = %{text: text(input), metadata: metadata, cursor: head(scope.wardrik, key)},
@@ -357,6 +358,9 @@ defmodule Wardrik.Operations.Agent do
 
   defp put_action(metadata, %{"action" => action}), do: Map.put(metadata, :action, action)
   defp put_action(metadata, _input), do: metadata
+
+  defp put_actor(metadata, nil), do: metadata
+  defp put_actor(metadata, actor), do: Map.put(metadata, :actor, actor)
 
   defp message_id do
     bytes = :crypto.strong_rand_bytes(12)

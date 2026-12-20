@@ -70,7 +70,7 @@ defmodule Wardrik.Test.Server do
   def answer(_call, _message), do: :ok
 
   @answers %{
-    "agents.list" => %{"agents" => [%{"id" => "acme/triage", "conversation" => nil}]},
+    "agents.list" => %{"agents" => [%{"id" => "acme/triage", "conversations" => 1}]},
     "agent.timeline" => %{"items" => [], "next" => nil},
     "agent.runs" => %{"runs" => [], "totals" => %{}, "next" => nil}
   }

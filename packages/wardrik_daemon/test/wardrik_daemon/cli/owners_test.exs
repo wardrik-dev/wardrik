@@ -310,7 +310,7 @@ defmodule WardrikDaemon.CLI.OwnersTest do
     assert {0, listed} = wardrik(context, ["ls"])
     assert listed =~ ~r/^triage\s+idle\s+in \S+( \S+)?\s+1$/m
     assert {0, listed} = wardrik(context, ["ls", "--all"])
-    assert listed =~ ~r/^triage\s+idle\s+.*\s+C1$/m
+    assert listed =~ ~r/^triage · Hi\s+idle\s+C1$/m
   end
 
   test "reaches another daemon by its URL and token", context do

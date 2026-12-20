@@ -74,7 +74,7 @@ defmodule WardrikWeb.ChatLive do
   def handle_event("new", _params, socket) do
     path =
       WardrikWeb.path(socket.assigns.dashboard, ["chat", socket.assigns.agent], %{
-        "conversation" => new()
+        "conversation" => Wardrik.Conversation.new_id()
       })
 
     {:noreply, push_navigate(socket, to: path)}
@@ -118,47 +118,58 @@ defmodule WardrikWeb.ChatLive do
   defp read(scope, input), do: Wardrik.Scope.run(scope, "agent.read", input)
 
   defp chats(socket) do
-    case Wardrik.Scope.run(socket.assigns.scope, "agents.list", %{}) do
-      {:ok, %{"agents" => agents}} ->
-        # The open chat is listed before its first message too.
-        open = %{"id" => socket.assigns.agent, "conversation" => socket.assigns.conversation}
+    %{scope: scope, agent: agent, conversation: conversation} = socket.assigns
 
-        chats =
-          (agents ++ [open])
-          |> Enum.reject(&is_nil(&1["id"]))
-          |> Enum.group_by(& &1["id"], & &1["conversation"])
-          |> Enum.map(fn {id, conversations} ->
-            %{id: id, conversations: list(conversations)}
-          end)
+    with {:ok, %{"agents" => agents}} <- Wardrik.Scope.run(scope, "agents.list", %{}),
+         {:ok, conversations} <- list_conversations(scope, agent, conversation) do
+      ids =
+        agents
+        |> Enum.map(& &1["id"])
+        |> add_open(agent)
 
-        ids = Enum.map(chats, & &1.id)
-        names = socket.assigns.names.(ids)
-        chats = Enum.map(chats, &Map.put(&1, :name, Map.get(names, &1.id, &1.id)))
+      names = socket.assigns.names.(ids)
 
-        socket
-        |> assign(:chats, Enum.sort_by(chats, & &1.name))
-        |> assign(:agent_names, names)
-        |> assign(:name, Map.get(names, socket.assigns.agent, socket.assigns.agent))
+      chats =
+        for id <- ids,
+            do: %{
+              id: id,
+              name: Map.get(names, id, id),
+              conversations: if(id == agent, do: conversations, else: [])
+            }
 
+      socket
+      |> assign(:chats, Enum.sort_by(chats, & &1.name))
+      |> assign(:agent_names, names)
+      |> assign(:name, Map.get(names, agent, agent))
+    else
       {:error, error} ->
         socket
-        |> assign(chats: [], agent_names: %{}, name: socket.assigns.agent)
+        |> assign(chats: [], agent_names: %{}, name: agent)
         |> put_flash(:error, error.message)
     end
   end
 
-  # The agent's own history is the agent's link; its conversations follow, newest first.
-  defp list(conversations) do
-    conversations
-    |> Enum.reject(&is_nil/1)
-    |> Enum.uniq()
-    |> Enum.sort(:desc)
+  defp add_open(ids, nil), do: ids
+  defp add_open(ids, agent), do: Enum.uniq(ids ++ [agent])
+
+  defp list_conversations(_scope, nil, _open), do: {:ok, []}
+
+  defp list_conversations(scope, agent, open) do
+    input = %{"agent" => agent, "limit" => 500}
+
+    with {:ok, %{"conversations" => conversations}} <-
+           Wardrik.Scope.run(scope, "conversations.list", input) do
+      listed = for conversation <- conversations, do: Map.take(conversation, ["id", "title"])
+      {:ok, add_new(listed, open)}
+    end
   end
 
-  # Sorted newest first, as the list shows them.
-  defp new do
-    stamp = Calendar.strftime(DateTime.utc_now(), "%Y-%m-%d %H:%M:%S")
-    "web #{stamp} #{Base.encode32(:crypto.strong_rand_bytes(2), case: :lower, padding: false)}"
+  defp add_new(listed, nil), do: listed
+
+  defp add_new(listed, open) do
+    if Enum.any?(listed, &(&1["id"] == open)),
+      do: listed,
+      else: [%{"id" => open, "title" => "New chat"} | listed]
   end
 
   @impl true

@@ -38,6 +38,13 @@ thread is a conversation. Conversations share the agent’s configuration and fi
 wardrik ask triage "And now?" --conversation C1-1696.1234
 ```
 
+Wardrik keeps a record of each conversation apart from the agent's main one. The record holds the
+conversation's title, which is the start of its first message, who sent that message, and when the
+first and latest messages arrived. The record outlives the conversation's events. Lists of agents
+show each agent once, with a count of its conversations. To find a conversation, list them with
+[`GET /v1/conversations`](/reference/http-api/#list-conversations), which puts the conversation
+with the latest message first and can match words in the title.
+
 ## Turns
 
 A turn processes queued messages, runs tool calls, and produces a reply:

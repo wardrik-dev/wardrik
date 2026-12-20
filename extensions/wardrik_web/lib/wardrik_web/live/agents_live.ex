@@ -42,11 +42,7 @@ defmodule WardrikWeb.AgentsLive do
   defp load(socket) do
     case Wardrik.Scope.run(socket.assigns.scope, "agents.list", %{}) do
       {:ok, %{"agents" => agents}} ->
-        ids =
-          agents
-          |> Enum.map(& &1["id"])
-          |> Enum.uniq()
-
+        ids = Enum.map(agents, & &1["id"])
         names = socket.assigns.names.(ids)
 
         socket
@@ -71,26 +67,19 @@ defmodule WardrikWeb.AgentsLive do
   end
 
   defp matches?(agent, names, query) do
-    "#{names[agent["id"]]} #{label(agent)}"
+    "#{names[agent["id"]]} #{agent["id"]}"
     |> String.downcase()
     |> String.contains?(query)
   end
 
-  defp label(%{"id" => id, "conversation" => conversation}), do: "#{id} · #{conversation}"
-  defp label(%{"id" => id}), do: id
-
   defp count(agents, status), do: Enum.count(agents, &(&1["status"] == status))
 
-  defp link_to(dashboard, agent),
-    do:
-      WardrikWeb.path(dashboard, ["agents", agent["id"]], %{
-        "conversation" => agent["conversation"]
-      })
+  defp link_to(dashboard, agent), do: WardrikWeb.path(dashboard, ["agents", agent["id"]])
 
   @impl true
   def render(assigns) do
     ~H"""
-    <.head title="Agents" lead="All agents and conversations you can access.">
+    <.head title="Agents" lead="All agents you can access.">
       <:actions>
         <.live live={@live} stopped={@stopped} />
         <.link class="btn primary" navigate={WardrikWeb.path(@dashboard, ["new"])}>New agent</.link>
@@ -100,7 +89,7 @@ defmodule WardrikWeb.AgentsLive do
     <div :if={@error} class="flash error">{@error}</div>
 
     <div class="stats">
-      <div class="stat"><b>{length(@agents)}</b><span>agents and conversations</span></div>
+      <div class="stat"><b>{length(@agents)}</b><span>agents</span></div>
       <div :for={status <- @statuses} class="stat">
         <b>{count(@agents, status)}</b><span>{status}</span>
       </div>
@@ -129,6 +118,7 @@ defmodule WardrikWeb.AgentsLive do
           <tr>
             <th>Agent</th>
             <th>Status</th>
+            <th class="num">Conversations</th>
             <th class="num">Queued</th>
             <th class="num">Spent today</th>
             <th class="wide">Next run</th>
@@ -136,16 +126,16 @@ defmodule WardrikWeb.AgentsLive do
           </tr>
         </thead>
         <tbody>
-          <tr :for={agent <- @shown} :key={label(agent)}>
+          <tr :for={agent <- @shown} :key={agent["id"]}>
             <td class="lead">
               <.link navigate={link_to(@dashboard, agent)} title={agent["id"]}>{Map.get(
                 @agent_names,
                 agent["id"],
                 agent["id"]
               )}</.link>
-              <div :if={agent["conversation"]} class="sub">{agent["conversation"]}</div>
             </td>
             <td data-label="Status"><.status value={agent["status"]} /></td>
+            <td class="num" data-label="Conversations">{agent["conversations"]}</td>
             <td class="num" data-label="Queued">{agent["pending"]}</td>
             <td class="num" data-label="Spent today">{usd(agent["spent_today"]["usd"])}</td>
             <td class="wide sub" data-label="Next run">{ago(agent["next_run"])}</td>

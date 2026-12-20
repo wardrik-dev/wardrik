@@ -44,7 +44,7 @@ wardrik completion fish > ~/.config/fish/completions/wardrik.fish
 
 | Command | Does |
 | --- | --- |
-| `agent ls [QUERY] [--all]` | lists agents and their status; `--all` includes conversations |
+| `agent ls [QUERY] [--all]` | lists agents and their status, with a count of each one's conversations; `--all` also lists the conversations by title and ID |
 | `agent show AGENT` | shows an agent's definition and current activity |
 | `agent ask AGENT [MESSAGE] [--no-wait]` | sends a message and streams the reply; `--no-wait` only sends; with no `MESSAGE`, opens `$VISUAL` or `$EDITOR` |
 | `agent follow AGENT` | streams an agent's events until Ctrl-C; `--json` prints each event |
