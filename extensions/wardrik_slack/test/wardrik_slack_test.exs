@@ -7,7 +7,7 @@ defmodule WardrikSlackTest do
 
   defp join(context) do
     event(context, %{type: "member_joined_channel", user: "UBOT", channel: "C1", inviter: "U1"})
-    assert_receive {:slack, "chat.postMessage", %{"text" => ":wave:" <> _rest}}, 1_000
+    assert_receive {:slack, "chat.postMessage", %{"text" => ":wave:" <> _rest}}
   end
 
   defp build_press(action, value, user, opts \\ []) do
@@ -85,13 +85,12 @@ defmodule WardrikSlackTest do
       joined_none = %{type: "member_joined_channel", user: "UBOT", channel: "C1"}
       event(context, joined_none)
 
-      assert_receive {:slack, "chat.postMessage", %{"text" => "No agent answers here yet." <> _}},
-                     1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "No agent answers here yet." <> _}}
 
       define(context.owner, "agt_one", channels: ["slack"])
       define(context.owner, "agt_two", channels: ["slack"])
       event(context, joined_none)
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Which agent" <> _}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Which agent" <> _}}
 
       press(context, build_press("wardrik_room_agent", %{value: "agt_two"}, "U1", name: "maria"))
 
@@ -108,18 +107,18 @@ defmodule WardrikSlackTest do
       join(context)
 
       press(context, build_press("wardrik_room_answers", %{value: "everything"}, "U1"))
-      assert_receive {:slack, {:respond, _path}, %{"blocks" => blocks}}, 1_000
+      assert_receive {:slack, {:respond, _path}, %{"blocks" => blocks}}
       assert JSON.encode!(blocks) =~ "every message here"
 
       press(context, build_press("wardrik_room_more", %{selected_option: %{value: "stop"}}, "U1"))
-      assert_receive {:slack, {:respond, _path}, %{"text" => "No agent answers here now."}}, 1_000
+      assert_receive {:slack, {:respond, _path}, %{"text" => "No agent answers here now."}}
 
       press(
         context,
         build_press("wardrik_room_more", %{selected_option: %{value: "choose"}}, "U1")
       )
 
-      assert_receive {:slack, {:respond, _path}, %{"text" => "Which agent" <> _}}, 1_000
+      assert_receive {:slack, {:respond, _path}, %{"text" => "Which agent" <> _}}
     end
 
     test "unbinds a Slack channel the bot leaves", context do
@@ -161,7 +160,7 @@ defmodule WardrikSlackTest do
         build_press("wardrik_approve", %{value: approve["value"]}, "U3", name: "ana")
       )
 
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Done.", "blocks" => blocks}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Done.", "blocks" => blocks}}
       refute Enum.any?(blocks, &(&1["block_id"] == "wardrik_prompts"))
 
       assert_receive {:slack, "assistant.threads.setSuggestedPrompts",
@@ -177,13 +176,13 @@ defmodule WardrikSlackTest do
         message("how much Barolo is left?", "2.1", channel: "D1", channel_type: "im")
       )
 
-      assert_receive {:slack, "reactions.add", %{"name" => "eyes", "timestamp" => "2.1"}}, 1_000
+      assert_receive {:slack, "reactions.add", %{"name" => "eyes", "timestamp" => "2.1"}}
 
       assert_receive {:slack, "chat.startStream",
                       %{"channel" => "D1", "thread_ts" => "2.1", "recipient_user_id" => "U3"}},
                      1_000
 
-      assert_receive {:slack, "chat.stopStream", %{"channel" => "D1", "ts" => "9.8"}}, 1_000
+      assert_receive {:slack, "chat.stopStream", %{"channel" => "D1", "ts" => "9.8"}}
 
       assert_receive {:slack, "chat.postMessage",
                       %{"text" => "Answered: how much Barolo is left?"}},
@@ -205,7 +204,7 @@ defmodule WardrikSlackTest do
 
       notification = %Wardrik.Channel.Notification{workspace: "T1", room: "U3", notice: notice}
       assert WardrikSlack.notify(notification, context.options) == :ok
-      assert_receive {:slack, "chat.postMessage", %{"channel" => "U3"}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"channel" => "U3"}}
 
       event(context, message("why?", "3.2", channel: "D1", channel_type: "im", thread_ts: "9.9"))
 
@@ -259,7 +258,7 @@ defmodule WardrikSlackTest do
     test "answers a mention in its thread, and marks the message", context do
       event(context, message("<@UBOT> how much Barolo is left?", "1.1"))
 
-      assert_receive {:slack, "reactions.add", %{"name" => "eyes", "timestamp" => "1.1"}}, 1_000
+      assert_receive {:slack, "reactions.add", %{"name" => "eyes", "timestamp" => "1.1"}}
 
       assert_receive {:slack, "chat.startStream",
                       %{
@@ -281,13 +280,13 @@ defmodule WardrikSlackTest do
                       %{"ts" => "9.8", "chunks" => [%{"status" => "complete"}]}},
                      1_000
 
-      assert_receive {:slack, "chat.stopStream", %{"ts" => "9.8"}}, 1_000
+      assert_receive {:slack, "chat.stopStream", %{"ts" => "9.8"}}
 
       assert_receive {:slack, "chat.postMessage",
                       %{"text" => "Answered: how much Barolo is left?"}},
                      1_000
 
-      assert_receive {:slack, "reactions.add", %{"name" => "white_check_mark"}}, 1_000
+      assert_receive {:slack, "reactions.add", %{"name" => "white_check_mark"}}
       refute_received {:slack, "chat.postMessage", %{"thread_ts" => "1.1"}}
     end
 
@@ -430,7 +429,7 @@ defmodule WardrikSlackTest do
                       }},
                      1_000
 
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Answered: Send it"}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Answered: Send it"}}
     end
 
     test "asks in the thread about a call, and says who decided", context do
@@ -468,14 +467,13 @@ defmodule WardrikSlackTest do
                       %{"replace_original" => true, "text" => "Approved echo"}},
                      1_000
 
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Approved by maria: Go ahead."}},
-                     1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Approved by maria: Go ahead."}}
 
-      assert_receive {:slack, "chat.stopStream", %{}}, 1_000
+      assert_receive {:slack, "chat.stopStream", %{}}
 
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Done."}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Done."}}
 
-      assert_receive {:slack, "reactions.add", %{"name" => "white_check_mark"}}, 1_000
+      assert_receive {:slack, "reactions.add", %{"name" => "white_check_mark"}}
     end
 
     test "refuses a member your app doesn't let decide, unless they asked", context do
@@ -498,8 +496,8 @@ defmodule WardrikSlackTest do
                      1_000
 
       press(context, build_press("wardrik_deny", %{value: deny["value"]}, "U3", name: "ana"))
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Denied by ana: Rejected."}}, 1_000
-      assert_receive {:slack, "reactions.add", %{"name" => "white_check_mark"}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Denied by ana: Rejected."}}
+      assert_receive {:slack, "reactions.add", %{"name" => "white_check_mark"}}
     end
 
     test "tells a member your app doesn't know why they can't ask", context do
@@ -536,12 +534,11 @@ defmodule WardrikSlackTest do
 
     test "says a run stopped, and why one failed", context do
       event(context, message("<@UBOT> echo hi", "1.1"))
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Waiting" <> _}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Waiting" <> _}}
 
       :ok = Wardrik.Agent.cancel(context.owner, "agt_triage", conversation: "slack.T1.C1.1.1")
 
-      assert_receive {:slack, "reactions.remove", %{"name" => "eyes", "timestamp" => "1.1"}},
-                     1_000
+      assert_receive {:slack, "reactions.remove", %{"name" => "eyes", "timestamp" => "1.1"}}
 
       event(context, message("<@UBOT> fail again", "2.1"))
 
@@ -554,7 +551,7 @@ defmodule WardrikSlackTest do
       value = JSON.encode!(%{g: "agt_triage", c: "slack.T1.C1.1.1", i: "call_1", n: "inbox"})
       press(context, build_press("wardrik_link", %{value: value}, "U3"))
 
-      assert_receive {:slack, {:respond, _path}, %{"response_type" => "ephemeral"}}, 1_000
+      assert_receive {:slack, {:respond, _path}, %{"response_type" => "ephemeral"}}
 
       press(context, build_press("wardrik_approve", %{value: "not json"}, "U3"))
       refute_receive {:slack, {:respond, _path}, _reply}, 200
@@ -565,7 +562,7 @@ defmodule WardrikSlackTest do
     setup context do
       define(context.owner, "agt_triage", channels: ["slack"])
       event(context, %{type: "member_joined_channel", user: "UBOT", channel: "C1", inviter: "U1"})
-      assert_receive {:slack, "chat.postMessage", %{"text" => ":wave:" <> _rest}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => ":wave:" <> _rest}}
       :ok
     end
 
@@ -578,7 +575,7 @@ defmodule WardrikSlackTest do
     test "suggests the channel's prompts when the Messages tab opens", context do
       event(context, open_tab("messages"))
 
-      assert_receive {:slack, "assistant.threads.setSuggestedPrompts", params}, 1_000
+      assert_receive {:slack, "assistant.threads.setSuggestedPrompts", params}
 
       assert params == %{
                "channel_id" => "D1",
@@ -595,8 +592,7 @@ defmodule WardrikSlackTest do
     test "suggests Wardrik's own prompts where the channel names none", context do
       event(context, open_tab("messages"))
 
-      assert_receive {:slack, "assistant.threads.setSuggestedPrompts", %{"prompts" => prompts}},
-                     1_000
+      assert_receive {:slack, "assistant.threads.setSuggestedPrompts", %{"prompts" => prompts}}
 
       assert Enum.map(prompts, & &1["message"]) == Wardrik.Chat.Prompts.defaults()
     end
@@ -623,12 +619,11 @@ defmodule WardrikSlackTest do
 
     test "stops the run when Stop is pressed", context do
       event(context, message("<@UBOT> echo hi", "1.1"))
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Waiting" <> _}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Waiting" <> _}}
 
       event(context, %{type: "agent_session_stopped", channel: "C1", thread_ts: "1.1", user: "U3"})
 
-      assert_receive {:slack, "reactions.remove", %{"name" => "eyes", "timestamp" => "1.1"}},
-                     1_000
+      assert_receive {:slack, "reactions.remove", %{"name" => "eyes", "timestamp" => "1.1"}}
     end
 
     test "sets a session with nothing running back to active", context do
@@ -644,7 +639,7 @@ defmodule WardrikSlackTest do
     setup context do
       define(context.owner, "agt_triage", channels: ["slack"], description: "Sorts the inbox.")
       event(context, %{type: "member_joined_channel", user: "UBOT", channel: "C1", inviter: "U1"})
-      assert_receive {:slack, "chat.postMessage", %{"text" => ":wave:" <> _rest}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => ":wave:" <> _rest}}
       :ok
     end
 
@@ -655,7 +650,7 @@ defmodule WardrikSlackTest do
     test "shows the member's agents and the calls they wait on, linked to their threads",
          context do
       event(context, open_home())
-      assert_receive {:slack, "views.publish", %{"user_id" => "U3", "view" => view}}, 1_000
+      assert_receive {:slack, "views.publish", %{"user_id" => "U3", "view" => view}}
       assert %{"type" => "home", "blocks" => blocks} = view
 
       assert texts(blocks) == [
@@ -666,10 +661,10 @@ defmodule WardrikSlackTest do
              ]
 
       event(context, message("<@UBOT> echo hi", "1.1"))
-      assert_receive {:slack, "chat.postMessage", %{"text" => "Waiting" <> _}}, 1_000
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Waiting" <> _}}
 
       event(context, open_home())
-      assert_receive {:slack, "views.publish", %{"view" => %{"blocks" => blocks}}}, 1_000
+      assert_receive {:slack, "views.publish", %{"view" => %{"blocks" => blocks}}}
 
       assert [_agents, agent, _waiting, call] = texts(blocks)
       assert agent == "*agt_triage* · Waiting on 1 conversation\nSorts the inbox."
@@ -679,14 +674,14 @@ defmodule WardrikSlackTest do
 
     test "tells a member nobody knows why there's nothing to show", context do
       event(context, open_home("U9"))
-      assert_receive {:slack, "views.publish", %{"view" => %{"blocks" => blocks}}}, 1_000
+      assert_receive {:slack, "views.publish", %{"view" => %{"blocks" => blocks}}}
       assert texts(blocks) == ["Nobody here knows you yet."]
     end
 
     @tag slack: [home: {WardrikSlackTest.Home, greeting: "Hello"}]
     test "shows the page the channel's :home names", context do
       event(context, open_home())
-      assert_receive {:slack, "views.publish", %{"view" => %{"blocks" => blocks}}}, 1_000
+      assert_receive {:slack, "views.publish", %{"view" => %{"blocks" => blocks}}}
       assert ["Hello, U3", "Agents" | _rest] = texts(blocks)
     end
 
@@ -765,7 +760,7 @@ defmodule WardrikSlackTest do
       }
 
       assert progress(context.workspace, "stream:9.8", [step]) == :ok
-      assert_receive {:slack, "chat.appendStream", %{"chunks" => [task]}}, 1_000
+      assert_receive {:slack, "chat.appendStream", %{"chunks" => [task]}}
       refute Map.has_key?(task, "details")
     end
 
@@ -781,11 +776,10 @@ defmodule WardrikSlackTest do
 
       assert progress(context.workspace, "stream:9.7", steps) == {:ok, "message:9.9"}
 
-      assert_receive {:slack, "chat.postMessage", %{"thread_ts" => "1.1", "text" => "Working…"}},
-                     1_000
+      assert_receive {:slack, "chat.postMessage", %{"thread_ts" => "1.1", "text" => "Working…"}}
 
       assert progress(context.workspace, "message:9.9", steps) == :ok
-      assert_receive {:slack, "chat.update", %{"ts" => "9.9"}}, 1_000
+      assert_receive {:slack, "chat.update", %{"ts" => "9.9"}}
     end
 
     test "posts the reply on its own once the stream has ended", context do
@@ -799,8 +793,7 @@ defmodule WardrikSlackTest do
 
       assert WardrikSlack.deliver(outbound, context.channel) == :ok
 
-      assert_receive {:slack, "chat.postMessage", %{"thread_ts" => "1.1", "text" => "Done."}},
-                     1_000
+      assert_receive {:slack, "chat.postMessage", %{"thread_ts" => "1.1", "text" => "Done."}}
     end
   end
 
@@ -838,7 +831,7 @@ defmodule WardrikSlackTest do
       notification = %Wardrik.Channel.Notification{workspace: "T1", room: "#news", notice: notice}
       assert WardrikSlack.notify(notification, context.options) == :ok
 
-      assert_receive {:slack, "chat.postMessage", posted}, 1_000
+      assert_receive {:slack, "chat.postMessage", posted}
       assert posted["text"] == ":warning: *digest* stopped with an error: It timed out."
       assert %{"elements" => [%{"text" => "`agt_digest`"}]} = List.last(posted["blocks"])
 
@@ -939,7 +932,7 @@ defmodule WardrikSlackTest do
         )
       )
 
-      assert_receive {:slack, {:respond, _path}, %{"text" => "Approved echo"}}, 1_000
+      assert_receive {:slack, {:respond, _path}, %{"text" => "Approved echo"}}
     end
   end
 

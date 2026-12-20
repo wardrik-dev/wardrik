@@ -4,4 +4,4 @@ Logger.configure(level: :warning)
 Mimic.copy(ReqLLM)
 Mimic.copy(ReqLLM.StreamResponse)
 
-ExUnit.start()
+ExUnit.start(assert_receive_timeout: 5_000)

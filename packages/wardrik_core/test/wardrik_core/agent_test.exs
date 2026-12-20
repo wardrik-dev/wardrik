@@ -265,7 +265,7 @@ defmodule WardrikCore.AgentTest do
     assert {:error, :already_asked} = WardrikCore.ask(restored, "hi", %{id: "msg_1"})
 
     WardrikCore.ask(restored, "again", %{id: "msg_2", sent_at: ~U[2026-11-13 12:01:00Z]})
-    assert_receive {:request, ^model, second, tools_again}, 1_000
+    assert_receive {:request, ^model, second, tools_again}
 
     assert Enum.take(second, length(first)) == first
 
@@ -621,7 +621,7 @@ defmodule WardrikCore.AgentTest do
       {id, agent} = start_agent(capabilities: [SignIn], approval_timeout: 1000)
       :ok = WardrikCore.ask(agent, "hi")
       assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :park}}
-      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}, 2000
+      assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}
     end
 
     test "waits on a person for as long as it takes by default" do
