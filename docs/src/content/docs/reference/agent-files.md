@@ -95,7 +95,8 @@ tools: [web_search, files, github/*, agents/*]
 | `ops/ID` | one operation, such as `ops/agent.runs` or `ops/agent.stop`. No tool can approve or deny a call |
 | `settings` | `settings_list`, `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `api_save`, `config_read`, `config_save`, `secret_request` |
 | `help` | `wardrik_about`, `wardrik_doctor`, `docs_search`, `docs_read` |
-| `*` | all of the above but `ops/` |
+| `assistant` | the tools of the [assistant](/build/assistant/#assistant-configuration): `self/*`, `agents/*`, `agent_create`, `org_agent_create`, the `ops/` operations it runs the deployment with, `settings`, `help`, `files`, `web_search` and `run_lua`. Each release can add to it |
+| `*` | all of the above but `ops/` and `assistant` |
 
 - A server that isn't added yet has no tools. [`GET .../definition`](/reference/http-api/#read-a-definition) lists it as `missing`.
 - In `self/*`, `agents/*`, `ops/` and `settings`, reads have no default approval requirement.

@@ -386,6 +386,25 @@ defmodule WardrikDaemon.ConfigTest do
            ]
   end
 
+  test "builds in the roles init binds the assistant to, which roles may replace", context do
+    yaml = """
+    org: acme
+    bindings:
+      - {org: acme, role: workers, subjects: [agent:assistant]}
+      - {org: deployment, role: maintainer, subjects: [agent:assistant]}
+    """
+
+    assert {:ok, %Config{access: %{roles: roles}}} = read(context, yaml)
+    assert %{verbs: verbs, kinds: ["agent"]} = hd(roles["workers"])
+    assert "forget" in verbs
+    assert %{verbs: deployment, kinds: ["deployment"]} = hd(roles["maintainer"])
+    assert "reload" in deployment
+
+    narrowed = yaml <> "roles:\n  workers: {rules: [{verbs: [read], kinds: [agent]}]}\n"
+    assert {:ok, %Config{access: %{roles: roles}}} = read(context, narrowed)
+    assert roles["workers"] == [%{verbs: ["read"], kinds: ["agent"], names: nil}]
+  end
+
   test "keeps the admin's role its own, whatever roles declares", context do
     narrowed = """
     roles:

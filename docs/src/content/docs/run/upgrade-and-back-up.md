@@ -43,6 +43,19 @@ releases doesn't require emptying the store. The one exception is in
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
 
+### To 0.1.15: built-in roles, policies and tools
+
+The roles `workers` and `maintainer`, the policies `careful`, `balanced` and `hands-off`, and the
+tools entry `assistant` are now built in, and each release keeps them up to date. A role or policy
+that you declare with the same name replaces the built-in one. To follow the release from now on:
+
+1. Remove `workers` and `maintainer` from `roles` in `config.yaml`, unless you changed them.
+2. Remove `policies/careful.yaml`, `policies/balanced.yaml` or `policies/hands-off.yaml`, unless you
+   changed it.
+3. In `agents/assistant.md`, replace the list in `tools` with `[assistant]`, unless you chose the
+   tools yourself.
+4. Run `wardrik restart`.
+
 ### To 0.1.14: the assistant runs the deployment
 
 `wardrik init` now gives the assistant a `maintainer` role in place of `observer`, and more verbs

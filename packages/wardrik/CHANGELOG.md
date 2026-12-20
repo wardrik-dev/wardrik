@@ -12,6 +12,8 @@
 - `agent.ask` takes `action`, a click on a surface the agent showed. The agent reads the A2UI
   action as JSON, with the surface's `data_model` when it asks for it, and the conversation shows
   the action's `userMessage`, or "Clicked" and its name.
+- `Wardrik.new/1` takes `tool_sets`: names that stand for several `tools` entries. A definition
+  that lists a set's name gets every entry in it.
 
 ## 0.1.10 (2026-12-20)
 

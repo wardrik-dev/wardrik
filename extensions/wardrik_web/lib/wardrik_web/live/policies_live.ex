@@ -211,7 +211,7 @@ defmodule WardrikWeb.PoliciesLive do
   defp path(%{dashboard: dashboard, page: page}, params),
     do: WardrikWeb.path(dashboard, [page.path], params)
 
-  defp from(%{"source" => "config", "name" => name}), do: "policies/#{name}.yaml"
+  defp from(%{"source" => "config"}), do: "config"
   defp from(_saved), do: "saved"
 
   defp say_save(%{"source" => "runtime", "name" => name}, name), do: "Save"
@@ -279,7 +279,7 @@ defmodule WardrikWeb.PoliciesLive do
             <span :if={@policy}><code>{@policy["name"]}</code></span>
             <span :if={!@policy}>New policy</span>
             <span :if={@policy && @policy["source"] == "config"} class="sub">
-              from {from(@policy)}. Edit it here, then save it under a new name.
+              from the deployment's configuration. Edit it here, then save it under a new name.
             </span>
           </header>
           <div class="body">

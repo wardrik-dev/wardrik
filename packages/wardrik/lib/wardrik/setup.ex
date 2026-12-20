@@ -36,6 +36,7 @@ defmodule Wardrik.Setup do
       policy: policy(opts[:policy]),
       capabilities:
         Map.new(opts[:capabilities], fn {name, entry} -> {to_string(name), entry} end),
+      tool_sets: Map.new(opts[:tool_sets], fn {name, tools} -> {to_string(name), tools} end),
       policies:
         Map.new(opts[:policies], fn {name, rules} -> {to_string(name), policy(rules)} end),
       middleware: opts[:middleware],

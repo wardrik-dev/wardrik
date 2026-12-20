@@ -34,17 +34,16 @@ defmodule WardrikDaemon.CLI.SetupTest do
     {context, _log} = script(context)
     dir = context.env["WARDRIK_CONFIG_DIR"]
     config = Path.join(dir, "config.yaml")
-    hands_off = Path.join(dir, "policies/hands-off.yaml")
     File.rm!(config)
     write(context, "env", "ANTHROPIC_API_KEY=sk\n")
 
     assert {0, output} = wardrik(context, init() ++ ~w(--no-service --set approvals=careful))
-    assert output =~ "policies/careful.yaml"
     assert {:ok, %{"defaults" => %{"policy" => "careful"}}} = YamlElixir.read_from_file(config)
+    refute output =~ "policies/"
 
     assert {0, again} = wardrik(context, init() ++ ~w(--no-service --set approvals=hands-off))
     assert again =~ "Nothing asked approvals"
-    refute File.exists?(hands_off)
+    assert {:ok, %{"defaults" => %{"policy" => "careful"}}} = YamlElixir.read_from_file(config)
 
     File.rm!(config)
     assert failing(context, init() ++ ~w(--set approvals=reckless)) =~ "approvals is one of"
@@ -181,8 +180,7 @@ defmodule WardrikDaemon.CLI.SetupTest do
     assert {0, _wrote} = wardrik(context, init())
     assert File.read!(config) =~ "# brave:\n#   api_key: ${BRAVE_API_KEY}"
 
-    assert File.read!(assistant) =~
-             "tools: [#{Enum.join(Init.assistant_tools(), ", ")}]"
+    assert File.read!(assistant) =~ "tools: [assistant]"
 
     File.rm!(config)
     File.rm!(assistant)
@@ -191,8 +189,7 @@ defmodule WardrikDaemon.CLI.SetupTest do
     assert {0, _wrote} = wardrik(context, init())
     assert File.read!(config) =~ ~r/^brave:\n  api_key: \$\{BRAVE_API_KEY\}/m
 
-    assert File.read!(assistant) =~
-             "tools: [#{Enum.join(Init.assistant_tools(), ", ")}]"
+    assert File.read!(assistant) =~ "tools: [assistant]"
   end
 
   test "writes an assistant that the daemon defines, and that makes workers without asking",
@@ -214,8 +211,8 @@ defmodule WardrikDaemon.CLI.SetupTest do
     assert {:ok, %Wardrik.Definition{} = front, []} =
              Wardrik.Agent.definition(context.admin, id(context, "acme", "assistant"))
 
-    assert front.tools ==
-             Init.assistant_tools()
+    assert front.tools == ["assistant"]
+    refute File.read!(config) =~ ~r/^roles:/m
 
     assert [%{"name" => "check", "every" => "6h"}] =
              Enum.map(front.triggers, &Map.take(Wardrik.Type.json(&1), ["name", "every"]))
@@ -223,9 +220,6 @@ defmodule WardrikDaemon.CLI.SetupTest do
     assert front.context == ["MEMORY.md"]
     assert front.idle_timeout == :infinity
     assert front.policy == "balanced"
-
-    balanced = Path.join(context.env["WARDRIK_CONFIG_DIR"], "policies/balanced.yaml")
-    assert File.read!(balanced) =~ "agent_create"
 
     assert front.instructions =~ "You are Wardrik, the one place the people of this org come"
     assert front.instructions =~ "# Playbook"

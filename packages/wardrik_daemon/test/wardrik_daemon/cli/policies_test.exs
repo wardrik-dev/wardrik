@@ -43,7 +43,7 @@ defmodule WardrikDaemon.CLI.PoliciesTest do
   test "saves, lists, checks and removes an org's policies, and keeps policies/ for its files",
        context do
     assert {0, listed} = wardrik(context, ["policy", "ls"])
-    assert listed =~ ~r/^careful\s+deployment\s+policies\/careful\.yaml\s+triage$/m
+    assert listed =~ ~r/^careful\s+deployment\s+config\s+triage$/m
 
     careful = write_edit(context, "careful.yaml", "allow: [echo]\n")
     refused = failing(context, ["policy", "save", careful])

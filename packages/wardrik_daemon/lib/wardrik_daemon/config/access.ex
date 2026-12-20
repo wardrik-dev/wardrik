@@ -71,6 +71,13 @@ defmodule WardrikDaemon.Config.Access do
     * `admin` is every verb on every kind. `user:admin`, the `wardrik` command, holds it in `"*"`.
       `roles` can't declare it.
     * `operator` is every verb on every kind, unless `roles` declares it.
+    * `workers` and `maintainer` are the roles `wardrik init` binds the assistant to, unless
+      `roles` declares them. In an org, `workers` makes, changes, asks, stops and forgets the
+      org's agents, reads and saves its servers, notify targets, OAuth apps, computers, APIs,
+      channels, policies and knowledge, removes its policies, and lists its secrets by name. In
+      `deployment`, `maintainer` reads the nodes, resource use and audit, saves the settings and
+      model prices, reloads `config.yaml`, moves agents between nodes, saves what every org uses,
+      and lists secrets by name. A release can add to both.
     * Only `admin` covers what other people own. The other roles cover what the org owns.
     * Tokens are in no org. A token acts as its subject, so give `token` sparingly, with `names`.
       Only the admin makes a token for `user:admin`.
@@ -87,6 +94,39 @@ defmodule WardrikDaemon.Config.Access do
 
   @admin "admin"
   @everything %{verbs: ["*"], kinds: ["*"], names: nil}
+
+  @workers [
+    %{
+      verbs: ~w(create define trigger_set trigger_remove trigger_pause trigger_resume
+                instructions_set context_set notify_set describe read ask events stop cancel clear
+                forget),
+      kinds: ["agent"],
+      names: nil
+    },
+    %{
+      verbs: ["read", "put"],
+      kinds: ~w(mcp_server notify_target provider policy computer knowledge api channel),
+      names: nil
+    },
+    %{verbs: ["delete"], kinds: ["policy"], names: nil},
+    %{verbs: ["read"], kinds: ["secret"], names: nil}
+  ]
+
+  @maintainer [
+    %{
+      verbs: ~w(nodes runtime audit activity read save put delete reload move),
+      kinds: ["deployment"],
+      names: nil
+    },
+    %{
+      verbs: ["read", "put"],
+      kinds: ~w(mcp_server notify_target provider computer api channel policy knowledge),
+      names: nil
+    },
+    %{verbs: ["read"], kinds: ["secret"], names: nil}
+  ]
+
+  @built_in %{"operator" => [@everything], "workers" => @workers, "maintainer" => @maintainer}
 
   @type rule() :: %{verbs: [String.t()], kinds: [String.t()], names: [String.t()] | nil}
   @type binding() :: %{org: String.t(), role: String.t(), subjects: [String.t()]}
@@ -109,8 +149,8 @@ defmodule WardrikDaemon.Config.Access do
     with {:ok, roles} <- roles(roles),
          :ok <- reserve(roles),
          roles =
-           roles
-           |> Map.put_new("operator", [@everything])
+           @built_in
+           |> Map.merge(roles)
            |> Map.put(@admin, [@everything]),
          {:ok, bindings} <- bindings(bindings, roles, orgs) do
       admin = %{org: "*", role: @admin, subjects: ["user:" <> @admin]}

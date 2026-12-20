@@ -81,9 +81,10 @@ policy still checks each tool call a script makes. See [Skills](/build/skills/#w
 
 ## Presets
 
-`wardrik init` asks how much agents may do without asking you. It writes the chosen preset to
-`policies/<preset>.yaml` and sets `defaults.policy` in `config.yaml`. Edit the file to change the
-rules.
+`wardrik init` asks how much agents may do without asking you, and sets `defaults.policy` in
+`config.yaml` to the preset you choose. The presets are built in, so each release can improve them.
+To change one, save its rules in `policies/<preset>.yaml`, and the file replaces the built-in
+preset. `wardrik policy ls` lists the presets with `config` in the `FROM` column.
 
 | Preset | Runs without asking | Asks you | Refused |
 | --- | --- | --- | --- |
@@ -92,6 +93,8 @@ rules.
 | `hands-off` | every call, even after outside content | | deleting |
 
 - Each preset sets a budget of 2,000,000 tokens a day per agent.
+- `balanced` and `hands-off` ask you before the assistant removes an agent, its history, a policy,
+  a model price or a connection.
 - Without a terminal, `init` chooses `balanced` unless `--set approvals=...` names another preset.
 
 ## Judges
