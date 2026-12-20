@@ -31,10 +31,10 @@ brew services restart wardrik
 In Docker, start a new container with the same volumes:
 
 ```sh
-docker pull ghcr.io/wardrik-dev/wardrik:0.1.13
+docker pull ghcr.io/wardrik-dev/wardrik:0.1.14
 docker rm -f wardrik
 docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
-  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.13
+  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.14
 ```
 
 A release reads everything that 0.1.0-rc.14 or a later release stored. Upgrading from those
@@ -42,6 +42,13 @@ releases doesn't require emptying the store. The one exception is in
 [To 0.1.8](#to-018-the-knowledge-option-and-what-people-own).
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
+
+### To 0.1.14: the assistant runs the deployment
+
+`wardrik init` now gives the assistant a `maintainer` role in place of `observer`, and more verbs
+in `workers`. A deployment set up before keeps its roles, so its assistant can't save settings,
+reload `config.yaml`, or stop and forget agents. To let it, copy the roles from
+[Assistant configuration](/build/assistant/#assistant-configuration) into `config.yaml`.
 
 ### To 0.1.8: the `knowledge` option, and what people own
 

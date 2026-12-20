@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10 (2026-12-20)
 
 - The Settings page has fields for every default for agents, for orgs and for the workspaces that
   agents share.

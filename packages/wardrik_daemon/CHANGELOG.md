@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.14 (2026-12-20)
 
 - A deployment with a `base_url` lets people sign in to MCP servers and APIs with OAuth, and add OAuth
   apps, without an `oauth` section in `config.yaml`.
@@ -13,6 +13,10 @@
 - The assistant knows that a server people sign in to with OAuth needs no secret, and starts the
   sign-in as soon as it saves the server, with the link in its answer.
 - `wardrik server save` prints the link that signs in to a server saved with `--oauth`.
+- A saved MCP server keeps its `timeout`, `max_result_bytes`, `gated` and `cost`.
+- The dashboard comes with wardrik_web 0.1.10: an agent's page has Waiting calls and Knowledge
+  tabs, its timeline says who approved or rejected each call, the Settings page has a field for
+  every default, and a collapsible row opens from anywhere on it.
 
 ## 0.1.13 (2026-12-20)
 

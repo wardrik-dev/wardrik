@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10 (2026-12-20)
 
 - A server's input takes `timeout`, `max_result_bytes`, `gated` and `cost`.
 - A run's steps include `decision` steps: who approved or rejected a call that waited, and their
