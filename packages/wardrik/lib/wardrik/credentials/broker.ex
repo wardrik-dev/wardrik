@@ -39,6 +39,11 @@ defmodule Wardrik.Credentials.Broker do
       {"credential": "gmail", "principal": "acme/@maria", "agent": "triage", "call": "call_1",
        "refused": false}
 
+  `principal` names who the call acts for. When a person sent the latest message the agent is
+  answering, it is that person, even if the agent belongs to someone else. Otherwise it is the
+  agent's owner, as for scheduled runs, webhooks, notices and answers from agents it delegated
+  to. See `Wardrik.Context.acting_for/1`.
+
   `refused` is `true` when the service refused the last token the broker gave. The broker
   answers `200` with one of:
 
