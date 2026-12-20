@@ -9,18 +9,22 @@ defmodule WardrikDaemon.Doctor.Agents do
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.Policies
 
-  @doc "Returns a check for each file that doesn't read, or one saying they all did."
-  @spec check(Config.t(), Dirs.t()) :: [WardrikDaemon.Doctor.check()]
-  def check(config, dirs) do
+  @doc """
+  Returns a check for each file that doesn't read, or one saying they all did. `instance` names the
+  Wardrik whose saved notify targets, servers and channels the files may name. One that isn't
+  running gives them only those in `config.yaml`.
+  """
+  @spec check(Config.t(), Dirs.t(), atom()) :: [WardrikDaemon.Doctor.check()]
+  def check(config, dirs, instance) do
     path = Dirs.config(dirs, "policies")
 
     case Policies.read(path) do
-      {:ok, policies} -> agents(config, dirs, policies)
+      {:ok, policies} -> agents(config, dirs, policies, instance)
       {:error, why} -> [{:fail, "agents", why}]
     end
   end
 
-  defp agents(config, dirs, policies) do
+  defp agents(config, dirs, policies, instance) do
     files =
       dirs
       |> Dirs.config("agents")
@@ -36,7 +40,7 @@ defmodule WardrikDaemon.Doctor.Agents do
     {:ok, running} =
       Supervisor.start_link([{Wardrik.Store, store} | ulid], strategy: :one_for_one)
 
-    wardrik = wardrik(config, policies, store)
+    wardrik = wardrik(config, policies, store, instance)
 
     schema =
       "agent_definition"
@@ -86,12 +90,12 @@ defmodule WardrikDaemon.Doctor.Agents do
   end
 
   # Resolves as the daemon does, but nothing is installed in a channel here, so nothing's looked up.
-  defp resolving(config, policies, store) do
+  defp resolving(config, policies, store, instance) do
     %{
       org: config.org,
       orgs: config.orgs,
       policies: policies,
-      wardrik: WardrikDaemon.Doctor,
+      wardrik: instance,
       config: %{config | channels: []},
       store: Wardrik.Store.scope(store, "wardrik_daemon")
     }
@@ -107,7 +111,7 @@ defmodule WardrikDaemon.Doctor.Agents do
     end
   end
 
-  defp wardrik(config, policies, store) do
+  defp wardrik(config, policies, store, instance) do
     daemon = Wardrik.Store.scope(store, "wardrik_daemon")
 
     Wardrik.new(
@@ -133,7 +137,7 @@ defmodule WardrikDaemon.Doctor.Agents do
       defaults: config.defaults,
       policies: Map.to_list(policies),
       authorizer: {WardrikDaemon.Authorizer, %{access: config.access, store: daemon}},
-      resolver: {WardrikDaemon.Resolver, resolving(config, policies, store)}
+      resolver: {WardrikDaemon.Resolver, resolving(config, policies, store, instance)}
     )
   end
 end

@@ -10,7 +10,7 @@ defmodule WardrikDaemon.HTTP do
        config: config,
        docs: %WardrikDaemon.Docs{},
        editor: editor,
-       health: %WardrikDaemon.Health{dirs: dirs, env: env},
+       health: %WardrikDaemon.Health{wardrik: name, dirs: dirs, env: env, store: store, vault: vault},
        port: 4747}
 
   | Route | Does |

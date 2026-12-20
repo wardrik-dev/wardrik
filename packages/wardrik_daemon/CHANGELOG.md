@@ -7,9 +7,6 @@
   person unless the policy allows it, as the saves do.
 - The built-in roles `workers` and `maintainer` remove the servers, notify targets, OAuth apps,
   computers, APIs, channels and knowledge they save.
-
-## Unreleased
-
 - The roles `workers` and `maintainer`, the policies `careful`, `balanced` and `hands-off`, and the
   tools entry `assistant` are built in, and each release keeps them up to date. `wardrik init`
   writes the bindings, `defaults.policy` and `tools: [assistant]`, and no longer writes the roles
@@ -18,6 +15,9 @@
 - `wardrik policy ls` and the dashboard say `config` for a policy from the deployment's
   configuration, in place of a file path.
 - `wardrik doctor` no longer checks the assistant's tools.
+- The health check reads each agent file against the notify targets, MCP servers, channels,
+  computers and APIs that people saved in the running daemon, not only those in `config.yaml`. An
+  agent whose `notify` names a saved target no longer fails the check.
 
 ## 0.1.14 (2026-12-20)
 

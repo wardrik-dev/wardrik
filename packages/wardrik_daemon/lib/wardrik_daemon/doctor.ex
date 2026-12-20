@@ -43,6 +43,9 @@ defmodule WardrikDaemon.Doctor do
       `WardrikDaemon.SavedConfig`. None unless set.
     * `:vault` - the deployment's secrets, as `t:WardrikDaemon.Config.vault/0`. The checks need it for
       each secret in `:held`.
+    * `:wardrik` - the name of the running Wardrik. The agent files are checked against the notify
+      targets, MCP servers, channels, computers and APIs that people saved in it, as well as those in
+      `config.yaml`. Without it, the checks see only those in `config.yaml`, as `wardrik doctor` does.
   """
   @spec run(%{String.t() => String.t()}, keyword()) :: [check()]
   def run(env, opts \\ []) do
@@ -101,6 +104,7 @@ defmodule WardrikDaemon.Doctor do
 
   defp checks(config, dirs, env, opts) do
     req_options = req_options(opts)
+    instance = Keyword.get(opts, :wardrik, WardrikDaemon.Doctor)
 
     [storage(config, dirs), vault(config, dirs, env), brave(config, opts)] ++
       check_broker(config.wardrik[:broker]) ++
@@ -113,7 +117,7 @@ defmodule WardrikDaemon.Doctor do
       Enum.map(config.channels, &channel(&1, req_options)) ++
       oauth(config) ++
       Enum.map(config.warnings, &{:warn, "config", &1}) ++
-      WardrikDaemon.Doctor.Agents.check(config, dirs) ++
+      WardrikDaemon.Doctor.Agents.check(config, dirs, instance) ++
       save(dirs, req_options)
   end
 

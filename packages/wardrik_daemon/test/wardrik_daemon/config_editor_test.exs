@@ -324,6 +324,10 @@ defmodule WardrikDaemon.ConfigEditorTest do
     {:ok, wardrik} = Wardrik.Instance.fetch(context.wardrik)
     assert wardrik.defaults["notify"] == [route]
     assert wardrik.defaults["model"] == model()
+
+    write(context, "agents/aide.md", "---\ndescription: Helps.\n---\nHelp.\n")
+    {:ok, %{"checks" => checks}} = Client.run(context.client, "health.check", %{})
+    assert [%{"status" => "ok"}] = Enum.filter(checks, &(&1["name"] == "agents"))
   end
 
   test "leaves the keys in config.yaml's media out of what it returns", context do
