@@ -284,10 +284,34 @@ defmodule WardrikWeb.DashboardTest do
   end
 
   test "approves from the approvals page", %{conn: conn} do
-    {:ok, view, _html} = live(conn, "/ops/approvals")
-    render_submit(view, "approve", %{"agent" => "triage", "interrupt" => "toolu_1", "note" => ""})
+    {:ok, view, html} = live(conn, "/ops/approvals")
+
+    assert html =~ "asked by ana"
+    assert has_element?(view, ~s(a[href="/ops/agents/triage?run=r1&tab=runs"]), "See its run")
+
+    view
+    |> form(".waiting-call form", %{"note" => ""})
+    |> render_submit()
 
     assert {"agent.approve", %{"agent" => "triage", "interrupt" => "toolu_1"}} in Server.list_asks()
+    assert render(view) =~ "Approved."
+  end
+
+  test "lists the calls an agent waits on, on its page, and approves one", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=waiting")
+
+    assert has_element?(view, ".waiting-call", "Open an issue?")
+    assert has_element?(view, ".waiting-call", "Main conversation")
+    assert has_element?(view, ~s(.waiting-call a[href="/ops/agents/triage?run=r1&tab=runs"]))
+
+    view
+    |> form(".waiting-call form", %{"note" => "Go"})
+    |> render_submit()
+
+    assert {"agent.approve", %{"agent" => "triage", "interrupt" => "toolu_1", "note" => "Go"}} in Server.list_asks()
+
+    {:ok, _view, html} = live(conn, "/ops/agents/digest?tab=waiting")
+    assert html =~ "Nothing waits on a person."
   end
 
   test "shows tool and delegate steps, and drafts while a reply streams", %{conn: conn} do

@@ -6,11 +6,13 @@ defmodule WardrikWeb.AgentLive do
 
   alias WardrikWeb.Follow
   alias WardrikWeb.Timeline
+  alias WardrikWeb.WaitingCall
 
   @tabs [
     {"runs", "Runs"},
     {"timeline", "Timeline"},
     {"conversations", "Conversations"},
+    {"waiting", "Waiting calls"},
     {"calls", "Running calls"},
     {"files", "Files"},
     {"triggers", "Triggers"},
@@ -77,6 +79,15 @@ defmodule WardrikWeb.AgentLive do
   @impl true
   def handle_event(event, params, socket) when event in ~w(ask approve deny older),
     do: {:noreply, Timeline.handle_event(event, params, socket)}
+
+  def handle_event("decide", params, socket) do
+    socket =
+      socket
+      |> WaitingCall.decide(params)
+      |> load()
+
+    {:noreply, socket}
+  end
 
   def handle_event("move", %{"node" => node}, socket) when node != "",
     do: {:noreply, act(socket, "agent.move", %{"node" => node}, "Moving to #{node}.")}
@@ -205,6 +216,12 @@ defmodule WardrikWeb.AgentLive do
 
   defp tab(scope, "calls", input), do: Wardrik.Scope.run(scope, "agent.calls", input)
 
+  defp tab(scope, "waiting", %{"agent" => agent} = input) do
+    with {:ok, %{"interrupts" => waiting}} <-
+           Wardrik.Scope.run(scope, "interrupts.list", %{"agents" => [agent]}),
+         do: {:ok, %{"waiting" => Enum.filter(waiting, &in_conversation?(&1, input))}}
+  end
+
   # These tabs' components load what they show themselves.
   defp tab(_scope, tab, _input) when tab in ["definition", "files", "triggers"], do: {:ok, nil}
 
@@ -221,6 +238,11 @@ defmodule WardrikWeb.AgentLive do
       {:ok, %{"events" => Enum.reverse(latest)}}
     end
   end
+
+  defp in_conversation?(waiting, %{"conversation" => conversation}),
+    do: waiting["conversation"] == conversation
+
+  defp in_conversation?(_waiting, _input), do: true
 
   # Show Move only when there's another node and the scope can list nodes.
   defp nodes(scope) do
@@ -365,6 +387,18 @@ defmodule WardrikWeb.AgentLive do
           conversations={@data["conversations"]}
           path={&conversation_path(@dashboard, @agent, &1, &2)}
         />
+        <div :if={@tab == "waiting" && @data} class="waiting-calls">
+          <div :if={@data["waiting"] == []} class="card empty">
+            Nothing waits on a person.
+          </div>
+          <WaitingCall.card
+            :for={waiting <- @data["waiting"]}
+            :key={{waiting["conversation"], waiting["interrupt"]["id"]}}
+            waiting={waiting}
+            dashboard={@dashboard}
+            agent={false}
+          />
+        </div>
         <.calls
           :if={@tab == "calls" && @data}
           calls={@data["calls"]}

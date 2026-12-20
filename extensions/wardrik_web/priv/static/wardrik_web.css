@@ -600,3 +600,5 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 .picker li:hover, .picker li[data-active] { background: var(--accent-soft); }
 .picker li code { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .card:has(.picker) { overflow: visible; }
+.waiting-call .links { display: flex; gap: 14px; margin-top: 6px; font-size: 13px; }
+.waiting-calls .card + .card { margin-top: 12px; }
