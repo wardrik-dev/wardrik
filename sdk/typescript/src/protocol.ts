@@ -2298,6 +2298,30 @@ export interface Timeline {
             }
           | {
               id: string;
+              type: "decision";
+              /**
+               * expired when nobody answered within the approval timeout, so the call was rejected.
+               */
+              decision: "approved" | "rejected" | "expired";
+              /**
+               * The tool the call was for, or null for a call that isn't a tool's.
+               */
+              name?: string | null;
+              /**
+               * Who answered, or null when nobody did.
+               */
+              by?: Principal | null;
+              /**
+               * What the person told the agent when they approved it.
+               */
+              note?: string | null;
+              /**
+               * Why the call was rejected.
+               */
+              reason?: string | null;
+            }
+          | {
+              id: string;
               type: "subagent";
               name?: string | null;
               prompt?: string | null;

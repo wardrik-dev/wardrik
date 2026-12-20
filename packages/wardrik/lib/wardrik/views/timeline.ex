@@ -31,6 +31,10 @@ defmodule Wardrik.Views.Timeline do
     * `:thinking` and `:text` - have `:text`, and `:live` while it streams.
     * `:tool` - has `:name`, `:arguments`, `:status`, `:result` and `:error`. `:status` is
       `:running`, `:ok`, `:error` or `:denied`.
+    * `:decision` - a person's answer to a call that waited for approval. Has `:decision`, which
+      is `:approved`, `:rejected` or `:expired`, `:name` (the tool, or `nil` for a call that
+      isn't a tool's), `:by` (who answered, or `nil`), `:note` and `:reason`. `:expired` means
+      nobody answered within the approval timeout, so the call was rejected.
     * `:subagent` - a task handed to a delegate. Has `:name`, `:prompt`, `:status`, `:tools`, the
       tool calls it made, `:answer` and `:error`. `:status` is `:running`, `:ok` or `:error`.
   """

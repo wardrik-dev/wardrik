@@ -177,6 +177,61 @@ defmodule Wardrik.EventLog.ViewsTest do
       assert Timeline.interrupts(timeline) == [%{"id" => "a"}]
     end
 
+    test "records who answered each call that waited, and how, after the run goes on" do
+      waiting = fn id -> %{"id" => id, "tool_call_id" => id, "name" => "search"} end
+
+      timeline =
+        View.fold(
+          [
+            event("run.started", run()),
+            event("tool_call.started", tool("a")),
+            event("tool_call.started", tool("b")),
+            event("run.interrupted", %{"interrupts" => [waiting.("a"), waiting.("b")]}),
+            event("run.resumed", run()),
+            event("interrupt.resolved", %{
+              "interrupt" => %{"id" => "a", "tool_call_id" => "a"},
+              "decision" => "approved",
+              "resolved_by" => %{"id" => "user_1", "name" => "Ada"},
+              "note" => "Only this once."
+            }),
+            event("interrupt.resolved", %{
+              "interrupt" => %{"id" => "b", "tool_call_id" => "b"},
+              "decision" => "expired",
+              "reason" => "Nobody answered."
+            }),
+            event("interrupt.resolved", %{
+              "interrupt" => %{"id" => "budget"},
+              "decision" => "rejected"
+            })
+          ],
+          Timeline
+        )
+
+      assert [%{interrupts: [], steps: steps}] = Timeline.items(timeline)
+
+      assert [
+               %{type: :tool, id: "tool-a"},
+               %{type: :tool, id: "tool-b"},
+               %{
+                 type: :decision,
+                 id: "decision-a",
+                 decision: :approved,
+                 name: "search",
+                 by: %{"id" => "user_1", "name" => "Ada"},
+                 note: "Only this once.",
+                 reason: nil
+               },
+               %{
+                 type: :decision,
+                 decision: :expired,
+                 name: "search",
+                 by: nil,
+                 reason: "Nobody answered."
+               },
+               %{type: :decision, id: "decision-budget", decision: :rejected, name: nil}
+             ] = steps
+    end
+
     test "folds what delegates say and do into a step of each, not the agent's answer" do
       main = "b7ad6b7169203331"
 
@@ -423,8 +478,8 @@ defmodule Wardrik.EventLog.ViewsTest do
           [
             event("run.started", run()),
             event("run.interrupted", %{"interrupts" => [%{"id" => "a"}, %{"id" => "b"}]}),
-            event("interrupt.resolved", %{"interrupt" => %{"id" => "a"}}),
-            event("interrupt.resolved", %{"interrupt" => %{"id" => "z"}})
+            event("interrupt.resolved", %{"interrupt" => %{"id" => "a"}, "decision" => "approved"}),
+            event("interrupt.resolved", %{"interrupt" => %{"id" => "z"}, "decision" => "approved"})
           ],
           Timeline
         )

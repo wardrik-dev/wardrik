@@ -23,6 +23,10 @@ defmodule Wardrik.EventLog.Timeline do
     * `:thinking` and `:text` - have `:text`, and `:live` while it streams.
     * `:tool` - has `:name`, `:arguments`, `:status`, `:result` and `:error`. `:status` is
       `:running`, `:ok`, `:error` or `:denied`.
+    * `:decision` - a person's answer to a call that waited for approval. Has `:decision`, which
+      is `:approved`, `:rejected` or `:expired`, `:name` (the tool, or `nil` for a call that
+      isn't a tool's), `:by` (who answered, or `nil`), `:note` and `:reason`. `:expired` means
+      nobody answered within the approval timeout, so the call was rejected.
     * `:subagent` - a task handed to a delegate. Has `:name`, `:prompt`, `:status`, `:tools`, the
       tool calls it made, `:answer` and `:error`. `:status` is `:running`, `:ok` or `:error`.
 
@@ -50,6 +54,8 @@ defmodule Wardrik.EventLog.Timeline do
     "wardrik.run.cancelled" => :cancelled,
     "wardrik.run.failed" => :failed
   }
+
+  @decisions %{"approved" => :approved, "rejected" => :rejected, "expired" => :expired}
 
   @error_limit 300
 
@@ -255,12 +261,8 @@ defmodule Wardrik.EventLog.Timeline do
   defp fold(t, type, data, event) when is_map_key(@ended, type),
     do: update_run(t, event, &finish(&1, Map.fetch!(@ended, type), data, event))
 
-  defp fold(t, "wardrik.interrupt.resolved", %{"interrupt" => %{"id" => id}}, _event) do
-    case Enum.find(t.items, fn {_id, item} -> waiting_on?(item, id) end) do
-      nil -> t
-      {_id, run} -> put(t, %{run | interrupts: Enum.reject(run.interrupts, &(&1["id"] == id))})
-    end
-  end
+  defp fold(t, "wardrik.interrupt.resolved", %{"interrupt" => interrupt} = data, event),
+    do: update_run(t, event, &put_decision(&1, interrupt, data))
 
   defp fold(t, "wardrik.message.started", data, event),
     do: update_run(t, event, &%{&1 | model: get_in(data, ["request", "model"]) || &1.model})
@@ -429,10 +431,20 @@ defmodule Wardrik.EventLog.Timeline do
     end
   end
 
-  defp waiting_on?(item, id) do
-    item
-    |> Map.get(:interrupts, [])
-    |> Enum.any?(&(&1["id"] == id))
+  defp put_decision(run, %{"id" => id} = interrupt, data) do
+    tool = find_step(run, "tool-" <> (interrupt["tool_call_id"] || ""))
+
+    run
+    |> Map.update!(:interrupts, fn waiting -> Enum.reject(waiting, &(&1["id"] == id)) end)
+    |> put_step(%{
+      id: "decision-" <> id,
+      type: :decision,
+      decision: Map.fetch!(@decisions, data["decision"]),
+      name: tool && tool.name,
+      by: data["resolved_by"],
+      note: data["note"],
+      reason: data["reason"]
+    })
   end
 
   defp find_step(run, id), do: Enum.find(run.steps, &(&1.id == id))

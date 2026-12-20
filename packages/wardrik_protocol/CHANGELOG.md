@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A run in the timeline has a `decision` step for each answer to a call that waited for approval,
+  with `decision`, `name`, `by`, `note` and `reason`.
+
 ## 0.1.8 (2026-12-20)
 
 - An entry of `GET /v1/interrupts` has `run`, `since` and `asked`. `Wardrik.Interrupt` has them
