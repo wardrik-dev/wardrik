@@ -919,9 +919,10 @@ defmodule Wardrik do
 
   @impl Supervisor
   def init(%__MODULE__{} = wardrik) do
-    registry =
-      {Registry, keys: :unique, name: Instance.registry(wardrik.name), meta: [wardrik: wardrik]}
+    registry = {Registry, keys: :unique, name: Instance.registry(wardrik.name)}
 
-    Supervisor.init([registry | Wardrik.Children.children(wardrik)], strategy: :rest_for_one)
+    Supervisor.init([{Instance, wardrik}, registry | Wardrik.Children.children(wardrik)],
+      strategy: :rest_for_one
+    )
   end
 end

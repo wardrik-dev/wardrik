@@ -1,14 +1,47 @@
 defmodule Wardrik.Instance do
   @moduledoc false
 
+  use GenServer
+
+  @doc """
+  Starts the process that keeps the running `%Wardrik{}` in `:persistent_term`, under the
+  instance's name.
+
+  A process that reads the struct from `:persistent_term` doesn't copy it. Agents read the struct
+  several times as they wake and in every turn. If each read copied the struct, each agent would
+  hold hundreds of kilobytes of copies until it went idle. The key includes the instance's name, so
+  several instances on one node keep apart. The struct leaves `:persistent_term` when the instance
+  stops.
+  """
+  @spec start_link(Wardrik.t()) :: GenServer.on_start()
+  def start_link(%Wardrik{} = wardrik), do: GenServer.start_link(__MODULE__, wardrik)
+
+  @impl GenServer
+  def init(%Wardrik{name: name} = wardrik) do
+    Process.flag(:trap_exit, true)
+
+    name
+    |> key()
+    |> :persistent_term.put(wardrik)
+
+    {:ok, name}
+  end
+
+  @impl GenServer
+  def terminate(_reason, name) do
+    name
+    |> key()
+    |> :persistent_term.erase()
+  end
+
   @doc "Returns the running `%Wardrik{}`. Raises `ArgumentError` if it isn't started."
   @spec fetch!(atom() | Wardrik.t()) :: Wardrik.t()
   def fetch!(%Wardrik{} = wardrik), do: wardrik
 
   def fetch!(instance) when is_atom(instance) do
-    registry = registry(instance)
-    {:ok, wardrik} = Registry.meta(registry, :wardrik)
-    wardrik
+    instance
+    |> key()
+    |> :persistent_term.get()
   rescue
     ArgumentError ->
       reraise ArgumentError,
@@ -19,9 +52,15 @@ defmodule Wardrik.Instance do
   @doc "Returns `{:ok, wardrik}` while `instance` runs, else `:error`."
   @spec fetch(atom()) :: {:ok, Wardrik.t()} | :error
   def fetch(instance) when is_atom(instance) do
-    registry = registry(instance)
-    if Process.whereis(registry), do: Registry.meta(registry, :wardrik), else: :error
+    key = key(instance)
+
+    case :persistent_term.get(key, nil) do
+      nil -> :error
+      wardrik -> {:ok, wardrik}
+    end
   end
+
+  defp key(instance), do: {__MODULE__, instance}
 
   @doc "Returns `instance`'s name."
   @spec name(atom() | Wardrik.t()) :: atom()
