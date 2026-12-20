@@ -1785,21 +1785,203 @@
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["to"],
+                  "required": [
+                    "to"
+                  ],
                   "properties": {
                     "to": {
                       "type": "array",
                       "description": "The notify targets or chat rooms that get the notifications.",
                       "minItems": 1,
-                      "items": {"type": "string", "minLength": 1}
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
                     },
                     "on": {
                       "type": "array",
                       "description": "The events to send: parked, failed or finished. parked and failed unless set.",
-                      "items": {"enum": ["parked", "failed", "finished"]}
+                      "items": {
+                        "enum": [
+                          "parked",
+                          "failed",
+                          "finished"
+                        ]
+                      }
                     }
                   }
                 }
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The tools the agent can call. Each entry is one of these: the name of a built-in tool. files, for the file tools. server/*, for all tools of the MCP server named server. workers/*, for all tools from connected tool workers. self/*, for operations on the agent itself. agents/*, for operations on other agents. *, for all tools."
+              },
+              "policy": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "description": "The name of a policy the server has."
+                  },
+                  {
+                    "type": "object",
+                    "description": "Policy rules, in the same format as a policy file."
+                  }
+                ]
+              },
+              "timeout": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The maximum length of a turn, in seconds."
+              },
+              "digest": {
+                "type": "boolean",
+                "description": "Whether the agent writes a digest of each conversation to digests/ in its workspace before it sleeps. A later conversation finds it with search_files. It needs the files tool, and counts towards the agent's budget. Defaults to true."
+              },
+              "max_iterations": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "const": "infinity"
+                  }
+                ],
+                "description": "The maximum number of tool-call rounds in one turn."
+              },
+              "retries": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "attempts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Retries for a failed model call. Defaults to 6. 0 disables retries."
+                  },
+                  "max_wait": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The maximum wait between retries, in seconds. Defaults to 60."
+                  },
+                  "on_exhausted": {
+                    "type": "string",
+                    "enum": [
+                      "ask",
+                      "fail"
+                    ],
+                    "description": "What happens when all retries fail. ask asks a person whether to retry. fail fails the turn. Defaults to ask."
+                  }
+                },
+                "description": "How a turn retries a failed model call. Each retry waits a random delay of up to one second, doubling each time, or the provider's Retry-After, capped at max_wait. 4xx responses other than 408, 425 and 429 are not retried. The server's defaults apply if this is not set."
+              },
+              "compaction": {
+                "oneOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "at": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "exclusiveMaximum": 1,
+                        "description": "The fraction of the context window that starts a summary. Defaults to 0.5."
+                      },
+                      "keep": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "exclusiveMaximum": 1,
+                        "description": "The fraction of the context window kept word for word. Defaults to 0.15."
+                      },
+                      "window": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The context window, in tokens. Defaults to the model catalog's window, up to 200000."
+                      },
+                      "model": {
+                        "type": "string",
+                        "description": "The model that writes the summary, such as a cheaper one. Defaults to the agent's model."
+                      },
+                      "model_options": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "temperature": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "The sampling temperature."
+                          },
+                          "top_p": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 1,
+                            "description": "Top-p sampling. The model samples from the most likely tokens whose probabilities add up to this value."
+                          },
+                          "max_tokens": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "description": "The maximum number of tokens in one model response."
+                          },
+                          "reasoning_effort": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max",
+                              "default"
+                            ],
+                            "description": "The reasoning effort for models that support it."
+                          },
+                          "receive_timeout": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "description": "Seconds a model call waits for a response. Defaults to 300."
+                          },
+                          "stream_idle_timeout": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "description": "Seconds a model's stream may be idle. Defaults to 300."
+                          },
+                          "total_timeout": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "description": "The maximum length of one model call, in seconds. Defaults to the turn's timeout."
+                          }
+                        },
+                        "description": "Options for the summary's model call. They merge over the agent's model_options."
+                      }
+                    }
+                  }
+                ],
+                "description": "When the agent summarizes older history. The values are fractions of the model's context window. Set to false to turn off summarizing."
+              },
+              "channels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Names of the chat channels the agent can reply in."
+              },
+              "knowledge": {
+                "type": "boolean",
+                "description": "Whether the agent gets what every agent should know: the conventions in AGENTS.md, and the tools that search and read the other shared files. Defaults to true."
+              },
+              "keep_reasoning": {
+                "type": "boolean",
+                "description": "Whether the agent's history keeps the model's reasoning after each turn. The model needs its reasoning only while a turn runs, so by default a finished turn's messages lose it, and later model calls and the saved history are smaller. Set it to true to keep the reasoning and send it with later model calls. Defaults to false."
+              },
+              "tools_on_demand": {
+                "type": "boolean",
+                "description": "Whether the agent opens large groups of tools, such as an MCP server's, when it needs them. Until it opens them, the model sees only each group's name and a list of its tools, so model calls use fewer tokens. If false, every model call has the definitions of all the agent's tools. Defaults to true."
               }
             }
           },
@@ -2052,6 +2234,94 @@
                   "pattern": "^wardrik\\."
                 },
                 "description": "The event types to send, such as wardrik.run.completed. Every stored event unless set."
+              }
+            }
+          },
+          "orgs": {
+            "type": "object",
+            "description": "The orgs and what each one's agents get, by org name. \"*\" is every org. Orgs that config.yaml declares keep what it says.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mcp": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The MCP servers in config.yaml that its agents can use."
+                },
+                "harnesses": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The coding agents in config.yaml that its agents can use."
+                },
+                "rest": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The APIs in config.yaml that its agents can use."
+                },
+                "channels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The channels in config.yaml that its agents are reached through."
+                },
+                "notify": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The notify targets in config.yaml that its agents can send to."
+                },
+                "policy": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "A policy that applies to all of its agents."
+                }
+              }
+            }
+          },
+          "workspace": {
+            "type": "object",
+            "description": "Workspaces that agents share.",
+            "additionalProperties": false,
+            "properties": {
+              "shared": {
+                "type": "object",
+                "description": "The agents whose workspaces other agents can mount, each as agent:NAME, with the agents that may read it and the agents that may write it.",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "read": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "The agents that may read it, each as agent:NAME."
+                    },
+                    "write": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "The agents that may write it, each as agent:NAME."
+                    }
+                  }
+                }
               }
             }
           }

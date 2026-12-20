@@ -22,7 +22,8 @@ defmodule WardrikWeb.DeploymentLive do
     %{
       id: "defaults",
       title: "Agent defaults",
-      fields: ~w(model notify temperature max_tokens reasoning_effort)
+      fields:
+        ~w(model notify tools policy timeout max_iterations attempts max_wait on_exhausted compaction digest channels knowledge keep_reasoning tools_on_demand temperature max_tokens reasoning_effort)
     },
     %{
       id: "traffic",
@@ -31,7 +32,8 @@ defmodule WardrikWeb.DeploymentLive do
     },
     %{id: "endpoints", title: "Model endpoints", fields: ~w(endpoints)},
     %{id: "computers", title: "Computers", fields: ~w(media prefix base_url)},
-    %{id: "events", title: "Events", fields: ~w(url types)}
+    %{id: "events", title: "Events", fields: ~w(url types)},
+    %{id: "orgs", title: "Orgs and shared workspaces", fields: ~w(orgs shared)}
   ]
 
   @impl true

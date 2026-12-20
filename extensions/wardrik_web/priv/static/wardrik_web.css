@@ -294,6 +294,7 @@ details[open] > summary { margin-bottom: 6px; }
 .ask.deciding form, .ask.deciding .actions { display: none; }
 .ask .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
 .ask.sign-in .sub + .sub { margin-top: 6px; }
+.step .ask.sign-in.started { margin-top: 8px; }
 .msg.user.sending { opacity: .7; }
 .ask form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .ask input { flex: 1; min-width: 160px; }

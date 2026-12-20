@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Saving an MCP server keeps how long its calls may take, how much of a result the model gets,
+  which of its tools ask a person, and what each call costs.
 - A run in the timeline has a `:decision` step for each answer to a call that waited for
   approval: whether it was approved, rejected or expired, who answered, and their note or reason.
 

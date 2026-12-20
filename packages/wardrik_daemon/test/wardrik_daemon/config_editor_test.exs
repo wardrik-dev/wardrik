@@ -51,6 +51,34 @@ defmodule WardrikDaemon.ConfigEditorTest do
                    20_000
   end
 
+  test "saves the defaults for agents, the orgs and the workspaces that agents share", context do
+    settings = %{
+      "defaults" => %{
+        "tools" => ["files"],
+        "max_iterations" => 12,
+        "retries" => %{"attempts" => 2}
+      },
+      "orgs" => %{"payments" => %{"mcp" => []}},
+      "workspace" => %{"shared" => %{"agent:runbooks" => %{"read" => ["agent:triage"]}}}
+    }
+
+    capture_log(fn ->
+      assert {:ok, %{"saved" => ^settings} = read} =
+               Client.run(context.client, "config.save", settings)
+
+      refute Map.has_key?(read, "problem")
+      await_restart(context)
+    end)
+
+    assert {:ok, %{"events" => events}} = Client.run(context.client, "audit.list", %{})
+
+    assert %{"data" => %{"config" => %{"changed" => changed}}} =
+             Enum.find(events, &(&1["type"] == "wardrik.config.saved"))
+
+    assert Enum.sort(changed) ==
+             ~w(defaults.max_iterations defaults.retries.attempts defaults.tools orgs workspace.shared)
+  end
+
   test "returns what is saved and what config.yaml sets", context do
     assert {:ok, %{"saved" => saved, "config" => config}} =
              Client.run(context.client, "config.read", %{})

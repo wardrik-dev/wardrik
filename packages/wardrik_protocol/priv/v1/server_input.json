@@ -254,6 +254,45 @@
     "trusted": {
       "type": "boolean",
       "description": "true if you trust what the server returns. An agent's gated tools then don't need approval after it reads the server's results. Defaults to false, which treats the results as untrusted content. Setting it to true requires mcp_server.trust."
+    },
+    "timeout": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Seconds a call to one of the server's tools may take. Defaults to 60."
+    },
+    "max_result_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The most bytes of a tool's result that the model gets. Defaults to 131072."
+    },
+    "gated": {
+      "description": "Which of the server's tools need a person's approval: true for all, false for none, or tool names and globs, such as create_*. Defaults to the tools the server doesn't mark read-only.",
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "usd"
+      ],
+      "description": "What each call to one of the server's tools costs, which counts toward budgets.",
+      "properties": {
+        "usd": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Dollars per call."
+        }
+      }
     }
   },
   "examples": [

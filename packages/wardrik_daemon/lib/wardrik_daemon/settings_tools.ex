@@ -9,7 +9,7 @@ defmodule WardrikDaemon.SettingsTools do
   | --- | --- |
   | `settings_list` | Lists an owner's servers, notify targets, OAuth apps, computers, APIs, channels or secrets, never a secret's value. |
   | `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `api_save`, `channel_save` | Adds one, or replaces the one with the same name. It asks a person unless the policy allows it. |
-  | `config_read` | Reads the deployment's settings, such as limits, model endpoints and `media`. |
+  | `config_read` | Reads the deployment's settings, such as limits, model endpoints, the defaults for agents, orgs, shared workspaces and `media`. |
   | `config_save` | Saves the deployment's settings in place of those saved before. It asks a person unless the policy allows it. |
   | `secret_request` | Answers where a person seals a secret: the dashboard's Secrets page, and the `wardrik vault put` command. |
 
@@ -112,7 +112,7 @@ defmodule WardrikDaemon.SettingsTools do
       name: "config_read",
       group: @group,
       description:
-        "Read the deployment's settings: how much each node takes on, timeouts, model endpoints and limits, where computers run, media, where the images and videos that agents share are kept, and events, where agents' events are posted. saved holds the settings you can change with config_save. config holds those that config.yaml sets, which win.",
+        "Read the deployment's settings: how much each node takes on, timeouts, model endpoints and limits, the defaults for agents, where computers run, media, where the images and videos that agents share are kept, events, where agents' events are posted, orgs, what each org's agents get, and workspace.shared, which agents' workspaces others mount. saved holds the settings you can change with config_save. config holds those that config.yaml sets, which win.",
       schema: %{"type" => "object", "properties" => %{}},
       run: fn args, _context ->
         run(me, args, fn operations, _owner -> read_saved(operations) end)

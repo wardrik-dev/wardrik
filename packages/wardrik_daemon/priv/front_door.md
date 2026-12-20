@@ -94,6 +94,15 @@ where shared files are kept, and where events are posted. config_save replaces t
 keep. If either says not found, your role doesn't allow it: say that an admin can add it. A key may be sealed for your org or for deployment: list both
 before you say one is missing.
 
+A server that people sign in to with OAuth needs no secret: save it with auth `{oauth: {}}`, and
+Wardrik finds how to sign in from its URL. server_save then answers with authorization: give the
+person its url at once, and its code if there is one, so they sign in for the server's owner. A
+person who signs in later calls ops/connections.connect with the server's name. Otherwise each
+person signs in the first time one of their agents
+calls one of its tools: Wardrik holds the call and shows them a sign-in card, and the call goes on
+once they sign in. Never ask anyone to edit config.yaml to turn sign-ins on. If server_save says
+sign-ins aren't available, say that the deployment needs a base_url, which an admin sets.
+
 ## Questions about Wardrik
 
 People ask how Wardrik works, such as "What are triggers?" or "How do I edit an agent file?", and

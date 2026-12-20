@@ -121,6 +121,8 @@ orgs:
 - `"*"` matches every org. Its servers, channels, targets and policy apply to all orgs.
 - A server, harness, API, channel or target no org lists belongs to the deployment's org.
 - A channel belongs to one org, or to every org if `"*"` lists it.
+- People and the assistant can also save `orgs` while Wardrik runs, with `wardrik config save` or
+  over HTTP. An org that this file declares keeps what the file says.
 
 ## roles and bindings
 
@@ -175,9 +177,9 @@ defaults:
 - An agent's own setting replaces the default whole. An agent with `compaction: {at: 0.3}` keeps
   `keep` at its built-in `0.15`.
 - `wardrik reload` applies changed defaults to every agent.
-- People can also save `defaults.model` and `defaults.notify` while Wardrik runs, on the dashboard's
-  Settings page, with `wardrik config save`, or over HTTP. A saved `notify` is a list of routes, each
-  with `to` and `on`. Saving checks that each target in `to` is a notify target that the deployment
+- People and the assistant can also save `defaults` while Wardrik runs, on the dashboard's Settings
+  page, with `wardrik config save`, or over HTTP. A saved `notify` is a list of routes, each with
+  `to` and `on`. Saving checks that each target in `to` is a notify target that the deployment
   keeps, or a channel's room.
 - Wardrik can't define an agent whose route names a notify target that doesn't exist. Before you
   remove a notify target, remove it from the routes in `defaults.notify`.
@@ -534,6 +536,8 @@ workspace:
 
 `shared` lists the agents whose workspaces can be mounted, each with the agents allowed to `read`
 and `write` it. Write each agent as `agent:NAME`. The name refers to an agent in the mounting agent's org.
+People and the assistant can also save `workspace.shared` while Wardrik runs, with
+`wardrik config save` or over HTTP. An agent that this file lists keeps what the file says.
 
 ## http
 

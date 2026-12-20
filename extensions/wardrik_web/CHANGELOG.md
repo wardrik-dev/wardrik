@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Settings page has fields for every default for agents, for orgs and for the workspaces that
+  agents share.
 - Every collapsible row in the dashboard opens and closes from anywhere on the row, and shows a
   larger arrow.
 - An agent's Definition tab no longer crashes when the agent notifies through a list of routes. The
