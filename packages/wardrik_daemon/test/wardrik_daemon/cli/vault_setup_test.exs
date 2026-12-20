@@ -120,6 +120,32 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
     assert output =~ "LINEAR_SECRET"
   end
 
+  test "lists a Brave key for an agent whose tools name the assistant's set", context do
+    dirs = Dirs.new(context.env)
+
+    write(context, "agents/scout.md", """
+    ---
+    model: anthropic:claude-sonnet-4-5
+    tools: [assistant]
+    ---
+    You scout.
+    """)
+
+    assert dirs
+           |> RequiredSecrets.list()
+           |> Enum.any?(&(&1.name == "BRAVE_API_KEY"))
+
+    write(
+      context,
+      "agents/scout.md",
+      "---\nmodel: anthropic:claude-sonnet-4-5\n---\nYou scout.\n"
+    )
+
+    refute dirs
+           |> RequiredSecrets.list()
+           |> Enum.any?(&(&1.name == "BRAVE_API_KEY"))
+  end
+
   test "lists a Sprites token when config.yaml names computers and gives none", context do
     dirs = Dirs.new(context.env)
     write(context, "config.yaml", "computers: {app: {image: node}}\n")

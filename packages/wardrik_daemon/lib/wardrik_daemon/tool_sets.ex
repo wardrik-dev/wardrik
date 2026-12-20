@@ -31,5 +31,5 @@ defmodule WardrikDaemon.ToolSets do
 
   @doc "Returns `tools` with each set's name replaced by the set's entries."
   @spec expand([String.t()]) :: [String.t()]
-  def expand(tools), do: Enum.flat_map(tools, &Map.get(@sets, &1, [&1]))
+  def expand(tools), do: Wardrik.ToolSets.expand(@sets, tools)
 end

@@ -90,6 +90,7 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
       "Wardrik.Spending",
       "Wardrik.Spending.*",
       "Wardrik.SurfaceTools",
+      "Wardrik.ToolSets",
       "Wardrik.Views",
       "Wardrik.Views.*",
       "Wardrik.Workers",

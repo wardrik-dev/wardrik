@@ -1,18 +1,9 @@
 defmodule WardrikDaemon.Setup.Approvals do
   @moduledoc """
   How much agents do without asking a person. `wardrik init` asks as it writes a first
-  `config.yaml`, and writes the answer as `defaults.policy`. Each answer names a policy that is
-  built in. See `WardrikDaemon.Policies`.
-
-    * `careful` - every call of a gated tool asks: making a worker, sending mail, pushing code.
-    * `balanced` - the assistant makes, changes and asks its own workers freely, even after
-      reading mail or the web. Gated tools that act outside Wardrik ask. Deleting is refused, and
-      removing an agent, its history, a policy, a price or a connection asks.
-    * `hands-off` - every call runs, even after reading mail or the web, except deleting, which is
-      refused, and removing an agent, its history, a policy, a price or a connection, which asks.
-
-  Each keeps a budget of 2,000,000 tokens a day per agent. Without a terminal, the answer is
-  `balanced` unless `--set approvals=NAME` gives another.
+  `config.yaml`, and writes the answer as `defaults.policy`. Each answer names one of the
+  policies that `WardrikDaemon.Policies` builds in, which says what each allows. Without a
+  terminal, the answer is `balanced` unless `--set approvals=NAME` gives another.
   """
 
   alias WardrikDaemon.Setup.Choice

@@ -414,9 +414,8 @@ defmodule Wardrik.Resolution do
   end
 
   defp list_tools(wardrik, definition) do
-    definition
-    |> Map.get("tools", [])
-    |> Enum.flat_map(&Map.get(wardrik.tool_sets, &1, [&1]))
+    tools = Map.get(definition, "tools", [])
+    Wardrik.ToolSets.expand(wardrik.tool_sets, tools)
   end
 
   defp retries(nil), do: []
