@@ -510,6 +510,10 @@ export interface AgentDefinition {
    */
   timeout?: number;
   /**
+   * Seconds a turn waits for a person to answer before Wardrik rejects its pending calls, or infinity to wait until someone answers. Defaults to the server's setting.
+   */
+  approval_timeout?: number | "infinity";
+  /**
    * Seconds without work before the agent sleeps. It wakes on the next message or trigger. Defaults to the server's setting.
    */
   idle_timeout?: number | "infinity";

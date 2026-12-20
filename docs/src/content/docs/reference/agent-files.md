@@ -54,6 +54,7 @@ issues need an engineer.
 | [`context`](#context) | files loaded into every turn |
 | [`policy`](#policy) | a policy name, or inline rules |
 | `timeout` | the longest a turn may run, in seconds; a longer turn fails with `run.deadline_exceeded`; default: none |
+| `approval_timeout` | the seconds a turn waits for a person to answer before its pending calls are rejected, or `infinity`; default: the server's `approval_timeout` |
 | `idle_timeout` | the seconds an agent stays idle before it sleeps, or `infinity`; default `900` |
 | `max_iterations` | the most rounds of tool calls in one turn, or `infinity`; a turn that needs more fails; default `25` |
 | [`retries`](#retries) | retry settings for failed model calls |

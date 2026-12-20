@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An agent definition takes `approval_timeout`: the seconds a turn waits for a person to answer
+  before Wardrik rejects its pending calls, or `infinity`. It wins over the server's setting.
 - A run has `triggers`: in `wardrik.run.started`, the names of the triggers that sent the messages
   the run answers.
 - `agent.timeline` streams with `Accept: text/event-stream`: the newest page first, then the items
