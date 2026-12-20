@@ -163,7 +163,7 @@ defmodule WardrikDaemon.DoctorTest do
              find_check(checks, "channel slack")
 
     assert [{:ok, "signs people in with a device code" <> _}] = find_check(checks, "oauth")
-    assert [{:ok, "1 agent file and 1 policy read"}] = find_check(checks, "agents")
+    assert [{:ok, "1 agent file and 3 policies read"}] = find_check(checks, "agents")
     assert [{:ok, "web_search has a key"}] = find_check(checks, "brave")
 
     assert capture_io(fn -> assert Doctor.print(checks) == 0 end) =~
@@ -488,7 +488,7 @@ defmodule WardrikDaemon.DoctorTest do
     """)
 
     write(context, "agents/watch.md", "---\nnotify: {to: [audit], on: [failed]}\n---\nWatch.\n")
-    assert [{:ok, "1 agent file and 0 policies read"}] = find_check(run(context.env), "agents")
+    assert [{:ok, "1 agent file and 3 policies read"}] = find_check(run(context.env), "agents")
 
     write(context, "agents/lost.md", "---\nnotify: nowhere\n---\nWatch.\n")
 
@@ -528,27 +528,5 @@ defmodule WardrikDaemon.DoctorTest do
              "vault"
            ) ==
              [{:ok, "1 key from WARDRIK_VAULT_KEY, which seals"}]
-  end
-
-  test "names the tools an older assistant.md leaves out", context do
-    write(context, "config.yaml", "org: acme\ndefaults: {model: #{model()}}\n")
-
-    write(
-      context,
-      "agents/assistant.md",
-      "---\ntools: [self/*, agents/*, agent_create, files]\n---\nHi.\n"
-    )
-
-    assert [{:warn, found}] = find_check(run(context.env), "assistant")
-    assert found =~ "doesn't give org_agent_create, ops/agent.runs, ops/agent.timeline"
-    assert found =~ "settings, help, web_search, run_lua"
-
-    tools = Enum.join(WardrikDaemon.CLI.Init.assistant_tools(), ", ")
-    write(context, "agents/assistant.md", "---\ntools: [#{tools}]\n---\nHi.\n")
-    assert [{:ok, _found}] = find_check(run(context.env), "assistant")
-
-    file = Path.join(context.env["WARDRIK_CONFIG_DIR"], "agents/assistant.md")
-    File.rm!(file)
-    assert [] = find_check(run(context.env), "assistant")
   end
 end

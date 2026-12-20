@@ -22,6 +22,7 @@ defmodule Wardrik.DefinitionsTest do
         name: :"wardrik #{context.test}",
         store: store,
         capabilities: [tools: Wardrik.Test.Tools, block: {Wardrik.Test.Blocking, self()}],
+        tool_sets: [kit: ["tools", "files"], broken: ["tools", "nope"]],
         policies: [careful: [ask: ["echo"]]],
         middleware: [{Wardrik.Test.Tell, self()}],
         mcp: Map.get(context, :mcp, []),
@@ -204,6 +205,20 @@ defmodule Wardrik.DefinitionsTest do
       assert message =~ "There's no tool nope here. There's no tool nada here."
       assert message =~ "There's no channel slack here."
       assert message =~ "often is neither a cron expression nor an interval"
+    end
+
+    test "gives every entry of a tool set the tools name", %{scope: scope} do
+      assert %{"agent" => %{"id" => "acme/triage"}} =
+               define(scope, "acme/triage", %{"model" => @model, "tools" => ["kit"]})
+
+      assert {:error, %Wardrik.Error{type: :invalid_request, message: message}} =
+               Wardrik.run(scope, "agent.define", %{
+                 "agent" => "acme/other",
+                 "model" => @model,
+                 "tools" => ["broken"]
+               })
+
+      assert message == "There's no tool nope here."
     end
 
     test "takes a model the catalog doesn't list, from a provider it knows", %{scope: scope} do

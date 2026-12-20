@@ -16,7 +16,7 @@ defmodule WardrikWeb.PoliciesTest do
     {:ok, view, html} = live(conn, "/ops/policies")
 
     assert html =~ "coding"
-    assert html =~ "policies/careful.yaml"
+    assert html =~ ~s(<span class="sub">config</span>)
     assert html =~ "Used by Triage desk"
     assert html =~ "Choose a policy to read or edit it"
     assert has_element?(view, "a.nav:not(.off)", "Policies")

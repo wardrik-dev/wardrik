@@ -140,6 +140,13 @@ defmodule Wardrik do
               default: [],
               doc: "Tools definitions name, as `[files: {MyApp.Files, []}]`."
             ],
+            tool_sets: [
+              type: @named,
+              default: [],
+              doc:
+                ~s(Names that stand for several `tools` entries, as `[assistant: ["self/*", "files"]]`.) <>
+                  " A definition that lists `assistant` gets every entry in the set."
+            ],
             policies: [
               type: @named,
               default: [],
@@ -347,6 +354,7 @@ defmodule Wardrik do
     :agents,
     :policy,
     :capabilities,
+    :tool_sets,
     :policies,
     :middleware,
     :idle_timeout,
@@ -392,6 +400,7 @@ defmodule Wardrik do
           backend: {module(), keyword()},
           policy: Wardrik.Policy.t() | nil,
           capabilities: %{String.t() => Wardrik.Context.entry()},
+          tool_sets: %{String.t() => [String.t()]},
           policies: %{String.t() => Wardrik.Policy.t()},
           middleware: [Wardrik.Context.entry()],
           idle_timeout: number() | :infinity,

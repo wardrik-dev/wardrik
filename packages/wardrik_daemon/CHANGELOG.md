@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- The roles `workers` and `maintainer`, the policies `careful`, `balanced` and `hands-off`, and the
+  tools entry `assistant` are built in, and each release keeps them up to date. `wardrik init`
+  writes the bindings, `defaults.policy` and `tools: [assistant]`, and no longer writes the roles
+  or a policy file. A role or policy declared with the same name replaces the built-in one. See
+  the upgrade step to follow the release.
+- `wardrik policy ls` and the dashboard say `config` for a policy from the deployment's
+  configuration, in place of a file path.
+- `wardrik doctor` no longer checks the assistant's tools.
+
 ## 0.1.14 (2026-12-20)
 
 - A deployment with a `base_url` lets people sign in to MCP servers and APIs with OAuth, and add OAuth

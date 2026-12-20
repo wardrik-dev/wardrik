@@ -123,10 +123,7 @@ the trigger to stop it, or change `every`.
 ```markdown title="~/.config/wardrik/agents/assistant.md"
 ---
 description: "Turns what people ask for into work that runs."
-tools: [self/*, agents/*, agent_create, org_agent_create, ops/agent.runs, ops/agent.timeline, ops/agent.resolved,
-  ops/interrupts.list, ops/deployment.runtime, ops/agent.trigger_pause, ops/agent.trigger_resume,
-  ops/policies.list, ops/policies.check, ops/policies.put, ops/agent.policy_replay,
-  ops/knowledge.list, ops/knowledge.put, settings, help, files, web_search, run_lua]
+tools: [assistant]
 context: [MEMORY.md]
 idle_timeout: infinity
 triggers:
@@ -138,6 +135,9 @@ triggers:
 You are Wardrik, the one place the people of this org come to get things done. â€¦
 ```
 
+- `assistant` stands for every tool below. The list belongs to the release, so an upgrade gives the
+  assistant each new tool without an edit to this file. To choose the tools yourself, list them in
+  place of `assistant`.
 - `agents/*` reads, messages and redefines the org's agents.
 - `agent_create` creates a worker that belongs to whoever the assistant works for. When the
   assistant is a person's own, the worker is that person's: it's private to them, and it works for
@@ -148,8 +148,14 @@ You are Wardrik, the one place the people of this org come to get things done. â
   `ops/deployment.runtime` read runs, timelines, what an agent gets, waiting calls and each node's
   resource use.
 - `ops/agent.trigger_pause` and `ops/agent.trigger_resume` pause and resume a worker's triggers.
-- `ops/policies.list`, `ops/policies.check`, `ops/policies.put` and `ops/agent.policy_replay`
-  turn limits you state in plain words into policies for its workers. See
+- `ops/agent.stop`, `ops/agent.cancel`, `ops/agent.clear`, `ops/agent.forget` and `ops/agent.move`
+  stop a worker, cancel its run, clear its history, remove it, and move it to another node.
+- `ops/prices.list`, `ops/prices.put` and `ops/prices.remove` read and set model prices.
+  `ops/deployment.reload` reloads `config.yaml`. `ops/audit.list` reads the audit.
+- `ops/connections.list`, `ops/connections.connect` and `ops/connections.disconnect` read, start
+  and end the sign-ins of the accounts that agents use.
+- `ops/policies.list`, `ops/policies.check`, `ops/policies.put`, `ops/agent.policy_replay` and
+  `ops/policies.remove` turn limits you state in plain words into policies for its workers. See
   [Limits in plain words](#limits-in-plain-words).
 - `ops/knowledge.list` and `ops/knowledge.put` write what every agent should know. See
   [Shared knowledge](/concepts/knowledge/).
@@ -166,43 +172,24 @@ You are Wardrik, the one place the people of this org come to get things done. â
   `wardrik vault put BRAVE_API_KEY --for api_key`. Without the key, the assistant explains how to
   add one.
 
-`init` also writes the roles and bindings that let the assistant act on the org's agents and
-settings, run the deployment, and list secrets by name:
+`init` also binds the assistant to two built-in roles. `workers` lets it act on the org's agents
+and settings, and `maintainer` lets it run the deployment. Both let it list secrets by name:
 
 ```yaml title="~/.config/wardrik/config.yaml"
-roles:
-  workers:
-    rules:
-      - {verbs: [create, define, trigger_set, trigger_remove, trigger_pause, trigger_resume,
-            instructions_set, context_set, notify_set, describe, read, ask, events, stop, cancel,
-            clear, forget], kinds: [agent]}
-      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, policy, computer,
-            knowledge, api, channel]}
-      - {verbs: [delete], kinds: [policy]}
-      - {verbs: [read], kinds: [secret]}
-  maintainer:
-    rules:
-      - {verbs: [nodes, runtime, audit, activity, read, save, put, delete, reload, move],
-            kinds: [deployment]}
-      - {verbs: [read, put], kinds: [mcp_server, notify_target, provider, computer, api,
-            channel, policy, knowledge]}
-      - {verbs: [read], kinds: [secret]}
 bindings:
   - {org: acme, role: workers, subjects: [agent:assistant]}
   - {org: deployment, role: maintainer, subjects: [agent:assistant]}
 ```
 
-A deployment that `init` set up before these roles had an `observer` role in their place. Replace
-it with the `maintainer` role above, and add the new verbs to `workers`, to let the assistant do all
-of this.
+Like the tools, the roles belong to the release. To narrow either one, declare a role with the same
+name under `roles`, and yours replaces it.
 
 See [Organizations, roles, and tokens](/run/orgs/).
 
 ## Customize the assistant
 
 - The body holds the assistant's instructions, followed by a playbook of patterns that work. Edit
-  it, then run `wardrik reload`. `init` never overwrites the file. `wardrik doctor` names any
-  tools that `wardrik init` gives and the file leaves out.
+  it, then run `wardrik reload`. `init` never overwrites the file.
 - Add `channels: [slack]` to use it from [Slack](/build/slack/).
 - After the assistant reads [untrusted content](/concepts/outside-content/), each change waits
   for your approval unless the policy's `allow_after` allows it. `balanced` allows the worker

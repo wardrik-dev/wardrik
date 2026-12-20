@@ -152,13 +152,16 @@ bindings:
 | Binding key | Description |
 | --- | --- |
 | `org` | the org it applies in, `deployment` for the deployment's own resources, or `"*"` for every org and the deployment |
-| `role` | a role from `roles`, or `operator` |
+| `role` | a role from `roles`, or a built-in role: `operator`, `workers` or `maintainer` |
 | `subjects` | `user:ORG/@NAME`, `group:NAME`, or `agent:NAME` for that agent in the binding's org (in `deployment`, the deployment's own org) |
 
 - The built-in `admin` role permits all operations on all resources. The CLI’s `user:admin` has
   this role across all organizations. The `admin` role can't be redefined.
 - The built-in `operator` role permits all operations on all resource types within its binding’s
   scope, unless overridden in `roles`.
+- The built-in `workers` and `maintainer` roles are the ones `wardrik init` binds the assistant to.
+  See [Assistant configuration](/build/assistant/#assistant-configuration). A role in `roles` with
+  the same name replaces either one.
 - Only `admin` covers what other people own. See [Built-in rules](/run/orgs/#built-in-rules).
 - Tokens aren't in an org, so only a binding in `"*"` applies to `token`.
 

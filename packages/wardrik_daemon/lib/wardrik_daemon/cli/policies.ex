@@ -101,7 +101,7 @@ defmodule WardrikDaemon.CLI.Policies do
   defp list_users(%{"agents" => []}), do: "—"
   defp list_users(%{"agents" => agents}), do: Enum.map_join(agents, ", ", & &1["name"])
 
-  defp from(%{"source" => "config", "name" => name}), do: "policies/#{name}.yaml"
+  defp from(%{"source" => "config"}), do: "config"
   defp from(_saved), do: "saved"
 
   defp check([file], flags, cx) do

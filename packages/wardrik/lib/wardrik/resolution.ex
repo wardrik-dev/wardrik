@@ -101,7 +101,7 @@ defmodule Wardrik.Resolution do
           agent: id,
           definition: definition,
           workspaces: resolved.workspaces,
-          files: files?(definition)
+          files: files?(wardrik, definition)
         ),
       channels: channels(wardrik, Map.get(definition, "channels", [])),
       notify: Wardrik.Notify.check(wardrik, resolved.notify, definition),
@@ -194,10 +194,8 @@ defmodule Wardrik.Resolution do
   @doc "Returns `:ok` if the trigger in `fields` is valid for the agent `definition`."
   @spec trigger(Wardrik.t(), map(), map(), pos_integer()) :: :ok | {:error, Error.t()}
   def trigger(wardrik, definition, fields, index) do
-    files? =
-      wardrik.defaults
-      |> Map.merge(definition)
-      |> files?()
+    definition = Map.merge(wardrik.defaults, definition)
+    files? = files?(wardrik, definition)
 
     check_trigger(wardrik, fields, index, files?)
   end
@@ -224,7 +222,9 @@ defmodule Wardrik.Resolution do
 
     mcp = Wardrik.mcp(wardrik)
 
-    for tool <- handle_expand(wardrik, servers, Map.get(definition, "tools", [])),
+    tools = list_tools(wardrik, definition)
+
+    for tool <- handle_expand(wardrik, servers, tools),
         {:server, name} <- [parse_name(wardrik, tool)],
         Wardrik.MCP.tools(nil,
           name: mcp,
@@ -243,7 +243,7 @@ defmodule Wardrik.Resolution do
   def digest?(wardrik, id, definition) do
     defaults = defaults(wardrik, id, definition)
     definition = Map.merge(defaults, definition)
-    files?(definition) and Map.get(definition, "digest", true)
+    files?(wardrik, definition) and Map.get(definition, "digest", true)
   end
 
   defp setting(wardrik, id, definition, key, default),
@@ -257,7 +257,7 @@ defmodule Wardrik.Resolution do
   end
 
   defp triggers(wardrik, definition) do
-    files? = files?(definition)
+    files? = files?(wardrik, definition)
 
     definition
     |> Map.get("triggers", [])
@@ -320,9 +320,11 @@ defmodule Wardrik.Resolution do
   defp rounds(rounds) when is_integer(rounds), do: rounds
 
   defp capabilities(wardrik, servers, definition) do
+    tools = list_tools(wardrik, definition)
+
     named =
       wardrik
-      |> handle_expand(servers, Map.get(definition, "tools", []))
+      |> handle_expand(servers, tools)
       |> Enum.map(&parse_name(wardrik, &1))
 
     with :ok <- join(named), do: {:ok, entries(wardrik, definition, named)}
@@ -406,9 +408,15 @@ defmodule Wardrik.Resolution do
   defp add_workers(entries, wardrik, globs),
     do: entries ++ [{Wardrik.Workers, wardrik: wardrik.name, tools: globs}]
 
-  defp files?(definition) do
-    tools = Map.get(definition, "tools", [])
+  defp files?(wardrik, definition) do
+    tools = list_tools(wardrik, definition)
     "files" in tools or "*" in tools
+  end
+
+  defp list_tools(wardrik, definition) do
+    definition
+    |> Map.get("tools", [])
+    |> Enum.flat_map(&Map.get(wardrik.tool_sets, &1, [&1]))
   end
 
   defp retries(nil), do: []

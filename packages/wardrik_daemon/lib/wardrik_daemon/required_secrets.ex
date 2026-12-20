@@ -294,6 +294,7 @@ defmodule WardrikDaemon.RequiredSecrets do
     fields
     |> Map.get("tools")
     |> List.wrap()
+    |> WardrikDaemon.ToolSets.expand()
     |> Enum.any?(&(&1 in @search_tools))
   end
 

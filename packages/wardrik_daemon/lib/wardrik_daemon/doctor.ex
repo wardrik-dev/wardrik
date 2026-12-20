@@ -114,8 +114,7 @@ defmodule WardrikDaemon.Doctor do
       oauth(config) ++
       Enum.map(config.warnings, &{:warn, "config", &1}) ++
       WardrikDaemon.Doctor.Agents.check(config, dirs) ++
-      save(dirs, req_options) ++
-      assistant(config, dirs)
+      save(dirs, req_options)
   end
 
   defp sprites(%Config.Computers{adapter: {adapter, sprites}, templates: templates}, opts) do
@@ -232,24 +231,6 @@ defmodule WardrikDaemon.Doctor do
 
   defp describe_agent(id, nil), do: id
   defp describe_agent(id, conversation), do: "#{id}'s conversation #{conversation}"
-
-  # An assistant.md from an older init lacks tools init gives now. A file that doesn't read is
-  # the agents check's to report.
-  defp assistant(config, dirs) do
-    path = Dirs.config(dirs, "agents/assistant.md")
-
-    with {:ok, _agent, definition} <- WardrikDaemon.AgentFile.read(path, config),
-         missing when missing != [] <-
-           WardrikDaemon.CLI.Init.assistant_tools() -- List.wrap(definition["tools"]) do
-      [
-        {:warn, "assistant",
-         "#{path} doesn't give #{Enum.join(missing, ", ")}, which wardrik init gives now. Add them to its tools to let it answer questions, set things up and check how things run."}
-      ]
-    else
-      [] -> [{:ok, "assistant", "#{path} has every tool wardrik init gives"}]
-      {:error, _why} -> []
-    end
-  end
 
   defp env(%Dirs{env_file: path}) do
     case File.stat(path) do

@@ -20,6 +20,7 @@ budget: {usd: 5.00, per: day}
 ```
 
 - A policy is `policies/NAME.yaml` in the [config directory](/reference/config/#directories). Reference it with `policy: NAME`, or write rules inline.
+- `careful`, `balanced` and `hands-off` are built in. A file with one of those names replaces the built-in policy. See [Presets](/concepts/policy/#presets).
 - The daemon reads `policies/` at startup. Run `wardrik restart` after a change.
 - The strictest rule wins: `deny`, then `ask`, then `allow`.
 - See [Policy](/concepts/policy/) for examples.

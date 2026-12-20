@@ -102,6 +102,11 @@ bindings:
   turn's calls.
 - **Admin.** The built-in `admin` role permits all operations on all resources. It cannot be
   redefined. The CLI uses `user:admin`, which has this role across all organizations.
+- **Built-in roles.** `operator` permits all operations on all resources in its binding's org.
+  `workers` lets the assistant make and run the org's agents and save its settings, and
+  `maintainer` lets it run the deployment. See
+  [Assistant configuration](/build/assistant/#assistant-configuration). A role in `roles` with the
+  same name replaces a built-in role.
 - **Access errors.** Resources outside your authorized organizations return `404`. Within an
   authorized organization, an operation without permission returns `403`.
 

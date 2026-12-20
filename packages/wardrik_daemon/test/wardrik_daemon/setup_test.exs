@@ -220,22 +220,27 @@ defmodule WardrikDaemon.SetupTest do
     assert Answers.answer(cx, %{"approvals" => "hands-off"}, %{}).(choice) == {:ok, "hands-off"}
   end
 
-  test "writes approvals' policies the daemon reads, each refusing deletes", context do
+  test "builds in each answer's policy, which a file of the same name replaces", context do
     dir = Path.join(context.root, "policies")
     File.mkdir_p!(dir)
 
-    for {name, _label} <- Approvals.question().options do
-      {path, text} = Approvals.policy_file(name)
-      file = Path.join(context.root, path)
-      File.write!(file, text)
-    end
+    names = for {name, _label} <- Approvals.question().options, do: name
 
-    assert {:ok, %{"balanced" => balanced, "careful" => _careful, "hands-off" => hands_off}} =
+    assert {:ok, %{"balanced" => balanced, "hands-off" => hands_off} = policies} =
              WardrikDaemon.Policies.read(dir)
 
+    assert names -- Map.keys(policies) == []
     assert Wardrik.Policy.decide(balanced, "agent_create") == :allow
     assert {:deny, _why} = Wardrik.Policy.decide(balanced, "mail__GMAIL_DELETE_MESSAGE")
     assert Wardrik.Policy.decide(hands_off, "mail__GMAIL_SEND_EMAIL") == :allow
     assert {:deny, _why} = Wardrik.Policy.decide(hands_off, "files__delete_file")
+    assert {:ask, _why} = Wardrik.Policy.decide(hands_off, "ops/agent.forget")
+
+    dir
+    |> Path.join("hands-off.yaml")
+    |> File.write!("default: ask\n")
+
+    assert {:ok, %{"hands-off" => mine}} = WardrikDaemon.Policies.read(dir)
+    assert {:ask, _why} = Wardrik.Policy.decide(mine, "mail__GMAIL_SEND_EMAIL")
   end
 end
