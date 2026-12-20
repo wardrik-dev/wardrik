@@ -261,7 +261,7 @@ triggers:
 | `timezone` | `Etc/UTC` | the IANA time zone for `every` or `at` |
 | `prompt` | | the message sent to the agent |
 | `prompt_file` | | instead of `prompt`, a workspace file to read the message from |
-| `overlap` | `settle` | what a run does while the agent is busy: `skip`, `queue` or `settle`; `at` and webhook triggers default to `queue` |
+| `overlap` | `skip` | what a run does while the agent is busy: `skip`, `queue` or `settle`; `at` and webhook triggers default to `queue`. `skip` leaves a turn that waits on a person waiting until someone answers or `approval_timeout` passes |
 | `missed` | `run_once` | after runs were missed while the daemon was down: `run_once` runs the trigger once, `skip` drops the missed runs |
 | `jitter` | `0` | the maximum random delay before a run, in seconds |
 | `max_failures` | | pauses the trigger after this many failed runs in a row; see [pause a trigger](/build/triggers/#pause-a-trigger) |

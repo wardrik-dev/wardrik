@@ -30,7 +30,7 @@ defmodule Wardrik.Triggers.Trigger do
     * `timezone` - the zone a cron expression or `at` is read in. Defaults to `"Etc/UTC"`.
     * `overlap` - what a run does while the agent is busy. `"skip"` leaves it alone, `"queue"` asks
       anyway, and `"settle"` cancels a turn waiting on an answer nobody gave, then asks, and skips
-      otherwise. Defaults to `"settle"`, or `"queue"` for `at` or a webhook.
+      otherwise. Defaults to `"skip"`, or `"queue"` for `at` or a webhook.
     * `missed` - `"run_once"` (default) runs once after missed runs. `"skip"` drops them.
     * `jitter` - up to this many seconds added to each run. Defaults to `0`.
     * `max_failures` - pauses the trigger after this many failed runs in a row. A run fails when
@@ -59,7 +59,7 @@ defmodule Wardrik.Triggers.Trigger do
     :polled,
     :max_failures,
     timezone: "Etc/UTC",
-    overlap: :settle,
+    overlap: :skip,
     missed: :run_once,
     jitter: 0
   ]
@@ -299,7 +299,7 @@ defmodule Wardrik.Triggers.Trigger do
   defp prompt(_fields), do: {:error, "a trigger has a prompt or a prompt_file"}
 
   defp default_overlap({:at, _at}, _webhook), do: :queue
-  defp default_overlap(_clock, nil), do: :settle
+  defp default_overlap(_clock, nil), do: :skip
   defp default_overlap(_clock, _webhook), do: :queue
 
   defp choice(fields, key, choices, default) do

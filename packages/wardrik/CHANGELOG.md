@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A recurring trigger skips a run while its agent is busy, unless it sets `overlap`. Before, it
+  defaulted to `settle`, which cancelled a turn waiting on a person once the next run came due, so a
+  question asked six hours before was lost when a six-hourly trigger fired. A waiting turn now waits
+  until someone answers or `approval_timeout` passes. Set `overlap: settle` to keep the old
+  behaviour. A trigger saved with `agent.trigger_set` before this release keeps `settle`.
 - An agent's definition can set `approval_timeout`, which wins over the one that `Wardrik.new/1`
   sets for every agent. Set it to `infinity` for an agent whose questions should wait until someone
   answers.
