@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A catalog's `:reference` lists each component's properties and each function's arguments, one
+  per line, for a model that composes surfaces.
 - Wardrik's catalog adds `Chart` to the basic catalog, for one or more series of values over time.
   `WardrikA2UI.Series` reads a chart's points, and a surface's text summarizes each series.
 

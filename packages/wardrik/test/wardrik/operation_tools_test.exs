@@ -145,7 +145,7 @@ defmodule Wardrik.OperationToolsTest do
     run!(scope, "agent.ask", %{"agent" => "acme/ops", "content" => "Runs?"})
     until("wardrik.run.completed")
 
-    assert_received {:prompted, "Runs?", ["agent_runs"]}
+    assert_received {:prompted, "Runs?", ["agent_runs", "tools_open"]}
   end
 
   test "asks a person before a change it was given by name", %{fake: fake, scope: scope} do

@@ -47,7 +47,11 @@ defmodule Wardrik.Operations.Agent do
   @spec ask(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def ask(scope, input) do
     key = Running.key(input)
-    metadata = metadata(scope, input["id"] || message_id())
+
+    metadata =
+      scope
+      |> metadata(input["id"] || message_id())
+      |> put_action(input)
 
     with {:ok, pid} <- Running.ensure_awake(scope.wardrik, key),
          message = %{text: text(input), metadata: metadata, cursor: head(scope.wardrik, key)},
@@ -329,8 +333,30 @@ defmodule Wardrik.Operations.Agent do
 
   defp text(%{"content" => content}), do: content
 
+  defp text(%{"action" => action} = input) do
+    clicked = %{"version" => "1.0", "action" => action}
+
+    [
+      "The person clicked on the surface #{action["surfaceId"]}, which sent this A2UI action:",
+      describe_json(clicked),
+      describe_data_model(input)
+    ]
+    |> List.flatten()
+    |> Enum.join("\n\n")
+  end
+
   defp text(%{"parts" => parts}),
     do: Enum.map_join(parts, "\n\n", &Map.get(&1, "content", ""))
+
+  defp describe_json(value), do: "```json\n#{Elixir.JSON.encode!(value)}\n```"
+
+  defp describe_data_model(%{"data_model" => data}),
+    do: ["The surface's data model:", describe_json(data)]
+
+  defp describe_data_model(_input), do: []
+
+  defp put_action(metadata, %{"action" => action}), do: Map.put(metadata, :action, action)
+  defp put_action(metadata, _input), do: metadata
 
   defp message_id do
     bytes = :crypto.strong_rand_bytes(12)

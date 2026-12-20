@@ -4,6 +4,12 @@
 
 - A message sent from the chat shows once. The page sends it under an ID it chooses, so the agent's
   copy replaces the one shown while it was sent, where it is.
+- The chat draws the surfaces that an agent shows with its tool `show`. Each surface stays at the
+  step that created it, and a later step that changes it updates it there, without drawing it again
+  or losing what the person entered.
+- A click on a surface's button goes to the agent as its A2UI `action`, with the surface's data
+  model if the surface sets `sendDataModel`, and the chat shows the button's `userMessage`. The page
+  now gets `{WardrikWeb.Surface, message, data_model}`.
 - `WardrikWeb.Surface` also draws Wardrik's A2UI catalog, whose `Chart` shows values over time as
   lines, filled areas or bars. The chart is SVG drawn on the server, keeps its colors and its place
   while points stream in, shows each time's values on hover, and lists every point in a table.

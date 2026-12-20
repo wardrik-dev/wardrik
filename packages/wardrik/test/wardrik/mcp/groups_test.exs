@@ -160,7 +160,7 @@ defmodule Wardrik.MCP.GroupsTest do
     define(scope, %{})
     ask(scope, "How long do refunds take?")
 
-    assert_receive {:carried, ["knowledge_search", "knowledge_read"]},
+    assert_receive {:carried, ["knowledge_search", "knowledge_read", "tools_open"]},
                    5_000
 
     assert_receive {:read, _question}, 5_000

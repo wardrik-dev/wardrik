@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `ask` takes `action`, the A2UI 1.0 action of a click on a surface that the agent showed, and
+  `data_model`, the data model of a surface that asks for it.
+
 ## 0.1.9 (2026-12-20)
 
 - A server's input takes `timeout`, `max_result_bytes`, `gated` and `cost`.

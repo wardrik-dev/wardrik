@@ -181,16 +181,22 @@ wardrik_dashboard "/wardrik",
 
 ## Draw an agent's UI
 
+An agent shows a person cards, forms, buttons and charts with its tool `show`. The chat draws each
+surface at the step that created it. A later step that changes the surface updates it there, and
+what the person entered stays.
+
 `WardrikWeb.Surface` draws an [A2UI](https://a2ui.org) 1.0 surface with the components of A2UI's
-basic catalog, or of Wardrik's catalog, which adds `Chart` for values over time. Pass it the surface's messages so far, and pass the whole list again as more arrive:
+basic catalog, or of Wardrik's catalog, which adds `Chart` for values over time. Pass it the
+surface's messages so far, and pass the whole list again as more arrive:
 
 ```elixir
 <.live_component module={WardrikWeb.Surface} id="answer-surface" messages={@messages} />
 ```
 
 When a person clicks a button whose action has an event, the page's process gets
-`{WardrikWeb.Surface, message}`, with the A2UI `action` message. The timeline sends it to the agent
-as the person's message.
+`{WardrikWeb.Surface, message, data_model}`, with the A2UI `action` message, and the surface's data
+model if the surface sets `sendDataModel`. The timeline sends both to the agent with `agent.ask`,
+and the chat shows the button's `userMessage`.
 
 ## Related
 

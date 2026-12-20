@@ -6,6 +6,12 @@
   writes a `message.completed` event. The event had repeated the previous answer and given the
   ceiling's question as an error, which stayed at the end of the run in the timeline after the call
   was approved.
+- Every agent gets the tool `show`, in the group `ui`, which shows a person cards, forms, buttons,
+  lists and charts in the chat as A2UI 1.0 messages. It checks each message first, and a later call
+  with the same surface ID changes that surface. See `Wardrik.SurfaceTools`.
+- `agent.ask` takes `action`, a click on a surface the agent showed. The agent reads the A2UI
+  action as JSON, with the surface's `data_model` when it asks for it, and the conversation shows
+  the action's `userMessage`, or "Clicked" and its name.
 
 ## 0.1.10 (2026-12-20)
 

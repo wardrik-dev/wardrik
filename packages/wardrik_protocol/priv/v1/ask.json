@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:ask",
   "title": "A message to ask",
-  "description": "The message, as content or as parts, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.",
+  "description": "The message, as content, as parts, or as the action of a click on a surface that the agent showed, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -20,6 +20,45 @@
       "items": {
         "$ref": "urn:wardrik:schema:v1:defs#/$defs/part"
       }
+    },
+    "action": {
+      "type": "object",
+      "description": "The A2UI 1.0 action that a click on a surface sends, with its name, surfaceId, sourceComponentId, timestamp and context. The agent reads it as JSON. The conversation shows its userMessage, or the action's name.",
+      "required": [
+        "name",
+        "surfaceId",
+        "sourceComponentId"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surfaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceComponentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "userMessage": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "catalogId": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object"
+        }
+      }
+    },
+    "data_model": {
+      "type": "object",
+      "description": "The data model of the surface that the action came from, when the surface asks for it with sendDataModel."
     }
   },
   "oneOf": [
@@ -31,6 +70,11 @@
     {
       "required": [
         "parts"
+      ]
+    },
+    {
+      "required": [
+        "action"
       ]
     }
   ],
@@ -46,6 +90,23 @@
           "content": "What's on fire?"
         }
       ]
+    },
+    {
+      "action": {
+        "name": "approve",
+        "surfaceId": "order",
+        "sourceComponentId": "approveButton",
+        "timestamp": "2026-12-20T21:40:00Z",
+        "context": {
+          "order": "A-1042"
+        },
+        "userMessage": "Approve order A-1042"
+      }
     }
-  ]
+  ],
+  "dependentRequired": {
+    "data_model": [
+      "action"
+    ]
+  }
 }

@@ -14,6 +14,10 @@
     "trigger": {
       "type": "string",
       "description": "The name of the trigger that sent the message. Absent if no trigger sent it."
+    },
+    "action": {
+      "type": "object",
+      "description": "The A2UI 1.0 action of a click on a surface that the agent showed, when the message is such a click. Absent otherwise."
     }
   },
   "additionalProperties": false,

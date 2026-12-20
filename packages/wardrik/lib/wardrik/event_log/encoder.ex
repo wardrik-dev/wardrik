@@ -90,11 +90,13 @@ defmodule Wardrik.EventLog.Encoder do
     encoded = Value.message(message)
     sender = Value.principal(message.metadata[:principal])
     trigger = message.metadata[:trigger]
+    action = message.metadata[:action]
 
     data =
       %{"message" => encoded}
       |> Value.put("sender", sender)
       |> Value.put("trigger", trigger)
+      |> Value.put("action", action)
 
     [{"message.created", "messages/" <> message.metadata[:id], data}]
   end

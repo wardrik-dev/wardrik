@@ -229,7 +229,7 @@ defmodule Wardrik.EventLog.Timeline do
     put(t, %{
       id: "msg-" <> message["id"],
       kind: :user,
-      text: text(message, "text"),
+      text: describe_user_text(message, data),
       sender: get_in(data, ["sender", "name"]),
       at: event["time"]
     })
@@ -468,6 +468,12 @@ defmodule Wardrik.EventLog.Timeline do
   end
 
   defp text(_message, _type), do: ""
+
+  defp describe_user_text(_message, %{"action" => %{"userMessage" => said}}) when is_binary(said),
+    do: said
+
+  defp describe_user_text(_message, %{"action" => %{"name" => name}}), do: "Clicked #{name}"
+  defp describe_user_text(message, _data), do: text(message, "text")
 
   defp error_text(nil), do: nil
 

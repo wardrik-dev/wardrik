@@ -59,6 +59,13 @@ defmodule WardrikA2UI.SeriesTest do
     too_many = Map.put(@chart, "series", List.duplicate(%{"label" => "x", "points" => []}, 9))
     assert {:error, %Error{path: "/series"}} = Catalog.check(catalog, too_many)
     assert catalog.instructions =~ "Use Chart for values over time"
+
+    assert catalog.reference =~
+             "\nChart(series: [{label: DynamicString, points: DataBinding or [Point]}]"
+
+    assert catalog.reference =~ "\nTextField(label: DynamicString, placeholder?: DynamicString"
+    assert catalog.reference =~ "\nformatDate(format: DynamicString, value: DynamicValue)"
+    refute Catalog.basic().reference =~ "Chart("
   end
 
   test "reads each series in time order, leaving out points it can't read" do

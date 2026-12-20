@@ -42,21 +42,32 @@ defmodule WardrikWeb.ChatTest do
   test "sends a click on an agent's surface as the person's message", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/chat/triage")
 
-    send(view.pid, {WardrikWeb.Surface, %{"action" => %{"userMessage" => "Use the blue plan"}}})
+    plan = %{
+      "name" => "pick",
+      "userMessage" => "Use the blue plan",
+      "context" => %{"plan" => "blue"}
+    }
+
+    send(view.pid, {WardrikWeb.Surface, %{"version" => "1.0", "action" => plan}, nil})
     assert render(view) =~ "Use the blue plan"
     render_async(view)
 
-    assert %{"agent" => "triage", "content" => "Use the blue plan"} = last("agent.ask")
+    assert %{"agent" => "triage", "action" => ^plan, "id" => id} = asked = last("agent.ask")
+    assert has_element?(view, "#item-msg-#{id}", "Use the blue plan")
+    refute Map.has_key?(asked, "data_model")
+    refute Map.has_key?(asked, "content")
+
+    pick = Map.delete(plan, "userMessage")
 
     send(
       view.pid,
-      {WardrikWeb.Surface, %{"action" => %{"name" => "pick", "context" => %{"plan" => "blue"}}}}
+      {WardrikWeb.Surface, %{"version" => "1.0", "action" => pick}, %{"plan" => "blue"}}
     )
 
-    render(view)
+    assert render(view) =~ "Clicked pick"
     render_async(view)
 
-    assert %{"content" => ~s(pick {"plan":"blue"})} = last("agent.ask")
+    assert %{"action" => ^pick, "data_model" => %{"plan" => "blue"}} = last("agent.ask")
   end
 
   test "chats with an agent: its answers as markdown, approvals, and asking", %{conn: conn} do
@@ -359,6 +370,83 @@ defmodule WardrikWeb.ChatTest do
     html = render(view)
     refute html =~ "File the flaky test"
     refute html =~ "Anything else?"
+  end
+
+  test "changes a surface where the agent first showed it, and keeps what the person entered", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage")
+    catalog = "https://wardrik.tech/a2ui/v1/catalog.json"
+
+    create = %{
+      "version" => "1.0",
+      "createSurface" => %{
+        "surfaceId" => "order",
+        "catalogId" => catalog,
+        "dataModel" => %{"title" => "Order A-1042"}
+      }
+    }
+
+    components = %{
+      "version" => "1.0",
+      "updateComponents" => %{
+        "surfaceId" => "order",
+        "components" => [
+          %{"id" => "root", "component" => "Column", "children" => ["title", "note"]},
+          %{"id" => "title", "component" => "Text", "text" => %{"@path" => "/title"}},
+          %{
+            "id" => "note",
+            "component" => "TextField",
+            "label" => "Note",
+            "value" => %{"@path" => "/note"}
+          }
+        ]
+      }
+    }
+
+    retitle = %{
+      "version" => "1.0",
+      "updateDataModel" => %{
+        "surfaceId" => "order",
+        "path" => "/title",
+        "value" => "Order A-1043"
+      }
+    }
+
+    shown = fn id, messages ->
+      step = %{
+        "id" => "tool-#{id}",
+        "type" => "tool",
+        "name" => "show",
+        "status" => "ok",
+        "arguments" => %{"messages" => messages},
+        "result" => %{"surfaces" => ["order"]}
+      }
+
+      %{"id" => id, "kind" => "run", "status" => "completed", "steps" => [step]}
+    end
+
+    send(
+      view.pid,
+      {WardrikWeb.Follow, {:event, %{"items" => [shown.("r9", [create, components])]}, nil}}
+    )
+
+    assert has_element?(view, "#item-r9-step-0-order-title", "Order A-1042")
+
+    view
+    |> element("#item-r9-step-0-order-form")
+    |> render_change(%{"_target" => ["text", "/note"], "text" => %{"/note" => "Rush"}})
+
+    send(view.pid, {WardrikWeb.Follow, {:event, %{"items" => [shown.("r10", [retitle])]}, nil}})
+
+    assert has_element?(view, "#item-r10 .sub", "Changed order above.")
+    refute has_element?(view, "#item-r10 .surface")
+
+    finished = put_in(shown.("r9", [create, components]), ["status"], "completed")
+    send(view.pid, {WardrikWeb.Follow, {:event, %{"items" => [finished]}, nil}})
+
+    assert has_element?(view, "#item-r9-step-0-order-title", "Order A-1043")
+    assert has_element?(view, ~s(#item-r9-step-0-order-note input[value="Rush"]))
   end
 
   test "splits markdown into blocks, and keeps code and lists whole" do
