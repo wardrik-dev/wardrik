@@ -16,6 +16,8 @@ defmodule Wardrik.AgentTools do
   | `agent_trigger_set`, `agent_trigger_remove`, `self_trigger_set`, `self_trigger_remove` | Changes triggers: schedules, feeds and webhooks. |
 
     * Each acts for the agent's resolved principal, with actor `{:agent, id}`. Your authorizer decides.
+    * In a conversation private to one person, they also read that person's other private
+      conversations. See `Wardrik.Operations.Privacy`.
     * An agent with no principal can use none of them.
     * Changes are gated: they ask a person unless the policy allows them by name.
     * `agent_ask` carries the asking run's labels.
@@ -26,6 +28,7 @@ defmodule Wardrik.AgentTools do
 
   alias Wardrik.Context
   alias Wardrik.Delegation
+  alias Wardrik.Operations.Privacy
   alias Wardrik.Tool
 
   @agent [
@@ -322,8 +325,15 @@ defmodule Wardrik.AgentTools do
     end
   end
 
-  defp scope(%{wardrik: wardrik, id: id, principal: principal, policy: policy, labels: labels}) do
-    scope = Wardrik.as(wardrik, principal, actor: {:agent, id})
+  defp scope(
+         %{wardrik: wardrik, id: id, principal: principal, policy: policy, labels: labels} = me
+       ) do
+    context =
+      wardrik
+      |> Wardrik.Instance.fetch!()
+      |> Privacy.agent_context({id, me.conversation})
+
+    scope = Wardrik.as(wardrik, principal, actor: {:agent, id}, context: context)
     %{scope | policy: policy, labels: labels}
   end
 end

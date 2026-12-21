@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An agent working in a conversation private to one person reads that person's other private
+  conversations with its `agents/*` and `ops/*` tools. In a shared conversation it reads only
+  shared ones.
 - A conversation that a person starts directly, through an app that acts for them, or by a direct
   message on a channel is private to them. Only they, and an agent that acts for them, read its
   title, messages, timeline, events and calls, send it messages or clear it. Others who may read

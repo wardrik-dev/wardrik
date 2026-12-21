@@ -16,6 +16,8 @@ defmodule Wardrik.OperationTools do
 
     * Each acts for the agent's resolved principal, with actor `{:agent, id}`. Your authorizer
       decides, as for `Wardrik.run/3`. An agent with no principal can use none of them.
+    * In a conversation private to one person, they also read that person's other private
+      conversations. See `Wardrik.Operations.Privacy`.
     * Changes are gated: they ask a person unless the policy allows them by name.
     * Approving, denying and deciding calls are never tools. A person decides them.
     * A file written with `ops/knowledge.put` keeps the labels of what the agent has read.
@@ -27,6 +29,7 @@ defmodule Wardrik.OperationTools do
   @behaviour Wardrik.Capability
 
   alias Wardrik.Context
+  alias Wardrik.Operations.Privacy
   alias Wardrik.Tool
 
   @group Tool.Group.new("ops",
@@ -55,8 +58,13 @@ defmodule Wardrik.OperationTools do
   end
 
   @impl Wardrik.Capability
-  def tools(%Context{agent_id: id, principal: principal}, opts) do
-    me = %{wardrik: Keyword.fetch!(opts, :wardrik), id: id, principal: principal}
+  def tools(%Context{agent_id: id, principal: principal, conversation: conversation}, opts) do
+    me = %{
+      wardrik: Keyword.fetch!(opts, :wardrik),
+      id: id,
+      conversation: conversation,
+      principal: principal
+    }
 
     opts
     |> Keyword.fetch!(:operations)
@@ -95,7 +103,12 @@ defmodule Wardrik.OperationTools do
     do: {:error, "#{id} acts for no one, so it can't run operations."}
 
   defp run(me, operation, input) do
-    scope = Wardrik.as(me.wardrik, me.principal, actor: {:agent, me.id})
+    context =
+      me.wardrik
+      |> Wardrik.Instance.fetch!()
+      |> Privacy.agent_context({me.id, me.conversation})
+
+    scope = Wardrik.as(me.wardrik, me.principal, actor: {:agent, me.id}, context: context)
 
     case Wardrik.run(%{scope | labels: me.labels}, operation, input) do
       {:ok, nil} -> {:ok, %{"ok" => true}}

@@ -54,11 +54,17 @@ from a trigger, or from another agent is shared with everyone who may read the a
 main conversation is always shared.
 
 Only the people in a private conversation read its title, messages, timeline and events. Only they
-send it messages or clear it. An agent that acts for one of them reads it too. Everyone else who
+send it messages or clear it. Everyone else who
 may read the agent, admins included, sees what surrounds the conversation: that it exists, who
 started it, its status, and its runs and their cost. They may cancel or stop it. A person who may
 decide the agent's tool calls sees each call in it that waits for a decision, with the call's
 arguments but without the rest of the conversation, and decides it.
+
+An agent works for the person whose private conversation it is in. While it works there, its
+tools also read that person's other private conversations, so it can find what the person said
+before. Its answer goes back to that person alone. In a shared conversation, or one with more than
+one person in it, the agent's tools read only shared conversations, so nothing private reaches the
+others.
 
 ## Turns
 
