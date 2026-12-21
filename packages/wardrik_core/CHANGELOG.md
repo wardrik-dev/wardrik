@@ -5,6 +5,9 @@
 - A tool call whose arguments don't match the tool's schema fails in plain words, such as "The
   value at /n is invalid: value is not of type integer." Before, the model and the dashboard saw
   the check's findings printed as Elixir data.
+- So do arguments that a keyword schema's own check refused, such as a `{:custom, ...}` type:
+  "The value at /opts/slug is invalid: must be lowercase letters and dashes." Before, the words
+  named the field as an Elixir atom.
 
 ## 0.1.6 (2026-12-19)
 
