@@ -60,7 +60,7 @@ defmodule Wardrik.SurfaceTools do
     """
     Show the person a small UI in the chat, such as a card, a form, buttons, a list or a chart, as A2UI 1.0 messages. Start a surface with createSurface, with catalogId #{catalog.id}, then send updateComponents with a component whose id is root. Component IDs are identifiers such as orderCard, without hyphens. To change a surface you showed before, call show again with its surfaceId: updateDataModel changes its data, and updateComponents replaces components by ID. When the person clicks a button whose action has an event, you get the action as their message.
 
-    An input (TextField, CheckBox, ChoicePicker, DateTimeInput or Slider) keeps what the person enters only when its value is bound to the data model, as "value": {"@path": "/form/replicas"}, with the starting value in dataModel. With sendDataModel, a click sends you what they entered. An input with a fixed value, such as "value": 1, shows that value and never changes.
+    An input (TextField, CheckBox, ChoicePicker, DateTimeInput or Slider) keeps what the person enters only when its value is bound to the data model, as "value": {"@path": "/form/replicas"}, with the starting value in dataModel. With sendDataModel, a click sends you what they entered. An input with a fixed value, such as "value": 1, shows that value and never changes. Give the button that submits a form "variant": "primary".
 
     The messages, each with "version": "1.0":
     {"version": "1.0", "createSurface": {"surfaceId": "order", "catalogId": "#{catalog.id}", "dataModel": {...}, "sendDataModel": true, "components": [...]}} - dataModel, sendDataModel and components are optional. With sendDataModel, a click also sends you the surface's data model.
