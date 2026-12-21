@@ -4,10 +4,13 @@ defmodule Wardrik.Operations.Agent do
   alias Wardrik.Credentials.Authorization
   alias Wardrik.Error
   alias Wardrik.EventLog.Cursor
+  alias Wardrik.EventLog.Encoder.Value
   alias Wardrik.EventLog.Runs
   alias Wardrik.EventLog.Timeline
   alias Wardrik.JSON
   alias Wardrik.Operations.Changes
+  alias Wardrik.Operations.Conversations
+  alias Wardrik.Operations.Privacy
   alias Wardrik.Operations.Running
   alias Wardrik.Operations.Snapshot
 
@@ -34,7 +37,8 @@ defmodule Wardrik.Operations.Agent do
        }
        |> Map.merge(Snapshot.describe(scope.wardrik, agent))
        |> Map.merge(standing)
-       |> Snapshot.conversation(conversation)}
+       |> Snapshot.conversation(conversation)
+       |> Privacy.hide_calls(scope, key)}
     end
   end
 
@@ -43,6 +47,9 @@ defmodule Wardrik.Operations.Agent do
 
   A message the agent already has isn't sent again. The cursor is then the one from before the
   agent got it, so whoever sends it again can still read the answer.
+
+  A message that starts a conversation writes the conversation's record first, so the record
+  says who reads the conversation before anyone can read it.
   """
   @spec ask(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def ask(scope, input) do
@@ -53,9 +60,13 @@ defmodule Wardrik.Operations.Agent do
       |> metadata(input["id"] || message_id())
       |> put_action(input)
       |> put_actor(scope.actor)
+      |> put_private(input)
+
+    text = text(input)
 
     with {:ok, pid} <- Running.ensure_awake(scope.wardrik, key),
-         message = %{text: text(input), metadata: metadata, cursor: head(scope.wardrik, key)},
+         :ok <- start_conversation(scope.wardrik, key, {text, metadata}),
+         message = %{text: text, metadata: metadata, cursor: head(scope.wardrik, key)},
          {:ok, cursor} <- queue(scope.wardrik, pid, key, message),
          do: {:ok, %{"message" => %{"id" => metadata.id, "cursor" => cursor}}}
   end
@@ -361,6 +372,22 @@ defmodule Wardrik.Operations.Agent do
 
   defp put_actor(metadata, nil), do: metadata
   defp put_actor(metadata, actor), do: Map.put(metadata, :actor, actor)
+
+  defp put_private(metadata, %{"private" => true}), do: Map.put(metadata, :private, true)
+  defp put_private(metadata, _input), do: metadata
+
+  defp start_conversation(_wardrik, {_agent, nil}, _message), do: :ok
+
+  defp start_conversation(wardrik, key, {text, metadata}) do
+    data =
+      %{"message" => %{"role" => "user", "parts" => [%{"type" => "text", "content" => text}]}}
+      |> Value.put("action", metadata[:action])
+      |> Value.put("sender", Value.principal(metadata.principal))
+      |> Value.put("via", Value.encode_actor(metadata[:actor]))
+      |> Value.put("private", metadata[:private])
+
+    Conversations.start(wardrik, key, data)
+  end
 
   defp message_id do
     bytes = :crypto.strong_rand_bytes(12)

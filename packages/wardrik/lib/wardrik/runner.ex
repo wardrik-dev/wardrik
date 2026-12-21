@@ -5,6 +5,8 @@ defmodule Wardrik.Runner do
   alias Wardrik.Catalog
   alias Wardrik.Error
   alias Wardrik.Instance
+  alias Wardrik.Operations.Privacy
+  alias Wardrik.Operations.Running
   alias Wardrik.Scope
 
   @described %{
@@ -33,7 +35,8 @@ defmodule Wardrik.Runner do
          {:ok, handler} <- handler(catalog, kind, id),
          {:ok, input} <- validate(input, root),
          input = Wardrik.name_owner(scope, input),
-         :ok <- authorize(scope, operation, input) do
+         :ok <- authorize(scope, operation, input),
+         :ok <- check_private(scope, operation, {id, input}) do
       handler.(%{scope | operation: operation}, input)
     end
   end
@@ -61,12 +64,23 @@ defmodule Wardrik.Runner do
     end
   end
 
-  # A conversation is its agent's: its operations are authorized on the agent.
-  defp authorize(scope, %{subject: "agent", action: action}, %{"agent" => id} = input) do
-    context = if input["conversation"], do: %{conversation: input["conversation"]}, else: %{}
+  defp authorize(
+         %Scope{wardrik: wardrik} = scope,
+         %{subject: "agent", action: action},
+         %{"agent" => id, "conversation" => _conversation} = input
+       ) do
+    key = Running.key(input)
+    context = Privacy.context(wardrik, key)
 
     refuse(
       Authorizer.authorize(scope, action: action, resource: {:agent, id}, context: context),
+      "agent #{id}"
+    )
+  end
+
+  defp authorize(scope, %{subject: "agent", action: action}, %{"agent" => id}) do
+    refuse(
+      Authorizer.authorize(scope, action: action, resource: {:agent, id}),
       "agent #{id}"
     )
   end
@@ -106,6 +120,15 @@ defmodule Wardrik.Runner do
   defp authorize(_scope, %{subject: "agents"}, _input), do: :ok
   defp authorize(_scope, %{subject: "hook"}, _input), do: :ok
   defp authorize(_scope, %{subject: "channel"}, _input), do: :ok
+
+  defp check_private(
+         scope,
+         %{subject: "agent"},
+         {id, %{"conversation" => _conversation} = input}
+       ),
+       do: Privacy.check(scope, id, Running.key(input))
+
+  defp check_private(_scope, _operation, _call), do: :ok
 
   defp refuse(:ok, _what), do: :ok
 

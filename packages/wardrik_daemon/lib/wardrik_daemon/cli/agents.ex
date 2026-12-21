@@ -252,7 +252,7 @@ defmodule WardrikDaemon.CLI.Agents do
 
   defp format_conversation(name, conversation),
     do: [
-      "#{name} · #{conversation["title"]}",
+      "#{name} · #{read_title(conversation)}",
       status(conversation["status"]),
       nil,
       nil,
@@ -287,13 +287,16 @@ defmodule WardrikDaemon.CLI.Agents do
 
   defp format_title(names, conversation),
     do: [
-      conversation["title"],
+      read_title(conversation),
       show(names, conversation["agent"]),
       status(conversation["status"]),
       count(conversation["waiting"]),
       Clock.ago(conversation["last_message_at"]),
       conversation["id"]
     ]
+
+  defp read_title(%{"title" => title}), do: title
+  defp read_title(_private), do: "Private conversation"
 
   defp status("running"), do: {"running", :cyan}
   defp status("parked"), do: {"parked", :yellow}

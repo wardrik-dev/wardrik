@@ -13,10 +13,14 @@ defmodule Wardrik.Operations.Conversations.Record do
       sender sent the message directly.
     * `:trigger` - the name of the trigger that sent the first message. `nil` when no trigger
       sent it.
+    * `:access` - who reads the conversation, as `Wardrik.Operations.Conversations.Access`
+      describes it.
   """
 
-  @enforce_keys [:agent, :id, :title, :started_at, :last_message_at]
-  defstruct [:agent, :id, :title, :started_at, :last_message_at, :sender, :via, :trigger]
+  alias Wardrik.Operations.Conversations.Access
+
+  @enforce_keys [:agent, :id, :title, :started_at, :last_message_at, :access]
+  defstruct [:agent, :id, :title, :started_at, :last_message_at, :sender, :via, :trigger, :access]
 
   @type t() :: %__MODULE__{
           agent: String.t(),
@@ -26,6 +30,7 @@ defmodule Wardrik.Operations.Conversations.Record do
           last_message_at: DateTime.t(),
           sender: map() | nil,
           via: map() | nil,
-          trigger: String.t() | nil
+          trigger: String.t() | nil,
+          access: Access.t()
         }
 end

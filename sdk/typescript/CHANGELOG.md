@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `Ask` takes `private`, which makes a new conversation private to the sender. `Conversation` has
+  `participants`, and its `title` is optional: a private conversation's title shows only to its
+  participants. `MessageCreatedData` has `private`.
+
 ## 0.1.11 (2026-12-20)
 
 - `newConversationId()` returns an ID for a new conversation, in the form the daemon uses.

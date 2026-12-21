@@ -8,6 +8,7 @@ defmodule Wardrik.Operations.Agents do
   alias Wardrik.Operations.Changes
   alias Wardrik.Operations.Conversations
   alias Wardrik.Operations.Lifecycle
+  alias Wardrik.Operations.Privacy
   alias Wardrik.Operations.Running
   alias Wardrik.Operations.Snapshot
   alias Wardrik.Operations.Visible
@@ -65,7 +66,9 @@ defmodule Wardrik.Operations.Agents do
 
   @doc """
   Lists the calls the agents wait on a person for. Each names the `"run"` it's part of, `"since"`
-  when the run has waited, and who `"asked"`: whoever sent the message the run answers.
+  when the run has waited, and who `"asked"`: whoever sent the message the run answers. A call in
+  a private conversation shows to its participants, and to whoever may decide it, without the
+  conversation's title.
   """
   @spec interrupts(Scope.t(), map()) :: {:ok, map()}
   def interrupts(scope, input) do
@@ -73,12 +76,13 @@ defmodule Wardrik.Operations.Agents do
 
     interrupts =
       for key <- Visible.keys(scope, input),
+          Privacy.sees_calls?(scope, key),
           parked = list_parked(events, key),
           parked != [],
           askers = find_askers(events, key),
           run <- parked,
           interrupt <- run["interrupts"],
-          do: describe_interrupt(scope.wardrik, key, {run, interrupt, askers})
+          do: describe_interrupt(scope, key, {run, interrupt, askers})
 
     {:ok, %{"interrupts" => interrupts}}
   end
@@ -97,10 +101,10 @@ defmodule Wardrik.Operations.Agents do
     |> Map.new(&{&1.id, &1.source})
   end
 
-  defp describe_interrupt(wardrik, {agent, conversation} = key, {run, interrupt, askers}) do
+  defp describe_interrupt(scope, {agent, conversation} = key, {run, interrupt, askers}) do
     %{"agent" => %{"id" => agent}, "interrupt" => interrupt}
     |> Snapshot.conversation(conversation)
-    |> Conversations.put_title(wardrik, key)
+    |> Conversations.put_title(scope, key)
     |> Value.put("run", run["run"])
     |> Value.put("since", run["since"])
     |> Value.put("asked", askers[run["run"]])
@@ -112,10 +116,12 @@ defmodule Wardrik.Operations.Agents do
     with {:ok, opts} <- Snapshot.paging(input),
          {:ok, page} <- Snapshot.page(scope, Visible.logs(input), opts) do
       events =
-        Enum.filter(page.events, fn event ->
+        page.events
+        |> Enum.filter(fn event ->
           Visible.visible?(scope, input, Visible.agent_id(event)) and
             Snapshot.typed?(event, input["types"])
         end)
+        |> Privacy.filter_events(scope)
 
       {:ok, %{"events" => events, "next" => visible_cursor(scope, input, page.next)}}
     end
@@ -142,6 +148,7 @@ defmodule Wardrik.Operations.Agents do
          agent = Visible.agent_id(event)
          visible?.(agent)
        end)
+       |> Privacy.filter_stream(scope, fn {event, _cursor} -> event end)
        |> Stream.map(fn {event, cursor} -> {event, encode(cursor, visible?)} end)}
     end
   end

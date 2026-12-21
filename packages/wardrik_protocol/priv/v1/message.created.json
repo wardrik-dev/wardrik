@@ -21,6 +21,10 @@
     "action": {
       "type": "object",
       "description": "The A2UI 1.0 action of a click on a surface that the agent showed, when the message is such a click. Absent otherwise."
+    },
+    "private": {
+      "type": "boolean",
+      "description": "Whether the sender asked for a new conversation to be private to them. Absent when they didn't."
     }
   },
   "additionalProperties": false,

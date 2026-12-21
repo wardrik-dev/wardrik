@@ -92,6 +92,7 @@ defmodule Wardrik.EventLog.Encoder do
     via = Value.encode_actor(message.metadata[:actor])
     trigger = message.metadata[:trigger]
     action = message.metadata[:action]
+    private = message.metadata[:private]
 
     data =
       %{"message" => encoded}
@@ -99,6 +100,7 @@ defmodule Wardrik.EventLog.Encoder do
       |> Value.put("via", via)
       |> Value.put("trigger", trigger)
       |> Value.put("action", action)
+      |> Value.put("private", private)
 
     [{"message.created", "messages/" <> message.metadata[:id], data}]
   end

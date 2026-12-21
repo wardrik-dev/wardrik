@@ -250,7 +250,11 @@ defmodule Wardrik.Chat do
            Wardrik.Agent.ask(
              scope,
              agent,
-             [content: prepend_quote(agent, started, inbound), id: inbound.id],
+             [
+               content: prepend_quote(agent, started, inbound),
+               id: inbound.id,
+               private: inbound.direct?
+             ],
              conversation: conversation
            ) do
       if waiting?, do: Replies.remind(workspace, held)

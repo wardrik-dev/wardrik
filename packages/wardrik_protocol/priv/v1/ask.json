@@ -59,6 +59,10 @@
     "data_model": {
       "type": "object",
       "description": "The data model of the surface that the action came from, when the surface asks for it with sendDataModel."
+    },
+    "private": {
+      "type": "boolean",
+      "description": "Whether a new conversation is private to the sender. A message that starts a conversation directly, not through a channel, a trigger or another agent, makes it private without this. A message in an existing conversation ignores it."
     }
   },
   "oneOf": [

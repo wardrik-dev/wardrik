@@ -2,13 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:conversation",
   "title": "A conversation, listed",
-  "description": "One conversation of conversations.list: an agent's history apart from its main one, with its title and who started it.",
+  "description": "One conversation of conversations.list: an agent's history apart from its main one, with its title and who started it. A private conversation's title shows only to its participants.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "agent",
     "id",
-    "title",
     "started_at",
     "last_message_at",
     "status",
@@ -23,7 +22,7 @@
     },
     "title": {
       "type": "string",
-      "description": "The start of the conversation's first message."
+      "description": "The start of the conversation's first message. Absent from a private conversation that the caller isn't part of."
     },
     "started_at": {
       "type": "string",
@@ -45,6 +44,13 @@
     "trigger": {
       "type": "string",
       "description": "The name of the trigger that sent its first message. Absent if no trigger did."
+    },
+    "participants": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The IDs of the people a private conversation belongs to. Only they read its messages. Absent from a shared conversation, which anyone who may read the agent reads."
     },
     "status": {
       "type": "string",
@@ -74,7 +80,10 @@
         "id": "user_42"
       },
       "status": "idle",
-      "waiting": 0
+      "waiting": 0,
+      "participants": [
+        "user_42"
+      ]
     }
   ]
 }
