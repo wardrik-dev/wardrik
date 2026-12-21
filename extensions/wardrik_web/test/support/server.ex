@@ -111,6 +111,20 @@ defmodule WardrikWeb.Test.Server do
   defp list_requests, do: Agent.get(__MODULE__, &Enum.reverse/1)
   def start, do: Agent.start_link(fn -> [] end, name: __MODULE__)
 
+  @doc "Sets the items of the assistant's conversation, which `agent.timeline` answers."
+  def put_assistant_items(items),
+    do: Agent.update(__MODULE__, &[{:assistant, :items, items} | &1])
+
+  defp list_assistant_items do
+    Agent.get(
+      __MODULE__,
+      &Enum.find_value(&1, [], fn
+        {:assistant, :items, items} -> items
+        _request -> nil
+      end)
+    )
+  end
+
   @impl true
   def run(%Request{operation: id, input: input}) do
     Agent.update(__MODULE__, &[{id, input} | &1])
@@ -349,6 +363,9 @@ defmodule WardrikWeb.Test.Server do
          "more" => false,
          "items" => [%{"id" => "m0", "kind" => "user", "text" => "Morning", "sender" => "ana"}]
        }}
+
+  defp reply("agent.timeline", %{"agent" => "assistant"}),
+    do: {:ok, %{"cursor" => "c1", "more" => false, "items" => list_assistant_items()}}
 
   defp reply("agent.timeline", _input),
     do:

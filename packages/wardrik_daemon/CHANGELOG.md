@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The dashboard's settings pages have a chat with the assistant of the person's org beside them.
+  When the assistant saves a server, notify target, OAuth app, computer, API or channel, the
+  page's form fills in from the assistant's call and then shows the saved item or the error.
 - An agent file's `base` names built-in instructions that come before its body, and each release
   keeps them up to date. `base: assistant` gives the assistant's.
 - `wardrik init` writes `base: assistant` in place of a copy of the assistant's instructions, and

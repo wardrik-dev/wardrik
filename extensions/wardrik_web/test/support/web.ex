@@ -92,6 +92,7 @@ defmodule WardrikWeb.Test.Router do
         prices: {WardrikWeb.Test.Prices, []}
       ],
       deployment: {WardrikWeb.Test.Deployment, []},
+      assistant: {WardrikWeb.Test.Assistant, :find},
       sign_in: "/sign-in"
     )
 
@@ -121,4 +122,10 @@ defmodule WardrikWeb.Test.Endpoint do
 
   plug Plug.Session, @session
   plug WardrikWeb.Test.Router
+end
+
+defmodule WardrikWeb.Test.Assistant do
+  @moduledoc "Finds the assistant that the dashboard's settings pages chat with, for tests."
+
+  def find(_scope), do: "assistant"
 end

@@ -34,6 +34,9 @@ defmodule WardrikDaemon.Web.Settings do
   def common(opts), do: opts[:common]
 
   @impl true
+  def save_tool(opts), do: WardrikDaemon.SettingsTools.save_tool(opts[:kind])
+
+  @impl true
   def put(scope, owner, input, opts) do
     scope
     |> build_operations()

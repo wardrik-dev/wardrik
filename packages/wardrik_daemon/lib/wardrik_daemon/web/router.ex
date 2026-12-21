@@ -23,6 +23,7 @@ defmodule WardrikDaemon.Web.Router do
       resolver: {WardrikDaemon.Web.Resolver, []},
       extensions: [WardrikDaemon.Web.Pages],
       deployment: {WardrikDaemon.Web.Deployment, []},
+      assistant: {WardrikDaemon.Web.Assistant, :find},
       settings: [
         knowledge: {WardrikDaemon.Web.KnowledgeOwners, []},
         policies: {WardrikDaemon.Web.PolicyOwners, []},

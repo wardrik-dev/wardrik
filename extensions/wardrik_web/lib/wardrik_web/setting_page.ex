@@ -15,9 +15,15 @@ defmodule WardrikWeb.SettingPage do
     :live,
     noun: nil,
     named: "name",
-    copies: true
+    copies: true,
+    prompts: %{}
   ]
 
+  @typedoc """
+  A settings page. The chat beside the page offers `prompts` before anyone writes in it. It offers
+  the `:empty` prompts while the page lists no items, the `:open` prompts while an item is open,
+  and the `:any` prompts otherwise.
+  """
   @type t() :: %__MODULE__{
           key: atom(),
           path: String.t(),
@@ -27,7 +33,8 @@ defmodule WardrikWeb.SettingPage do
           live: module(),
           noun: String.t() | nil,
           named: String.t(),
-          copies: boolean()
+          copies: boolean(),
+          prompts: %{optional(:empty | :open | :any) => [String.t()]}
         }
 
   @pages [
@@ -56,6 +63,11 @@ defmodule WardrikWeb.SettingPage do
       noun: "server",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
+      prompts: %{
+        empty: ["Add an MCP server from its URL", "Which servers would help my agents?"],
+        open: ["Explain these settings", "Let agents use only some of its tools"],
+        any: ["Add an MCP server from its URL"]
+      },
       lead:
         "MCP servers that agents can use. To give an agent a server's tools, add name/* to the agent's tools."
     },
@@ -66,6 +78,11 @@ defmodule WardrikWeb.SettingPage do
       noun: "secret",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
+      prompts: %{
+        empty: ["How do I add an API key?"],
+        open: ["What uses this secret?"],
+        any: ["How do I add an API key?"]
+      },
       lead:
         "Secrets, like API keys, that agents and MCP servers use. Their values are never shown."
     },
@@ -76,6 +93,11 @@ defmodule WardrikWeb.SettingPage do
       noun: "notify target",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
+      prompts: %{
+        empty: ["Send notices to a webhook", "What is a notify target for?"],
+        open: ["Explain these settings"],
+        any: ["Send notices to a webhook"]
+      },
       lead:
         "Webhooks that get a notice when an agent parks, fails or finishes. An agent sends to a target when its definition sets notify to the target's name."
     },
@@ -86,6 +108,11 @@ defmodule WardrikWeb.SettingPage do
       noun: "OAuth app",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
+      prompts: %{
+        empty: ["Add an OAuth app for Google", "Add an OAuth app for GitHub"],
+        open: ["Explain these settings", "Which scopes does it need?"],
+        any: ["Add an OAuth app"]
+      },
       lead:
         "OAuth apps that people use to connect their accounts, such as Google or GitHub. Agents then call the service as the person who connected."
     },
@@ -96,6 +123,11 @@ defmodule WardrikWeb.SettingPage do
       noun: "computer",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
+      prompts: %{
+        empty: ["Add a computer for coding agents", "What is a computer for?"],
+        open: ["Explain these settings"],
+        any: ["Add a computer"]
+      },
       lead:
         "Computers that agents work in, to run commands, write code and serve apps. To give an agent a computer, add the computer's name to the agent's tools."
     },
@@ -106,6 +138,11 @@ defmodule WardrikWeb.SettingPage do
       noun: "API",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
+      prompts: %{
+        empty: ["Add an API from its OpenAPI URL", "What can agents do with an API?"],
+        open: ["Explain these settings", "Let agents use only some of its operations"],
+        any: ["Add an API from its OpenAPI URL"]
+      },
       lead:
         "HTTP APIs that agents call, from an OpenAPI or Discovery description at a URL. Each of the API's operations is a tool. To give an agent an API, add the API's name to the agent's tools."
     },
@@ -116,6 +153,11 @@ defmodule WardrikWeb.SettingPage do
       noun: "channel",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
+      prompts: %{
+        empty: ["Connect a Slack app", "What is a channel for?"],
+        open: ["Explain these settings"],
+        any: ["Connect a Slack app"]
+      },
       lead:
         "Chat apps, such as Slack apps, that people reach agents through. An org's serves its agents, and the deployment's serves every org's. Seal its secrets first, and give their names. To make one available to an agent, add its name to the agent's channels."
     },
@@ -128,6 +170,11 @@ defmodule WardrikWeb.SettingPage do
       copies: false,
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
+      prompts: %{
+        empty: ["Add a price for a model the catalog lacks"],
+        open: ["Explain this price"],
+        any: ["Add a price for a model"]
+      },
       lead:
         "What models cost, for models that the catalog has no price for, such as a coding plan's. Name a model as agents do, for example zai_coding_plan:glm-5.3-flash. A new price applies from each agent's next turn, and costs already recorded don't change."
     },

@@ -37,6 +37,9 @@ defmodule WardrikWeb.Test.Servers do
   def columns(_opts), do: [{"URL", "url"}, {"Tools", "tools"}, {"Headers", "headers"}]
 
   @impl true
+  def save_tool(_opts), do: "server_save"
+
+  @impl true
   def schema(_opts),
     do: %{
       "type" => "object",
