@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A scope whose context has `:acts_for` starts conversations private to that person, such as a
+  report for them, and reads and writes that person's private conversations.
 - An agent working in a conversation private to one person reads that person's other private
   conversations with its `agents/*` and `ops/*` tools. In a shared conversation it reads only
   shared ones.

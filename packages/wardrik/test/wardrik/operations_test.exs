@@ -809,6 +809,39 @@ defmodule Wardrik.OperationsTest do
       refute Map.has_key?(listed["R1"], "participants")
     end
 
+    test "is started for a person by a scope that acts for them", %{
+      wardrik: wardrik,
+      scope: scope,
+      ana: ana,
+      fake: fake
+    } do
+      answers(fake, [answer("Report.")])
+      start_agent(wardrik, "acme/triage", conversation: "R1")
+
+      reports =
+        Wardrik.as(wardrik, %Wardrik.Principal{id: "acme/@ana"},
+          context: %{acts_for: "acme/@maria"}
+        )
+
+      input = %{"agent" => "acme/triage", "conversation" => "R1"}
+      run!(reports, "agent.ask", Map.put(input, "content", "Weekly report"))
+
+      listed = run!(ana, "conversations.list", %{})["conversations"]
+
+      assert %{"participants" => ["acme/@maria"]} =
+               report = Enum.find(listed, &(&1["id"] == "R1"))
+
+      refute Map.has_key?(report, "title")
+
+      assert Enum.any?(
+               run!(scope, "conversations.list", %{})["conversations"],
+               &(&1["title"] == "Weekly report")
+             )
+
+      assert %{"items" => [_item | _items]} = run!(reports, "agent.timeline", input)
+      assert assert_refused(ana, "agent.timeline", input) == :forbidden
+    end
+
     test "is read by an agent working in another conversation private to the same person", %{
       wardrik: wardrik
     } do
