@@ -336,6 +336,29 @@ defmodule WardrikCore.AgentTest do
     assert [%{content: [%{text: "Post it on Tuesday."}]} | _] = WardrikCore.history(agent)
   end
 
+  test "tells the model what the app knows, after the message and apart from it" do
+    test = self()
+
+    stub(ReqLLM, :stream_text, fn _, messages, _ ->
+      send(test, {:prompted, messages})
+      {:ok, answer("done")}
+    end)
+
+    {id, agent} = start_agent()
+    context = "The person is on the MCP servers page."
+    WardrikCore.ask(agent, "Add Linear.", %{context: context, sent_at: ~U[2026-11-12 23:40:00Z]})
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+
+    assert_receive {:prompted,
+                    [%{content: [%{text: "Add Linear."}, %{text: app}, %{text: sent}]}]}
+
+    assert app == "(From the app the person writes in, not from the person: #{context})"
+    assert sent =~ "(Sent "
+
+    assert [%{content: [%{text: "Add Linear."}], metadata: %{context: ^context}} | _] =
+             WardrikCore.history(agent)
+  end
+
   describe "instructions" do
     test "are the system prompt of every model call, and never part of the conversation" do
       ReqLLM

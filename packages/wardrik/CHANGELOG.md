@@ -23,6 +23,9 @@
   link conversations to.
 - `Wardrik.Testing.Server` answers a click on a surface with `"Answered: Clicked "` followed by the
   action and the data model as JSON.
+- `agent.ask` takes `context`, which the agent reads after the message while the timeline, and the
+  conversation's title, show only the message. An app can say which page the person writes from
+  without the page's details becoming the conversation's title.
 
 ## 0.1.11 (2026-12-20)
 

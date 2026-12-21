@@ -6,6 +6,9 @@
   does for a direct message. `message.created` carries it.
 - `conversations.list` gives a private conversation's `participants`, and leaves out its `title`
   for anyone else.
+- `agent.ask` takes `context`: what the app that sends the message knows about what the person is
+  doing, such as the page they are on. The agent reads it after the message. The conversation and
+  its title show only the message. `message.created` has it too.
 
 ## 0.1.10 (2026-12-20)
 

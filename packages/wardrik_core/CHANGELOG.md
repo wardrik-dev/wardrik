@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `ask/3` takes `:context` in the metadata: what your app knows about what the person is doing. The
+  model sees it after the message, marked as coming from the app. The message's text, and the
+  conversation, keep only what the person wrote.
 - A tool call whose arguments don't match the tool's schema fails in plain words, such as "The
   value at /n is invalid: value is not of type integer." Before, the model and the dashboard saw
   the check's findings printed as Elixir data.
