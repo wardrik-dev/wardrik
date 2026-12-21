@@ -194,4 +194,57 @@ defmodule WardrikWeb.PageChatTest do
 
     assert has_element?(view, "#page-chat[data-open=false]")
   end
+
+  for {path, label, prompt} <- [
+        {"knowledge", "Knowledge", "What do my agents know?"},
+        {"policies", "Policies", "Explain these policies"},
+        {"connections", "Connections", "Which accounts should I connect?"}
+      ] do
+    test "the #{label} page has the chat too", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/ops/#{unquote(path)}")
+
+      view
+      |> element("#page-chat-open")
+      |> render_click()
+
+      view
+      |> element("#page-chat-prompts .prompt", unquote(prompt))
+      |> render_click()
+
+      render_async(view)
+
+      assert {"agent.ask", %{"agent" => "assistant"} = input} = find_ask("agent.ask")
+      assert input["content"] == unquote(prompt)
+      assert input["context"] =~ "dashboard's #{unquote(label)} page."
+    end
+  end
+
+  test "the Policies page describes the policy that is open, and shows the answer", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/policies?policy=careful")
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    view
+    |> form("#page-chat .composer")
+    |> render_submit(%{"content" => "Why does echo ask?"})
+
+    render_async(view)
+
+    assert {"agent.ask", input} = find_ask("agent.ask")
+    assert input["context"] =~ "The page lists these policies: careful, coding."
+    assert input["context"] =~ "The person has the policy careful open."
+
+    answer = %{
+      "id" => "run-r1",
+      "kind" => "run",
+      "status" => "completed",
+      "steps" => [%{"id" => "s1", "type" => "text", "text" => "Echo asks a person first."}]
+    }
+
+    show(view, [answer])
+
+    assert has_element?(view, "#page-chat", "Echo asks a person first.")
+  end
 end

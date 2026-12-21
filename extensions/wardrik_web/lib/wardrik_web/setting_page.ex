@@ -44,6 +44,7 @@ defmodule WardrikWeb.SettingPage do
       label: "Knowledge",
       behaviour: WardrikWeb.Knowledge,
       live: WardrikWeb.KnowledgeLive,
+      prompts: %{any: ["What do my agents know?", "Write an AGENTS.md for my agents"]},
       lead:
         "What every agent should know. Agents read AGENTS.md before every turn, so keep it short: how you write, and what needs approval. They search the other files when they need them."
     },
@@ -53,6 +54,7 @@ defmodule WardrikWeb.SettingPage do
       label: "Policies",
       behaviour: WardrikWeb.Policies,
       live: WardrikWeb.PoliciesLive,
+      prompts: %{any: ["Explain these policies", "Make agents ask before they send email"]},
       lead:
         "Policies decide which tool calls run, which need a person's approval, and which are refused. An agent uses a policy when its definition sets policy to the policy's name."
     },
@@ -184,6 +186,9 @@ defmodule WardrikWeb.SettingPage do
       label: "Connections",
       behaviour: WardrikWeb.Connections,
       live: WardrikWeb.ConnectionsLive,
+      prompts: %{
+        any: ["Which accounts should I connect?", "What can agents do with my accounts?"]
+      },
       lead:
         "Your accounts on other services, such as Google or GitHub. When you connect an account, agents can call that service as you."
     }

@@ -5,6 +5,7 @@ defmodule WardrikWeb.KnowledgeLive do
   import WardrikWeb.Components
 
   alias WardrikWeb.Owners
+  alias WardrikWeb.PageChat
   alias WardrikWeb.SettingPage
 
   @impl true
@@ -13,7 +14,8 @@ defmodule WardrikWeb.KnowledgeLive do
     source = socket.assigns.dashboard.settings[:knowledge]
 
     socket =
-      assign(socket,
+      socket
+      |> assign(
         page: page,
         page_title: page.label,
         source: source,
@@ -22,6 +24,7 @@ defmodule WardrikWeb.KnowledgeLive do
         counts: %{},
         file: nil
       )
+      |> PageChat.attach(&describe_chat/1)
 
     {:ok, socket}
   end
@@ -71,6 +74,20 @@ defmodule WardrikWeb.KnowledgeLive do
     }
   end
 
+  defp describe_chat(socket) do
+    %{page: page, owner: owner, file: file} = socket.assigns
+
+    [PageChat.describe_page(page), describe_owner(owner), describe_file(file)]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" ")
+  end
+
+  defp describe_owner(nil), do: nil
+  defp describe_owner(owner), do: "The page shows the #{owner} owner's knowledge."
+
+  defp describe_file(nil), do: nil
+  defp describe_file(file), do: "The person has the file #{file} open."
+
   @impl true
   def render(%{source: nil} = assigns) do
     ~H"""
@@ -90,6 +107,17 @@ defmodule WardrikWeb.KnowledgeLive do
       source={source_files(@owner)}
       path={@file}
       link={link_files(@dashboard, @page, @owner)}
+    />
+
+    <PageChat.toggle chat={@chat} open={@chat_open} />
+    <PageChat.drawer
+      chat={@chat}
+      open={@chat_open}
+      items={@streams.items}
+      more={@more}
+      shown={@shown}
+      working={@chat_working}
+      prompts={Map.get(@page.prompts, :any, [])}
     />
     """
   end

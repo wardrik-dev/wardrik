@@ -4,6 +4,7 @@ defmodule WardrikWeb.ConnectionsLive do
 
   import WardrikWeb.Components
 
+  alias WardrikWeb.PageChat
   alias WardrikWeb.SettingPage
 
   @every 5_000
@@ -15,7 +16,8 @@ defmodule WardrikWeb.ConnectionsLive do
     if connected?(socket) and source, do: :timer.send_interval(@every, :refresh)
 
     socket =
-      assign(socket,
+      socket
+      |> assign(
         page: page,
         page_title: page.label,
         source: source,
@@ -23,6 +25,7 @@ defmodule WardrikWeb.ConnectionsLive do
         signing_in: nil,
         error: nil
       )
+      |> PageChat.attach(&describe_chat/1)
 
     {:ok, if(source, do: load(socket), else: socket)}
   end
@@ -96,6 +99,12 @@ defmodule WardrikWeb.ConnectionsLive do
   defp label(%{"connected" => true}), do: "connected"
   defp label(%{"signing_in" => true}), do: "signing in"
   defp label(_connection), do: "not connected"
+
+  defp describe_chat(socket) do
+    %{page: page, connections: connections} = socket.assigns
+    accounts = Enum.map_join(connections, ", ", &"#{&1["provider"]} (#{label(&1)})")
+    "#{PageChat.describe_page(page)} The page lists these accounts: #{accounts}."
+  end
 
   @impl true
   def render(%{source: nil} = assigns) do
@@ -196,6 +205,17 @@ defmodule WardrikWeb.ConnectionsLive do
         There are no accounts to connect. Add an OAuth app first.
       </div>
     </div>
+
+    <PageChat.toggle chat={@chat} open={@chat_open} />
+    <PageChat.drawer
+      chat={@chat}
+      open={@chat_open}
+      items={@streams.items}
+      more={@more}
+      shown={@shown}
+      working={@chat_working}
+      prompts={Map.get(@page.prompts, :any, [])}
+    />
     """
   end
 end

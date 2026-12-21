@@ -21,7 +21,7 @@ defmodule WardrikWeb.PageChat do
 
   use Phoenix.Component
 
-  import Phoenix.LiveView, only: [connected?: 1, stream: 4]
+  import Phoenix.LiveView, only: [attach_hook: 4, connected?: 1, stream: 4]
 
   alias Phoenix.LiveView.JS
   alias WardrikWeb.Follow
@@ -45,6 +45,59 @@ defmodule WardrikWeb.PageChat do
       input: nil
     )
   end
+
+  @doc """
+  Sets up the chat on a page that has no form for the assistant to fill in, and handles the
+  chat's events and the conversation's changes for the page. The function `describe` takes the
+  socket and returns the context that each message carries. The page renders `toggle/1` and
+  `drawer/1`.
+  """
+  @spec attach(Phoenix.LiveView.Socket.t(), (Phoenix.LiveView.Socket.t() -> String.t())) ::
+          Phoenix.LiveView.Socket.t()
+  def attach(socket, describe) do
+    socket
+    |> init()
+    |> attach_hook(:page_chat, :handle_event, &handle_chat_event(&1, &2, &3, describe))
+    |> attach_hook(:page_chat, :handle_info, &follow_chat/2)
+  end
+
+  defp handle_chat_event("chat-open", _params, socket, _describe), do: {:halt, open(socket)}
+  defp handle_chat_event("chat-close", _params, socket, _describe), do: {:halt, close(socket)}
+  defp handle_chat_event("chat-new", _params, socket, _describe), do: {:halt, start(socket)}
+
+  defp handle_chat_event(event, %{"content" => content}, socket, describe)
+       when event in ~w(ask chat-prompt) do
+    context = describe.(socket)
+    {:halt, ask(socket, content, context)}
+  end
+
+  defp handle_chat_event(event, params, socket, _describe) when event in ~w(approve deny older),
+    do: {:halt, Timeline.handle_event(event, params, socket)}
+
+  defp handle_chat_event(_event, _params, socket, _describe), do: {:cont, socket}
+
+  defp follow_chat({Follow, _message} = message, socket) do
+    reload = fn socket ->
+      socket
+      |> reload(nil)
+      |> elem(0)
+    end
+
+    put = fn change, socket ->
+      change
+      |> put_change(socket, nil)
+      |> elem(0)
+    end
+
+    {:halt, Follow.handle(message, socket, reload, on_event: put)}
+  end
+
+  defp follow_chat(_message, socket), do: {:cont, socket}
+
+  @doc "Returns the start of a page's context: the page, and what the page is for."
+  @spec describe_page(WardrikWeb.SettingPage.t()) :: String.t()
+  def describe_page(page),
+    do: "The person is writing from the dashboard's #{page.label} page. #{page.lead}"
 
   defp find_assistant(nil, _scope), do: nil
   defp find_assistant({module, function}, scope), do: apply(module, function, [scope])
@@ -235,22 +288,24 @@ defmodule WardrikWeb.PageChat do
           Close
         </button>
       </header>
-      <div class="page-chat-body">
-        <div :if={@shown == [] and !@working} id="page-chat-prompts" class="prompts">
-          <p class="sub">The assistant sees this page. Ask it to add or change something here.</p>
-          <button
-            :for={prompt <- @prompts}
-            type="button"
-            class="prompt"
-            phx-click={JS.push("chat-prompt", value: %{content: prompt})}
-          >
-            {prompt}
-          </button>
-        </div>
-        <Timeline.timeline items={@items} more={@more} chat={true} empty="" />
-        <.live_component module={WardrikWeb.Drafts} id="drafts" chat={true} />
-        <div :if={@working} id="page-chat-working" class="working" role="status">
-          <span class="dot-pulse" aria-hidden="true"></span> Working…
+      <div class="page-chat-body" data-follow>
+        <div class="page-chat-flow">
+          <div :if={@shown == [] and !@working} id="page-chat-prompts" class="prompts">
+            <p class="sub">The assistant sees this page. Ask it to add or change something here.</p>
+            <button
+              :for={prompt <- @prompts}
+              type="button"
+              class="prompt"
+              phx-click={JS.push("chat-prompt", value: %{content: prompt})}
+            >
+              {prompt}
+            </button>
+          </div>
+          <Timeline.timeline items={@items} more={@more} chat={true} empty="" />
+          <.live_component module={WardrikWeb.Drafts} id="drafts" chat={true} />
+          <div :if={@working} id="page-chat-working" class="working" role="status">
+            <span class="dot-pulse" aria-hidden="true"></span> Working…
+          </div>
         </div>
       </div>
       <Timeline.composer placeholder="Ask the assistant" />

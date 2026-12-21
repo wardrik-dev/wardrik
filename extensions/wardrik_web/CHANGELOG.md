@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The Knowledge, Policies and Connections pages have the chat with the assistant too. Each tells
+  the assistant what the page shows. `WardrikWeb.PageChat.attach/2` adds the chat to a page.
+- The chat beside a settings page stays at its newest message while the answer grows, until the
+  person scrolls up. Before, it followed the window, so it stayed where it was, and opening a
+  settings page scrolled the page to its end.
+
 ## 0.1.12 (2026-12-21)
 
 - A surface draws each `Icon` as its Material Symbols shape, in place of a text symbol, and draws

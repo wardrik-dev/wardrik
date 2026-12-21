@@ -6,6 +6,7 @@ defmodule WardrikWeb.PoliciesLive do
 
   alias Phoenix.LiveView.JS
   alias WardrikWeb.Owners
+  alias WardrikWeb.PageChat
   alias WardrikWeb.SettingPage
 
   @order ~w(allow ask deny default budget judge)
@@ -17,7 +18,8 @@ defmodule WardrikWeb.PoliciesLive do
     source = socket.assigns.dashboard.settings[:policies]
 
     socket =
-      assign(socket,
+      socket
+      |> assign(
         page: page,
         page_title: page.label,
         source: source,
@@ -32,6 +34,7 @@ defmodule WardrikWeb.PoliciesLive do
         problem: nil,
         error: nil
       )
+      |> PageChat.attach(&describe_chat/1)
 
     {:ok, socket}
   end
@@ -217,6 +220,32 @@ defmodule WardrikWeb.PoliciesLive do
   defp say_save(%{"source" => "runtime", "name" => name}, name), do: "Save"
   defp say_save(_policy, name), do: "Save as #{name}"
 
+  defp describe_chat(socket) do
+    %{page: page, owner: owner, policies: policies, policy: policy} = socket.assigns
+
+    [
+      PageChat.describe_page(page),
+      describe_owner(owner),
+      describe_policies(policies),
+      describe_policy(policy)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" ")
+  end
+
+  defp describe_owner(nil), do: nil
+  defp describe_owner(owner), do: "The page shows the #{owner} owner's policies."
+
+  defp describe_policies([]), do: "The page lists no policies."
+
+  defp describe_policies(policies) do
+    names = Enum.map_join(policies, ", ", & &1["name"])
+    "The page lists these policies: #{names}."
+  end
+
+  defp describe_policy(nil), do: nil
+  defp describe_policy(policy), do: "The person has the policy #{policy["name"]} open."
+
   @impl true
   def render(%{source: nil} = assigns) do
     ~H"""
@@ -340,6 +369,17 @@ defmodule WardrikWeb.PoliciesLive do
         />
       </div>
     </div>
+
+    <PageChat.toggle chat={@chat} open={@chat_open} />
+    <PageChat.drawer
+      chat={@chat}
+      open={@chat_open}
+      items={@streams.items}
+      more={@more}
+      shown={@shown}
+      working={@chat_working}
+      prompts={Map.get(@page.prompts, :any, [])}
+    />
     """
   end
 end
