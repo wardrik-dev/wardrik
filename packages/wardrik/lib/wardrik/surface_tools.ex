@@ -147,10 +147,12 @@ defmodule Wardrik.SurfaceTools do
   defp warn_fixed(answer, []), do: answer
 
   defp warn_fixed(answer, ids) do
+    named = Enum.join(ids, ", ")
+
     warning =
       "These inputs have a fixed value, so what the person enters in them never comes back: " <>
-        Enum.join(ids, ", ") <>
-        ~s(. Bind each value to the data model, as "value": {"@path": "/form/name"}, and show the surface again.)
+        ~s(#{named}. Bind each value to the data model, as "value": {"@path": "/form/name"}, ) <>
+        "and show the surface again."
 
     Map.put(answer, "warning", warning)
   end

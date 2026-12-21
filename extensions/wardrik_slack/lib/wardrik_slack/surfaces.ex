@@ -175,7 +175,11 @@ defmodule WardrikSlack.Surfaces do
   defp draw_component(scope, %{"component" => "Tabs"} = component, place) do
     Enum.flat_map(component["tabs"], fn tab ->
       title = read_text(scope, tab["title"])
-      [{:block, Blocks.section("*#{escape(title)}*")} | draw_children(scope, tab["child"], place)]
+
+      [
+        {:block, Blocks.section("*#{Blocks.escape(title)}*")}
+        | draw_children(scope, tab["child"], place)
+      ]
     end)
   end
 
@@ -197,7 +201,7 @@ defmodule WardrikSlack.Surfaces do
       |> Enum.map(&describe_series(&1, unit))
 
     text =
-      ["*#{escape(title)}*" | lines]
+      ["*#{Blocks.escape(title)}*" | lines]
       |> Kernel.++(chart_link(place))
       |> Enum.join("\n")
 
@@ -294,7 +298,7 @@ defmodule WardrikSlack.Surfaces do
   defp draw_text("caption", text) do
     block =
       text
-      |> escape()
+      |> Blocks.escape()
       |> Blocks.context()
 
     [{:block, block}]
@@ -306,15 +310,16 @@ defmodule WardrikSlack.Surfaces do
   defp describe_media("Video"), do: "Watch the video"
   defp describe_media("AudioPlayer"), do: "Play the audio"
 
-  defp describe_series(%Series{label: label, points: []}, _unit), do: "#{escape(label)}: no data"
+  defp describe_series(%Series{label: label, points: []}, _unit),
+    do: "#{Blocks.escape(label)}: no data"
 
   defp describe_series(%Series{label: label, points: points}, unit) do
     {_time, value} = List.last(points)
-    "#{escape(label)}: #{value}#{describe_unit(unit)}"
+    "#{Blocks.escape(label)}: #{value}#{describe_unit(unit)}"
   end
 
   defp describe_unit(nil), do: ""
-  defp describe_unit(unit), do: " " <> escape(unit)
+  defp describe_unit(unit), do: " " <> Blocks.escape(unit)
 
   defp chart_link(%{link: nil}), do: []
   defp chart_link(%{link: link}), do: ["<#{link}|See the chart on the dashboard>"]
@@ -356,7 +361,9 @@ defmodule WardrikSlack.Surfaces do
 
         [
           {:block,
-           Blocks.section("*#{escape(fill(label, "Value"))}*\n#{escape(fill(shown, "-"))}")}
+           Blocks.section(
+             "*#{Blocks.escape(fill(label, "Value"))}*\n#{Blocks.escape(fill(shown, "-"))}"
+           )}
         ]
 
       path ->
@@ -523,11 +530,4 @@ defmodule WardrikSlack.Surfaces do
 
   defp fill("", fallback), do: fallback
   defp fill(text, _fallback), do: text
-
-  defp escape(text) do
-    text
-    |> String.replace("&", "&amp;")
-    |> String.replace("<", "&lt;")
-    |> String.replace(">", "&gt;")
-  end
 end
