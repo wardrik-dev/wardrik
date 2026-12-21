@@ -59,6 +59,7 @@ defmodule Wardrik.Operations.Agent do
       scope
       |> metadata(input["id"] || message_id())
       |> put_action(input)
+      |> put_context(input)
       |> put_actor(scope.actor)
       |> put_private(input)
 
@@ -369,6 +370,9 @@ defmodule Wardrik.Operations.Agent do
 
   defp put_action(metadata, %{"action" => action}), do: Map.put(metadata, :action, action)
   defp put_action(metadata, _input), do: metadata
+
+  defp put_context(metadata, %{"context" => context}), do: Map.put(metadata, :context, context)
+  defp put_context(metadata, _input), do: metadata
 
   defp put_actor(metadata, nil), do: metadata
   defp put_actor(metadata, actor), do: Map.put(metadata, :actor, actor)

@@ -266,21 +266,30 @@ defmodule WardrikCore.Turn do
   defp stream(_context, _chunk), do: :ok
 
   defp prompt(%Context{instructions: nil, messages: messages}),
-    do: Enum.map(messages, &add_date/1)
+    do: Enum.map(messages, &add_notes/1)
 
   defp prompt(%Context{instructions: instructions, messages: messages}),
-    do: [ReqLLM.Context.system(instructions) | Enum.map(messages, &add_date/1)]
+    do: [ReqLLM.Context.system(instructions) | Enum.map(messages, &add_notes/1)]
+
+  defp add_notes(%ReqLLM.Message{role: :user, metadata: metadata} = message) do
+    notes =
+      [describe_context(metadata[:context]), describe_sent(metadata[:sent_at])]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.map(&ReqLLM.Message.ContentPart.text/1)
+
+    %{message | content: message.content ++ notes}
+  end
+
+  defp add_notes(message), do: message
+
+  defp describe_context(context) when is_binary(context),
+    do: "(From the app the person writes in, not from the person: #{context})"
+
+  defp describe_context(_context), do: nil
 
   # The model knows the time only from each message's, so it can work out "tomorrow at 9".
-  defp add_date(%ReqLLM.Message{role: :user, metadata: %{sent_at: %DateTime{} = sent}} = message),
-    do: %{
-      message
-      | content:
-          message.content ++
-            [ReqLLM.Message.ContentPart.text("(Sent #{format_sent_line(sent)}.)")]
-    }
-
-  defp add_date(message), do: message
+  defp describe_sent(%DateTime{} = sent), do: "(Sent #{format_sent_line(sent)}.)"
+  defp describe_sent(_sent), do: nil
 
   defp format_sent_line(sent), do: Calendar.strftime(sent, "%A %Y-%m-%d %H:%M UTC")
 

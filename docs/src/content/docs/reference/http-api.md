@@ -358,6 +358,7 @@ Queues a message for the agent. Returns `202`.
 | `content` | string | the text |
 | `parts` | array | the text as parts, in place of `content` |
 | `id` | string | a message ID that you choose; the agent ignores a message with the ID of one of its last 100 |
+| `context` | string | what your app knows about what the person is doing, such as the page they are on; the agent reads it after the message, and the conversation and its title show only the message |
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/messages -H "Authorization: Bearer $WARDRIK_TOKEN" \

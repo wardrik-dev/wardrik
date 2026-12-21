@@ -1002,6 +1002,10 @@ export interface Ask2 {
    * Whether a new conversation is private to the sender. A message that starts a conversation directly, not through a channel, a trigger or another agent, makes it private without this. A message in an existing conversation ignores it.
    */
   private?: boolean;
+  /**
+   * What the app that sends the message knows about what the person is doing, such as the page they are on. The agent reads it after the message. The conversation, and its title, show only the message.
+   */
+  context?: string;
 }
 /**
  * What agent.ask answers: the message's id, and the cursor at the end of the agent's log. The turn that answers the message is written after that cursor.
@@ -2953,6 +2957,10 @@ export interface MessageCreatedData {
    * Whether the sender asked for a new conversation to be private to them. Absent when they didn't.
    */
   private?: boolean;
+  /**
+   * What the app that sent the message knew about what the person was doing, such as the page they were on. The agent read it after the message. Absent if the app sent none.
+   */
+  context?: string;
 }
 /**
  * Text of an assistant message as it streams. Live: never stored.

@@ -5,6 +5,9 @@
 - `Ask` takes `private`, which makes a new conversation private to the sender. `Conversation` has
   `participants`, and its `title` is optional: a private conversation's title shows only to its
   participants. `MessageCreatedData` has `private`.
+- `ask` takes `context`: what your app knows about what the person is doing, such as the page they
+  are on. The agent reads it after the message. The conversation and its title show only the
+  message.
 
 ## 0.1.11 (2026-12-20)
 

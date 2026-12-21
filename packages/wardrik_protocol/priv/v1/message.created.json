@@ -25,6 +25,10 @@
     "private": {
       "type": "boolean",
       "description": "Whether the sender asked for a new conversation to be private to them. Absent when they didn't."
+    },
+    "context": {
+      "type": "string",
+      "description": "What the app that sent the message knew about what the person was doing, such as the page they were on. The agent read it after the message. Absent if the app sent none."
     }
   },
   "additionalProperties": false,

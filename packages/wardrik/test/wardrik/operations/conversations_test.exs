@@ -203,4 +203,37 @@ defmodule Wardrik.Operations.ConversationsTest do
     room = Map.put(json, "via", %{"channel" => "slack"})
     assert {:ok, %{access: :shared}} = Conversations.load(1, room)
   end
+
+  test "titles a conversation by what the person wrote, not by what their app added", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    Model.answer(fake, [answer("Done.")])
+    define(scope)
+
+    send_message(scope, %{
+      "conversation" => "conv_page",
+      "content" => "Add the Linear server",
+      "context" => "The person is on the MCP servers page."
+    })
+
+    record(wardrik)
+
+    assert [%{"title" => "Add the Linear server"}] = list(scope, %{})
+
+    assert %{"items" => [%{"kind" => "user", "text" => "Add the Linear server"} | _rest]} =
+             run!(scope, "agent.timeline", %{
+               "agent" => "acme/triage",
+               "conversation" => "conv_page"
+             })
+
+    assert [%{"data" => %{"context" => "The person is on the MCP servers page."}}] =
+             scope
+             |> run!("events.list", %{
+               "agents" => ["acme/triage"],
+               "types" => ["wardrik.message.created"]
+             })
+             |> Map.fetch!("events")
+  end
 end

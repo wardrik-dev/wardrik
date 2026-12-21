@@ -288,6 +288,9 @@ defmodule WardrikCore do
       `{:error, :already_asked}`, so it's safe to send a message again.
     * `:sent_at` - when it was sent, as a `DateTime`. Now by default. The model sees it after the
       text, as `(Sent Thursday 2026-11-12 23:40 UTC.)`, so it knows the date.
+    * `:context` - what your app knows about what the person is doing, such as the page they are
+      on, as text. The model sees it after the text, marked as coming from the app. The message's
+      text stays as the person wrote it.
   """
   @spec ask(GenServer.server(), String.t(), map()) :: :ok | {:error, :already_asked}
   def ask(agent, text, metadata \\ %{}) when is_binary(text) and is_map(metadata),

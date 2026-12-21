@@ -260,7 +260,8 @@ defmodule WardrikCore.Agent.StateTest do
           id: "msg_1",
           sent_at: ~U[2026-11-13 12:00:00Z],
           principal: principal,
-          labels: ["outside"]
+          labels: ["outside"],
+          context: "On the MCP servers page."
         }),
         %ReqLLM.Message{
           role: :assistant,
@@ -285,6 +286,7 @@ defmodule WardrikCore.Agent.StateTest do
         |> JSON.decode!()
 
       assert WardrikCore.Stored.Message.load_messages(json) == messages
+      assert [%{"metadata" => %{"context" => "On the MCP servers page."}} | _rest] = json
     end
 
     test "keeps what a tool answered as JSON, so a later release can load it" do
