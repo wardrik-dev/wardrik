@@ -23,7 +23,10 @@ defmodule Wardrik.Testing.Server do
     * An operation returns the protocol's example output, or `nil`.
     * The agent `missing` is never found.
     * The `:offered` agents are listed and defined, each once, parked if a conversation waits on
-      a person. `conversations.list` lists those conversations.
+      a person.
+    * `conversations.list` lists the conversations that messages were sent to, other than an
+      agent's main one. Each is titled by its first message, and sent by whoever sent that
+      message. It takes the `agent`, `sender` and `query` filters, and gives one page.
     * `agent.read` says whether the conversation waits on a person.
     * A message is answered as `Wardrik.Testing.Script` says.
     * A stream with `"after" => "nope"` fails with `:invalid_request`.
@@ -61,7 +64,10 @@ defmodule Wardrik.Testing.Server do
   def start(name, opts \\ []) do
     opts = Keyword.validate!(opts, authorize: &allow/1, offered: [])
     state = state_name(name)
-    initial = fn -> %{authorize: opts[:authorize], offered: opts[:offered], held: %{}} end
+
+    initial = fn ->
+      %{authorize: opts[:authorize], offered: opts[:offered], held: %{}, started: %{}}
+    end
 
     ExUnit.Callbacks.start_supervised!(%{
       id: state,
@@ -94,6 +100,11 @@ defmodule Wardrik.Testing.Server do
   @doc false
   @spec log(map()) :: Wardrik.EventLog.log()
   def log(input), do: {Map.fetch!(input, "agent"), input["conversation"]}
+
+  @doc false
+  @spec start_conversation(atom(), Wardrik.EventLog.log(), {String.t(), String.t()}) :: :ok
+  def start_conversation(name, conversation, first),
+    do: update(name, &%{&1 | started: Map.put_new(&1.started, conversation, first)})
 
   @doc false
   @spec hold(atom(), Wardrik.EventLog.log(), {String.t(), [map()]}) :: :ok
@@ -165,6 +176,18 @@ defmodule Wardrik.Testing.Server do
     :ok
   end
 
+  defp listed?(input, {agent, sender, title}) do
+    query =
+      input
+      |> Map.get("query", "")
+      |> String.downcase()
+
+    titled = String.downcase(title)
+
+    Map.get(input, "agent", agent) == agent and Map.get(input, "sender", sender) == sender and
+      String.contains?(titled, query)
+  end
+
   defp pick_status(held, agent) do
     statuses = for {{^agent, _conversation}, {status, _interrupts}} <- held, do: status
     if "parked" in statuses, do: "parked", else: "idle"
@@ -184,17 +207,23 @@ defmodule Wardrik.Testing.Server do
     {:ok, %{"agents" => agents}}
   end
 
-  defp answer(%Scope{wardrik: name}, "conversations.list", _input) do
-    %{held: held} = state(name)
+  defp answer(%Scope{wardrik: name}, "conversations.list", input) do
+    %{held: held, started: started} = state(name)
     now = DateTime.to_iso8601(DateTime.utc_now())
+    keys = Map.keys(started) ++ Map.keys(held)
+    logs = Enum.uniq(keys)
 
     conversations =
-      for {{agent, id}, {status, interrupts}} <- held,
+      for {agent, id} = log <- logs,
           id != nil,
+          {sender, title} <- [Map.get(started, log, {nil, id})],
+          {status, interrupts} <- [Map.get(held, log, {"idle", []})],
+          listed?(input, {agent, sender, title}),
           do: %{
             "agent" => agent,
             "id" => id,
-            "title" => id,
+            "title" => title,
+            "sender" => %{"id" => sender},
             "started_at" => now,
             "last_message_at" => now,
             "status" => status,

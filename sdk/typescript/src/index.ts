@@ -5,6 +5,7 @@ export {
   type StreamAskOptions,
 } from "./agent.ts";
 export { Wardrik, version, type WardrikOptions } from "./client.ts";
+export { newConversationId } from "./conversation.ts";
 export { WardrikError } from "./errors.ts";
 export {
   EventStream,

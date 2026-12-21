@@ -27,6 +27,7 @@ defmodule Wardrik.Testing.Script do
   def ask(%Scope{wardrik: name} = scope, %{"content" => text} = input) do
     conversation = Server.log(input)
     Server.tell(name, {:asked, conversation, text, scope.principal.id})
+    Server.start_conversation(name, conversation, {scope.principal.id, text})
     message = input["id"] || "m-#{System.unique_integer([:positive])}"
     sender = %{"id" => scope.principal.id}
 

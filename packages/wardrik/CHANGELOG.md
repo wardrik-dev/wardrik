@@ -5,6 +5,8 @@
 - The `agents/*` tools include `conversations_list`, which lists the conversations an agent may
   reach by title. It can list one agent's conversations, or the ones whose title contains some text.
 - `interrupts.list` and `deployment.runtime` give the title of each conversation they name.
+- `Wardrik.Testing.Server` lists the conversations that messages were sent to, titled by their
+  first message, and takes the `agent`, `sender` and `query` filters of `conversations.list`.
 - Wardrik keeps a record of each conversation: its title, from its first message, who sent that
   message, and when the first and latest messages arrived. `conversations.list` reads the records.
   Wardrik makes records for saved conversations when it starts, and forgetting an agent deletes

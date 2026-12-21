@@ -271,8 +271,10 @@ answered as above.
 ### Home tab
 
 The app's Home tab lists the agents a member can use in Slack, what each agent is doing, and the
-calls waiting for a decision. Each call links to the thread where a person can approve or deny it.
-The tab is current each time the member opens it, and shows only what the member may read.
+calls waiting for a decision. Each call shows the title of its conversation, and links to the
+thread where a person can approve or deny it. The tab also lists the member's ten most recent
+conversations with those agents by title, and links each one held in Slack to its thread. The tab
+is current each time the member opens it, and shows only what the member may read.
 
 The Home tab needs `home_tab_enabled: true` and the `app_home_opened` event, as in the manifest
 above.

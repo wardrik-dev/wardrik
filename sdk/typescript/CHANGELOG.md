@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `newConversationId()` returns an ID for a new conversation, in the form the daemon uses.
 - `interrupts.list` entries and the agents of `deployment.runtime` have `title`.
 - `conversations.list` lists conversations with their titles. `agents.list` lists each agent once,
   with `conversations` and `last_message_at`. `MessageCreatedData` has `via`.
