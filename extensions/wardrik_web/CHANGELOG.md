@@ -2,6 +2,9 @@
 
 ## 0.1.11 (2026-12-20)
 
+- A call that waits for a person says what it waits for: approval to use a tool, to call the
+  model or to go over a budget, or word on whether to run a call lost in a crash again. Before,
+  each one said it waited for approval to use a tool.
 - The chat sidebar lists your recent chats across agents by title, with a search box, followed by
   the agents. Each agent has a button that starts a new chat with it. Opening Chat returns you to
   the chat you wrote in last.

@@ -555,6 +555,26 @@ defmodule WardrikWeb.Timeline do
   def tool_name(nil), do: "a tool"
   def tool_name(name), do: String.replace(name, "__", "/", global: false)
 
+  @doc """
+  Says what a waiting call waits on a person for, to follow "waiting for": approval to use a
+  tool, to call the model or to go over a budget, or word on whether to run a call lost in a crash
+  again.
+  """
+  attr :interrupt, :map, required: true
+
+  @spec waiting_for(map()) :: Phoenix.LiveView.Rendered.t()
+  def waiting_for(%{interrupt: %{"reason" => "model_approval"}} = assigns),
+    do: ~H"your approval to call the model"
+
+  def waiting_for(%{interrupt: %{"reason" => "ceiling_approval"}} = assigns),
+    do: ~H"your approval to go over its budget"
+
+  def waiting_for(%{interrupt: %{"reason" => "in_doubt"}} = assigns),
+    do: ~H|you to say whether to run <code>{tool_name(@interrupt["name"])}</code> again|
+
+  def waiting_for(assigns),
+    do: ~H|your approval to use <code>{tool_name(@interrupt["name"])}</code>|
+
   defp describe_sign_in(nil),
     do: %{title: "Connect an account", need: "The agent needs one of your accounts."}
 
@@ -804,7 +824,7 @@ defmodule WardrikWeb.Timeline do
         {@interrupt["message"] || "Allow #{tool_name(@interrupt["name"])}?"}
       </div>
       <div class="sub">
-        Waiting for your approval to use <code>{tool_name(@interrupt["name"])}</code>.
+        Waiting for <.waiting_for interrupt={@interrupt} />.
         <span :for={label <- @interrupt["labels"] || []} class="tag">{label}</span>
       </div>
       <dl :if={plain?(@interrupt["arguments"])} class="args">
