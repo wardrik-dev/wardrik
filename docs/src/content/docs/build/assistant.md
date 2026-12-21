@@ -122,6 +122,7 @@ the trigger to stop it, or change `every`.
 ```markdown title="~/.config/wardrik/agents/assistant.md"
 ---
 description: "Turns what people ask for into work that runs."
+base: assistant
 tools: [assistant]
 context: [MEMORY.md]
 idle_timeout: infinity
@@ -131,8 +132,11 @@ triggers:
     prompt: >-
       Check how things run: ...
 ---
-You are Wardrik, the one place the people of this org come to get things done. …
 ```
+
+- `base: assistant` gives the assistant the release's built-in instructions: how it turns what
+  people ask for into workers, and a playbook of the shapes of work that run well. An upgrade gives
+  the assistant the new instructions without an edit to this file. The file's body follows them.
 
 - `assistant` stands for every tool below. The list belongs to the release, so an upgrade gives the
   assistant each new tool without an edit to this file. To choose the tools yourself, list them in
@@ -187,8 +191,12 @@ See [Organizations, roles, and tokens](/run/orgs/).
 
 ## Customize the assistant
 
-- The body holds the assistant's instructions, followed by a playbook of patterns that work. Edit
-  it, then run `wardrik reload`. `init` never overwrites the file.
+- The body adds to the built-in instructions. Write what the assistant should know about your
+  people or how it should work for them, then run `wardrik reload`. `init` never overwrites the
+  file.
+- `wardrik init --instructions FILE` writes the text of `FILE` into the body.
+- To change the built-in instructions themselves, remove `base` and write the whole instructions in
+  the body. The assistant then keeps them through upgrades.
 - Add `channels: [slack]` to use it from [Slack](/build/slack/).
 - After the assistant reads [untrusted content](/concepts/outside-content/), each change waits
   for your approval unless the policy's `allow_after` allows it. `balanced` allows the worker

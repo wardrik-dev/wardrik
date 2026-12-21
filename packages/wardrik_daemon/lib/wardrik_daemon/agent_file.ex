@@ -13,11 +13,14 @@ defmodule WardrikDaemon.AgentFile do
     * The file name is the agent's name: `agents/triage.md` is `triage`. A name is unique in its org.
     * `org` - the deployment's `org`, or one in `config.yaml`'s `orgs`. The owner's org unless set.
     * `owner` - its org, or a person in it, as `"@jon"` or `acme/@jon`. Its org unless set.
+    * `base` - instructions that belong to the release, as `base: assistant`. The body follows them.
+      See `WardrikDaemon.Instructions`.
     * Every other key is part of the `Wardrik.Definition`. Missing keys come from `defaults`.
   """
 
   alias WardrikDaemon.AgentRecords
   alias WardrikDaemon.Config
+  alias WardrikDaemon.Instructions
   alias WardrikDaemon.Owners
 
   @typedoc "Whose agent a file declares, and its name."
@@ -30,7 +33,8 @@ defmodule WardrikDaemon.AgentFile do
   def read(path, %Config{} = config) do
     with {:ok, text} <- File.read(path),
          {:ok, fields, body} <- split(text),
-         {:ok, agent} <- agent(path, fields, config) do
+         {:ok, agent} <- agent(path, fields, config),
+         {:ok, body} <- add_base(fields, body) do
       {:ok, agent, definition(fields, body, config.defaults)}
     else
       {:error, reason} when is_atom(reason) -> {:error, to_string(:file.format_error(reason))}
@@ -120,9 +124,16 @@ defmodule WardrikDaemon.AgentFile do
   defp owner("@" <> person, org), do: Owners.person(org, person)
   defp owner(owner, _org), do: owner
 
+  defp add_base(%{"base" => name}, body) when is_binary(name), do: Instructions.join(name, body)
+
+  defp add_base(%{"base" => name}, _body),
+    do: {:error, "sets base to #{inspect(name)}, but base takes a name, such as base: assistant"}
+
+  defp add_base(_fields, body), do: {:ok, body}
+
   defp definition(fields, body, defaults) do
     defaults
-    |> Map.merge(Map.drop(fields, ~w(org owner)))
+    |> Map.merge(Map.drop(fields, ~w(org owner base)))
     |> instructions(body)
   end
 

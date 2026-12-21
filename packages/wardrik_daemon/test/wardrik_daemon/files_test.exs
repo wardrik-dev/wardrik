@@ -56,6 +56,19 @@ defmodule WardrikDaemon.FilesTest do
     end
   end
 
+  test "puts the release's instructions that base names before the body", context do
+    {:ok, base} = WardrikDaemon.Instructions.fetch("assistant")
+
+    path = write(context, "agents/aide.md", "---\nbase: assistant\n---\nBe brief.\n")
+    assert {:ok, _agent, definition} = AgentFile.read(path, @config)
+    assert definition["instructions"] == String.trim(base) <> "\n\nBe brief."
+    refute Map.has_key?(definition, "base")
+
+    bare = write(context, "agents/bare.md", "---\nbase: assistant\n---\n")
+    assert {:ok, _agent, %{"instructions" => instructions}} = AgentFile.read(bare, @config)
+    assert instructions == String.trim(base)
+  end
+
   test "says why a file doesn't read", context do
     refused = [
       {"---\norg: globex\n---\n", "is in the org \"globex\""},
@@ -66,7 +79,9 @@ defmodule WardrikDaemon.FilesTest do
       {"---\nuser: jon\n---\n", "the file's name is its name"},
       {"---\nmodel: x\n", "never closes it"},
       {"---\n- a\n---\n", "isn't a set of keys"},
-      {"---\na: [\n---\n", "isn't YAML"}
+      {"---\na: [\n---\n", "isn't YAML"},
+      {"---\nbase: nobody\n---\n", ~s(sets base to "nobody", which isn't built in)},
+      {"---\nbase: [assistant]\n---\n", "base takes a name, such as base: assistant"}
     ]
 
     for {text, why} <- refused do

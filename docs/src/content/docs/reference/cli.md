@@ -28,7 +28,7 @@ wardrik approval approve triage toolu_01 --note "Only this once."
 
 | Command | Does |
 | --- | --- |
-| `init [--org ORG] [--provider P] [--model M] [--key-from-env VAR] [--yes] [--no-service] [--no-ask] [--set KEY=VALUE] [--answers FILE]` | sets up the config, model, key and service, then offers what it finds on the machine, such as a coding agent; never overwrites a file |
+| `init [--org ORG] [--provider P] [--model M] [--key-from-env VAR] [--yes] [--no-service] [--no-ask] [--set KEY=VALUE] [--answers FILE] [--instructions FILE]` | sets up the config, model, key and service, then offers what it finds on the machine, such as a coding agent; never overwrites a file. `--instructions` adds the file's text to the assistant's built-in instructions |
 | `doctor` | validates the daemon's config and connections, whether or not it's running |
 | `mcp` | shows the command that connects each MCP client it finds, such as Claude Code or Codex |
 | `mcp serve` | serves the daemon to an MCP client over stdio; see [Manage from an MCP client](/run/mcp-clients/) |
