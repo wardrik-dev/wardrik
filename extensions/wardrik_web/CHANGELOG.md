@@ -4,7 +4,8 @@
 
 - An agent's Conversations tab shows "Private conversation" for a conversation that is private to
   someone else, and opens its runs.
-
+- On a wide screen, each page sits in the middle of the space beside the sidebar. Before, it kept
+  to the left and left a wide gap on the right.
 - The Settings page opens when config.yaml sets a list of names, such as `defaults.tools`. Before,
   it failed to open.
 - A call that waits for a person says what it waits for: approval to use a tool, to call the
