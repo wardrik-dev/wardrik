@@ -11,7 +11,10 @@ defmodule Wardrik.Operations.Privacy do
 
   Only the participants of a private conversation read it: its title, messages, timeline, events
   and calls. Only they send it messages, clear it, replay its policy decisions or sign in for its
-  calls. An agent that acts for a participant reads it too, since it acts as them.
+  calls. An agent reads it too while it works in another conversation private to the same one
+  person, because what it reads there goes back to that person alone. `agent_context/2` gives its
+  tools' scope that person as `:acts_for`. In a shared conversation, or one with several
+  participants, an agent reads only shared conversations, so nothing private reaches others.
 
   Anyone else whom the authorizer lets read the agent sees what surrounds the conversation: that
   it exists, who started it, its status, its runs and their cost. They may cancel, stop and move
@@ -55,6 +58,18 @@ defmodule Wardrik.Operations.Privacy do
   def reads?(%Scope{wardrik: wardrik} = scope, key) do
     access = fetch(wardrik, key)
     Access.reads?(scope, access)
+  end
+
+  @doc """
+  Returns the scope context of an agent's tools in the conversation `key`: `%{acts_for: id}` when
+  the conversation is private to the one person `id`, and `%{}` otherwise.
+  """
+  @spec agent_context(Wardrik.t(), Running.key()) :: map()
+  def agent_context(wardrik, key) do
+    case fetch(wardrik, key) do
+      {:private, [id]} -> %{acts_for: id}
+      _access -> %{}
+    end
   end
 
   @doc "Returns the authorizer's context for the conversation `key`, with its participants."

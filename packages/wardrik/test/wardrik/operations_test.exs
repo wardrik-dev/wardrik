@@ -5,6 +5,7 @@ defmodule Wardrik.OperationsTest do
   import Wardrik.Test.Wardrik
 
   alias Wardrik.EventLog.Cursor
+  alias Wardrik.Operations.Privacy
   alias Wardrik.Operations.Visible
   setup :start_wardrik
 
@@ -806,6 +807,26 @@ defmodule Wardrik.OperationsTest do
       refute Map.has_key?(listed["D1"], "title")
       assert %{"title" => "Hello"} = listed["R1"]
       refute Map.has_key?(listed["R1"], "participants")
+    end
+
+    test "is read by an agent working in another conversation private to the same person", %{
+      wardrik: wardrik
+    } do
+      list = fn key ->
+        context = Privacy.agent_context(wardrik, key)
+
+        wardrik
+        |> Wardrik.as(%Wardrik.Principal{id: "acme/@ana"},
+          actor: {:agent, "acme/triage"},
+          context: context
+        )
+        |> run!("conversations.list", %{})
+        |> Map.fetch!("conversations")
+      end
+
+      assert [%{"title" => "Echo"}] = list.({"acme/triage", "P1"})
+      assert [listed] = list.({"acme/triage", nil})
+      refute Map.has_key?(listed, "title")
     end
   end
 end

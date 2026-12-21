@@ -31,6 +31,9 @@ defmodule Wardrik.Operations.Conversations.Access do
   @doc "Returns whether `scope` reads a conversation with `access`."
   @spec reads?(Scope.t(), t()) :: boolean()
   def reads?(_scope, :shared), do: true
-  def reads?(%Scope{principal: %{id: id}}, {:private, ids}), do: id in ids
+
+  def reads?(%Scope{principal: %{id: id}, context: context}, {:private, ids}),
+    do: id in ids or Map.get(context, :acts_for) in ids
+
   def reads?(_scope, {:private, _ids}), do: false
 end
