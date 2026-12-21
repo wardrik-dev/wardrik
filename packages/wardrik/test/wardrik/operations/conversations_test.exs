@@ -112,6 +112,36 @@ defmodule Wardrik.Operations.ConversationsTest do
     assert assert_refused(scope, "conversations.list", %{"after" => "nope"}) == :invalid_request
   end
 
+  test "lets an agent list the conversations it may reach, by title", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    Model.answer(fake, for(_n <- 1..2, do: answer("Done.")))
+    define(scope)
+    ask(scope, "c1", "Invoice for March")
+    ask(scope, "c2", "Hiring plan")
+    record(wardrik)
+
+    context =
+      Wardrik.Context.new(agent_id: "acme/front", principal: %Principal{id: "acme/@maria"})
+
+    tool =
+      context
+      |> Wardrik.AgentTools.tools(wardrik: wardrik, reach: :agents)
+      |> Enum.find(&(&1.name == "conversations_list"))
+
+    assert {:ok, %{"conversations" => [conversation]}} =
+             tool.run.(%{agent: "acme/triage", query: "invoice"}, nil)
+
+    assert %{"agent" => "acme/triage", "id" => "c1", "title" => "Invoice for March"} =
+             conversation
+
+    assert conversation
+           |> Map.keys()
+           |> Enum.sort() == ~w(agent id last_message_at status title waiting)
+  end
+
   test "makes the records that saved conversations lack, and forgets them with their agent", %{
     fake: fake,
     wardrik: wardrik,

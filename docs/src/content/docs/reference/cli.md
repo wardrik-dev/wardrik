@@ -45,6 +45,7 @@ wardrik completion fish > ~/.config/fish/completions/wardrik.fish
 | Command | Does |
 | --- | --- |
 | `agent ls [QUERY] [--all]` | lists agents and their status, with a count of each one's conversations; `--all` also lists the conversations by title and ID |
+| `agent conversations [AGENT] [--search TEXT]` | lists conversations by title, the one with the latest message first, with each one's agent, status, waiting calls and ID; `AGENT` lists one agent's, and `--search` lists the ones whose title contains `TEXT` |
 | `agent show AGENT` | shows an agent's definition and current activity |
 | `agent ask AGENT [MESSAGE] [--no-wait]` | sends a message and streams the reply; `--no-wait` only sends; with no `MESSAGE`, opens `$VISUAL` or `$EDITOR` |
 | `agent follow AGENT` | streams an agent's events until Ctrl-C; `--json` prints each event |
@@ -77,7 +78,7 @@ wardrik agent kill triage toolu_01
 | Command | Does |
 | --- | --- |
 | `approval` | prompts for each pending call in an interactive terminal; otherwise lists pending calls |
-| `approval ls` | lists calls pending approval, with their conversation |
+| `approval ls` | lists calls pending approval, with the title of their conversation |
 | `approval approve AGENT CALL [--note NOTE]` | runs the call; the model receives the note |
 | `approval deny AGENT CALL [--reason REASON]` | denies the call; the model receives the reason |
 

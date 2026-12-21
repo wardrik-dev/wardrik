@@ -28,6 +28,27 @@ defmodule WardrikDaemon.CLI.Clock do
   defp hours(hours, 0), do: "in #{hours}h"
   defp hours(hours, minutes), do: "in #{hours}h #{minutes}m"
 
+  @doc """
+  Returns how long before `now` `at` was, an ISO 8601 time.
+
+      WardrikDaemon.CLI.Clock.ago("2026-10-27T12:00:00Z", ~U[2026-10-27 12:50:00Z])
+      #=> "50m ago"
+  """
+  @spec ago(String.t(), DateTime.t()) :: String.t()
+  def ago(at, now \\ DateTime.utc_now()) do
+    {:ok, at, _offset} = DateTime.from_iso8601(at)
+
+    now
+    |> DateTime.diff(at, :minute)
+    |> max(0)
+    |> format_ago()
+  end
+
+  defp format_ago(minutes) when minutes < 1, do: "just now"
+  defp format_ago(minutes) when minutes < 60, do: "#{minutes}m ago"
+  defp format_ago(minutes) when minutes < 1_440, do: "#{div(minutes, 60)}h ago"
+  defp format_ago(minutes), do: "#{div(minutes, 1_440)}d ago"
+
   @doc "Returns `count` in few characters, as `950`, `12.3k` or `1.2M`."
   @spec amount(non_neg_integer()) :: String.t()
   def amount(count) when count < 1_000, do: Integer.to_string(count)

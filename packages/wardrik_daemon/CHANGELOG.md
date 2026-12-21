@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `wardrik agent conversations [AGENT] [--search TEXT]` lists conversations by title, the one with
+  the latest message first.
+- `wardrik approval ls` names each conversation by its title.
 - `wardrik agent ls` counts each agent's conversations, and `--all` lists them by title and ID.
 - The `settings` tools include `server_remove`, `notify_target_remove`, `oauth_app_remove`,
   `computer_remove`, `api_remove` and `channel_remove`, in the group `settings_remove`. Each asks a

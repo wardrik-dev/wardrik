@@ -10,6 +10,7 @@ defmodule WardrikDaemon.CLI.Agents do
 
   @group "Agents"
   @conversation [conversation: :string]
+  @conversations 100
 
   @doc "Returns the commands on agents."
   @spec commands() :: [Command.t()]
@@ -31,6 +32,19 @@ defmodule WardrikDaemon.CLI.Agents do
           "and attention, an agent waiting on a person."
         ],
         run: &list/3
+      },
+      %Command{
+        name: "agent conversations",
+        group: @group,
+        arguments: "[AGENT]",
+        switches: [search: :string],
+        count: {0, :any},
+        summary: "list conversations by title, the latest first",
+        details: [
+          "Lists every agent's conversations, or AGENT's. --search TEXT lists the ones whose",
+          "title contains TEXT. It lists the #{@conversations} with the latest messages."
+        ],
+        run: &list_titles/3
       },
       %Command{
         name: "agent show",
@@ -243,6 +257,41 @@ defmodule WardrikDaemon.CLI.Agents do
       nil,
       nil,
       nil,
+      conversation["id"]
+    ]
+
+  defp list_titles(arguments, flags, cx) do
+    with {:ok, input} <- choose_agent(cx, arguments),
+         query = Context.put(input, "query", flags[:search]),
+         {:ok, %{"conversations" => conversations} = answer} <-
+           Context.call(cx, "conversations.list", query) do
+      names = if conversations == [], do: %{}, else: Context.names(cx)
+
+      Table.show(cx, answer,
+        header: ["CONVERSATION", "AGENT", "STATUS", "WAITING", "LAST MESSAGE", "ID"],
+        rows: for(conversation <- conversations, do: format_title(names, conversation)),
+        empty: "No conversations."
+      )
+    end
+  end
+
+  defp choose_agent(_cx, []), do: {:ok, %{"limit" => @conversations}}
+
+  defp choose_agent(cx, [agent]) do
+    with {:ok, id} <- Context.agent(cx, agent),
+         do: {:ok, %{"agent" => id, "limit" => @conversations}}
+  end
+
+  defp choose_agent(_cx, _agents),
+    do: {:error, "Usage: wardrik agent conversations [AGENT] [--search TEXT]"}
+
+  defp format_title(names, conversation),
+    do: [
+      conversation["title"],
+      show(names, conversation["agent"]),
+      status(conversation["status"]),
+      count(conversation["waiting"]),
+      Clock.ago(conversation["last_message_at"]),
       conversation["id"]
     ]
 
