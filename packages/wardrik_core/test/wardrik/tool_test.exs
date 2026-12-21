@@ -74,7 +74,33 @@ defmodule Wardrik.ToolTest do
 
     call = fn args -> %Wardrik.ToolCall{id: "1", name: "find", arguments: args} end
     assert {:ok, _args} = Tool.call([tool], call.(%{"agent" => "acme/a"}), %Wardrik.Context{})
-    assert {:error, _why} = Tool.call([tool], call.(%{"agent" => "a\nb"}), %Wardrik.Context{})
+    assert {:error, why} = Tool.call([tool], call.(%{"agent" => "a\nb"}), %Wardrik.Context{})
+    assert Wardrik.Reason.message(why) =~ "The value at /agent is invalid: "
+  end
+
+  test "says in plain words which argument doesn't match, for either kind of schema" do
+    describe = fn schema, args ->
+      tool = Tool.new!(name: "t", description: "t", schema: schema, run: fn a, _ -> {:ok, a} end)
+      call = %Wardrik.ToolCall{id: "1", name: "t", arguments: args}
+      {:error, why} = Tool.call([tool], call, %Wardrik.Context{})
+      Wardrik.Reason.message(why)
+    end
+
+    json = %{
+      "type" => "object",
+      "properties" => %{"n" => %{"type" => "integer"}},
+      "required" => ["n"]
+    }
+
+    keyword = [n: [type: :integer, required: true], size: [type: {:in, ["s", "m"]}]]
+
+    assert describe.(json, %{"n" => "x"}) ==
+             "The value at /n is invalid: value is not of type integer."
+
+    assert describe.(keyword, %{}) == "The value is invalid: property 'n' is required."
+
+    assert describe.(keyword, %{"n" => 1, "size" => "xl"}) ==
+             ~s(The value at /size is invalid: value must be one of the enum values: "s" or "m".)
   end
 
   test "rejects options it doesn't know" do

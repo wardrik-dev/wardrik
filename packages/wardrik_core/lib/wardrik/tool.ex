@@ -164,6 +164,14 @@ defmodule Wardrik.Tool do
   defp validate(%__MODULE__{schema: schema}, args) when is_map(schema),
     do: ReqLLM.Schema.validate(args, schema)
 
-  defp validate(%__MODULE__{req_llm: req_llm}, args),
-    do: ReqLLM.Tool.validate_input(req_llm, args)
+  defp validate(%__MODULE__{req_llm: req_llm, schema: schema}, args) do
+    with {:error, refused} <- ReqLLM.Tool.validate_input(req_llm, args) do
+      json = ReqLLM.Schema.to_json(schema)
+
+      case ReqLLM.Schema.validate(args, json) do
+        {:ok, _args} -> {:error, refused}
+        {:error, described} -> {:error, described}
+      end
+    end
+  end
 end

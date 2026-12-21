@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A tool call whose arguments don't match the tool's schema fails in plain words, such as "The
+  value at /n is invalid: value is not of type integer." Before, the model and the dashboard saw
+  the check's findings printed as Elixir data.
+
 ## 0.1.6 (2026-12-19)
 
 - `WardrikCore.placements/1` reads the list of saved agents and the running processes, and no
