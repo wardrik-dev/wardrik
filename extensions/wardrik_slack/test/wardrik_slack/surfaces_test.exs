@@ -115,7 +115,11 @@ defmodule WardrikSlack.SurfacesTest do
     messages = [
       create(),
       components([
-        %{"id" => "root", "component" => "Row", "children" => ["size", "fixed"]},
+        %{
+          "id" => "root",
+          "component" => "Row",
+          "children" => ["size", "fixed", "picked", "none"]
+        },
         %{
           "id" => "size",
           "component" => "Slider",
@@ -124,12 +128,14 @@ defmodule WardrikSlack.SurfacesTest do
           "max" => 9,
           "value" => %{"@path" => "/size"}
         },
-        %{"id" => "fixed", "component" => "TextField", "label" => "Fixed", "value" => "Same"}
+        %{"id" => "fixed", "component" => "TextField", "label" => "Fixed", "value" => "Same"},
+        choose_fixed("picked", ["us", "eu"]),
+        choose_fixed("none", [])
       ]),
       data(%{"size" => 4})
     ]
 
-    assert %{blocks: [size, fixed]} = draw(messages)
+    assert %{blocks: [size, fixed, picked, none]} = draw(messages)
 
     assert %{
              element: %{
@@ -142,7 +148,18 @@ defmodule WardrikSlack.SurfacesTest do
            } = size
 
     assert %{type: "section", text: %{text: "*Fixed*\nSame"}} = fixed
+    assert %{text: %{text: "*Region*\nus, eu"}} = picked
+    assert %{text: %{text: "*Region*\n-"}} = none
   end
+
+  defp choose_fixed(id, value),
+    do: %{
+      "id" => id,
+      "component" => "ChoicePicker",
+      "label" => "Region",
+      "options" => [%{"label" => "us", "value" => "us"}, %{"label" => "eu", "value" => "eu"}],
+      "value" => value
+    }
 
   test "lays out media, layouts and each kind of input" do
     many = for n <- 1..12, do: %{"label" => "Option #{n}", "value" => "o#{n}"}

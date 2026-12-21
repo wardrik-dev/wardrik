@@ -352,7 +352,7 @@ defmodule WardrikSlack.Surfaces do
   defp draw_input(scope, component, kind, label, element) do
     case locate_binding(scope, component["value"]) do
       nil ->
-        shown = read_text(scope, component["value"])
+        shown = read_shown(scope, component["value"])
 
         [
           {:block,
@@ -484,6 +484,13 @@ defmodule WardrikSlack.Surfaces do
   defp name(scope, component) do
     indexes = Enum.reverse(scope.indexes)
     Enum.join([component["id"] | indexes], "-")
+  end
+
+  defp read_shown(scope, value) do
+    scope
+    |> Expression.read(value)
+    |> List.wrap()
+    |> Enum.map_join(", ", &Conversion.to_text/1)
   end
 
   defp read_text(_scope, nil), do: ""

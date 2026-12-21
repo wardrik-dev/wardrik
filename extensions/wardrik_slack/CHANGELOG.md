@@ -6,6 +6,8 @@
   notices, calls waiting for a decision, decision notes, next steps, errors and the Home tab. An
   agent that writes `<!here>` can't mention the whole channel, and a link it writes in Slack's
   syntax shows as text.
+- An input whose value isn't bound to the data model shows a list value as its items, separated by
+  commas, and an empty one as a dash.
 - A surface that an agent shows appears in the thread as one message, and showing it again changes
   that message. Text, images, layouts, buttons, inputs and charts each have a Slack form. A chart
   shows its title, each series' latest value and a link to the conversation on the dashboard. A

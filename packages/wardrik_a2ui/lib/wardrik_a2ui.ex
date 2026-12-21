@@ -26,12 +26,23 @@ defmodule WardrikA2UI do
   @doc """
   Checks that `message` is an A2UI 1.0 agent-to-renderer message. Its components are checked when
   they're applied, against their catalog. An error names the surface that the message names, if
-  any.
+  any. A message without `"version"` is refused with that reason, rather than with what the
+  schema finds wrong in its kind.
 
       iex> WardrikA2UI.validate(%{"version" => "1.0", "deleteSurface" => %{"surfaceId" => "card"}})
       {:ok, %{"version" => "1.0", "deleteSurface" => %{"surfaceId" => "card"}}}
   """
   @spec validate(map()) :: {:ok, map()} | {:error, Error.t()}
+  def validate(message) when not is_map_key(message, "version") do
+    error = %Error{
+      code: "VALIDATION_FAILED",
+      message: ~s(The message has no "version". Give it "version": "1.0" beside its kind.),
+      surface_id: name_surface(message)
+    }
+
+    {:error, error}
+  end
+
   def validate(message) do
     case JSV.validate(message, @message) do
       {:ok, _cast} -> {:ok, message}

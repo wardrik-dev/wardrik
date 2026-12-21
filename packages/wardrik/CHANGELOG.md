@@ -10,6 +10,8 @@
   Conversations that a room, a trigger or another agent starts stay shared. The authorizer gets
   a conversation's `participants` in its context. Saved conversation records are upgraded by the
   same rule, with channel conversations shared.
+- `show` tells the model that an input keeps what the person enters only when its value is bound
+  to the data model, and its answer warns about each input whose value is fixed.
 - A chat channel shows the surfaces that an agent shows with the tool `show` in the thread. The
   replies server delivers each surface as an `{:surface, id, messages}` post with every message
   about it, and a later delivery of the same surface carries what the first one returned in
