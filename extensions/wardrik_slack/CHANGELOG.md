@@ -6,6 +6,13 @@
   notices, calls waiting for a decision, decision notes, next steps, errors and the Home tab. An
   agent that writes `<!here>` can't mention the whole channel, and a link it writes in Slack's
   syntax shows as text.
+- A surface that an agent shows appears in the thread as one message, and showing it again changes
+  that message. Text, images, layouts, buttons, inputs and charts each have a Slack form. A chart
+  shows its title, each series' latest value and a link to the conversation on the dashboard. A
+  slider is a number input bounded to its range.
+- A click on a surface's button sends the button's action, with what the person entered in the
+  message's inputs, to the agent, and says in the thread who clicked what. A click that fails its
+  checks is shown to the person alone.
 
 ## 0.1.1 (2026-12-20)
 

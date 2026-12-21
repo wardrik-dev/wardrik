@@ -29,6 +29,11 @@ defmodule Wardrik.Chat.Test.Chat do
     {:ok, "progress-" <> outbound.thread}
   end
 
+  def deliver(%{body: {:surface, id, _messages}} = outbound, channel) do
+    send(channel.options[:test], {:delivered, outbound})
+    {:ok, "surface-" <> id}
+  end
+
   def deliver(outbound, channel), do: handle_deliver(channel, outbound)
 
   defp handle_deliver(channel, outbound) do

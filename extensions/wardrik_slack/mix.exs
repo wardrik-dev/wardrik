@@ -80,6 +80,7 @@ defmodule WardrikSlack.MixProject do
   defp deps do
     [
       sibling(:wardrik, "~> 0.1.11"),
+      sibling(:wardrik_a2ui, "~> 0.1.1"),
       {:nimble_options, "~> 1.1"},
       {:req, "~> 0.7"},
       {:websockex, "~> 0.5.1"},

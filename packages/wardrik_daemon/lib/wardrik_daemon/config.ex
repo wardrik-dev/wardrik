@@ -550,6 +550,15 @@ defmodule WardrikDaemon.Config do
   defp choose_loopback({0, 0, 0, 0, 0, 0, 0, 0}), do: {0, 0, 0, 0, 0, 0, 0, 1}
   defp choose_loopback(ip), do: ip
 
+  @doc """
+  Returns the URL of the dashboard's chat page, which chat channels link conversations to, or `nil`
+  when the dashboard is off.
+  """
+  @spec chat_url(t()) :: String.t() | nil
+  def chat_url(%__MODULE__{web: web} = config) do
+    if web[:enabled], do: base_url(config) <> "/web/chat"
+  end
+
   @doc "Returns where people and services reach the deployment: `base_url`, or `url/1` if it isn't set."
   @spec base_url(t()) :: String.t()
   def base_url(%__MODULE__{base_url: nil} = config), do: url(config)

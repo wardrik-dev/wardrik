@@ -14,12 +14,15 @@ defmodule Wardrik.Chat.Replies.State do
     senders: %{},
     askers: %{},
     runs: %{},
+    surfaces: %{},
     shown: %{},
     beats: %{}
   ]
 
   @reasoning_max 2_000
   @steps 45
+  @surfaces 20
+  @ops ~w(createSurface updateComponents updateDataModel deleteSurface)
 
   @type run() :: %{
           id: String.t(),
@@ -30,6 +33,12 @@ defmodule Wardrik.Chat.Replies.State do
           steps: [Step.t()],
           prompts: [String.t()]
         }
+
+  @typedoc """
+  A surface that a `show` call showed: every message about it so far, oldest first, and the ID the
+  adapter returned when it showed it, or `nil`.
+  """
+  @type surface() :: %{id: String.t(), messages: [map()], shown: String.t() | nil}
 
   @typedoc "A conversation, as the agent's ID and the conversation's."
   @type conversation() :: {agent :: String.t(), conversation :: String.t() | nil}
@@ -44,13 +53,15 @@ defmodule Wardrik.Chat.Replies.State do
           senders: %{String.t() => String.t()},
           askers: %{String.t() => String.t()},
           runs: %{conversation() => run()},
+          surfaces: %{conversation() => [surface()]},
           shown: %{conversation() => integer()},
           beats: %{conversation() => reference()}
         }
 
   @typedoc """
   What an event asks to post in its thread. `:none` posts nothing. `{:progress, :changed}` posts
-  the run's steps, and `{:progress, :details}` too unless it posted them a moment ago. The rest
+  the run's steps, and `{:progress, :details}` too unless it posted them a moment ago.
+  `{:surfaces, ids}` posts those surfaces of the conversation, then the run's steps. The rest
   match `t:Wardrik.Chat.Outbound.body/0`, except `{:waiting, interrupt_ids, asked_by}`.
   """
   @type post() ::
@@ -60,6 +71,7 @@ defmodule Wardrik.Chat.Replies.State do
           | {:failed, String.t()}
           | {:stopped, [String.t()]}
           | {:said, String.t()}
+          | {:surfaces, [String.t()]}
           | :none
 
   @doc "Returns the state of a room no one has posted in yet."
@@ -89,6 +101,16 @@ defmodule Wardrik.Chat.Replies.State do
             "prompts" => run.prompts,
             "steps" => Enum.map(run.steps, &dump_step/1)
           }
+        end,
+      "surfaces" =>
+        for {{agent, conversation}, surfaces} <- state.surfaces, surface <- surfaces do
+          %{
+            "agent" => agent,
+            "conversation" => conversation,
+            "id" => surface.id,
+            "messages" => surface.messages,
+            "shown" => surface.shown
+          }
         end
     }
   end
@@ -96,7 +118,8 @@ defmodule Wardrik.Chat.Replies.State do
   @doc """
   Restores the state from `dump/1`'s result, as version `vsn` saved it.
 
-  Version 2 kept no askers and no progress, and version 3 no suggested prompts.
+  Version 2 kept no askers and no progress, version 3 no suggested prompts, and version 4 no
+  surfaces.
   """
   @spec load(pos_integer(), map()) :: t()
   def load(2, dumped) do
@@ -115,7 +138,9 @@ defmodule Wardrik.Chat.Replies.State do
     load(4, %{dumped | "runs" => runs})
   end
 
-  def load(4, dumped) do
+  def load(4, dumped), do: load(5, Map.put(dumped, "surfaces", []))
+
+  def load(5, dumped) do
     %__MODULE__{
       workspace: dumped["workspace"],
       room: dumped["room"],
@@ -135,9 +160,18 @@ defmodule Wardrik.Chat.Replies.State do
              steps: Enum.map(run["steps"], &load_step/1),
              prompts: run["prompts"]
            }}
+        end),
+      surfaces:
+        dumped["surfaces"]
+        |> Enum.group_by(&{&1["agent"], &1["conversation"]})
+        |> Map.new(fn {conversation, surfaces} ->
+          {conversation, Enum.map(surfaces, &load_surface/1)}
         end)
     }
   end
+
+  defp load_surface(dumped),
+    do: %{id: dumped["id"], messages: dumped["messages"], shown: dumped["shown"]}
 
   defp dump_step(step) do
     %{
@@ -195,6 +229,36 @@ defmodule Wardrik.Chat.Replies.State do
       do: put_in(state.runs[conversation].progress, progress),
       else: state
   end
+
+  @doc "Returns the surface `id` that a `show` call showed in `conversation`."
+  @spec fetch_surface(t(), conversation(), String.t()) :: {:ok, surface()} | :error
+  def fetch_surface(state, conversation, id) do
+    shown = Map.get(state.surfaces, conversation, [])
+
+    case Enum.find(shown, &(&1.id == id)) do
+      nil -> :error
+      surface -> {:ok, surface}
+    end
+  end
+
+  @doc """
+  Notes the ID the adapter returned when it showed the surface `id` of `conversation`, or forgets
+  the surface when the adapter returned none, as for a surface that its messages delete.
+  """
+  @spec put_shown(t(), conversation(), String.t(), String.t() | nil) :: t()
+  def put_shown(state, conversation, id, nil),
+    do: update_surfaces(state, conversation, &Enum.reject(&1, fn surface -> surface.id == id end))
+
+  def put_shown(state, conversation, id, shown) do
+    update_surfaces(
+      state,
+      conversation,
+      &Enum.map(&1, fn surface -> mark_shown(surface, id, shown) end)
+    )
+  end
+
+  defp mark_shown(%{id: id} = surface, id, shown), do: %{surface | shown: shown}
+  defp mark_shown(surface, _id, _shown), do: surface
 
   @doc "Notes that a post showed all the details of `conversation`'s steps."
   @spec mark_details_shown(t(), conversation()) :: t()
@@ -269,6 +333,18 @@ defmodule Wardrik.Chat.Replies.State do
   defp handle_take(state, conversation, "tool_call.retrying", %{data: %{"tool" => tool} = data}),
     do: note_retry(state, conversation, tool["call"]["id"], tool["name"], data)
 
+  defp handle_take(
+         state,
+         conversation,
+         "tool_call.completed",
+         %{data: %{"tool" => %{"name" => "show", "call" => call}, "status" => "ok"} = data}
+       )
+       when not is_map_key(call, "truncated") do
+    {_post, ended} = end_step(state, conversation, call["id"], data)
+    messages = get_in(call, ["arguments", "messages"])
+    add_surfaces(ended, conversation, messages)
+  end
+
   defp handle_take(state, conversation, "tool_call.completed", %{data: %{"tool" => tool} = data}),
     do: end_step(state, conversation, tool["call"]["id"], data)
 
@@ -341,6 +417,44 @@ defmodule Wardrik.Chat.Replies.State do
     do: put_in(state.senders[id], sender)
 
   defp note_sender(state, _data), do: state
+
+  defp add_surfaces(state, conversation, messages) when is_list(messages) do
+    named = for message <- messages, id = name_surface(message), is_binary(id), do: {id, message}
+    surfaces = Enum.reduce(named, Map.get(state.surfaces, conversation, []), &add_message/2)
+
+    ids =
+      named
+      |> Enum.map(&elem(&1, 0))
+      |> Enum.uniq()
+
+    kept = Enum.take(surfaces, -@surfaces)
+    {{:surfaces, ids}, put_in(state.surfaces[conversation], kept)}
+  end
+
+  defp add_surfaces(state, _conversation, _messages), do: {{:progress, :changed}, state}
+
+  defp name_surface(message) do
+    Enum.find_value(@ops, fn op -> get_in(message, [op, "surfaceId"]) end)
+  end
+
+  defp add_message({id, %{"createSurface" => _create} = message}, surfaces) do
+    kept = Enum.reject(surfaces, &(&1.id == id))
+    kept ++ [%{id: id, messages: [message], shown: nil}]
+  end
+
+  defp add_message({id, message}, surfaces) do
+    Enum.map(surfaces, fn
+      %{id: ^id} = surface -> %{surface | messages: surface.messages ++ [message]}
+      surface -> surface
+    end)
+  end
+
+  defp update_surfaces(state, conversation, change) do
+    case Map.fetch(state.surfaces, conversation) do
+      {:ok, surfaces} -> put_in(state.surfaces[conversation], change.(surfaces))
+      :error -> state
+    end
+  end
 
   defp first_found(found, [first | _rest]), do: Map.get(found, first)
   defp first_found(_found, []), do: nil

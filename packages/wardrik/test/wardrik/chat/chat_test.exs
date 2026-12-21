@@ -578,6 +578,80 @@ defmodule Wardrik.ChatTest do
     end
   end
 
+  describe "surfaces" do
+    setup context do
+      Rooms.join(context.workspace, "C1")
+      :ok
+    end
+
+    test "posts each surface a show call showed, and changes its post when shown again",
+         context do
+      log = conversation(context, "1.1")
+      Wardrik.Chat.answer_inbound(context.workspace, mention("Hi", "1.1"))
+      assert_receive {:delivered, %Outbound{body: {:reply, "Answered: Hi", _answering}}}
+
+      create = %{
+        "version" => "1.0",
+        "createSurface" => %{"surfaceId" => "order", "catalogId" => "c"}
+      }
+
+      data = %{
+        "version" => "1.0",
+        "updateDataModel" => %{"surfaceId" => "order", "value" => %{"n" => 1}}
+      }
+
+      show = fn id, messages ->
+        tool = %{
+          "name" => "show",
+          "call" => %{"id" => id, "arguments" => %{"messages" => messages}}
+        }
+
+        {"tool_call.completed", "tool_calls/" <> id, %{"tool" => tool, "status" => "ok"}}
+      end
+
+      :ok = Wardrik.EventLog.append(context.events, log, show.("call_1", [create]))
+
+      assert_receive {:delivered,
+                      %Outbound{thread: "1.1", body: {:surface, "order", [^create]}, shown: nil}}
+
+      :ok = Wardrik.EventLog.append(context.events, log, show.("call_2", [data]))
+
+      assert_receive {:delivered,
+                      %Outbound{
+                        body: {:surface, "order", [^create, ^data]},
+                        shown: "surface-order"
+                      }}
+
+      {agent, conversation} = log
+
+      assert Wardrik.Chat.Replies.find_surface(context.workspace,
+               room: "C1",
+               agent: agent,
+               conversation: conversation,
+               surface: "order"
+             ) == {:ok, [create, data]}
+    end
+
+    test "sends a click on a surface to the agent as its action", context do
+      Wardrik.Chat.answer_inbound(context.workspace, mention("Hi", "1.1"))
+      assert_receive {:delivered, %Outbound{body: {:reply, "Answered: Hi", _answering}}}
+
+      action = %{"name" => "approve", "surfaceId" => "order", "context" => %{}}
+
+      clicked = %Inbound{
+        reply("<@U3> clicked *Approve*.", "1.1", "1.2")
+        | action: action,
+          data_model: %{"note" => "Rush"}
+      }
+
+      conversation = conversation(context, "1.1")
+      assert {:asked, ^conversation} = Wardrik.Chat.answer_inbound(context.workspace, clicked)
+      assert_receive {:asked, ^conversation, "Clicked " <> _clicked = text, "ana"}
+      assert text =~ ~s({"action":{"context":{},"name":"approve")
+      assert text =~ ~s("data_model":{"note":"Rush"})
+    end
+  end
+
   describe "prompts" do
     defmodule Suggests do
       @behaviour Wardrik.Chat.Prompts

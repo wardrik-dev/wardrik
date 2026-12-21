@@ -10,6 +10,16 @@
   Conversations that a room, a trigger or another agent starts stay shared. The authorizer gets
   a conversation's `participants` in its context. Saved conversation records are upgraded by the
   same rule, with channel conversations shared.
+- A chat channel shows the surfaces that an agent shows with the tool `show` in the thread. The
+  replies server delivers each surface as an `{:surface, id, messages}` post with every message
+  about it, and a later delivery of the same surface carries what the first one returned in
+  `:shown`, so the channel can change its message.
+- `Wardrik.Chat.Replies.find_surface/2` returns the messages of a surface shown in a thread, and an
+  inbound message with an `:action` sends a click on a surface to the agent.
+- The chat channel option `dashboard` is the URL of the dashboard's chat page, which a channel can
+  link conversations to.
+- `Wardrik.Testing.Server` answers a click on a surface with `"Answered: Clicked "` followed by the
+  action and the data model as JSON.
 
 ## 0.1.11 (2026-12-20)
 

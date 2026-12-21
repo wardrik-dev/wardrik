@@ -9,7 +9,7 @@ defmodule Wardrik.SurfaceTools do
       and the path of the first message that's wrong, so the model can fix it.
     * A later call with the same `surfaceId` changes that surface where it is.
     * The messages stay in the call's arguments, and the answer the model reads names only the
-      surfaces. `WardrikWeb` draws them in the conversation.
+      surfaces. `WardrikWeb` draws them in the conversation, and a chat channel in its thread.
     * A click on a button whose action has an event comes back to the agent as the person's
       message. See `agent.ask`.
     * `show` is in the group `ui`, so an agent with `Wardrik.ToolGroups` opens it when it needs it.
@@ -24,7 +24,7 @@ defmodule Wardrik.SurfaceTools do
   alias WardrikA2UI.Error
   alias WardrikA2UI.Surfaces
 
-  @note "The person sees the surfaces in the chat of the dashboard. Other channels, such as Slack, don't draw them, so say what matters in words there too."
+  @note "The person sees the surfaces in the chat, on the dashboard or in their chat app."
 
   @impl Wardrik.Capability
   def tools(_context, _opts), do: [show()]

@@ -1,7 +1,7 @@
 defmodule Wardrik.Chat.Replies.Server do
   @moduledoc false
 
-  use DurableServer, vsn: 4
+  use DurableServer, vsn: 5
 
   alias Wardrik.Chat.Outbound
   alias Wardrik.Chat.Replies.Follower
@@ -63,6 +63,13 @@ defmodule Wardrik.Chat.Replies.Server do
     if conversation in state.conversations,
       do: {:reply, :ok, state, sync: true},
       else: {:reply, :ok, follow(state, conversation), sync: true}
+  end
+
+  def handle_call({:find_surface, conversation, id}, _from, state) do
+    case State.fetch_surface(state, conversation, id) do
+      {:ok, surface} -> {:reply, {:ok, surface.messages}, state}
+      :error -> {:reply, :error, state}
+    end
   end
 
   def handle_call({:event, event, cursor}, from, state),
@@ -210,10 +217,28 @@ defmodule Wardrik.Chat.Replies.Server do
   defp post(before, state, conversation, {:failed, _reason} = body),
     do: post_ending(before, state, conversation, body, :failed)
 
+  defp post(_before, state, conversation, {:surfaces, ids}) do
+    shown = Enum.reduce(ids, state, &show_surface(&2, conversation, &1))
+    post_progress(shown, conversation)
+  end
+
   defp post(_before, state, conversation, {:said, _text} = body) do
     case deliver(state, conversation, body, nil) do
       {:error, reason} -> {:error, reason}
       _posted -> {:ok, state}
+    end
+  end
+
+  # A surface that can't be shown, such as one changed before it was created, is left out.
+  defp show_surface(state, conversation, id) do
+    with {:ok, surface} <- State.fetch_surface(state, conversation, id),
+         run = State.find_run(state, conversation),
+         body = {:surface, id, surface.messages},
+         {:ok, shown} <- deliver(state, conversation, body, run, shown: surface.shown) do
+      State.put_shown(state, conversation, id, shown)
+    else
+      :ok -> State.put_shown(state, conversation, id, nil)
+      _not_shown -> state
     end
   end
 
@@ -337,7 +362,9 @@ defmodule Wardrik.Chat.Replies.Server do
   defp mark_shown(state, conversation),
     do: put_in(state.shown[conversation], System.monotonic_time(:millisecond))
 
-  defp deliver(state, {agent, conversation}, body, run) do
+  defp deliver(state, conversation, body, run, opts \\ [])
+
+  defp deliver(state, {agent, conversation}, body, run, opts) do
     case workspace(state) do
       {:ok, %Workspace{channel: channel, installation: installation} = workspace} ->
         outbound = %Outbound{
@@ -350,7 +377,8 @@ defmodule Wardrik.Chat.Replies.Server do
           agent: agent,
           conversation: conversation,
           run: run[:id],
-          prompts: run_prompts(run)
+          prompts: run_prompts(run),
+          shown: opts[:shown]
         }
 
         channel.adapter.deliver(outbound, channel)

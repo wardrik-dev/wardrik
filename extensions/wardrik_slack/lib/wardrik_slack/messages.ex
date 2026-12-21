@@ -129,8 +129,7 @@ defmodule WardrikSlack.Messages do
   end
 
   defp say(workspace, room, thread, text) do
-    _said =
-      API.post_in(workspace, "chat.postMessage", %{channel: room, thread_ts: thread, text: text})
+    _said = API.post_in_thread(workspace, room, thread, text)
 
     :ok
   end

@@ -69,6 +69,8 @@ defmodule WardrikDaemon.ConfigTest do
 
     assert Config.url(config) == "http://127.0.0.1:4000"
     assert Config.base_url(config) == "https://agents.acme.test"
+    assert Config.chat_url(config) == "https://agents.acme.test/web/chat"
+    assert Config.chat_url(%{config | web: [enabled: false]}) == nil
 
     assert [
              {"github",

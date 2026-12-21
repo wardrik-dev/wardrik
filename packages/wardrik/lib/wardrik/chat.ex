@@ -250,11 +250,7 @@ defmodule Wardrik.Chat do
            Wardrik.Agent.ask(
              scope,
              agent,
-             [
-               content: prepend_quote(agent, started, inbound),
-               id: inbound.id,
-               private: inbound.direct?
-             ],
+             build_message(agent, started, inbound),
              conversation: conversation
            ) do
       if waiting?, do: Replies.remind(workspace, held)
@@ -263,6 +259,23 @@ defmodule Wardrik.Chat do
       {:error, %Error{message: message}} -> {:error, message}
     end
   end
+
+  defp build_message(_agent, _started, %Inbound{action: %{} = action} = inbound),
+    do:
+      put_data_model(
+        [action: action, id: inbound.id, private: inbound.direct?],
+        inbound.data_model
+      )
+
+  defp build_message(agent, started, inbound),
+    do: [
+      content: prepend_quote(agent, started, inbound),
+      id: inbound.id,
+      private: inbound.direct?
+    ]
+
+  defp put_data_model(message, nil), do: message
+  defp put_data_model(message, data_model), do: message ++ [data_model: data_model]
 
   defp prepend_quote(agent, %Thread{agent: from, notice: %{} = notice}, inbound) do
     "This message replies to #{describe_notice(agent, from, notice)}. The notice said:\n" <>

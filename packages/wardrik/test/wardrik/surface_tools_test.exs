@@ -85,7 +85,7 @@ defmodule Wardrik.SurfaceToolsTest do
              "result" => %{"surfaces" => ["order"], "note" => note}
            } = tool
 
-    assert note =~ "Slack"
+    assert note =~ "chat app"
   end
 
   test "a refused message goes back to the model with the reason", %{fake: fake, scope: scope} do

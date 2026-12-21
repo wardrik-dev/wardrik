@@ -104,6 +104,36 @@ defmodule Wardrik.Chat.Replies do
     end
   end
 
+  @doc """
+  Returns every A2UI message about the surface `:surface` that `:agent` showed in `:conversation`,
+  in its thread of `:room`, oldest first. `:error` if the room's saved state doesn't hold it.
+
+      Wardrik.Chat.Replies.find_surface(workspace,
+        room: "C024BE91L",
+        agent: "agt_01JF8X5RQ2",
+        conversation: "slack.T0123.C024BE91L.1696.1234",
+        surface: "order"
+      )
+      #=> {:ok, [%{"version" => "1.0", "createSurface" => %{"surfaceId" => "order", ...}}, ...]}
+  """
+  @spec find_surface(Workspace.t(),
+          room: String.t(),
+          agent: String.t(),
+          conversation: String.t(),
+          surface: String.t()
+        ) :: {:ok, [map()]} | :error
+  def find_surface(%Workspace{channel: channel} = workspace, opts) do
+    room = Keyword.fetch!(opts, :room)
+    asked = {:find_surface, hold(opts), Keyword.fetch!(opts, :surface)}
+
+    supervisor = supervisor(channel)
+
+    case DurableServer.Supervisor.lookup(supervisor, key(workspace, room)) do
+      {pid, _meta} -> GenServer.call(pid, asked)
+      nil -> :error
+    end
+  end
+
   @doc "Stops posting in `room` and deletes its saved position."
   @spec forget(Workspace.t(), String.t()) :: :ok
   def forget(%Workspace{channel: channel} = workspace, room) do

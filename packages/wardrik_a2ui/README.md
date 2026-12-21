@@ -10,7 +10,8 @@ every renderer needs, whatever draws the components:
 - It builds the `action` message that a click sends back to the agent.
 - It gives a surface's text, for places that can't draw components.
 
-[WardrikWeb](https://hexdocs.pm/wardrik_web) draws surfaces with it in Phoenix LiveView.
+[WardrikWeb](https://hexdocs.pm/wardrik_web) draws surfaces with it in Phoenix LiveView, and
+[WardrikSlack](https://hexdocs.pm/wardrik_slack) lays them out as Slack messages.
 
 ## Install
 

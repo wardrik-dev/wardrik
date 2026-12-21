@@ -34,6 +34,12 @@ defmodule WardrikSlack.API do
   defp build_request_options(args),
     do: [auth: {:bearer, Keyword.fetch!(args, :token)}] ++ Keyword.get(args, :req_options, [])
 
+  @doc "Posts `text` in the thread `thread` of `room`, with `post_in/3`."
+  @spec post_in_thread(Wardrik.Chat.Workspace.t(), String.t(), String.t(), String.t()) ::
+          {:ok, map()} | {:error, term()}
+  def post_in_thread(workspace, room, thread, text),
+    do: post_in(workspace, "chat.postMessage", %{channel: room, thread_ts: thread, text: text})
+
   @doc "Like `post/2`, with the bot token and `:req_options` of `workspace`."
   @spec post_in(Wardrik.Chat.Workspace.t(), String.t(), map()) ::
           {:ok, map()} | {:error, term()}

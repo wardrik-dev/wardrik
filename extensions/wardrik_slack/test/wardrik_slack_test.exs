@@ -432,6 +432,257 @@ defmodule WardrikSlackTest do
       assert_receive {:slack, "chat.postMessage", %{"text" => "Answered: Send it"}}
     end
 
+    defp show(context, thread, id, messages) do
+      log = {"agt_triage", "slack.T1.C1.#{thread}"}
+
+      tool = %{
+        "name" => "show",
+        "call" => %{"id" => id, "arguments" => %{"messages" => messages}}
+      }
+
+      shown = {"tool_call.completed", "tool_calls/" <> id, %{"tool" => tool, "status" => "ok"}}
+      :ok = Wardrik.EventLog.append(context.events, log, shown)
+    end
+
+    test "posts a surface the agent showed, sends a click with what was entered, and changes the post",
+         context do
+      event(context, message("<@UBOT> hi", "1.1"))
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Answered: hi"}}, 1_000
+
+      surface = [
+        %{
+          "version" => "1.0",
+          "createSurface" => %{
+            "surfaceId" => "order",
+            "catalogId" => "https://wardrik.tech/a2ui/v1/catalog.json",
+            "sendDataModel" => true
+          }
+        },
+        %{
+          "version" => "1.0",
+          "updateComponents" => %{
+            "surfaceId" => "order",
+            "components" => [
+              %{"id" => "root", "component" => "Column", "children" => ["note", "go"]},
+              %{
+                "id" => "note",
+                "component" => "TextField",
+                "label" => "Note",
+                "value" => %{"@path" => "/note"}
+              },
+              %{"id" => "go_label", "component" => "Text", "text" => "Approve"},
+              %{
+                "id" => "go",
+                "component" => "Button",
+                "child" => "go_label",
+                "action" => %{"event" => %{"name" => "approve"}}
+              }
+            ]
+          }
+        }
+      ]
+
+      show(context, "1.1", "call_1", surface)
+
+      assert_receive {:slack, "chat.postMessage",
+                      %{"thread_ts" => "1.1", "blocks" => [input, %{"elements" => [button]}]}},
+                     1_000
+
+      entered = %{
+        input["block_id"] => %{
+          input["element"]["action_id"] => %{"type" => "plain_text_input", "value" => "Rush"}
+        }
+      }
+
+      press(context, %{
+        type: "block_actions",
+        user: %{id: "U3", username: "ana"},
+        channel: %{id: "C1"},
+        response_url: "https://hooks.slack.com/actions/1",
+        actions: [Map.put(button, "text", %{"text" => "Approve"})],
+        state: %{values: entered},
+        message: %{thread_ts: "1.1", ts: "9.9"}
+      })
+
+      assert_receive {:slack, "chat.postMessage",
+                      %{"thread_ts" => "1.1", "text" => "<@U3> clicked *Approve*."}},
+                     1_000
+
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Answered: Clicked " <> clicked}},
+                     1_000
+
+      assert %{"action" => %{"name" => "approve"}, "data_model" => %{"note" => "Rush"}} =
+               JSON.decode!(clicked)
+
+      data = %{
+        "version" => "1.0",
+        "updateDataModel" => %{"surfaceId" => "order", "path" => "/note", "value" => "Done"}
+      }
+
+      show(context, "1.1", "call_2", [data])
+
+      assert_receive {:slack, "chat.update",
+                      %{
+                        "ts" => "9.9",
+                        "blocks" => [%{"element" => %{"initial_value" => "Done"}}, _row]
+                      }},
+                     1_000
+    end
+
+    test "reads each kind of input into the data model, and refuses a click whose checks fail",
+         context do
+      event(context, message("<@UBOT> hi", "1.1"))
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Answered: hi"}}, 1_000
+
+      bound = fn id, component, extra ->
+        Map.merge(
+          %{"id" => id, "component" => component, "value" => %{"@path" => "/" <> id}},
+          extra
+        )
+      end
+
+      options = [%{"label" => "A", "value" => "a"}, %{"label" => "B", "value" => "b"}]
+      required = %{"@call" => "required", "args" => %{"value" => %{"@path" => "/note"}}}
+
+      surface = [
+        %{
+          "version" => "1.0",
+          "createSurface" => %{
+            "surfaceId" => "form",
+            "catalogId" => "https://wardrik.tech/a2ui/v1/catalog.json",
+            "sendDataModel" => true
+          }
+        },
+        %{
+          "version" => "1.0",
+          "updateComponents" => %{
+            "surfaceId" => "form",
+            "components" => [
+              %{
+                "id" => "root",
+                "component" => "Column",
+                "children" => ~w(note count agree pick many day at when go)
+              },
+              bound.("note", "TextField", %{"label" => "Note"}),
+              bound.("count", "TextField", %{"label" => "Count", "variant" => "number"}),
+              bound.("agree", "CheckBox", %{"label" => "Agree"}),
+              bound.("pick", "ChoicePicker", %{
+                "options" => options,
+                "variant" => "mutuallyExclusive"
+              }),
+              bound.("many", "ChoicePicker", %{"options" => options}),
+              bound.("day", "DateTimeInput", %{}),
+              bound.("at", "DateTimeInput", %{"enableTime" => true, "enableDate" => false}),
+              bound.("when", "DateTimeInput", %{"enableTime" => true, "enableDate" => true}),
+              %{"id" => "go_label", "component" => "Text", "text" => "Send"},
+              %{
+                "id" => "go",
+                "component" => "Button",
+                "child" => "go_label",
+                "@checks" => [%{"condition" => required, "message" => "Write a note first."}],
+                "action" => %{"event" => %{"name" => "send", "userMessage" => "Send the form"}}
+              }
+            ]
+          }
+        }
+      ]
+
+      show(context, "1.1", "call_1", surface)
+
+      assert_receive {:slack, "chat.postMessage", %{"thread_ts" => "1.1", "blocks" => blocks}},
+                     1_000
+
+      [%{"elements" => [button]}] = for %{"type" => "actions"} = block <- blocks, do: block
+      inputs = for %{"type" => "input"} = block <- blocks, do: block
+
+      entries = %{
+        "text" => %{"value" => "Rush"},
+        "number" => %{"value" => "3"},
+        "flag" => %{"selected_options" => [%{"value" => "true"}]},
+        "choice" => %{"selected_option" => %{"value" => "b"}},
+        "date" => %{"selected_date" => "2026-12-21"},
+        "time" => %{"selected_time" => "10:30"},
+        "datetime" => %{"selected_date_time" => 1_766_313_000}
+      }
+
+      enter = fn values ->
+        Map.new(inputs, fn %{"block_id" => block, "element" => %{"action_id" => action}} ->
+          [kind, _path] = String.split(action, ":", parts: 2)
+          {block, %{action => Map.get(values, kind, %{})}}
+        end)
+      end
+
+      click = fn values ->
+        press(context, %{
+          type: "block_actions",
+          user: %{id: "U3", username: "ana"},
+          channel: %{id: "C1"},
+          response_url: "https://hooks.slack.com/actions/1",
+          actions: [button],
+          state: %{values: enter.(values)},
+          message: %{thread_ts: "1.1", ts: "9.9"}
+        })
+      end
+
+      click.(%{})
+
+      assert_receive {:slack, {:respond, _path}, %{"text" => "Write a note first."}}, 1_000
+
+      click.(entries)
+
+      assert_receive {:slack, "chat.postMessage",
+                      %{"thread_ts" => "1.1", "text" => "<@U3> clicked: Send the form"}},
+                     1_000
+
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Answered: Clicked " <> clicked}},
+                     1_000
+
+      assert %{
+               "data_model" => %{
+                 "note" => "Rush",
+                 "count" => 3,
+                 "agree" => true,
+                 "pick" => ["b"],
+                 "many" => ["b"],
+                 "day" => "2026-12-21",
+                 "at" => "10:30",
+                 "when" => "2025-12-21T10:30:00Z"
+               }
+             } = JSON.decode!(clicked)
+
+      press(context, %{
+        type: "block_actions",
+        user: %{id: "U3"},
+        channel: %{id: "C1"},
+        actions: [%{action_id: "wardrik_a2ui_act:site", value: "link"}],
+        message: %{thread_ts: "1.1", ts: "9.9"}
+      })
+
+      refute_receive {:slack, "chat.postMessage", _params}, 100
+    end
+
+    test "tells only the person who clicked when the surface is gone", context do
+      event(context, message("<@UBOT> hi", "1.1"))
+      assert_receive {:slack, "chat.postMessage", %{"text" => "Answered: hi"}}, 1_000
+
+      value = %{"a" => "agt_triage", "c" => "slack.T1.C1.1.1", "s" => "gone", "id" => "go"}
+
+      press(context, %{
+        type: "block_actions",
+        user: %{id: "U3", username: "ana"},
+        channel: %{id: "C1"},
+        response_url: "https://hooks.slack.com/actions/1",
+        actions: [%{action_id: "wardrik_a2ui_act:go", value: JSON.encode!(value)}],
+        message: %{thread_ts: "1.1", ts: "9.9"}
+      })
+
+      assert_receive {:slack, {:respond, _path},
+                      %{"text" => "This surface is no longer shown, so the click went nowhere."}},
+                     1_000
+
+      refute_receive {:slack, "chat.postMessage", _params}, 100
+    end
+
     test "asks in the thread about a call, and says who decided", context do
       event(context, message("<@UBOT> echo hi", "1.1"))
 

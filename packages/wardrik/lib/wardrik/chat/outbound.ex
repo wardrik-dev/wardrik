@@ -14,11 +14,18 @@ defmodule Wardrik.Chat.Outbound do
     * `{:waiting, [%Wardrik.Chat.Waiting{}]}` - calls the agent waits on a person for.
     * `{:failed, reason}` - why a run failed.
     * `{:said, text}` - a line about what happened, such as who decided a call.
+    * `{:surface, id, messages}` - a surface that the agent showed with the tool `show`, as every
+      A2UI message about it so far, oldest first. See `Wardrik.SurfaceTools`. Show it in one
+      message: deliver returns `{:ok, shown}` with the message's ID, and a later post of the same
+      surface carries it in `:shown`, to change that message. A surface that the messages delete
+      has its message deleted.
     * `{:notice, %Wardrik.Notice{}}` - what an agent did while nobody watched. Posted in the room.
       Read its calls with `Wardrik.Chat.Waiting.from_notice/1`.
 
   `:progress` is the ID the adapter returned for the run's progress, or `nil` before it returned
   one. A reply, stop, wait or failure ends the run's progress, so the adapter can finish it.
+
+  `:shown` is the ID the adapter returned when it showed the surface before, or `nil` if it hasn't.
 
   `:asker` is the chat app's ID for the member whose message started the run, if known.
 
@@ -33,7 +40,15 @@ defmodule Wardrik.Chat.Outbound do
 
   @enforce_keys [:installation, :room, :thread, :body]
   defstruct @enforce_keys ++
-              [progress: nil, asker: nil, agent: nil, conversation: nil, run: nil, prompts: []]
+              [
+                progress: nil,
+                shown: nil,
+                asker: nil,
+                agent: nil,
+                conversation: nil,
+                run: nil,
+                prompts: []
+              ]
 
   @type body() ::
           {:progress, [Wardrik.Chat.Step.t()]}
@@ -42,6 +57,7 @@ defmodule Wardrik.Chat.Outbound do
           | {:waiting, [Wardrik.Chat.Waiting.t()]}
           | {:failed, String.t()}
           | {:said, String.t()}
+          | {:surface, String.t(), [map()]}
           | {:notice, Wardrik.Notice.t()}
 
   @type t() :: %__MODULE__{
@@ -50,6 +66,7 @@ defmodule Wardrik.Chat.Outbound do
           thread: String.t() | nil,
           body: body(),
           progress: String.t() | nil,
+          shown: String.t() | nil,
           asker: String.t() | nil,
           agent: String.t() | nil,
           conversation: String.t() | nil,
