@@ -10,6 +10,10 @@ name: Release
 #   RELEASE_APP_ID           a GitHub App installed on this repository, with contents: write
 #   RELEASE_APP_PRIVATE_KEY  that App's private key
 #   RELEASE_SIGNING_KEY      the private SSH key the tags are signed with
+# and these variables, the person the tags are signed as:
+#   RELEASE_TAGGER_NAME      their name
+#   RELEASE_TAGGER_EMAIL     one of their verified emails, so GitHub shows the tags as Verified
+# The public half of RELEASE_SIGNING_KEY is a signing key on that person's GitHub account.
 #
 # The tags are pushed with the App's token, not GITHUB_TOKEN, because a tag pushed with
 # GITHUB_TOKEN starts no workflow, and a wardrik_daemon-v* tag must start the daemon's.
@@ -62,18 +66,17 @@ jobs:
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@latest
 
-      - name: Sign tags as the App
+      - name: Sign tags as the tagger
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          SLUG: ${{ steps.app.outputs.app-slug }}
           SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          TAGGER_NAME: ${{ vars.RELEASE_TAGGER_NAME }}
+          TAGGER_EMAIL: ${{ vars.RELEASE_TAGGER_EMAIL }}
         run: |
           key="$RUNNER_TEMP/release_signing_key"
           printf '%s\n' "$SIGNING_KEY" > "$key"
           chmod 600 "$key"
-          id=$(gh api "/users/$SLUG%5Bbot%5D" --jq .id)
-          git config --global user.name "$SLUG[bot]"
-          git config --global user.email "$id+$SLUG[bot]@users.noreply.github.com"
+          git config --global user.name "$TAGGER_NAME"
+          git config --global user.email "$TAGGER_EMAIL"
           git config --global gpg.format ssh
           git config --global user.signingkey "$key"
 
