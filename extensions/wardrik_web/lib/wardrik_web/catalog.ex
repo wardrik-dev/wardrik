@@ -8,8 +8,9 @@ defmodule WardrikWeb.Catalog do
   the data path that their `value` binds, through the surface's form. An input whose `value` binds
   no path is read-only.
 
-  Links, images, videos and audio load only `http` and `https` URLs. `Icon` draws a symbol for each
-  of the catalog's icon names.
+  Links, images, videos and audio load only `http` and `https` URLs. `Icon` draws each of the
+  catalog's icon names with its Material Symbols shape, and draws an `svgPath` in a 24 by 24 view
+  box.
   """
 
   use Phoenix.Component
@@ -41,67 +42,11 @@ defmodule WardrikWeb.Catalog do
           }
   end
 
-  @icons %{
-    "accountCircle" => "👤",
-    "add" => "+",
-    "arrowBack" => "←",
-    "arrowForward" => "→",
-    "attachFile" => "📎",
-    "calendarToday" => "📅",
-    "call" => "📞",
-    "camera" => "📷",
-    "check" => "✓",
-    "close" => "✕",
-    "delete" => "🗑",
-    "download" => "⤓",
-    "edit" => "✎",
-    "event" => "📅",
-    "error" => "⚠",
-    "fastForward" => "⏩",
-    "favorite" => "♥",
-    "favoriteOff" => "♡",
-    "folder" => "📁",
-    "help" => "?",
-    "home" => "⌂",
-    "info" => "ℹ",
-    "locationOn" => "📍",
-    "lock" => "🔒",
-    "lockOpen" => "🔓",
-    "mail" => "✉",
-    "menu" => "☰",
-    "moreVert" => "⋮",
-    "moreHoriz" => "⋯",
-    "notificationsOff" => "🔕",
-    "notifications" => "🔔",
-    "pause" => "⏸",
-    "payment" => "💳",
-    "person" => "👤",
-    "phone" => "📱",
-    "photo" => "🖼",
-    "play" => "▶",
-    "print" => "🖨",
-    "refresh" => "↻",
-    "rewind" => "⏪",
-    "search" => "🔍",
-    "send" => "➤",
-    "settings" => "⚙",
-    "share" => "⤴",
-    "shoppingCart" => "🛒",
-    "skipNext" => "⏭",
-    "skipPrevious" => "⏮",
-    "star" => "★",
-    "starHalf" => "⯪",
-    "starOff" => "☆",
-    "stop" => "⏹",
-    "upload" => "⤒",
-    "visibility" => "👁",
-    "visibilityOff" => "◌",
-    "volumeDown" => "🔉",
-    "volumeMute" => "🔈",
-    "volumeOff" => "🔇",
-    "volumeUp" => "🔊",
-    "warning" => "⚠"
-  }
+  @icons_file Path.join([__DIR__, "..", "..", "priv", "icons", "material_symbols.json"])
+  @external_resource @icons_file
+  @icons @icons_file
+         |> File.read!()
+         |> JSON.decode!()
 
   @doc """
   Draws the component `id` of the scope's surface, or a placeholder until the component arrives.
@@ -168,16 +113,13 @@ defmodule WardrikWeb.Catalog do
   end
 
   defp draw(%{component: %{"component" => "Icon"}} = assigns) do
-    name = read_text(assigns.scope, assigns.component["name"])
-
-    assigns =
-      assigns
-      |> assign(:symbol, Map.get(@icons, name, "•"))
-      |> assign(:name, name)
+    assigns = assign(assigns, :icon, read_icon(assigns.scope, assigns.component["name"]))
 
     ~H"""
-    <span id={@dom} class="a2ui-icon" role="img" aria-label={@label || @name} style={@style}>
-      {@symbol}
+    <span id={@dom} class="a2ui-icon" role="img" aria-label={@label || @icon.name} style={@style}>
+      <svg :if={@icon.path} viewBox={@icon.box} aria-hidden="true">
+        <path d={@icon.path} />
+      </svg>
     </span>
     """
   end
@@ -632,6 +574,15 @@ defmodule WardrikWeb.Catalog do
     scope
     |> Expression.read(value)
     |> Conversion.to_text()
+  end
+
+  defp read_icon(scope, %{"svgPath" => path}) do
+    %{name: nil, box: "0 0 24 24", path: read_text(scope, path)}
+  end
+
+  defp read_icon(scope, name) do
+    text = read_text(scope, name)
+    %{name: text, box: "0 -960 960 960", path: Map.get(@icons, text)}
   end
 
   defp read_url(scope, value) do

@@ -46,7 +46,7 @@ defmodule WardrikWeb.MixProject do
       links: %{
         "GitHub" => "https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_web"
       },
-      files: ~w(lib priv/static mix.exs README.md CHANGELOG.md LICENSE)
+      files: ~w(lib priv/static priv/icons mix.exs README.md CHANGELOG.md LICENSE)
     ]
   end
 
