@@ -84,12 +84,13 @@ defmodule WardrikSlack.Answers do
 
   defp reply({:decided, action, note}, payload, button, member) do
     verb = if action == "wardrik_approve", do: "Approved", else: "Denied"
-    said = if note, do: ": " <> note, else: ""
-    line = Blocks.context("#{verb} `#{button["n"]}` by <@#{member.id}>#{said}")
+    said = if note, do: ": " <> Blocks.escape(note), else: ""
+    name = Blocks.escape(button["n"])
+    line = Blocks.context("#{verb} `#{name}` by <@#{member.id}>#{said}")
 
     %{
       replace_original: true,
-      text: "#{verb} #{button["n"]}",
+      text: "#{verb} #{name}",
       blocks: without_buttons(payload, button["i"], line)
     }
   end

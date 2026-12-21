@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Text that an agent, a tool or a person wrote is escaped before it joins Slack's formatted text:
+  notices, calls waiting for a decision, decision notes, next steps, errors and the Home tab. An
+  agent that writes `<!here>` can't mention the whole channel, and a link it writes in Slack's
+  syntax shows as text.
+
 ## 0.1.1 (2026-12-20)
 
 - The Home tab reads which conversations wait for a decision from `conversations.list`.

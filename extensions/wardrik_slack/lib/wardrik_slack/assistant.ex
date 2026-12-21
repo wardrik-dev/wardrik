@@ -17,6 +17,7 @@ defmodule WardrikSlack.Assistant do
   alias Wardrik.Chat.Member
   alias Wardrik.Chat.Workspace
   alias WardrikSlack.API
+  alias WardrikSlack.Blocks
   alias WardrikSlack.Messages
 
   require Logger
@@ -95,7 +96,7 @@ defmodule WardrikSlack.Assistant do
         channel: room,
         thread_ts: thread,
         user: user,
-        text: why
+        text: Blocks.escape(why)
       })
 
     :ok

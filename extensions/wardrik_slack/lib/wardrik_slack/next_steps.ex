@@ -80,7 +80,7 @@ defmodule WardrikSlack.NextSteps do
         } = payload
       ) do
     member = Messages.sender(workspace, user)
-    said = "<@#{user}> asked: #{prompt}"
+    said = "<@#{user}> asked: #{Blocks.escape(prompt)}"
 
     with {:ok, %{"ts" => ts}} <-
            API.post_in(workspace, "chat.postMessage", %{

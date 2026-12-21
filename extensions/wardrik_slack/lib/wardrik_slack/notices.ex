@@ -34,14 +34,16 @@ defmodule WardrikSlack.Notices do
   end
 
   def message(%Notice{kind: :failed} = notice) do
-    text = ":warning: #{label_agent(notice)} stopped with an error: #{notice.reason}"
+    text =
+      ":warning: #{label_agent(notice)} stopped with an error: #{Blocks.escape(notice.reason)}"
+
     build_message(notice, text, [Blocks.section(text) | build_id_context(notice)])
   end
 
   def message(%Notice{kind: :finished, text: text} = notice) do
     build_message(
       notice,
-      Blocks.clip("#{name_agent(notice)}: #{text}", 3_000),
+      Blocks.escape_clip("#{name_agent(notice)}: #{text}", 3_000),
       [
         Blocks.context("From #{label_agent(notice)}#{append_id(notice)}"),
         Blocks.markdown(text || "")
@@ -60,7 +62,7 @@ defmodule WardrikSlack.Notices do
   defp name_agent(%Notice{name: name}), do: name
 
   defp label_agent(%Notice{name: nil, agent: agent}), do: "`#{agent}`"
-  defp label_agent(%Notice{name: name}), do: "*#{name}*"
+  defp label_agent(%Notice{name: name}), do: "*#{Blocks.escape(name)}*"
 
   defp build_id_context(%Notice{name: nil}), do: []
   defp build_id_context(%Notice{agent: agent}), do: [Blocks.context("`#{agent}`")]

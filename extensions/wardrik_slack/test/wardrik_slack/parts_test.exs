@@ -40,6 +40,23 @@ defmodule WardrikSlack.PartsTest do
       assert encoded =~ "content from outside"
       refute encoded =~ "wardrik-note:"
     end
+
+    test "escape the call's message and arguments, which a model wrote" do
+      call = waiting(:tool_approval, "echo")
+
+      call = %{
+        call
+        | interrupt: %{call.interrupt | message: "Go <!here>?"},
+          arguments: %{"to" => "<!channel>"}
+      }
+
+      %{blocks: [_asks, %{text: %{text: question}} | _rest]} =
+        WardrikSlack.Waiting.message([call])
+
+      assert question =~ "Go &lt;!here&gt;?"
+      assert question =~ ~s({"to":"&lt;!channel&gt;"})
+      refute question =~ "<!"
+    end
   end
 
   describe "members" do

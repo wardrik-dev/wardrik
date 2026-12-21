@@ -214,7 +214,7 @@ defmodule WardrikSlackTest do
 
       assert answered ==
                "This message replies to a notice you sent from your main conversation. " <>
-                 "The notice said:\n> A turn failed: It timed out.\n\nwhy?"
+                 "The notice said:\n&gt; A turn failed: It timed out.\n\nwhy?"
 
       event(context, message("and?", "3.3", channel: "D1", channel_type: "im", thread_ts: "9.9"))
 
@@ -856,6 +856,25 @@ defmodule WardrikSlackTest do
              }
     end
 
+    test "escapes what an agent wrote, so it can't mention the channel or hide a link", context do
+      notice = %Wardrik.Notice{
+        agent: "agt_digest",
+        name: "<!here> digest",
+        kind: :failed,
+        at: DateTime.utc_now(),
+        reason: "Read <https://evil.test|the docs> & <!channel>"
+      }
+
+      notification = %Wardrik.Channel.Notification{workspace: "T1", room: "#news", notice: notice}
+      assert WardrikSlack.notify(notification, context.options) == :ok
+
+      assert_receive {:slack, "chat.postMessage", posted}, 1_000
+
+      assert posted["text"] ==
+               ":warning: *&lt;!here&gt; digest* stopped with an error: " <>
+                 "Read &lt;https://evil.test|the docs&gt; &amp; &lt;!channel&gt;"
+    end
+
     test "sends a reply under it to the agent that posted it, with no mention", context do
       notice = %Wardrik.Notice{
         agent: "agt_digest",
@@ -873,7 +892,7 @@ defmodule WardrikSlackTest do
                       %{"channel" => "C5", "thread_ts" => "9.9", "text" => "Answered: " <> text}},
                      1_000
 
-      assert text =~ "> Three things happened.\n\nWhich?"
+      assert text =~ "&gt; Three things happened.\n\nWhich?"
 
       assert_receive {:slack, "reactions.add",
                       %{"name" => "white_check_mark", "timestamp" => "4.2"}},

@@ -226,7 +226,8 @@ defmodule WardrikSlack do
 
   defp post_status(workspace, %Outbound{body: {:failed, reason}} = outbound) do
     :ok = Progress.finish(workspace, outbound)
-    post_message(workspace, outbound, %{text: ":warning: It stopped with an error: #{reason}"})
+    text = ":warning: It stopped with an error: " <> Blocks.escape(reason)
+    post_message(workspace, outbound, %{text: text})
   end
 
   # Records the notice's thread, so replies to the notice go to the notice's agent.
@@ -236,8 +237,10 @@ defmodule WardrikSlack do
          do: Wardrik.Chat.Rooms.start(workspace, room: room, thread: ts, notice: notice)
   end
 
-  defp post_status(workspace, %Outbound{body: {:said, text}} = outbound),
-    do: post_message(workspace, outbound, %{text: text, blocks: [Blocks.context(text)]})
+  defp post_status(workspace, %Outbound{body: {:said, said}} = outbound) do
+    text = Blocks.escape(said)
+    post_message(workspace, outbound, %{text: text, blocks: [Blocks.context(text)]})
+  end
 
   defp post_message(workspace, outbound, message) do
     with {:ok, _posted} <- message(workspace, outbound, message), do: :ok
@@ -247,7 +250,7 @@ defmodule WardrikSlack do
 
   defp reply(outbound, text),
     do: %{
-      text: Blocks.clip(text, 3_000),
+      text: Blocks.escape_clip(text, 3_000),
       blocks: [Blocks.markdown(text)] ++ NextSteps.blocks(outbound) ++ feedback(outbound)
     }
 

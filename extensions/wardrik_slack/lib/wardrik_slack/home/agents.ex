@@ -61,9 +61,10 @@ defmodule WardrikSlack.Home.Agents do
     held =
       Enum.count(waiting, &match?({^agent, conversation, _title} when conversation != nil, &1))
 
-    about = if offer.description, do: "\n" <> offer.description, else: ""
+    about = if offer.description, do: "\n" <> Blocks.escape(offer.description), else: ""
+    name = Blocks.escape(offer.name || agent)
 
-    Blocks.section("*#{offer.name || agent}* · #{describe_status(status, held)}#{about}")
+    Blocks.section("*#{name}* · #{describe_status(status, held)}#{about}")
   end
 
   defp describe_status(:running, _held), do: "Working"
@@ -81,14 +82,16 @@ defmodule WardrikSlack.Home.Agents do
           [Wardrik.Agent.read(scope, agent, conversation: conversation)],
         link = link(workspace, conversation, "Open the thread to decide"),
         interrupt <- interrupts,
-        do:
-          Blocks.section(
-            "#{describe_title(title)}`#{interrupt.name || "the model"}`  #{interrupt.message}#{link}"
-          )
+        do: Blocks.section("#{describe_title(title)}#{describe_call(interrupt)}#{link}")
   end
 
   defp describe_title(nil), do: ""
-  defp describe_title(title), do: "*#{title}*\n"
+  defp describe_title(title), do: "*#{Blocks.escape(title)}*\n"
+
+  defp describe_call(interrupt) do
+    name = Blocks.escape(interrupt.name || "the model")
+    "`#{name}`  #{Blocks.escape(interrupt.message)}"
+  end
 
   defp recent(workspace, scope, offers) do
     names = Map.new(offers, &{&1.agent, &1.name || &1.agent})
@@ -104,7 +107,7 @@ defmodule WardrikSlack.Home.Agents do
   defp describe_conversation(workspace, conversation, names) do
     link = link(workspace, conversation.id, "Open the thread")
     agent = Map.fetch!(names, conversation.agent)
-    Blocks.section("*#{conversation.title}* · #{agent}#{link}")
+    Blocks.section("*#{Blocks.escape(conversation.title)}* · #{Blocks.escape(agent)}#{link}")
   end
 
   defp show_recent([]), do: [Blocks.section("You have no conversations with these agents yet.")]
