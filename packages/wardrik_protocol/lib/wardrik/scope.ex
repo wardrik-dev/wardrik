@@ -18,6 +18,9 @@ defmodule Wardrik.Scope do
     * `:actor` - who acts for the principal, or `nil`: `{:agent, id}`, `{:channel, name}`,
       `{:app, token_id}`, or `{:declaration, name}` for an agent file. See `Wardrik.Declarations`.
     * `:context` - facts for the authorizer, like a channel's `:asked_by`. `%{}` unless set.
+      `:acts_for`, a person's ID, lets the scope read and write that person's private
+      conversations, and makes a conversation it starts private to them. Only your code sets it.
+      See `Wardrik.Operations.Privacy`.
     * `:policy` - in an agent's scope, the policy every agent it defines is held to.
     * `:labels` - in an agent's scope, the labels of what its run has read.
     * `:operation` - the operation running, while one runs.

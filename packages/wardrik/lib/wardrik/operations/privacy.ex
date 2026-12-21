@@ -21,6 +21,18 @@ defmodule Wardrik.Operations.Privacy do
   it, as the authorizer allows. Whoever the authorizer lets decide the agent's calls sees each
   call in it that waits on a person, without the rest of the conversation, and decides it.
 
+  Your app starts a conversation for a person, such as a report for them, with a scope whose
+  context has `:acts_for`:
+
+      wardrik
+      |> Wardrik.as("reports", context: %{acts_for: "user_42"})
+      |> Wardrik.Agent.ask("agt_1", "Write this week's report.", conversation: "report-2026-51")
+
+  The conversation is private to `user_42`, and that scope also reads and writes it. Only your
+  code sets a scope's context, so no request over HTTP or MCP, and no agent, starts one for
+  someone else. Its tools act for the scope's principal, not for the person, so they reach only
+  what that principal may reach.
+
   The authorizer gets the participants in the request's context, as `:participants`, so a host
   can narrow who acts on a conversation further.
   """

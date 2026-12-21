@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Wardrik.Scope` documents the context key `:acts_for`, the person whose private conversations
+  the scope reads and writes.
 - `agent.ask` takes `private`, which makes a new conversation private to the sender, as a channel
   does for a direct message. `message.created` carries it.
 - `conversations.list` gives a private conversation's `participants`, and leaves out its `title`

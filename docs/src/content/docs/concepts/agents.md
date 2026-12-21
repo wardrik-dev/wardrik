@@ -66,6 +66,10 @@ before. Its answer goes back to that person alone. In a shared conversation, or 
 one person in it, the agent's tools read only shared conversations, so nothing private reaches the
 others.
 
+An app that embeds Wardrik can start a conversation for a person, such as a weekly report for
+them. The conversation is private to that person from its first message. Only the app's own code
+does this. No request over HTTP or MCP, and no agent, starts a conversation for someone else.
+
 ## Turns
 
 A turn processes queued messages, runs tool calls, and produces a reply:

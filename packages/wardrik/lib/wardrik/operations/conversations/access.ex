@@ -13,6 +13,8 @@ defmodule Wardrik.Operations.Conversations.Access do
   Returns who reads a conversation whose first message is `data`, as the `message.created`
   event encodes it.
 
+    * A message sent for a person, by a scope whose context has `:acts_for`, starts a
+      conversation private to that person.
     * A trigger or another agent starts a shared conversation.
     * A person on a channel starts a private conversation when they ask for one, as a channel
       does for a direct message, and a shared one otherwise.
@@ -20,6 +22,7 @@ defmodule Wardrik.Operations.Conversations.Access do
       private conversation.
   """
   @spec choose(map()) :: t()
+  def choose(%{"for" => id}), do: {:private, [id]}
   def choose(%{"trigger" => _trigger}), do: :shared
   def choose(%{"via" => %{"agent" => _agent}}), do: :shared
   def choose(%{"sender" => %{"id" => id}, "private" => true}), do: {:private, [id]}

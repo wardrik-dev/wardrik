@@ -49,7 +49,9 @@ defmodule Wardrik.Operations.Agent do
   agent got it, so whoever sends it again can still read the answer.
 
   A message that starts a conversation writes the conversation's record first, so the record
-  says who reads the conversation before anyone can read it.
+  says who reads the conversation before anyone can read it. A scope whose context has
+  `:acts_for` starts a conversation private to that person, such as a report for them. See
+  `Wardrik.Operations.Privacy`.
   """
   @spec ask(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def ask(scope, input) do
@@ -62,6 +64,7 @@ defmodule Wardrik.Operations.Agent do
       |> put_context(input)
       |> put_actor(scope.actor)
       |> put_private(input)
+      |> put_for(scope.context)
 
     text = text(input)
 
@@ -380,6 +383,9 @@ defmodule Wardrik.Operations.Agent do
   defp put_private(metadata, %{"private" => true}), do: Map.put(metadata, :private, true)
   defp put_private(metadata, _input), do: metadata
 
+  defp put_for(metadata, %{acts_for: id}), do: Map.put(metadata, :for, id)
+  defp put_for(metadata, _context), do: metadata
+
   defp start_conversation(_wardrik, {_agent, nil}, _message), do: :ok
 
   defp start_conversation(wardrik, key, {text, metadata}) do
@@ -389,6 +395,7 @@ defmodule Wardrik.Operations.Agent do
       |> Value.put("sender", Value.principal(metadata.principal))
       |> Value.put("via", Value.encode_actor(metadata[:actor]))
       |> Value.put("private", metadata[:private])
+      |> Value.put("for", metadata[:for])
 
     Conversations.start(wardrik, key, data)
   end
