@@ -32,7 +32,8 @@ mix precommit
 ## Release
 
 `scripts/release.sh` publishes each package whose version isn't on Hex or npm yet, then tags it
-`<name>-v<version>`. A `wardrik_daemon-v*` tag builds the daemon's release.
+`<name>-v<version>`. A `wardrik_daemon-v*` tag builds the daemon's release. The Release workflow
+runs it when a release pull request merges, so merging the pull request releases its packages.
 
 ## License
 
