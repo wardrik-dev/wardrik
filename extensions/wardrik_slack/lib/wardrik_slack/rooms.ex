@@ -108,7 +108,7 @@ defmodule WardrikSlack.Rooms do
   @spec message(Chat.Rooms.shown() | :stopped, Workspace.t(), String.t() | nil) ::
           %{text: String.t(), blocks: [map()]}
   def message({:bound, %Binding{answers: answers}, offer}, _workspace, bot) do
-    text = ":wave: *#{get_display_name(offer)}* answers here now."
+    text = ":wave: *#{name_offer(offer)}* answers here now."
 
     %{
       text: text,
@@ -162,7 +162,7 @@ defmodule WardrikSlack.Rooms do
       )
 
   defp describe(%Offer{description: description}) when is_binary(description),
-    do: [Blocks.context("_#{description}_")]
+    do: [Blocks.context("_#{Blocks.escape(description)}_")]
 
   defp describe(_offer), do: []
 
@@ -170,8 +170,8 @@ defmodule WardrikSlack.Rooms do
     for %Offer{agent: agent, description: description} = offer <- offers do
       line =
         if description,
-          do: "*#{get_display_name(offer)}*\n#{description}",
-          else: "*#{get_display_name(offer)}*"
+          do: "*#{name_offer(offer)}*\n#{Blocks.escape(description)}",
+          else: "*#{name_offer(offer)}*"
 
       line
       |> Blocks.section()
@@ -211,6 +211,12 @@ defmodule WardrikSlack.Rooms do
   @spec get_display_name(Offer.t()) :: String.t()
   def get_display_name(%Offer{name: name}) when is_binary(name) and name != "", do: name
   def get_display_name(%Offer{agent: agent}), do: agent
+
+  defp name_offer(offer) do
+    offer
+    |> get_display_name()
+    |> Blocks.escape()
+  end
 
   defp person(_workspace, nil), do: nil
   defp person(workspace, id), do: Messages.sender(workspace, id)

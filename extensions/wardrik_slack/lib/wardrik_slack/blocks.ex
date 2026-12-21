@@ -45,9 +45,39 @@ defmodule WardrikSlack.Blocks do
   @spec plain(String.t()) :: map()
   def plain(text), do: %{type: "plain_text", text: text}
 
-  @doc "Returns a reply to a button press that only the person who pressed sees."
+  @doc """
+  Returns a reply to a button press that only the person who pressed sees. `text` is plain text,
+  which `escape/1` escapes.
+  """
   @spec ephemeral(String.t()) :: map()
-  def ephemeral(text), do: %{response_type: "ephemeral", replace_original: false, text: text}
+  def ephemeral(text),
+    do: %{response_type: "ephemeral", replace_original: false, text: escape(text)}
+
+  @doc """
+  Returns `text` with `&`, `<` and `>` escaped, so that Slack shows them as they are.
+
+  Slack reads `<!here>`, `<@U1>` and `<https://…|label>` in `mrkdwn` text as mentions and links.
+  Text from an agent, a tool or a person's note goes through this before it joins `mrkdwn`, so it
+  can't mention a whole channel or hide a link.
+
+      WardrikSlack.Blocks.escape("<!here> & you")
+      #=> "&lt;!here&gt; &amp; you"
+  """
+  @spec escape(String.t()) :: String.t()
+  def escape(text) do
+    text
+    |> String.replace("&", "&amp;")
+    |> String.replace("<", "&lt;")
+    |> String.replace(">", "&gt;")
+  end
+
+  @doc "Returns `text` escaped with `escape/1`, then clipped to `max` characters with `clip/2`."
+  @spec escape_clip(String.t(), pos_integer()) :: String.t()
+  def escape_clip(text, max) do
+    text
+    |> escape()
+    |> clip(max)
+  end
 
   @doc "Returns `text` cut to `max` characters. Cut text ends in `…`."
   @spec clip(String.t(), pos_integer()) :: String.t()

@@ -43,9 +43,10 @@ defmodule WardrikSlack.Waiting do
   def buttons_block(id), do: "wardrik:" <> id
 
   defp ask(%Waiting{interrupt: %{reason: :authorization, name: name}}),
-    do: "sign in for `#{name}`"
+    do: "sign in for `#{Blocks.escape(name)}`"
 
-  defp ask(%Waiting{interrupt: %{name: name}}), do: "approve `#{name || "the model"}`"
+  defp ask(%Waiting{interrupt: %{name: name}}),
+    do: "approve `#{Blocks.escape(name || "the model")}`"
 
   defp blocks(%Waiting{interrupt: interrupt} = waiting) do
     value =
@@ -66,7 +67,7 @@ defmodule WardrikSlack.Waiting do
 
   defp question(%Waiting{interrupt: interrupt, arguments: arguments}) do
     lines = [
-      "`#{interrupt.name || "the model"}`  #{interrupt.message}",
+      "`#{Blocks.escape(interrupt.name || "the model")}`  #{Blocks.escape(interrupt.message)}",
       read(interrupt.labels),
       show(arguments)
     ]
@@ -86,7 +87,16 @@ defmodule WardrikSlack.Waiting do
   defp read(_labels), do: ""
 
   defp show(nil), do: ""
-  defp show(arguments), do: "```#{Blocks.clip(JSON.encode!(arguments), @max_arguments)}```"
+
+  defp show(arguments) do
+    shown =
+      arguments
+      |> JSON.encode!()
+      |> Blocks.clip(@max_arguments)
+      |> Blocks.escape()
+
+    "```#{shown}```"
+  end
 
   defp note_box(%{reason: :authorization}), do: []
 
