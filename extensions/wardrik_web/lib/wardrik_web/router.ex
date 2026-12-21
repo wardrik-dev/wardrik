@@ -80,6 +80,17 @@ defmodule WardrikWeb.Router do
               documentation, as `{module, function}`. It gets the page's assigns.
               """
             ],
+            assistant: [
+              type: {:or, [{:tuple, [:atom, :atom]}, nil]},
+              default: nil,
+              doc: """
+              The function that returns the ID of the agent that a person chats with beside the
+              settings pages, as `{module, function}`. It gets the page's `Wardrik.Scope` and
+              returns the ID, or `nil` for no chat. The chat knows the page, and a page whose
+              `WardrikWeb.Settings` names its `c:WardrikWeb.Settings.save_tool/1` fills its form from
+              the agent's call. Off while it's `nil`.
+              """
+            ],
             pause_after: [
               type: {:or, [:pos_integer, nil]},
               default: nil,

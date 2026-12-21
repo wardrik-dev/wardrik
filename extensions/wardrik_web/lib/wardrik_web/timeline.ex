@@ -288,26 +288,7 @@ defmodule WardrikWeb.Timeline do
   """
   @spec handle_event(String.t(), map(), Phoenix.LiveView.Socket.t()) ::
           Phoenix.LiveView.Socket.t()
-  def handle_event("ask", %{"content" => content}, socket) do
-    case String.trim(content) do
-      "" ->
-        socket
-
-      content ->
-        message = name_message()
-        id = "msg-" <> message
-
-        socket
-        |> stream_insert(:items, %{
-          "id" => id,
-          "kind" => "user",
-          "text" => content,
-          "sending" => true
-        })
-        |> push_event("composer:sent", %{})
-        |> run_async({:ask, id, content}, "agent.ask", %{"id" => message, "content" => content})
-    end
-  end
+  def handle_event("ask", %{"content" => content}, socket), do: ask(socket, content, %{})
 
   def handle_event("approve", %{"interrupt" => id} = params, socket) do
     input = put_present(%{"interrupt" => id}, "note", params["note"])
@@ -336,6 +317,33 @@ defmodule WardrikWeb.Timeline do
   end
 
   def handle_event("older", _params, socket), do: socket
+
+  @doc """
+  Sends `content` to the page's agent as `"ask"` does, with `extra` added to the input, such as
+  `%{"context" => "The person is on the MCP servers page."}`. The page shows only `content`.
+  """
+  @spec ask(Phoenix.LiveView.Socket.t(), String.t(), map()) :: Phoenix.LiveView.Socket.t()
+  def ask(socket, content, extra) do
+    case String.trim(content) do
+      "" ->
+        socket
+
+      content ->
+        message = name_message()
+        id = "msg-" <> message
+        input = Map.merge(extra, %{"id" => message, "content" => content})
+
+        socket
+        |> stream_insert(:items, %{
+          "id" => id,
+          "kind" => "user",
+          "text" => content,
+          "sending" => true
+        })
+        |> push_event("composer:sent", %{})
+        |> run_async({:ask, id, content}, "agent.ask", input)
+    end
+  end
 
   @doc """
   Shows the items before the oldest item that the browser shows. `timeline` is the answer of

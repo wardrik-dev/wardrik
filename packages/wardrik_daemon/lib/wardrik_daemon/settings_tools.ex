@@ -54,6 +54,12 @@ defmodule WardrikDaemon.SettingsTools do
      "Save a chat app, such as a Slack app, that people reach agents through, or replace the owner's app with the same name. Its owner is an org, for that org's agents, or deployment, for every org's. It starts at once. To make it available to an agent, add its name to the agent's channels. token, signing_secret, app_token and client_secret name secrets the owner holds: call secret_request for each one first, with purpose api_key for token and app_token, signing_secret for signing_secret, and client_secret for client_secret."}
   ]
 
+  @doc "Returns the name of the tool that saves one of `kind`, such as `\"server_save\"` for servers."
+  @spec save_tool(String.t()) :: String.t() | nil
+  def save_tool(kind) do
+    Enum.find_value(@saves, fn {tool, saved, _description} -> if saved == kind, do: tool end)
+  end
+
   @remove_group Tool.Group.new("settings_remove",
                   summary:
                     "Remove MCP servers, notify targets, OAuth apps, computers, APIs and channels."

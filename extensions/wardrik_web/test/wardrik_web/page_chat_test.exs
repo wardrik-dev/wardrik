@@ -1,0 +1,183 @@
+defmodule WardrikWeb.PageChatTest do
+  use ExUnit.Case, async: false
+
+  import Phoenix.ConnTest
+  import Phoenix.LiveViewTest
+
+  alias WardrikWeb.Test.Server
+  alias WardrikWeb.Test.Servers
+
+  @endpoint WardrikWeb.Test.Endpoint
+
+  setup do
+    Servers.reset()
+    Server.put_assistant_items([])
+    on_exit(fn -> Server.put_assistant_items([]) end)
+    %{conn: Plug.Test.init_test_session(build_conn(), %{"user" => "ana"})}
+  end
+
+  defp find_ask(id) do
+    Server.list_asks()
+    |> Enum.filter(&(elem(&1, 0) == id))
+    |> List.last()
+  end
+
+  defp run(status, steps, interrupts \\ []),
+    do: %{
+      "id" => "run-r9",
+      "kind" => "run",
+      "status" => status,
+      "steps" => steps,
+      "interrupts" => interrupts
+    }
+
+  defp save_step(status, arguments, error \\ nil),
+    do: %{
+      "id" => "tool-call_9",
+      "type" => "tool",
+      "name" => "server_save",
+      "status" => status,
+      "arguments" => arguments,
+      "error" => error
+    }
+
+  defp show(view, items) do
+    Server.put_assistant_items(items)
+    send(view.pid, {WardrikWeb.Follow, :reload})
+    render(view)
+  end
+
+  @linear %{"owner" => "acme", "name" => "linear", "url" => "https://linear.test/mcp"}
+
+  test "a button at the lower right opens a chat that knows the page and offers prompts", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/servers")
+
+    assert has_element?(view, "#page-chat-open[data-open=false]", "Ask the assistant")
+    assert has_element?(view, "#page-chat[data-open=false]")
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    assert has_element?(view, "#page-chat[data-open=true]")
+    assert has_element?(view, "#page-chat-prompts .prompt", "Add an MCP server from its URL")
+
+    view
+    |> element(".prompt", "Add an MCP server from its URL")
+    |> render_click()
+
+    render_async(view)
+
+    assert {"agent.ask", %{"agent" => "assistant", "conversation" => "conv_" <> _id} = input} =
+             find_ask("agent.ask")
+
+    assert input["content"] == "Add an MCP server from its URL"
+    assert input["context"] =~ "the dashboard's MCP servers page, showing the owner acme"
+    assert input["context"] =~ "github, crm, search"
+    assert input["context"] =~ "call server_save with owner acme"
+  end
+
+  test "the form says the assistant works, then fills in from its call and approves it on Save",
+       %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/servers")
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    show(view, [run("running", [])])
+    assert has_element?(view, "#settings-form[data-call=working]")
+    assert has_element?(view, "#page-chat-working")
+
+    waiting = %{"id" => "int_9", "tool_call_id" => "call_9"}
+    show(view, [run("waiting", [save_step("running", @linear)], [waiting])])
+
+    assert has_element?(view, "#settings-form[data-call=waiting]")
+    assert has_element?(view, "#settings-call", "Save to let it save the server")
+    assert has_element?(view, "input[name=name][value=linear]")
+    assert has_element?(view, "input[value='https://linear.test/mcp']")
+
+    view
+    |> form("#settings-form")
+    |> render_submit()
+
+    render_async(view)
+    assert {"agent.approve", %{"interrupt" => "int_9"}} = find_ask("agent.approve")
+
+    show(view, [run("completed", [save_step("ok", @linear)])])
+
+    assert has_element?(
+             view,
+             "#settings-form[data-call=saved]",
+             "The assistant saved the server."
+           )
+  end
+
+  test "the form shows the assistant's error, and the person's own Save turns its call down", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/servers")
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    failed = save_step("error", @linear, "The URL isn't public.")
+    show(view, [run("completed", [failed])])
+    assert has_element?(view, "#settings-call", "couldn't save it: The URL isn't public.")
+
+    waiting = %{"id" => "int_9", "tool_call_id" => "call_9"}
+    show(view, [run("waiting", [save_step("running", @linear)], [waiting])])
+
+    view
+    |> form("#settings-form", %{"input" => %{"url" => "https://linear.test/other"}})
+    |> render_submit()
+
+    render_async(view)
+
+    assert {"agent.deny", %{"interrupt" => "int_9", "reason" => reason}} = find_ask("agent.deny")
+    assert reason =~ "their own version"
+    assert render(view) =~ "https://linear.test/other"
+  end
+
+  test "Discard turns the assistant's call down, and a new chat starts a new conversation", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/servers")
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    waiting = %{"id" => "int_9", "tool_call_id" => "call_9"}
+    show(view, [run("waiting", [save_step("running", @linear)], [waiting])])
+
+    view
+    |> element("#settings-call button", "Discard")
+    |> render_click()
+
+    render_async(view)
+    assert {"agent.deny", %{"interrupt" => "int_9", "reason" => reason}} = find_ask("agent.deny")
+    assert reason =~ "discarded"
+    refute has_element?(view, "input[name=name][value=linear]")
+
+    {"agent.timeline", %{"conversation" => first}} = List.last(Server.list_streams())
+    Server.put_assistant_items([])
+
+    view
+    |> element("#page-chat button", "New chat")
+    |> render_click()
+
+    refute has_element?(view, "#settings-call")
+    assert {"agent.timeline", %{"conversation" => second}} = List.last(Server.list_streams())
+    assert second != first
+
+    view
+    |> element("#page-chat button", "Close")
+    |> render_click()
+
+    assert has_element?(view, "#page-chat[data-open=false]")
+  end
+end

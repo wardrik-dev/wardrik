@@ -12,7 +12,7 @@ defmodule WardrikDaemon.WebTest do
 
   @endpoint WardrikDaemon.Web.Endpoint
 
-  defp daemon(context, web) do
+  defp daemon(context, web, agents \\ []) do
     context = dirs(context)
     port = free_port()
 
@@ -25,6 +25,7 @@ defmodule WardrikDaemon.WebTest do
     """)
 
     write(context, "agents/helper.md", "---\ndescription: Helps.\n---\nYou help.\n")
+    for agent <- agents, do: write(context, "agents/#{agent}.md", "---\n---\nYou help.\n")
 
     context = start_daemon(context)
 
@@ -225,6 +226,33 @@ defmodule WardrikDaemon.WebTest do
     {:ok, _view, _html} = live(conn, "/web/secrets")
     [renewed] = for(token <- Tokens.list(store), token.id == short.id, do: token)
     assert_in_delta DateTime.diff(renewed.expires, DateTime.utc_now(), :hour), 48, 1
+  end
+
+  test "a settings page chats with the assistant of the person's org", context do
+    context = daemon(context, true, ["assistant"])
+    conn = init_test_session(build_conn(), %{"wardrik_token" => context.admin.secret})
+
+    {:ok, %{"agents" => [%{"id" => assistant}]}} =
+      Client.run(context.admin, "agents.find", %{"owner" => "payments", "name" => "assistant"})
+
+    {:ok, servers, _html} = live(conn, "/web/servers")
+    assert has_element?(servers, "#page-chat-open", "Ask the assistant")
+
+    servers
+    |> element("#page-chat-open")
+    |> render_click()
+
+    servers
+    |> element(".prompt", "Add an MCP server from its URL")
+    |> render_click()
+
+    render_async(servers)
+
+    {:ok, %{"conversations" => [conversation]}} =
+      Client.run(context.admin, "conversations.list", %{"agent" => assistant})
+
+    assert conversation["title"] == "Add an MCP server from its URL"
+    assert WardrikDaemon.SettingsTools.save_tool("servers") == "server_save"
   end
 
   test "saves and removes secrets, servers and tokens from their pages", context do

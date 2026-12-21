@@ -6,6 +6,13 @@
   someone else, and opens its runs.
 - On a wide screen, each page sits in the middle of the space beside the sidebar. Before, it kept
   to the left and left a wide gap on the right.
+- The router's `assistant` option, a `{module, function}`, finds the agent that a person chats
+  with beside the settings pages. A button at the lower right opens the chat, which slides in from the right and offers
+  prompts for the page. Each message tells the agent what the page shows, and each new chat is its
+  own conversation, titled by what the person wrote.
+- A `WardrikWeb.Settings` can name its `save_tool/1`. When the assistant calls that tool, the
+  page's form shows that it is working, fills in from the call, waits for the person's Save when
+  the call needs approval, and shows the error or the saved item.
 - The Settings page opens when config.yaml sets a list of names, such as `defaults.tools`. Before,
   it failed to open.
 - A call that waits for a person says what it waits for: approval to use a tool, to call the

@@ -17,6 +17,8 @@ defmodule WardrikWeb.Dashboard do
     * `:sidebar` - `{module, function}`, the function component at the top of the sidebar, or `nil`.
     * `:sidebar_footer` - `{module, function}`, the function component at the bottom of the sidebar, or
       `nil`.
+    * `:assistant` - the `{module, function}` that returns the ID of the agent a person chats with
+      beside the settings pages, or `nil`.
     * `:pause_after` - how long, in milliseconds, a page that nobody uses stays live, or `nil`.
   """
 
@@ -31,6 +33,7 @@ defmodule WardrikWeb.Dashboard do
     sign_in: "/",
     sidebar: nil,
     sidebar_footer: nil,
+    assistant: nil,
     pause_after: nil
   ]
 
@@ -44,6 +47,7 @@ defmodule WardrikWeb.Dashboard do
           sign_in: String.t(),
           sidebar: {module(), atom()} | nil,
           sidebar_footer: {module(), atom()} | nil,
+          assistant: {module(), atom()} | nil,
           pause_after: pos_integer() | nil
         }
 

@@ -4,9 +4,12 @@ defmodule WardrikWeb.SettingsLive do
 
   import WardrikWeb.Components
 
+  alias WardrikWeb.Follow
   alias WardrikWeb.Form
   alias WardrikWeb.Owners
+  alias WardrikWeb.PageChat
   alias WardrikWeb.SettingPage
+  alias WardrikWeb.Timeline
 
   @impl true
   def mount(_params, _session, socket) do
@@ -14,7 +17,8 @@ defmodule WardrikWeb.SettingsLive do
     source = socket.assigns.dashboard.settings[page.key]
 
     socket =
-      assign(socket,
+      socket
+      |> assign(
         page: page,
         page_title: page.label,
         source: source,
@@ -27,8 +31,10 @@ defmodule WardrikWeb.SettingsLive do
         opened: nil,
         model_choices: [],
         saved: nil,
-        error: nil
+        error: nil,
+        call: nil
       )
+      |> PageChat.init()
 
     {:ok, if(source, do: describe(socket), else: socket)}
   end
@@ -94,6 +100,43 @@ defmodule WardrikWeb.SettingsLive do
 
   def handle_event("close", _params, socket), do: {:noreply, close(socket)}
 
+  def handle_event("chat-open", _params, socket), do: {:noreply, PageChat.open(socket)}
+  def handle_event("chat-close", _params, socket), do: {:noreply, PageChat.close(socket)}
+
+  def handle_event("chat-new", _params, socket) do
+    socket =
+      socket
+      |> assign(:call, nil)
+      |> PageChat.start()
+
+    {:noreply, socket}
+  end
+
+  def handle_event(event, %{"content" => content}, socket) when event in ~w(ask chat-prompt),
+    do: {:noreply, PageChat.ask(socket, content, describe_page(socket))}
+
+  def handle_event(event, params, socket) when event in ~w(approve deny older),
+    do: {:noreply, Timeline.handle_event(event, params, socket)}
+
+  def handle_event("discard", _params, %{assigns: %{call: %{state: {:waiting, id}}}} = socket) do
+    reason = "The person discarded it on the page."
+
+    {:noreply,
+     socket
+     |> close()
+     |> then(&Timeline.handle_event("deny", %{"interrupt" => id, "reason" => reason}, &1))}
+  end
+
+  def handle_event("save", form, %{assigns: %{call: %{state: {:waiting, id}} = call}} = socket) do
+    if unchanged?(form, call, socket) do
+      {:noreply, Timeline.handle_event("approve", %{"interrupt" => id}, socket)}
+    else
+      reason = "The person saved their own version on the page."
+      denied = Timeline.handle_event("deny", %{"interrupt" => id, "reason" => reason}, socket)
+      handle_event("save", form, assign(denied, :call, nil))
+    end
+  end
+
   def handle_event("save", form, socket) do
     %{source: {module, opts}, scope: scope, owner: owner, schema: schema} = socket.assigns
     name = String.trim(form["name"] || socket.assigns.name)
@@ -128,6 +171,139 @@ defmodule WardrikWeb.SettingsLive do
   @impl true
   def handle_info({WardrikWeb.Components, :flash, kind, message}, socket),
     do: {:noreply, put_flash(socket, kind, message)}
+
+  def handle_info({Follow, _message} = message, socket) do
+    tool = save_tool(socket)
+
+    reload = fn socket -> show_call(PageChat.reload(socket, tool)) end
+    put = fn change, socket -> show_call(PageChat.put_change(change, socket, tool)) end
+
+    {:noreply, Follow.handle(message, socket, reload, on_event: put)}
+  end
+
+  defp save_tool(%{assigns: %{source: {module, opts}}}) do
+    if function_exported?(module, :save_tool, 1), do: module.save_tool(opts)
+  end
+
+  defp save_tool(_socket), do: nil
+
+  defp show_call({socket, :unchanged}), do: socket
+  defp show_call({socket, nil}), do: assign(socket, :call, nil)
+  defp show_call({socket, :working}), do: assign(socket, :call, :working)
+
+  defp show_call(
+         {%{assigns: %{call: %{id: id, state: state}}} = socket, {:call, %{id: id, state: state}}}
+       ),
+       do: socket
+
+  defp show_call({socket, {:call, call}}) do
+    socket
+    |> fill(call)
+    |> assign(:call, call)
+    |> after_call(call.state)
+  end
+
+  defp fill(%{assigns: %{call: %{id: id}}} = socket, %{id: id}), do: socket
+
+  defp fill(socket, %{arguments: arguments}) do
+    socket = switch_owner(socket, arguments["owner"])
+    name = arguments["name"] || ""
+    values = Map.drop(arguments, ["owner", "name"])
+    known = Enum.any?(socket.assigns.items, &(&1["name"] == name))
+
+    assign(socket,
+      opened: if(known, do: :edit, else: nil),
+      name: name,
+      params: Form.params(socket.assigns.schema, values)
+    )
+  end
+
+  defp switch_owner(%{assigns: %{owner: owner}} = socket, owner), do: socket
+  defp switch_owner(socket, nil), do: socket
+
+  defp switch_owner(socket, owner) do
+    if owner in socket.assigns.owners do
+      socket
+      |> assign(:owner, owner)
+      |> load()
+    else
+      socket
+    end
+  end
+
+  defp after_call(socket, :ok) do
+    socket = load(socket)
+    item = Enum.find(socket.assigns.items, &(&1["name"] == socket.assigns.name))
+    if item, do: open(socket, item), else: socket
+  end
+
+  defp after_call(socket, _state), do: socket
+
+  defp unchanged?(form, %{arguments: arguments}, %{assigns: %{schema: schema}} = socket) do
+    name = String.trim(form["name"] || socket.assigns.name)
+    sent = Form.read(schema, form["input"] || %{})
+
+    called =
+      arguments
+      |> Map.drop(["owner", "name"])
+      |> then(&Form.params(schema, &1))
+      |> then(&Form.read(schema, &1))
+
+    name == (arguments["name"] || "") and sent == called
+  end
+
+  defp describe_page(socket) do
+    %{page: page, owner: owner, items: items} = socket.assigns
+    tool = save_tool(socket)
+
+    [
+      "The person writes from the dashboard's #{page.label} page#{owner && ", showing the owner #{owner}"}.",
+      describe_items(items, page),
+      describe_form(socket.assigns),
+      tool &&
+        "To add or change a #{page.noun} for them, call #{tool} with owner #{owner || "as the page shows"}. The page fills its form from your call and shows what comes of it."
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" ")
+  end
+
+  defp describe_items([], page), do: "It lists no #{page.noun}s."
+
+  defp describe_items(items, page),
+    do: "It lists these #{page.noun}s: #{Enum.map_join(items, ", ", & &1["name"])}."
+
+  defp describe_form(%{opened: nil, params: params} = assigns) when params == %{},
+    do: describe_values(assigns, "The form to add a #{assigns.page.noun} is empty.")
+
+  defp describe_form(%{opened: nil} = assigns),
+    do:
+      describe_values(
+        assigns,
+        "They are adding a #{assigns.page.noun}#{describe_name(assigns.name)}."
+      )
+
+  defp describe_form(%{opened: :copy} = assigns),
+    do: describe_values(assigns, "They are saving a copy as #{assigns.name}.")
+
+  defp describe_form(%{opened: :view} = assigns),
+    do: "They have #{assigns.name} open, which they can't change here."
+
+  defp describe_form(assigns),
+    do: describe_values(assigns, "They have #{assigns.name} open.")
+
+  defp describe_name(""), do: ""
+  defp describe_name(name), do: " named #{name}"
+
+  defp describe_values(%{schema: schema, params: params}, said) do
+    case Form.read(schema, params) do
+      {:ok, values} when values != %{} ->
+        shown = Map.reject(values, fn {key, _value} -> schema["properties"][key]["writeOnly"] end)
+        said <> " The form's values, unsaved: " <> Jason.encode!(shown) <> "."
+
+      _none ->
+        said
+    end
+  end
 
   defp open(socket, item) do
     %{schema: schema, owner: owner} = socket.assigns
@@ -174,6 +350,28 @@ defmodule WardrikWeb.SettingsLive do
 
   defp title(opened, _name, noun) when opened in [nil, :copy], do: "New #{noun}"
   defp title(_opened, name, _noun), do: name
+
+  defp call_state(nil), do: nil
+  defp call_state(:working), do: "working"
+  defp call_state(%{state: {:waiting, _interrupt}}), do: "waiting"
+  defp call_state(%{state: :running}), do: "saving"
+  defp call_state(%{state: :ok}), do: "saved"
+  defp call_state(%{state: {:error, _why}}), do: "error"
+
+  defp describe_call(:working, _noun), do: "The assistant is working on it…"
+
+  defp describe_call(%{state: {:waiting, _interrupt}}, noun),
+    do: "The assistant filled this in. Save to let it save the #{noun}, or discard it."
+
+  defp describe_call(%{state: :running}, noun), do: "The assistant is saving the #{noun}…"
+  defp describe_call(%{state: :ok}, noun), do: "The assistant saved the #{noun}."
+
+  defp describe_call(%{state: {:error, why}}, _noun),
+    do: "The assistant couldn't save it: #{why}"
+
+  defp prompts(prompts, [], nil), do: Map.get(prompts, :empty, Map.get(prompts, :any, []))
+  defp prompts(prompts, _items, nil), do: Map.get(prompts, :any, [])
+  defp prompts(prompts, _items, _opened), do: Map.get(prompts, :open, Map.get(prompts, :any, []))
 
   defp cell(value) when is_list(value), do: Enum.join(value, " ")
   defp cell(nil), do: "—"
@@ -239,12 +437,31 @@ defmodule WardrikWeb.SettingsLive do
       <div class="body"><.json value={@saved} /></div>
     </div>
 
-    <form :if={!@error} id="settings-form" class="card" phx-change="change" phx-submit="save">
+    <form
+      :if={!@error}
+      id="settings-form"
+      class={["card", @call && "assisted"]}
+      data-call={call_state(@call)}
+      phx-change="change"
+      phx-submit="save"
+    >
       <header>
         {title(@opened, @name, @page.noun)}
         <button :if={@opened} type="button" class="btn small" phx-click="close">Close</button>
       </header>
       <div class="body">
+        <div :if={@call} id="settings-call" class="call" role="status">
+          <span :if={call_state(@call) in ~w(working saving)} class="dot-pulse" aria-hidden="true"></span>
+          {describe_call(@call, @page.noun)}
+          <button
+            :if={call_state(@call) == "waiting"}
+            type="button"
+            class="btn small"
+            phx-click="discard"
+          >
+            Discard
+          </button>
+        </div>
         <p :if={@opened == :view} class="sub">
           You can't change {@name} here.
           <span :if={@page.copies}>Save a copy under a new name instead.</span>
@@ -295,6 +512,17 @@ defmodule WardrikWeb.SettingsLive do
       slot={@page.key}
       scope={@scope}
       assigns={%{owner: @owner}}
+    />
+
+    <PageChat.toggle chat={@chat} open={@chat_open} />
+    <PageChat.drawer
+      chat={@chat}
+      open={@chat_open}
+      items={@streams.items}
+      more={@more}
+      shown={@shown}
+      working={@chat_working}
+      prompts={prompts(@page.prompts, @items, @opened)}
     />
     """
   end
