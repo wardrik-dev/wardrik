@@ -101,6 +101,23 @@ defmodule Wardrik.ToolTest do
 
     assert describe.(keyword, %{"n" => 1, "size" => "xl"}) ==
              ~s(The value at /size is invalid: value must be one of the enum values: "s" or "m".)
+
+    checked = [
+      slug: [type: {:custom, __MODULE__, :check_slug, []}],
+      opts: [type: :map, keys: [slug: [type: {:custom, __MODULE__, :check_slug, []}]]]
+    ]
+
+    assert describe.(checked, %{"slug" => "A B"}) ==
+             "The value at /slug is invalid: must be lowercase letters and dashes."
+
+    assert describe.(checked, %{"opts" => %{"slug" => "Q!"}}) ==
+             "The value at /opts/slug is invalid: must be lowercase letters and dashes."
+  end
+
+  def check_slug(slug) do
+    if slug =~ ~r/\A[a-z-]+\z/,
+      do: {:ok, slug},
+      else: {:error, "must be lowercase letters and dashes"}
   end
 
   test "rejects options it doesn't know" do

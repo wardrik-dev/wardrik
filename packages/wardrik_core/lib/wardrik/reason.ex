@@ -26,6 +26,10 @@ defmodule Wardrik.Reason do
 
       "The value at /n is invalid: value is not of type integer."
 
+  So do arguments that a keyword schema's own check refused, such as a `{:custom, ...}` type:
+
+      "The value at /opts/slug is invalid: must be lowercase letters and dashes."
+
   A model's stream that broke gets the words of the failure that broke it, such as "connection
   refused", not ReqLLM's message, which quotes that failure as an Elixir term.
 
@@ -39,6 +43,7 @@ defmodule Wardrik.Reason do
   require Logger
 
   @unknown "It failed for a reason Wardrik has no words for. The log has the details."
+  @refused_option ~r/\Ainvalid value for :(\w+) option: (.*?)(?: \(in options \[(.*)\]\))?\z/s
 
   @doc "Returns the words for `reason`."
   @spec message(term()) :: String.t()
@@ -51,6 +56,15 @@ defmodule Wardrik.Reason do
     root = JSV.build!(error.context[:schema])
     {:error, refused} = JSV.validate(error.context[:data], root)
     describe_refusal(refused)
+  end
+
+  def message(%ReqLLM.Error.Validation.Error{tag: :parameter_validation, reason: reason} = error)
+      when is_binary(reason) do
+    case Regex.run(@refused_option, reason, capture: :all_but_first) do
+      [key, why] -> describe_option([], key, why)
+      [key, why, within] -> describe_option(String.split(within, ", "), key, why)
+      nil -> Exception.message(error)
+    end
   end
 
   def message(%{__exception__: true} = exception), do: Exception.message(exception)
@@ -104,6 +118,16 @@ defmodule Wardrik.Reason do
     do: Enum.flat_map(units, &collect_leaves/1)
 
   defp collect_leaves(%{message: message}, location), do: [{location, message}]
+
+  defp describe_option(within, key, why) do
+    path =
+      within
+      |> Enum.map(&String.trim_leading(&1, ":"))
+      |> Kernel.++([key])
+      |> Enum.join("/")
+
+    "The value at /#{path} is invalid: #{String.trim_trailing(why, ".")}."
+  end
 
   defp describe_place(""), do: "The value"
   defp describe_place(path), do: "The value at #{path}"
