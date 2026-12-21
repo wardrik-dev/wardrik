@@ -21,6 +21,11 @@ defmodule Wardrik.Reason do
       iex> Wardrik.Reason.message({:capacity_limit, :no_available_nodes})
       "Every node runs as many agents as its limits allow. Try again once some agents sleep, or raise the limits."
 
+  Arguments that don't match a tool's schema get the deepest field that failed, and the reasons
+  found there:
+
+      "The value at /n is invalid: value is not of type integer."
+
   A model's stream that broke gets the words of the failure that broke it, such as "connection
   refused", not ReqLLM's message, which quotes that failure as an Elixir term.
 
@@ -41,6 +46,12 @@ defmodule Wardrik.Reason do
 
   # ReqLLM's stream error quotes the failure it wraps as an Elixir term. The failure has the words.
   def message(%ReqLLM.Error.API.Stream{cause: cause}) when not is_nil(cause), do: message(cause)
+
+  def message(%ReqLLM.Error.Validation.Error{tag: :json_schema_validation_failed} = error) do
+    root = JSV.build!(error.context[:schema])
+    {:error, refused} = JSV.validate(error.context[:data], root)
+    describe_refusal(refused)
+  end
 
   def message(%{__exception__: true} = exception), do: Exception.message(exception)
   def message(%{message: message}) when is_binary(message), do: message
@@ -69,6 +80,33 @@ defmodule Wardrik.Reason do
     Logger.warning("Wardrik has no words for this reason: #{inspect(reason)}")
     @unknown
   end
+
+  defp describe_refusal(refused) do
+    %{details: units} = JSV.normalize_error(refused)
+    leaves = Enum.flat_map(units, &collect_leaves/1)
+    {location, _message} = Enum.max_by(leaves, fn {at, _message} -> String.length(at) end)
+
+    reasons =
+      leaves
+      |> Enum.filter(fn {at, _message} -> at == location end)
+      |> Enum.map(fn {_at, message} -> message end)
+      |> Enum.uniq()
+      |> Enum.join(", or ")
+
+    path = String.trim_leading(location, "#")
+    describe_place(path) <> " is invalid: #{reasons}."
+  end
+
+  defp collect_leaves(%{errors: errors, instanceLocation: location}),
+    do: Enum.flat_map(errors, &collect_leaves(&1, location))
+
+  defp collect_leaves(%{details: [_ | _] = units}, _location),
+    do: Enum.flat_map(units, &collect_leaves/1)
+
+  defp collect_leaves(%{message: message}, location), do: [{location, message}]
+
+  defp describe_place(""), do: "The value"
+  defp describe_place(path), do: "The value at #{path}"
 
   # :inet.format_error/1 knows the words for POSIX and DNS errors, such as :econnrefused.
   defp words(atom) do
