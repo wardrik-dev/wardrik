@@ -16,9 +16,11 @@ defmodule WardrikWeb.Catalog do
 
   alias WardrikA2UI.Conversion
   alias WardrikA2UI.Expression
+  alias WardrikA2UI.KeyValue
   alias WardrikA2UI.Scope
   alias WardrikA2UI.Series
   alias WardrikA2UI.Surface
+  alias WardrikA2UI.Table
   alias WardrikWeb.Timeline
 
   defmodule UI do
@@ -319,6 +321,53 @@ defmodule WardrikWeb.Catalog do
       label={@label}
       style={@style}
     />
+    """
+  end
+
+  defp draw(%{component: %{"component" => "Table"}} = assigns) do
+    assigns = assign(assigns, :table, Table.read(assigns.scope, assigns.component))
+
+    ~H"""
+    <figure id={@dom} class="a2ui-table" style={@style} aria-label={@label}>
+      <figcaption :if={@table.title != ""} class="a2ui-chart-title">{@table.title}</figcaption>
+      <div class="a2ui-table-scroll">
+        <table class="list">
+          <thead>
+            <tr>
+              <th :for={column <- @table.columns} class={column.align == :end && "num"}>
+                {column.label}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={row <- @table.rows}>
+              <td
+                :for={{cell, column} <- Enum.zip(row, @table.columns)}
+                class={column.align == :end && "num"}
+              >
+                {cell}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+    """
+  end
+
+  defp draw(%{component: %{"component" => "KeyValue"}} = assigns) do
+    assigns = assign(assigns, :values, KeyValue.read(assigns.scope, assigns.component))
+
+    ~H"""
+    <figure id={@dom} class="a2ui-table" style={@style} aria-label={@label}>
+      <figcaption :if={@values.title != ""} class="a2ui-chart-title">{@values.title}</figcaption>
+      <dl class="a2ui-keyvalue">
+        <div :for={{label, value} <- @values.items} class="a2ui-keyvalue-item">
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      </dl>
+    </figure>
     """
   end
 

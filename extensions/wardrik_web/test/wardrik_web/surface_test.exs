@@ -522,4 +522,64 @@ defmodule WardrikWeb.SurfaceTest do
       "child" => "#{id}Label",
       "action" => %{"functionCall" => %{"@call" => "openUrl", "args" => %{"url" => url}}}
     }
+
+  test "draws a table whose rows stream in, and labeled values" do
+    create = %{
+      "version" => "1.0",
+      "createSurface" => %{
+        "surfaceId" => "form",
+        "catalogId" => @wardrik,
+        "dataModel" => %{"orders" => [], "status" => "open"}
+      }
+    }
+
+    table = %{
+      "id" => "orders",
+      "component" => "Table",
+      "title" => "Open orders",
+      "columns" => [
+        %{"key" => "id", "label" => "Order"},
+        %{"key" => "total", "label" => "Total", "align" => "end"}
+      ],
+      "rows" => %{"@path" => "/orders"}
+    }
+
+    facts = %{
+      "id" => "facts",
+      "component" => "KeyValue",
+      "title" => "Order A-1",
+      "items" => [%{"label" => "Status", "value" => %{"@path" => "/status"}}]
+    }
+
+    view =
+      open([
+        create,
+        components([
+          %{"id" => "root", "component" => "Column", "children" => ["facts", "orders"]},
+          facts,
+          table
+        ])
+      ])
+
+    assert has_element?(view, "#s-orders figcaption", "Open orders")
+    assert has_element?(view, "#s-orders th.num", "Total")
+    refute has_element?(view, "#s-orders tbody tr")
+    assert has_element?(view, "#s-facts figcaption", "Order A-1")
+    assert has_element?(view, "#s-facts dt", "Status")
+    assert has_element?(view, "#s-facts dd", "open")
+
+    update = %{
+      "version" => "1.0",
+      "updateDataModel" => %{
+        "surfaceId" => "form",
+        "path" => "/orders",
+        "value" => [%{"id" => "A-1", "total" => 12}]
+      }
+    }
+
+    send(view.pid, {:add, [update]})
+
+    assert has_element?(view, "#s-orders tbody td", "A-1")
+    assert has_element?(view, "#s-orders tbody td.num", "12")
+  end
 end

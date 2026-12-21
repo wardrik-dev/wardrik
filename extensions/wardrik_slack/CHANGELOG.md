@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A surface's `Table` shows in Slack as fixed-width rows, at most 20, with a link to the
+  dashboard for the rest, and a `KeyValue` as a section's fields.
 - Text that an agent, a tool or a person wrote is escaped before it joins Slack's formatted text:
   notices, calls waiting for a decision, decision notes, next steps, errors and the Home tab. An
   agent that writes `<!here>` can't mention the whole channel, and a link it writes in Slack's

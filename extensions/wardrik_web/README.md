@@ -186,7 +186,8 @@ surface at the step that created it. A later step that changes the surface updat
 what the person entered stays.
 
 `WardrikWeb.Surface` draws an [A2UI](https://a2ui.org) 1.0 surface with the components of A2UI's
-basic catalog, or of Wardrik's catalog, which adds `Chart` for values over time. Pass it the
+basic catalog, or of Wardrik's catalog, which adds `Chart` for values over time, `Table` for
+records in columns and `KeyValue` for labeled values. Pass it the
 surface's messages so far, and pass the whole list again as more arrive:
 
 ```elixir

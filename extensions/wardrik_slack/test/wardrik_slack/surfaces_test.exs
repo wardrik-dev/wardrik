@@ -111,6 +111,44 @@ defmodule WardrikSlack.SurfacesTest do
              "<https://acme.test/web/chat/agt_1?conversation=c+1|See the chart on the dashboard>"
   end
 
+  test "shows a table as fixed-width rows, and labeled values as fields" do
+    rows = for n <- 1..22, do: %{"id" => "A-#{n}", "total" => n * 10}
+
+    messages = [
+      create(),
+      components([
+        %{"id" => "root", "component" => "Column", "children" => ["facts", "orders"]},
+        %{
+          "id" => "facts",
+          "component" => "KeyValue",
+          "title" => "Order A-1",
+          "items" => [%{"label" => "Status", "value" => "<open>"}]
+        },
+        %{
+          "id" => "orders",
+          "component" => "Table",
+          "title" => "Orders",
+          "columns" => [
+            %{"key" => "id", "label" => "Order"},
+            %{"key" => "total", "label" => "Total", "align" => "end"}
+          ],
+          "rows" => %{"@path" => "/orders"}
+        }
+      ]),
+      data(%{"orders" => rows})
+    ]
+
+    assert %{blocks: [heading, facts, %{type: "section", text: %{text: text}}]} =
+             draw(messages, dashboard: "https://acme.test/web/chat/")
+
+    assert %{type: "section", text: %{text: "*Order A-1*"}} = heading
+    assert %{type: "section", fields: [%{type: "mrkdwn", text: "*Status*\n&lt;open&gt;"}]} = facts
+    assert text =~ "*Orders*\n```\nOrder  Total\nA-1       10\n"
+    assert text =~ "A-20     200\n```\nAnd 2 more rows."
+    refute text =~ "A-21"
+    assert text =~ "|See the whole table on the dashboard>"
+  end
+
   test "turns a slider into a number input bounded to its range, and shows an unbound input's value" do
     messages = [
       create(),
