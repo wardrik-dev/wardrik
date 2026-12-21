@@ -12,9 +12,10 @@ defmodule WardrikDaemon.Web.Assistant do
   @spec find(Wardrik.Scope.t()) :: String.t() | nil
   def find(%{principal: %{id: person}}) do
     %{store: store, config: config} = Settings.daemon()
+    org = find_org(person, config.org)
 
     store
-    |> AgentRecords.in_org(find_org(person, config.org))
+    |> AgentRecords.in_org(org)
     |> Enum.find_value(&if(&1.name == "assistant", do: &1.id))
   end
 

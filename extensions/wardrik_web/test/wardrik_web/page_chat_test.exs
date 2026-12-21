@@ -13,7 +13,9 @@ defmodule WardrikWeb.PageChatTest do
     Servers.reset()
     Server.put_assistant_items([])
     on_exit(fn -> Server.put_assistant_items([]) end)
-    %{conn: Plug.Test.init_test_session(build_conn(), %{"user" => "ana"})}
+
+    conn = build_conn()
+    %{conn: Plug.Test.init_test_session(conn, %{"user" => "ana"})}
   end
 
   defp find_ask(id) do
@@ -74,9 +76,10 @@ defmodule WardrikWeb.PageChatTest do
              find_ask("agent.ask")
 
     assert input["content"] == "Add an MCP server from its URL"
-    assert input["context"] =~ "the dashboard's MCP servers page, showing the owner acme"
-    assert input["context"] =~ "github, crm, search"
-    assert input["context"] =~ "call server_save with owner acme"
+    assert input["context"] =~ "The person is writing from the dashboard's MCP servers page."
+    assert input["context"] =~ "The page shows the acme owner's items."
+    assert input["context"] =~ "The page lists these servers: github, crm, search."
+    assert input["context"] =~ "call server_save with the owner acme"
   end
 
   test "the form says the assistant works, then fills in from its call and approves it on Save",
@@ -95,7 +98,13 @@ defmodule WardrikWeb.PageChatTest do
     show(view, [run("waiting", [save_step("running", @linear)], [waiting])])
 
     assert has_element?(view, "#settings-form[data-call=waiting]")
-    assert has_element?(view, "#settings-call", "Save to let it save the server")
+
+    assert has_element?(
+             view,
+             "#settings-call",
+             "Press Save to let the assistant save the server."
+           )
+
     assert has_element?(view, "input[name=name][value=linear]")
     assert has_element?(view, "input[value='https://linear.test/mcp']")
 
@@ -126,7 +135,7 @@ defmodule WardrikWeb.PageChatTest do
 
     failed = save_step("error", @linear, "The URL isn't public.")
     show(view, [run("completed", [failed])])
-    assert has_element?(view, "#settings-call", "couldn't save it: The URL isn't public.")
+    assert has_element?(view, "#settings-call", "couldn't save the server. The URL isn't public.")
 
     waiting = %{"id" => "int_9", "tool_call_id" => "call_9"}
     show(view, [run("waiting", [save_step("running", @linear)], [waiting])])
@@ -138,7 +147,7 @@ defmodule WardrikWeb.PageChatTest do
     render_async(view)
 
     assert {"agent.deny", %{"interrupt" => "int_9", "reason" => reason}} = find_ask("agent.deny")
-    assert reason =~ "their own version"
+    assert reason =~ "saved their own version"
     assert render(view) =~ "https://linear.test/other"
   end
 
@@ -163,7 +172,9 @@ defmodule WardrikWeb.PageChatTest do
     assert reason =~ "discarded"
     refute has_element?(view, "input[name=name][value=linear]")
 
-    {"agent.timeline", %{"conversation" => first}} = List.last(Server.list_streams())
+    streams = Server.list_streams()
+    {"agent.timeline", %{"conversation" => first}} = List.last(streams)
+
     Server.put_assistant_items([])
 
     view
@@ -171,7 +182,10 @@ defmodule WardrikWeb.PageChatTest do
     |> render_click()
 
     refute has_element?(view, "#settings-call")
-    assert {"agent.timeline", %{"conversation" => second}} = List.last(Server.list_streams())
+
+    streams = Server.list_streams()
+    assert {"agent.timeline", %{"conversation" => second}} = List.last(streams)
+
     assert second != first
 
     view

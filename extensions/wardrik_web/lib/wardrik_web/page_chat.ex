@@ -2,19 +2,21 @@ defmodule WardrikWeb.PageChat do
   @moduledoc """
   The chat with the dashboard's assistant that opens beside a settings page.
 
-  The router's `:assistant` finds the assistant for the person on the page. Each message carries, as its
-  `context`, what the person sees: the page, the owner, the items, and the item they have open with
-  its unsaved values. The conversation shows only what the person wrote, so it is listed by that
-  among their other chats. A new chat starts a new conversation.
+  The router's `:assistant` option finds the assistant for the person on the page. Each message
+  that the person sends carries a `context`. The context describes the page, the owner, the items
+  that the page lists, and the item that the person has open with its unsaved values. The
+  conversation and its title show only what the person wrote, so the chat is listed by those words
+  among the person's other chats. Each new chat starts a new conversation.
 
-  The page follows the conversation with `WardrikWeb.Follow`, and `read_call/2` tells it where the
-  assistant's call of the page's save tool stands, so the page's form can show it:
+  The page follows the conversation with `WardrikWeb.Follow`. The function `read_call/2` reports
+  where the assistant's call of the page's save tool stands, and the page's form shows it:
 
-    * `:working` - the assistant is working on an answer and has not called the tool yet.
-    * `{:call, call}` - the assistant called the tool. `call` has the call's `:id`, its
-      `:arguments`, and its `:state`: `{:waiting, interrupt}` while it waits for the person,
-      `:running`, `:ok`, or `{:error, why}`.
-    * `nil` - nothing for the form to show.
+    * `:working` means that the assistant is answering and has not called the tool yet.
+    * `{:call, call}` means that the assistant called the tool. The map `call` holds the call's
+      `:id`, its `:arguments` and its `:state`. The state is `{:waiting, interrupt}` while the call
+      waits for the person's approval, then `:running`, then `:ok` or `{:error, why}`.
+    * `:idle` means that the form has nothing to show.
+    * `:unchanged` means that the change holds no run, so the form keeps what it shows.
   """
 
   use Phoenix.Component
@@ -25,7 +27,10 @@ defmodule WardrikWeb.PageChat do
   alias WardrikWeb.Follow
   alias WardrikWeb.Timeline
 
-  @doc "Readies the chat, closed. A page with no assistant for the person has none."
+  @typedoc "Where the assistant's call of the page's save tool stands. The module docs list the values."
+  @type progress() :: :idle | :working | :unchanged | {:call, map()}
+
+  @doc "Sets up the chat, closed. The page shows no chat when the person has no assistant."
   @spec init(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
   def init(socket) do
     assistant = find_assistant(socket.assigns.dashboard.assistant, socket.assigns.scope)
@@ -54,11 +59,11 @@ defmodule WardrikWeb.PageChat do
 
   def open(socket), do: assign(socket, :chat_open, true)
 
-  @doc "Closes the chat. The page keeps following the conversation."
+  @doc "Closes the chat. The page still follows the conversation."
   @spec close(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
   def close(socket), do: assign(socket, :chat_open, false)
 
-  @doc "Starts a new conversation with the assistant, in place of the one the chat shows."
+  @doc "Starts a new conversation with the assistant. The chat then shows the new conversation."
   @spec start(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
   def start(socket) do
     input = %{
@@ -78,7 +83,7 @@ defmodule WardrikWeb.PageChat do
       else: socket
   end
 
-  @doc "Sends `content` to the assistant, with `context`: what the person sees on the page."
+  @doc "Sends `content` to the assistant. The `context` describes what the person sees on the page."
   @spec ask(Phoenix.LiveView.Socket.t(), String.t(), String.t()) :: Phoenix.LiveView.Socket.t()
   def ask(%{assigns: %{input: nil}} = socket, content, context) do
     socket
@@ -93,28 +98,37 @@ defmodule WardrikWeb.PageChat do
   end
 
   @doc """
-  Reads the timeline again after `WardrikWeb.Follow` asks the page to, and returns where the
-  assistant's call of `tool` stands. See the module docs.
+  Reads the timeline again when `WardrikWeb.Follow` asks the page to reload. Returns the socket
+  and where the assistant's call of `tool` stands.
   """
   @spec reload(Phoenix.LiveView.Socket.t(), String.t() | nil) ::
-          {Phoenix.LiveView.Socket.t(), term()}
+          {Phoenix.LiveView.Socket.t(), progress()}
   def reload(socket, tool) do
     page = Timeline.limit_to_page(socket.assigns.input)
 
     case Wardrik.Scope.run(socket.assigns.scope, "agent.timeline", page) do
-      {:ok, timeline} -> put_items(Timeline.put_timeline(socket, timeline), timeline, tool)
+      {:ok, timeline} -> show_timeline(socket, timeline, tool)
       {:error, _error} -> {socket, nil}
     end
   end
 
   @doc """
-  Shows a change that `WardrikWeb.Follow` hands on, and returns where the assistant's call of
-  `tool` stands, as `reload/2` does.
+  Shows a change that `WardrikWeb.Follow` passes to the page. Returns the socket and where the
+  assistant's call of `tool` stands, as `reload/2` does.
   """
   @spec put_change(map(), Phoenix.LiveView.Socket.t(), String.t() | nil) ::
-          {Phoenix.LiveView.Socket.t(), term()}
-  def put_change(change, socket, tool),
-    do: put_items(Timeline.put_change(change, socket), change, tool)
+          {Phoenix.LiveView.Socket.t(), progress()}
+  def put_change(change, socket, tool) do
+    change
+    |> Timeline.put_change(socket)
+    |> put_items(change, tool)
+  end
+
+  defp show_timeline(socket, timeline, tool) do
+    socket
+    |> Timeline.put_timeline(timeline)
+    |> put_items(timeline, tool)
+  end
 
   defp put_items(socket, %{"items" => items}, tool) do
     read = read_call(items, tool)
@@ -123,8 +137,8 @@ defmodule WardrikWeb.PageChat do
 
   defp put_items(socket, _change, _tool), do: {socket, :unchanged}
 
-  @doc "Returns where the newest run in `items` stands with its call of `tool`. See the module docs."
-  @spec read_call([map()], String.t() | nil) :: term()
+  @doc "Returns where the assistant's call of `tool` stands in the newest run in `items`."
+  @spec read_call([map()], String.t() | nil) :: progress()
   def read_call(items, tool) do
     items
     |> Enum.filter(&(&1["kind"] == "run"))
@@ -139,7 +153,7 @@ defmodule WardrikWeb.PageChat do
 
     case {List.last(steps), run["status"]} do
       {nil, "running"} -> :working
-      {nil, _status} -> nil
+      {nil, _status} -> :idle
       {step, _status} -> {:call, describe_call(step, run)}
     end
   end
@@ -167,8 +181,8 @@ defmodule WardrikWeb.PageChat do
   defp read_state(_step, _interrupt), do: :running
 
   @doc """
-  The button at the lower right of the window that opens the chat. It shows only where the
-  dashboard names an assistant, while the chat is closed.
+  The button at the lower right of the window that opens the chat. The button shows only when the
+  person has an assistant, and it hides while the chat is open.
   """
   attr :chat, :boolean, required: true
   attr :open, :boolean, required: true
@@ -192,8 +206,8 @@ defmodule WardrikWeb.PageChat do
   end
 
   @doc """
-  The chat, as a panel that slides in from the right edge of the window. `prompts` are what it offers to send before
-  anyone has written in the conversation.
+  The chat, as a panel that slides in from the right edge of the window. Before anyone writes in
+  the conversation, the chat offers `prompts` that the person can click to send.
   """
   attr :chat, :boolean, required: true
   attr :open, :boolean, required: true

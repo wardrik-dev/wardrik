@@ -112,11 +112,12 @@ defmodule WardrikWeb.Settings do
   @callback common(opts()) :: [String.t()]
 
   @doc """
-  Returns the name of the tool that the dashboard's assistant saves an item with, such as
-  `"server_save"`. Its arguments are the form's fields and `"owner"`. When the assistant calls it
-  from the chat beside the page, the form shows the call: its values, a call that waits for the
-  person's Save, and the error or the saved item. Without it, or with `nil`, the chat still works,
-  and the form doesn't follow it.
+  Returns the name of the tool that the dashboard's assistant uses to save an item, such as
+  `"server_save"`, or `nil`. The tool takes the form's fields and `"owner"` as arguments. When the
+  assistant calls the tool from the chat beside the page, the page's form shows the call. The form
+  fills in from the call's arguments, waits for the person to press Save when the call needs
+  approval, and then shows the error or the saved item. Without this callback, the chat still
+  works, but the form doesn't follow the assistant's calls.
   """
   @callback save_tool(opts()) :: String.t() | nil
 

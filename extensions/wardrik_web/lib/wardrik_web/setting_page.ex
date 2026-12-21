@@ -3,9 +3,7 @@ defmodule WardrikWeb.SettingPage do
 
   # The dashboard's settings pages, in navigation order. Each is on when the router's `:settings`
   # names a module for its key. `named` is what the page calls an item's name, and `copies` is
-  # whether a read-only item can be saved as a new one. `prompts` are what the chat beside the page
-  # offers to send before anyone has written: `:empty` while the page lists nothing, `:open` while
-  # an item is open, and `:any` always.
+  # whether a read-only item can be saved as a new one.
 
   @enforce_keys [:key, :path, :label, :lead, :behaviour, :live]
   defstruct [
@@ -21,6 +19,11 @@ defmodule WardrikWeb.SettingPage do
     prompts: %{}
   ]
 
+  @typedoc """
+  A settings page. The chat beside the page offers `prompts` before anyone writes in it. It offers
+  the `:empty` prompts while the page lists no items, the `:open` prompts while an item is open,
+  and the `:any` prompts otherwise.
+  """
   @type t() :: %__MODULE__{
           key: atom(),
           path: String.t(),
