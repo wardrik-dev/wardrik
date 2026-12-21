@@ -17,6 +17,7 @@ Send each request to the agent that handles it. Create another agent when none d
 | Tool | Does |
 | --- | --- |
 | `agents_list` | lists the agents it can access, with ID and status |
+| `conversations_list` | lists the conversations it can access by title, the one with the latest message first; it can list one agent's, or the ones whose title contains some text |
 | `agent_read`, `agent_definition_read` | returns an agent's status or definition |
 | `agent_ask` | sends an agent a message; the reply arrives later |
 | `agent_create` | creates an agent by name, for whoever the agent works for |

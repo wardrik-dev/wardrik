@@ -311,6 +311,20 @@ defmodule WardrikDaemon.CLI.OwnersTest do
     assert listed =~ ~r/^triage\s+idle\s+in \S+( \S+)?\s+1$/m
     assert {0, listed} = wardrik(context, ["ls", "--all"])
     assert listed =~ ~r/^triage · Hi\s+idle\s+C1$/m
+
+    assert {0, titles} = wardrik(context, ["agent", "conversations", "triage"])
+    assert titles =~ ~r/^Hi\s+triage\s+idle\s+(just now|\d+m ago)\s+C1$/m
+
+    assert {0, "No conversations.\n"} =
+             wardrik(context, ["agent", "conversations", "--search", "x"])
+
+    assert failing(context, ["agent", "conversations", "nobody"]) =~ "nobody"
+    assert failing(context, ["agent", "conversations", "a", "b"]) =~ "[AGENT] [--search TEXT]"
+
+    answers(context, [calling("call_1", "echo", %{"text" => "hi"})])
+    assert {0, _waiting} = wardrik(context, ["ask", "triage", "Echo hi" | thread], "\n")
+    assert {0, parked} = wardrik(context, ["approval", "ls"])
+    assert parked =~ ~r/^triage\s+Hi\s+call_1\s+echo/m
   end
 
   test "reaches another daemon by its URL and token", context do

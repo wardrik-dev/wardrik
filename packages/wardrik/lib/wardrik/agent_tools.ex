@@ -7,6 +7,7 @@ defmodule Wardrik.AgentTools do
   | Tool | What it does |
   | --- | --- |
   | `agents_list` | Lists the agents it may read, with each one's description and status, and `"file": true` for one a file declares. |
+  | `conversations_list` | Lists the conversations it may read by title, the one with the latest message first. |
   | `agent_read`, `self_read` | Reads an agent's status and what it waits on. |
   | `agent_definition_read`, `self_definition_read` | Reads a definition. |
   | `agent_ask` | Sends an agent a message. The answer comes back later as a message. |
@@ -33,6 +34,8 @@ defmodule Wardrik.AgentTools do
     doc: "The agent's ID, as agents_list gives it"
   ]
   @trigger [type: :string, required: true, doc: "The trigger's name"]
+  @conversations 50
+  @listed ~w(agent id title status waiting last_message_at)
 
   @impl Wardrik.Capability
   def tools(%Wardrik.Context{agent_id: id, principal: principal} = context, opts) do
@@ -57,6 +60,15 @@ defmodule Wardrik.AgentTools do
         fn _args ->
           list(me)
         end
+      ),
+      read(
+        "conversations_list",
+        "List the conversations you may reach, the one with the latest message first: each one's agent, ID, title, status, how many calls wait in it, and when its last message came. Give agent to list one agent's conversations, and query to find the ones whose title contains it. It lists at most #{@conversations}.",
+        [
+          agent: [type: :string, doc: "The agent's ID, as agents_list gives it"],
+          query: [type: :string, doc: "Text that the title contains"]
+        ],
+        &list_conversations(me, &1)
       ),
       read(
         "agent_read",
@@ -284,6 +296,18 @@ defmodule Wardrik.AgentTools do
 
   defp run(%{principal: nil, id: id}, _operation, _input),
     do: {:error, "#{id} acts for no one, so it can't reach other agents."}
+
+  defp list_conversations(me, args) do
+    input =
+      args
+      |> Map.take([:agent, :query])
+      |> Map.new(fn {key, value} -> {Atom.to_string(key), value} end)
+      |> Map.put("limit", @conversations)
+
+    with {:ok, %{"conversations" => conversations}} <- run(me, "conversations.list", input) do
+      {:ok, %{"conversations" => Enum.map(conversations, &Map.take(&1, @listed))}}
+    end
+  end
 
   defp run(me, operation, input) do
     result =

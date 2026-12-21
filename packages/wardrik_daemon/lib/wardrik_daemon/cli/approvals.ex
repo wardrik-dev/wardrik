@@ -129,12 +129,16 @@ defmodule WardrikDaemon.CLI.Approvals do
         rows:
           for(
             %{"agent" => %{"id" => agent}, "interrupt" => interrupt} = waiting <- listed,
-            do: row(get_in(names, [agent, "shown"]) || agent, waiting["conversation"], interrupt)
+            do:
+              row(get_in(names, [agent, "shown"]) || agent, name_conversation(waiting), interrupt)
           ),
         empty: "Nothing waits on a person."
       )
     end
   end
+
+  defp name_conversation(%{"title" => title}), do: title
+  defp name_conversation(waiting), do: waiting["conversation"]
 
   defp row(agent, conversation, interrupt),
     do: [agent, conversation, interrupt["id"], interrupt["name"] || "the model", why(interrupt)]

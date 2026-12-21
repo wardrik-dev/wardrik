@@ -6,8 +6,8 @@ defmodule Wardrik.OperationTools do
 
     * `ops/read` gives every operation that only reads, such as `agent_runs`, `agent_timeline`,
       `agent_resolved`, `audit_list`, `interrupts_list` and `deployment_runtime`. It leaves out the
-      reads `agents/*` gives (`agents_list`, `agent_read` and the definition), and the raw event
-      logs, `agent.events` and `events.list`.
+      reads `agents/*` gives (`agents_list`, `conversations_list`, `agent_read` and the
+      definition), and the raw event logs, `agent.events` and `events.list`.
     * `ops/ID` gives one operation, such as `ops/agent.runs` or `ops/agent.stop`.
 
   Each tool is named after its operation, with `_` for `.`: `agent.runs` is `agent_runs`. Its
@@ -35,8 +35,8 @@ defmodule Wardrik.OperationTools do
          )
 
   # Operations agents/* gives, with its own rules.
-  @agent_tools ~w(agents.list agent.read agent.definition agent.define agent.trigger_set
-                  agent.trigger_remove agent.ask)
+  @agent_tools ~w(agents.list conversations.list agent.read agent.definition agent.define
+                  agent.trigger_set agent.trigger_remove agent.ask)
 
   # A person decides calls, and outside callers deliver hooks and chat messages. Agents reach
   # files through workspace mounts, which keep the labels these operations leave behind.
