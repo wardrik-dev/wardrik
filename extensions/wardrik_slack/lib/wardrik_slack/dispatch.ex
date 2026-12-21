@@ -12,6 +12,7 @@ defmodule WardrikSlack.Dispatch do
   | a waiting call's button                  | `WardrikSlack.Answers`   |
   | a reply's feedback button                | `WardrikSlack.Feedback`  |
   | a reply's next step                      | `WardrikSlack.NextSteps` |
+  | a surface's button                       | `WardrikSlack.Clicks`    |
   | `app_uninstalled` or `tokens_revoked`    | forgets the workspace    |
 
   Anything from a workspace the channel isn't added to is logged and ignored.
@@ -20,6 +21,7 @@ defmodule WardrikSlack.Dispatch do
   alias Wardrik.Chat.Channel
   alias WardrikSlack.Answers
   alias WardrikSlack.Assistant
+  alias WardrikSlack.Clicks
   alias WardrikSlack.Feedback
   alias WardrikSlack.Home
   alias WardrikSlack.Messages
@@ -66,6 +68,7 @@ defmodule WardrikSlack.Dispatch do
   defp press_handler("wardrik_room" <> _rest), do: Rooms
   defp press_handler("wardrik_feedback"), do: Feedback
   defp press_handler("wardrik_prompt:" <> _index), do: NextSteps
+  defp press_handler("wardrik_a2ui" <> _rest), do: Clicks
   defp press_handler(_call_button), do: Answers
 
   defp bot(%{"authorizations" => [%{"user_id" => bot} | _rest]}), do: bot

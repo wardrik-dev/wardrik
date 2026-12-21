@@ -191,7 +191,7 @@ defmodule Wardrik.Chat.Replies.StateTest do
       |> State.dump()
       |> JSON.encode!()
       |> JSON.decode!()
-      |> then(&State.load(4, &1))
+      |> then(&State.load(5, &1))
 
     assert State.find_run(loaded, @conversation) == State.find_run(state, @conversation)
   end
@@ -242,8 +242,92 @@ defmodule Wardrik.Chat.Replies.StateTest do
       |> State.dump()
       |> JSON.encode!()
       |> JSON.decode!()
-      |> then(&State.load(4, &1))
+      |> then(&State.load(5, &1))
 
     assert State.find_run(loaded, @conversation).prompts == ["Send it", "Not yet"]
+  end
+
+  test "keeps each surface a show call showed, and starts a surface created again over" do
+    create = %{
+      "version" => "1.0",
+      "createSurface" => %{"surfaceId" => "order", "catalogId" => "c"}
+    }
+
+    data = %{"version" => "1.0", "updateDataModel" => %{"surfaceId" => "order", "value" => %{}}}
+
+    other = %{
+      "version" => "1.0",
+      "createSurface" => %{"surfaceId" => "tally", "catalogId" => "c"}
+    }
+
+    show = fn messages ->
+      %{
+        "tool" => %{
+          "name" => "show",
+          "call" => %{"id" => "call_1", "arguments" => %{"messages" => messages}}
+        },
+        "status" => "ok"
+      }
+    end
+
+    {post, state} =
+      new()
+      |> take("tool_call.started", %{"tool" => %{"name" => "show", "call" => %{"id" => "call_1"}}})
+      |> take("tool_call.completed", show.([create, other]))
+
+    assert post == {:surfaces, ["order", "tally"]}
+    assert [%Step{status: :done}] = State.find_run(state, @conversation).steps
+
+    state = State.put_shown(state, @conversation, "order", "1700.1")
+    {post, state} = take(state, "tool_call.completed", show.([data]))
+    assert post == {:surfaces, ["order"]}
+
+    assert {:ok, %{messages: [^create, ^data], shown: "1700.1"}} =
+             State.fetch_surface(state, @conversation, "order")
+
+    loaded =
+      state
+      |> State.dump()
+      |> JSON.encode!()
+      |> JSON.decode!()
+      |> then(&State.load(5, &1))
+
+    assert State.fetch_surface(loaded, @conversation, "order") ==
+             State.fetch_surface(state, @conversation, "order")
+
+    {_post, state} = take(loaded, "tool_call.completed", show.([create]))
+
+    assert {:ok, %{messages: [^create], shown: nil}} =
+             State.fetch_surface(state, @conversation, "order")
+
+    forgotten = State.put_shown(state, @conversation, "order", nil)
+    assert State.fetch_surface(forgotten, @conversation, "order") == :error
+  end
+
+  test "shows nothing for a show call that failed or whose arguments the log shortened" do
+    failed = %{
+      "tool" => %{"name" => "show", "call" => %{"id" => "call_1"}},
+      "status" => "error",
+      "error" => %{"message" => "The value at /messages is invalid."}
+    }
+
+    shortened = %{
+      "tool" => %{"name" => "show", "call" => %{"id" => "call_2", "truncated" => true}},
+      "status" => "ok"
+    }
+
+    assert {:none, _state} = take(new(), "tool_call.completed", failed)
+    assert {:none, _state} = take(new(), "tool_call.completed", shortened)
+  end
+
+  test "reads a state version 4 saved, with no surfaces" do
+    {_post, state} = new()
+
+    dumped =
+      state
+      |> State.dump()
+      |> Map.delete("surfaces")
+
+    assert State.load(4, dumped).surfaces == %{}
   end
 end

@@ -169,6 +169,11 @@ defmodule WardrikSlack.Test do
   defp reply("chat.postMessage", %{"channel" => room}),
     do: %{ok: true, channel: Map.get(@rooms, room, room), ts: "9.9"}
 
+  defp reply("chat.update", %{"ts" => "lost"}), do: %{ok: false, error: "message_not_found"}
+
+  defp reply("chat.update", %{"channel" => room, "ts" => ts}),
+    do: %{ok: true, channel: room, ts: ts}
+
   defp reply("chat.getPermalink", %{"channel" => room, "message_ts" => ts}),
     do: %{ok: true, permalink: "https://acme.slack.com/archives/#{room}/p#{ts}"}
 

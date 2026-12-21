@@ -52,7 +52,12 @@ defmodule WardrikDaemon.OwnedChannels do
   }
 
   @typedoc "Where saved channels run: the daemon's Wardrik and store, and the deployment's org."
-  @type place() :: %{wardrik: atom(), store: Wardrik.Store.t(), org: String.t()}
+  @type place() :: %{
+          wardrik: atom(),
+          store: Wardrik.Store.t(),
+          org: String.t(),
+          dashboard: String.t() | nil
+        }
 
   @impl Wardrik.Owned
   def kind, do: "channels"
@@ -160,7 +165,8 @@ defmodule WardrikDaemon.OwnedChannels do
     with {:ok, {adapter, opts}} <- Config.Channels.read_channel({name, fields}, serves(owner)),
          :ok <- check_members(owner, opts) do
       daemon = %{wardrik: place.wardrik, store: place.store}
-      channels = [{name, {adapter, refer(opts, owner)}}]
+      referred = refer(opts, owner) ++ [dashboard: place.dashboard]
+      channels = [{name, {adapter, referred}}]
       [built] = WardrikDaemon.Direct.place(channels, daemon, place.org)
       {:ok, built}
     else
@@ -212,7 +218,13 @@ defmodule WardrikDaemon.OwnedChannels do
   defp serves("deployment"), do: "*"
   defp serves(org), do: org
 
-  defp place(daemon), do: %{wardrik: daemon.wardrik, store: daemon.store, org: daemon.config.org}
+  defp place(daemon),
+    do: %{
+      wardrik: daemon.wardrik,
+      store: daemon.store,
+      org: daemon.config.org,
+      dashboard: Config.chat_url(daemon.config)
+    }
 
   defp restart(instance, {name, _channel} = built) do
     _stopped = Wardrik.Channels.remove(instance, name)

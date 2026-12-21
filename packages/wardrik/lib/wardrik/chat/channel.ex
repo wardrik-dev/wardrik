@@ -3,6 +3,7 @@ defmodule Wardrik.Chat.Channel do
   One chat app Wardrik runs, under the name it's configured with. Adapters get it from
   `Wardrik.Chat.channel/2`. See `Wardrik.Chat` for its options.
 
+    * `:dashboard` - the URL of the dashboard's chat page, or `nil`.
     * `:options` - the options left over for the adapter, such as Slack's `:signing_secret`.
     * `:vault` - where tokens are sealed. `nil` without Wardrik's `:vault_keys`.
   """
@@ -56,6 +57,14 @@ defmodule Wardrik.Chat.Channel do
     ],
     offering: [type: :string, doc: "What a room with no agent is told."],
     deciding: [type: :string, doc: "What a member who may not decide is told."],
+    dashboard: [
+      type: {:or, [:string, nil]},
+      doc: """
+      The URL of the dashboard's chat page, such as `https://agents.example.com/web/chat`. A post
+      can link to a conversation there, at `/<agent>?conversation=<conversation>`. No links unless
+      set.
+      """
+    ],
     reasoning: [
       type: :boolean,
       default: true,
@@ -86,7 +95,7 @@ defmodule Wardrik.Chat.Channel do
     :prompts,
     :options
   ]
-  defstruct [vault: nil, agents: nil] ++ @enforce_keys
+  defstruct [vault: nil, agents: nil, dashboard: nil] ++ @enforce_keys
 
   @type t() :: %__MODULE__{
           name: String.t(),
@@ -99,6 +108,7 @@ defmodule Wardrik.Chat.Channel do
           installations: {module(), term()},
           identities: {module(), term()},
           agents: {module(), term()} | nil,
+          dashboard: String.t() | nil,
           offering: String.t(),
           deciding: String.t(),
           reasoning: boolean(),
@@ -136,6 +146,7 @@ defmodule Wardrik.Chat.Channel do
       offering: Keyword.get(own, :offering, offering(name)),
       deciding: Keyword.get(own, :deciding, deciding()),
       reasoning: own[:reasoning],
+      dashboard: own[:dashboard],
       prompts:
         Keyword.get(
           own,

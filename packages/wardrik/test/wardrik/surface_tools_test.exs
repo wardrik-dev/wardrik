@@ -85,7 +85,7 @@ defmodule Wardrik.SurfaceToolsTest do
              "result" => %{"surfaces" => ["order"], "note" => note}
            } = tool
 
-    assert note =~ "Slack"
+    assert note =~ "chat app"
   end
 
   test "a refused message goes back to the model with the reason", %{fake: fake, scope: scope} do
@@ -158,5 +158,44 @@ defmodule Wardrik.SurfaceToolsTest do
                "content" => "Hi",
                "data_model" => %{}
              })
+  end
+
+  test "warns about an input whose value is fixed, and shows the surface anyway" do
+    components = [
+      %{"id" => "root", "component" => "Column", "children" => ["replicas", "region"]},
+      %{
+        "id" => "replicas",
+        "component" => "Slider",
+        "label" => "Replicas",
+        "min" => 1,
+        "max" => 5,
+        "value" => 1
+      },
+      %{
+        "id" => "region",
+        "component" => "ChoicePicker",
+        "label" => "Region",
+        "options" => [%{"label" => "eu", "value" => "eu"}],
+        "value" => %{"@path" => "/region"}
+      }
+    ]
+
+    messages = [
+      %{
+        "version" => "1.0",
+        "createSurface" => %{
+          "surfaceId" => "deploy",
+          "catalogId" => @catalog,
+          "components" => components
+        }
+      }
+    ]
+
+    assert {:ok, %{"surfaces" => ["deploy"], "warning" => warning}} =
+             Wardrik.SurfaceTools.check(messages)
+
+    assert warning =~ "never comes back: replicas."
+    assert {:ok, answer} = Wardrik.SurfaceTools.check(@order)
+    refute Map.has_key?(answer, "warning")
   end
 end

@@ -82,12 +82,7 @@ defmodule WardrikSlack.NextSteps do
     member = Messages.sender(workspace, user)
     said = "<@#{user}> asked: #{Blocks.escape(prompt)}"
 
-    with {:ok, %{"ts" => ts}} <-
-           API.post_in(workspace, "chat.postMessage", %{
-             channel: room,
-             thread_ts: thread,
-             text: said
-           }) do
+    with {:ok, %{"ts" => ts}} <- API.post_in_thread(workspace, room, thread, said) do
       inbound = %Inbound{
         room: room,
         thread: thread,

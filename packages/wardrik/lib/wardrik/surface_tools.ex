@@ -9,9 +9,11 @@ defmodule Wardrik.SurfaceTools do
       and the path of the first message that's wrong, so the model can fix it.
     * A later call with the same `surfaceId` changes that surface where it is.
     * The messages stay in the call's arguments, and the answer the model reads names only the
-      surfaces. `WardrikWeb` draws them in the conversation.
+      surfaces. `WardrikWeb` draws them in the conversation, and a chat channel in its thread.
     * A click on a button whose action has an event comes back to the agent as the person's
       message. See `agent.ask`.
+    * An input keeps what the person enters only when its value is bound to the data model. The
+      answer warns the model about each input whose value is fixed, without refusing the call.
     * `show` is in the group `ui`, so an agent with `Wardrik.ToolGroups` opens it when it needs it.
 
   Every agent gets this capability.
@@ -24,7 +26,8 @@ defmodule Wardrik.SurfaceTools do
   alias WardrikA2UI.Error
   alias WardrikA2UI.Surfaces
 
-  @note "The person sees the surfaces in the chat of the dashboard. Other channels, such as Slack, don't draw them, so say what matters in words there too."
+  @inputs ~w(TextField CheckBox ChoicePicker DateTimeInput Slider)
+  @note "The person sees the surfaces in the chat, on the dashboard or in their chat app."
 
   @impl Wardrik.Capability
   def tools(_context, _opts), do: [show()]
@@ -56,6 +59,8 @@ defmodule Wardrik.SurfaceTools do
   defp describe(catalog) do
     """
     Show the person a small UI in the chat, such as a card, a form, buttons, a list or a chart, as A2UI 1.0 messages. Start a surface with createSurface, with catalogId #{catalog.id}, then send updateComponents with a component whose id is root. Component IDs are identifiers such as orderCard, without hyphens. To change a surface you showed before, call show again with its surfaceId: updateDataModel changes its data, and updateComponents replaces components by ID. When the person clicks a button whose action has an event, you get the action as their message.
+
+    An input (TextField, CheckBox, ChoicePicker, DateTimeInput or Slider) keeps what the person enters only when its value is bound to the data model, as "value": {"@path": "/form/replicas"}, with the starting value in dataModel. With sendDataModel, a click sends you what they entered. An input with a fixed value, such as "value": 1, shows that value and never changes. Give the button that submits a form "variant": "primary".
 
     The messages, each with "version": "1.0":
     {"version": "1.0", "createSurface": {"surfaceId": "order", "catalogId": "#{catalog.id}", "dataModel": {...}, "sendDataModel": true, "components": [...]}} - dataModel, sendDataModel and components are optional. With sendDataModel, a click also sends you the surface's data model.
@@ -125,7 +130,31 @@ defmodule Wardrik.SurfaceTools do
       |> Enum.flat_map(&list_surface_id/1)
       |> Enum.uniq()
 
-    {:ok, %{"surfaces" => ids, "note" => @note}}
+    fixed = list_fixed(messages)
+    {:ok, warn_fixed(%{"surfaces" => ids, "note" => @note}, fixed)}
+  end
+
+  defp list_fixed(messages) do
+    for message <- messages,
+        {kind, %{"components" => components}} <- message,
+        kind in ["createSurface", "updateComponents"],
+        %{"component" => name, "id" => id} = component <- components,
+        name in @inputs,
+        not match?(%{"value" => %{"@path" => _path}}, component),
+        do: id
+  end
+
+  defp warn_fixed(answer, []), do: answer
+
+  defp warn_fixed(answer, ids) do
+    named = Enum.join(ids, ", ")
+
+    warning =
+      "These inputs have a fixed value, so what the person enters in them never comes back: " <>
+        ~s(#{named}. Bind each value to the data model, as "value": {"@path": "/form/name"}, ) <>
+        "and show the surface again."
+
+    Map.put(answer, "warning", warning)
   end
 
   defp list_surface_id(%{"surfaceId" => id}) when is_binary(id), do: [id]

@@ -136,6 +136,15 @@ defmodule WardrikA2UI.SurfacesTest do
     assert {:ok, %Surface{data: %{"name" => "Ana"}}} = Surfaces.fetch(surfaces, "card")
   end
 
+  test "says a message lacks its version, before what its kind lacks", %{surfaces: surfaces} do
+    message = %{"createSurface" => %{"surfaceId" => "card", "catalogId" => @basic}}
+
+    assert {:error, %Error{surface_id: "card", path: nil, message: message}} =
+             Surfaces.apply(surfaces, message)
+
+    assert message =~ ~s("version": "1.0")
+  end
+
   test "deleting a surface that doesn't exist does nothing", %{surfaces: surfaces} do
     message = %{"version" => "1.0", "deleteSurface" => %{"surfaceId" => "none"}}
     assert {:ok, ^surfaces} = Surfaces.apply(surfaces, message)

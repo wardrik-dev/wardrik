@@ -9,6 +9,8 @@
   release.
 - `wardrik agent conversations` and `wardrik agent ls --all` show "Private conversation" for a
   conversation that is private to someone else.
+- Chat channels link a chart that an agent shows to the conversation on the dashboard's chat page,
+  when the dashboard is on.
 
 ## 0.1.15 (2026-12-20)
 

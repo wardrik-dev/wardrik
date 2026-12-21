@@ -10,6 +10,8 @@ defmodule Wardrik.Testing.Script do
     * `echo` waits on the call `call_1`, to the `echo` tool with `%{"text" => "hi"}`.
     * `fail` fails with `"It broke."`.
     * Anything else is answered `"Answered: "` followed by the message, after one model call.
+    * A click on a surface, sent with `"action"`, is the message `"Clicked "` followed by the
+      action and the data model as JSON.
 
   ## Decisions
 
@@ -24,6 +26,17 @@ defmodule Wardrik.Testing.Script do
 
   @doc "Answers the message in `input`, as `agent.ask` does."
   @spec ask(Scope.t(), map()) :: {:ok, map()}
+  def ask(scope, %{"action" => action} = input) do
+    clicked = JSON.encode!(%{"action" => action, "data_model" => input["data_model"]})
+
+    asked =
+      input
+      |> Map.delete("action")
+      |> Map.put("content", "Clicked " <> clicked)
+
+    ask(scope, asked)
+  end
+
   def ask(%Scope{wardrik: name} = scope, %{"content" => text} = input) do
     conversation = Server.log(input)
     Server.tell(name, {:asked, conversation, text, scope.principal.id})

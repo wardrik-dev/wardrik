@@ -237,9 +237,47 @@ defmodule WardrikSlack do
          do: Wardrik.Chat.Rooms.start(workspace, room: room, thread: ts, notice: notice)
   end
 
+  defp post_status(workspace, %Outbound{body: {:surface, _id, messages}} = outbound) do
+    case WardrikSlack.Surfaces.build(messages) do
+      {:ok, surface} -> show_surface(workspace, outbound, surface)
+      :deleted -> delete_surface(workspace, outbound)
+      :error -> {:skip, "its messages don't make a surface"}
+    end
+  end
+
   defp post_status(workspace, %Outbound{body: {:said, said}} = outbound) do
     text = Blocks.escape(said)
     post_message(workspace, outbound, %{text: text, blocks: [Blocks.context(text)]})
+  end
+
+  defp show_surface(workspace, outbound, surface) do
+    shown =
+      WardrikSlack.Surfaces.message(surface,
+        agent: outbound.agent,
+        conversation: outbound.conversation,
+        dashboard: workspace.channel.dashboard
+      )
+
+    with {:ok, %{"ts" => ts}} <- change_or_post(workspace, outbound, shown), do: {:ok, ts}
+  end
+
+  defp change_or_post(workspace, %Outbound{shown: nil} = outbound, message),
+    do: message(workspace, outbound, message)
+
+  defp change_or_post(workspace, %Outbound{room: room, shown: shown} = outbound, message) do
+    changed = Map.merge(message, %{channel: room, ts: shown})
+
+    case API.post_in(workspace, "chat.update", changed) do
+      {:error, "message_not_found"} -> message(workspace, outbound, message)
+      result -> result
+    end
+  end
+
+  defp delete_surface(_workspace, %Outbound{shown: nil}), do: :ok
+
+  defp delete_surface(workspace, %Outbound{room: room, shown: shown}) do
+    with {:ok, _deleted} <- API.post_in(workspace, "chat.delete", %{channel: room, ts: shown}),
+         do: :ok
   end
 
   defp post_message(workspace, outbound, message) do

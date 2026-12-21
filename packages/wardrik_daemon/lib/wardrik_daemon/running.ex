@@ -124,16 +124,15 @@ defmodule WardrikDaemon.Running do
           vault_keys: keys,
           mcp: config.mcp,
           channels:
-            WardrikDaemon.Direct.place(
-              config.channels,
-              %{wardrik: name, store: daemon},
-              config.org
-            ),
+            config.channels
+            |> link_dashboard(Config.chat_url(config))
+            |> WardrikDaemon.Direct.place(%{wardrik: name, store: daemon}, config.org),
           added_channels: fn ->
             WardrikDaemon.OwnedChannels.list_started(%{
               wardrik: name,
               store: daemon,
-              org: config.org
+              org: config.org,
+              dashboard: Config.chat_url(config)
             })
           end,
           notify: config.notify,
@@ -303,6 +302,10 @@ defmodule WardrikDaemon.Running do
 
   defp restart(_name, {:error, why}, _started),
     do: {:error, "kept config.yaml and policies/ as they read at start. #{why}"}
+
+  defp link_dashboard(channels, dashboard) do
+    for {name, {adapter, opts}} <- channels, do: {name, {adapter, opts ++ [dashboard: dashboard]}}
+  end
 
   defp oauth(%Config{oauth: nil}, _daemon), do: []
 
