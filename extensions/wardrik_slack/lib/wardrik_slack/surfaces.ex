@@ -11,6 +11,10 @@ defmodule WardrikSlack.Surfaces do
     * `Image` is an image, and `Video` and `AudioPlayer` are links. An `Icon` is left out.
     * A `Chart` shows its title, each series' latest value, and a link to the conversation on the
       dashboard, when the channel's `:dashboard` is set.
+    * A `Table` shows its title over its rows in fixed-width text, at most 20 rows. A longer
+      table says how many rows it leaves out, and links to the dashboard.
+    * A `KeyValue` shows its title, then its labels and values as a section's fields, ten to a
+      section.
     * Buttons next to each other share a row. A button that opens a URL is a link button.
     * `TextField` is a text or number input, `CheckBox` a checkbox, `ChoicePicker` radio buttons,
       checkboxes or a menu, `DateTimeInput` a date, time or date-and-time picker, and `Slider` a
@@ -24,15 +28,19 @@ defmodule WardrikSlack.Surfaces do
   alias WardrikA2UI.Catalog
   alias WardrikA2UI.Conversion
   alias WardrikA2UI.Expression
+  alias WardrikA2UI.KeyValue
   alias WardrikA2UI.Scope
   alias WardrikA2UI.Series
   alias WardrikA2UI.Surface
+  alias WardrikA2UI.Table
   alias WardrikSlack.Blocks
 
   @max_blocks 50
   @max_buttons 25
   @max_options 100
   @max_listed 10
+  @max_rows 20
+  @max_grid 2_800
   @field "wardrik_a2ui_field"
   @act "wardrik_a2ui_act"
 
@@ -208,6 +216,38 @@ defmodule WardrikSlack.Surfaces do
     [{:block, Blocks.section(text)}]
   end
 
+  defp draw_component(scope, %{"component" => "Table"} = component, place) do
+    %Table{title: title, columns: columns, rows: rows} = Table.read(scope, component)
+    {shown, left} = Enum.split(rows, @max_rows)
+
+    grid =
+      [Enum.map(columns, & &1.label) | shown]
+      |> lay_grid(columns)
+      |> Blocks.clip(@max_grid)
+
+    text =
+      [title_line(title), "```\n" <> grid <> "\n```"]
+      |> Kernel.++(describe_left(left, place))
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.join("\n")
+
+    [{:block, Blocks.section(text)}]
+  end
+
+  defp draw_component(scope, %{"component" => "KeyValue"} = component, _place) do
+    %KeyValue{title: title, items: items} = KeyValue.read(scope, component)
+
+    fields =
+      items
+      |> Enum.map(&describe_item/1)
+      |> Enum.chunk_every(10)
+      |> Enum.map(&{:block, %{type: "section", fields: &1}})
+
+    title
+    |> title_line()
+    |> place_title(fields)
+  end
+
   defp draw_component(scope, %{"component" => "Button"} = component, place) do
     label =
       scope
@@ -320,6 +360,43 @@ defmodule WardrikSlack.Surfaces do
 
   defp describe_unit(nil), do: ""
   defp describe_unit(unit), do: " " <> Blocks.escape(unit)
+
+  defp place_title("", blocks), do: blocks
+  defp place_title(line, blocks), do: [{:block, Blocks.section(line)} | blocks]
+
+  defp title_line(""), do: ""
+  defp title_line(title), do: "*#{Blocks.escape(title)}*"
+
+  defp lay_grid(lines, columns) do
+    widths =
+      lines
+      |> Enum.map(fn cells -> Enum.map(cells, &String.length/1) end)
+      |> Enum.zip_with(&Enum.max/1)
+
+    Enum.map_join(lines, "\n", &lay_line(&1, widths, columns))
+  end
+
+  defp lay_line(cells, widths, columns) do
+    [cells, widths, columns]
+    |> Enum.zip_with(fn [cell, width, column] -> pad(cell, width, column.align) end)
+    |> Enum.join("  ")
+    |> String.trim_trailing()
+    |> String.replace("`", "'")
+  end
+
+  defp pad(cell, width, :end), do: String.pad_leading(cell, width)
+  defp pad(cell, width, :start), do: String.pad_trailing(cell, width)
+
+  defp describe_left([], _place), do: []
+  defp describe_left(left, place), do: ["And #{length(left)} more rows." | table_link(place)]
+
+  defp table_link(%{link: nil}), do: []
+  defp table_link(%{link: link}), do: ["<#{link}|See the whole table on the dashboard>"]
+
+  defp describe_item({label, value}) do
+    text = "*#{Blocks.escape(label)}*\n#{Blocks.escape(value)}"
+    %{type: "mrkdwn", text: Blocks.clip(text, 2_000)}
+  end
 
   defp chart_link(%{link: nil}), do: []
   defp chart_link(%{link: link}), do: ["<#{link}|See the chart on the dashboard>"]

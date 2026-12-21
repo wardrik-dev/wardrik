@@ -725,6 +725,13 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 .a2ui-x span:first-child { transform: none; }
 .a2ui-x span:last-child { transform: translateX(-100%); }
 .a2ui-chart-data { margin-top: 6px; font-size: 12px; }
+.a2ui-table { margin: 0; min-width: 0; }
+.a2ui-table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.a2ui-table table.list tbody tr:hover td { background: transparent; }
+.a2ui-keyvalue { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.a2ui-keyvalue-item { display: contents; }
+.a2ui-keyvalue dt { color: var(--muted); }
+.a2ui-keyvalue dd { margin: 0; color: var(--ink); min-width: 0; word-break: break-word; font-variant-numeric: tabular-nums; }
 .a2ui-chart-data summary { cursor: pointer; color: var(--muted); }
 .a2ui-chart-data table.list { margin-top: 6px; }
 .a2ui-chart .s0 { --c: var(--series-0); }

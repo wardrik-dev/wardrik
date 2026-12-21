@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Wardrik's catalog adds `Table`, which lists records in columns, and `KeyValue`, which lists
+  labeled values. `WardrikA2UI.Table` and `WardrikA2UI.KeyValue` read them, and
+  `WardrikA2UI.Surface.text/1` describes them.
 - A message without `"version"` is refused with that reason. Before, the refusal named its kind as
   an unexpected property.
 

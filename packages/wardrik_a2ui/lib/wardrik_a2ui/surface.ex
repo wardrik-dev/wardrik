@@ -175,6 +175,18 @@ defmodule WardrikA2UI.Surface do
     [title | lines]
   end
 
+  defp collect_component_text(scope, %{"component" => "Table"} = table) do
+    scope
+    |> WardrikA2UI.Table.read(table)
+    |> WardrikA2UI.Table.summarize()
+  end
+
+  defp collect_component_text(scope, %{"component" => "KeyValue"} = key_value) do
+    scope
+    |> WardrikA2UI.KeyValue.read(key_value)
+    |> WardrikA2UI.KeyValue.summarize()
+  end
+
   defp collect_component_text(scope, component) do
     component
     |> list_child_refs()

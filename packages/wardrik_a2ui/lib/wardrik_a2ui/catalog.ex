@@ -12,7 +12,7 @@ defmodule WardrikA2UI.Catalog do
 
   A renderer takes the catalogs it can draw, and a surface that names another catalog is refused
   with `"CATALOG_NOT_FOUND"`. `basic/0` is A2UI's basic catalog, and `wardrik/0` adds
-  `Chart` to it.
+  `Chart`, `Table` and `KeyValue` to it.
   """
 
   alias WardrikA2UI.Error
@@ -100,8 +100,9 @@ defmodule WardrikA2UI.Catalog do
   end
 
   @doc """
-  Returns Wardrik's catalog: every component and function of the basic catalog, and `Chart`, which
-  draws values over time. A surface that uses it can mix `Chart` with the basic components.
+  Returns Wardrik's catalog: every component and function of the basic catalog, with `Chart`,
+  which draws values over time, `Table`, which lists records in columns, and `KeyValue`, which
+  lists labeled values. A surface that uses it can mix them with the basic components.
   """
   @spec wardrik() :: t()
   def wardrik do

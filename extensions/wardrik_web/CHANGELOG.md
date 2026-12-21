@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A surface draws a `Table` as a table whose rows follow the data model, and a `KeyValue` as
+  labels beside their values.
 - An agent's Conversations tab shows "Private conversation" for a conversation that is private to
   someone else, and opens its runs.
 - On a wide screen, each page sits in the middle of the space beside the sidebar. Before, it kept

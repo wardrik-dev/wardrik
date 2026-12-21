@@ -3,9 +3,9 @@
   "$id": "https://wardrik.tech/a2ui/v1/catalog.json",
   "protocolVersion": "1.0",
   "title": "Wardrik catalog",
-  "description": "A2UI's basic catalog, with Chart for values over time.",
+  "description": "A2UI's basic catalog, with Chart for values over time, Table for rows of records and KeyValue for labeled values.",
   "catalogId": "https://wardrik.tech/a2ui/v1/catalog.json",
-  "instructions": "This catalog holds every component and function of A2UI's basic catalog, and Chart. Use Chart for values over time: give each series a label and its points, as a list of objects with t, an ISO 8601 date or time or a Unix time in milliseconds, and v, a number. Bind points with @path to stream them in with updateDataModel. Use at most 8 series, and put values of different units in different charts.",
+  "instructions": "This catalog holds every component and function of A2UI's basic catalog, with Chart, Table and KeyValue. Use Chart for values over time: give each series a label and its points, as a list of objects with t, an ISO 8601 date or time or a Unix time in milliseconds, and v, a number. Bind points with @path to stream them in with updateDataModel. Use at most 8 series, and put values of different units in different charts. Use Table for records that share fields, such as orders or open issues: name each column's key in the rows, and bind rows with @path to change them with updateDataModel. Use KeyValue for a few facts about one thing, such as an order's status, total and owner.",
   "components": {
     "Chart": {
       "type": "object",
@@ -53,6 +53,67 @@
         "weight": { "$ref": "#/$defs/Weight" }
       },
       "required": ["component", "series"]
+    },
+    "Table": {
+      "type": "object",
+      "description": "Rows of records with the same fields, in columns.",
+      "properties": {
+        "component": { "const": "Table" },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the table lists, above it."
+        },
+        "columns": {
+          "type": "array",
+          "description": "The columns, in order.",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": { "$ref": "#/$defs/TableColumn" }
+        },
+        "rows": {
+          "description": "The rows, as objects whose fields the columns' keys name, or a binding to them in the data model.",
+          "oneOf": [
+            { "$ref": "common_types.json#/$defs/DataBinding" },
+            { "type": "array", "items": { "type": "object" } }
+          ]
+        },
+        "weight": { "$ref": "#/$defs/Weight" }
+      },
+      "required": ["component", "columns", "rows"]
+    },
+    "KeyValue": {
+      "type": "object",
+      "description": "A few labeled values about one thing, a label and its value per line.",
+      "properties": {
+        "component": { "const": "KeyValue" },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the values are about, above them."
+        },
+        "items": {
+          "type": "array",
+          "description": "The labeled values, in order.",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "What the value is."
+              },
+              "value": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "The value."
+              }
+            },
+            "required": ["label", "value"],
+            "additionalProperties": false
+          }
+        },
+        "weight": { "$ref": "#/$defs/Weight" }
+      },
+      "required": ["component", "items"]
     }
   },
   "functions": {},
@@ -72,6 +133,25 @@
     "Weight": {
       "type": "number",
       "description": "The relative weight of this component within a Row or Column, like the CSS flex-grow property."
+    },
+    "TableColumn": {
+      "type": "object",
+      "description": "One column of a Table.",
+      "properties": {
+        "key": { "type": "string", "description": "The field of each row that the column shows." },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The column's heading."
+        },
+        "align": {
+          "type": "string",
+          "description": "Where the column's values sit. Use end for numbers.",
+          "enum": ["start", "end"],
+          "default": "start"
+        }
+      },
+      "required": ["key", "label"],
+      "additionalProperties": false
     }
   }
 }

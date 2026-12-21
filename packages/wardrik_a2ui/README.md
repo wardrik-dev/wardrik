@@ -85,8 +85,8 @@ surface's catalog:
 ## Charts
 
 `WardrikA2UI.Catalog.wardrik/0` is Wardrik's catalog. It holds every component and function of the
-basic catalog, and `Chart`, which draws one or more series of values over time as lines, filled
-areas or bars. Each point has a time `t`, as an ISO 8601 date or date and time or as Unix
+basic catalog, with `Chart`, `Table` and `KeyValue`. `Chart` draws one or more series of values
+over time as lines, filled areas or bars. Each point has a time `t`, as an ISO 8601 date or date and time or as Unix
 milliseconds, and a value `v`:
 
 ```json
@@ -103,6 +103,42 @@ milliseconds, and a value `v`:
 `WardrikA2UI.Series.read/2` reads a chart's series in its scope, oldest point first, and leaves out
 points it can't read. A chart whose points are bound to the data model grows as `updateDataModel`
 messages arrive. `WardrikA2UI.Surface.text/1` summarizes each series in one line.
+
+## Tables and labeled values
+
+Wardrik's catalog also holds `Table` and `KeyValue`. A `Table` lists records that share fields, one
+row per record. Each column names the field it shows with `key`, and a column of numbers sits at
+the end with `"align": "end"`. The rows are a list of objects, or a binding to one:
+
+```json
+{
+  "id": "orders",
+  "component": "Table",
+  "title": "Open orders",
+  "columns": [
+    { "key": "id", "label": "Order" },
+    { "key": "total", "label": "Total", "align": "end" }
+  ],
+  "rows": { "@path": "/orders" }
+}
+```
+
+A `KeyValue` lists a few facts about one thing under an optional title, each with a label and a
+value:
+
+```json
+{
+  "id": "facts",
+  "component": "KeyValue",
+  "title": "Order A-1043",
+  "items": [{ "label": "Status", "value": { "@path": "/order/status" } }]
+}
+```
+
+`WardrikA2UI.Table.read/2` and `WardrikA2UI.KeyValue.read/2` read them as text in their scope. A
+row that isn't an object is left out, and a field a row doesn't have is empty.
+`WardrikA2UI.Surface.text/1` writes a table's rows a line each, and a labeled value as
+`label: value`, each under its title.
 
 ## Limits
 
