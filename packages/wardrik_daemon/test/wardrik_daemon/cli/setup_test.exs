@@ -169,6 +169,25 @@ defmodule WardrikDaemon.CLI.SetupTest do
     refute File.exists?(agent)
   end
 
+  test "adds the text of --instructions to the assistant's built-in instructions", context do
+    {context, _log} = script(context)
+    write(context, "env", "ANTHROPIC_API_KEY=sk\n")
+    assistant = Path.join(context.env["WARDRIK_CONFIG_DIR"], "agents/assistant.md")
+    instructions = write(context, "cloud.md", "Offer one idea at a time.\n")
+
+    assert failing(context, init() ++ ~w(--instructions none.md)) =~
+             "--instructions none.md can't be read: no such file or directory."
+
+    refute File.exists?(assistant)
+
+    assert {0, _wrote} = wardrik(context, init() ++ ["--instructions", instructions])
+
+    written = File.read!(assistant)
+    assert written =~ "\nbase: assistant\n"
+    assert String.ends_with?(written, "---\nOffer one idea at a time.")
+    refute written =~ "You are Wardrik"
+  end
+
   test "always gives the assistant web_search, and keys Brave in config.yaml where a key is set",
        context do
     {context, _log} = script(context)

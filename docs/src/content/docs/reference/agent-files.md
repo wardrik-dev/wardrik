@@ -46,6 +46,7 @@ issues need an engineer.
 | `display_name` | display name; default: the name |
 | `description` | a short description |
 | `instructions` | the system prompt; the Markdown body |
+| `base` | built-in instructions that come before the body, kept up to date by each release: `assistant`, the [assistant's](/build/assistant/#assistant-configuration) (files only) |
 | `model` | the model, as `provider:model`, or the name of one of `config.yaml`'s [`models.endpoints`](/reference/config/#models) |
 | [`tools`](#tools) | the tools it can call |
 | `keep_reasoning` | whether the history keeps the model's reasoning after each turn; default `false`, so a finished turn's reasoning is removed |

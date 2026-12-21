@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- An agent file's `base` names built-in instructions that come before its body, and each release
+  keeps them up to date. `base: assistant` gives the assistant's.
+- `wardrik init` writes `base: assistant` in place of a copy of the assistant's instructions, and
+  `--instructions FILE` writes the file's text into the body. See the upgrade step to follow the
+  release.
+
 ## 0.1.15 (2026-12-20)
 
 - `wardrik agent conversations [AGENT] [--search TEXT]` lists conversations by title, the one with

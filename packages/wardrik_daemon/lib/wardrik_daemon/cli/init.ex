@@ -35,13 +35,15 @@ defmodule WardrikDaemon.CLI.Init do
         no_service: :boolean,
         no_ask: :boolean,
         set: :keep,
-        answers: :string
+        answers: :string,
+        instructions: :string
       ],
       summary: "set up the assistant, its model and key, and the daemon to run it",
       details: [
         "It asks what it needs and never overwrites a file. Without a terminal, use --provider,",
         "--model and --key-from-env VAR. --yes installs the systemd service, --no-service skips",
         "it, and --no-ask skips the first question. --org names the org (default: default).",
+        "--instructions FILE adds the file's text to the assistant's built-in instructions.",
         "",
         "Then it offers what it finds here, such as Claude Code for coding. --set KEY=VALUE and",
         "--answers FILE, YAML or - for stdin, answer the offers, as --set coding.claude=true.",
@@ -56,11 +58,12 @@ defmodule WardrikDaemon.CLI.Init do
     find_key_variable(cx)
 
     with {:ok, given} <- Answers.parse_given(flags),
+         {:ok, instructions} <- read_instructions(flags),
          {:ok, provider, variable} <- provider(flags, cx),
          {:ok, model} <- model(flags, cx, provider),
          {:ok, key} <- key(flags, cx, variable),
          {:ok, configured, asked} <- configure(cx, given, flags, "#{provider}:#{model}"),
-         wrote = configured ++ write(cx),
+         wrote = configured ++ write(cx, instructions),
          {:ok, set_up, commands} <- set_up(cx, given, flags, asked),
          cx = %{Context.new(cx.env) | terminal: cx.terminal},
          seal = fn -> seal(cx, variable, key) end,
@@ -258,9 +261,21 @@ defmodule WardrikDaemon.CLI.Init do
         )
   end
 
-  defp write(cx) do
+  defp read_instructions(%{instructions: path}) do
+    case File.read(path) do
+      {:ok, text} ->
+        {:ok, String.trim(text)}
+
+      {:error, reason} ->
+        {:error, "--instructions #{path} can't be read: #{:file.format_error(reason)}."}
+    end
+  end
+
+  defp read_instructions(_flags), do: {:ok, ""}
+
+  defp write(cx, instructions) do
     for {name, text, mode} <- [
-          {"agents/assistant.md", assistant(), 0o644},
+          {"agents/assistant.md", assistant(instructions), 0o644},
           {"env", env(), 0o600}
         ],
         written?(cx, Dirs.config(cx.dirs, name), text, mode),
@@ -570,12 +585,11 @@ defmodule WardrikDaemon.CLI.Init do
   # Every 6 hours it checks how things run, and fixes what its calls can. Each check is a model
   # call with its tools, tens of thousands of tokens. Its policy is the default the approvals
   # question writes.
-  defp assistant do
-    front_door = Application.app_dir(:wardrik_daemon, "priv/front_door.md")
-
+  defp assistant(instructions) do
     """
     ---
     description: "Turns what people ask for into work that runs."
+    base: assistant
     tools: [assistant]
     context: [MEMORY.md]
     idle_timeout: infinity
@@ -587,7 +601,7 @@ defmodule WardrikDaemon.CLI.Init do
           the doctor's checks, and each node's memory. Fix what a call of yours can fix, and say
           what you did and what needs a person. When nothing does, answer NO_REPLY.
     ---
-    """ <> File.read!(front_door)
+    """ <> instructions
   end
 
   defp env do

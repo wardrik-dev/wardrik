@@ -43,6 +43,16 @@ releases doesn't require emptying the store. The one exception is in
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
 
+### To 0.1.16: the assistant's built-in instructions
+
+The assistant's instructions are now built in, and each release keeps them up to date.
+`wardrik init` writes `base: assistant` and leaves the body for your own instructions. A file
+without `base` keeps the instructions it holds. To follow the release from now on:
+
+1. In `agents/assistant.md`, add `base: assistant` to the frontmatter.
+2. Remove the body, unless you changed it. If you added to it, keep only your additions.
+3. Run `wardrik reload`.
+
 ### To 0.1.15: built-in roles, policies and tools
 
 The roles `workers` and `maintainer`, the policies `careful`, `balanced` and `hands-off`, and the
