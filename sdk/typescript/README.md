@@ -94,6 +94,22 @@ await thread.clear();
 * Each conversation has its own history and shares the agent's definition.
 * `define`, `forget`, `spawn` and the trigger methods always act on the agent.
 
+To start a new conversation, make its ID with `newConversationId`. The conversation begins with
+its first message, and takes its title from that message:
+
+```ts
+import { newConversationId } from "@wardrik/sdk";
+
+const chat = wardrik.agent("agt_support", { conversation: newConversationId() });
+await chat.reply("Draft the release notes.");
+
+const { conversations } = await wardrik.conversations.list({ agent: "agt_support" });
+```
+
+`conversations.list` lists conversations by title, the one with the latest message first. It takes
+`sender` to list the conversations a person started, and `query` to find titles that contain some
+text.
+
 ## Chat with the AI SDK
 
 `@wardrik/sdk/ai` connects a Wardrik agent to the `useChat` hook of the [AI SDK](https://ai-sdk.dev).

@@ -647,7 +647,7 @@ defmodule WardrikSlackTest do
 
     defp texts(blocks), do: Enum.map(blocks, &(get_in(&1, ["text", "text"]) || ""))
 
-    test "shows the member's agents and the calls they wait on, linked to their threads",
+    test "shows the member's agents, the calls they wait on and their conversations, by title",
          context do
       event(context, open_home())
       assert_receive {:slack, "views.publish", %{"user_id" => "U3", "view" => view}}
@@ -657,7 +657,9 @@ defmodule WardrikSlackTest do
                "Agents",
                "*agt_triage* · Idle\nSorts the inbox.",
                "Waiting for a decision",
-               "Nothing is waiting for a decision."
+               "Nothing is waiting for a decision.",
+               "Your conversations",
+               "You have no conversations with these agents yet."
              ]
 
       event(context, message("<@UBOT> echo hi", "1.1"))
@@ -666,10 +668,15 @@ defmodule WardrikSlackTest do
       event(context, open_home())
       assert_receive {:slack, "views.publish", %{"view" => %{"blocks" => blocks}}}
 
-      assert [_agents, agent, _waiting, call] = texts(blocks)
+      assert [_agents, agent, _waiting, call, _yours, yours] = texts(blocks)
       assert agent == "*agt_triage* · Waiting on 1 conversation\nSorts the inbox."
-      assert call =~ "`echo`"
-      assert call =~ "<https://acme.slack.com/archives/C1/p1.1|Open the thread to decide>"
+
+      assert call ==
+               "*echo hi*\n`echo`  Run echo?\n" <>
+                 "<https://acme.slack.com/archives/C1/p1.1|Open the thread to decide>"
+
+      assert yours ==
+               "*echo hi* · agt_triage\n<https://acme.slack.com/archives/C1/p1.1|Open the thread>"
     end
 
     test "tells a member nobody knows why there's nothing to show", context do

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - The Home tab reads which conversations wait for a decision from `conversations.list`.
+- The Home tab shows the title of the conversation each waiting call is in, and lists the
+  member's ten most recent conversations by title, each linked to its thread in Slack.
 
 ## 0.1.0 (2026-12-14)
 
