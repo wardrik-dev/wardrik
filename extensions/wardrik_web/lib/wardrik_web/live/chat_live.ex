@@ -295,8 +295,7 @@ defmodule WardrikWeb.ChatLive do
         }
       >
         <b>{Map.get(@names, waiting["agent"]["id"], waiting["agent"]["id"])}</b>
-        is waiting for your approval to use
-        <code>{Timeline.tool_name(waiting["interrupt"]["name"])}</code>
+        is waiting for <Timeline.waiting_for interrupt={waiting["interrupt"]} />
         <span class="go">Review →</span>
       </.link>
     </div>

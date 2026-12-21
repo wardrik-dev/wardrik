@@ -27,6 +27,25 @@ defmodule WardrikWeb.ComponentsTest do
            ]
   end
 
+  test "says what a waiting call waits on a person for, by why it waits" do
+    say = fn reason, name ->
+      interrupt = %{"reason" => reason, "name" => name}
+
+      html = render_component(&WardrikWeb.Timeline.waiting_for/1, interrupt: interrupt)
+
+      html
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.text()
+    end
+
+    assert say.("tool_approval", "github__create_issue") ==
+             "your approval to use github/create_issue"
+
+    assert say.("model_approval", nil) == "your approval to call the model"
+    assert say.("ceiling_approval", nil) == "your approval to go over its budget"
+    assert say.("in_doubt", "send_email") == "you to say whether to run send_email again"
+  end
+
   test "says what an agent is doing" do
     tool = %{"name" => "github__create_issue"}
 
