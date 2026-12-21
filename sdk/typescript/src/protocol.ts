@@ -998,6 +998,10 @@ export interface Ask2 {
    * The data model of the surface that the action came from, when the surface asks for it with sendDataModel.
    */
   data_model?: {};
+  /**
+   * Whether a new conversation is private to the sender. A message that starts a conversation directly, not through a channel, a trigger or another agent, makes it private without this. A message in an existing conversation ignores it.
+   */
+  private?: boolean;
 }
 /**
  * What agent.ask answers: the message's id, and the cursor at the end of the agent's log. The turn that answers the message is written after that cursor.
@@ -1157,15 +1161,15 @@ export interface Connections {
   connections: Connection[];
 }
 /**
- * One conversation of conversations.list: an agent's history apart from its main one, with its title and who started it.
+ * One conversation of conversations.list: an agent's history apart from its main one, with its title and who started it. A private conversation's title shows only to its participants.
  */
 export interface Conversation {
   agent: AgentId;
   id: ConversationId;
   /**
-   * The start of the conversation's first message.
+   * The start of the conversation's first message. Absent from a private conversation that the caller isn't part of.
    */
-  title: string;
+  title?: string;
   /**
    * When its first message arrived.
    */
@@ -1180,6 +1184,10 @@ export interface Conversation {
    * The name of the trigger that sent its first message. Absent if no trigger did.
    */
   trigger?: string;
+  /**
+   * The IDs of the people a private conversation belongs to. Only they read its messages. Absent from a shared conversation, which anyone who may read the agent reads.
+   */
+  participants?: string[];
   /**
    * Whether it waits for a message, answers one, waits for a person, sleeps until a message arrives, or can't start because its saved state can't be read.
    */
@@ -2941,6 +2949,10 @@ export interface MessageCreatedData {
    * The A2UI 1.0 action of a click on a surface that the agent showed, when the message is such a click. Absent otherwise.
    */
   action?: {};
+  /**
+   * Whether the sender asked for a new conversation to be private to them. Absent when they didn't.
+   */
+  private?: boolean;
 }
 /**
  * Text of an assistant message as it streams. Live: never stored.

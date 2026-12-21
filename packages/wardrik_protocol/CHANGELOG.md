@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `agent.ask` takes `private`, which makes a new conversation private to the sender, as a channel
+  does for a direct message. `message.created` carries it.
+- `conversations.list` gives a private conversation's `participants`, and leaves out its `title`
+  for anyone else.
+
 ## 0.1.10 (2026-12-20)
 
 - `interrupts.list` entries and the agents of `deployment.runtime` have `title`, the title of the

@@ -9,6 +9,8 @@ defmodule Wardrik.Operations.Conversations do
     * A record stays after event retention drops the events it was made from.
     * Forgetting an agent deletes the records of its conversations. Clearing a conversation keeps
       its record.
+    * The record says who reads the conversation. `Wardrik.Operations.Privacy` keeps a private
+      conversation to its participants.
   """
 
   @behaviour Wardrik.Format
@@ -16,8 +18,10 @@ defmodule Wardrik.Operations.Conversations do
   alias Wardrik.Error
   alias Wardrik.EventLog.Encoder.Value
   alias Wardrik.EventLog.Timeline
+  alias Wardrik.Operations.Conversations.Access
   alias Wardrik.Operations.Conversations.Messages
   alias Wardrik.Operations.Conversations.Record
+  alias Wardrik.Operations.Privacy
   alias Wardrik.Operations.Snapshot
   alias Wardrik.Operations.Visible
   alias Wardrik.Scope
@@ -26,7 +30,7 @@ defmodule Wardrik.Operations.Conversations do
   @default_limit 50
 
   @impl Wardrik.Format
-  def version, do: 1
+  def version, do: 2
 
   @impl Wardrik.Format
   def dump(%Record{} = record) do
@@ -40,10 +44,19 @@ defmodule Wardrik.Operations.Conversations do
     |> Value.put("sender", record.sender)
     |> Value.put("via", record.via)
     |> Value.put("trigger", record.trigger)
+    |> put_participants(record.access)
   end
 
   @impl Wardrik.Format
   def load(1, json) do
+    access = Access.choose(json)
+
+    json
+    |> put_participants(access)
+    |> then(&load(2, &1))
+  end
+
+  def load(2, json) do
     {:ok, started_at, _offset} = DateTime.from_iso8601(json["started_at"])
     {:ok, last_message_at, _offset} = DateTime.from_iso8601(json["last_message_at"])
 
@@ -56,9 +69,16 @@ defmodule Wardrik.Operations.Conversations do
        last_message_at: last_message_at,
        sender: json["sender"],
        via: json["via"],
-       trigger: json["trigger"]
+       trigger: json["trigger"],
+       access: read_access(json)
      }}
   end
+
+  defp put_participants(json, :shared), do: json
+  defp put_participants(json, {:private, ids}), do: Map.put(json, "participants", ids)
+
+  defp read_access(%{"participants" => ids}), do: {:private, ids}
+  defp read_access(_json), do: :shared
 
   @doc """
   Lists the conversations of the agents that `scope` may see. The conversation with the latest
@@ -77,7 +97,7 @@ defmodule Wardrik.Operations.Conversations do
     limit = Map.get(input, "limit", @default_limit)
 
     with {:ok, start} <- read_cursor(input["after"]) do
-      filters = build_filters(input)
+      filters = build_filters(scope, input)
 
       listed =
         wardrik
@@ -88,7 +108,7 @@ defmodule Wardrik.Operations.Conversations do
         |> Enum.take(limit + 1)
 
       {page, next} = paginate(listed, limit)
-      {:ok, %{"conversations" => Enum.map(page, &describe(wardrik, &1)), "next" => next}}
+      {:ok, %{"conversations" => Enum.map(page, &describe(scope, &1)), "next" => next}}
     end
   end
 
@@ -101,6 +121,34 @@ defmodule Wardrik.Operations.Conversations do
   def list_saved(wardrik, agent) do
     prefix = encode_prefix(agent)
     read_records(wardrik, prefix)
+  end
+
+  @doc "Returns the record of the conversation `key`, or `nil` when it has none."
+  @spec fetch_saved(Wardrik.t(), Wardrik.EventLog.log()) :: Record.t() | nil
+  def fetch_saved(wardrik, {agent, id}) do
+    key = encode_key(agent, id)
+
+    wardrik
+    |> store()
+    |> Wardrik.Store.get(key)
+  end
+
+  @doc """
+  Writes the record of the conversation `key` from its first message, `data`, as the
+  `message.created` event encodes it, unless the conversation has a record. `agent.ask` writes it
+  before the message reaches the agent, so a private conversation is never without its record.
+  """
+  @spec start(Wardrik.t(), Wardrik.EventLog.log(), map()) :: :ok
+  def start(wardrik, {agent, id}, data) do
+    store = store(wardrik)
+    key = encode_key(agent, id)
+
+    if Wardrik.Store.get(store, key) == nil do
+      record = start_record(agent, id, DateTime.utc_now(), data)
+      {:ok, _vsn} = Wardrik.Store.put(store, key, record)
+    end
+
+    :ok
   end
 
   @doc """
@@ -150,23 +198,24 @@ defmodule Wardrik.Operations.Conversations do
   end
 
   @doc """
-  Puts the title of the conversation `key` into `output`, as `"title"`. Leaves `output` as it is
-  for an agent's main conversation, and for a conversation that has no record yet.
+  Puts the title of the conversation `key` into `output`, as `"title"`, when `scope` reads the
+  conversation. Leaves `output` as it is for an agent's main conversation, and for a conversation
+  that has no record yet.
   """
-  @spec put_title(map(), Wardrik.t(), Wardrik.EventLog.log()) :: map()
-  def put_title(output, _wardrik, {_agent, nil}), do: output
+  @spec put_title(map(), Scope.t(), Wardrik.EventLog.log()) :: map()
+  def put_title(output, _scope, {_agent, nil}), do: output
 
-  def put_title(output, wardrik, {agent, id}) do
-    key = encode_key(agent, id)
+  def put_title(output, %Scope{wardrik: wardrik} = scope, key) do
+    record = fetch_saved(wardrik, key)
+    put_readable(output, scope, record)
+  end
 
-    record =
-      wardrik
-      |> store()
-      |> Wardrik.Store.get(key)
+  defp put_readable(output, _scope, nil), do: output
 
-    case record do
-      nil -> output
-      %Record{title: title} -> Map.put(output, "title", title)
+  defp put_readable(output, scope, %Record{title: title, access: access}) do
+    case Access.reads?(scope, access) do
+      true -> Map.put(output, "title", title)
+      false -> output
     end
   end
 
@@ -217,7 +266,8 @@ defmodule Wardrik.Operations.Conversations do
       last_message_at: now,
       sender: nil,
       via: nil,
-      trigger: nil
+      trigger: nil,
+      access: :shared
     }
   end
 
@@ -233,7 +283,8 @@ defmodule Wardrik.Operations.Conversations do
       last_message_at: time,
       sender: data["sender"],
       via: data["via"],
-      trigger: data["trigger"]
+      trigger: data["trigger"],
+      access: Access.choose(data)
     }
   end
 
@@ -251,7 +302,7 @@ defmodule Wardrik.Operations.Conversations do
   defp shorten(text, length) when length <= @title_length, do: text
   defp shorten(text, _length), do: String.slice(text, 0, @title_length - 1) <> "…"
 
-  defp describe(wardrik, record) do
+  defp describe(%Scope{wardrik: wardrik} = scope, record) do
     key = {record.agent, record.id}
 
     activity =
@@ -274,25 +325,26 @@ defmodule Wardrik.Operations.Conversations do
     |> Value.put("sender", record.sender)
     |> Value.put("via", record.via)
     |> Value.put("trigger", record.trigger)
+    |> Privacy.describe(scope, record.access)
   end
 
   defp wanted?(scope, filters, record),
     do: Visible.visible?(scope, %{}, record.agent) and Enum.all?(filters, & &1.(record))
 
-  defp build_filters(input) do
+  defp build_filters(scope, input) do
     input
     |> Map.take(["sender", "query"])
-    |> Enum.map(&build_filter/1)
+    |> Enum.map(&build_filter(scope, &1))
   end
 
-  defp build_filter({"sender", id}), do: &match?(%{sender: %{"id" => ^id}}, &1)
+  defp build_filter(_scope, {"sender", id}), do: &match?(%{sender: %{"id" => ^id}}, &1)
 
-  defp build_filter({"query", query}) do
+  defp build_filter(scope, {"query", query}) do
     wanted = String.downcase(query)
 
     fn record ->
       title = String.downcase(record.title)
-      String.contains?(title, wanted)
+      Access.reads?(scope, record.access) and String.contains?(title, wanted)
     end
   end
 

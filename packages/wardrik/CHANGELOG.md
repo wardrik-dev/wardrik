@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- A conversation that a person starts directly, through an app that acts for them, or by a direct
+  message on a channel is private to them. Only they, and an agent that acts for them, read its
+  title, messages, timeline, events and calls, send it messages or clear it. Others who may read
+  the agent see that it exists, its status and its runs, and may cancel or stop it. Whoever may
+  decide the agent's calls sees each waiting call in it, without the rest of the conversation.
+  Conversations that a room, a trigger or another agent starts stay shared. The authorizer gets
+  a conversation's `participants` in its context. Saved conversation records are upgraded by the
+  same rule, with channel conversations shared.
+
 ## 0.1.11 (2026-12-20)
 
 - The `agents/*` tools include `conversations_list`, which lists the conversations an agent may

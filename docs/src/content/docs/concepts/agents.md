@@ -45,6 +45,21 @@ show each agent once, with a count of its conversations. To find a conversation,
 [`GET /v1/conversations`](/reference/http-api/#list-conversations), which puts the conversation
 with the latest message first and can match words in the title.
 
+### Private conversations
+
+A conversation that a person starts is private to that person. This covers a conversation started
+from the web chat, from the command line, from an app that acts for the person, or by a direct
+message to the bot on a channel such as Slack. A conversation that starts in a room on a channel,
+from a trigger, or from another agent is shared with everyone who may read the agent. An agent's
+main conversation is always shared.
+
+Only the people in a private conversation read its title, messages, timeline and events. Only they
+send it messages or clear it. An agent that acts for one of them reads it too. Everyone else who
+may read the agent, admins included, sees what surrounds the conversation: that it exists, who
+started it, its status, and its runs and their cost. They may cancel or stop it. A person who may
+decide the agent's tool calls sees each call in it that waits for a decision, with the call's
+arguments but without the rest of the conversation, and decides it.
+
 ## Turns
 
 A turn processes queued messages, runs tool calls, and produces a reply:

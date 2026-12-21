@@ -7,6 +7,8 @@
 - `wardrik init` writes `base: assistant` in place of a copy of the assistant's instructions, and
   `--instructions FILE` writes the file's text into the body. See the upgrade step to follow the
   release.
+- `wardrik agent conversations` and `wardrik agent ls --all` show "Private conversation" for a
+  conversation that is private to someone else.
 
 ## 0.1.15 (2026-12-20)
 

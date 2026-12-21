@@ -5,6 +5,7 @@ defmodule Wardrik.Operations.ConversationsTest do
   import Wardrik.Test.Wardrik
 
   alias Wardrik.Operations.Conversations
+  alias Wardrik.Operations.Conversations.Access
   alias Wardrik.Operations.Conversations.Recorder
   alias Wardrik.Principal
   alias Wardrik.Testing.Model
@@ -99,8 +100,11 @@ defmodule Wardrik.Operations.ConversationsTest do
     ask(scope, "c3", "Hiring plan")
     record(wardrik)
 
-    assert [%{"id" => "c2"}, %{"id" => "c1"}] = list(scope, %{"query" => "INVOICE"})
-    assert [%{"id" => "c2"}] = list(scope, %{"sender" => "acme/@ana"})
+    assert [%{"id" => "c1"}] = list(scope, %{"query" => "INVOICE"})
+    assert [%{"id" => "c2"}] = list(ana, %{"query" => "INVOICE"})
+    assert [%{"id" => "c2"} = theirs] = list(scope, %{"sender" => "acme/@ana"})
+    assert theirs["participants"] == ["acme/@ana"]
+    refute Map.has_key?(theirs, "title")
     assert list(scope, %{"agent" => "acme/other"}) == []
 
     assert %{"conversations" => [%{"id" => "c3"}, %{"id" => "c2"}], "next" => next} =
@@ -160,5 +164,43 @@ defmodule Wardrik.Operations.ConversationsTest do
 
     run!(scope, "agent.forget", %{"agent" => "acme/triage"})
     assert list(scope, %{}) == []
+  end
+
+  test "keeps a conversation private to the person who starts it directly or by a direct message" do
+    maria = %{"sender" => %{"id" => "acme/@maria"}}
+    slack = Map.put(maria, "via", %{"channel" => "slack"})
+
+    private = [
+      maria,
+      Map.put(maria, "via", %{"app" => "tok_1"}),
+      Map.put(slack, "private", true)
+    ]
+
+    shared = [
+      slack,
+      Map.put(maria, "via", %{"agent" => "acme/front"}),
+      Map.put(maria, "trigger", "daily"),
+      %{}
+    ]
+
+    for data <- private, do: assert(Access.choose(data) == {:private, ["acme/@maria"]})
+    for data <- shared, do: assert(Access.choose(data) == :shared)
+  end
+
+  test "reads a record stored before conversations were private, as the rule decides it" do
+    json = %{
+      "agent" => "acme/triage",
+      "id" => "c1",
+      "title" => "Plan",
+      "started_at" => "2026-12-01T10:00:00Z",
+      "last_message_at" => "2026-12-01T10:05:00Z",
+      "sender" => %{"id" => "acme/@maria"}
+    }
+
+    assert {:ok, %{access: {:private, ["acme/@maria"]}} = record} = Conversations.load(1, json)
+    assert Conversations.load(2, Conversations.dump(record)) == {:ok, record}
+
+    room = Map.put(json, "via", %{"channel" => "slack"})
+    assert {:ok, %{access: :shared}} = Conversations.load(1, room)
   end
 end

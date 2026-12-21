@@ -14,7 +14,7 @@ defmodule Wardrik.Operations.Runtime do
 
   @doc "Returns resource use for each node, and the running agents that use the most memory."
   @spec deployment(Wardrik.Scope.t(), map()) :: {:ok, map()}
-  def deployment(%Wardrik.Scope{wardrik: wardrik}, input) do
+  def deployment(%Wardrik.Scope{wardrik: wardrik} = scope, input) do
     agents = Wardrik.agents(wardrik)
 
     running =
@@ -45,7 +45,7 @@ defmodule Wardrik.Operations.Runtime do
       |> Enum.flat_map(fn {_node, agents} -> agents end)
       |> Enum.sort_by(& &1["memory_bytes"], :desc)
       |> Enum.take(input["limit"] || @limit)
-      |> Enum.map(&put_title(&1, wardrik))
+      |> Enum.map(&put_title(&1, scope))
 
     {:ok, %{"nodes" => Enum.map(measured, fn {node, _agents} -> node end), "agents" => top}}
   end
@@ -127,9 +127,9 @@ defmodule Wardrik.Operations.Runtime do
     put_present(stats, "conversation", conversation)
   end
 
-  defp put_title(stats, wardrik) do
+  defp put_title(stats, scope) do
     key = {stats["agent"], stats["conversation"]}
-    Wardrik.Operations.Conversations.put_title(stats, wardrik, key)
+    Wardrik.Operations.Conversations.put_title(stats, scope, key)
   end
 
   defp put_present(map, _key, nil), do: map

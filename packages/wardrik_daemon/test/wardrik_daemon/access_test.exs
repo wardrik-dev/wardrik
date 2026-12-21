@@ -213,7 +213,8 @@ defmodule WardrikDaemon.AccessTest do
              Client.run(token, "agent.read", %{"agent" => context.growth})
   end
 
-  test "a conversation is reached through its agent alone", context do
+  test "a conversation is reached through its agent alone, and read by its participants",
+       context do
     Wardrik.Testing.Model.answer(context.fake, [Wardrik.Testing.Model.text("Done.")])
 
     {:ok, %Wardrik.Reply{}} =
@@ -223,7 +224,11 @@ defmodule WardrikDaemon.AccessTest do
     gus = client(context, "user:growth/@gus")
     conversation = %{"agent" => context.growth, "conversation" => "C1"}
 
-    assert {:ok, %{"events" => [_ | _]}} = Client.run(gus, "agent.events", conversation)
+    assert {:error, "forbidden", _message} = Client.run(gus, "agent.events", conversation)
+
+    assert {:ok, %{"events" => [_ | _]}} =
+             Wardrik.run(context.admin, "agent.events", conversation)
+
     assert {:ok, %{"conversation" => "C1"}} = Client.run(gus, "agent.read", conversation)
 
     for operation <- ["agent.events", "agent.read", "agent.timeline", "agent.cancel"] do
@@ -236,7 +241,9 @@ defmodule WardrikDaemon.AccessTest do
     assert {:ok, %{"agents" => listed}} = Client.run(gus, "agents.list", %{})
     assert %{"conversations" => 1} = Enum.find(listed, &(&1["id"] == context.growth))
     assert {:ok, %{"conversations" => [held]}} = Client.run(gus, "conversations.list", %{})
-    assert %{"agent" => growth, "id" => "C1", "title" => "Hi"} = held
+    assert %{"agent" => growth, "id" => "C1", "participants" => [admin]} = held
+    assert admin == context.admin.principal.id
+    refute Map.has_key?(held, "title")
     assert growth == context.growth
     assert {:ok, %{"conversations" => []}} = Client.run(ana, "conversations.list", %{})
 
@@ -247,6 +254,6 @@ defmodule WardrikDaemon.AccessTest do
     assert {:ok, %{"events" => events}} = Client.run(ana, "events.list", named)
     refute Enum.any?(events, &(&1["agent"] == context.growth))
     assert {:ok, %{"events" => events}} = Client.run(gus, "events.list", named)
-    assert Enum.any?(events, &(&1["conversation"] == "C1"))
+    refute Enum.any?(events, &(&1["conversation"] == "C1"))
   end
 end

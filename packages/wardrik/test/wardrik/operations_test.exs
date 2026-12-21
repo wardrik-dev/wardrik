@@ -672,4 +672,140 @@ defmodule Wardrik.OperationsTest do
 
     assert %{"events" => []} = run!(scope, "audit.list", %{"starting_after" => next})
   end
+
+  describe "a private conversation" do
+    setup %{fake: fake, wardrik: wardrik, scope: scope} do
+      echo = calling([call("call_1", "echo", %{"text" => "hi"})])
+      answers(fake, [echo, echo, answer("Done.")])
+      start_agent(wardrik, "acme/triage", conversation: "P1")
+
+      run!(scope, "agent.ask", %{
+        "agent" => "acme/triage",
+        "conversation" => "P1",
+        "content" => "Echo"
+      })
+
+      until("wardrik.run.interrupted")
+
+      %{private: %{"agent" => "acme/triage", "conversation" => "P1"}, ana: ana(wardrik)}
+    end
+
+    defp ana(wardrik), do: Wardrik.as(wardrik, %Wardrik.Principal{id: "acme/@ana"})
+
+    test "lets only its participants read, change or ask in it", %{
+      scope: scope,
+      ana: ana,
+      private: private
+    } do
+      sample = %{
+        "content" => "Hi",
+        "interrupt" => "call_1",
+        "name" => "coding",
+        "policy" => %{}
+      }
+
+      content = ~w(agent.ask agent.authorization agent.calls agent.clear agent.events
+                   agent.policy_replay agent.timeline)
+
+      for %{conversation: route, id: id} = operation <- WardrikProtocol.operations(),
+          route,
+          id in content do
+        input =
+          sample
+          |> Map.take(Map.keys(operation.input["properties"]))
+          |> Map.merge(private)
+
+        assert assert_refused(ana, id, input) == :forbidden, id
+      end
+
+      assert %{"events" => [_event | _events]} = run!(scope, "agent.events", private)
+      assert %{"items" => [_item | _items]} = run!(scope, "agent.timeline", private)
+    end
+
+    test "shows others what surrounds it, and the calls they may decide", %{
+      scope: scope,
+      ana: ana,
+      private: private
+    } do
+      assert %{"status" => "parked", "interrupts" => [], "activity" => activity} =
+               run!(ana, "agent.read", private)
+
+      refute Enum.any?(activity["doing"], &Map.has_key?(&1, "interrupts"))
+      assert %{"interrupts" => [%{"id" => "call_1"}]} = run!(scope, "agent.read", private)
+      assert %{"runs" => [_run]} = run!(ana, "agent.runs", private)
+
+      assert [%{"id" => "P1", "participants" => ["acme/@maria"]} = listed] =
+               run!(ana, "conversations.list", %{})["conversations"]
+
+      refute Map.has_key?(listed, "title")
+
+      assert [%{"title" => "Echo"}] = run!(scope, "conversations.list", %{})["conversations"]
+
+      assert [%{"conversation" => "P1", "interrupt" => %{"id" => "call_1"}} = waiting] =
+               run!(ana, "interrupts.list", %{})["interrupts"]
+
+      refute Map.has_key?(waiting, "title")
+
+      agents = %{"agents" => ["acme/triage"]}
+      assert run!(ana, "events.list", agents)["events"] == []
+      assert [_event | _events] = run!(scope, "events.list", agents)["events"]
+
+      assert %{"decisions" => [%{"decision" => "approved"}]} =
+               run!(ana, "agent.approve", Map.put(private, "interrupt", "call_1"))
+    end
+
+    test "keeps its calls from those who may not decide them", %{wardrik: wardrik} do
+      reader =
+        build_limited_scope(wardrik, %Wardrik.Principal{id: "acme/@ana"},
+          roles: [:reader],
+          agents_of: ["acme"]
+        )
+
+      assert run!(reader, "interrupts.list", %{})["interrupts"] == []
+    end
+
+    test "tells the authorizer its participants", %{wardrik: wardrik, private: private} do
+      test = self()
+
+      decide = fn request ->
+        send(test, {:authorize, request})
+        :ok
+      end
+
+      scope = Wardrik.as(wardrik, maria(), context: %{decide: decide})
+      run!(scope, "agent.read", private)
+
+      assert_received {:authorize,
+                       %{context: %{conversation: "P1", participants: ["acme/@maria"]}}}
+    end
+
+    test "is started by a direct message on a channel, but not by one in a room", %{
+      wardrik: wardrik,
+      ana: ana
+    } do
+      slack = Wardrik.as(wardrik, maria(), actor: {:channel, "slack"})
+
+      for {conversation, private?} <- [{"D1", true}, {"R1", false}] do
+        start_agent(wardrik, "acme/triage", conversation: conversation)
+
+        run!(slack, "agent.ask", %{
+          "agent" => "acme/triage",
+          "conversation" => conversation,
+          "content" => "Hello",
+          "private" => private?
+        })
+      end
+
+      listed =
+        ana
+        |> run!("conversations.list", %{})
+        |> Map.fetch!("conversations")
+        |> Map.new(&{&1["id"], &1})
+
+      assert %{"participants" => ["acme/@maria"]} = listed["D1"]
+      refute Map.has_key?(listed["D1"], "title")
+      assert %{"title" => "Hello"} = listed["R1"]
+      refute Map.has_key?(listed["R1"], "participants")
+    end
+  end
 end

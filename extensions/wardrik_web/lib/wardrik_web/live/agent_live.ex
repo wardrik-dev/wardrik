@@ -679,7 +679,9 @@ defmodule WardrikWeb.AgentLive do
         <tbody>
           <tr :for={entry <- @conversations} :key={entry["id"]}>
             <td class="lead">
-              <.link navigate={@path.(entry["id"], nil)} title={entry["id"]}>{entry["title"]}</.link>
+              <.link navigate={@path.(entry["id"], open_tab(entry))} title={entry["id"]}>
+                {entry["title"] || "Private conversation"}
+              </.link>
             </td>
             <td data-label="Status"><.status value={entry["status"]} /></td>
             <td class="num" data-label="Waiting">{entry["waiting"]}</td>
@@ -910,4 +912,7 @@ defmodule WardrikWeb.AgentLive do
     {:ok, started, _offset} = DateTime.from_iso8601(run["started_at"])
     DateTime.to_date(started)
   end
+
+  defp open_tab(%{"title" => _title}), do: nil
+  defp open_tab(_private), do: "runs"
 end
