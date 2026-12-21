@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Settings page opens when config.yaml sets a list of names, such as `defaults.tools`. Before,
+  it failed to open.
 - A call that waits for a person says what it waits for: approval to use a tool, to call the
   model or to go over a budget, or word on whether to run a call lost in a crash again. Before,
   each one said it waited for approval to use a tool.

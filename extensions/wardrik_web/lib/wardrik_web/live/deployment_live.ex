@@ -140,11 +140,9 @@ defmodule WardrikWeb.DeploymentLive do
   defp list_fixed(section, config),
     do: for(field <- section.fields, is_map_key(config, field), do: {field, config[field]})
 
-  defp format(rows) when is_list(rows), do: Enum.map_join(rows, ", ", &format_row/1)
-  defp format(row) when is_map(row), do: format_row(row)
+  defp format(values) when is_list(values), do: Enum.map_join(values, ", ", &format/1)
+  defp format(row) when is_map(row), do: Enum.map_join(row, " ", &format_column/1)
   defp format(value), do: to_string(value)
-
-  defp format_row(row), do: Enum.map_join(row, " ", &format_column/1)
 
   defp format_column({key, value}) do
     values = List.wrap(value)

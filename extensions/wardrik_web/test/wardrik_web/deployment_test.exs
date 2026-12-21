@@ -43,6 +43,7 @@ defmodule WardrikWeb.DeploymentTest do
     {:ok, view, html} = live(sign_in("ana"), "/ops/settings")
     assert html =~ "Set in configuration"
     assert html =~ "local:small"
+    assert html =~ "servers/*, assistant"
     refute has_element?(view, "input[name='input[max_per_node]']")
     assert has_element?(view, "input[name='input[retention]'][value='7']")
 

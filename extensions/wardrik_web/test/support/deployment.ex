@@ -27,6 +27,10 @@ defmodule WardrikWeb.Test.Deployment do
       "agents" => %{
         "type" => "object",
         "properties" => %{"max_per_node" => %{"type" => "integer"}}
+      },
+      "defaults" => %{
+        "type" => "object",
+        "properties" => %{"tools" => %{"type" => "array", "items" => %{"type" => "string"}}}
       }
     }
   }
@@ -64,6 +68,7 @@ defmodule WardrikWeb.Test.Deployment do
       "saved" => saved,
       "config" => %{
         "agents" => %{"max_per_node" => 200},
+        "defaults" => %{"tools" => ["servers/*", "assistant"]},
         "models" => %{"gateway" => %{"max_concurrency" => %{"local:small" => 2}}}
       },
       "schema" => @schema
