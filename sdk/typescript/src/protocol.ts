@@ -871,6 +871,10 @@ export interface AgentRuntime {
    */
   conversation?: string;
   /**
+   * The conversation's title, as conversations.list gives it. Present in deployment.runtime for a conversation that has a record.
+   */
+  title?: string;
+  /**
    * The node the agent runs on.
    */
   node: string;
@@ -1359,6 +1363,10 @@ export interface Interrupts {
       id: AgentId;
     };
     conversation?: ConversationId;
+    /**
+     * The conversation's title, as conversations.list gives it. Absent for an agent's main conversation, and for a conversation that has no record yet.
+     */
+    title?: string;
     interrupt: Interrupt;
     /**
      * The ID of the run that waits.

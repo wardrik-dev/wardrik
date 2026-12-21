@@ -568,7 +568,7 @@ defmodule Wardrik.OperationsTest do
       assert run!(reader, "conversations.list", %{"agent" => "globex/triage"})["conversations"] ==
                []
 
-      assert [%{"agent" => %{"id" => "acme/triage"}, "conversation" => "C1"}] =
+      assert [%{"agent" => %{"id" => "acme/triage"}, "conversation" => "C1", "title" => "Echo"}] =
                run!(reader, "interrupts.list", %{})["interrupts"]
 
       both = %{"agents" => ["acme/triage", "globex/triage"]}

@@ -434,7 +434,9 @@ defmodule WardrikWeb.NodesLive do
               }>
                 {agent["agent"]}
               </.link>
-              <div :if={agent["conversation"]} class="sub">{agent["conversation"]}</div>
+              <div :if={agent["conversation"]} class="sub" title={agent["conversation"]}>
+                {agent["title"] || agent["conversation"]}
+              </div>
             </td>
             <td data-label="Node" class="mono">{agent["node"]}</td>
             <td data-label="Memory" class="num">{bytes(agent["memory_bytes"])}</td>

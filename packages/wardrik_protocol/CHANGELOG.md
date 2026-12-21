@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `interrupts.list` entries and the agents of `deployment.runtime` have `title`, the title of the
+  conversation they are in.
 - `conversations.list`, at `GET /v1/conversations`, lists conversations with their titles, the one
   with the latest message first. It finds them by agent, by sender, and by words in the title.
 - `agents.list` lists each agent once, with `conversations`, a count, and `last_message_at`. Its

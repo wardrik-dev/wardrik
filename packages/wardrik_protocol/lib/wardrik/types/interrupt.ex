@@ -9,7 +9,8 @@ defmodule Wardrik.Interrupt do
   `:in_doubt`. `name` and `arguments` are the call the person decides on. `tool_call_id` is the
   call to answer. `agent` and `conversation` say where it waits. Given as `interrupt:`, it names
   them for you. From `interrupts.list`, it also has the ID of the `run` that waits, `since` when
-  the run has waited, and who `asked`: whoever sent the message the run answers.
+  the run has waited, and who `asked`: whoever sent the message the run answers. `title` is the
+  conversation's title, or `nil` for the agent's main conversation.
   """
 
   use Wardrik.Type,
@@ -26,6 +27,7 @@ defmodule Wardrik.Interrupt do
       labels: "labels",
       agent: nil,
       conversation: nil,
+      title: nil,
       run: nil,
       since: nil,
       asked: nil
@@ -38,6 +40,7 @@ defmodule Wardrik.Interrupt do
       from_json(interrupt)
       | agent: agent,
         conversation: listed["conversation"],
+        title: listed["title"],
         run: listed["run"],
         since: parse_since(listed["since"]),
         asked: listed["asked"]

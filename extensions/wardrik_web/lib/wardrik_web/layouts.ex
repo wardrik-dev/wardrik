@@ -53,83 +53,108 @@ defmodule WardrikWeb.Layouts do
   end
 
   @doc """
-  The layout of the chat page: the navigation, with the agents to chat with and the open agent's
-  conversations under "Chat".
+  The layout of the chat page: the navigation, with the person's recent conversations and the
+  agents to chat with under "Chat".
 
-  It reads `@chats`, `@agent`, `@conversation` and `@waiting`, the calls waiting on a person, from
-  the page. Each agent and conversation shows how many of them are its own. The #{@recent}
-  conversations with the latest messages are listed by title, and the others are folded under
-  them.
+  It reads these assigns from the page:
+
+    * `@recent` - the person's conversations across agents, the one with the latest message
+      first. Each is a map with `"agent"`, `"id"` and `"title"`.
+    * `@search` - the text that the recent conversations are searched for.
+    * `@chats` - the agents to chat with, each with an `id` and a `name`.
+    * `@agent` and `@conversation` - the open chat.
+    * `@waiting` - the calls that are waiting for a person.
+
+  Each agent and conversation shows how many calls are waiting in it. The first #{@recent}
+  recent conversations are listed, and the others are folded under them.
   """
   @spec chat(map()) :: Phoenix.LiveView.Rendered.t()
   def chat(assigns) do
     ~H"""
     <.shell dashboard={@dashboard} here={@here} flash={@flash} content={@inner_content} page={assigns}>
       <:chats>
-        <%= for chat <- @chats do %>
-          <div class={["agent", chat.id == @agent && "open"]}>
-            <.link
-              class={["nav", "sub", chat.id == @agent && !@conversation && "on"]}
-              navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}
-              aria-current={chat.id == @agent && !@conversation && "page"}
-              title={chat.id}
-            >
-              <span class="name">{chat.name}</span>
-              <.waiting count={waits(@waiting, chat.id)} />
-            </.link>
-            <button
-              :if={chat.id == @agent}
-              class="new"
-              type="button"
-              phx-click="new"
-              title="New chat"
-              aria-label="New chat"
-            >
-              +
-            </button>
-          </div>
-          <div :if={chat.id == @agent} class="threads">
-            <.conversations
-              dashboard={@dashboard}
-              agent={chat.id}
-              conversations={chat.conversations}
-              open={@conversation}
-              waiting={@waiting}
-            />
-          </div>
-        <% end %>
+        <form id="chat-search" class="search" phx-change="search" phx-submit="search">
+          <input
+            type="search"
+            name="search"
+            value={@search}
+            placeholder="Find a chat"
+            aria-label="Find a chat"
+            phx-debounce="200"
+          />
+        </form>
+        <div class="group">Recent</div>
+        <div :if={@recent == []} class="none">
+          {if @search == "", do: "No chats yet.", else: "No chat matches."}
+        </div>
+        <.recent
+          :if={@recent != []}
+          dashboard={@dashboard}
+          recent={@recent}
+          names={@agent_names}
+          agent={@agent}
+          open={@conversation}
+          waiting={@waiting}
+        />
+        <div class="group">Agents</div>
+        <div :for={chat <- @chats} class={["agent", chat.id == @agent && "open"]}>
+          <.link
+            class={["nav", "sub", chat.id == @agent && !@conversation && "on"]}
+            navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}
+            aria-current={chat.id == @agent && !@conversation && "page"}
+            title={chat.id}
+          >
+            <span class="name">{chat.name}</span>
+            <.waiting count={waits(@waiting, chat.id, nil)} />
+          </.link>
+          <button
+            class="new"
+            type="button"
+            phx-click="new"
+            phx-value-agent={chat.id}
+            title={"New chat with #{chat.name}"}
+            aria-label={"New chat with #{chat.name}"}
+          >
+            +
+          </button>
+        </div>
       </:chats>
     </.shell>
     """
   end
 
   attr :dashboard, Dashboard, required: true
+  attr :recent, :list, required: true
+  attr :names, :map, required: true
   attr :agent, :string, required: true
-  attr :conversations, :list, required: true
   attr :open, :string, required: true
   attr :waiting, :list, required: true
 
-  defp conversations(assigns) do
-    {recent, older} = Enum.split(assigns.conversations, @recent)
-    assigns = assign(assigns, recent: recent, older: older)
+  defp recent(assigns) do
+    {shown, older} = Enum.split(assigns.recent, @recent)
+    assigns = assign(assigns, shown: shown, older: older)
 
     ~H"""
     <.conversation
-      :for={conversation <- @recent}
+      :for={conversation <- @shown}
       dashboard={@dashboard}
-      agent={@agent}
       conversation={conversation}
-      open={@open}
+      names={@names}
+      on={conversation["agent"] == @agent and conversation["id"] == @open}
       waiting={@waiting}
     />
-    <details :if={@older != []} class="older" open={Enum.any?(@older, &(&1["id"] == @open))}>
+    <details
+      :if={@older != []}
+      class="older"
+      open={Enum.any?(@older, &(&1["agent"] == @agent and &1["id"] == @open))}
+    >
       <summary phx-click={%JS{}}>{length(@older)} older</summary>
       <.conversation
         :for={conversation <- @older}
         dashboard={@dashboard}
-        agent={@agent}
         conversation={conversation}
-        open={@open}
+        names={@names}
+        on={conversation["agent"] == @agent and conversation["id"] == @open}
         waiting={@waiting}
       />
     </details>
@@ -137,22 +162,23 @@ defmodule WardrikWeb.Layouts do
   end
 
   attr :dashboard, Dashboard, required: true
-  attr :agent, :string, required: true
   attr :conversation, :map, required: true
-  attr :open, :string, required: true
+  attr :names, :map, required: true
+  attr :on, :boolean, required: true
   attr :waiting, :list, required: true
 
   defp conversation(assigns) do
-    assigns = assign(assigns, :id, assigns.conversation["id"])
+    %{"agent" => agent, "id" => id} = assigns.conversation
+    assigns = assign(assigns, agent: agent, id: id, name: Map.get(assigns.names, agent, agent))
 
     ~H"""
     <.link
-      class={["nav", "sub", "thread", @id == @open && "on"]}
+      class={["nav", "thread", @on && "on"]}
       navigate={WardrikWeb.path(@dashboard, ["chat", @agent], %{"conversation" => @id})}
-      aria-current={@id == @open && "page"}
+      aria-current={@on && "page"}
       title={@conversation["title"]}
     >
-      <span class="name">{@conversation["title"]}</span>
+      <span class="name">{@conversation["title"]}<small>{@name}</small></span>
       <.waiting count={waits(@waiting, @agent, @id)} />
     </.link>
     """
@@ -165,9 +191,6 @@ defmodule WardrikWeb.Layouts do
     <span :if={@count > 0} class="count" title="Waiting for your approval">{@count}</span>
     """
   end
-
-  defp waits(waiting, agent),
-    do: Enum.count(waiting, &(&1["agent"]["id"] == agent))
 
   defp waits(waiting, agent, conversation),
     do: Enum.count(waiting, &(&1["agent"]["id"] == agent and &1["conversation"] == conversation))

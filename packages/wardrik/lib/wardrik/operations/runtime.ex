@@ -45,6 +45,7 @@ defmodule Wardrik.Operations.Runtime do
       |> Enum.flat_map(fn {_node, agents} -> agents end)
       |> Enum.sort_by(& &1["memory_bytes"], :desc)
       |> Enum.take(input["limit"] || @limit)
+      |> Enum.map(&put_title(&1, wardrik))
 
     {:ok, %{"nodes" => Enum.map(measured, fn {node, _agents} -> node end), "agents" => top}}
   end
@@ -124,6 +125,11 @@ defmodule Wardrik.Operations.Runtime do
     }
 
     put_present(stats, "conversation", conversation)
+  end
+
+  defp put_title(stats, wardrik) do
+    key = {stats["agent"], stats["conversation"]}
+    Wardrik.Operations.Conversations.put_title(stats, wardrik, key)
   end
 
   defp put_present(map, _key, nil), do: map

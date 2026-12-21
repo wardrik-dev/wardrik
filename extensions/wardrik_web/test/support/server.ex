@@ -127,11 +127,16 @@ defmodule WardrikWeb.Test.Server do
     {:ok, %{"agents" => [triage, Map.put(digest, "conversations", 12)]}}
   end
 
-  defp reply("conversations.list", %{"agent" => agent}) when agent != "digest",
-    do: {:ok, %{"conversations" => [], "next" => nil}}
+  defp reply("conversations.list", input) do
+    listed =
+      Enum.filter(list_threads(), fn thread ->
+        Map.get(input, "agent", "digest") == thread["agent"] and
+          Map.get(input, "sender", "ana") == thread["sender"]["id"] and
+          String.contains?(thread["title"], Map.get(input, "query", ""))
+      end)
 
-  defp reply("conversations.list", _input),
-    do: {:ok, %{"conversations" => list_threads(), "next" => nil}}
+    {:ok, %{"conversations" => listed, "next" => nil}}
+  end
 
   defp reply("interrupts.list", input) do
     waiting = [
@@ -612,6 +617,7 @@ defmodule WardrikWeb.Test.Server do
         "agent" => "digest",
         "id" => "slack.T0123.C024BE91L.#{started}.000100",
         "title" => "Digest for day #{day}",
+        "sender" => %{"id" => "ana"},
         "started_at" => at,
         "last_message_at" => at,
         "status" => "idle",

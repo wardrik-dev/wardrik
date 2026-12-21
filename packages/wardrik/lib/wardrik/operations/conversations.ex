@@ -149,6 +149,27 @@ defmodule Wardrik.Operations.Conversations do
     :ok
   end
 
+  @doc """
+  Puts the title of the conversation `key` into `output`, as `"title"`. Leaves `output` as it is
+  for an agent's main conversation, and for a conversation that has no record yet.
+  """
+  @spec put_title(map(), Wardrik.t(), Wardrik.EventLog.log()) :: map()
+  def put_title(output, _wardrik, {_agent, nil}), do: output
+
+  def put_title(output, wardrik, {agent, id}) do
+    key = encode_key(agent, id)
+
+    record =
+      wardrik
+      |> store()
+      |> Wardrik.Store.get(key)
+
+    case record do
+      nil -> output
+      %Record{title: title} -> Map.put(output, "title", title)
+    end
+  end
+
   @doc "Deletes the records of the agent `agent`'s conversations."
   @spec delete_agent(Wardrik.t(), String.t()) :: :ok
   def delete_agent(wardrik, agent) do

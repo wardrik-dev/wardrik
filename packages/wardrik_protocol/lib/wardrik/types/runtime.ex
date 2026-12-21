@@ -62,6 +62,7 @@ defmodule Wardrik.AgentRuntime do
     fields: [
       agent: "agent",
       conversation: "conversation",
+      title: "title",
       node: "node",
       memory_bytes: "memory_bytes",
       binary_bytes: "binary_bytes",

@@ -11,6 +11,7 @@ defmodule WardrikWeb.ChatLive do
   # How often the agents and the calls waiting on a person are read again, in milliseconds.
   # Agents the open chat doesn't follow, such as a worker it set up, change between reads.
   @refresh 3_000
+  @recent 50
 
   @impl true
   def mount(params, _session, socket) do
@@ -19,7 +20,7 @@ defmodule WardrikWeb.ChatLive do
     socket =
       socket
       |> assign(agent: params["agent"], conversation: params["conversation"])
-      |> assign(read: nil, waiting: [])
+      |> assign(read: nil, waiting: [], search: "")
       |> Timeline.init()
       |> refresh()
 
@@ -28,7 +29,12 @@ defmodule WardrikWeb.ChatLive do
 
   # The agents to chat with, the calls waiting on a person, and the tab's title, which counts them.
   defp refresh(socket) do
-    socket = waiting(chats(socket))
+    socket =
+      socket
+      |> chats()
+      |> list_recent()
+      |> waiting()
+
     title = socket.assigns.name || "Chat"
 
     case length(socket.assigns.waiting) do
@@ -44,7 +50,13 @@ defmodule WardrikWeb.ChatLive do
     end
   end
 
-  # With one agent to chat with, the chat page opens it.
+  defp open(
+         %{assigns: %{agent: nil, recent: [%{"agent" => agent, "id" => id} | _older]}} = socket
+       ) do
+    path = WardrikWeb.path(socket.assigns.dashboard, ["chat", agent], %{"conversation" => id})
+    push_navigate(socket, to: path)
+  end
+
   defp open(%{assigns: %{agent: nil, chats: [%{id: agent}]}} = socket),
     do: push_navigate(socket, to: WardrikWeb.path(socket.assigns.dashboard, ["chat", agent]))
 
@@ -71,13 +83,22 @@ defmodule WardrikWeb.ChatLive do
   def handle_event("cancel", _params, socket),
     do: {:noreply, Timeline.act(socket, "agent.cancel", %{}, nil, &load/1)}
 
-  def handle_event("new", _params, socket) do
+  def handle_event("new", %{"agent" => agent}, socket) do
     path =
-      WardrikWeb.path(socket.assigns.dashboard, ["chat", socket.assigns.agent], %{
+      WardrikWeb.path(socket.assigns.dashboard, ["chat", agent], %{
         "conversation" => Wardrik.Conversation.new_id()
       })
 
     {:noreply, push_navigate(socket, to: path)}
+  end
+
+  def handle_event("search", %{"search" => search}, socket) do
+    socket =
+      socket
+      |> assign(:search, String.trim(search))
+      |> list_recent()
+
+    {:noreply, socket}
   end
 
   @impl true
@@ -118,30 +139,23 @@ defmodule WardrikWeb.ChatLive do
   defp read(scope, input), do: Wardrik.Scope.run(scope, "agent.read", input)
 
   defp chats(socket) do
-    %{scope: scope, agent: agent, conversation: conversation} = socket.assigns
+    %{scope: scope, agent: agent} = socket.assigns
 
-    with {:ok, %{"agents" => agents}} <- Wardrik.Scope.run(scope, "agents.list", %{}),
-         {:ok, conversations} <- list_conversations(scope, agent, conversation) do
-      ids =
-        agents
-        |> Enum.map(& &1["id"])
-        |> add_open(agent)
+    case Wardrik.Scope.run(scope, "agents.list", %{}) do
+      {:ok, %{"agents" => agents}} ->
+        ids =
+          agents
+          |> Enum.map(& &1["id"])
+          |> add_open(agent)
 
-      names = socket.assigns.names.(ids)
+        names = socket.assigns.names.(ids)
+        chats = for id <- ids, do: %{id: id, name: Map.get(names, id, id)}
 
-      chats =
-        for id <- ids,
-            do: %{
-              id: id,
-              name: Map.get(names, id, id),
-              conversations: if(id == agent, do: conversations, else: [])
-            }
+        socket
+        |> assign(:chats, Enum.sort_by(chats, & &1.name))
+        |> assign(:agent_names, names)
+        |> assign(:name, Map.get(names, agent, agent))
 
-      socket
-      |> assign(:chats, Enum.sort_by(chats, & &1.name))
-      |> assign(:agent_names, names)
-      |> assign(:name, Map.get(names, agent, agent))
-    else
       {:error, error} ->
         socket
         |> assign(chats: [], agent_names: %{}, name: agent)
@@ -152,25 +166,25 @@ defmodule WardrikWeb.ChatLive do
   defp add_open(ids, nil), do: ids
   defp add_open(ids, agent), do: Enum.uniq(ids ++ [agent])
 
-  defp list_conversations(_scope, nil, _open), do: {:ok, []}
+  defp list_recent(socket) do
+    %{scope: scope, search: search} = socket.assigns
 
-  defp list_conversations(scope, agent, open) do
-    input = %{"agent" => agent, "limit" => 500}
+    mine = %{"sender" => scope.principal.id, "limit" => @recent}
+    input = put_search(mine, search)
 
-    with {:ok, %{"conversations" => conversations}} <-
-           Wardrik.Scope.run(scope, "conversations.list", input) do
-      listed = for conversation <- conversations, do: Map.take(conversation, ["id", "title"])
-      {:ok, add_new(listed, open)}
+    case Wardrik.Scope.run(scope, "conversations.list", input) do
+      {:ok, %{"conversations" => conversations}} ->
+        assign(socket, :recent, conversations)
+
+      {:error, error} ->
+        socket
+        |> assign(:recent, [])
+        |> put_flash(:error, error.message)
     end
   end
 
-  defp add_new(listed, nil), do: listed
-
-  defp add_new(listed, open) do
-    if Enum.any?(listed, &(&1["id"] == open)),
-      do: listed,
-      else: [%{"id" => open, "title" => "New chat"} | listed]
-  end
+  defp put_search(input, ""), do: input
+  defp put_search(input, search), do: Map.put(input, "query", search)
 
   @impl true
   def render(%{agent: nil} = assigns) do

@@ -21,7 +21,8 @@ defmodule WardrikWeb.ChatTest do
       end)
 
   test "lists the agents to chat with, under the links to the other pages", %{conn: conn} do
-    {:ok, view, html} = live(conn, "/ops/chat")
+    bo = Plug.Test.init_test_session(build_conn(), %{"user" => "bo"})
+    {:ok, view, html} = live(bo, "/ops/chat")
 
     assert html =~ "Pick an agent to chat with."
     assert has_element?(view, ~s(a[href="/ops/chat/triage"]))
@@ -462,11 +463,31 @@ defmodule WardrikWeb.ChatTest do
     assert Drafts.split_blocks("1. a\n\n2. b\n\n   c") == [{"1. a\n\n2. b\n\n   c", 0}]
   end
 
-  test "lists conversations by title, and folds the older ones", %{conn: conn} do
-    {:ok, _view, html} = live(conn, "/ops/chat/digest")
+  test "resumes the person's latest chat, and lists their chats by title across agents", %{
+    conn: conn
+  } do
+    latest = "slack.T0123.C024BE91L.1794787200.000100"
 
-    assert html =~ "Digest for day 0"
+    assert {:error, {:live_redirect, %{to: to}}} = live(conn, "/ops/chat")
+    assert to == "/ops/chat/digest?conversation=#{latest}"
+
+    {:ok, view, html} = live(conn, "/ops/chat/triage")
+    assert has_element?(view, ~s(.side a.thread[href="#{to}"]), "Digest for day 0")
     assert html =~ "2 older"
+
+    view
+    |> element("#chat-search")
+    |> render_change(%{"search" => "day 11"})
+
+    assert has_element?(view, ".side a.thread", "Digest for day 11")
+    refute has_element?(view, ~s(.side a.thread[href="#{to}"]))
+
+    html =
+      view
+      |> element("#chat-search")
+      |> render_change(%{"search" => "nothing"})
+
+    assert html =~ "No chat matches."
   end
 
   test "drops raw HTML and unsafe links from markdown" do

@@ -21,6 +21,10 @@
       "type": "string",
       "description": "The conversation ID, for an agent that runs one process per conversation."
     },
+    "title": {
+      "type": "string",
+      "description": "The conversation's title, as conversations.list gives it. Present in deployment.runtime for a conversation that has a record."
+    },
     "node": {
       "type": "string",
       "description": "The node the agent runs on."
