@@ -369,7 +369,17 @@ defmodule WardrikWeb.SurfaceTest do
       %{
         "id" => "root",
         "component" => "Column",
-        "children" => ["clip", "sound", "star", "line", "note", "count", "secret", "fixed"]
+        "children" => [
+          "clip",
+          "sound",
+          "star",
+          "mark",
+          "line",
+          "note",
+          "count",
+          "secret",
+          "fixed"
+        ]
       },
       %{"id" => "clip", "component" => "Video", "url" => "https://example.test/a.mp4"},
       %{
@@ -379,6 +389,7 @@ defmodule WardrikWeb.SurfaceTest do
         "description" => "The intro"
       },
       %{"id" => "star", "component" => "Icon", "name" => "star", "weight" => 1},
+      %{"id" => "mark", "component" => "Icon", "name" => %{"svgPath" => "M2 2h20v20H2z"}},
       %{"id" => "line", "component" => "Divider", "axis" => "vertical"},
       %{
         "id" => "note",
@@ -409,7 +420,9 @@ defmodule WardrikWeb.SurfaceTest do
     assert has_element?(view, ~s(video#s-clip[src="https://example.test/a.mp4"][controls]))
     assert has_element?(view, ~s(#s-sound audio[src="https://example.test/a.mp3"]))
     assert has_element?(view, "#s-sound figcaption", "The intro")
-    assert has_element?(view, ~s(#s-star[role=img][aria-label=star][style="flex: 1 1 0"]), "★")
+    assert has_element?(view, ~s(#s-star[role=img][aria-label=star][style="flex: 1 1 0"]))
+    assert has_element?(view, ~s(#s-star svg[viewBox="0 -960 960 960"] path[d^="m233-120"]))
+    assert has_element?(view, ~s(#s-mark svg[viewBox="0 0 24 24"] path[d="M2 2h20v20H2z"]))
     assert has_element?(view, ~s(hr#s-line[data-axis=vertical]))
     assert has_element?(view, ~s(#s-note textarea[name="text[/note]"]), "Hi")
     assert has_element?(view, ~s(#s-count input[type=number][name="number[/count]"]))

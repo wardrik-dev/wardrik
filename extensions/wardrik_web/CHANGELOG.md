@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A surface draws each `Icon` as its Material Symbols shape, in place of a text symbol, and draws
+  an `Icon` whose name is an `svgPath` as that path.
 - A surface draws a `Table` as a table whose rows follow the data model, and a `KeyValue` as
   labels beside their values.
 - An agent's Conversations tab shows "Private conversation" for a conversation that is private to
