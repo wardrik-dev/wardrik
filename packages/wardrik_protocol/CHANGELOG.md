@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.11 (2026-12-21)
 
 - `Wardrik.Scope` documents the context key `:acts_for`, the person whose private conversations
   the scope reads and writes.

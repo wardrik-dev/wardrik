@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.12 (2026-12-21)
 
 - `Ask` takes `private`, which makes a new conversation private to the sender. `Conversation` has
   `participants`, and its `title` is optional: a private conversation's title shows only to its

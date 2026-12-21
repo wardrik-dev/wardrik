@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.12 (2026-12-21)
 
 - A scope whose context has `:acts_for` starts conversations private to that person, such as a
   report for them, and reads and writes that person's private conversations.

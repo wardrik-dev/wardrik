@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-21)
 
 - A surface's `Table` shows in Slack as fixed-width rows, at most 20, with a link to the
   dashboard for the rest, and a `KeyValue` as a section's fields.
