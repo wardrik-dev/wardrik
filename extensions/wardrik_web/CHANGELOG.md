@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.12 (2026-12-21)
 
 - A surface draws each `Icon` as its Material Symbols shape, in place of a text symbol, and draws
   an `Icon` whose name is an `svgPath` as that path.
@@ -11,8 +11,8 @@
 - On a wide screen, each page sits in the middle of the space beside the sidebar. Before, it kept
   to the left and left a wide gap on the right.
 - The router's `assistant` option, a `{module, function}`, finds the agent that a person chats
-  with beside the settings pages. A button at the lower right opens the chat, which slides in from the right and offers
-  prompts for the page. Each message tells the agent what the page shows, and each new chat is its
+  with beside the settings pages. A button at the lower right opens the chat, which slides in from
+  the right and offers prompts for the page. Each message tells the agent what the page shows, and each new chat is its
   own conversation, titled by what the person wrote.
 - A `WardrikWeb.Settings` can name its `save_tool/1`. When the assistant calls that tool, the
   page's form shows that it is working, fills in from the call, waits for the person's Save when

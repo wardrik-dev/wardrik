@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.16 (2026-12-21)
 
+- A person's conversations with an agent are private to them: the dashboard, the CLI and Slack
+  show others that a private conversation exists, and not what it says. An agent working for that
+  person reads their other private conversations. It comes with wardrik 0.1.12, wardrik_web 0.1.12
+  and wardrik_slack 0.1.2.
+- Agents show tables and labeled values with the tool `show`, and icons draw as Material Symbols
+  shapes on the dashboard. Slack shows surfaces in the thread, and a click on one goes back to the
+  agent.
 - The dashboard's settings pages have a chat with the assistant of the person's org beside them.
   When the assistant saves a server, notify target, OAuth app, computer, API or channel, the
   page's form fills in from the assistant's call and then shows the saved item or the error.

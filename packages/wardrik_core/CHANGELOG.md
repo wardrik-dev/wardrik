@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-21)
 
 - `ask/3` takes `:context` in the metadata: what your app knows about what the person is doing. The
   model sees it after the message, marked as coming from the app. The message's text, and the
