@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10 (2026-12-20)
 
 - `interrupts.list` entries and the agents of `deployment.runtime` have `title`, the title of the
   conversation they are in.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-20)
 
 - The Home tab reads which conversations wait for a decision from `conversations.list`.
 - The Home tab shows the title of the conversation each waiting call is in, and lists the

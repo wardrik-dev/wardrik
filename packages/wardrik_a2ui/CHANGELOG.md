@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-20)
 
 - A catalog's `:reference` lists each component's properties and each function's arguments, one
   per line, for a model that composes surfaces.

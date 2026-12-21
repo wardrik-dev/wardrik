@@ -297,18 +297,6 @@ defmodule Wardrik.AgentTools do
   defp run(%{principal: nil, id: id}, _operation, _input),
     do: {:error, "#{id} acts for no one, so it can't reach other agents."}
 
-  defp list_conversations(me, args) do
-    input =
-      args
-      |> Map.take([:agent, :query])
-      |> Map.new(fn {key, value} -> {Atom.to_string(key), value} end)
-      |> Map.put("limit", @conversations)
-
-    with {:ok, %{"conversations" => conversations}} <- run(me, "conversations.list", input) do
-      {:ok, %{"conversations" => Enum.map(conversations, &Map.take(&1, @listed))}}
-    end
-  end
-
   defp run(me, operation, input) do
     result =
       me
@@ -319,6 +307,18 @@ defmodule Wardrik.AgentTools do
       {:ok, nil} -> {:ok, %{"ok" => true}}
       {:ok, output} -> {:ok, output}
       {:error, error} -> {:error, error.message}
+    end
+  end
+
+  defp list_conversations(me, args) do
+    input =
+      args
+      |> Map.take([:agent, :query])
+      |> Map.new(fn {key, value} -> {Atom.to_string(key), value} end)
+      |> Map.put("limit", @conversations)
+
+    with {:ok, %{"conversations" => conversations}} <- run(me, "conversations.list", input) do
+      {:ok, %{"conversations" => Enum.map(conversations, &Map.take(&1, @listed))}}
     end
   end
 
