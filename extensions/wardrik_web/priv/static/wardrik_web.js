@@ -1,28 +1,28 @@
 (() => {
   const meta = (name) => document.querySelector(`meta[name='${name}']`).getAttribute("content")
-  // The page stays at its end while the reader is there, whatever makes it grow: a new message,
+  // A timeline stays at its end while the reader is there, whatever makes it grow: a new message,
   // the composer box below it, an image that loads. Scrolling up stops it until they scroll back down.
-  const follow = { hooks: 0, pinned: true }
-  const atEnd = () => window.innerHeight + window.scrollY >= document.body.scrollHeight - 80
-  const toEnd = () => window.scrollTo(0, document.body.scrollHeight)
-  const watchScroll = () => { follow.pinned = atEnd() }
-  const grown = new ResizeObserver(() => { if (follow.pinned) toEnd() })
+  // The timeline scrolls with the window, or inside a box marked data-follow, such as the chat beside
+  // a settings page, whose first child holds what grows.
   const hooks = {
-    // Keeps a growing timeline pinned to its end while the reader is already there.
     FollowEnd: {
       mounted() {
-        if (follow.hooks++ === 0) {
-          follow.pinned = true
-          window.addEventListener("scroll", watchScroll, { passive: true })
-          grown.observe(document.body)
-        }
+        const box = this.el.closest("[data-follow]")
+        const scroller = box || document.scrollingElement
+        const scrolled = box || window
+        let pinned = true
+        const atEnd = () => scroller.clientHeight + scroller.scrollTop >= scroller.scrollHeight - 80
+        const toEnd = () => { scroller.scrollTop = scroller.scrollHeight }
+        this.watch = () => { pinned = atEnd() }
+        this.grown = new ResizeObserver(() => { if (pinned) toEnd() })
+        this.scrolled = scrolled
+        scrolled.addEventListener("scroll", this.watch, { passive: true })
+        this.grown.observe(box ? box.firstElementChild : document.body)
         toEnd()
       },
       destroyed() {
-        if (--follow.hooks === 0) {
-          window.removeEventListener("scroll", watchScroll)
-          grown.disconnect()
-        }
+        this.scrolled.removeEventListener("scroll", this.watch)
+        this.grown.disconnect()
       }
     },
     // Sends the composer's form on Enter; Shift+Enter makes a new line. Empties it once sent.
