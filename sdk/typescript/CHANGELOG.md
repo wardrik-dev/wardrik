@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.14 (2026-12-22)
 
 - A pack preview's `missing` can list `credentials` and `channels`.
 

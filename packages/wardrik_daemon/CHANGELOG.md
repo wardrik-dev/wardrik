@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.18 (2026-12-22)
 
 - The daemon defines its agents as it starts without checking `config.yaml` for changes first, so
   `[:wardrik_daemon, :started]` always follows the agents' definitions. Before, a change found at
