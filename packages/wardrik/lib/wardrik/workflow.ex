@@ -1,0 +1,274 @@
+defmodule Wardrik.Workflow do
+  @moduledoc """
+  A workflow: jobs that run in a fixed order, each one a list of steps that run shell scripts or
+  ask agents. Written as a GitHub Actions workflow is, and decoded from a map with string keys.
+
+      name: fix-issue
+      on:
+        workflow_dispatch:
+          inputs:
+            issue:
+              required: true
+      jobs:
+        triage:
+          steps:
+            - id: read
+              agent: triager
+              prompt: Read issue ${{ inputs.issue }} and say what's wrong.
+              outputs:
+                summary: {type: string}
+          outputs:
+            summary: ${{ steps.read.outputs.summary }}
+        code:
+          needs: triage
+          runs-on: ubuntu
+          steps:
+            - run: git clone "$REPO" app
+              env:
+                REPO: https://github.com/acme/app
+            - id: fix
+              agent: coder
+              prompt: |
+                Fix this in app: ${{ needs.triage.outputs.summary }}
+                ${{ sent_back.feedback }}
+        review:
+          needs: code
+          steps:
+            - id: review
+              agent: reviewer
+              prompt: Review the change.
+              outputs:
+                verdict: {type: string, enum: [approve, changes]}
+                notes: {type: string}
+          send-back:
+            to: code
+            if: ${{ steps.review.outputs.verdict == 'changes' }}
+            feedback: ${{ steps.review.outputs.notes }}
+
+  Every decision about what runs next is an expression on values that the workflow, its inputs,
+  scripts and agents' checked outputs give. An agent never picks the next job.
+
+  ## Keys
+
+    * `name` - the workflow's name. It names its runs.
+    * `description` - what the workflow does, for people.
+    * `on` - what starts a run. `workflow_dispatch` takes `inputs`, each a
+      `Wardrik.Workflow.Input`. A run can always be started by hand.
+    * `env` - environment variables for every `run:` step.
+    * `jobs` - a map of job IDs to `Wardrik.Workflow.Job`. A job ID starts with a letter or `_`
+      and holds only letters, digits, `_` and `-`.
+
+  ## Expressions
+
+  `if`, `env`, `outputs`, `prompt` and `send-back` hold expressions written as in GitHub Actions,
+  in `${{ }}`. See `Wardrik.Expression`. They read these contexts:
+
+    * `inputs` - the run's inputs.
+    * `event` - what started the run, such as a webhook's JSON body. `null` for a run started by
+      hand.
+    * `run` - the run's `id` and the workflow's `name`.
+    * `env` - the workflow's and the job's `env`.
+    * `needs` - for each job this one needs, its `outputs` and its `result`: `success`, `failure`,
+      `cancelled` or `skipped`.
+    * `job` - the job's `status`: `success`, `failure` or `cancelled`. `success()`, `failure()`,
+      `cancelled()` and `always()` read it.
+    * `sent_back` - see `Wardrik.Workflow.SendBack`.
+    * `steps` - for each earlier step of the job, its `outputs`, its `outcome` (how it ended) and
+      its `conclusion` (the same, unless `continue-on-error` turned a failure into a success).
+    * `secrets` - keys from `Wardrik.Keys`, as `secrets.GITHUB_TOKEN`. Not in `if`.
+
+  A job's `if` and a step's `if` that call no status function run only after success, as if they
+  were `success() && (...)`. Write `if: always()` for a step that runs after a failure too.
+  """
+
+  alias Wardrik.Workflow.Fields
+  alias Wardrik.Workflow.Input
+  alias Wardrik.Workflow.Job
+
+  @enforce_keys [:name, :jobs]
+  defstruct [:name, :description, inputs: %{}, env: %{}, jobs: []]
+
+  @type t() :: %__MODULE__{
+          name: String.t(),
+          description: String.t() | nil,
+          inputs: %{String.t() => Input.t()},
+          env: %{String.t() => Wardrik.Expression.Template.t()},
+          jobs: [Job.t(), ...]
+        }
+
+  @keys ["name", "description", "on", "env", "jobs"]
+  @triggers ["workflow_dispatch"]
+  @env_contexts ["inputs", "event", "run", "secrets"]
+
+  @doc """
+  Reads a workflow from its fields. Returns `{:error, message}` for the first thing that doesn't
+  read, with where it is, as `jobs.review.send-back.to`.
+  """
+  @spec decode(term()) :: {:ok, t()} | {:error, String.t()}
+  def decode(fields) when is_map(fields) do
+    with :ok <- Fields.check_keys(fields, @keys, "the workflow"),
+         {:ok, name} <- fetch_name(fields),
+         {:ok, description} <- Fields.fetch_text(fields, "description", "the workflow"),
+         {:ok, inputs} <- decode_on(Map.get(fields, "on", %{})),
+         {:ok, env} <- Fields.fetch_templates(fields, "env", @env_contexts, "the workflow"),
+         {:ok, jobs} <- decode_jobs(fields),
+         :ok <- check_needs(jobs),
+         :ok <- check_send_backs(jobs) do
+      {:ok,
+       %__MODULE__{name: name, description: description, inputs: inputs, env: env, jobs: jobs}}
+    end
+  end
+
+  def decode(_fields), do: {:error, "a workflow is a map with name and jobs"}
+
+  @doc """
+  Returns the run's inputs: each input given, read as its type, or its default. Refuses an input
+  the workflow doesn't have, and a required one that's missing.
+  """
+  @spec read_inputs(t(), map()) :: {:ok, map()} | {:error, String.t()}
+  def read_inputs(%__MODULE__{inputs: inputs}, given) when is_map(given) do
+    with :ok <- check_given(inputs, given),
+         do: Enum.reduce_while(inputs, {:ok, %{}}, &read_input(&1, &2, given))
+  end
+
+  defp read_input({name, input}, {:ok, values}, given) do
+    value = Map.fetch(given, name)
+
+    case Input.read(input, value) do
+      {:ok, read} -> {:cont, {:ok, Map.put(values, name, read)}}
+      {:error, why} -> {:halt, {:error, why}}
+    end
+  end
+
+  @doc "Returns the job `id`."
+  @spec fetch_job(t(), String.t()) :: {:ok, Job.t()} | :error
+  def fetch_job(%__MODULE__{jobs: jobs}, id) do
+    case Enum.find(jobs, &(&1.id == id)) do
+      nil -> :error
+      job -> {:ok, job}
+    end
+  end
+
+  @doc "Returns the IDs of the jobs that need the job `id`, directly or through others."
+  @spec downstream(t(), String.t()) :: [String.t()]
+  def downstream(%__MODULE__{jobs: jobs}, id), do: find_downstream(jobs, [id], [])
+
+  defp find_downstream(_jobs, [], found), do: Enum.reverse(found)
+
+  defp find_downstream(jobs, [id | rest], found) do
+    next =
+      for job <- jobs, id in job.needs, job.id not in found, job.id not in rest, do: job.id
+
+    find_downstream(jobs, rest ++ next, Enum.reverse(next, found))
+  end
+
+  defp check_given(inputs, given) do
+    case Map.keys(given) -- Map.keys(inputs) do
+      [] -> :ok
+      [name | _rest] -> {:error, "the workflow has no input #{name}"}
+    end
+  end
+
+  defp fetch_name(%{"name" => name}), do: Fields.check_name(name, "the workflow's name")
+  defp fetch_name(_fields), do: {:error, "a workflow needs a name"}
+
+  defp decode_on(on) when is_map(on) do
+    with :ok <- Fields.check_keys(on, @triggers, "on") do
+      on
+      |> Map.get("workflow_dispatch")
+      |> decode_dispatch()
+    end
+  end
+
+  defp decode_on(_on), do: {:error, "on is a map, such as workflow_dispatch: {inputs: ...}"}
+
+  defp decode_dispatch(nil), do: {:ok, %{}}
+
+  defp decode_dispatch(%{} = dispatch) do
+    with :ok <- Fields.check_keys(dispatch, ["inputs"], "on.workflow_dispatch") do
+      dispatch
+      |> Map.get("inputs", %{})
+      |> decode_inputs()
+    end
+  end
+
+  defp decode_dispatch(_dispatch), do: {:error, "on.workflow_dispatch is a map with inputs"}
+
+  defp decode_inputs(inputs) when is_map(inputs) do
+    Enum.reduce_while(inputs, {:ok, %{}}, fn {name, fields}, {:ok, decoded} ->
+      case Input.decode(name, fields) do
+        {:ok, input} -> {:cont, {:ok, Map.put(decoded, name, input)}}
+        {:error, why} -> {:halt, {:error, why}}
+      end
+    end)
+  end
+
+  defp decode_inputs(_inputs), do: {:error, "on.workflow_dispatch.inputs is a map"}
+
+  defp decode_jobs(%{"jobs" => jobs}) when is_map(jobs) and map_size(jobs) > 0 do
+    jobs
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.reduce_while({:ok, []}, fn {id, fields}, {:ok, decoded} ->
+      case Job.decode("#{id}", fields) do
+        {:ok, job} -> {:cont, {:ok, [job | decoded]}}
+        {:error, why} -> {:halt, {:error, why}}
+      end
+    end)
+    |> order_jobs()
+  end
+
+  defp decode_jobs(_fields), do: {:error, "a workflow needs jobs, a map of at least one"}
+
+  defp order_jobs({:ok, jobs}), do: {:ok, Enum.reverse(jobs)}
+  defp order_jobs(error), do: error
+
+  defp check_needs(jobs) do
+    ids = Enum.map(jobs, & &1.id)
+
+    with :ok <- check_known_needs(jobs, ids),
+         do: check_cycles(jobs)
+  end
+
+  defp check_known_needs(jobs, ids) do
+    Enum.find_value(jobs, :ok, fn job ->
+      case job.needs -- ids do
+        [] -> nil
+        [missing | _rest] -> {:error, "jobs.#{job.id} needs #{missing}, which isn't a job"}
+      end
+    end)
+  end
+
+  defp check_cycles(jobs), do: drain(jobs, [])
+
+  defp drain([], _done), do: :ok
+
+  defp drain(jobs, done) do
+    case Enum.split_with(jobs, &ready?(&1, done)) do
+      {[], waiting} -> describe_cycle(waiting)
+      {ready, waiting} -> drain(waiting, Enum.map(ready, & &1.id) ++ done)
+    end
+  end
+
+  defp ready?(job, done), do: Enum.all?(job.needs, &(&1 in done))
+
+  defp describe_cycle(waiting) do
+    ids = Enum.map_join(waiting, ", ", & &1.id)
+
+    {:error, "jobs #{ids} can never start, because what they need waits on them"}
+  end
+
+  defp check_send_backs(jobs) do
+    Enum.find_value(jobs, :ok, fn job -> check_send_back(jobs, job) end)
+  end
+
+  defp check_send_back(_jobs, %Job{send_back: nil}), do: nil
+
+  defp check_send_back(jobs, %Job{id: id, send_back: send_back}) do
+    workflow = %__MODULE__{name: "check", jobs: jobs}
+
+    if id in downstream(workflow, send_back.to),
+      do: nil,
+      else:
+        {:error, "jobs.#{id}.send-back.to is #{send_back.to}, which isn't a job that #{id} needs"}
+  end
+end

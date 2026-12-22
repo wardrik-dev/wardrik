@@ -14,8 +14,10 @@ defmodule Wardrik.Expression.Parser do
           | {:and, tree(), tree()}
           | {:or, tree(), tree()}
           | {:call, String.t(), [tree()]}
+          | {:status, String.t()}
 
   @literals %{"true" => true, "false" => false, "null" => nil}
+  @status_functions ["success", "failure", "cancelled", "always"]
 
   @doc """
   Reads `text` as one expression whose names are among `contexts`. Returns the expression's tree,
@@ -98,8 +100,8 @@ defmodule Wardrik.Expression.Parser do
 
   defp parse_primary([{:name, name}, {:symbol, "("} | rest], names) do
     with {:ok, args, rest} <- parse_args(rest, names, []),
-         {:ok, function} <- Functions.check(name, length(args)),
-         do: {:ok, {:call, function, args}, rest}
+         {:ok, tree} <- read_call(String.downcase(name), name, args, names),
+         do: {:ok, tree, rest}
   end
 
   defp parse_primary([{:name, name} | rest], names) do
@@ -125,6 +127,19 @@ defmodule Wardrik.Expression.Parser do
       do: {:ok, {:context, context}, rest},
       else: {:error, describe_unknown_context(name, names)}
   end
+
+  defp read_call(function, name, [], names) when function in @status_functions,
+    do: read_status(function, name, "job" in names)
+
+  defp read_call(_function, name, args, _names) do
+    with {:ok, function} <- Functions.check(name, length(args)),
+         do: {:ok, {:call, function, args}}
+  end
+
+  defp read_status(function, _name, true), do: {:ok, {:status, function}}
+
+  defp read_status(_function, name, false),
+    do: {:error, "#{name}() can be used only in a workflow"}
 
   defp describe_unknown_context(name, names),
     do: "#{name} isn't a context. The contexts here are #{Enum.join(names, ", ")}"

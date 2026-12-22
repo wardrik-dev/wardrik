@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `Wardrik.Workflow` reads a workflow written as in GitHub Actions: jobs with `needs`, `if`,
+  `runs-on`, `env`, `outputs` and steps that run a script (`run:`) or ask an agent (`agent:` with
+  typed `outputs`), and `send-back` to run an earlier job again. Nothing runs workflows yet.
+- Expressions where a workflow gives the context `job` can call `success()`, `failure()`,
+  `cancelled()` and `always()`.
 - `Wardrik.Expression` reads and evaluates expressions written as in GitHub Actions, such as
   `event.action == 'completed' && contains(event.labels.*.name, 'bug')`.
   `Wardrik.Expression.Template` puts the values of `${{ }}` expressions in text.

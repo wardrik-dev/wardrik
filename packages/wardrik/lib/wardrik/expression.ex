@@ -22,6 +22,9 @@ defmodule Wardrik.Expression do
     * Functions: `contains(search, item)`, `startsWith(text, start)`, `endsWith(text, ending)`,
       `format('{0} and {1}', a, b)`, `join(list, separator)`, `toJSON(value)` and
       `fromJSON(text)`. Function names are read without case.
+    * Status functions, where a workflow gives the context `job`: `success()`, `failure()` and
+      `cancelled()` are `true` when `job.status` is `'success'`, `'failure'` or `'cancelled'`.
+      `always()` is always `true`.
 
   ## How values compare
 
@@ -107,6 +110,27 @@ defmodule Wardrik.Expression do
     |> String.trim()
   end
 
+  @doc """
+  Returns `true` if `expression` calls a status function, such as `always()`. A workflow's `if`
+  that calls none runs only after success, as if it were `success() && (...)`.
+  """
+  @spec checks_status?(t()) :: boolean()
+  def checks_status?(%__MODULE__{tree: tree}), do: find_status(tree)
+
+  defp find_status({:status, _function}), do: true
+  defp find_status({:call, _function, args}), do: Enum.any?(args, &find_status/1)
+  defp find_status({:not, tree}), do: find_status(tree)
+  defp find_status({:filter, tree}), do: find_status(tree)
+  defp find_status({:get, subject, key}), do: find_status(subject) or find_status(key)
+
+  defp find_status({:compare, _operator, left, right}),
+    do: find_status(left) or find_status(right)
+
+  defp find_status({operator, left, right}) when operator in [:and, :or],
+    do: find_status(left) or find_status(right)
+
+  defp find_status(_leaf), do: false
+
   defp run({:literal, value}, _contexts), do: {:ok, value}
   defp run({:context, name}, contexts), do: {:ok, Map.get(contexts, name)}
 
@@ -134,6 +158,13 @@ defmodule Wardrik.Expression do
     with {:ok, left_value} <- run(left, contexts),
          {:ok, right_value} <- run(right, contexts),
          do: {:ok, compare(operator, left_value, right_value)}
+  end
+
+  defp run({:status, "always"}, _contexts), do: {:ok, true}
+
+  defp run({:status, status}, contexts) do
+    with {:ok, current} <- run({:get, {:context, "job"}, {:literal, "status"}}, contexts),
+         do: {:ok, current == status}
   end
 
   defp run({:call, function, args}, contexts) do
