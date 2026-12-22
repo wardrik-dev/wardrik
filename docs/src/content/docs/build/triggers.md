@@ -110,11 +110,38 @@ https://agents.acme.example/v1/hooks/agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN/issues
   segment, `.../issues/SECRET`.
 - `verify: standard` checks a [Standard Webhooks](https://www.standardwebhooks.com/) signature
   instead.
+- `verify: hmac` checks a signature that the service sends in a header of its own. See
+  [Check an HMAC signature](#check-an-hmac-signature).
 - The secret belongs to the agent's owner, and is stored with `--for signing_secret`.
 - A request that fails verification returns `404`. The daemon must be reachable at `base_url`. See
   [Public HTTPS access](/run/public-address/).
 - Each request costs a model call. Subscribe only to the events you need, and filter the rest
   with `when`.
+- A request that the trigger already delivered doesn't send the agent another message. Wardrik
+  recognizes a repeated request by its `Idempotency-Key` header, or else by its `webhook-id`
+  header, or else by its body. It remembers the last 500 requests of each trigger.
+
+### Check an HMAC signature
+
+Many services sign each request with the HMAC-SHA256 of its body, keyed with a secret you share
+with the service, and send the signature as hexadecimal in a header. Set `verify: hmac` and name
+that header. If the service writes text before the signature, set it as `prefix`.
+
+```yaml
+triggers:
+  - name: pushes
+    webhook:
+      secret: ${PUSH_HOOK_SECRET}
+      verify: hmac
+      header: X-Hub-Signature-256
+      prefix: sha256=
+    prompt: A push event is below. Say what changed.
+```
+
+- A request verifies only if the header holds `prefix` followed by the signature of the exact
+  body Wardrik received.
+- The header's name is matched without regard to case.
+- Leave out `prefix` when the header holds only the signature.
 
 ### Filter requests
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A trigger's `webhook` takes `verify: hmac`, with `header`, the header that holds the signature,
+  and an optional `prefix`, the text before the signature.
+
 ## 0.1.11 (2026-12-21)
 
 - `Wardrik.Scope` documents the context key `:acts_for`, the person whose private conversations

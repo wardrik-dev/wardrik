@@ -21,9 +21,11 @@ defmodule Wardrik.Triggers.Trigger do
     * `at` - a single time, as `"2026-11-17T09:00"` in `timezone`, or `"2026-11-17T17:00:00Z"`
       with an offset and no `timezone`. It runs once.
     * `webhook` - `%{"secret" => "${NAME}", "verify" => "shared"}`. `verify` is `"shared"`
-      (default) or `"standard"`. `when` asks the agent only about requests whose JSON body
-      matches: conditions as a policy writes them, as `"action = completed"`, or a list of them,
-      any of which matches. See `Wardrik.Triggers.Webhook`.
+      (default), `"standard"` or `"hmac"`. With `"hmac"`, `header` names the header that holds
+      the signature, and the optional `prefix` is the text before the signature in that header,
+      as `"sha256="`. `when` asks the agent only about requests whose JSON body matches:
+      conditions as a policy writes them, as `"action = completed"`, or a list of them, any of
+      which matches. See `Wardrik.Triggers.Webhook`.
     * `prompt` - what the agent is asked.
     * `prompt_file` - a file the agent is told to read and follow.
     * `name` - no `/`, `:` or whitespace. Defaults to `trigger-1`, `trigger-2`, ... by position.
@@ -45,6 +47,7 @@ defmodule Wardrik.Triggers.Trigger do
   alias Wardrik.Triggers.Clock
   alias Wardrik.Triggers.Feed
   alias Wardrik.Triggers.Polled
+  alias Wardrik.Triggers.Webhook.Hmac
 
   @enforce_keys [:name, :prompt]
   defstruct [
@@ -72,7 +75,12 @@ defmodule Wardrik.Triggers.Trigger do
           prompt: String.t() | nil,
           prompt_file: String.t() | nil,
           webhook:
-            %{secret: String.t(), verify: :shared | :standard, conditions: [String.t()]} | nil,
+            %{
+              secret: String.t(),
+              verify: :shared | :standard | Hmac.t(),
+              conditions: [String.t()]
+            }
+            | nil,
           ask_in: String.t() | nil,
           polled: Polled.t() | nil,
           max_failures: pos_integer() | nil,
@@ -89,7 +97,7 @@ defmodule Wardrik.Triggers.Trigger do
              ask_in)
   @overlaps %{"skip" => :skip, "queue" => :queue, "settle" => :settle}
   @missed %{"run_once" => :run_once, "skip" => :skip}
-  @verifies %{"shared" => :shared, "standard" => :standard}
+  @verifies %{"shared" => :shared, "standard" => :standard, "hmac" => :hmac}
 
   @doc """
   Decodes a trigger. Without a `"name"`, it's named `trigger-<index>`.
@@ -240,12 +248,30 @@ defmodule Wardrik.Triggers.Trigger do
   defp webhook(nil), do: {:ok, nil}
 
   defp webhook(%{"secret" => "${" <> _rest = secret} = fields) do
-    with {:ok, verify} <- choice(fields, "verify", @verifies, :shared),
+    with {:ok, scheme} <- choice(fields, "verify", @verifies, :shared),
+         {:ok, verify} <- read_verify(scheme, fields),
          {:ok, conditions} <- parse_conditions(Map.get(fields, "when", [])),
          do: {:ok, %{secret: secret, verify: verify, conditions: conditions}}
   end
 
   defp webhook(_fields), do: {:error, "a webhook names its secret, as ${NAME}"}
+
+  defp read_verify(:hmac, %{"header" => header} = fields)
+       when is_binary(header) and header != "" do
+    fields
+    |> Map.get("prefix", "")
+    |> build_hmac(header)
+  end
+
+  defp read_verify(:hmac, _fields),
+    do: {:error, "a webhook with verify hmac names the header that holds the signature"}
+
+  defp read_verify(scheme, _fields), do: {:ok, scheme}
+
+  defp build_hmac(prefix, header) when is_binary(prefix),
+    do: {:ok, %Hmac{header: header, prefix: prefix}}
+
+  defp build_hmac(_prefix, _header), do: {:error, "a webhook's prefix is text, as sha256="}
 
   defp parse_conditions(text) when is_binary(text), do: parse_conditions([text])
 
@@ -316,9 +342,21 @@ defmodule Wardrik.Triggers.Trigger do
 
   defp encode_webhook(nil), do: nil
 
-  defp encode_webhook(%{secret: secret, verify: verify, conditions: []}),
-    do: %{"secret" => secret, "verify" => Atom.to_string(verify)}
+  defp encode_webhook(%{secret: secret, verify: verify, conditions: conditions}) do
+    verify
+    |> encode_verify()
+    |> Map.put("secret", secret)
+    |> put_conditions(conditions)
+  end
 
-  defp encode_webhook(%{secret: secret, verify: verify, conditions: conditions}),
-    do: %{"secret" => secret, "verify" => Atom.to_string(verify), "when" => conditions}
+  defp encode_verify(%Hmac{header: header, prefix: ""}),
+    do: %{"verify" => "hmac", "header" => header}
+
+  defp encode_verify(%Hmac{header: header, prefix: prefix}),
+    do: %{"verify" => "hmac", "header" => header, "prefix" => prefix}
+
+  defp encode_verify(scheme), do: %{"verify" => Atom.to_string(scheme)}
+
+  defp put_conditions(fields, []), do: fields
+  defp put_conditions(fields, conditions), do: Map.put(fields, "when", conditions)
 end

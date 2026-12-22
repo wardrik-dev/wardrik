@@ -768,6 +768,16 @@ defmodule Wardrik.TriggersTest do
           %{"name" => "signed", "webhook" => %{"secret" => "${MISSING}"}, "prompt" => "Go."},
           %{"name" => "daily", "every" => "1d", "prompt" => "Go."},
           %{
+            "name" => "errors",
+            "webhook" => %{
+              "secret" => "${HOOK_SECRET}",
+              "verify" => "hmac",
+              "header" => "Sentry-Hook-Signature",
+              "when" => "action = created"
+            },
+            "prompt" => "Fix it."
+          },
+          %{
             "name" => "ci",
             "webhook" => %{
               "secret" => "${HOOK_SECRET}",
@@ -780,6 +790,34 @@ defmodule Wardrik.TriggersTest do
 
     defp hook(body, secret \\ "s3cret"),
       do: %{body: body, headers: %{"authorization" => "Bearer " <> secret}, path_secret: nil}
+
+    test "asks once about a request signed with an HMAC, however often it's sent", %{
+      triggers: triggers
+    } do
+      body = ~s({"action":"created","data":{"issue":{"id":"42"}}})
+      mac = :crypto.mac(:hmac, :sha256, "s3cret", body)
+      signature = Base.encode16(mac, case: :lower)
+      request = %{body: body, headers: %{"sentry-hook-signature" => signature}, path_secret: nil}
+
+      deliver = fn ->
+        Wardrik.Triggers.deliver(triggers, agent_id: @agent, name: "errors", request: request)
+      end
+
+      assert :ok = deliver.()
+      assert_receive {:asked, @agent, "Fix it.\n\n" <> ^body, _opts}
+
+      assert :ok = deliver.()
+      refute_receive {:asked, _agent, _prompt, _opts}
+
+      forged = %{request | headers: %{"sentry-hook-signature" => String.duplicate("0", 64)}}
+
+      assert {:error, :not_found} =
+               Wardrik.Triggers.deliver(triggers,
+                 agent_id: @agent,
+                 name: "errors",
+                 request: forged
+               )
+    end
 
     test "asks the agent about each request once", %{triggers: triggers} do
       assert :ok =
