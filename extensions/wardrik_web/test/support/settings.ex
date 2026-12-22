@@ -178,6 +178,14 @@ defmodule WardrikWeb.Test.PolicyOwners do
   def owners(_scope, _opts), do: ["acme", "deployment"]
 end
 
+defmodule WardrikWeb.Test.WorkflowOwners do
+  @moduledoc false
+  @behaviour WardrikWeb.Workflows
+
+  @impl true
+  def owners(_scope, _opts), do: ["acme", "deployment"]
+end
+
 defmodule WardrikWeb.Test.KnowledgeOwners do
   @moduledoc false
   @behaviour WardrikWeb.Knowledge

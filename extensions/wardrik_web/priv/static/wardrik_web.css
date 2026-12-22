@@ -627,6 +627,15 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 .editor .problem-mark { position: absolute; height: 4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4'%3E%3Cpath d='M0 3 L1.5 1 L3 3 L4.5 1 L6 3' fill='none' stroke='%23f38b82' stroke-width='1'/%3E%3C/svg%3E") repeat-x; font: 12.5px/1.6 var(--mono); }
 @media (max-width: 800px) { .policies { grid-template-columns: 1fr; } }
 
+/* The Workflows page: the Policies layout, with runs and their jobs below the editor. */
+.workflows .field + .field { margin-top: 10px; }
+.run-jobs { display: flex; flex-direction: column; gap: 14px; }
+.run-job h4 { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; font-size: 13px; }
+.run-job details { margin: 4px 0 0 4px; }
+.run-job summary { cursor: pointer; display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.run-job pre.code { margin: 6px 0; max-height: 320px; overflow: auto; }
+.run-instances { margin: 8px 0 0 16px; padding-left: 12px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+
 /* An agent's files: a list beside the open file. */
 .files { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .files .card { margin-bottom: 0; }

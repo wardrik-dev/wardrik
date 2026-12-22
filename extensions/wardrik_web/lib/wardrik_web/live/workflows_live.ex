@@ -1,0 +1,777 @@
+defmodule WardrikWeb.WorkflowsLive do
+  @moduledoc false
+  use Phoenix.LiveView
+
+  import WardrikWeb.Components
+
+  alias Phoenix.LiveView.JS
+  alias WardrikWeb.Follow
+  alias WardrikWeb.Owners
+  alias WardrikWeb.PageChat
+  alias WardrikWeb.SettingPage
+  alias WardrikWeb.Timeline
+  alias WardrikWeb.YamlForm
+
+  @tool "workflows_put"
+  @order ~w(name description on env jobs)
+  @refresh 1_500
+  @log_shown 2_000
+  @yaml_shown 8_000
+  @blank """
+  on:
+    workflow_dispatch:
+      inputs:
+        topic: {required: true}
+  jobs:
+    draft:
+      steps:
+        - id: write
+          agent: assistant
+          prompt: Write a short note about ${{ inputs.topic }}.
+  """
+  @primer "A workflow is written as a GitHub Actions workflow is. `on.workflow_dispatch.inputs` " <>
+            "declares its inputs. Each job has `steps`, and may have `needs`, `if`, `runs-on` (the " <>
+            "runner its `run:` steps need), `env`, `outputs`, `strategy.matrix`, and `send-back` " <>
+            "(`to`, `if`, `feedback`, `max-iterations`) to send its work back to an earlier job. A " <>
+            "step runs a command with `run:`, or asks an agent with `agent:` and `prompt:`, and " <>
+            "`outputs` there are JSON Schemas the agent fills in. Expressions in `${{ }}` read " <>
+            "`inputs`, `needs`, `steps`, `matrix`, `sent_back`, `env` and `secrets`."
+
+  @impl true
+  def mount(_params, _session, socket) do
+    page = SettingPage.fetch!(:workflows)
+    source = socket.assigns.dashboard.settings[:workflows]
+
+    socket =
+      socket
+      |> assign(
+        page: page,
+        page_title: page.label,
+        source: source,
+        owners: list_owners(source, socket.assigns.scope),
+        owner: nil,
+        counts: %{},
+        workflows: [],
+        workflow: nil,
+        name: "",
+        yaml: "",
+        revision: 0,
+        edited: nil,
+        problem: nil,
+        error: nil,
+        runs: [],
+        run: nil,
+        call: nil
+      )
+      |> PageChat.init()
+
+    {:ok, socket}
+  end
+
+  defp list_owners(nil, _scope), do: []
+  defp list_owners({module, opts}, scope), do: module.owners(scope, opts)
+
+  @impl true
+  def handle_params(_params, _uri, %{assigns: %{source: nil}} = socket), do: {:noreply, socket}
+
+  def handle_params(params, _uri, socket) do
+    owner = params["owner"] || List.first(socket.assigns.owners)
+
+    socket
+    |> assign(:owner, owner)
+    |> load()
+    |> choose(params)
+    |> open_run(params["run"])
+    |> then(&{:noreply, &1})
+  end
+
+  defp load(%{assigns: %{scope: scope, owner: owner, owners: owners}} = socket) do
+    counts = Owners.count(owners, &list_shown(scope, &1))
+
+    case list_shown(scope, owner) do
+      {:ok, workflows} -> assign(socket, workflows: workflows, counts: counts, error: nil)
+      {:error, error} -> assign(socket, workflows: [], counts: counts, error: message(error))
+    end
+  end
+
+  defp list_shown(scope, owner) do
+    with {:ok, %{"workflows" => own}} <- list(scope, owner),
+         {:ok, declared} <- list_declared(scope, owner),
+         do: {:ok, declared ++ own}
+  end
+
+  defp list(scope, owner), do: Wardrik.Scope.run(scope, "workflows.list", %{"owner" => owner})
+
+  defp list_declared(_scope, "deployment"), do: {:ok, []}
+
+  defp list_declared(scope, _owner) do
+    with {:ok, %{"workflows" => workflows}} <- list(scope, "deployment"),
+         do: {:ok, Enum.filter(workflows, &(&1["source"] == "config"))}
+  end
+
+  defp choose(socket, %{"new" => _new}) do
+    socket
+    |> assign(workflow: nil, name: "", runs: [])
+    |> replace_yaml(@blank)
+  end
+
+  defp choose(%{assigns: %{workflows: workflows}} = socket, %{"workflow" => name}) do
+    case Enum.find(workflows, &(&1["name"] == name)) do
+      nil -> assign(socket, workflow: nil, yaml: "", edited: nil, problem: nil, runs: [])
+      workflow -> open_listed(socket, workflow)
+    end
+  end
+
+  defp choose(socket, _params), do: assign(socket, workflow: nil, yaml: "", edited: nil, runs: [])
+
+  defp open(socket, %{"source" => "config", "name" => name} = workflow) do
+    socket
+    |> assign(workflow: workflow, name: name <> "-2")
+    |> replace_yaml(write_workflow(workflow["workflow"]))
+  end
+
+  defp open(socket, %{"name" => name} = workflow) do
+    socket
+    |> assign(workflow: workflow, name: name)
+    |> replace_yaml(write_workflow(workflow["workflow"]))
+  end
+
+  defp replace_yaml(socket, yaml) do
+    socket
+    |> assign(yaml: yaml, revision: socket.assigns.revision + 1)
+    |> check()
+  end
+
+  defp write_workflow(fields) do
+    fields
+    |> Map.delete("name")
+    |> YamlForm.write(@order)
+  end
+
+  defp load_runs(%{assigns: %{workflow: %{"owner" => owner, "name" => name}}} = socket) do
+    input = %{"owner" => owner, "name" => name, "limit" => 10}
+
+    case Wardrik.Scope.run(socket.assigns.scope, "workflow_runs.list", input) do
+      {:ok, %{"runs" => runs}} -> assign(socket, :runs, runs)
+      {:error, _error} -> assign(socket, :runs, [])
+    end
+  end
+
+  defp load_runs(socket), do: assign(socket, :runs, [])
+
+  defp open_run(socket, nil), do: assign(socket, :run, nil)
+
+  defp open_run(%{assigns: %{scope: scope, workflow: workflow}} = socket, id) do
+    owner = (workflow && workflow["owner"]) || socket.assigns.owner
+
+    case Wardrik.Scope.run(scope, "workflow_runs.get", %{"owner" => owner, "run" => id}) do
+      {:ok, run} -> show_run(socket, run)
+      {:error, error} -> fail_run(socket, error)
+    end
+  end
+
+  defp show_run(socket, run) do
+    socket
+    |> assign(:run, run)
+    |> follow_run()
+  end
+
+  defp refresh(socket, run) do
+    socket
+    |> load_runs()
+    |> show_run(run)
+  end
+
+  defp fail_run(socket, error) do
+    socket
+    |> assign(:run, nil)
+    |> put_flash(:error, message(error))
+  end
+
+  defp open_listed(socket, workflow) do
+    socket
+    |> open(workflow)
+    |> load_runs()
+  end
+
+  defp follow_run(%{assigns: %{run: %{"status" => "running", "id" => id}}} = socket) do
+    if connected?(socket), do: Process.send_after(self(), {:refresh, id}, @refresh)
+    socket
+  end
+
+  defp follow_run(socket), do: socket
+
+  @impl true
+  def handle_event("owner", %{"owner" => owner}, socket),
+    do: {:noreply, push_patch(socket, to: path(socket.assigns, %{"owner" => owner}))}
+
+  def handle_event("edit", params, socket), do: {:noreply, change(socket, params)}
+
+  def handle_event("save", params, socket) do
+    socket
+    |> change(params)
+    |> settle_call()
+    |> then(&{:noreply, &1})
+  end
+
+  def handle_event("discard", _params, socket),
+    do:
+      {:noreply, deny_call(socket, "The person discarded the assistant's workflow on the page.")}
+
+  def handle_event("remove", _params, socket), do: {:noreply, remove(socket)}
+  def handle_event("run", params, socket), do: {:noreply, run(socket, params["inputs"] || %{})}
+
+  def handle_event(event, _params, socket) when event in ~w(cancel rerun),
+    do: {:noreply, act(socket, event)}
+
+  def handle_event("chat-open", _params, socket), do: {:noreply, PageChat.open(socket)}
+  def handle_event("chat-close", _params, socket), do: {:noreply, PageChat.close(socket)}
+
+  def handle_event("chat-new", _params, socket) do
+    socket
+    |> assign(:call, nil)
+    |> PageChat.start()
+    |> then(&{:noreply, &1})
+  end
+
+  def handle_event(event, %{"content" => content}, socket) when event in ~w(ask chat-prompt),
+    do: {:noreply, PageChat.ask(socket, content, describe_chat(socket))}
+
+  def handle_event(event, params, socket) when event in ~w(approve deny older),
+    do: {:noreply, Timeline.handle_event(event, params, socket)}
+
+  defp settle_call(%{assigns: %{call: %{state: {:waiting, id}}} = assigns} = socket) do
+    if same_as_call?(assigns) do
+      Timeline.handle_event("approve", %{"interrupt" => id}, socket)
+    else
+      socket
+      |> deny_call("The person changed the workflow on the page and saved their own version.")
+      |> save()
+    end
+  end
+
+  defp settle_call(socket), do: save(socket)
+
+  defp deny_call(%{assigns: %{call: %{state: {:waiting, id}}}} = socket, reason) do
+    "deny"
+    |> Timeline.handle_event(%{"interrupt" => id, "reason" => reason}, socket)
+    |> assign(:call, nil)
+  end
+
+  defp deny_call(socket, _reason), do: socket
+
+  defp remove(%{assigns: %{workflow: %{"name" => name}, scope: scope, owner: owner}} = socket) do
+    case Wardrik.Scope.run(scope, "workflows.remove", %{"owner" => owner, "name" => name}) do
+      {:ok, _removed} ->
+        socket
+        |> put_flash(:info, "Removed #{name}. Its runs are kept.")
+        |> push_patch(to: path(socket.assigns, %{"owner" => owner}))
+
+      {:error, error} ->
+        assign(socket, :problem, message(error))
+    end
+  end
+
+  defp run(%{assigns: %{workflow: workflow, scope: scope}} = socket, given) do
+    %{"owner" => owner, "name" => name} = workflow
+
+    inputs =
+      workflow
+      |> declare_inputs()
+      |> read_inputs(given)
+
+    case Wardrik.Scope.run(scope, "workflows.run", %{
+           "owner" => owner,
+           "name" => name,
+           "inputs" => inputs
+         }) do
+      {:ok, %{"id" => id}} ->
+        push_patch(socket,
+          to: path(socket.assigns, %{"owner" => owner, "workflow" => name, "run" => id})
+        )
+
+      {:error, error} ->
+        put_flash(socket, :error, message(error))
+    end
+  end
+
+  defp act(%{assigns: %{run: %{"id" => id, "owner" => owner}, scope: scope}} = socket, event) do
+    case Wardrik.Scope.run(scope, "workflow_runs.#{event}", %{"owner" => owner, "run" => id}) do
+      {:ok, run} -> refresh(socket, run)
+      {:error, error} -> put_flash(socket, :error, message(error))
+    end
+  end
+
+  @impl true
+  def handle_info({:refresh, id}, %{assigns: %{run: %{"id" => id}}} = socket) do
+    socket
+    |> open_run(id)
+    |> load_runs()
+    |> then(&{:noreply, &1})
+  end
+
+  def handle_info({:refresh, _id}, socket), do: {:noreply, socket}
+
+  def handle_info({Follow, _message} = message, socket) do
+    reload = fn socket ->
+      socket
+      |> PageChat.reload(@tool)
+      |> PageChat.show_call(&take_call/2)
+    end
+
+    put = fn change, socket ->
+      change
+      |> PageChat.put_change(socket, @tool)
+      |> PageChat.show_call(&take_call/2)
+    end
+
+    {:noreply, Follow.handle(message, socket, reload, on_event: put)}
+  end
+
+  defp take_call(socket, call) do
+    socket
+    |> fill(call)
+    |> assign(:call, call)
+    |> open_saved(call.state)
+  end
+
+  defp fill(%{assigns: %{call: %{id: id}}} = socket, %{id: id}), do: socket
+
+  defp fill(socket, %{arguments: arguments}) do
+    socket
+    |> switch_owner(arguments["owner"])
+    |> assign(:name, arguments["name"] || "")
+    |> replace_yaml(write_workflow(arguments["workflow"] || %{}))
+  end
+
+  defp switch_owner(%{assigns: %{owner: owner}} = socket, owner), do: socket
+
+  defp switch_owner(socket, owner) do
+    if owner in socket.assigns.owners do
+      socket
+      |> assign(:owner, owner)
+      |> load()
+    else
+      socket
+    end
+  end
+
+  defp open_saved(socket, :ok) do
+    socket = load(socket)
+
+    case Enum.find(socket.assigns.workflows, &(&1["name"] == socket.assigns.name)) do
+      nil -> socket
+      workflow -> open_listed(socket, workflow)
+    end
+  end
+
+  defp open_saved(socket, _state), do: socket
+
+  defp same_as_call?(%{call: %{arguments: arguments}, name: name, edited: edited}) do
+    called = Map.delete(arguments["workflow"] || %{}, "name")
+    name == arguments["name"] and edited == called
+  end
+
+  defp change(socket, %{"yaml" => yaml, "name" => name}) do
+    socket
+    |> assign(yaml: yaml, name: String.trim(name))
+    |> check()
+  end
+
+  defp save(%{assigns: %{edited: nil}} = socket), do: socket
+
+  defp save(%{assigns: %{scope: scope, owner: owner, name: name, edited: edited}} = socket) do
+    input = %{"owner" => owner, "name" => name, "workflow" => edited}
+
+    case Wardrik.Scope.run(scope, "workflows.put", input) do
+      {:ok, _saved} ->
+        socket
+        |> put_flash(:info, "Saved #{name}. New runs use this version.")
+        |> push_patch(to: path(socket.assigns, %{"owner" => owner, "workflow" => name}))
+
+      {:error, error} ->
+        assign(socket, :problem, message(error))
+    end
+  end
+
+  defp check(socket),
+    do:
+      YamlForm.check(
+        socket,
+        &ask_check/2,
+        "A workflow is a map with jobs, such as jobs: {build: {steps: [...]}}."
+      )
+
+  defp ask_check(%{assigns: %{name: ""}} = socket, _fields),
+    do: assign(socket, :problem, "Give the workflow a name.")
+
+  defp ask_check(%{assigns: %{scope: scope, owner: owner, name: name}} = socket, fields) do
+    input = %{"owner" => owner, "name" => name, "workflow" => fields}
+
+    case Wardrik.Scope.run(scope, "workflows.check", input) do
+      {:ok, %{"valid" => true}} -> assign(socket, :problem, nil)
+      {:ok, %{"problem" => problem}} -> assign(socket, :problem, problem)
+      {:error, error} -> assign(socket, :problem, message(error))
+    end
+  end
+
+  defp declare_inputs(%{"workflow" => fields}),
+    do: get_in(fields, ["on", "workflow_dispatch", "inputs"]) || %{}
+
+  defp read_inputs(declared, given) do
+    for {name, fields} <- declared,
+        Map.has_key?(given, name) or fields["type"] == "boolean",
+        into: %{},
+        do: {name, read_input(fields["type"], given[name])}
+  end
+
+  defp read_input("boolean", value), do: value == "true"
+
+  defp read_input("number", value) do
+    case Float.parse(value) do
+      {number, ""} -> if number == trunc(number), do: trunc(number), else: number
+      _other -> value
+    end
+  end
+
+  defp read_input(_type, value), do: value
+
+  defp path(%{dashboard: dashboard, page: page}, params),
+    do: WardrikWeb.path(dashboard, [page.path], params)
+
+  defp name_pill("success"), do: "ok"
+  defp name_pill("failure"), do: "failed"
+  defp name_pill("skipped"), do: "asleep"
+  defp name_pill(status), do: status
+
+  defp describe_chat(socket) do
+    assigns = socket.assigns
+
+    [
+      PageChat.describe_page(assigns.page),
+      describe_owner(assigns.owner),
+      describe_workflows(assigns.workflows),
+      describe_open(assigns),
+      describe_run(assigns.run),
+      describe_tool(assigns.owner),
+      @primer
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n\n")
+  end
+
+  defp describe_owner(nil), do: nil
+  defp describe_owner(owner), do: "The page shows the #{owner} owner's workflows."
+
+  defp describe_workflows([]), do: "The page lists no workflows."
+
+  defp describe_workflows(workflows) do
+    names = Enum.map_join(workflows, ", ", & &1["name"])
+    "The page lists these workflows: #{names}."
+  end
+
+  defp describe_open(%{workflow: nil, yaml: ""}), do: nil
+
+  defp describe_open(%{workflow: workflow, name: name, yaml: yaml, problem: problem}) do
+    opened = if workflow, do: "the workflow #{workflow["name"]}", else: "a new workflow"
+    said = String.slice(yaml, 0, @yaml_shown)
+    found = if problem, do: "\nThe check found: #{problem}", else: "\nThe check found no problem."
+
+    "The person has #{opened} open, to save as #{name}. The editor holds:\n```yaml\n#{said}```#{found}"
+  end
+
+  defp describe_run(nil), do: nil
+
+  defp describe_run(run) do
+    jobs = Enum.map(run["jobs"] || [], &describe_job/1)
+
+    PageChat.describe_list(
+      jobs,
+      "The person has the run #{run["id"]} open. It is #{run["status"]}. Its jobs:"
+    )
+  end
+
+  defp describe_job(job) do
+    failed = Enum.find(job["steps"], &(&1["conclusion"] == "failure"))
+    error = if job["error"], do: " #{job["error"]}", else: ""
+    "- #{job["id"]}: #{job["status"]}#{error}" <> describe_failed(failed)
+  end
+
+  defp describe_failed(nil), do: ""
+
+  defp describe_failed(step),
+    do:
+      " The step #{step["name"]} failed. Its log ends:\n#{String.slice(step["log"], -@log_shown, @log_shown)}"
+
+  defp describe_tool(owner),
+    do:
+      "To add or change a workflow for the person, call #{@tool} with the owner #{owner}. " <>
+        "The page shows your workflow in its editor, and the person's Save lets your call go ahead."
+
+  @impl true
+  def render(%{source: nil} = assigns) do
+    ~H"""
+    <.head title={@page.label} lead={@page.lead} />
+    <.off key={@page.key} behaviour={@page.behaviour} />
+    """
+  end
+
+  def render(assigns) do
+    ~H"""
+    <.head title={@page.label} lead={@page.lead}>
+      <:actions>
+        <.link
+          class="btn"
+          patch={path(%{dashboard: @dashboard, page: @page}, %{"owner" => @owner, "new" => "1"})}
+        >
+          New workflow
+        </.link>
+      </:actions>
+    </.head>
+    <.owner_picker owners={@owners} owner={@owner} counts={@counts} person={@scope.principal.id} />
+    <div :if={@error} class="flash error" role="alert">{@error}</div>
+
+    <div :if={!@error} class="policies workflows">
+      <div class="card">
+        <nav class="policy-list" aria-label="Workflows">
+          <.link
+            :for={workflow <- @workflows}
+            class={[@workflow && @workflow["name"] == workflow["name"] && "on"]}
+            patch={
+              path(%{dashboard: @dashboard, page: @page}, %{
+                "owner" => @owner,
+                "workflow" => workflow["name"]
+              })
+            }
+          >
+            <code>{workflow["name"]}</code>
+            <span class="sub">{YamlForm.name_source(workflow)}</span>
+          </.link>
+        </nav>
+        <div :if={@workflows == []} class="empty">No workflows for {@owner}.</div>
+      </div>
+
+      <div class="policy-main">
+        <div :if={!@workflow && @yaml == ""} class="card">
+          <div class="empty">Choose a workflow to read, run or edit it, or start a new one.</div>
+        </div>
+
+        <form
+          :if={@workflow || @yaml != ""}
+          id="workflow-form"
+          class={["card", @call && "assisted"]}
+          data-call={PageChat.name_call(@call)}
+          phx-change="edit"
+          phx-submit="save"
+        >
+          <header>
+            <span :if={@workflow}><code>{@workflow["name"]}</code></span>
+            <span :if={!@workflow}>New workflow</span>
+            <span :if={@workflow && @workflow["source"] == "config"} class="sub">
+              from the deployment's configuration. Edit it here, then save it under a new name.
+            </span>
+          </header>
+          <div class="body">
+            <div :if={@call} id="workflow-call" class="call" role="status">
+              <span
+                :if={PageChat.name_call(@call) in ~w(working saving)}
+                class="dot-pulse"
+                aria-hidden="true"
+              ></span>
+              {PageChat.describe_call(@call, "workflow")}
+              <button
+                :if={PageChat.name_call(@call) == "waiting"}
+                type="button"
+                class="btn small"
+                phx-click="discard"
+              >
+                Discard
+              </button>
+            </div>
+            <div
+              id={"workflow-editor-#{@revision}"}
+              class="editor"
+              phx-hook="YamlEditor"
+              phx-update="ignore"
+            >
+              <pre class="code" aria-hidden="true"><code class="language-yaml">{@yaml}</code></pre>
+              <textarea
+                name="yaml"
+                spellcheck="false"
+                phx-debounce="300"
+                aria-label="Workflow"
+                phx-mounted={JS.ignore_attributes(["style"])}
+              >{@yaml}</textarea>
+            </div>
+            <p :if={@problem} class="problem" role="alert">{@problem}</p>
+            <p :if={!@problem} class="sub">
+              The workflow is valid. See the
+              <a
+                href="https://wardrik.tech/reference/http-api/#workflows"
+                target="_blank"
+                rel="noopener"
+              >workflow reference</a> for every key.
+            </p>
+            <div class="actions">
+              <label class="check" for="workflow-name">Name</label>
+              <input id="workflow-name" type="text" name="name" value={@name} phx-debounce="300" />
+              <button class="btn primary" type="submit" disabled={@problem != nil}>
+                {YamlForm.say_save(@workflow, @name)}
+              </button>
+              <button
+                :if={@workflow && @workflow["source"] == "runtime"}
+                class="btn danger"
+                type="button"
+                phx-click="remove"
+                data-confirm={"Remove #{@workflow["name"]}?"}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <form :if={@workflow} id="workflow-run" class="card" phx-submit="run">
+          <header>Run {@workflow["name"]}</header>
+          <div class="body">
+            <div :for={{name, input} <- Enum.sort(declare_inputs(@workflow))} class="field">
+              <label for={"input-#{name}"}>
+                <code>{name}</code>
+                <span :if={input["required"]} class="req">required</span>
+              </label>
+              <p :if={input["description"]} class="sub">{input["description"]}</p>
+              <select :if={input["type"] == "choice"} id={"input-#{name}"} name={"inputs[#{name}]"}>
+                <option
+                  :for={option <- input["options"] || []}
+                  value={option}
+                  selected={option == input["default"]}
+                >
+                  {option}
+                </option>
+              </select>
+              <input
+                :if={input["type"] == "boolean"}
+                id={"input-#{name}"}
+                type="checkbox"
+                name={"inputs[#{name}]"}
+                value="true"
+                checked={input["default"] == true}
+              />
+              <input
+                :if={input["type"] not in ["choice", "boolean"]}
+                id={"input-#{name}"}
+                type="text"
+                name={"inputs[#{name}]"}
+                value={input["default"]}
+                required={input["required"] == true}
+              />
+            </div>
+            <div class="actions">
+              <button class="btn primary" type="submit">Run</button>
+            </div>
+          </div>
+        </form>
+
+        <div :if={@runs != []} class="card" id="workflow-runs">
+          <header>Runs</header>
+          <nav class="policy-list" aria-label="Runs">
+            <.link
+              :for={run <- @runs}
+              class={[@run && @run["id"] == run["id"] && "on"]}
+              patch={
+                path(%{dashboard: @dashboard, page: @page}, %{
+                  "owner" => @owner,
+                  "workflow" => run["workflow"],
+                  "run" => run["id"]
+                })
+              }
+            >
+              <span>
+                <span class={["pill", name_pill(run["status"])]}>{run["status"]}</span>
+                <code>{run["id"]}</code>
+              </span>
+              <span class="sub">{run["principal"]}, started {ago(run["started_at"])}</span>
+            </.link>
+          </nav>
+        </div>
+
+        <div :if={@run} class="card" id="workflow-run-detail">
+          <header>
+            <span>
+              <span class={["pill", name_pill(@run["status"])]}>{@run["status"]}</span>
+              <code>{@run["id"]}</code>
+            </span>
+            <button
+              :if={@run["status"] == "running"}
+              type="button"
+              class="btn small"
+              phx-click="cancel"
+            >
+              Cancel
+            </button>
+            <button
+              :if={@run["status"] == "failure"}
+              type="button"
+              class="btn small"
+              phx-click="rerun"
+            >
+              Run failed jobs again
+            </button>
+          </header>
+          <div class="body run-jobs">
+            <.run_job :for={job <- @run["jobs"]} job={job} />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <PageChat.toggle chat={@chat} open={@chat_open} />
+    <PageChat.drawer
+      chat={@chat}
+      open={@chat_open}
+      items={@streams.items}
+      more={@more}
+      shown={@shown}
+      working={@chat_working}
+      prompts={choose_prompts(@page.prompts, @workflows, @workflow, @run)}
+    />
+    """
+  end
+
+  defp choose_prompts(%{empty: prompts}, [], nil, nil), do: prompts
+
+  defp choose_prompts(%{failed: prompts}, _workflows, _workflow, %{"status" => "failure"}),
+    do: prompts
+
+  defp choose_prompts(%{open: prompts}, _workflows, workflow, _run) when workflow != nil,
+    do: prompts
+
+  defp choose_prompts(prompts, _workflows, _workflow, _run), do: Map.get(prompts, :any, [])
+
+  attr :job, :map, required: true
+
+  defp run_job(assigns) do
+    ~H"""
+    <section class="run-job">
+      <h4>
+        <span class={["pill", name_pill(@job["status"])]}>{@job["status"]}</span>
+        <code>{@job["id"]}</code>
+        <span :if={@job["matrix"]} class="sub">{Jason.encode!(@job["matrix"])}</span>
+        <span :if={@job["attempt"] > 1} class="sub">attempt {@job["attempt"]}</span>
+      </h4>
+      <p :if={@job["error"]} class="problem">{@job["error"]}</p>
+      <details :for={step <- @job["steps"]} open={step["conclusion"] == "failure"}>
+        <summary>
+          <span class={["pill", name_pill(step["conclusion"])]}>{step["conclusion"]}</span>
+          {step["name"]}
+        </summary>
+        <pre :if={step["log"] != ""} class="code">{step["log"]}</pre>
+        <.json :if={step["outputs"] != %{}} value={step["outputs"]} />
+      </details>
+      <div :if={@job["instances"]} class="run-instances">
+        <.run_job :for={instance <- @job["instances"]} job={instance} />
+      </div>
+    </section>
+    """
+  end
+end

@@ -215,11 +215,11 @@ defmodule WardrikWeb.PageChat do
     case {List.last(steps), run["status"]} do
       {nil, "running"} -> :working
       {nil, _status} -> :idle
-      {step, _status} -> {:call, describe_call(step, run)}
+      {step, _status} -> {:call, read_step(step, run)}
     end
   end
 
-  defp describe_call(step, run) do
+  defp read_step(step, run) do
     id = String.replace_prefix(step["id"], "tool-", "")
 
     %{
@@ -240,6 +240,51 @@ defmodule WardrikWeb.PageChat do
     do: {:error, step["error"] || "The assistant's call was refused."}
 
   defp read_state(_step, _interrupt), do: :running
+
+  @doc """
+  Shows on the page where the assistant's call stands, as `reload/2` and `put_change/3` return it.
+
+  The socket's `call` assign holds the call, `:working` while the assistant works without one, or
+  `nil`. For a new call, or a call whose state changed, `take` returns the socket with the call's
+  arguments in the page's form and `call` assigned.
+  """
+  @spec show_call(
+          {Phoenix.LiveView.Socket.t(), progress()},
+          (Phoenix.LiveView.Socket.t(), map() -> Phoenix.LiveView.Socket.t())
+        ) :: Phoenix.LiveView.Socket.t()
+  def show_call({socket, :unchanged}, _take), do: socket
+  def show_call({socket, :idle}, _take), do: assign(socket, :call, nil)
+  def show_call({socket, :working}, _take), do: assign(socket, :call, :working)
+
+  def show_call(
+        {%{assigns: %{call: %{id: id, state: state}}} = socket, {:call, %{id: id, state: state}}},
+        _take
+      ),
+      do: socket
+
+  def show_call({socket, {:call, call}}, take), do: take.(socket, call)
+
+  @doc "Names where a call stands, for the form's `data-call`."
+  @spec name_call(map() | :working | nil) :: String.t() | nil
+  def name_call(nil), do: nil
+  def name_call(:working), do: "working"
+  def name_call(%{state: {:waiting, _interrupt}}), do: "waiting"
+  def name_call(%{state: :running}), do: "saving"
+  def name_call(%{state: :ok}), do: "saved"
+  def name_call(%{state: {:error, _why}}), do: "error"
+
+  @doc "Says where a call stands, above the form. `noun` names what the form saves."
+  @spec describe_call(map() | :working, String.t()) :: String.t()
+  def describe_call(:working, _noun), do: "The assistant is working on your request…"
+
+  def describe_call(%{state: {:waiting, _interrupt}}, noun),
+    do: "The assistant filled in this form. Press Save to let the assistant save the #{noun}."
+
+  def describe_call(%{state: :running}, noun), do: "The assistant is saving the #{noun}…"
+  def describe_call(%{state: :ok}, noun), do: "The assistant saved the #{noun}."
+
+  def describe_call(%{state: {:error, why}}, noun),
+    do: "The assistant couldn't save the #{noun}. #{why}"
 
   @doc """
   The button at the lower right of the window that opens the chat. The button shows only when the

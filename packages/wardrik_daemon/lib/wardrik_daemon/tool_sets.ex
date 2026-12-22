@@ -6,7 +6,8 @@ defmodule WardrikDaemon.ToolSets do
       tools: [assistant]
 
     * `assistant` - the tools of the assistant that `wardrik init` writes: `self/*`, `agents/*`,
-      `agent_create`, `org_agent_create`, the operations it runs the deployment with, `settings`,
+      `agent_create`, `org_agent_create`, the operations it runs the deployment with, workflows
+      among them, `settings`,
       `help`, `files`, `web_search` and `run_lua`. The operations are named one by one rather
       than as `ops/read`, so that `tools_open` lists each one by name.
 
@@ -20,7 +21,10 @@ defmodule WardrikDaemon.ToolSets do
                 ops/knowledge.list ops/knowledge.put ops/agent.stop ops/agent.cancel
                 ops/agent.clear ops/agent.forget ops/agent.move ops/prices.list ops/prices.put
                 ops/prices.remove ops/deployment.reload ops/audit.list ops/connections.list
-                ops/connections.connect ops/connections.disconnect settings help files web_search
+                ops/connections.connect ops/connections.disconnect ops/workflows.list
+                ops/workflows.get ops/workflows.check ops/workflows.put ops/workflows.remove
+                ops/workflows.run ops/workflow_runs.list ops/workflow_runs.get
+                ops/workflow_runs.cancel ops/workflow_runs.rerun settings help files web_search
                 run_lua)
 
   @sets %{"assistant" => @assistant}

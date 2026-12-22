@@ -86,6 +86,7 @@ defmodule WardrikWeb.Test.Router do
       settings: [
         knowledge: {WardrikWeb.Test.KnowledgeOwners, []},
         policies: {WardrikWeb.Test.PolicyOwners, []},
+        workflows: {WardrikWeb.Test.WorkflowOwners, []},
         servers: {WardrikWeb.Test.Servers, []},
         secrets: {WardrikWeb.Test.Secrets, []},
         connections: {WardrikWeb.Test.Connections, []},

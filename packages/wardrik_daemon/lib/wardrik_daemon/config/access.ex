@@ -1,5 +1,5 @@
 defmodule WardrikDaemon.Config.Access do
-  @kinds ~w(agent api ceiling channel computer connection deployment knowledge mcp_server notify_target policy provider secret token)
+  @kinds ~w(agent api ceiling channel computer connection deployment knowledge mcp_server notify_target policy provider runner secret token workflow)
 
   @rule [
     verbs: [
@@ -74,10 +74,13 @@ defmodule WardrikDaemon.Config.Access do
     * `workers` and `maintainer` are the roles `wardrik init` binds the assistant to, unless
       `roles` declares them. In an org, `workers` makes, changes, asks, stops and forgets the
       org's agents, reads, saves and removes its servers, notify targets, OAuth apps, computers,
-      APIs, channels, policies and knowledge, and lists its secrets by name. In
-      `deployment`, `maintainer` reads the nodes, resource use and audit, saves the settings and
-      model prices, reloads `config.yaml`, moves agents between nodes, saves and removes what every
-      org uses, and lists secrets by name. A release can add to both.
+      APIs, channels, policies and knowledge, saves, removes and runs its workflows, and lists its
+      secrets by name. In `deployment`, `maintainer` reads the nodes, resource use and audit, saves
+      the settings and model prices, reloads `config.yaml`, moves agents between nodes, saves and
+      removes what every org uses, saves, removes and runs the deployment's workflows, and lists
+      secrets by name. A release can add to both.
+    * Neither covers `use` on `runner`, which runs a workflow's `run:` steps on a machine. Runners
+      are the deployment's, so only a binding in `deployment` or `"*"` reaches them.
     * Only `admin` covers what other people own. The other roles cover what the org owns.
     * Tokens are in no org. A token acts as its subject, so give `token` sparingly, with `names`.
       Only the admin makes a token for `user:admin`.
@@ -108,6 +111,7 @@ defmodule WardrikDaemon.Config.Access do
       kinds: ~w(mcp_server notify_target provider policy computer knowledge api channel),
       names: nil
     },
+    %{verbs: ~w(read put delete run), kinds: ["workflow"], names: nil},
     %{verbs: ["read"], kinds: ["secret"], names: nil}
   ]
 
@@ -122,6 +126,7 @@ defmodule WardrikDaemon.Config.Access do
       kinds: ~w(mcp_server notify_target provider computer api channel policy knowledge),
       names: nil
     },
+    %{verbs: ~w(read put delete run), kinds: ["workflow"], names: nil},
     %{verbs: ["read"], kinds: ["secret"], names: nil}
   ]
 

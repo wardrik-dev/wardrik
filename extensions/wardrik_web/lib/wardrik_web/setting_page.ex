@@ -22,7 +22,8 @@ defmodule WardrikWeb.SettingPage do
   @typedoc """
   A settings page. The chat beside the page offers `prompts` before anyone writes in it. It offers
   the `:empty` prompts while the page lists no items, the `:open` prompts while an item is open,
-  and the `:any` prompts otherwise.
+  and the `:any` prompts otherwise. The Workflows page offers the `:failed` prompts while a failed
+  run is open.
   """
   @type t() :: %__MODULE__{
           key: atom(),
@@ -34,7 +35,7 @@ defmodule WardrikWeb.SettingPage do
           noun: String.t() | nil,
           named: String.t(),
           copies: boolean(),
-          prompts: %{optional(:empty | :open | :any) => [String.t()]}
+          prompts: %{optional(:empty | :open | :failed | :any) => [String.t()]}
         }
 
   @pages [
@@ -57,6 +58,24 @@ defmodule WardrikWeb.SettingPage do
       prompts: %{any: ["Explain these policies", "Make agents ask before they send email"]},
       lead:
         "Policies decide which tool calls run, which need a person's approval, and which are refused. An agent uses a policy when its definition sets policy to the policy's name."
+    },
+    %{
+      key: :workflows,
+      path: "workflows",
+      label: "Workflows",
+      behaviour: WardrikWeb.Workflows,
+      live: WardrikWeb.WorkflowsLive,
+      prompts: %{
+        empty: [
+          "Make a workflow that triages, fixes and reviews an issue",
+          "What is a workflow for?"
+        ],
+        open: ["Explain this workflow", "Add a review step that sends work back"],
+        failed: ["Why did this run fail?", "Fix the workflow so this run passes"],
+        any: ["Make a workflow", "What is a workflow for?"]
+      },
+      lead:
+        "Workflows run jobs of agent steps and commands in a fixed order, as GitHub Actions does. A job can send its work back to an earlier one, and run once for each value of a matrix."
     },
     %{
       key: :servers,

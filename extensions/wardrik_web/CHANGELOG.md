@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The Workflows page, which `WardrikWeb.Workflows` turns on, lists an owner's workflows and edits
+  each as YAML, checked as you type. It runs a workflow with a form for its inputs, and shows each
+  run's jobs, steps and logs while it runs, with Cancel and "Run failed jobs again". The assistant
+  beside the page explains the open workflow and run, and the workflows it writes appear in the
+  editor until the person saves them.
+
 ## 0.1.15 (2026-12-22)
 
 - A `ChoicePicker` with `filterable` has a search box that narrows its options by label. A

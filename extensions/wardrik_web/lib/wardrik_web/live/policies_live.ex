@@ -8,6 +8,7 @@ defmodule WardrikWeb.PoliciesLive do
   alias WardrikWeb.Owners
   alias WardrikWeb.PageChat
   alias WardrikWeb.SettingPage
+  alias WardrikWeb.YamlForm
 
   @order ~w(allow ask deny default budget judge)
   @blank "allow: []\nask: {}\ndeny: []\n"
@@ -95,19 +96,15 @@ defmodule WardrikWeb.PoliciesLive do
   defp choose(socket, _params), do: assign(socket, policy: nil, yaml: "", edited: nil)
 
   defp open(socket, %{"source" => "config", "name" => name} = policy),
-    do: assign(socket, policy: policy, name: name <> "-2", yaml: write_yaml(policy["policy"]))
+    do:
+      assign(socket,
+        policy: policy,
+        name: name <> "-2",
+        yaml: YamlForm.write(policy["policy"], @order)
+      )
 
   defp open(socket, %{"name" => name} = policy),
-    do: assign(socket, policy: policy, name: name, yaml: write_yaml(policy["policy"]))
-
-  defp write_yaml(rules) do
-    known = Enum.filter(@order, &Map.has_key?(rules, &1))
-    other = Enum.sort(Map.keys(rules) -- @order)
-
-    (known ++ other)
-    |> Enum.map_join(&Ymlr.document!(%{&1 => rules[&1]}))
-    |> String.replace("---\n", "")
-  end
+    do: assign(socket, policy: policy, name: name, yaml: YamlForm.write(policy["policy"], @order))
 
   @impl true
   def handle_event("owner", %{"owner" => owner}, socket),
@@ -160,43 +157,13 @@ defmodule WardrikWeb.PoliciesLive do
     end
   end
 
-  defp check(%{assigns: %{yaml: yaml}} = socket) do
-    case read_yaml(yaml) do
-      {:ok, rules} ->
-        socket
-        |> mark(%{})
-        |> assign(:edited, rules)
-        |> ask_check(rules)
-
-      {:error, problem, at} ->
-        socket
-        |> mark(at)
-        |> assign(edited: nil, problem: problem)
-    end
-  end
-
-  defp read_yaml(yaml) do
-    case YamlElixir.read_from_string(yaml) do
-      {:ok, rules} when is_map(rules) ->
-        {:ok, rules}
-
-      {:ok, nil} ->
-        {:ok, %{}}
-
-      {:ok, _other} ->
-        {:error, "A policy is a set of rules, such as allow: [web_search].", %{}}
-
-      {:error, %{line: line, column: column}} when is_integer(line) ->
-        {:error,
-         "This isn't valid YAML at line #{line}, column #{column}. Check the indentation and brackets.",
-         %{line: line, column: column}}
-
-      {:error, _error} ->
-        {:error, "This isn't valid YAML. Check the indentation and brackets.", %{}}
-    end
-  end
-
-  defp mark(socket, at), do: push_event(socket, "yaml-problem", at)
+  defp check(socket),
+    do:
+      YamlForm.check(
+        socket,
+        &ask_check/2,
+        "A policy is a set of rules, such as allow: [web_search]."
+      )
 
   defp ask_check(%{assigns: %{name: ""}} = socket, _rules),
     do: assign(socket, :problem, "Give the policy a name.")
@@ -213,12 +180,6 @@ defmodule WardrikWeb.PoliciesLive do
 
   defp path(%{dashboard: dashboard, page: page}, params),
     do: WardrikWeb.path(dashboard, [page.path], params)
-
-  defp from(%{"source" => "config"}), do: "config"
-  defp from(_saved), do: "saved"
-
-  defp say_save(%{"source" => "runtime", "name" => name}, name), do: "Save"
-  defp say_save(_policy, name), do: "Save as #{name}"
 
   defp describe_chat(socket) do
     %{page: page, owner: owner, policies: policies, policy: policy} = socket.assigns
@@ -283,7 +244,7 @@ defmodule WardrikWeb.PoliciesLive do
             }
           >
             <code>{policy["name"]}</code>
-            <span class="sub">{from(policy)}</span>
+            <span class="sub">{YamlForm.name_source(policy)}</span>
             <span :if={policy["agents"] != []} class="sub">
               Used by {Enum.map_join(policy["agents"], ", ", & &1["name"])}
             </span>
@@ -337,7 +298,7 @@ defmodule WardrikWeb.PoliciesLive do
               <label class="check" for="policy-name">Name</label>
               <input id="policy-name" type="text" name="name" value={@name} phx-debounce="300" />
               <button class="btn primary" type="submit" disabled={@problem != nil}>
-                {say_save(@policy, @name)}
+                {YamlForm.say_save(@policy, @name)}
               </button>
               <button
                 :if={@policy && @policy["source"] == "runtime"}

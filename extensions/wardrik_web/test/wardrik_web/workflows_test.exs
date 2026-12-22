@@ -1,0 +1,256 @@
+defmodule WardrikWeb.WorkflowsTest do
+  use ExUnit.Case, async: false
+
+  import Phoenix.ConnTest
+  import Phoenix.LiveViewTest
+
+  alias WardrikWeb.Test.Server
+
+  @endpoint WardrikWeb.Test.Endpoint
+
+  setup do
+    Server.put_assistant_items([])
+    on_exit(fn -> Server.put_assistant_items([]) end)
+    %{conn: Plug.Test.init_test_session(build_conn(), %{"user" => "ana"})}
+  end
+
+  defp find_ask(id) do
+    Server.list_asks()
+    |> Enum.filter(&(elem(&1, 0) == id))
+    |> List.last()
+  end
+
+  defp change(view, params) do
+    view
+    |> form("#workflow-form", params)
+    |> render_change()
+  end
+
+  test "lists an owner's workflows with the configuration's", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/workflows")
+
+    assert html =~ "fix-issue"
+    assert html =~ "nightly"
+    assert html =~ ~s(<span class="sub">config</span>)
+    assert html =~ "Choose a workflow to read, run or edit it"
+    assert has_element?(view, "a.nav:not(.off)", "Workflows")
+  end
+
+  test "opens a workflow as YAML, checks edits and saves them", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
+
+    assert html =~ "&#39;on&#39;:\n  workflow_dispatch:"
+    assert html =~ "jobs:\n  test:\n"
+    assert has_element?(view, "button[type=submit]", "Save")
+
+    assert change(view, %{"yaml" => "jobs: [", "name" => "fix-issue"}) =~
+             "This isn&#39;t valid YAML."
+
+    assert change(view, %{"yaml" => "jobs: x", "name" => "fix-issue"}) =~ "jobs is a map."
+    assert change(view, %{"yaml" => "jobs: {}", "name" => ""}) =~ "Give the workflow a name."
+
+    yaml = "jobs:\n  hello:\n    steps:\n      - agent: assistant\n        prompt: Hi\n"
+
+    view
+    |> form("#workflow-form", %{"yaml" => yaml, "name" => "hello"})
+    |> render_submit()
+
+    assert_patch(view, "/ops/workflows?owner=acme&workflow=hello")
+
+    assert {"workflows.put", %{"owner" => "acme", "name" => "hello", "workflow" => workflow}} =
+             find_ask("workflows.put")
+
+    assert workflow == %{
+             "jobs" => %{"hello" => %{"steps" => [%{"agent" => "assistant", "prompt" => "Hi"}]}}
+           }
+  end
+
+  test "runs a workflow with its inputs, then follows the run", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
+
+    assert html =~ "The issue to fix."
+    assert has_element?(view, "select[name='inputs[level]'] option[selected]", "low")
+    assert has_element?(view, "#workflow-runs", "wfr_1")
+
+    view
+    |> form("#workflow-run", %{"inputs" => %{"issue" => "42", "level" => "high"}})
+    |> render_submit()
+
+    assert {"workflows.run", %{"inputs" => inputs}} = find_ask("workflows.run")
+    assert inputs == %{"issue" => "42", "level" => "high", "dry" => false}
+    assert_patch(view, "/ops/workflows?owner=acme&run=wfr_new&workflow=fix-issue")
+    assert has_element?(view, "#workflow-run-detail button", "Cancel")
+
+    view
+    |> element("#workflow-run-detail button", "Cancel")
+    |> render_click()
+
+    assert {"workflow_runs.cancel", %{"run" => "wfr_new"}} = find_ask("workflow_runs.cancel")
+    assert has_element?(view, "#workflow-run-detail .pill", "cancelled")
+  end
+
+  test "shows a failed run's jobs and logs, runs failed jobs again, and tells the assistant", %{
+    conn: conn
+  } do
+    {:ok, view, html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue&run=wfr_1")
+
+    assert html =~ "1 test, 1 failure"
+    assert html =~ "attempt 2"
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    assert has_element?(view, "#page-chat-prompts .prompt", "Why did this run fail?")
+
+    view
+    |> element(".prompt", "Why did this run fail?")
+    |> render_click()
+
+    render_async(view)
+    assert {"agent.ask", %{"context" => context}} = find_ask("agent.ask")
+    assert context =~ "The person has the workflow fix-issue open, to save as fix-issue."
+    assert context =~ "```yaml\n"
+    assert context =~ "The person has the run wfr_1 open. It is failure."
+    assert context =~ "- test: failure The step step-1 failed. Its log ends:\n1 test, 1 failure"
+    assert context =~ "call workflows_put with the owner acme"
+
+    view
+    |> element("#workflow-run-detail button", "Run failed jobs again")
+    |> render_click()
+
+    assert {"workflow_runs.rerun", %{"owner" => "acme", "run" => "wfr_1"}} =
+             find_ask("workflow_runs.rerun")
+  end
+
+  test "shows the assistant's workflow in the editor, and Save lets its call go ahead", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&new=1")
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    arguments = %{
+      "owner" => "acme",
+      "name" => "triage",
+      "workflow" => %{
+        "jobs" => %{"read" => %{"steps" => [%{"agent" => "triager", "prompt" => "Read it."}]}}
+      }
+    }
+
+    step = %{
+      "id" => "tool-call_9",
+      "type" => "tool",
+      "name" => "workflows_put",
+      "status" => "running",
+      "arguments" => arguments
+    }
+
+    run = %{
+      "id" => "run-r9",
+      "kind" => "run",
+      "status" => "waiting",
+      "steps" => [step],
+      "interrupts" => [%{"id" => "int_9", "tool_call_id" => "call_9"}]
+    }
+
+    Server.put_assistant_items([run])
+    send(view.pid, {WardrikWeb.Follow, :reload})
+
+    assert has_element?(view, "#workflow-form[data-call=waiting]")
+
+    assert has_element?(
+             view,
+             "#workflow-call",
+             "Press Save to let the assistant save the workflow."
+           )
+
+    assert has_element?(view, "input[name=name][value=triage]")
+    assert render(view) =~ "prompt: Read it."
+
+    view
+    |> form("#workflow-form")
+    |> render_submit()
+
+    render_async(view)
+    assert {"agent.approve", %{"interrupt" => "int_9"}} = find_ask("agent.approve")
+  end
+
+  test "removes a saved workflow, and offers no Remove for the configuration's", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=deployment&workflow=nightly")
+    refute has_element?(view, "button", "Remove")
+    assert has_element?(view, "button[type=submit]", "Save as nightly-2")
+
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
+
+    view
+    |> element("button", "Remove")
+    |> render_click()
+
+    assert_patch(view, "/ops/workflows?owner=acme")
+    assert {"workflows.remove", %{"owner" => "acme", "name" => "fix-issue"}} in Server.list_asks()
+  end
+
+  test "Discard turns the assistant's workflow down, and the person's own edit replaces it", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&new=1")
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    show_waiting(view)
+    Server.put_assistant_items([])
+
+    view
+    |> element("#workflow-call button", "Discard")
+    |> render_click()
+
+    render_async(view)
+    assert {"agent.deny", %{"interrupt" => "int_9", "reason" => reason}} = find_ask("agent.deny")
+    assert reason =~ "discarded"
+    refute has_element?(view, "#workflow-call")
+
+    view
+    |> element("#page-chat button", "New chat")
+    |> render_click()
+
+    show_waiting(view)
+
+    view
+    |> form("#workflow-form", %{"yaml" => "jobs: {}", "name" => "mine"})
+    |> render_submit()
+
+    render_async(view)
+    assert {"agent.deny", %{"reason" => reason}} = find_ask("agent.deny")
+    assert reason =~ "saved their own version"
+    assert {"workflows.put", %{"name" => "mine"}} = find_ask("workflows.put")
+  end
+
+  defp show_waiting(view) do
+    arguments = %{"owner" => "acme", "name" => "triage", "workflow" => %{"jobs" => %{}}}
+
+    step = %{
+      "id" => "tool-call_9",
+      "type" => "tool",
+      "name" => "workflows_put",
+      "status" => "running",
+      "arguments" => arguments
+    }
+
+    run = %{
+      "id" => "run-r9",
+      "kind" => "run",
+      "status" => "waiting",
+      "steps" => [step],
+      "interrupts" => [%{"id" => "int_9", "tool_call_id" => "call_9"}]
+    }
+
+    Server.put_assistant_items([run])
+    send(view.pid, {WardrikWeb.Follow, :reload})
+    render(view)
+  end
+end

@@ -35,6 +35,8 @@ defmodule WardrikDaemon.Authorizer do
       a token for `user:admin`.
     * An agent file acts with the bindings of the user that reload acts as. Its actor is
       `{:declaration, name}`, for example `{:declaration, "agents/triage.md"}`.
+    * A workflow run acts as the person who started it, with everything they may do. Its actor is
+      `{:workflow, run_id}`.
     * An agent the daemon has no record of is not found. See `WardrikDaemon.AgentRecords`.
 
   Returns `{:error, :not_found}` where no binding reaches the resource's org, and
@@ -64,6 +66,7 @@ defmodule WardrikDaemon.Authorizer do
     :channel,
     :provider,
     :knowledge,
+    :workflow,
     :ceiling,
     :agents
   ]
@@ -80,6 +83,9 @@ defmodule WardrikDaemon.Authorizer do
 
   @impl Wardrik.Authorizer
   @spec authorize(Request.t(), opts()) :: :ok | {:error, :forbidden | :not_found}
+  def authorize(%Request{actor: {:workflow, _run}} = request, opts),
+    do: authorize(%{request | actor: nil}, opts)
+
   def authorize(%Request{resource: {:agent, id}} = request, opts) do
     case AgentRecords.fetch(opts.store, id) do
       {:ok, record} -> decide(request, Map.put(opts, :record, record))
@@ -165,6 +171,7 @@ defmodule WardrikDaemon.Authorizer do
               :channel,
               :provider,
               :knowledge,
+              :workflow,
               :agents
             ],
        do: Owners.org_of(opts.store, resource) != nil
