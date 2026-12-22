@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `packs.preview` and `packs.install` take `as` and `prefix`, which rename the pack's agents.
+- A pack preview's `missing` can list `credentials` and `channels`.
 
 ## 0.1.13 (2026-12-22)
 

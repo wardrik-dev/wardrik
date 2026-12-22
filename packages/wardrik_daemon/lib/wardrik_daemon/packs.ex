@@ -29,7 +29,11 @@ defmodule WardrikDaemon.Packs do
     * A secret, server, API, computer or notify target that the owner already has under the same
       name is kept as it is.
     * A policy or an agent whose name the owner's org already uses stops the install before
-      anything is saved.
+      anything is saved. A policy that the owner saved with the same rules is kept, so an install
+      that stopped after it saved its policies can run again.
+    * A credential that a computer or API needs, or a channel that an agent's `notify` posts to,
+      that the owner doesn't have stops the install before anything is saved. See
+      `WardrikDaemon.Packs.Requirements`.
     * When an operation fails, the install stops. What was saved before it stays, and the error
       says what was saved.
     * A pack's `local` settings must already be in the daemon's running configuration, or the
@@ -82,7 +86,8 @@ defmodule WardrikDaemon.Packs do
          accounts: Map.get(input, "accounts", %{}),
          existing: existing,
          servers: servers,
-         config: operations.daemon.config
+         config: operations.daemon.config,
+         wardrik: Wardrik.Instance.fetch!(operations.daemon.wardrik)
        )}
     end
   end
@@ -127,7 +132,7 @@ defmodule WardrikDaemon.Packs do
     kinds = Enum.filter(@kinds, &Map.has_key?(needs, &1))
 
     with {:ok, secrets} <- list_secrets(operations, owner, needs),
-         {:ok, policies} <- list_names(operations, "policies.list", owner, "policies"),
+         {:ok, policies} <- list_policies(operations, owner),
          {:ok, agents} <- list_names(operations, "agents.find", owner, "agents"),
          {:ok, saved} <- list_saved(operations, owner, kinds) do
       {:ok, Map.merge(saved, %{"secrets" => secrets, "policies" => policies, "agents" => agents})}
@@ -148,6 +153,20 @@ defmodule WardrikDaemon.Packs do
     do: list_names(operations, "secrets.list", owner, "secrets")
 
   defp list_secrets(_operations, _owner, _needs), do: {:ok, []}
+
+  defp list_policies(operations, owner) do
+    with {:ok, %{"policies" => policies}} <-
+           Operations.run(operations, "policies.list", %{"owner" => owner}),
+         do: {:ok, Map.new(policies, &read_saved_policy(&1, owner))}
+  end
+
+  defp read_saved_policy(
+         %{"name" => name, "owner" => owner, "source" => "runtime"} = entry,
+         owner
+       ),
+       do: {name, entry["policy"]}
+
+  defp read_saved_policy(%{"name" => name}, _owner), do: {name, nil}
 
   defp list_names(operations, id, owner, key) do
     with {:ok, %{^key => items}} <- Operations.run(operations, id, %{"owner" => owner}),
