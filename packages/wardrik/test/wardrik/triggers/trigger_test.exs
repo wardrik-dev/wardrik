@@ -4,6 +4,7 @@ defmodule Wardrik.Triggers.TriggerTest do
   alias Wardrik.Triggers.Feed
   alias Wardrik.Triggers.Polled
   alias Wardrik.Triggers.Trigger
+  alias Wardrik.Triggers.Webhook.Hmac
 
   test "reads a trigger on a clock, with what it leaves out" do
     assert {:ok,
@@ -62,6 +63,54 @@ defmodule Wardrik.Triggers.TriggerTest do
 
     assert {:ok, %Trigger{prompt: nil, prompt_file: "HEARTBEAT.md"}} =
              Trigger.decode(%{"every" => "30m", "prompt_file" => "HEARTBEAT.md"})
+  end
+
+  test "reads a webhook that checks an HMAC in a header, with or without a prefix" do
+    assert {:ok,
+            %Trigger{webhook: %{verify: %Hmac{header: "Sentry-Hook-Signature", prefix: ""}}} =
+              bare} =
+             Trigger.decode(%{
+               "webhook" => %{
+                 "secret" => "${HOOK}",
+                 "verify" => "hmac",
+                 "header" => "Sentry-Hook-Signature"
+               },
+               "prompt" => "Fix it."
+             })
+
+    assert %{"webhook" => %{"verify" => "hmac", "header" => "Sentry-Hook-Signature"} = encoded} =
+             Trigger.encode(bare)
+
+    refute Map.has_key?(encoded, "prefix")
+
+    github = %{
+      "secret" => "${HOOK}",
+      "verify" => "hmac",
+      "header" => "X-Hub-Signature-256",
+      "prefix" => "sha256="
+    }
+
+    assert {:ok, %Trigger{webhook: %{verify: %Hmac{prefix: "sha256="}}} = prefixed} =
+             Trigger.decode(%{"webhook" => github, "prompt" => "Fix it."})
+
+    assert %{"webhook" => ^github} = Trigger.encode(prefixed)
+
+    assert {:error, "a webhook with verify hmac names the header that holds the signature"} =
+             Trigger.decode(%{
+               "webhook" => %{"secret" => "${HOOK}", "verify" => "hmac"},
+               "prompt" => "Go."
+             })
+
+    assert {:error, "a webhook's prefix is text, as sha256="} =
+             Trigger.decode(%{
+               "webhook" => %{
+                 "secret" => "${HOOK}",
+                 "verify" => "hmac",
+                 "header" => "X",
+                 "prefix" => 1
+               },
+               "prompt" => "Go."
+             })
   end
 
   test "reads a webhook's conditions, one or a list, and says which don't read" do

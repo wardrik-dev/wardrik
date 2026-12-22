@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A trigger's `webhook` takes `verify: "hmac"`, with `header` and an optional `prefix`.
+
 ## 0.1.12 (2026-12-21)
 
 - `Ask` takes `private`, which makes a new conversation private to the sender. `Conversation` has

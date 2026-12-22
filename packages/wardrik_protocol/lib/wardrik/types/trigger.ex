@@ -48,12 +48,20 @@ end
 
 defmodule Wardrik.Trigger.Webhook do
   @moduledoc """
-  A trigger's webhook. `secret` is a credential's name, as `${NAME}`. `verify` is `:shared` or
-  `:standard`. `conditions` are the `when` conditions a request's body matches before the agent
-  is asked: conditions as a policy writes them, or a list of them, any of which matches.
+  A trigger's webhook. `secret` is a credential's name, as `${NAME}`. `verify` is `:shared`,
+  `:standard` or `:hmac`. With `:hmac`, `header` is the header that holds the signature, and
+  `prefix` is the text before the signature in that header. `conditions` are the `when`
+  conditions a request's body matches before the agent is asked: conditions as a policy writes
+  them, or a list of them, any of which matches.
   """
 
   use Wardrik.Type,
     schema: ["trigger_definition", "properties", "webhook"],
-    fields: [secret: "secret", verify: {"verify", [:shared, :standard]}, conditions: "when"]
+    fields: [
+      secret: "secret",
+      verify: {"verify", [:shared, :standard, :hmac]},
+      header: "header",
+      prefix: "prefix",
+      conditions: "when"
+    ]
 end

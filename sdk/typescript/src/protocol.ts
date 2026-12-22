@@ -624,7 +624,7 @@ export interface AgentDefinition {
   tools_on_demand?: boolean;
 }
 /**
- * A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared or standard. It receives requests at POST /v1/hooks/{agent}/{trigger}. agent.trigger_pause stops a trigger without removing it, and agent.trigger_resume starts it again. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.
+ * A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared, standard or hmac. It receives requests at POST /v1/hooks/{agent}/{trigger}. agent.trigger_pause stops a trigger without removing it, and agent.trigger_resume starts it again. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.
  */
 export interface TriggerDefinition {
   /**
@@ -689,9 +689,17 @@ export interface TriggerDefinition {
      */
     secret: string;
     /**
-     * How requests are verified. With shared, the request sends the secret as a bearer token or as the last path segment of the URL. With standard, the request is signed as the Standard Webhooks spec describes. Defaults to shared.
+     * How requests are verified. With shared, the request sends the secret as a bearer token or as the last path segment of the URL. With standard, the request is signed as the Standard Webhooks spec describes. With hmac, the request sends the HMAC-SHA256 of its body, keyed with the secret, as hexadecimal in the header that header names. Defaults to shared.
      */
-    verify?: "shared" | "standard";
+    verify?: "shared" | "standard" | "hmac";
+    /**
+     * With verify hmac, the name of the header that holds the signature, for example X-Hub-Signature-256. Required with verify hmac.
+     */
+    header?: string;
+    /**
+     * With verify hmac, the text before the signature in the header, for example sha256=. Leave it out when the header holds only the signature.
+     */
+    prefix?: string;
     /**
      * Conditions on the request's JSON body, written as in a policy, such as "action = completed, workflow_run.conclusion = failure". A list of conditions matches if any entry matches. A request that doesn't match gets a response without running the agent.
      */

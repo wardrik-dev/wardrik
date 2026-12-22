@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A webhook trigger with `verify: hmac` checks the HMAC-SHA256 of the request's body, sent as
+  hexadecimal in the header that `header` names, after an optional `prefix` such as `sha256=`.
+
 ## 0.1.12 (2026-12-21)
 
 - A scope whose context has `:acts_for` starts conversations private to that person, such as a

@@ -12,7 +12,18 @@ defmodule Wardrik.Triggers.Webhook do
     * `:shared` - the request sends `Authorization: Bearer SECRET`, or `:path_secret`.
     * `:standard` - the request is signed as [Standard Webhooks](https://www.standardwebhooks.com/)
       specifies. A signature over five minutes old fails.
+    * a `Wardrik.Triggers.Webhook.Hmac` - the request carries the HMAC-SHA256 of its body, in
+      hexadecimal, in the header that the `Hmac` names.
+
+  ## Repeated requests
+
+  Each request has an ID, which `id/1` returns. The ID is the request's `Idempotency-Key` header,
+  or else its `webhook-id` header, or else a SHA-256 of its body. `Wardrik.Triggers.deliver/2`
+  asks the agent once for each ID among the last 500 requests that the trigger delivered. A
+  service that sends the same request again therefore asks the agent only once.
   """
+
+  alias Wardrik.Triggers.Webhook.Hmac
 
   @tolerance 300
   @body 32_768
@@ -25,8 +36,11 @@ defmodule Wardrik.Triggers.Webhook do
         }
 
   @doc "Returns `:ok` if `request` verifies against `:secret`, or `{:error, reason}`."
-  @spec verify(request(), verify: :shared | :standard, secret: String.t(), now: DateTime.t()) ::
-          :ok | {:error, String.t()}
+  @spec verify(request(),
+          verify: :shared | :standard | Hmac.t(),
+          secret: String.t(),
+          now: DateTime.t()
+        ) :: :ok | {:error, String.t()}
   def verify(request, args) do
     handle_verify(
       Keyword.fetch!(args, :verify),
@@ -54,6 +68,18 @@ defmodule Wardrik.Triggers.Webhook do
       sent = String.split(signatures, " ")
 
       if Enum.any?(sent, &same?(&1, "v1," <> expected)),
+        do: :ok,
+        else: {:error, "its signature doesn't match"}
+    end
+  end
+
+  defp handle_verify(%Hmac{header: name, prefix: prefix}, secret, request, _now) do
+    header_name = String.downcase(name)
+
+    with {:ok, presented} <- header(request.headers, header_name) do
+      expected = prefix <> hex_signature(secret, request.body)
+
+      if same?(presented, expected),
         do: :ok,
         else: {:error, "its signature doesn't match"}
     end
@@ -151,6 +177,11 @@ defmodule Wardrik.Triggers.Webhook do
   defp signature(key, content) do
     mac = :crypto.mac(:hmac, :sha256, key, content)
     Base.encode64(mac)
+  end
+
+  defp hex_signature(secret, body) do
+    mac = :crypto.mac(:hmac, :sha256, secret, body)
+    Base.encode16(mac, case: :lower)
   end
 
   defp same?(presented, expected)

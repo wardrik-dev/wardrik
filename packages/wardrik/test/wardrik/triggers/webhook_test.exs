@@ -2,6 +2,7 @@ defmodule Wardrik.Triggers.WebhookTest do
   use ExUnit.Case, async: true
 
   alias Wardrik.Triggers.Webhook
+  alias Wardrik.Triggers.Webhook.Hmac
 
   @now ~U[2026-10-22 09:00:00Z]
 
@@ -59,6 +60,34 @@ defmodule Wardrik.Triggers.WebhookTest do
 
     request = request(headers)
     assert {:error, "its webhook-timestamp isn't a time"} = Webhook.verify(request, standard)
+  end
+
+  test "checks an HMAC of the body in the header it names, after the prefix" do
+    body = ~s({"action":"created"})
+    mac = :crypto.mac(:hmac, :sha256, "s3cret", body)
+    hex = Base.encode16(mac, case: :lower)
+    bare = [verify: %Hmac{header: "Sentry-Hook-Signature"}, secret: "s3cret", now: @now]
+
+    prefixed = [
+      verify: %Hmac{header: "X-Hub-Signature-256", prefix: "sha256="},
+      secret: "s3cret",
+      now: @now
+    ]
+
+    request = request(%{"sentry-hook-signature" => hex}, body)
+    assert :ok = Webhook.verify(request, bare)
+
+    request = request(%{"x-hub-signature-256" => "sha256=" <> hex}, body)
+    assert :ok = Webhook.verify(request, prefixed)
+
+    request = request(%{"x-hub-signature-256" => hex}, body)
+    assert {:error, "its signature doesn't match"} = Webhook.verify(request, prefixed)
+
+    request = request(%{"sentry-hook-signature" => hex}, ~s({"action":"resolved"}))
+    assert {:error, "its signature doesn't match"} = Webhook.verify(request, bare)
+
+    request = request(%{}, body)
+    assert {:error, "it has no sentry-hook-signature header"} = Webhook.verify(request, bare)
   end
 
   test "names a request by its idempotency key, its webhook id, or its body" do
