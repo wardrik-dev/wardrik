@@ -34,6 +34,7 @@ defmodule WardrikDaemon.CLI do
   alias WardrikDaemon.CLI.Tokens
   alias WardrikDaemon.CLI.Triggers
   alias WardrikDaemon.CLI.VaultSetup
+  alias WardrikDaemon.CLI.Workflows
 
   @always [json: :boolean, help: :boolean]
 
@@ -50,6 +51,7 @@ defmodule WardrikDaemon.CLI do
         Files.commands() ++
         Knowledge.commands() ++
         Triggers.commands() ++
+        Workflows.commands() ++
         Servers.commands() ++
         Computers.commands() ++
         APIs.commands() ++

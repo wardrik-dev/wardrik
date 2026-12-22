@@ -11,6 +11,7 @@ defmodule WardrikDaemon.CLI.Help do
     "Approvals",
     "Policies",
     "Triggers",
+    "Workflows",
     "Files",
     "Knowledge",
     "MCP servers",

@@ -164,6 +164,16 @@ defmodule WardrikDaemon.CLI.Context do
       else: {:error, "Give --#{switch} as NAME=VALUE."}
   end
 
+  @doc """
+  Reports what a check operation answered: that `name` can be saved, or the problem, so the
+  command exits with status 1.
+  """
+  @spec report_check(t(), map(), String.t()) :: :ok | {:error, String.t()}
+  def report_check(cx, %{"valid" => true} = answer, name),
+    do: report_done(cx, answer, "#{name} can be saved.")
+
+  def report_check(_cx, %{"problem" => problem}, _name), do: {:error, problem}
+
   @doc "Puts `value` in `map` under `key`, unless it's `nil`."
   @spec put(map(), String.t(), term()) :: map()
   def put(map, _key, nil), do: map

@@ -248,13 +248,14 @@ workflow's `jobs`:
 
 ## Run a workflow
 
-You can start a run in three ways:
+You can start a run in four ways:
 
 - On the dashboard's Workflows page, open the workflow, fill in its inputs, and press Run. The
   page shows each job, step and answer while the run continues. You can cancel the run, or run its
   failed jobs again.
 - Ask the assistant. The assistant can write, explain, change and run workflows, and it can
   explain why a run failed. It asks you before it saves a workflow.
+- Run `wardrik workflow run NAME --watch`. See [the CLI](/reference/cli/#workflows).
 - Use the [HTTP API](/reference/http-api/#workflows).
 
 A run acts as the person who started it. Each agent step can do only what that person is allowed
