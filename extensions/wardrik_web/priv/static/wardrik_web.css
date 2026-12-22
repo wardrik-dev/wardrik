@@ -769,3 +769,8 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 #settings-form .call .btn { margin-left: auto; }
 @media (max-width: 1100px) { .shell:has(.page-chat[data-open=true]) { padding-right: 0; } }
 @media (prefers-reduced-motion: reduce) { .page-chat, .page-chat[data-open=true], .page-chat-fab { transition: none; } }
+
+dialog.confirm { width: min(420px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-raised); color: inherit; }
+dialog.confirm::backdrop { background: rgb(0 0 0 / 0.45); }
+.confirm-text { margin: 0 0 16px; line-height: 1.5; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }

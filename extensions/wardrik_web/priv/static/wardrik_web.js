@@ -264,6 +264,37 @@
     const card = document.querySelector(`.ask[data-interrupt="${CSS.escape(e.detail.interrupt)}"]`)
     if (card) liveSocket.execJS(card, card.dataset.undecided)
   })
+  const confirmation = () => {
+    const dialog = document.createElement("dialog")
+    dialog.className = "confirm"
+    dialog.innerHTML =
+      '<form method="dialog"><p class="confirm-text"></p><div class="confirm-actions">' +
+      '<button class="btn" value="cancel" autofocus>Cancel</button>' +
+      '<button class="btn danger confirm-go" value="go"></button></div></form>'
+    document.body.append(dialog)
+    return dialog
+  }
+  const ask = (element) => {
+    const dialog = document.querySelector("dialog.confirm") || confirmation()
+    dialog.querySelector(".confirm-text").textContent = element.dataset.confirm
+    dialog.querySelector(".confirm-go").textContent = element.textContent.trim() || "Confirm"
+    dialog.returnValue = ""
+    dialog.onclose = () => {
+      if (dialog.returnValue !== "go") return
+      const message = element.getAttribute("data-confirm")
+      element.removeAttribute("data-confirm")
+      element.click()
+      element.setAttribute("data-confirm", message)
+    }
+    dialog.showModal()
+  }
+  window.addEventListener("click", (e) => {
+    const element = e.target.closest("[data-confirm]")
+    if (!element) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    ask(element)
+  }, true)
   liveSocket.connect()
   window.liveSocket = liveSocket
 })()

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Deleting, removing, clearing, disconnecting and stopping a tool call ask first, in a dialog that
+  names what is lost. Before, the dashboard's script ignored `data-confirm`, so they happened at
+  once. A button with `data-confirm` opens the dialog.
 - The Knowledge, Policies and Connections pages have the chat with the assistant too. Each tells
   the assistant what the page shows. `WardrikWeb.PageChat.attach/2` adds the chat to a page.
 - The chat beside a settings page stays at its newest message while the answer grows, until the
