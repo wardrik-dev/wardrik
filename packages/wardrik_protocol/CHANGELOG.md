@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A workflow run's jobs have `name`, `needs`, `send_back` and `sent_back`.
 - Workflows: `workflows.list`, `workflows.get`, `workflows.put`, `workflows.check`,
   `workflows.remove` and `workflows.run`, on the workflows an owner keeps, and
   `workflow_runs.list`, `workflow_runs.get`, `workflow_runs.cancel` and `workflow_runs.rerun`, on

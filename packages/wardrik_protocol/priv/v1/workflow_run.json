@@ -60,6 +60,61 @@
           "id": {
             "type": "string"
           },
+          "name": {
+            "type": "string",
+            "description": "The job's name, for people: its name in the workflow, or its id."
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ids of the jobs that must finish before this job starts."
+          },
+          "send_back": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "to",
+              "max_iterations"
+            ],
+            "properties": {
+              "to": {
+                "type": "string",
+                "description": "The id of the job that this job can send its work back to."
+              },
+              "max_iterations": {
+                "type": "integer",
+                "description": "The most times that the job in to can run, counting its first run."
+              }
+            },
+            "description": "Where this job can send its work back to, or null when the job has no send-back."
+          },
+          "sent_back": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "iteration"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "The id of the job that sent the work back."
+              },
+              "iteration": {
+                "type": "integer",
+                "description": "The number of this job's current run: 2 the first time that the job runs again."
+              }
+            },
+            "description": "When a send-back runs this job again, which job sent the work back and how many times the job has run. null otherwise."
+          },
           "status": {
             "enum": [
               "waiting",

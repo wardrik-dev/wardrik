@@ -2575,6 +2575,40 @@ export interface WorkflowRun {
    */
   jobs?: {
     id: string;
+    /**
+     * The job's name, for people: its name in the workflow, or its id.
+     */
+    name?: string;
+    /**
+     * The ids of the jobs that must finish before this job starts.
+     */
+    needs?: string[];
+    /**
+     * Where this job can send its work back to, or null when the job has no send-back.
+     */
+    send_back?: {
+      /**
+       * The id of the job that this job can send its work back to.
+       */
+      to: string;
+      /**
+       * The most times that the job in to can run, counting its first run.
+       */
+      max_iterations: number;
+    } | null;
+    /**
+     * When a send-back runs this job again, which job sent the work back and how many times the job has run. null otherwise.
+     */
+    sent_back?: {
+      /**
+       * The id of the job that sent the work back.
+       */
+      from: string;
+      /**
+       * The number of this job's current run: 2 the first time that the job runs again.
+       */
+      iteration: number;
+    } | null;
     status: "waiting" | "running" | "success" | "failure" | "cancelled" | "skipped";
     /**
      * 1 for the first time the job runs, and one more each time it runs again.
