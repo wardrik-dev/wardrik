@@ -25,11 +25,15 @@ defmodule WardrikDaemon.Packs.Accounts do
   example, it never changes `only` or `trusted`. `WardrikDaemon.Pack.read/1` refuses a pack whose
   account lists any other setting.
 
-  Each server must be one of the owner's own servers, or a server that `config.yaml` declares
-  under `mcp`:
+  Each server must be one that the owner's agents reach, as `WardrikDaemon.Resolver` finds it:
+  the owner's own server of that name, else one that another owner lets them use, else one that
+  `config.yaml` declares under `mcp`.
 
     * When one of the owner's servers lacks some of the names, the install saves the server again
       with `servers.put`. The install doesn't change a server that already has all of them.
+    * The install doesn't change another owner's server, because the other owner's agents use it
+      too. When such a server lacks some of the names, the install reports the server as missing,
+      with its owner and the names to add.
     * An operation can't change a server that `config.yaml` declares. When such a server lacks
       some of the names, the install reports the server as missing, with the names to add to its
       entry.
@@ -48,7 +52,8 @@ defmodule WardrikDaemon.Packs.Accounts do
 
     * `:owner` - required. Whom the pack is installed for.
     * `:accounts` - required. The servers each account uses, by account.
-    * `:servers` - required. The owner's servers, as `servers.list` lists them.
+    * `:servers` - required. The servers saved at runtime that the owner's agents reach, as
+      `servers.list` lists them.
     * `:declared` - required. The servers `config.yaml` declares, as `WardrikDaemon.Config`'s
       `mcp`.
   """
@@ -64,7 +69,7 @@ defmodule WardrikDaemon.Packs.Accounts do
       |> collect_wanted(slots)
       |> Enum.map(fn {name, wanted} ->
         name
-        |> find_server(servers, declared)
+        |> find_server(owner, servers, declared)
         |> plan_server(name, wanted, owner)
       end)
 
@@ -103,12 +108,13 @@ defmodule WardrikDaemon.Packs.Accounts do
     end)
   end
 
-  defp find_server(name, servers, declared) do
-    own = Enum.find(servers, &(&1["name"] == name and &1["source"] == "runtime"))
+  defp find_server(name, owner, servers, declared) do
+    reached = Enum.find(servers, &(&1["name"] == name and &1["source"] == "runtime"))
     config = Enum.find(declared, fn {declared, _opts} -> to_string(declared) == name end)
 
     cond do
-      own != nil -> {:own, own["settings"]}
+      reached != nil and reached["owner"] == owner -> {:own, reached["settings"]}
+      reached != nil -> {:other, reached["owner"], reached["settings"]}
       config != nil -> {:declared, elem(config, 1)}
       true -> :none
     end
@@ -125,17 +131,29 @@ defmodule WardrikDaemon.Packs.Accounts do
     end
   end
 
+  defp plan_server({:other, holder, settings}, name, wanted, _owner) do
+    case list_changes(settings, wanted) do
+      [] -> :ok
+      changes -> {:missing, "#{name} (#{holder}'s server needs #{describe(changes)})"}
+    end
+  end
+
   defp plan_server({:declared, opts}, name, wanted, _owner) do
     current = Map.new(@settings, fn {key, option} -> {key, Keyword.get(opts, option)} end)
-    added = add(current, wanted)
 
-    case Enum.reject(added, fn {key, value} -> current[key] == value end) do
+    case list_changes(current, wanted) do
       [] -> :ok
       changes -> {:missing, "#{name} (config.yaml's mcp.#{name} needs #{describe(changes)})"}
     end
   end
 
   defp plan_server(:none, name, _wanted, _owner), do: {:missing, name}
+
+  defp list_changes(current, wanted) do
+    current
+    |> add(wanted)
+    |> Enum.reject(fn {key, value} -> current[key] == value end)
+  end
 
   defp add(settings, wanted) do
     Enum.reduce(wanted, settings, fn {key, names}, added ->

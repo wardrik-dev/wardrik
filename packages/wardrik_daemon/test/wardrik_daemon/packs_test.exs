@@ -375,6 +375,32 @@ defmodule WardrikDaemon.PacksTest do
       assert missing == "search (config.yaml's mcp.search needs except: ADMIN_*)"
     end
 
+    test "uses another owner's server that the agents reach, and never changes it", context do
+      input = %{
+        "owner" => "payments",
+        "files" => @research,
+        "secrets" => %{"SEARCH_KEY" => "key-1"},
+        "accounts" => %{"mail" => ["mail_team"]}
+      }
+
+      add_server(context, "mail_team", %{}, "deployment")
+
+      assert {:ok, %{"missing" => %{"servers" => [missing]}}} =
+               Client.run(context.admin, "packs.preview", input)
+
+      assert missing == "mail_team (deployment's server needs except: ADMIN_*)"
+
+      add_server(context, "mail_team", %{"except" => ["ADMIN_*"]}, "deployment")
+
+      assert {:ok, %{"agents" => [%{"id" => id}], "saved" => saved}} =
+               Client.run(context.admin, "packs.install", input)
+
+      refute Enum.any?(saved, &(&1["operation"] == "servers.put"))
+
+      assert {:ok, %{"definition" => %{"tools" => ["mail_team/*", "files"]}}} =
+               Client.run(context.admin, "agent.definition", %{"agent" => id})
+    end
+
     test "installs a pack with local settings once config.yaml holds them", context do
       files =
         Map.update!(
@@ -474,10 +500,10 @@ defmodule WardrikDaemon.PacksTest do
     end
   end
 
-  defp add_server(context, name, settings) do
+  defp add_server(context, name, settings, owner \\ "payments") do
     input =
       Map.merge(settings, %{
-        "owner" => "payments",
+        "owner" => owner,
         "name" => name,
         "url" => "http://127.0.0.1:1/#{name}",
         "auth" => %{"none" => %{}}
