@@ -1838,6 +1838,13 @@ Installing never changes any other setting of a server that the owner already ha
 it never changes `only` or `trusted`. Both requests refuse a pack whose account lists any other
 setting under `server`.
 
+Installing doesn't change another owner's server, because that owner's agents use it too, and a
+request can't change a server that `config.yaml` declares. When such a server lacks the account's
+names, Wardrik adds them to the policy of each of the pack's agents that uses the server instead.
+The policy refuses each `except` tool and asks a person before each `gated` tool runs. The agent
+still sees those tools. When the agent has no policy from the pack, Wardrik lists the server
+under `missing`, with the names to add.
+
 ### Preview a pack
 
 `POST /v1/owners/{owner}/packs/preview`
@@ -1896,10 +1903,8 @@ The caller needs the same permissions that saving each part by hand needs. Wardr
 parts in this order:
 
 1. secrets, MCP servers, APIs, computers and notify targets;
-2. the accounts' `gated` and `except` names, on the owner's servers that lack them. Wardrik
-   doesn't change another owner's server, because that owner's agents use it too. When such a
-   server lacks the names, Wardrik lists it under `missing`, with its owner and the names to add;
-3. policies;
+2. the accounts' `gated` and `except` names, on the owner's servers that lack them;
+3. policies, with the names that another owner's servers lack;
 4. each agent with its triggers, and then the agent's files.
 
 Then Wardrik sends the pack's `first_ask`.

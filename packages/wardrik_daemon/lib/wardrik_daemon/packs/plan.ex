@@ -7,12 +7,15 @@ defmodule WardrikDaemon.Packs.Plan do
       targets, the account slots' server settings and policies, in that order.
     * `agents` - each agent, with its tools as the pack's accounts make them. Each `SLOT/*` in
       its tools becomes `SERVER/*` for each server the caller gave for that account slot.
+    * `policies` - the pack's policies. For each server that the install can't change, the
+      policy of each agent that uses it refuses the account's `except` names and asks a person
+      before its `gated` names.
     * `kept` - what the owner already has under the same name, which the install keeps. A
       policy is kept only when the owner's saved policy is the same as the pack's, as after an
       install that stopped partway.
     * `missing` - the inputs, secrets and account slots the caller hasn't given, the servers
-      the account slots name that don't exist or that `config.yaml` must change (see
-      `WardrikDaemon.Packs.Accounts`), the credentials and channels that the pack relies on and
+      the account slots name that don't exist or whose names no policy of the pack can hold back
+      (see `WardrikDaemon.Packs.Accounts`), the credentials and channels that the pack relies on and
       the owner lacks (see `WardrikDaemon.Packs.Requirements`), and the `local` settings that the
       daemon's configuration doesn't hold (see `WardrikDaemon.Packs.Local`).
     * `taken` - the agents and policies whose names the owner's org already uses, except a
@@ -72,7 +75,7 @@ defmodule WardrikDaemon.Packs.Plan do
     accounts = Keyword.fetch!(opts, :accounts)
     config = Keyword.fetch!(opts, :config)
     needs = Pack.needs(pack)
-    agents = Enum.map(pack.agents, &expand_tools(&1, accounts))
+    expanded = Enum.map(pack.agents, &expand_tools(&1, accounts))
     secrets = plan_secrets(pack, Keyword.fetch!(opts, :secrets), existing)
     saved = plan_saved(pack, owner, existing)
 
@@ -86,8 +89,10 @@ defmodule WardrikDaemon.Packs.Plan do
         declared: config.mcp
       )
 
+    held = hold_back(expanded, pack.policies, servers.held)
+    agents = held.agents
     secret_steps = build_secret_steps(secrets.save, owner)
-    policies = plan_policies(pack.policies, existing["policies"])
+    policies = plan_policies(held.policies, existing["policies"])
     policy_steps = build_policy_steps(policies.save, owner)
 
     requirements =
@@ -106,13 +111,13 @@ defmodule WardrikDaemon.Packs.Plan do
       owner: owner,
       steps: secret_steps ++ saved.steps ++ servers.steps ++ policy_steps,
       agents: agents,
-      policies: pack.policies,
+      policies: held.policies,
       kept: secrets.kept ++ saved.kept ++ policies.kept,
       missing: %{
         "inputs" => list_missing_inputs(pack, Keyword.fetch!(opts, :values)),
         "secrets" => secrets.missing,
         "accounts" => list_missing_accounts(pack, accounts),
-        "servers" => servers.missing,
+        "servers" => servers.missing ++ held.missing,
         "credentials" => requirements["credentials"],
         "channels" => requirements["channels"],
         "local" => local
@@ -286,6 +291,57 @@ defmodule WardrikDaemon.Packs.Plan do
           %{"operation" => operation, "name" => name}
         end)
     }
+  end
+
+  defp hold_back(agents, policies, held) do
+    start = %{agents: agents, policies: policies, missing: []}
+    Enum.reduce(held, start, &hold_server/2)
+  end
+
+  defp hold_server({server, names}, held) do
+    held.agents
+    |> Enum.filter(&("#{server}/*" in List.wrap(&1.fields["tools"])))
+    |> Enum.reduce(held, &hold_names(&2, &1, server, names))
+  end
+
+  defp hold_names(held, agent, server, names) do
+    policy = agent.fields["policy"]
+
+    cond do
+      is_map(policy) ->
+        changed = put_in(agent.fields["policy"], add_rules(policy, server, names))
+        %{held | agents: Enum.map(held.agents, &if(&1.name == agent.name, do: changed, else: &1))}
+
+      List.keymember?(held.policies, policy, 0) ->
+        %{held | policies: update_policy(held.policies, policy, &add_rules(&1, server, names))}
+
+      true ->
+        %{held | missing: Enum.uniq(held.missing ++ [names.why])}
+    end
+  end
+
+  defp update_policy(policies, name, fun),
+    do:
+      Enum.map(policies, fn
+        {^name, policy} -> {name, fun.(policy)}
+        other -> other
+      end)
+
+  defp add_rules(policy, server, %{except: except, gated: gated}) do
+    policy
+    |> add_patterns("deny", server, except, "The pack leaves this tool out.")
+    |> add_patterns("ask", server, gated, "The pack asks a person before this tool runs.")
+  end
+
+  defp add_patterns(policy, _key, _server, [], _message), do: policy
+
+  defp add_patterns(policy, key, server, names, message) do
+    patterns = Enum.map(names, &"#{server}/#{&1}")
+
+    Map.update(policy, key, Map.new(patterns, &{&1, message}), fn
+      rules when is_list(rules) -> Enum.uniq(rules ++ patterns)
+      rules -> Map.merge(Map.new(patterns, &{&1, message}), rules)
+    end)
   end
 
   defp plan_policies(policies, saved) do

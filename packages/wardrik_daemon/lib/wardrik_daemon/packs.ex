@@ -18,7 +18,8 @@ defmodule WardrikDaemon.Packs do
        `notify_targets.put` for each entry the pack needs.
     2. `servers.put` for each of the owner's servers that an account slot uses and that lacks the
        slot's `server` settings. See `WardrikDaemon.Packs.Accounts`.
-    3. `policies.put` for each policy.
+    3. `policies.put` for each policy, holding back the account names that another owner's
+       servers lack. See `WardrikDaemon.Packs.Accounts`.
     4. `agents.create` for each agent, with its triggers, then `agent.file_put` for each of its
        files.
     5. `agent.ask` with the pack's `first_ask`.

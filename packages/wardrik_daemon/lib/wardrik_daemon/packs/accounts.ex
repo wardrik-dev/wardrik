@@ -32,11 +32,10 @@ defmodule WardrikDaemon.Packs.Accounts do
     * When one of the owner's servers lacks some of the names, the install saves the server again
       with `servers.put`. The install doesn't change a server that already has all of them.
     * The install doesn't change another owner's server, because the other owner's agents use it
-      too. When such a server lacks some of the names, the install reports the server as missing,
-      with its owner and the names to add.
-    * An operation can't change a server that `config.yaml` declares. When such a server lacks
-      some of the names, the install reports the server as missing, with the names to add to its
-      entry.
+      too, and an operation can't change a server that `config.yaml` declares. When such a server
+      lacks some of the names, the install holds them back in the policy of each agent that uses
+      the server instead: the agent's policy refuses each `except` name and asks a person before
+      each `gated` name. The agent still sees those tools. See `held` below.
     * The install reports any other server as missing.
   """
 
@@ -45,8 +44,12 @@ defmodule WardrikDaemon.Packs.Accounts do
   @settings %{"gated" => :gated, "except" => :except}
 
   @doc """
-  Returns the `servers.put` steps that add the accounts' names to the owner's servers, and the
-  servers that are missing or that `config.yaml` must change.
+  Returns the `servers.put` steps that add the accounts' names to the owner's servers, the
+  servers that are missing, and the names that the agents' policies must hold back.
+
+    * `held` - for each server that the install can't change, by name: the `except` names that
+      the agents' policies refuse, the `gated` names that they ask a person about, and `why`,
+      which says what the server lacks for when a policy can't hold them back.
 
   ## Options
 
@@ -57,7 +60,11 @@ defmodule WardrikDaemon.Packs.Accounts do
     * `:declared` - required. The servers `config.yaml` declares, as `WardrikDaemon.Config`'s
       `mcp`.
   """
-  @spec plan(map(), keyword()) :: %{steps: [Step.t()], missing: [String.t()]}
+  @spec plan(map(), keyword()) :: %{
+          steps: [Step.t()],
+          missing: [String.t()],
+          held: %{String.t() => %{except: [String.t()], gated: [String.t()], why: String.t()}}
+        }
   def plan(slots, opts) do
     owner = Keyword.fetch!(opts, :owner)
     servers = Keyword.fetch!(opts, :servers)
@@ -75,7 +82,8 @@ defmodule WardrikDaemon.Packs.Accounts do
 
     %{
       steps: for({:save, step} <- planned, do: step),
-      missing: for({:missing, why} <- planned, do: why)
+      missing: for({:missing, why} <- planned, do: why),
+      held: for({:hold, name, held} <- planned, into: %{}, do: {name, held})
     }
   end
 
@@ -131,23 +139,46 @@ defmodule WardrikDaemon.Packs.Accounts do
     end
   end
 
-  defp plan_server({:other, holder, settings}, name, wanted, _owner) do
-    case list_changes(settings, wanted) do
-      [] -> :ok
-      changes -> {:missing, "#{name} (#{holder}'s server needs #{describe(changes)})"}
-    end
-  end
+  defp plan_server({:other, holder, settings}, name, wanted, _owner),
+    do: hold(settings, name, wanted, "#{holder}'s server")
 
   defp plan_server({:declared, opts}, name, wanted, _owner) do
     current = Map.new(@settings, fn {key, option} -> {key, Keyword.get(opts, option)} end)
-
-    case list_changes(current, wanted) do
-      [] -> :ok
-      changes -> {:missing, "#{name} (config.yaml's mcp.#{name} needs #{describe(changes)})"}
-    end
+    hold(current, name, wanted, "config.yaml's mcp.#{name}")
   end
 
   defp plan_server(:none, name, _wanted, _owner), do: {:missing, name}
+
+  defp hold(current, name, wanted, holder) do
+    case list_changes(current, wanted) do
+      [] ->
+        :ok
+
+      changes ->
+        {:hold, name,
+         %{
+           except: list_added(current["except"], changes),
+           gated: list_gated(current["gated"], changes),
+           why: "#{name} (#{holder} needs #{describe(changes)})"
+         }}
+    end
+  end
+
+  defp list_added(current, changes) do
+    case List.keyfind(changes, "except", 0) do
+      {"except", names} -> names -- List.wrap(current)
+      nil -> []
+    end
+  end
+
+  defp list_gated(current, changes) do
+    case List.keyfind(changes, "gated", 0) do
+      {"gated", true} -> ["*"]
+      {"gated", names} when is_list(current) -> names -- current
+      {"gated", names} -> names
+      nil -> []
+    end
+  end
 
   defp list_changes(current, wanted) do
     current

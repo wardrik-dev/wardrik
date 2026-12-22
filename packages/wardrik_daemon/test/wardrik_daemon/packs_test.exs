@@ -361,7 +361,7 @@ defmodule WardrikDaemon.PacksTest do
       assert definition["instructions"] == "You read mail_work, mail_home."
     end
 
-    test "says which settings a server from config.yaml needs", context do
+    test "holds back in the agent's policy what a server from config.yaml lacks", context do
       input = %{
         "owner" => "payments",
         "files" => @research,
@@ -369,13 +369,14 @@ defmodule WardrikDaemon.PacksTest do
         "accounts" => %{"mail" => ["search"]}
       }
 
-      assert {:ok, %{"missing" => %{"servers" => [missing]}}} =
+      assert {:ok, %{"missing" => %{"servers" => []}, "policies" => [policy]}} =
                Client.run(context.admin, "packs.preview", input)
 
-      assert missing == "search (config.yaml's mcp.search needs except: ADMIN_*)"
+      assert %{"policy" => %{"deny" => %{"search/ADMIN_*" => "The pack leaves this tool out."}}} =
+               policy
     end
 
-    test "uses another owner's server that the agents reach, and never changes it", context do
+    test "uses another owner's server and holds back in the policy what it lacks", context do
       input = %{
         "owner" => "payments",
         "files" => @research,
@@ -383,14 +384,7 @@ defmodule WardrikDaemon.PacksTest do
         "accounts" => %{"mail" => ["mail_team"]}
       }
 
-      add_server(context, "mail_team", %{}, "deployment")
-
-      assert {:ok, %{"missing" => %{"servers" => [missing]}}} =
-               Client.run(context.admin, "packs.preview", input)
-
-      assert missing == "mail_team (deployment's server needs except: ADMIN_*)"
-
-      add_server(context, "mail_team", %{"except" => ["ADMIN_*"]}, "deployment")
+      add_server(context, "mail_team", %{"gated" => ["DRAFT_*"]}, "deployment")
 
       assert {:ok, %{"agents" => [%{"id" => id}], "saved" => saved}} =
                Client.run(context.admin, "packs.install", input)
@@ -399,6 +393,45 @@ defmodule WardrikDaemon.PacksTest do
 
       assert {:ok, %{"definition" => %{"tools" => ["mail_team/*", "files"]}}} =
                Client.run(context.admin, "agent.definition", %{"agent" => id})
+
+      assert {:ok, %{"policies" => policies}} =
+               Client.run(context.admin, "policies.list", %{"owner" => "payments"})
+
+      assert %{"policy" => %{"deny" => deny, "ask" => ask}} =
+               Enum.find(policies, &(&1["name"] == "weekly-research"))
+
+      assert Map.keys(deny) == ["mail_team/ADMIN_*"]
+      assert Map.keys(ask) == ["mail_team/SEND_*"]
+
+      assert {:ok, %{"servers" => servers}} =
+               Client.run(context.admin, "servers.list", %{"owner" => "deployment"})
+
+      assert %{"settings" => %{"gated" => ["DRAFT_*"]} = settings} =
+               Enum.find(servers, &(&1["name"] == "mail_team"))
+
+      refute Map.has_key?(settings, "except")
+    end
+
+    test "reports a server it can't hold back for, when the agent has no policy of the pack",
+         context do
+      files =
+        Map.update!(
+          @research,
+          "agents/weekly-research.md",
+          &String.replace(&1, "policy: weekly-research\n", "")
+        )
+
+      input = %{
+        "owner" => "payments",
+        "files" => files,
+        "secrets" => %{"SEARCH_KEY" => "key-1"},
+        "accounts" => %{"mail" => ["search"]}
+      }
+
+      assert {:ok, %{"missing" => %{"servers" => [missing]}}} =
+               Client.run(context.admin, "packs.preview", input)
+
+      assert missing == "search (config.yaml's mcp.search needs except: ADMIN_*)"
     end
 
     test "installs a pack with local settings once config.yaml holds them", context do

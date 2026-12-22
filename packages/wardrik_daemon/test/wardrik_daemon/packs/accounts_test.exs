@@ -80,25 +80,45 @@ defmodule WardrikDaemon.Packs.AccountsTest do
     assert %{"gated" => ["S"], "except" => ["A"]} = fetch_saved(planned)
   end
 
-  test "reports another owner's server that lacks the names, and never saves it" do
-    shared = own("m", %{"except" => ["A"]}, "deployment")
-
-    assert %{steps: [], missing: ["m (deployment's server needs except: A, B)"]} =
-             plan(%{"except" => ["B"]}, [shared])
-
-    assert %{steps: [], missing: []} = plan(%{"except" => ["A"], "gated" => ["S"]}, [shared])
-  end
-
-  test "reports a server from config.yaml that lacks the settings, and one that doesn't exist" do
-    declared = [{"search", [gated: ["SEND_*"], timeout: 5000]}]
-
-    assert %{steps: [], missing: []} =
-             plan(%{"gated" => ["SEND_*"], "timeout" => 9}, [], declared)
+  test "holds back the names another owner's server lacks, and never saves it" do
+    shared = own("m", %{"except" => ["A"], "gated" => ["S"]}, "deployment")
 
     assert %{
-             missing: [
-               "search (config.yaml's mcp.search needs except: ADMIN_*; gated: SEND_*, DEL_*)"
-             ]
+             steps: [],
+             missing: [],
+             held: %{
+               "m" => %{
+                 except: ["B"],
+                 gated: ["T"],
+                 why: "m (deployment's server needs except: A, B; gated: S, T)"
+               }
+             }
+           } = plan(%{"except" => ["B"], "gated" => ["T"]}, [shared])
+
+    assert %{steps: [], missing: [], held: held} =
+             plan(%{"except" => ["A"], "gated" => ["S"]}, [shared])
+
+    assert held == %{}
+  end
+
+  test "holds back what a server from config.yaml lacks, and reports one that doesn't exist" do
+    declared = [{"search", [gated: ["SEND_*"], timeout: 5000]}]
+
+    assert %{steps: [], missing: [], held: held} =
+             plan(%{"gated" => ["SEND_*"], "timeout" => 9}, [], declared)
+
+    assert held == %{}
+
+    assert %{
+             missing: [],
+             held: %{
+               "search" => %{
+                 except: ["ADMIN_*"],
+                 gated: ["DEL_*"],
+                 why:
+                   "search (config.yaml's mcp.search needs except: ADMIN_*; gated: SEND_*, DEL_*)"
+               }
+             }
            } =
              plan(%{"except" => ["ADMIN_*"], "gated" => ["DEL_*"]}, [], declared)
 
