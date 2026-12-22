@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Wardrik.AgentDirectory` and the `:directory` option let workflow steps name agents by the
+  names their owners gave them. A step's `agent` is looked up among the run owner's agents.
+  Without a directory, it is the agent's ID, as before.
 - The `ops` tool group's summary names workflows, so agents with `ops/` tools find the workflow
   operations.
 

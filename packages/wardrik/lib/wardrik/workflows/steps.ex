@@ -93,6 +93,7 @@ defmodule Wardrik.Workflows.Steps do
     attempt = %Attempt{
       key: attempt_key(run, job, state, index),
       scope: state.opts[:scope],
+      owner: run.owner,
       runner: state.opts[:runner],
       machine: machine(run, job, state.instance),
       env: Map.merge(env, standard_env(run, job)),

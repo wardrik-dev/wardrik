@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A workflow step's `agent` names an agent of the run owner's org by its name, such as
+  `agent: triager`, or by its ID. The deployment's workflows name the agents of the daemon's own
+  org.
 - The dashboard has a Workflows page. The assistant reads, saves, removes and runs workflows, and
   follows, cancels and reruns their runs, through its `ops/workflows.*` and `ops/workflow_runs.*`
   tools. The built-in `workers` and `maintainer` roles cover `workflow`. `runner` and `workflow`

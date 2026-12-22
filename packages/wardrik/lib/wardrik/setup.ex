@@ -26,6 +26,7 @@ defmodule Wardrik.Setup do
       workflows: Map.new(opts[:workflows], &declare_workflow/1),
       added_channels: opts[:added_channels],
       notify: Wardrik.Notify.settings(opts[:notify]),
+      directory: opts[:directory],
       declarations: opts[:declarations],
       resolver: opts[:resolver],
       defaults: Wardrik.Type.json(opts[:defaults]),

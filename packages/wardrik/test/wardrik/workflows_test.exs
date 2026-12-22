@@ -19,6 +19,18 @@ defmodule Wardrik.WorkflowsTest do
     def fetch(_request, _opts), do: {:error, :not_found}
   end
 
+  defmodule Names do
+    @behaviour Wardrik.AgentDirectory
+
+    @impl true
+    def find(%Wardrik.AgentDirectory.Request{owner: owner, name: name}, owners) do
+      case owners do
+        %{^owner => %{^name => id}} -> {:ok, id}
+        _owners -> :error
+      end
+    end
+  end
+
   setup %{tmp_dir: root} = context do
     {fake, endpoints} = Wardrik.Test.Model.start()
     store_name = :"store #{context.test}"
@@ -370,6 +382,28 @@ defmodule Wardrik.WorkflowsTest do
     assert %JobRun{outputs: %{"said" => "Looks good."}} = run.jobs["review"]
     assert_received {:asked, [%{content: content}]}
     assert Enum.map_join(content, & &1.text) =~ "Review change 42."
+  end
+
+  test "finds a step's agent by the name the run's owner gave it", context do
+    definition = %{"agent" => "acme/reviewer", "model" => "anthropic:claude-haiku-4-5"}
+    run!(context.scope, "agent.define", definition)
+    Wardrik.Testing.Model.answer(context.fake, fn _request -> answer("Named.") end)
+    stop_supervised!(Wardrik)
+    names = %{"deployment" => %{"reviewer" => "acme/reviewer"}}
+    start_supervised!({Wardrik, %{context.wardrik | directory: {Names, names}}})
+
+    fields = fn agent ->
+      step = %{"id" => "ask", "agent" => agent, "prompt" => "Hi"}
+      %{"name" => "named", "jobs" => %{"review" => %{"steps" => [step]}}}
+    end
+
+    run = start(context, fields.("reviewer"))
+    assert %Run{status: :success} = run
+    assert %StepRun{outputs: %{"text" => "Named."}} = step(run, "review", "ask")
+
+    run = start(context, fields.("writer"))
+    assert %Run{status: :failure} = run
+    assert step(run, "review", "ask").log =~ "deployment has no agent called writer."
   end
 
   test "takes typed outputs from workflow_result, letting the agent fix a refused call",

@@ -151,6 +151,7 @@ defmodule WardrikDaemon.Running do
             {WardrikDaemon.Authorizer, %{access: config.access, store: daemon, orgs: orgs}},
           trusted_workers: config.trusted_workers,
           egress: WardrikDaemon.Egress.check(config),
+          directory: {WardrikDaemon.AgentNames, %{store: daemon, org: config.org}},
           declarations: {Agents, agents}
         ] ++ config.wardrik ++ oauth(config, %{wardrik: name, config: config, store: daemon})
       )
