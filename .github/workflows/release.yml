@@ -1,0 +1,85 @@
+name: Release
+
+# Runs scripts/release.sh --go when a change to a package's version reaches main, as a release
+# pull request does. The script publishes each package whose version isn't on Hex or npm yet, and
+# tags it <name>-v<version>; it skips what is already published and tagged, so a rerun after a
+# failure finishes the release. Run it by hand from the Actions tab to rerun it.
+#
+# It needs these secrets:
+#   HEX_API_KEY              a Hex user key that may publish every wardrik_* package
+#   RELEASE_APP_ID           a GitHub App installed on this repository, with contents: write
+#   RELEASE_APP_PRIVATE_KEY  that App's private key
+#   RELEASE_SIGNING_KEY      the private SSH key the tags are signed with
+# and these variables, the person the tags are signed as:
+#   RELEASE_TAGGER_NAME      their name
+#   RELEASE_TAGGER_EMAIL     one of their verified emails, so GitHub shows the tags as Verified
+# The public half of RELEASE_SIGNING_KEY is a signing key on that person's GitHub account.
+#
+# The tags are pushed with the App's token, not GITHUB_TOKEN, because a tag pushed with
+# GITHUB_TOKEN starts no workflow, and a wardrik_daemon-v* tag must start the daemon's.
+# The SDK publishes to npm by trusted publishing, which npmjs.com allows for this workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/*/mix.exs
+      - extensions/*/mix.exs
+      - sdk/typescript/package.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28.2"
+          elixir-version: "1.20.2"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+
+      - name: Sign tags as the tagger
+        env:
+          SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          TAGGER_NAME: ${{ vars.RELEASE_TAGGER_NAME }}
+          TAGGER_EMAIL: ${{ vars.RELEASE_TAGGER_EMAIL }}
+        run: |
+          key="$RUNNER_TEMP/release_signing_key"
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          chmod 600 "$key"
+          git config --global user.name "$TAGGER_NAME"
+          git config --global user.email "$TAGGER_EMAIL"
+          git config --global gpg.format ssh
+          git config --global user.signingkey "$key"
+
+      - run: scripts/release.sh --go
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}

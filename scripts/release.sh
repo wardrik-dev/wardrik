@@ -8,6 +8,9 @@
 #   scripts/release.sh          # dry run: checks everything, changes nothing
 #   scripts/release.sh --go     # publishes to Hex and npm, then tags and pushes the tags
 #
+# .github/workflows/release.yml runs it with --go when a version change reaches main. There, npm
+# trusts the workflow itself, so the script asks npm for no sign-in.
+#
 # Every packages/* and extensions/* directory whose mix.exs has a package() is a Hex package; the
 # TypeScript SDK in sdk/typescript goes to npm. Hex packages publish in the order of their sibling
 # deps, resolved from Hex with WARDRIK_HEX=1.
@@ -91,7 +94,9 @@ check() {
   local user
   user=$(cd "$(dir_of wardrik_core)" && mix hex.user whoami 2>/dev/null | tail -1) || true
   [[ -n $user ]] && say "  hex: $user" || problem "not signed in to Hex: mix hex.user auth"
-  if releasing "$SDK" && unpublished "$SDK"; then
+  if releasing "$SDK" && unpublished "$SDK" && [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL-} ]]; then
+    say "  npm: trusted publishing from GitHub Actions"
+  elif releasing "$SDK" && unpublished "$SDK"; then
     user=$(npm whoami 2>/dev/null) || true
     [[ -n $user ]] && say "  npm: $user" || problem "not signed in to npm: npm login"
   fi
@@ -134,7 +139,7 @@ check() {
 
   say "-- npm"
   if ! releasing "$SDK"; then say "  $NPM_PACKAGE $(version_of $SDK): released"
-  elif unpublished "$SDK"; then say "  $NPM_PACKAGE $(version_of $SDK): publish as next and latest, then tag"
+  elif unpublished "$SDK"; then say "  $NPM_PACKAGE $(version_of $SDK): publish, then tag"
   else say "  $NPM_PACKAGE $(version_of $SDK): on npm, tag"
   fi
 }
@@ -169,11 +174,7 @@ publish_hex() {
 
 publish_npm() {
   releasing "$SDK" && unpublished "$SDK" || return 0
-  local version
-  version=$(version_of $SDK)
-  (cd "$(dir_of $SDK)" && npm ci && npm run check &&
-    npm run build && npm publish --tag next &&
-    npm dist-tag add "$NPM_PACKAGE@$version" latest)
+  (cd "$(dir_of $SDK)" && npm ci && npm run check && npm run build && npm publish)
 }
 
 say "== Release from $ROOT"
