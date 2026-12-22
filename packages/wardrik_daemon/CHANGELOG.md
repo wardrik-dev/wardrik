@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `runners` in `config.yaml` declares where the `run:` steps of workflow jobs run. A runner is
+  either `computer: NAME`, which gives each run a new computer with the settings of a computer in
+  `computers`, or `local: true`, which runs steps on the daemon's machine in a new directory in
+  `runs/` in the data directory.
 - Each file in `workflows/` is a workflow that the deployment owns. `wardrik reload` reads the
   files again. If a file isn't a valid workflow, the reload names the file and says what to fix.
 - A workflow step's `agent` is the name or the ID of an agent in the org of the run's owner, for

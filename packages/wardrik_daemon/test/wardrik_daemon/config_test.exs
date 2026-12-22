@@ -5,6 +5,7 @@ defmodule WardrikDaemon.ConfigTest do
 
   alias WardrikDaemon.Cluster
   alias WardrikDaemon.Config
+  alias WardrikDaemon.Config.Runners
   alias WardrikDaemon.Dirs
 
   setup context, do: dirs(context)
@@ -497,6 +498,28 @@ defmodule WardrikDaemon.ConfigTest do
 
     assert github ==
              Wardrik.OAuth.Apps.reference(%{owner: Wardrik.Owned.deployment(), name: "github"})
+  end
+
+  test "reads runners, each on a computer or on this machine", context do
+    computers = "computers: {app: {image: alpine}}\n"
+
+    assert {:ok, config} =
+             read(context, computers <> "runners: {app: {computer: app}, here: {local: true}}")
+
+    assert config.computers.runners == [{"app", {:computer, "app"}}, {"here", :local}]
+
+    assert [
+             {"app", {WardrikComputer.Runner, name: :computers, template: "app"}},
+             {"here", {Wardrik.Runner.Local, root: "/runs/here"}}
+           ] = Runners.build(config.computers.runners, %{root: "/runs", computers: :computers})
+
+    assert {:error, message} = read(context, "runners: {app: {computer: app}}")
+    assert message =~ "runners.app: computers has no computer called app"
+
+    assert {:error, message} =
+             read(context, computers <> "runners: {x: {local: true, computer: app}}")
+
+    assert message =~ "runners.x needs exactly one of computer: NAME"
   end
 
   test "reads events, with every stored event unless types names some", context do

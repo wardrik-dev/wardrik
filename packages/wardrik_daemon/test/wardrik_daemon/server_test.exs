@@ -303,6 +303,47 @@ defmodule WardrikDaemon.ServerTest do
     end)
   end
 
+  test "runs a workflow's run: steps on a local runner that config.yaml declares", context do
+    config = Path.join(context.env["WARDRIK_CONFIG_DIR"], "config.yaml")
+    write(context, "config.yaml", File.read!(config) <> "runners: {here: {local: true}}\n")
+
+    write(context, "workflows/count.yaml", """
+    jobs:
+      count:
+        runs-on: here
+        steps:
+          - id: words
+            run: echo "words=$(echo one two three | wc -w | tr -d ' ')" >> "$WARDRIK_OUTPUT"
+        outputs:
+          words: ${{ steps.words.outputs.words }}
+    """)
+
+    context = start_daemon(context)
+    owner = %{"owner" => "deployment", "name" => "count"}
+    assert {:ok, %{"id" => id}} = Wardrik.run(context.admin, "workflows.run", owner)
+
+    assert %{"status" => "success", "jobs" => [%{"outputs" => %{"words" => "3"}}]} =
+             wait_run(context, id)
+  end
+
+  defp wait_run(context, id) do
+    :ok = Wardrik.Workflows.Engine.subscribe(context.wardrik, id)
+    run = %{"owner" => "deployment", "run" => id}
+    {:ok, read} = Wardrik.run(context.admin, "workflow_runs.get", run)
+    if read["status"] == "running", do: await_end(context, run), else: read
+  end
+
+  defp await_end(context, run) do
+    assert_receive {Wardrik.Workflows.Engine, %{status: status}}, 20_000
+
+    if status == :running do
+      await_end(context, run)
+    else
+      {:ok, read} = Wardrik.run(context.admin, "workflow_runs.get", run)
+      read
+    end
+  end
+
   test "makes the token the wardrik command acts with, in place of the last", context do
     context = start_daemon(context)
     path = Path.join(context.env["WARDRIK_DATA_HOME"], "cli_token")

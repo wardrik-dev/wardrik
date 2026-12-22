@@ -74,6 +74,7 @@ notify:
 | [`mcp`](#mcp) | `{}` | MCP servers |
 | [`harnesses`](#harnesses) | `{}` | coding agents over ACP |
 | [`computers`, `sprites`](#computers) | `{}` | computers that agents work in, and where they run |
+| [`runners`](#runners) | `{}` | where the `run:` steps of workflows run |
 | [`media`](#media) | none | where the images and videos that agents share are kept |
 | [`rest`](#rest) | `{}` | HTTP APIs, from their descriptions |
 | [`checkouts`](#checkouts) | `{}` | git repositories coding agents work in |
@@ -338,6 +339,29 @@ computers:
 
 Agents reference a computer by its name, as `tools: [app]`. Orgs and users add their own with
 [`wardrik computer save`](/reference/cli/#computers). See [Give agents computers](/build/computers/).
+
+## runners
+
+```yaml
+runners:
+  app: {computer: app}
+  here: {local: true}
+```
+
+A workflow job's `runs-on` names a runner, and the job's `run:` steps run on it. Each runner has
+exactly one of these keys:
+
+| `runners` key | Description |
+| --- | --- |
+| `computer` | the name of a computer in [`computers`](#computers). Each workflow run gets a new computer with that computer's settings, and Wardrik deletes the computer when the run ends. |
+| `local` | `true` runs the steps as commands on the daemon's machine, as the user that the daemon runs as. Each workflow run gets a new directory in `runs/` in `WARDRIK_DATA_HOME`, and Wardrik deletes the directory when the run ends. |
+
+A local runner can do anything that the daemon's user can do. Declare one only when everyone who
+can write workflows may run commands as that user.
+
+Runners belong to the deployment. Of the built-in roles, only `admin` and `operator` allow `use`
+on a runner. To let another role use a runner, bind the role in `deployment`. See
+[roles and bindings](#roles-and-bindings).
 
 ## media
 
@@ -631,9 +655,9 @@ New agents start on the node with the most available capacity. See
 
 | Variable | Default | Contents |
 | --- | --- | --- |
-| `WARDRIK_CONFIG_DIR` | `~/.config/wardrik` | `config.yaml`, `agents/`, `policies/` |
+| `WARDRIK_CONFIG_DIR` | `~/.config/wardrik` | `config.yaml`, `agents/`, `policies/`, `workflows/` |
 | `WARDRIK_DATA_DIR` | `~/.local/share/wardrik/store` | the store |
-| `WARDRIK_DATA_HOME` | `~/.local/share/wardrik` | `vault_key`, `cli_token`, `worktrees/` |
+| `WARDRIK_DATA_HOME` | `~/.local/share/wardrik` | `vault_key`, `cli_token`, `worktrees/`, `runs/` |
 | `WARDRIK_STATE_DIR` | `~/.local/state/wardrik` | logs |
 | `WARDRIK_ENV_FILE` | `env` in the config directory | extra environment variables |
 | `WARDRIK_NODE` | none | which node of a [cluster](/run/cluster/) this is |

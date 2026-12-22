@@ -12,6 +12,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Config.Options
   alias WardrikDaemon.Config.Orgs
   alias WardrikDaemon.Config.Rest
+  alias WardrikDaemon.Config.Runners
   alias WardrikDaemon.Config.Sources
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
@@ -142,6 +143,12 @@ defmodule WardrikDaemon.Config do
               type: {:map, :string, :any},
               default: %{},
               doc: "Computers agents work in. See `WardrikDaemon.Config.Computers`."
+            ],
+            runners: [
+              type: {:map, :string, :any},
+              default: %{},
+              doc:
+                "Where the `run:` steps of workflow jobs run, by name. See `WardrikDaemon.Config.Runners`."
             ],
             media: [
               type: {:map, :string, :any},
@@ -625,6 +632,8 @@ defmodule WardrikDaemon.Config do
          {:ok, checkouts} <- Harnesses.checkouts(opts[:checkouts]),
          {:ok, media} <- Media.read(opts[:media]),
          {:ok, computers} <- Computers.read(opts[:computers], opts[:sprites], media),
+         {:ok, runners} <- Runners.read(opts[:runners], Computers.names(computers)),
+         computers = %{computers | runners: runners},
          {:ok, channels} <- Channels.read(opts[:channels], org),
          {:ok, notify} <- Notify.read(opts[:notify], Enum.map(channels, &elem(&1, 0))),
          {:ok, orgs} <-

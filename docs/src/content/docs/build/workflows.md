@@ -5,8 +5,8 @@ sidebar:
   order: 6
 ---
 
-A workflow runs agents in an order that you write down. A workflow has jobs, and each job has
-steps that ask agents. A job can start after other jobs finish, read what those jobs returned, and
+A workflow runs agents and commands in an order that you write down. A workflow has jobs, and
+each job has steps that ask agents or run commands. A job can start after other jobs finish, read what those jobs returned, and
 send work back to an earlier job when the work isn't done.
 
 Agents never decide which job runs next. Each `if` and `send-back` is an expression that reads the
@@ -89,12 +89,48 @@ A step with `agent:` sends its `prompt` to the agent and waits for the answer.
   Each output is a JSON Schema. The tool refuses outputs that don't match their schemas, so the
   agent can correct them. If the agent answers without returning the outputs, the step fails.
 
+## Run commands
+
+A step with `run:` runs a shell script on the job's runner. The job's `runs-on` names the runner,
+which `config.yaml` declares in [`runners`](/reference/config/#runners). This partial example
+shows one job of a workflow's `jobs`, and needs a runner named `app`:
+
+```yaml
+  test:
+    runs-on: app
+    env:
+      REPO: https://github.com/acme/app
+    steps:
+      - run: git clone "$REPO" app
+      - id: tests
+        working-directory: app
+        run: |
+          npm ci
+          echo "failed=$(npm test 2>&1 | grep -c FAIL)" >> "$WARDRIK_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+```
+
+- The script runs with `bash -e -o pipefail`, or with `sh -e` if the runner has no `bash`. The
+  first command that fails stops the script, and the step fails.
+- The script can't contain `${{ }}`. To give the script a value, set it in `env` and read it as
+  `$NAME`. This way, no input or agent answer can change the commands that the script runs.
+- The script writes outputs to the file in `$WARDRIK_OUTPUT`, as `name=value` lines. Later steps
+  read them in `steps.ID.outputs.NAME`.
+- The script can write Markdown for people to the file in `$WARDRIK_SUMMARY`. The run keeps it
+  in the step's `summary`.
+- `secrets.NAME` reads the secret `NAME` that the person who started the run can use, sealed
+  `--for api_key`. The step's log hides the secret's value.
+- The jobs of one run that have the same `runs-on` run on the same machine, so they share its
+  files. Each run gets new machines, and Wardrik deletes them when the run ends.
+
 ## Keys
 
 | Workflow key | Description |
 | --- | --- |
 | `name` | The workflow's name. In a file, leave it out or make it the same as the file's name. |
 | `description` | What the workflow does, for people. |
+| `env` | Environment variables for every `run:` step. |
 | `on` | `workflow_dispatch` with its `inputs`. You can always start a run by hand. |
 | `jobs` | The jobs, by ID. An ID starts with a letter or `_`, and contains only letters, digits, `_` and `-`. |
 
@@ -110,6 +146,8 @@ A step with `agent:` sends its `prompt` to the agent and waits for the answer.
 | --- | --- |
 | `steps` | The job's steps, which run in order. |
 | `needs` | A job, or a list of jobs, that must finish before this job starts. |
+| `runs-on` | The runner that the job's `run:` steps run on. Required when the job has a `run:` step. |
+| `env` | Environment variables for the job's `run:` steps, in addition to the workflow's. |
 | `if` | The job runs only when this expression is true. Otherwise the job is skipped. |
 | `outputs` | Values that later jobs read in `needs.JOB.outputs`. Usually they come from the job's steps. |
 | `send-back` | Sends the work back to an earlier job. See [Send work back](#send-work-back). |
@@ -123,6 +161,9 @@ A step with `agent:` sends its `prompt` to the agent and waits for the answer.
 | `agent` | The agent to ask. |
 | `prompt` | The message to send to the agent. |
 | `outputs` | The values that the agent must return, each as a JSON Schema. |
+| `run` | The shell script to run. A step has either `agent` or `run`. |
+| `env` | Environment variables for a `run:` step, in addition to the job's and the workflow's. |
+| `working-directory` | The directory that a `run:` step starts in, relative to the machine's directory. |
 | `id` | The name that later steps and the job's `outputs` use for the step, as in `steps.ID.outputs.NAME`. Default: `step-1`, `step-2` and so on. |
 | `if` | The step runs only when this expression is true. |
 | `timeout-minutes` | The most minutes that the step can take. Default: the job's `timeout-minutes`. |
@@ -131,7 +172,8 @@ A step with `agent:` sends its `prompt` to the agent and waits for the answer.
 
 ## Expressions
 
-`if`, `outputs`, `prompt`, `send-back` and `strategy.matrix` can contain expressions in `${{ }}`.
+`if`, `env`, `outputs`, `prompt`, `send-back` and `strategy.matrix` can contain expressions in
+`${{ }}`.
 See [Expressions](/reference/expressions/) for the operators and functions. Expressions can read
 these contexts:
 
@@ -144,6 +186,9 @@ these contexts:
 - `job` contains the job's `status`. The functions `success()`, `failure()`, `cancelled()` and
   `always()` read the job's status.
 - `run` contains the run's `id` and the workflow's `name`.
+- `env` contains the workflow's and the job's `env`.
+- `secrets` contains the secrets that the person who started the run can use. `if` can't read
+  `secrets`.
 - `sent_back` contains what a send-back passed to the job. See [Send work back](#send-work-back).
 - `matrix` contains the values of the combination that the job runs for, in a job with a
   `strategy`.
