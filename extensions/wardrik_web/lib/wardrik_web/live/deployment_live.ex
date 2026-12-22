@@ -7,6 +7,12 @@ defmodule WardrikWeb.DeploymentLive do
   alias WardrikWeb.Deployment
   alias WardrikWeb.DeploymentForm
   alias WardrikWeb.Form
+  alias WardrikWeb.PageChat
+
+  @prompts [
+    "What does each setting here do?",
+    "Which settings should I change to run more agents?"
+  ]
 
   @sections [
     %{
@@ -43,7 +49,8 @@ defmodule WardrikWeb.DeploymentLive do
      |> assign(page_title: "Settings", form: nil, params: %{}, saved: %{})
      |> assign(config: %{}, problem: nil, error: nil, notice: nil)
      |> assign(choices: socket.assigns.models.())
-     |> load()}
+     |> load()
+     |> PageChat.attach(&describe_chat/1)}
   end
 
   @impl true
@@ -134,6 +141,38 @@ defmodule WardrikWeb.DeploymentLive do
     end
   end
 
+  defp describe_chat(%{assigns: assigns}) do
+    [
+      "The person is writing from the dashboard's Settings page. It shows how much this deployment takes on, how its agents call models, and where their computers keep what they share. Saving a change there restarts Wardrik on every node.",
+      describe_problem(assigns.error, assigns.problem),
+      describe_settings(
+        "config.yaml sets these, and the page can't change them:",
+        assigns.config
+      ),
+      describe_settings("The page saved these:", list_saved(assigns.form, assigns.saved))
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n\n")
+  end
+
+  defp describe_problem(nil, nil), do: nil
+
+  defp describe_problem(nil, problem),
+    do: "Wardrik runs without the settings saved here, because #{problem}"
+
+  defp describe_problem(error, _problem), do: "The page couldn't read the settings: #{error}"
+
+  defp list_saved(nil, _saved), do: []
+  defp list_saved(form, saved), do: DeploymentForm.list(form, saved)
+
+  defp describe_settings(_title, settings) when settings in [[], %{}], do: nil
+
+  defp describe_settings(title, settings) do
+    settings
+    |> Enum.map(fn {field, value} -> "- #{field}: #{format(value)}" end)
+    |> PageChat.describe_list(title)
+  end
+
   defp list_editable(section, config),
     do: Enum.reject(section.fields, &(is_map_key(config, &1) and not DeploymentForm.rows?(&1)))
 
@@ -151,7 +190,7 @@ defmodule WardrikWeb.DeploymentLive do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, :sections, @sections)
+    assigns = assign(assigns, sections: @sections, prompts: @prompts)
 
     ~H"""
     <.head
@@ -201,6 +240,18 @@ defmodule WardrikWeb.DeploymentLive do
       </div>
       <button class="btn primary">Save and restart</button>
     </form>
+
+    <PageChat.toggle chat={@chat} open={@chat_open} />
+    <PageChat.drawer
+      chat={@chat}
+      open={@chat_open}
+      items={@streams.items}
+      more={@more}
+      shown={@shown}
+      working={@chat_working}
+      prompts={@prompts}
+      hint="The assistant sees these settings. Ask it what one does or what to change."
+    />
     """
   end
 end

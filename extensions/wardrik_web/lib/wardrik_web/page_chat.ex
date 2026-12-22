@@ -1,6 +1,6 @@
 defmodule WardrikWeb.PageChat do
   @moduledoc """
-  The chat with the dashboard's assistant that opens beside a settings page.
+  The chat with the dashboard's assistant that opens beside a page.
 
   The router's `:assistant` option finds the assistant for the person on the page. Each message
   that the person sends carries a `context`. The context describes the page, the owner, the items
@@ -98,6 +98,14 @@ defmodule WardrikWeb.PageChat do
   @spec describe_page(WardrikWeb.SettingPage.t()) :: String.t()
   def describe_page(page),
     do: "The person is writing from the dashboard's #{page.label} page. #{page.lead}"
+
+  @doc """
+  Returns `lines` under `title`, one line each, for a page's context.
+
+      "The checks found:\n- config: ok" = WardrikWeb.PageChat.describe_list(["- config: ok"], "The checks found:")
+  """
+  @spec describe_list([String.t()], String.t()) :: String.t()
+  def describe_list(lines, title), do: Enum.join([title | lines], "\n")
 
   defp find_assistant(nil, _scope), do: nil
   defp find_assistant({module, function}, scope), do: apply(module, function, [scope])
@@ -260,7 +268,8 @@ defmodule WardrikWeb.PageChat do
 
   @doc """
   The chat, as a panel that slides in from the right edge of the window. Before anyone writes in
-  the conversation, the chat offers `prompts` that the person can click to send.
+  the conversation, the chat shows `hint` and offers `prompts` that the person can click to send.
+  A page whose assistant only answers questions gives a `hint` that says so.
   """
   attr :chat, :boolean, required: true
   attr :open, :boolean, required: true
@@ -269,6 +278,9 @@ defmodule WardrikWeb.PageChat do
   attr :shown, :list, required: true
   attr :working, :boolean, required: true
   attr :prompts, :list, required: true
+
+  attr :hint, :string,
+    default: "The assistant sees this page. Ask it to add or change something here."
 
   @spec drawer(map()) :: Phoenix.LiveView.Rendered.t()
   def drawer(assigns) do
@@ -291,7 +303,7 @@ defmodule WardrikWeb.PageChat do
       <div class="page-chat-body" data-follow>
         <div class="page-chat-flow">
           <div :if={@shown == [] and !@working} id="page-chat-prompts" class="prompts">
-            <p class="sub">The assistant sees this page. Ask it to add or change something here.</p>
+            <p class="sub">{@hint}</p>
             <button
               :for={prompt <- @prompts}
               type="button"
