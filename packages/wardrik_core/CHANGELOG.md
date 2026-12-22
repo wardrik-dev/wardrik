@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `Wardrik.Runner` runs a workflow's shell steps on a machine. `Wardrik.Runner.Step` is what it
+  runs, `Wardrik.Runner.Result` is how a step ended, and `Wardrik.Runner.Script` builds the script
+  that sets `$WARDRIK_OUTPUT` and `$WARDRIK_SUMMARY` and reads the outputs.
+
 ## 0.1.7 (2026-12-21)
 
 - `ask/3` takes `:context` in the metadata: what your app knows about what the person is doing. The

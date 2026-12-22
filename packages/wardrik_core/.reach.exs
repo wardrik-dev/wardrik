@@ -20,6 +20,8 @@
       "Wardrik.Principal",
       "Wardrik.Reason",
       "Wardrik.Resume",
+      "Wardrik.Runner",
+      "Wardrik.Runner.*",
       "Wardrik.Tool",
       "Wardrik.Tool.Group",
       "Wardrik.Tool.Name",

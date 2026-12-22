@@ -182,6 +182,19 @@ wardrik-app-record http://localhost:3000 page.gif --click 'text=Log in' --wait 5
 - GitHub plays a `.gif` in a pull request, and shows a `.webm` as a link. A `.gif` needs `ffmpeg`,
   so add `apt-get update && apt-get install -y ffmpeg` to `setup`.
 
+## Workflow steps
+
+`WardrikComputer.Runner` runs the shell steps of a workflow in computers. Each machine of a
+workflow run gets one computer, made from one template, so every step of that machine sees the
+files that earlier steps wrote.
+
+```elixir
+{WardrikComputer.Runner, name: MyApp.Computers, template: :app}
+```
+
+A step runs once for each key, as the model's commands do. The template's secrets aren't given to
+steps. A step gets only the environment variables that the workflow gives it.
+
 ## Restarts and cleanup
 
 - If Wardrik restarts while a command runs, the command keeps running, and the call waits for it

@@ -1,4 +1,4 @@
-defmodule Wardrik.Runner do
+defmodule Wardrik.Operations.Dispatch do
   @moduledoc false
 
   alias Wardrik.Authorizer
