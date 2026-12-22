@@ -13,6 +13,8 @@ defmodule WardrikDaemon.Authorizer do
     * An agent calling tools is `agent:NAME`. It gets its own bindings, never its owner's. An agent
       made from another, as a person's own assistant is made from `assistant`, is also bound as
       that agent is, since it's defined as that agent is.
+    * An agent may read itself, and set and remove its own triggers, without a binding. These are
+      what its `self/*` tools do. Its policy decides whether each change waits for a person.
     * Everyone may do anything to what they own: their agents, secrets, servers, webhooks,
       computers, APIs and OAuth apps. See `WardrikDaemon.Owners`.
     * Marking an MCP server as trusted is `trust` on `mcp_server`. Owning the server doesn't allow
@@ -49,6 +51,7 @@ defmodule WardrikDaemon.Authorizer do
   @admin Access.admin()
   @member ~w(ask read events)
   @asker_may ~w(decide approve deny cancel)
+  @own ~w(agent.read agent.trigger_set agent.trigger_remove)
 
   @uses ~w(secret.use provider.use mcp_server.use notify_target.use policy.use computer.use api.use)
   @held [
@@ -106,6 +109,10 @@ defmodule WardrikDaemon.Authorizer do
   defp known?(owner, _opts), do: Owners.valid?(owner)
 
   defp decide(%Request{actor: {:channel, _name}} = request, opts), do: member(request, opts)
+
+  defp decide(%Request{actor: {:agent, id}, resource: {:agent, id}, action: action}, _opts)
+       when action in @own,
+       do: :ok
 
   # A token for the admin is the admin's alone to make, whatever else may make tokens, as
   # Kubernetes' TokenRequest needs rights on the very account.

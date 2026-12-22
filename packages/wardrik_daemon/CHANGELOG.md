@@ -6,6 +6,9 @@
   `POST /v1/owners/{owner}/packs` installs it: its secrets, servers, APIs, computers, notify
   targets, policies, agents with their triggers and files, and its first message. Each part is
   saved by its own operation, as the caller.
+- An agent's `self/*` tools work without a binding: an agent reads itself and sets and removes its
+  own triggers, and its policy decides whether each change waits for a person. Before, an agent
+  with no binding for `agent:NAME` got "There's no agent" from each of these tools.
 
 ## 0.1.16 (2026-12-21)
 

@@ -102,6 +102,22 @@ defmodule WardrikDaemon.AuthorizerTest do
     end
   end
 
+  test "an agent reads itself and sets its own triggers without a binding", %{access: access} do
+    agent = [principal: "growth", actor: {:agent, "growth/triage"}]
+
+    for action <- ["agent.read", "agent.trigger_set", "agent.trigger_remove"] do
+      assert decide(access, agent ++ [action: action, resource: {:agent, "growth/triage"}]) == :ok
+
+      assert decide(access, agent ++ [action: action, resource: {:agent, "growth/other"}]) ==
+               {:error, :not_found}
+    end
+
+    for action <- ["agent.define", "agent.ask", "agent.forget"] do
+      assert decide(access, agent ++ [action: action, resource: {:agent, "growth/triage"}]) ==
+               {:error, :not_found}
+    end
+  end
+
   test "an owner holds its own servers and notify targets, and no one else's", %{access: access} do
     for kind <- [:mcp_server, :notify_target], action <- ["#{kind}.add", "#{kind}.read"] do
       assert decide(access,
