@@ -103,6 +103,7 @@ export default defineConfig({
 									label: 'Build',
 									items: [
 										'build/assistant',
+										'build/packs',
 										'build/mcp',
 										'build/harnesses',
 										'build/computers',

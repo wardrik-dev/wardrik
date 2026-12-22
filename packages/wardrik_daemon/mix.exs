@@ -99,6 +99,7 @@ defmodule WardrikDaemon.MixProject do
       {:ecto_sql, "~> 3.13"},
       {:postgrex, "~> 0.22"},
       {:yaml_elixir, "~> 2.12"},
+      {:ymlr, "~> 5.1"},
       {:libcluster, "~> 3.6"},
       {:owl, "~> 0.13"},
       {:telemetry, "~> 1.0"},

@@ -8,9 +8,9 @@ defmodule WardrikDaemon.CLI.Init do
   alias WardrikDaemon.CLI.Context
   alias WardrikDaemon.CLI.Follow
   alias WardrikDaemon.CLI.Occupant
+  alias WardrikDaemon.CLI.Restart
   alias WardrikDaemon.CLI.Terminal
   alias WardrikDaemon.CLI.Web
-  alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EnvFile
   alias WardrikDaemon.ModelCatalog
@@ -344,40 +344,11 @@ defmodule WardrikDaemon.CLI.Init do
   defp running(_cx, []), do: :ok
 
   defp running(cx, wrote) do
-    token = read_token(cx)
+    token = Restart.read_token(cx)
     answer = Context.call(cx, "deployment.reload", %{})
 
     with :ok <- reload(cx, answer),
-         do: if(restarts?(cx, wrote), do: await_restart(cx, token), else: :ok)
-  end
-
-  defp restarts?(cx, wrote) do
-    wrote
-    |> Enum.map(&Path.relative_to(&1, cx.dirs.config))
-    |> Enum.any?(&(&1 == "config.yaml" or String.starts_with?(&1, "policies/")))
-  end
-
-  defp await_restart(cx, token) do
-    _restarted =
-      Terminal.spinning(cx.terminal, "Waiting for the daemon to restart", fn ->
-        retry(60, fn -> find_new_token(cx, token) end)
-      end)
-
-    answer(cx)
-  end
-
-  defp find_new_token(cx, last) do
-    case read_token(cx) do
-      ^last -> {:error, "The daemon hasn't restarted."}
-      :error -> {:error, "The daemon has no token."}
-      {:ok, token} -> {:ok, token}
-    end
-  end
-
-  defp read_token(cx) do
-    cx.dirs
-    |> Dirs.data_home("cli_token")
-    |> CLIToken.read()
+         do: if(Restart.restarts?(cx, wrote), do: Restart.await(cx, token), else: :ok)
   end
 
   defp reload(cx, {:ok, answer}) do
@@ -395,7 +366,7 @@ defmodule WardrikDaemon.CLI.Init do
     args = if service?(flags, cx), do: ["service", "install"], else: ["start"]
 
     case System.cmd(script, args, into: IO.stream(), stderr_to_stdout: true) do
-      {_output, 0} -> if needed?, do: answer(cx), else: :ok
+      {_output, 0} -> if needed?, do: Restart.await_answer(cx), else: :ok
       {_output, _failed} -> {:error, "#{cx.program} #{Enum.join(args, " ")} failed."}
     end
   end
@@ -422,47 +393,6 @@ defmodule WardrikDaemon.CLI.Init do
       )
   end
 
-  defp answer(cx) do
-    answered =
-      Terminal.spinning(cx.terminal, "Waiting for the daemon to answer", fn ->
-        retry(60, fn -> Context.call(cx, "deployment.nodes", %{}) end)
-      end)
-
-    case answered do
-      {:ok, _nodes} -> :ok
-      {:error, _silent} -> {:error, "The daemon didn't answer in a minute. #{log(cx)}"}
-    end
-  end
-
-  defp retry(1, check), do: check.()
-
-  defp retry(tries, check) do
-    with {:error, _why} <- check.() do
-      Process.sleep(1_000)
-      retry(tries - 1, check)
-    end
-  end
-
-  defp log(cx) do
-    pattern = Path.join([cx.dirs.state, "log", "erlang.log.*"])
-
-    case Path.wildcard(pattern) do
-      [] ->
-        "It logged nothing to #{Path.join(cx.dirs.state, "log")}."
-
-      logs ->
-        log = Enum.max_by(logs, &File.stat!(&1, time: :posix).mtime)
-
-        last =
-          log
-          |> File.read!()
-          |> String.split("\n", trim: true)
-          |> Enum.take(-10)
-
-        "The end of its log, #{log}:\n\n  #{Enum.join(last, "\n  ")}\n\nMore: #{cx.program} logs"
-    end
-  end
-
   defp seal(_cx, _variable, nil), do: :ok
 
   defp seal(cx, variable, key),
@@ -478,7 +408,7 @@ defmodule WardrikDaemon.CLI.Init do
   defp await_assistant(cx) do
     found =
       Terminal.spinning(cx.terminal, "Waiting for the assistant", fn ->
-        retry(60, fn -> Context.agent(cx, "assistant") end)
+        Restart.retry(60, fn -> Context.agent(cx, "assistant") end)
       end)
 
     with {:ok, _id} <- found, do: :ok
