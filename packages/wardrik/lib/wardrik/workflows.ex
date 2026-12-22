@@ -1,0 +1,278 @@
+defmodule Wardrik.Workflows do
+  @moduledoc """
+  Runs workflows. See `Wardrik.Workflow` for how one is written.
+
+      {:ok, run} = Wardrik.Workflows.start(scope, fields, inputs: %{"issue" => "42"})
+      :ok = Wardrik.Workflows.subscribe(MyApp.AgentRuntime, run.id)
+
+      receive do
+        {Wardrik.Workflows, %Wardrik.Workflows.Run{status: status}} when status != :running -> status
+      end
+
+    * A run acts for the principal of the scope that starts it, with actor `{:workflow, run_id}`.
+    * Each run has one process in the cluster. Each change to a run is kept before the next step
+      starts. After a restart or a crash, the run carries on: a job carries on from the step it was
+      in, and that step runs again with the same key, so a runner gives back the same result
+      instead of running it twice.
+    * Jobs run as soon as every job they need has ended, so jobs that don't need each other run at
+      the same time.
+    * A job's `run:` steps run on the runner that its `runs-on` names, from Wardrik's `:runners`.
+      The jobs of one run with the same `runs-on` share one machine, which is released when the
+      run ends.
+    * A run that's cancelled stops its jobs where they are. A command already running on a machine
+      may run on until the machine is released.
+    * A job's crash fails that job, and no other.
+
+  ## Telemetry
+
+    * `[:wardrik, :workflow, :job, :stop]` when a job ends. Metadata: `:run_id`, `:workflow`,
+      `:job` and `:status`.
+    * `[:wardrik, :workflow, :run, :stop]` when a run ends. Metadata: `:run_id`, `:workflow` and
+      `:status`.
+  """
+
+  use Supervisor
+
+  alias Wardrik.Error
+  alias Wardrik.Instance
+  alias Wardrik.Workflow
+  alias Wardrik.Workflows.Keeper
+  alias Wardrik.Workflows.Records
+  alias Wardrik.Workflows.Run
+  alias Wardrik.Workflows.Server
+
+  @doc false
+  @spec start_link(Wardrik.t()) :: Supervisor.on_start()
+  def start_link(%Wardrik{} = wardrik),
+    do: Supervisor.start_link(__MODULE__, wardrik, name: Module.concat(wardrik.name, Workflows))
+
+  @impl Supervisor
+  def init(wardrik) do
+    servers =
+      [
+        name: servers(wardrik),
+        prefix: "workflows/",
+        backend: wardrik.backend,
+        init_info: %{wardrik: wardrik}
+      ]
+      |> WardrikCore.Backends.Prefixed.options()
+      |> DurableServer.Supervisor.child_spec()
+
+    children = [
+      {Group, name: watchers(wardrik), log: false},
+      {Task.Supervisor, name: tasks(wardrik)},
+      servers,
+      {Keeper, wardrik}
+    ]
+
+    Supervisor.init(children, strategy: :rest_for_one)
+  end
+
+  @doc """
+  Starts a run of the workflow that `fields` hold, for the scope's principal.
+
+  ## Options
+
+    * `:inputs` - the run's inputs, by name. See `Wardrik.Workflow.read_inputs/2`.
+    * `:event` - what started the run, read as `event`. `nil` unless set.
+  """
+  @spec start(Wardrik.Scope.t(), map(), inputs: map(), event: term()) ::
+          {:ok, Run.t()} | {:error, Error.t()}
+  def start(%Wardrik.Scope{} = scope, fields, opts \\ []) do
+    wardrik = Instance.fetch!(scope.wardrik)
+
+    with {:ok, workflow} <- refuse(Workflow.decode(fields)),
+         {:ok, inputs} <- refuse(Workflow.read_inputs(workflow, Keyword.get(opts, :inputs, %{}))),
+         :ok <- check_runners(wardrik, workflow) do
+      run =
+        Run.new(new_id(),
+          workflow: workflow,
+          source: fields,
+          principal: scope.principal,
+          inputs: inputs,
+          event: opts[:event],
+          at: DateTime.truncate(DateTime.utc_now(), :second)
+        )
+
+      :ok = Records.put(wardrik, run)
+      :ok = carry_on(wardrik, run.id)
+      {:ok, run}
+    end
+  end
+
+  @doc "Returns the run `id`."
+  @spec fetch(atom() | Wardrik.t(), String.t()) :: {:ok, Run.t()} | {:error, Error.t()}
+  def fetch(instance, id) do
+    wardrik = Instance.fetch!(instance)
+
+    case Records.get(wardrik, id) do
+      %Run{} = run -> {:ok, run}
+      nil -> {:error, Error.new(:not_found, "There's no workflow run #{id}.")}
+    end
+  end
+
+  @doc "Returns every run, the newest first."
+  @spec list(atom() | Wardrik.t()) :: [Run.t()]
+  def list(instance) do
+    instance
+    |> Instance.fetch!()
+    |> Records.list()
+  end
+
+  @doc "Cancels the run `id`. A run that has ended stays as it is."
+  @spec cancel(atom() | Wardrik.t(), String.t()) :: {:ok, Run.t()} | {:error, Error.t()}
+  def cancel(instance, id) do
+    wardrik = Instance.fetch!(instance)
+
+    with {:ok, run} <- fetch(wardrik, id),
+         do: cancel_running(wardrik, run)
+  end
+
+  @doc """
+  Runs an ended run again, from some of its jobs. The jobs run again with one more attempt, and so
+  does every job after them. The rest keep how they ended and their outputs.
+
+  ## Options
+
+    * `:jobs` - the IDs of the jobs to run again. Every job that failed or was cancelled unless
+      set.
+  """
+  @spec rerun(atom() | Wardrik.t(), String.t(), jobs: [String.t()]) ::
+          {:ok, Run.t()} | {:error, Error.t()}
+  def rerun(instance, id, opts \\ []) do
+    wardrik = Instance.fetch!(instance)
+
+    with {:ok, run} <- fetch(wardrik, id),
+         :ok <- check_ended(run),
+         {:ok, jobs} <- choose_jobs(run, opts[:jobs]) do
+      again = Run.rerun(run, jobs)
+      :ok = Records.put(wardrik, again)
+      :ok = carry_on(wardrik, id)
+      {:ok, again}
+    end
+  end
+
+  @doc """
+  Subscribes the calling process to the run `id`. It receives `{Wardrik.Workflows, run}` each
+  time the run changes, the last time when it ends.
+  """
+  @spec subscribe(atom() | Wardrik.t(), String.t()) :: :ok
+  def subscribe(instance, id) do
+    instance
+    |> Instance.fetch!()
+    |> watchers()
+    |> Group.join(id)
+  end
+
+  @doc false
+  @spec notify(Wardrik.t(), Run.t()) :: :ok
+  def notify(wardrik, %Run{id: id} = run) do
+    wardrik
+    |> watchers()
+    |> Group.dispatch(id, {__MODULE__, run})
+  end
+
+  @doc false
+  @spec carry_on(Wardrik.t(), String.t()) :: :ok
+  def carry_on(wardrik, id) do
+    child = {Server, key: id, initial_state: %{id: id}}
+
+    {:ok, {_pid, _meta}} =
+      wardrik
+      |> servers()
+      |> DurableServer.Supervisor.ensure_started_child(child)
+
+    :ok
+  end
+
+  @doc false
+  @spec servers(Wardrik.t()) :: atom()
+  def servers(wardrik), do: Module.concat(wardrik.name, Workflows.Runs)
+
+  @doc false
+  @spec tasks(Wardrik.t()) :: atom()
+  def tasks(wardrik), do: Module.concat(wardrik.name, Workflows.Tasks)
+
+  defp watchers(wardrik), do: Module.concat(wardrik.name, Workflows.Watchers)
+
+  defp cancel_running(wardrik, %Run{status: :running, id: id} = run) do
+    found =
+      wardrik
+      |> servers()
+      |> DurableServer.Supervisor.lookup(id)
+
+    case found do
+      {server, _meta} -> GenServer.call(server, :cancel)
+      nil -> {:ok, run}
+    end
+  end
+
+  defp cancel_running(_wardrik, run), do: {:ok, run}
+
+  defp check_ended(%Run{status: :running, id: id}),
+    do: {:error, Error.new(:conflict, "The workflow run #{id} is still running.")}
+
+  defp check_ended(_run), do: :ok
+
+  defp choose_jobs(run, nil) do
+    case Run.find_failed(run) do
+      [] ->
+        {:error,
+         Error.new(
+           :invalid_request,
+           "No job of the run #{run.id} failed. Name the jobs to run again."
+         )}
+
+      failed ->
+        {:ok, failed}
+    end
+  end
+
+  defp choose_jobs(run, jobs) do
+    case jobs -- Map.keys(run.jobs) do
+      [] ->
+        {:ok, jobs}
+
+      [job | _rest] ->
+        {:error,
+         Error.new(:invalid_request, "The workflow #{run.workflow.name} has no job #{job}.")}
+    end
+  end
+
+  defp check_runners(wardrik, workflow) do
+    named =
+      workflow.jobs
+      |> Enum.map(& &1.runs_on)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+
+    case named -- Map.keys(wardrik.runners) do
+      [] ->
+        :ok
+
+      [name | _rest] ->
+        {:error, Error.new(:invalid_request, describe_runner(name, wardrik.runners))}
+    end
+  end
+
+  defp describe_runner(name, runners) when map_size(runners) == 0,
+    do: "There's no runner #{name}: no runners are set up."
+
+  defp describe_runner(name, runners) do
+    known =
+      runners
+      |> Map.keys()
+      |> Enum.sort()
+      |> Enum.join(", ")
+
+    "There's no runner #{name}. The runners are #{known}."
+  end
+
+  defp refuse({:ok, value}), do: {:ok, value}
+  defp refuse({:error, why}), do: {:error, Error.new(:invalid_request, why)}
+
+  defp new_id do
+    bytes = :crypto.strong_rand_bytes(12)
+    "wfr_" <> Base.url_encode64(bytes, padding: false)
+  end
+end

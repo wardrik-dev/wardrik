@@ -19,7 +19,11 @@ defmodule Wardrik.Workflow.Shell do
 
   @behaviour Wardrik.Workflow.Action
 
+  alias Wardrik.Runner.Result, as: Finished
+  alias Wardrik.Runner.Step
+  alias Wardrik.Workflow.Attempt
   alias Wardrik.Workflow.Fields
+  alias Wardrik.Workflow.Result
 
   @enforce_keys [:script]
   defstruct [:script, :directory]
@@ -37,6 +41,42 @@ defmodule Wardrik.Workflow.Shell do
          {:ok, directory} <- Fields.fetch_text(fields, "working-directory", where),
          do: {:ok, %__MODULE__{script: script, directory: directory}}
   end
+
+  @impl Wardrik.Workflow.Action
+  def run(%__MODULE__{} = shell, %Attempt{} = attempt) do
+    step = %Step{
+      key: attempt.key,
+      machine: attempt.machine,
+      script: shell.script,
+      directory: shell.directory,
+      env: attempt.env,
+      timeout: attempt.timeout
+    }
+
+    attempt.runner
+    |> Wardrik.Runner.run(step)
+    |> conclude()
+  end
+
+  defp conclude({:ok, %Finished{status: 0} = finished}) do
+    %Result{
+      status: :success,
+      outputs: finished.outputs,
+      summary: finished.summary,
+      log: finished.output
+    }
+  end
+
+  defp conclude({:ok, %Finished{} = finished}) do
+    %Result{
+      status: :failure,
+      outputs: finished.outputs,
+      summary: finished.summary,
+      log: finished.output <> "\nThe script ended with exit status #{finished.status}."
+    }
+  end
+
+  defp conclude({:error, why}), do: Result.failure(why)
 
   defp fetch_script(%{"run" => script}, where) when is_binary(script) do
     if String.contains?(script, "${{"),

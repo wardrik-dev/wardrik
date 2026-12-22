@@ -1,0 +1,168 @@
+defmodule Wardrik.Workflows.Records do
+  @moduledoc false
+
+  @behaviour Wardrik.Format
+
+  alias Wardrik.Principal
+  alias Wardrik.Workflow
+  alias Wardrik.Workflows.JobRun
+  alias Wardrik.Workflows.Run
+  alias Wardrik.Workflows.StepRun
+
+  @impl Wardrik.Format
+  def version, do: 1
+
+  @impl Wardrik.Format
+  def dump(%Run{} = run) do
+    %{
+      "id" => run.id,
+      "status" => Atom.to_string(run.status),
+      "workflow" => run.source,
+      "principal" => run.principal.id,
+      "inputs" => run.inputs,
+      "event" => run.event,
+      "jobs" => Map.new(run.jobs, fn {id, job} -> {id, dump_job(job)} end),
+      "started_at" => DateTime.to_iso8601(run.started_at),
+      "finished_at" => dump_time(run.finished_at)
+    }
+  end
+
+  @impl Wardrik.Format
+  def load(1, record) do
+    with {:ok, workflow} <- Workflow.decode(record["workflow"]) do
+      run = %Run{
+        id: record["id"],
+        status: String.to_existing_atom(record["status"]),
+        workflow: workflow,
+        source: record["workflow"],
+        principal: load_principal(record["principal"]),
+        inputs: record["inputs"],
+        event: record["event"],
+        jobs: Map.new(record["jobs"], fn {id, job} -> {id, load_job(id, job)} end),
+        started_at: load_time(record["started_at"]),
+        finished_at: load_time(record["finished_at"])
+      }
+
+      {:ok, run}
+    end
+  end
+
+  @doc "Keeps `run`, and remembers whether it's still running."
+  @spec put(Wardrik.t(), Run.t()) :: :ok
+  def put(wardrik, %Run{} = run) do
+    {:ok, _vsn} =
+      wardrik
+      |> runs()
+      |> Wardrik.Store.put(run.id, run)
+
+    wardrik
+    |> markers()
+    |> mark_running(run)
+  end
+
+  @doc "Returns the run `id`, or `nil`."
+  @spec get(Wardrik.t(), String.t()) :: Run.t() | nil
+  def get(wardrik, id) do
+    wardrik
+    |> runs()
+    |> Wardrik.Store.get(id)
+  end
+
+  @doc "Returns every run, the newest first."
+  @spec list(Wardrik.t()) :: [Run.t()]
+  def list(wardrik) do
+    wardrik
+    |> runs()
+    |> Wardrik.Store.entries()
+    |> Enum.map(&elem(&1, 1))
+    |> Enum.sort_by(& &1.started_at, {:desc, DateTime})
+  end
+
+  @doc "Returns the IDs of the runs still running."
+  @spec running(Wardrik.t()) :: [String.t()]
+  def running(wardrik) do
+    wardrik
+    |> markers()
+    |> Wardrik.Store.keys()
+  end
+
+  defp runs(%{store: store}) do
+    store
+    |> Wardrik.Store.scope("wardrik_workflows")
+    |> Wardrik.Store.scope("runs", format: __MODULE__)
+  end
+
+  defp markers(%{store: store}) do
+    store
+    |> Wardrik.Store.scope("wardrik_workflows")
+    |> Wardrik.Store.scope("running")
+  end
+
+  defp mark_running(store, %Run{status: :running, id: id}) do
+    {:ok, _vsn} = Wardrik.Store.put(store, id, %{})
+    :ok
+  end
+
+  defp mark_running(store, %Run{id: id}), do: Wardrik.Store.delete(store, id)
+
+  defp dump_job(%JobRun{} = job) do
+    %{
+      "status" => Atom.to_string(job.status),
+      "attempt" => job.attempt,
+      "steps" => Enum.map(job.steps, &dump_step/1),
+      "outputs" => job.outputs,
+      "error" => job.error,
+      "started_at" => dump_time(job.started_at),
+      "finished_at" => dump_time(job.finished_at)
+    }
+  end
+
+  defp load_job(id, job) do
+    %JobRun{
+      id: id,
+      status: String.to_existing_atom(job["status"]),
+      attempt: job["attempt"],
+      steps: Enum.map(job["steps"], &load_step/1),
+      outputs: job["outputs"],
+      error: job["error"],
+      started_at: load_time(job["started_at"]),
+      finished_at: load_time(job["finished_at"])
+    }
+  end
+
+  defp dump_step(%StepRun{} = step) do
+    %{
+      "id" => step.id,
+      "name" => step.name,
+      "outcome" => Atom.to_string(step.outcome),
+      "conclusion" => Atom.to_string(step.conclusion),
+      "outputs" => step.outputs,
+      "summary" => step.summary,
+      "log" => step.log
+    }
+  end
+
+  defp load_step(step) do
+    %StepRun{
+      id: step["id"],
+      name: step["name"],
+      outcome: String.to_existing_atom(step["outcome"]),
+      conclusion: String.to_existing_atom(step["conclusion"]),
+      outputs: step["outputs"],
+      summary: step["summary"],
+      log: step["log"]
+    }
+  end
+
+  defp load_principal(id), do: %Principal{id: id}
+
+  defp dump_time(nil), do: nil
+  defp dump_time(%DateTime{} = at), do: DateTime.to_iso8601(at)
+
+  defp load_time(nil), do: nil
+
+  defp load_time(text) do
+    {:ok, at, _offset} = DateTime.from_iso8601(text)
+    at
+  end
+end

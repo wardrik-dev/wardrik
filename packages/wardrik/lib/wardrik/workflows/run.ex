@@ -1,0 +1,181 @@
+defmodule Wardrik.Workflows.Run do
+  @moduledoc """
+  A run of a workflow: what it was started with, and how each of its jobs is going.
+
+    * `status` - `:running`, then `:success`, `:failure` or `:cancelled`.
+    * `workflow` - the workflow as it was when the run started, and `source`, the fields it was
+      read from. A run keeps both, so changing the workflow changes only later runs.
+    * `principal` - whom the run acts for: whoever started it. A run keeps only the principal's
+      `id`, as sign-ins do, so after a restart it acts for a principal with no attributes.
+    * `inputs` and `event` - what `inputs` and `event` read in its expressions.
+    * `jobs` - a `Wardrik.Workflows.JobRun` for each job, by ID.
+  """
+
+  alias Wardrik.Workflow
+  alias Wardrik.Workflow.Job
+  alias Wardrik.Workflows.JobRun
+  alias Wardrik.Workflows.StepRun
+
+  @enforce_keys [:id, :workflow, :source, :principal, :inputs, :event, :jobs, :started_at]
+  defstruct [
+    :id,
+    :workflow,
+    :source,
+    :principal,
+    :inputs,
+    :event,
+    :jobs,
+    :started_at,
+    :finished_at,
+    status: :running
+  ]
+
+  @type status() :: :running | :success | :failure | :cancelled
+
+  @type t() :: %__MODULE__{
+          id: String.t(),
+          status: status(),
+          workflow: Workflow.t(),
+          source: map(),
+          principal: Wardrik.Principal.t(),
+          inputs: map(),
+          event: term(),
+          jobs: %{String.t() => JobRun.t()},
+          started_at: DateTime.t(),
+          finished_at: DateTime.t() | nil
+        }
+
+  @doc """
+  Returns a new run with every job waiting.
+
+  ## Options
+
+    * `:workflow` - required. The workflow, and `:source`, the fields it was read from.
+    * `:principal` - required. Whom the run acts for.
+    * `:inputs` - required. The run's inputs, as `Wardrik.Workflow.read_inputs/2` returns them.
+    * `:event` - what started the run. `nil` unless set.
+    * `:at` - required. When the run starts.
+  """
+  @spec new(String.t(), keyword()) :: t()
+  def new(id, opts) do
+    %Workflow{} = workflow = Keyword.fetch!(opts, :workflow)
+    jobs = Map.new(workflow.jobs, &{&1.id, %JobRun{id: &1.id}})
+
+    %__MODULE__{
+      id: id,
+      workflow: workflow,
+      source: Keyword.fetch!(opts, :source),
+      principal: Keyword.fetch!(opts, :principal),
+      inputs: Keyword.fetch!(opts, :inputs),
+      event: Keyword.get(opts, :event),
+      jobs: jobs,
+      started_at: Keyword.fetch!(opts, :at)
+    }
+  end
+
+  @doc "Returns the waiting jobs whose needs have all ended, in the workflow's order."
+  @spec ready(t()) :: [Job.t()]
+  def ready(%__MODULE__{status: :running} = run) do
+    for %Job{} = job <- run.workflow.jobs,
+        run.jobs[job.id].status == :waiting,
+        Enum.all?(job.needs, &JobRun.finished?(run.jobs[&1])),
+        do: job
+  end
+
+  def ready(%__MODULE__{}), do: []
+
+  @doc "Returns the run with the job `id` changed by `change`."
+  @spec update_job(t(), String.t(), (JobRun.t() -> JobRun.t())) :: t()
+  def update_job(%__MODULE__{} = run, id, change),
+    do: %{run | jobs: Map.update!(run.jobs, id, change)}
+
+  @doc "Returns the run with the job `id` running, its earlier steps kept if it ran before."
+  @spec start_job(t(), String.t(), DateTime.t()) :: t()
+  def start_job(run, id, at),
+    do: update_job(run, id, &%{&1 | status: :running, started_at: &1.started_at || at})
+
+  @doc "Returns the run with the job `id` ended with `status`."
+  @spec end_job(t(), String.t(), {JobRun.status(), map() | String.t() | nil}, DateTime.t()) :: t()
+  def end_job(run, id, {status, outputs}, at) when is_map(outputs),
+    do: update_job(run, id, &%{&1 | status: status, outputs: outputs, finished_at: at})
+
+  def end_job(run, id, {status, error}, at),
+    do: update_job(run, id, &%{&1 | status: status, error: error, finished_at: at})
+
+  @doc "Returns the run with `step` added to the job `id`'s steps."
+  @spec add_step(t(), String.t(), StepRun.t()) :: t()
+  def add_step(run, id, %StepRun{} = step),
+    do: update_job(run, id, &%{&1 | steps: &1.steps ++ [step]})
+
+  @doc """
+  Returns the run ended if every job has ended: `:failure` if a job failed without
+  `continue-on-error`, and `:success` otherwise.
+  """
+  @spec conclude(t(), DateTime.t()) :: t()
+  def conclude(%__MODULE__{status: :running} = run, at) do
+    if Enum.all?(run.jobs, fn {_id, job} -> JobRun.finished?(job) end),
+      do: %{run | status: describe_result(run), finished_at: at},
+      else: run
+  end
+
+  def conclude(run, _at), do: run
+
+  @doc "Returns the run cancelled, with every job that hasn't ended cancelled."
+  @spec cancel(t(), DateTime.t()) :: t()
+  def cancel(run, at) do
+    jobs =
+      Map.new(run.jobs, fn {id, job} ->
+        if JobRun.finished?(job),
+          do: {id, job},
+          else: {id, %{job | status: :cancelled, finished_at: at}}
+      end)
+
+    %{run | jobs: jobs, status: :cancelled, finished_at: at}
+  end
+
+  @doc "Returns the run failed, with every job that hasn't ended failed for `why`."
+  @spec fail(t(), String.t(), DateTime.t()) :: t()
+  def fail(run, why, at) do
+    jobs =
+      Map.new(run.jobs, fn {id, job} ->
+        if JobRun.finished?(job),
+          do: {id, job},
+          else: {id, %{job | status: :failure, error: why, finished_at: at}}
+      end)
+
+    %{run | jobs: jobs, status: :failure, finished_at: at}
+  end
+
+  @doc """
+  Returns the run running again from the jobs `ids`: those jobs and every job after them wait
+  again, each with one more attempt and none of its earlier steps.
+  """
+  @spec rerun(t(), [String.t()]) :: t()
+  def rerun(%__MODULE__{} = run, ids) do
+    again =
+      ids
+      |> Enum.flat_map(&[&1 | Workflow.downstream(run.workflow, &1)])
+      |> Enum.uniq()
+
+    jobs = Enum.reduce(again, run.jobs, &Map.update!(&2, &1, fn job -> reset(job) end))
+    %{run | jobs: jobs, status: :running, finished_at: nil}
+  end
+
+  @doc "Returns the IDs of the jobs that failed or were cancelled."
+  @spec find_failed(t()) :: [String.t()]
+  def find_failed(%__MODULE__{jobs: jobs}),
+    do: for({id, %JobRun{status: status}} <- jobs, status in [:failure, :cancelled], do: id)
+
+  defp reset(%JobRun{} = job) do
+    %JobRun{id: job.id, attempt: job.attempt + 1}
+  end
+
+  defp describe_result(run) do
+    failed? =
+      Enum.any?(run.workflow.jobs, fn %Job{} = job ->
+        run.jobs[job.id].status == :failure and not job.continue_on_error
+      end)
+
+    if failed?, do: :failure, else: :success
+  end
+end

@@ -15,7 +15,6 @@ allowed = [
   mcp: [:store, :tool_cache],
   expression: [],
   triggers: [:policy, :store, :expression],
-  workflow: [:expression],
   workspace: [:store],
   http: [],
   chat: [:event_log, :vault, :store],
@@ -95,7 +94,11 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
       "Wardrik.Views",
       "Wardrik.Views.*",
       "Wardrik.Workers",
-      "Wardrik.Workers.*"
+      "Wardrik.Workers.*",
+      "Wardrik.Workflow",
+      "Wardrik.Workflow.*",
+      "Wardrik.Workflows",
+      "Wardrik.Workflows.*"
     ],
     support: [
       "Wardrik.Test",
@@ -121,7 +124,6 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
     mcp: ["Wardrik.MCP", "Wardrik.MCP.*"],
     triggers: ["Wardrik.Triggers", "Wardrik.Triggers.*"],
     expression: ["Wardrik.Expression", "Wardrik.Expression.*"],
-    workflow: ["Wardrik.Workflow", "Wardrik.Workflow.*"],
     workspace: ["Wardrik.Workspace", "Wardrik.Workspace.*"],
     http: ["Wardrik.HTTP", "Wardrik.HTTP.*"],
     chat: ["Wardrik.Chat", "Wardrik.Chat.*"],

@@ -23,7 +23,10 @@ defmodule Wardrik.Workflow.Ask do
   @behaviour Wardrik.Workflow.Action
 
   alias Wardrik.Expression.Template
+  alias Wardrik.Workflow.Attempt
   alias Wardrik.Workflow.Fields
+  alias Wardrik.Workflow.Result
+  alias Wardrik.Workflows.Asks
 
   @enforce_keys [:agent, :prompt, :outputs]
   defstruct @enforce_keys
@@ -46,6 +49,21 @@ defmodule Wardrik.Workflow.Ask do
          {:ok, prompt} <- fetch_prompt(fields, contexts, where),
          {:ok, outputs} <- fetch_outputs(fields, where),
          do: {:ok, %__MODULE__{agent: agent, prompt: prompt, outputs: outputs}}
+  end
+
+  @impl Wardrik.Workflow.Action
+  def run(%__MODULE__{} = ask, %Attempt{} = attempt) do
+    case Template.render(ask.prompt, attempt.contexts) do
+      {:ok, prompt} -> answer(ask, attempt, prompt)
+      {:error, why} -> Result.failure("The prompt couldn't be written: #{why}")
+    end
+  end
+
+  defp answer(ask, attempt, prompt) do
+    case Asks.ask(attempt, ask.agent, prompt) do
+      {:ok, text} -> %Result{status: :success, outputs: %{"text" => text}, log: text}
+      {:error, why} -> Result.failure(why)
+    end
   end
 
   @doc "Returns the JSON Schema of the object that holds every output of `ask`."

@@ -178,6 +178,15 @@ defmodule Wardrik do
               default: [],
               doc: "Chat apps, as `[slack: {WardrikSlack, opts}]`. See `Wardrik.Channel`."
             ],
+            runners: [
+              type: @named,
+              default: [],
+              doc: """
+              Where the `run:` steps of workflow jobs run, by the name that a job's `runs-on`
+              gives, as `[local: {Wardrik.Runner.Local, root: "/var/lib/myapp/runs"}]`. See
+              `Wardrik.Runner` and `Wardrik.Workflows`.
+              """
+            ],
             added_channels: [
               type: {:fun, 0},
               default: &Wardrik.Channels.Slots.none/0,
@@ -341,6 +350,7 @@ defmodule Wardrik do
     :listeners,
     :sinks,
     :channels,
+    :runners,
     :added_channels,
     :notify,
     :declarations,
@@ -388,6 +398,7 @@ defmodule Wardrik do
           listeners: [module() | {module(), keyword()}],
           sinks: [module() | {module(), keyword()}],
           channels: %{String.t() => {module(), keyword()}},
+          runners: %{String.t() => Wardrik.Runner.entry()},
           added_channels: (-> [{String.t(), {module(), keyword()}}]),
           notify: %{targets: %{String.t() => {module(), keyword()}}, retries: keyword()},
           declarations: {module(), term()} | nil,
