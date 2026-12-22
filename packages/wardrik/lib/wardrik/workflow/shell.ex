@@ -1,0 +1,50 @@
+defmodule Wardrik.Workflow.Shell do
+  @moduledoc """
+  A step that runs a shell script, written as `run:`.
+
+      - name: Test
+        run: mix test
+        working-directory: app
+        env:
+          MIX_ENV: test
+
+    * The script runs with `bash -e -o pipefail`, or `sh -e` where there's no `bash`, so the first
+      command that fails stops it.
+    * The script can't hold `${{ }}`, so no value can change what the script runs. Give it values
+      in `env`, and read them as `$NAME`.
+    * `working-directory` is where the script starts, relative to the runner's own directory.
+    * The script writes outputs to the file in `$WARDRIK_OUTPUT`, as `name=value` lines, and
+      Markdown for people to read to the file in `$WARDRIK_SUMMARY`. See `Wardrik.Runner.Script`.
+  """
+
+  @behaviour Wardrik.Workflow.Action
+
+  alias Wardrik.Workflow.Fields
+
+  @enforce_keys [:script]
+  defstruct [:script, :directory]
+
+  @type t() :: %__MODULE__{script: String.t(), directory: String.t() | nil}
+
+  @impl Wardrik.Workflow.Action
+  def keys, do: ["run", "working-directory"]
+
+  @impl Wardrik.Workflow.Action
+  def decode(fields, opts) do
+    where = Keyword.fetch!(opts, :at)
+
+    with {:ok, script} <- fetch_script(fields, where),
+         {:ok, directory} <- Fields.fetch_text(fields, "working-directory", where),
+         do: {:ok, %__MODULE__{script: script, directory: directory}}
+  end
+
+  defp fetch_script(%{"run" => script}, where) when is_binary(script) do
+    if String.contains?(script, "${{"),
+      do:
+        {:error,
+         "#{where}.run can't hold ${{ }}. Give the step the value in env, and read it as $NAME"},
+      else: {:ok, script}
+  end
+
+  defp fetch_script(_fields, where), do: {:error, "#{where}: run is a script, as text"}
+end

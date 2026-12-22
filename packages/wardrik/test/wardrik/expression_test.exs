@@ -110,4 +110,20 @@ defmodule Wardrik.ExpressionTest do
     assert {:ok, "no expressions"} = Template.render(plain, %{})
     assert {:error, "a ${{ has no }} after it"} = Template.parse("Fix ${{ event.a", ["event"])
   end
+
+  test "reads status functions where the context job is given" do
+    contexts = %{"job" => %{"status" => "failure"}}
+    {:ok, failed} = Expression.parse("failure() && job.status != 'cancelled'", ["job"])
+    {:ok, plain} = Expression.parse("job.status == 'success'", ["job"])
+
+    assert {:ok, true} = Expression.evaluate(failed, contexts)
+    assert Expression.checks_status?(failed)
+    refute Expression.checks_status?(plain)
+
+    {:ok, upper} = Expression.parse("SUCCESS()", ["job"])
+    assert {:ok, false} = Expression.evaluate(upper, contexts)
+
+    assert Expression.parse("always()", ["event"]) ==
+             {:error, "always() can be used only in a workflow"}
+  end
 end
