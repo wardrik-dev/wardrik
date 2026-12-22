@@ -8,8 +8,10 @@ export { Wardrik, version, type WardrikOptions } from "./client.ts";
 export { newConversationId } from "./conversation.ts";
 export { WardrikError } from "./errors.ts";
 export {
+  ChangeStream,
   EventStream,
   TimelineStream,
+  WorkflowRunStream,
   type Handlers,
   type ListenOptions,
   type TimelineChange,

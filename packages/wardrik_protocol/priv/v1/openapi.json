@@ -4831,11 +4831,16 @@
         ],
         "responses": {
           "200": {
-            "description": "The run.",
+            "description": "The run. With Accept: text/event-stream, the run as it is, then the run again each time it changes. The stream stays open after the run ends, because running its failed jobs again changes the same run.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "urn:wardrik:schema:v1:workflow_run"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }

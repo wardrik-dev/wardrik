@@ -61,6 +61,13 @@ defmodule Wardrik.ServerTest do
     assert_received {:streamed, "agent.timeline", %{"agent" => "acme/triage"}}
   end
 
+  test "streams a workflow run as structs, each time it changes", %{scope: scope} do
+    assert {:ok, stream} = Wardrik.WorkflowRuns.stream_get(scope, owner: "acme", run: "wfr_1")
+
+    assert [%Wardrik.WorkflowRun{}, %Wardrik.WorkflowRun{status: :success}] = Enum.to_list(stream)
+    assert_received {:streamed, "workflow_runs.get", %{"owner" => "acme", "run" => "wfr_1"}}
+  end
+
   test "replies with what the server follows, and says how the run ended", %{scope: scope} do
     assert {:ok, %Wardrik.Reply{text: "Re: hi"}} = Wardrik.Agent.reply(scope, "acme/triage", "hi")
 

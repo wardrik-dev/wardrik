@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Workflows page follows the open run's stream, so the graph changes as soon as a job or step
+  starts or ends. It no longer asks for the run every 1.5 seconds. If the stream drops, the page
+  opens it again after 5 seconds.
 - The Workflows page draws a run's jobs as a graph. An arrow joins each job to the jobs that it
   needs, and a dashed arrow shows where a job can send its work back to, with the times the earlier
   job has run. Each job shows its status, duration and step count, and updates while the run

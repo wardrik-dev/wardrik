@@ -638,6 +638,9 @@ defmodule WardrikWeb.Test.Server do
     {:ok, %{"runs" => [run]}}
   end
 
+  defp reply("workflow_runs.get", %{"owner" => owner, "run" => "wfr_live"}),
+    do: {:ok, workflow_run(owner, "wfr_live", "running")}
+
   defp reply("workflow_runs.get", %{"owner" => owner, "run" => "wfr_new"}),
     do: {:ok, workflow_run(owner, "wfr_new", "running")}
 
@@ -668,6 +671,18 @@ defmodule WardrikWeb.Test.Server do
     }
 
     %{"owner" => owner, "name" => name, "source" => source, "workflow" => workflow}
+  end
+
+  defp follow_run(%{"owner" => owner, "run" => "wfr_live"}) do
+    run = workflow_run(owner, "wfr_live", "success")
+    [{update_in(run, ["jobs"], &Enum.map(&1, fn job -> %{job | "status" => "success"} end)), nil}]
+  end
+
+  defp follow_run(%{"run" => "wfr_new"}), do: []
+
+  defp follow_run(input) do
+    {:ok, run} = reply("workflow_runs.get", input)
+    [{run, nil}]
   end
 
   defp workflow_run(owner, id, status) do
@@ -763,6 +778,11 @@ defmodule WardrikWeb.Test.Server do
     Agent.update(__MODULE__, &[{:stream, "agent.timeline", input} | &1])
     {:ok, page} = reply("agent.timeline", input)
     {:ok, [{Map.delete(page, "cursor"), nil}]}
+  end
+
+  def stream(%Request{operation: "workflow_runs.get", input: input}) do
+    Agent.update(__MODULE__, &[{:stream, "workflow_runs.get", input} | &1])
+    {:ok, follow_run(input)}
   end
 
   def stream(%Request{operation: id, input: input}) do

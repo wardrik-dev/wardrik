@@ -272,12 +272,21 @@ defmodule Wardrik.Operations.Types do
   def event({event, cursor}), do: {Event.from_json(event), cursor}
 
   @doc """
-  Decodes the stream of operation `id`: a timeline's changes as maps, and events as
-  `{%Wardrik.Event{}, cursor}` pairs.
+  Decodes the stream of operation `id`: a timeline's changes as maps, a workflow run's changes as
+  `%Wardrik.WorkflowRun{}`, and events as `{%Wardrik.Event{}, cursor}` pairs.
   """
   @spec decode_stream(String.t(), Enumerable.t()) :: Enumerable.t()
   def decode_stream("agent.timeline", stream), do: Stream.map(stream, &elem(&1, 0))
+
+  def decode_stream("workflow_runs.get", stream),
+    do: Stream.map(stream, &decode_run/1)
+
   def decode_stream(_id, stream), do: Stream.map(stream, &event/1)
+
+  defp decode_run({run, _cursor}) do
+    {:ok, run} = decode("workflow_runs.get", run)
+    run
+  end
 
   defp decision({id, :approve}), do: %{"id" => id, "decision" => "approve"}
 

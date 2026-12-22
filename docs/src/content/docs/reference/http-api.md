@@ -1855,6 +1855,20 @@ Returns the run with each job, listed after the jobs that it needs, and each ste
 `log` holds what a `run:` step printed, or an agent step's answer. A job with a matrix lists one
 entry for each combination in `instances`, each with its `matrix` values.
 
+Each job also has its `name`, the IDs of the jobs that it `needs`, and its `send_back`, with `to`
+and `max_iterations`, or `null`. When a send-back runs the job again, its `sent_back` holds `from`,
+the job that sent the work back, and `iteration`, the number of the job's current run.
+
+To keep a screen current, read the run with `Accept: text/event-stream`. The first event holds the
+run as it is. Each event after it holds the whole run again, each time a job or step starts or
+ends. The stream stays open after the run ends, because running the run's failed jobs again changes
+the same run. When the stream drops, open it again.
+
+```sh
+curl -N "$WARDRIK_URL/v1/owners/acme/workflow_runs/wfr_01JF8X5RQ2" \
+  -H "Authorization: Bearer $WARDRIK_TOKEN" -H "Accept: text/event-stream"
+```
+
 ### Cancel a run
 
 `POST /v1/owners/{owner}/workflow_runs/{run}/cancel`

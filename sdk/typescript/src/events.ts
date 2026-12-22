@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { WardrikError } from "./errors.ts";
 import type { Http } from "./http.ts";
-import type { EventOf, EventType, Timeline, WardrikEvent } from "./protocol.ts";
+import type { EventOf, EventType, Timeline, WardrikEvent, WorkflowRun } from "./protocol.ts";
 import { messages } from "./sse.ts";
 
 /** Where a stream reads from. */
@@ -162,19 +162,13 @@ export type TimelineChange =
   | { delta: { message: string; text: string } };
 
 /**
- * A conversation's timeline as it changes, as an async iterable. Returned by `streamTimeline`.
+ * Values that change, as an async iterable: each value as the server sends it.
  *
- * Integration fragment: obtain `agent` from a connected client, and implement `show`.
- *
- * ```ts
- * for await (const change of agent.streamTimeline({ limit: 30 })) show(change);
- * ```
- *
- * - Reconnects after any drop. Each connection starts again with the newest page.
+ * - Reconnects after any drop. Each connection starts again with the value as it is.
  * - Throws a `WardrikError` for a status below 500.
  * - Never ends by itself. Stop it with `signal`.
  */
-export class TimelineStream implements AsyncIterable<TimelineChange> {
+export class ChangeStream<T> implements AsyncIterable<T> {
   /** Resolves when the stream first opens. Rejects if it can't open. */
   readonly opened: Promise<void>;
 
@@ -199,7 +193,7 @@ export class TimelineStream implements AsyncIterable<TimelineChange> {
     this.opened.catch(() => {});
   }
 
-  async *[Symbol.asyncIterator](): AsyncGenerator<TimelineChange> {
+  async *[Symbol.asyncIterator](): AsyncGenerator<T> {
     const stop = new AbortController();
     const signal = this.#signal
       ? AbortSignal.any([this.#signal, stop.signal])
@@ -215,7 +209,7 @@ export class TimelineStream implements AsyncIterable<TimelineChange> {
     }
   }
 
-  async *#stream(signal: AbortSignal): AsyncGenerator<TimelineChange> {
+  async *#stream(signal: AbortSignal): AsyncGenerator<T> {
     let delay = firstDelay;
 
     while (!signal.aborted) {
@@ -240,7 +234,7 @@ export class TimelineStream implements AsyncIterable<TimelineChange> {
 
       try {
         for await (const message of messages(response.body!))
-          yield JSON.parse(message.data) as TimelineChange;
+          yield JSON.parse(message.data) as T;
       } catch (error) {
         if (signal.aborted) return;
         if (error instanceof SyntaxError) throw error;
@@ -250,3 +244,37 @@ export class TimelineStream implements AsyncIterable<TimelineChange> {
     }
   }
 }
+
+/**
+ * A conversation's timeline as it changes, as an async iterable. Returned by `streamTimeline`.
+ *
+ * Integration fragment: obtain `agent` from a connected client, and implement `show`.
+ *
+ * ```ts
+ * for await (const change of agent.streamTimeline({ limit: 30 })) show(change);
+ * ```
+ *
+ * - Reconnects after any drop. Each connection starts again with the newest page.
+ * - Throws a `WardrikError` for a status below 500.
+ * - Never ends by itself. Stop it with `signal`.
+ */
+export class TimelineStream extends ChangeStream<TimelineChange> {}
+
+/**
+ * A workflow run as it changes, as an async iterable. Returned by `streamGet` of
+ * `workflowRuns`.
+ *
+ * Integration fragment: implement `show`.
+ *
+ * ```ts
+ * const wardrik = new Wardrik();
+ * for await (const run of wardrik.workflowRuns.streamGet("acme", "wfr_01")) show(run);
+ * ```
+ *
+ * - Each connection starts with the run as it is, then sends the run again each time it changes.
+ * - Reconnects after any drop.
+ * - Throws a `WardrikError` for a status below 500.
+ * - Never ends by itself, because running a run's failed jobs again changes the same run. Stop it
+ *   with `signal`.
+ */
+export class WorkflowRunStream extends ChangeStream<WorkflowRun> {}

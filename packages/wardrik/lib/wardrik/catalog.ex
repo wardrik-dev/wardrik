@@ -134,7 +134,8 @@ defmodule Wardrik.Catalog do
       streams: %{
         "events.list" => &Agents.stream/2,
         "agent.events" => &Agent.stream/2,
-        "agent.timeline" => &Agent.follow_timeline/2
+        "agent.timeline" => &Agent.follow_timeline/2,
+        "workflow_runs.get" => &WorkflowRuns.follow/2
       }
     }
   end

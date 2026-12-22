@@ -509,6 +509,23 @@ const timelineStream = (
   );
 };
 
+// A workflow run's changes as a WorkflowRunStream, which starts each connection from the run as it is.
+const workflowRunStream = (
+  operation: Operation,
+  name: string,
+  bound: string[],
+  called: string,
+): string => {
+  const { args, value } = signature(operation, bound, queryParams(operation));
+
+  return (
+    `  /**\n   * Like \`${called}\`, then follows each change as it happens: the run as it is first, then the\n` +
+    `   * run again each time it changes. See \`WorkflowRunStream\`.\n   */\n` +
+    `  ${name}(${[...args, "options: StreamOptions = {}"].join(", ")}): WorkflowRunStream {\n` +
+    `    return this.#runner.streamWorkflowRun(${value}, options);\n  }\n`
+  );
+};
+
 // A streamed operation's events as an EventStream, which follows the log and reconnects.
 const stream = (
   operation: Operation,
@@ -518,6 +535,8 @@ const stream = (
 ): string => {
   if (operation.id === "agent.timeline")
     return timelineStream(operation, name, bound, called);
+  if (operation.id === "workflow_runs.get")
+    return workflowRunStream(operation, name, bound, called);
 
   const query = queryParams(operation).filter(
     (param) => param.name !== "limit",
@@ -592,7 +611,7 @@ const types = [
 
 const operationsFile = `${banner(" openapi.json")}
 
-import type { EventStream, TimelineStream } from "./events.ts";
+import type { EventStream, TimelineStream, WorkflowRunStream } from "./events.ts";
 import type { CallOptions, Runner, StreamOptions } from "./runner.ts";
 import type {
 ${types.map((name) => `  ${name},`).join("\n")}

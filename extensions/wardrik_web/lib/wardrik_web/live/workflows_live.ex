@@ -8,6 +8,7 @@ defmodule WardrikWeb.WorkflowsLive do
   alias WardrikWeb.Follow
   alias WardrikWeb.Owners
   alias WardrikWeb.PageChat
+  alias WardrikWeb.RunFeed
   alias WardrikWeb.RunGraph
   alias WardrikWeb.SettingPage
   alias WardrikWeb.Timeline
@@ -15,7 +16,8 @@ defmodule WardrikWeb.WorkflowsLive do
 
   @tool "workflows_put"
   @order ~w(name description on env jobs)
-  @refresh 1_500
+  @retry 5_000
+  @tick 1_000
   @log_shown 2_000
   @yaml_shown 8_000
   @blank """
@@ -63,6 +65,8 @@ defmodule WardrikWeb.WorkflowsLive do
         error: nil,
         runs: [],
         run: nil,
+        feed: nil,
+        ticking: false,
         job: nil,
         now: nil,
         call: nil
@@ -163,7 +167,11 @@ defmodule WardrikWeb.WorkflowsLive do
 
   defp load_runs(socket), do: assign(socket, :runs, [])
 
-  defp open_run(socket, nil), do: assign(socket, :run, nil)
+  defp open_run(socket, nil) do
+    socket
+    |> assign(:run, nil)
+    |> follow_run()
+  end
 
   defp open_run(%{assigns: %{scope: scope, workflow: workflow}} = socket, id) do
     owner = (workflow && workflow["owner"]) || socket.assigns.owner
@@ -179,7 +187,15 @@ defmodule WardrikWeb.WorkflowsLive do
     |> assign(run: run, now: DateTime.utc_now())
     |> assign(:job, choose_job(socket.assigns[:job], run["jobs"]))
     |> follow_run()
+    |> tick()
   end
+
+  defp tick(%{assigns: %{run: %{"status" => "running"}, ticking: false}} = socket) do
+    if connected?(socket), do: Process.send_after(self(), :tick, @tick)
+    assign(socket, :ticking, connected?(socket))
+  end
+
+  defp tick(socket), do: socket
 
   defp choose_job(open, jobs) do
     if Enum.any?(jobs, &(&1["id"] == open)), do: open, else: RunGraph.choose(jobs)
@@ -203,12 +219,28 @@ defmodule WardrikWeb.WorkflowsLive do
     |> load_runs()
   end
 
-  defp follow_run(%{assigns: %{run: %{"status" => "running", "id" => id}}} = socket) do
-    if connected?(socket), do: Process.send_after(self(), {:refresh, id}, @refresh)
-    socket
+  defp follow_run(%{assigns: %{run: %{"id" => id}, feed: {id, _feed}}} = socket), do: socket
+
+  defp follow_run(%{assigns: %{run: run, feed: feed}} = socket) do
+    :ok = stop_feed(feed)
+
+    if run && connected?(socket),
+      do: assign(socket, :feed, {run["id"], start_feed(socket.assigns, run["id"])}),
+      else: assign(socket, :feed, nil)
   end
 
-  defp follow_run(socket), do: socket
+  defp stop_feed(nil), do: :ok
+  defp stop_feed({_id, feed}), do: RunFeed.stop(feed)
+
+  defp start_feed(assigns, id) do
+    owner = (assigns.workflow && assigns.workflow["owner"]) || assigns.owner
+    RunFeed.start(assigns.scope, owner, id)
+  end
+
+  defp take_run(%{assigns: %{run: open}} = socket, run) do
+    socket = show_run(socket, run)
+    if open["status"] == run["status"], do: socket, else: load_runs(socket)
+  end
 
   @impl true
   def handle_event("owner", %{"owner" => owner}, socket),
@@ -313,14 +345,27 @@ defmodule WardrikWeb.WorkflowsLive do
   end
 
   @impl true
-  def handle_info({:refresh, id}, %{assigns: %{run: %{"id" => id}}} = socket) do
-    socket
-    |> open_run(id)
-    |> load_runs()
-    |> then(&{:noreply, &1})
+  def handle_info({RunFeed, {:lost, id}}, %{assigns: %{run: %{"id" => id}}} = socket) do
+    Process.send_after(self(), {:reopen, id}, @retry)
+    {:noreply, assign(socket, :feed, nil)}
   end
 
-  def handle_info({:refresh, _id}, socket), do: {:noreply, socket}
+  def handle_info({RunFeed, %{"id" => id} = run}, %{assigns: %{run: %{"id" => id}}} = socket),
+    do: {:noreply, take_run(socket, run)}
+
+  def handle_info({RunFeed, _stale}, socket), do: {:noreply, socket}
+
+  def handle_info({:reopen, id}, %{assigns: %{run: %{"id" => id}}} = socket),
+    do: {:noreply, open_run(socket, id)}
+
+  def handle_info({:reopen, _id}, socket), do: {:noreply, socket}
+
+  def handle_info(:tick, socket) do
+    socket
+    |> assign(now: DateTime.utc_now(), ticking: false)
+    |> tick()
+    |> then(&{:noreply, &1})
+  end
 
   def handle_info({Follow, _message} = message, socket) do
     reload = fn socket ->

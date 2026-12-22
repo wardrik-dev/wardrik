@@ -113,7 +113,7 @@ defmodule Wardrik.FunctionsTest do
     for operation <- WardrikProtocol.operations() do
       prefix = Functions.prefix(operation)
       module = Functions.module(prefix)
-      arity = 2 + length(Functions.path(operation))
+      arity = if named?(operation), do: 2, else: 2 + length(Functions.path(operation))
       name = :"stream_#{Functions.name(operation)}"
       Code.ensure_loaded!(module)
 
