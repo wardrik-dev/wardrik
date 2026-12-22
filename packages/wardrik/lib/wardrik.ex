@@ -37,8 +37,8 @@ defmodule Wardrik do
 
   alias Wardrik.Error
   alias Wardrik.Instance
+  alias Wardrik.Operations.Dispatch
   alias Wardrik.Principal
-  alias Wardrik.Runner
   alias Wardrik.Scope
   alias Wardrik.Setup
 
@@ -700,7 +700,7 @@ defmodule Wardrik do
       #=> {:ok, %{"message" => %{"id" => "msg_Xq3f...", "cursor" => "W1siYWd0XzAxSkY4WDVSUTIiLG51bGwsNDFdXQ"}}}
   """
   @spec run(Scope.t(), String.t(), map()) :: {:ok, term()} | {:error, Error.t()}
-  def run(%Scope{} = scope, id, input), do: Runner.run(scope, id, input)
+  def run(%Scope{} = scope, id, input), do: Dispatch.run(scope, id, input)
 
   @impl Wardrik.Server
   def run(%Wardrik.Server.Request{scope: scope, operation: id, input: input}),
@@ -712,7 +712,7 @@ defmodule Wardrik do
       {:ok, stream} = Wardrik.stream(scope, "events.list", %{"agents" => ["agt_01JF8X5RQ2"]})
   """
   @spec stream(Scope.t(), String.t(), map()) :: {:ok, Enumerable.t()} | {:error, Error.t()}
-  def stream(%Scope{} = scope, id, input), do: Runner.stream(scope, id, input)
+  def stream(%Scope{} = scope, id, input), do: Dispatch.stream(scope, id, input)
 
   @impl Wardrik.Server
   def stream(%Wardrik.Server.Request{scope: scope, operation: id, input: input}),

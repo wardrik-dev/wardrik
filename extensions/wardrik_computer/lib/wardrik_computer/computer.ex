@@ -1,9 +1,10 @@
 defmodule WardrikComputer.Computer do
   @moduledoc """
-  One agent's computer for one piece of work.
+  One agent's computer for one piece of work, or the computer of one workflow machine.
 
-  Its `id` comes from the agent, the conversation, the template's name and the work's name, so the
-  same work always finds the same computer. An ID has at most 41 characters: lowercase letters,
+  An agent's computer has an `id` that comes from the agent, the conversation, the template's name
+  and the work's name, so the same work always finds the same computer. A workflow machine's
+  computer has an `id` that comes from the machine and the template's name. An ID has at most 41 characters: lowercase letters,
   digits and single hyphens.
   """
 
@@ -22,6 +23,16 @@ defmodule WardrikComputer.Computer do
   def new(%Context{} = context, %Template{} = template, work) do
     owner = {context.agent_id, context.conversation, template.name, work}
     %__MODULE__{id: shorten(work) <> "-" <> digest(owner), template: template}
+  end
+
+  @doc """
+  Returns the computer for a workflow's `machine`, made from `template`. Every step of one machine
+  finds the same computer.
+  """
+  @spec for_machine(String.t(), Template.t()) :: t()
+  def for_machine(machine, %Template{} = template) do
+    owner = {:machine, machine, template.name}
+    %__MODULE__{id: shorten(machine) <> "-" <> digest(owner), template: template}
   end
 
   @doc "Returns 16 characters that identify `term`."

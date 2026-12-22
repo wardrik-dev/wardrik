@@ -12,6 +12,8 @@
   rewritten as an expression. A value with `*` becomes `startsWith`, `endsWith` or `contains`, and
   `*` alone becomes `!= null`. A condition on a list in the body, which matched when any item
   matched, needs `contains` or a filter such as `event.labels.*.name` after the rewrite.
+- `Wardrik.Runner.Local` runs workflow steps in a directory on this machine, with an empty
+  environment.
 
 ## 0.1.13 (2026-12-22)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikComputer.Runner` runs workflow steps in computers, one computer for each machine.
+
 ## 0.1.1 (2026-12-17)
 
 - `WardrikComputer.build_tools/3` returns the tools for a template that isn't in `:templates`, such as one

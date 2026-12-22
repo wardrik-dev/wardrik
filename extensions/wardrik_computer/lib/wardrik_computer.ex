@@ -199,6 +199,25 @@ defmodule WardrikComputer do
     |> Sweep.run()
   end
 
+  @doc false
+  @spec read_runner(keyword()) :: %{
+          adapter: WardrikComputer.Adapter.entry(),
+          template: Template.t()
+        }
+  def read_runner(opts) do
+    %{adapter: adapter, templates: templates} =
+      opts
+      |> Keyword.fetch!(:name)
+      |> fetch_settings()
+
+    name =
+      opts
+      |> Keyword.fetch!(:template)
+      |> to_string()
+
+    %{adapter: adapter, template: Map.fetch!(templates, name)}
+  end
+
   defp fetch_settings(computers) do
     registry = registry(computers)
     {:ok, settings} = Registry.meta(registry, :settings)
