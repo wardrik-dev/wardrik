@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A webhook trigger's `when` in an agent file or `config.yaml` is an expression on `event`, the
+  request's JSON body, such as `when: "event.action == 'opened'"`. A `when` written as policy
+  conditions, such as `when: "action = opened"`, is refused, and the problem shows the expression
+  to write instead. See the Expressions reference.
+
 ## 0.1.18 (2026-12-22)
 
 - The daemon defines its agents as it starts without checking `config.yaml` for changes first, so

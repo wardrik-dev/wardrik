@@ -66,7 +66,7 @@ defmodule Wardrik.Triggers.Run do
         id in Map.get(record, "delivered", []) ->
           :ok
 
-        Webhook.matches?(request, webhook.conditions) ->
+        Webhook.matches?(request, webhook.when) ->
           deliver(run, id, request)
 
         true ->

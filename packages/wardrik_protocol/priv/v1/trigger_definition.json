@@ -116,18 +116,8 @@
           "description": "With verify hmac, the text before the signature in the header, for example sha256=. Leave it out when the header holds only the signature."
         },
         "when": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          ],
-          "description": "Conditions on the request's JSON body, written as in a policy, such as \"action = completed, workflow_run.conclusion = failure\". A list of conditions matches if any entry matches. A request that doesn't match gets a response without running the agent."
+          "type": "string",
+          "description": "An expression on event, the request's JSON body, written as in GitHub Actions, such as \"event.action == 'completed' && event.workflow_run.conclusion == 'failure'\". The agent is asked only when the expression is true. Otherwise the request gets a response without running the agent."
         }
       },
       "description": "Use instead of every. An external service sends requests to the trigger. Each request runs the agent once."

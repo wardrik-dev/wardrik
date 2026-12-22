@@ -1,0 +1,85 @@
+defmodule Wardrik.Expression.Template do
+  @moduledoc """
+  Text with expressions in it, written as `${{ }}`: `"Fix issue ${{ event.issue.id }}."`
+
+      {:ok, template} = Wardrik.Expression.Template.parse("Fix ${{ event.issue.id }}.", ["event"])
+      {:ok, "Fix 42."} = Wardrik.Expression.Template.render(template, %{"event" => %{"issue" => %{"id" => 42}}})
+
+  Each expression's value is put in the text as `Wardrik.Expression.to_text/1` writes it: `null`
+  as nothing, and a list or map as JSON. Text without `${{` is kept as it is.
+  """
+
+  alias Wardrik.Expression
+
+  @enforce_keys [:text, :parts]
+  defstruct [:text, :parts]
+
+  @type t() :: %__MODULE__{text: String.t(), parts: [String.t() | Expression.t()]}
+
+  @doc """
+  Reads `text`, whose expressions may name `contexts`.
+
+  Returns `{:error, message}` when an expression doesn't read, or a `${{` has no `}}`.
+  """
+  @spec parse(String.t(), [String.t()]) :: {:ok, t()} | {:error, String.t()}
+  def parse(text, contexts) when is_binary(text) do
+    with {:ok, parts} <- read_parts(text, contexts, []),
+         do: {:ok, %__MODULE__{text: text, parts: parts}}
+  end
+
+  @doc """
+  Returns the template's text with each expression's value in its place.
+
+  Returns `{:error, message}` when an expression's function can't run.
+  """
+  @spec render(t(), Expression.contexts()) :: {:ok, String.t()} | {:error, String.t()}
+  def render(%__MODULE__{parts: parts}, contexts) do
+    parts
+    |> Enum.reduce_while({:ok, []}, fn part, {:ok, pieces} ->
+      case render_part(part, contexts) do
+        {:ok, piece} -> {:cont, {:ok, [piece | pieces]}}
+        error -> {:halt, error}
+      end
+    end)
+    |> join_pieces()
+  end
+
+  defp join_pieces({:ok, pieces}) do
+    text =
+      pieces
+      |> Enum.reverse()
+      |> IO.iodata_to_binary()
+
+    {:ok, text}
+  end
+
+  defp join_pieces(error), do: error
+
+  defp render_part(text, _contexts) when is_binary(text), do: {:ok, text}
+
+  defp render_part(%Expression{} = expression, contexts) do
+    with {:ok, value} <- Expression.evaluate(expression, contexts),
+         do: {:ok, Expression.to_text(value)}
+  end
+
+  defp read_parts("", _contexts, parts), do: {:ok, Enum.reverse(parts)}
+
+  defp read_parts(text, contexts, parts) do
+    case String.split(text, "${{", parts: 2) do
+      [rest] -> {:ok, Enum.reverse([rest | parts])}
+      [before, rest] -> read_expression(rest, contexts, [before | parts])
+    end
+  end
+
+  defp read_expression(text, contexts, parts) do
+    case String.split(text, "}}", parts: 2) do
+      [_unclosed] -> {:error, "a ${{ has no }} after it"}
+      [source, rest] -> add_expression(source, rest, contexts, parts)
+    end
+  end
+
+  defp add_expression(source, rest, contexts, parts) do
+    with {:ok, expression} <- Expression.parse(source, contexts),
+         do: read_parts(rest, contexts, [expression | parts])
+  end
+end

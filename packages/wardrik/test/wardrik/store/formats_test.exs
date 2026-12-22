@@ -1,11 +1,13 @@
 defmodule Wardrik.Store.FormatsTest do
   use ExUnit.Case, async: true
 
+  alias Wardrik.Definitions
   alias Wardrik.MCP.Server
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.NotifyTargets
   alias Wardrik.Operations.Servers
   alias Wardrik.Store.Format
+  alias Wardrik.Triggers.Records
   alias Wardrik.Vault.Sealed
   alias Wardrik.Workspace.File
 
@@ -92,6 +94,24 @@ defmodule Wardrik.Store.FormatsTest do
 
     assert {:error, _reason} = Server.load(1, %{"unheard_of" => true})
     assert {:error, _reason} = Server.load(1, %{"transport" => %{"type" => "carrier_pigeon"}})
+  end
+
+  test "reads a webhook's when, stored as conditions, as an expression" do
+    old = %{"secret" => "${HOOK}", "when" => ["action = opened", "action = closed"]}
+    expression = "event.action == 'opened' || event.action == 'closed'"
+
+    definition = %{"model" => "m", "triggers" => [%{"name" => "hook", "webhook" => old}]}
+    written = Format.encode(Format.JSON, definition)
+
+    assert {:ok, %{"triggers" => [%{"webhook" => %{"when" => ^expression}}]}} =
+             Format.decode(Definitions.Format, written)
+
+    assert {:ok, %{"model" => "m"}} = Definitions.Format.load(1, %{"model" => "m"})
+
+    record = %{"agent_id" => "agt_a", "trigger" => %{"name" => "hook", "webhook" => old}}
+
+    assert {:ok, %{"trigger" => %{"webhook" => %{"when" => ^expression}}, "failures" => 0}} =
+             Records.load(2, record)
   end
 
   defp normalize(opts) do

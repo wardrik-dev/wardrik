@@ -701,9 +701,9 @@ export interface TriggerDefinition {
      */
     prefix?: string;
     /**
-     * Conditions on the request's JSON body, written as in a policy, such as "action = completed, workflow_run.conclusion = failure". A list of conditions matches if any entry matches. A request that doesn't match gets a response without running the agent.
+     * An expression on event, the request's JSON body, written as in GitHub Actions, such as "event.action == 'completed' && event.workflow_run.conclusion == 'failure'". The agent is asked only when the expression is true. Otherwise the request gets a response without running the agent.
      */
-    when?: string | string[];
+    when?: string;
   };
   [k: string]: unknown;
 }

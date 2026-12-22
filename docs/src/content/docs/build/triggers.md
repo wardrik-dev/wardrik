@@ -145,22 +145,23 @@ triggers:
 
 ### Filter requests
 
-With `when`, the agent receives only the requests whose JSON body matches the conditions. Write
-the conditions in the same form as [policy patterns](/reference/policies/#patterns). A list of
-conditions matches if any entry matches.
+With `when`, the agent receives a request only when the `when` expression is true for it. The
+expression reads the request's JSON body as `event`. Expressions use the syntax of GitHub Actions
+expressions. See [Expressions](/reference/expressions/).
 
 ```yaml
 triggers:
   - name: ci
     webhook:
       secret: ${CI_HOOK_SECRET}
-      when: "action = completed, workflow_run.conclusion = failure"
+      when: "event.action == 'completed' && event.workflow_run.conclusion == 'failure'"
     prompt: A CI run failed. Its event is below.
 ```
 
-- A request that doesn't match returns `202` and makes no model call. Its
+- A request for which `when` is false returns `202` and makes no model call. Its
   [`wardrik.trigger.fired`](/reference/events/) event has status `unmatched`.
-- A body that isn't JSON matches nothing.
+- A body that isn't JSON is read as `null`, so an expression such as `event.action == 'completed'`
+  is false for it.
 
 ## Change triggers
 

@@ -269,7 +269,7 @@ triggers:
 | `jitter` | `0` | the maximum random delay before a run, in seconds |
 | `max_failures` | | pauses the trigger after this many failed runs in a row; see [pause a trigger](/build/triggers/#pause-a-trigger) |
 | `feed` | | RSS or Atom URLs; the trigger sends a message only when a feed has new entries |
-| `webhook` | | instead of `every`: `secret`, `verify` (`shared`, `standard` or `hmac`), `header` and `prefix` for [`hmac`](/build/triggers/#check-an-hmac-signature), and `when`, which holds [conditions](/build/triggers/#filter-requests) on the request body |
+| `webhook` | | instead of `every`: `secret`, `verify` (`shared`, `standard` or `hmac`), `header` and `prefix` for [`hmac`](/build/triggers/#check-an-hmac-signature), and `when`, an [expression](/reference/expressions/) on the request body that must be true for the agent to receive the request |
 
 A webhook trigger receives requests at [`POST /v1/hooks/{agent}/{trigger}`](/reference/http-api/#deliver-a-webhook).
 
