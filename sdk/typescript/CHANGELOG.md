@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.13 (2026-12-22)
 
 - A trigger's `webhook` takes `verify: "hmac"`, with `header` and an optional `prefix`.
 - `packs.preview` and `packs.install` show what installing a pack would do and install it.

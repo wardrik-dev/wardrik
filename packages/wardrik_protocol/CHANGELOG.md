@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.12 (2026-12-22)
 
 - A trigger's `webhook` takes `verify: hmac`, with `header`, the header that holds the signature,
   and an optional `prefix`, the text before the signature.
