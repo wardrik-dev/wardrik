@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A trigger's `webhook` takes `verify: "hmac"`, with `header` and an optional `prefix`.
+- `packs.preview` and `packs.install` show what installing a pack would do and install it.
 
 ## 0.1.12 (2026-12-21)
 

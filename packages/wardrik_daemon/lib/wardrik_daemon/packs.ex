@@ -1,0 +1,210 @@
+defmodule WardrikDaemon.Packs do
+  @moduledoc """
+  Previews and installs packs for an owner. `POST /v1/owners/{owner}/packs/preview` and
+  `POST /v1/owners/{owner}/packs` run them. See `WardrikDaemon.Pack` for the format.
+
+      operations = WardrikDaemon.Operations.new(daemon, scope)
+
+      {:ok, %{"agents" => [%{"name" => "release-watch", "id" => _id}]}} =
+        WardrikDaemon.Packs.install(operations, %{
+          "owner" => "acme",
+          "files" => files,
+          "answers" => %{"work" => "A Phoenix app", "projects" => "phoenixframework/phoenix"}
+        })
+
+  Installing runs one operation for each thing the pack saves, as the caller, in this order:
+
+    1. `secrets.put` for each secret, `servers.put`, `apis.put`, `computers.put` and
+       `notify_targets.put` for each entry the pack needs.
+    2. `policies.put` for each policy.
+    3. `agents.create` for each agent, with its triggers, then `agent.file_put` for each of its
+       files.
+    4. `agent.ask` with the pack's `first_ask`.
+
+  Each operation checks the caller's permissions and records its change, so an install needs the
+  same permissions as saving each part by hand.
+
+    * A secret, server, API, computer or notify target that the owner already has under the same
+      name is kept as it is.
+    * A policy or an agent whose name the owner's org already uses stops the install before
+      anything is saved.
+    * When an operation fails, the install stops. What was saved before it stays, and the error
+      says what was saved.
+    * A pack with `local` settings can't be installed this way: only a self-hosted daemon's
+      `config.yaml` holds them.
+  """
+
+  alias Wardrik.Error
+  alias WardrikDaemon.Operations
+  alias WardrikDaemon.Owners
+  alias WardrikDaemon.Pack
+  alias WardrikDaemon.Packs.Plan
+  alias WardrikDaemon.Packs.Step
+  alias WardrikDaemon.Settings
+
+  @kinds ~w(servers apis computers notify_targets)
+
+  @doc """
+  Returns what installing the pack would do: its agents, their tools and triggers, its policies,
+  what it needs, what is missing, and which names are taken. It saves nothing.
+  """
+  @spec preview(Operations.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def preview(%Operations{} = operations, input) do
+    with {:ok, plan} <- plan(operations, input), do: {:ok, Plan.describe(plan)}
+  end
+
+  @doc """
+  Installs the pack for `input["owner"]`. Returns the agents it made, what it saved and what it
+  kept.
+  """
+  @spec install(Operations.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def install(%Operations{} = operations, input) do
+    with {:ok, plan} <- plan(operations, input),
+         :ok <- Plan.check_ready(plan),
+         do: apply_plan(operations, plan)
+  end
+
+  defp plan(operations, %{"owner" => owner, "files" => files} = input) do
+    with {:ok, read} <- read_pack(files),
+         values = build_values(read, owner, input),
+         {:ok, pack} <- render_pack(read, values),
+         {:ok, existing} <- list_existing(operations, owner, pack) do
+      Plan.new(pack,
+        owner: owner,
+        values: values,
+        secrets: Map.get(input, "secrets", %{}),
+        accounts: Map.get(input, "accounts", %{}),
+        existing: existing
+      )
+    end
+  end
+
+  defp read_pack(files) do
+    case Pack.read(files) do
+      {:ok, pack} -> {:ok, pack}
+      {:error, why} -> {:error, Error.new(:invalid_request, "The pack #{why}.")}
+    end
+  end
+
+  defp render_pack(pack, values) do
+    case Pack.render(pack, values) do
+      {:ok, rendered} -> {:ok, rendered}
+      {:error, why} -> {:error, Error.new(:invalid_request, "The pack's #{why}.")}
+    end
+  end
+
+  defp build_values(pack, owner, input) do
+    defaults =
+      for %{"name" => name, "default" => default} <- Map.get(pack.manifest, "inputs", []),
+          into: %{},
+          do: {name, to_string(default)}
+
+    accounts =
+      for {slot, servers} <- Map.get(input, "accounts", %{}),
+          into: %{},
+          do: {"accounts." <> slot, Enum.join(servers, ", ")}
+
+    org = Owners.org(owner)
+
+    %{"timezone" => "Etc/UTC", "org" => org}
+    |> Map.merge(defaults)
+    |> Map.merge(accounts)
+    |> Map.merge(Map.get(input, "answers", %{}))
+  end
+
+  defp list_existing(operations, owner, pack) do
+    needs = Pack.needs(pack)
+    kinds = Enum.filter(@kinds, &Map.has_key?(needs, &1))
+
+    with {:ok, secrets} <- list_secrets(operations, owner, needs),
+         {:ok, policies} <- list_names(operations, "policies.list", owner, "policies"),
+         {:ok, agents} <- list_names(operations, "agents.find", owner, "agents"),
+         {:ok, saved} <- list_saved(operations, owner, kinds) do
+      {:ok, Map.merge(saved, %{"secrets" => secrets, "policies" => policies, "agents" => agents})}
+    end
+  end
+
+  defp list_secrets(operations, owner, %{"secrets" => [_secret | _more]}),
+    do: list_names(operations, "secrets.list", owner, "secrets")
+
+  defp list_secrets(_operations, _owner, _needs), do: {:ok, []}
+
+  defp list_names(operations, id, owner, key) do
+    with {:ok, %{^key => items}} <- Operations.run(operations, id, %{"owner" => owner}),
+         do: {:ok, Enum.map(items, & &1["name"])}
+  end
+
+  defp list_saved(operations, owner, kinds) do
+    Enum.reduce_while(kinds, {:ok, %{}}, fn kind, {:ok, saved} ->
+      case Settings.list(operations, kind, owner) do
+        {:ok, items} -> {:cont, {:ok, Map.put(saved, kind, Enum.map(items, & &1["name"]))}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+  end
+
+  defp apply_plan(operations, %Plan{} = plan) do
+    with {:ok, saved} <- run_steps(operations, plan.steps, []),
+         {:ok, agents, saved} <- create_agents(operations, plan, saved),
+         {:ok, saved} <- ask_first(operations, plan, agents, saved) do
+      {:ok,
+       %{
+         "agents" => for({name, id} <- Enum.reverse(agents), do: %{"name" => name, "id" => id}),
+         "saved" => for(step <- Enum.reverse(saved), do: Step.label(step)),
+         "kept" => plan.kept
+       }}
+    end
+  end
+
+  defp run_steps(operations, steps, saved) do
+    Enum.reduce_while(steps, {:ok, saved}, fn step, {:ok, saved} ->
+      case Operations.run(operations, step.operation, step.input) do
+        {:ok, _output} -> {:cont, {:ok, [step | saved]}}
+        {:error, error} -> {:halt, {:error, explain_stop(step, error, saved)}}
+      end
+    end)
+  end
+
+  defp create_agents(operations, plan, saved) do
+    Enum.reduce_while(plan.agents, {:ok, [], saved}, fn agent, {:ok, made, saved} ->
+      case create_agent(operations, plan, agent, saved) do
+        {:ok, id, saved} -> {:cont, {:ok, [{agent.name, id} | made], saved}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+  end
+
+  defp create_agent(operations, plan, agent, saved) do
+    step = Plan.create_step(plan, agent)
+
+    with {:ok, %{"id" => id}} <- run_create(operations, step, saved),
+         {:ok, saved} <- run_steps(operations, Plan.file_steps(plan, agent, id), [step | saved]),
+         do: {:ok, id, saved}
+  end
+
+  defp run_create(operations, step, saved) do
+    case Operations.run(operations, step.operation, step.input) do
+      {:ok, record} -> {:ok, record}
+      {:error, error} -> {:error, explain_stop(step, error, saved)}
+    end
+  end
+
+  defp ask_first(operations, plan, agents, saved) do
+    steps = Plan.first_ask_steps(plan, Map.new(agents))
+    run_steps(operations, steps, saved)
+  end
+
+  defp explain_stop(step, %Error{type: type, message: message}, saved) do
+    done =
+      case saved do
+        [] ->
+          "Nothing was saved."
+
+        saved ->
+          listed = for step <- Enum.reverse(saved), do: Step.describe(step)
+          "Saved before it stopped: #{Enum.join(listed, ", ")}."
+      end
+
+    Error.new(type, "Installing stopped at #{Step.describe(step)}: #{message} #{done}")
+  end
+end

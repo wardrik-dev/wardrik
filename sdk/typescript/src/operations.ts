@@ -66,6 +66,9 @@ import type {
   NotifyTarget,
   NotifyTargetInput,
   NotifyTargets,
+  PackInput,
+  PackInstalled,
+  PackPreview,
   PairingInput,
   Policies,
   PolicyCheck,
@@ -682,6 +685,20 @@ export const operations = {
     body: false,
     unwrap: "ceilings",
   },
+  "packs.preview": {
+    method: "POST",
+    path: "/v1/owners/{owner}/packs/preview",
+    path_params: ["owner"],
+    query: [],
+    body: true,
+  },
+  "packs.install": {
+    method: "POST",
+    path: "/v1/owners/{owner}/packs",
+    path_params: ["owner"],
+    query: [],
+    body: true,
+  },
   "computers.list": {
     method: "GET",
     path: "/v1/owners/{owner}/computers",
@@ -1240,6 +1257,14 @@ export interface Inputs {
     /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
     owner: string;
   };
+  "packs.preview": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+  } & PackInput;
+  "packs.install": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+  } & PackInput;
   "computers.list": {
     /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
     owner: string;
@@ -1391,6 +1416,8 @@ export interface Outputs {
   "agents.find": AgentRecords["agents"];
   "agents.create": AgentRecord;
   "ceilings.list": Ceilings["ceilings"];
+  "packs.preview": PackPreview;
+  "packs.install": PackInstalled;
   "computers.list": Computers["computers"];
   "computers.put": Computer;
   "computers.remove": Computer;
@@ -2704,6 +2731,46 @@ export class CeilingsOperations {
   }
 }
 
+/** The `packs.*` operations. */
+export class PacksOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * Show what installing a pack would do.
+   *
+   * Reads the pack and returns what installing it for the owner would do: the agents it makes with their tools and triggers, the policies it saves, what it needs, what the request is still missing, and which names the owner's org already uses. It saves nothing. It reads the owner's agents, policies, secrets and each kind of saved setting the pack needs, so the caller needs read on each.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  preview(
+    owner: string,
+    input: PackInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["packs.preview"]> {
+    return this.#runner.call("packs.preview", { ...input, owner }, options);
+  }
+
+  /**
+   * Install a pack for an owner.
+   *
+   * Installs the pack for the owner. It saves the pack's secrets, MCP servers, APIs, computers and notify targets, then its policies, then makes each agent with its triggers and copies the agent's files into its workspace, then sends the pack's first_ask. Each part is saved by its own operation, as the caller, so the caller needs the permissions that saving each part by hand needs. Something the owner already has under the same name is kept as it is. If an input, a secret or an account is missing, or an agent's or policy's name is taken, nothing is saved. If an operation fails, installing stops there, what it saved before stays, and the error lists it. A pack with local settings can't be installed this way.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  install(
+    owner: string,
+    input: PackInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["packs.install"]> {
+    return this.#runner.call("packs.install", { ...input, owner }, options);
+  }
+}
+
 /** The `computers.*` operations. */
 export class ComputersOperations {
   readonly #runner: Runner;
@@ -3039,6 +3106,8 @@ export class Operations {
   readonly policies: PoliciesOperations;
   /** The `ceilings.*` operations. */
   readonly ceilings: CeilingsOperations;
+  /** The `packs.*` operations. */
+  readonly packs: PacksOperations;
   /** The `computers.*` operations. */
   readonly computers: ComputersOperations;
   /** The `apis.*` operations. */
@@ -3071,6 +3140,7 @@ export class Operations {
     this.knowledge = new KnowledgeOperations(runner);
     this.policies = new PoliciesOperations(runner);
     this.ceilings = new CeilingsOperations(runner);
+    this.packs = new PacksOperations(runner);
     this.computers = new ComputersOperations(runner);
     this.apis = new ApisOperations(runner);
     this.channels = new ChannelsOperations(runner);

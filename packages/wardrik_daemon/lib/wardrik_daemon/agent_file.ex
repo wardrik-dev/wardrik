@@ -54,7 +54,12 @@ defmodule WardrikDaemon.AgentFile do
     end
   end
 
-  defp split("---" <> rest) do
+  @doc """
+  Splits an agent file's `text` into its frontmatter, as it's written, and its body, the
+  instructions. A file without frontmatter is all body.
+  """
+  @spec split(String.t()) :: {:ok, map(), String.t()} | {:error, String.t()}
+  def split("---" <> rest) do
     with [front, body] <- String.split(rest, ~r/\n---[ \t]*(\n|\z)/, parts: 2),
          {:ok, fields} when is_map(fields) <- YamlElixir.read_from_string(front) do
       {:ok, fields, String.trim(body)}
@@ -65,7 +70,7 @@ defmodule WardrikDaemon.AgentFile do
     end
   end
 
-  defp split(text), do: {:ok, %{}, String.trim(text)}
+  def split(text), do: {:ok, %{}, String.trim(text)}
 
   defp agent(path, fields, config) do
     name =

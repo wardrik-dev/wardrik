@@ -4720,6 +4720,104 @@ export interface Channel {
 export interface Channels {
   channels: Channel[];
 }
+/**
+ * The pack's files, and the answers, secrets and accounts that installing it takes. The pack format is described at https://github.com/wardrik-dev/packs/blob/main/FORMAT.md.
+ */
+export interface PackInput {
+  /**
+   * Each file of the pack, by its path in the pack, such as pack.yaml or agents/release-watch.md, with its text. Files outside pack.yaml, agents/, policies/ and files/ are ignored.
+   */
+  files: {
+    [k: string]: string;
+  };
+  /**
+   * The answer to each of the pack's inputs, by the input's name. timezone and org can be given too. timezone is Etc/UTC unless given, and org is the owner's org.
+   */
+  answers?: {
+    [k: string]: string;
+  };
+  /**
+   * The value of each secret the pack asks for, by the secret's name. Secrets the pack generates, and secrets the owner already has, aren't needed.
+   */
+  secrets?: {
+    [k: string]: string;
+  };
+  /**
+   * The MCP servers each of the pack's account slots uses, by slot, such as {"mail": ["mail_work"]}. The servers must already exist. An agent's SLOT/* tools become SERVER/* for each one.
+   */
+  accounts?: {
+    [k: string]: string[];
+  };
+}
+export interface PackPreview {
+  name?: string;
+  version?: string;
+  summary?: string;
+  /**
+   * The questions the pack asks, as pack.yaml lists them.
+   */
+  inputs?: {}[];
+  /**
+   * Each agent the pack makes: its name, description, tools, policy and triggers.
+   */
+  agents?: {}[];
+  /**
+   * Each policy the pack saves, with its rules and budget. The rules say what the agents may do without asking, what asks a person, and what is refused.
+   */
+  policies?: {}[];
+  /**
+   * What the pack needs, as pack.yaml lists it under needs.
+   */
+  needs?: {};
+  /**
+   * The operations installing runs before it makes the agents.
+   */
+  saves?: PackStep[];
+  /**
+   * What the owner already has under the same name. Installing keeps it as it is.
+   */
+  kept?: PackStep[];
+  /**
+   * The inputs, secrets and accounts that installing still needs, by kind.
+   */
+  missing?: {
+    [k: string]: string[];
+  };
+  /**
+   * The agents and policies whose names the owner's org already uses. Installing refuses while any is taken.
+   */
+  taken?: {
+    [k: string]: string[];
+  };
+  /**
+   * The message sent to one of the pack's agents after install.
+   */
+  first_ask?: {} | null;
+}
+export interface PackStep {
+  /**
+   * The operation, such as policies.put.
+   */
+  operation: string;
+  /**
+   * The name of what it saves.
+   */
+  name: string;
+}
+export interface PackInstalled {
+  /**
+   * The agents installing made.
+   */
+  agents: AgentRecord[];
+  /**
+   * Each operation that saved part of the pack, in the order it ran.
+   */
+  saved: PackStep[];
+  /**
+   * What the owner already had under the same name, kept as it was.
+   */
+  kept: PackStep[];
+}
 
 /** Each event type, and the data its events carry. */
 export interface EventData {

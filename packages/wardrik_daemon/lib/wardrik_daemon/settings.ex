@@ -79,7 +79,7 @@ defmodule WardrikDaemon.Settings do
     listed = Map.get(settings, :listed, operation)
 
     with {:ok, %{^listed => items}} <-
-           run(operations, operation <> ".list", %{"owner" => owner}),
+           Operations.run(operations, operation <> ".list", %{"owner" => owner}),
          do: {:ok, items}
   end
 
@@ -88,7 +88,7 @@ defmodule WardrikDaemon.Settings do
   def put(operations, kind, owner, input) do
     %{operation: operation} = @kinds[kind]
     input = Map.put(input, "owner", owner)
-    run(operations, operation <> ".put", input)
+    Operations.run(operations, operation <> ".put", input)
   end
 
   @doc "Removes the owner's `name` of `kind`."
@@ -96,12 +96,6 @@ defmodule WardrikDaemon.Settings do
   def remove(operations, kind, owner, name) do
     %{operation: operation} = @kinds[kind]
     input = %{"owner" => owner, "name" => name}
-    with {:ok, _removed} <- run(operations, operation <> ".remove", input), do: :ok
-  end
-
-  defp run(%Operations{scope: scope} = operations, id, input) do
-    if Operations.get(id),
-      do: Operations.run(operations, id, input),
-      else: Wardrik.run(scope, id, input)
+    with {:ok, _removed} <- Operations.run(operations, operation <> ".remove", input), do: :ok
   end
 end

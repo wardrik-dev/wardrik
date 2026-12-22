@@ -23,6 +23,7 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.OwnedChannels
   alias WardrikDaemon.OwnedComputers
   alias WardrikDaemon.Owners
+  alias WardrikDaemon.Packs
   alias WardrikDaemon.Tokens
 
   @enforce_keys [:daemon, :scope]
@@ -171,12 +172,19 @@ defmodule WardrikDaemon.Operations do
         do: Wardrik.HTTP.MCP.Tool.new(operation, &run(operations, id, &1))
   end
 
-  @doc "Runs the operation `id` with `input`. Returns its output, `nil` for none."
+  @doc """
+  Runs the operation `id` with `input`. Returns its output, `nil` for none.
+
+  `id` is one of the daemon's operations or one of Wardrik's, such as `policies.put`.
+  `Wardrik.run/3` runs Wardrik's operations, in the same scope.
+  """
   @spec run(t(), String.t(), map()) :: {:ok, term()} | {:error, Error.t()}
-  def run(%__MODULE__{} = operations, id, input) do
+  def run(%__MODULE__{} = operations, id, input) when is_map_key(@operations, id) do
     with {:ok, input} <- validate_input(id, input),
          do: perform(operations, id, Wardrik.name_owner(operations.scope, input))
   end
+
+  def run(%__MODULE__{scope: scope}, id, input), do: Wardrik.run(scope, id, input)
 
   defp validate_input(id, input) do
     case JSV.validate(input, Map.fetch!(@inputs, id)) do
@@ -204,6 +212,9 @@ defmodule WardrikDaemon.Operations do
          {:ok, record} <- CreateAgent.create(daemon, scope, {owner, Map.delete(input, "owner")}),
          do: {:ok, encode_record(record)}
   end
+
+  defp perform(operations, "packs.preview", input), do: Packs.preview(operations, input)
+  defp perform(operations, "packs.install", input), do: Packs.install(operations, input)
 
   defp perform(%{daemon: daemon, scope: scope}, "ceilings.list", %{"owner" => owner}) do
     with :ok <- Allowed.check_owned(daemon, scope, owner, {"ceiling.read", :ceiling}),
