@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.18 (2026-12-22)
 
 - A pack with `local` settings installs once the daemon's `config.yaml` holds them. Before, such a
   pack was refused. When a setting is missing, the install names it and saves nothing.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.14 (2026-12-22)
 
 - The Settings, Nodes and Health pages have the chat with the assistant. The assistant there
   answers questions about what the page shows, such as why a health check failed or which agents
