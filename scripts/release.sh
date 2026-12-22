@@ -15,7 +15,10 @@
 # TypeScript SDK in sdk/typescript goes to npm. Hex packages publish in the order of their sibling
 # deps, resolved from Hex with WARDRIK_HEX=1.
 #
-# Each package is tagged <name>-v<its version> on origin/main, after every package is published:
+# It releases the commit checked out, which must be on origin/main: main itself, or an older commit
+# of it, as the workflow checks out the commit that started it.
+#
+# Each package is tagged <name>-v<its version> on that commit, after every package is published:
 # wardrik_daemon-v* starts the daemon's release build, which fetches its deps from Hex. Safe to rerun
 # after a failure: tags already there, and versions already published, are skipped. To add a step,
 # write a function and name it in STEPS.
@@ -102,16 +105,16 @@ check() {
   fi
 
   say "-- repo"
-  local repo main tag tagged
+  local repo head tag tagged
   git -C "$ROOT" fetch -q --tags origin main || problem "fetch failed"
-  main=$(git -C "$ROOT" rev-parse origin/main)
-  [[ $(git -C "$ROOT" branch --show-current) == main ]] || problem "not on main"
+  head=$(git -C "$ROOT" rev-parse HEAD)
   [[ -z $(git -C "$ROOT" status --porcelain) ]] || problem "uncommitted changes"
-  [[ $(git -C "$ROOT" rev-parse HEAD) == "$main" ]] || problem "main isn't origin/main"
+  git -C "$ROOT" merge-base --is-ancestor "$head" origin/main || problem "HEAD isn't on origin/main"
+  say "  releasing $(git -C "$ROOT" log -1 --format='%h %s' "$head")"
   for repo in "${HEX[@]}" "$SDK"; do
     tag=$(tag_of "$repo")
     if tagged=$(git -C "$ROOT" rev-parse -q --verify "refs/tags/$tag^{commit}"); then
-      releasing "$repo" && [[ $tagged != "$main" ]] && problem "$tag is on another commit"
+      releasing "$repo" && [[ $tagged != "$head" ]] && problem "$tag is on another commit"
     fi
   done
 
@@ -150,7 +153,7 @@ tag_packages() {
     releasing "$repo" || continue
     tag=$(tag_of "$repo")
     git -C "$ROOT" rev-parse -q --verify "refs/tags/$tag" >/dev/null ||
-      git -C "$ROOT" tag -s "$tag" -m "$tag" origin/main
+      git -C "$ROOT" tag -s "$tag" -m "$tag" HEAD
     git -C "$ROOT" push -q origin "$tag"
     say "  $tag"
   done

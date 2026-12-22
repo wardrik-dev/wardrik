@@ -2,11 +2,6 @@
 
 ## Unreleased
 
-- A pack with `local` settings installs once the daemon's `config.yaml` holds them. Before, such a
-  pack was refused. When a setting is missing, the install names it and saves nothing.
-- `packs.install` and `packs.preview` take `as`, which names the agent of a one-agent pack, and
-  `prefix`, which goes before the name of every agent. The pack's policies, notify targets and
-  `agent:NAME` references are renamed to match.
 - A pack's account may list `gated` and `except` names under `server`. Installing the pack adds
   those names to each server that the account uses, and never changes any other setting of the
   server. When one of the owner's servers lacks some of the names, the install saves the server
@@ -34,6 +29,14 @@
   `POST /v1/owners/{owner}/packs` installs it: its secrets, servers, APIs, computers, notify
   targets, policies, agents with their triggers and files, and its first message. Each part is
   saved by its own operation, as the caller.
+- A pack with `local` settings installs once the daemon's `config.yaml` holds them. Before, such a
+  pack was refused. When a setting is missing, the install names it and saves nothing.
+- `packs.install` and `packs.preview` take `as`, which names the agent of a one-agent pack, and
+  `prefix`, which goes before the name of every agent. The pack's policies, notify targets and
+  `agent:NAME` references are renamed to match.
+- An account slot's `server` settings are added to the servers the slot uses. An owner's server
+  that lacks them is saved again with them. A server from `config.yaml` that lacks them, or a
+  server that doesn't exist, stops the install before anything is saved.
 - An agent's `self/*` tools work without a binding: an agent reads itself and sets and removes its
   own triggers, and its policy decides whether each change waits for a person. Before, an agent
   with no binding for `agent:NAME` got "There's no agent" from each of these tools.
