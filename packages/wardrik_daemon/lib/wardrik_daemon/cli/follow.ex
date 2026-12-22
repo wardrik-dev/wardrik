@@ -34,7 +34,39 @@ defmodule WardrikDaemon.CLI.Follow do
     log = log(args)
     text = Keyword.fetch!(args, :text)
 
-    state = %{
+    state = new_state(cx, args, log)
+
+    with {:ok, client} <- Context.client(cx),
+         {:ok, stream} <- open(client, log),
+         :ok <- first(stream, state, args[:name]),
+         {:ok, %{"message" => %{"id" => id}}} <- ask(client, log, text, stream) do
+      follow(stream, %{state | message: id, client: client}, @timeout)
+    end
+  end
+
+  @doc """
+  Follows the agent's answer to the first message it was sent, as `turn/2` follows its own, when
+  something other than this command sent it. `wardrik pack install` uses it for the pack's
+  `first_ask`. It reads the log an event at a time to find the message, so it follows from just
+  after the message, before the run that answers it.
+
+      Follow.reply(cx, agent: "agt_01JF8X5RQ2", name: "release-watch")
+  """
+  @spec reply(Context.t(), agent: String.t(), name: String.t()) :: :ok | {:error, String.t()}
+  def reply(cx, args) do
+    log = log(args)
+
+    state = new_state(cx, args, log)
+
+    with {:ok, client} <- Context.client(cx),
+         {:ok, message, cursor} <- find_first_message(client, log),
+         {:ok, stream} <- open(client, Map.put(log, "after", cursor)) do
+      follow(stream, %{state | message: message, client: client, last: cursor}, @timeout)
+    end
+  end
+
+  defp new_state(cx, args, log) do
+    %{
       cx: cx,
       name: describe_target(args),
       log: log,
@@ -47,12 +79,26 @@ defmodule WardrikDaemon.CLI.Follow do
       status: starting(cx, args),
       printer: printer(cx)
     }
+  end
 
-    with {:ok, client} <- Context.client(cx),
-         {:ok, stream} <- open(client, log),
-         :ok <- first(stream, state, args[:name]),
-         {:ok, %{"message" => %{"id" => id}}} <- ask(client, log, text, stream) do
-      follow(stream, %{state | message: id, client: client}, @timeout)
+  defp find_first_message(client, log, cursor \\ nil) do
+    input =
+      log
+      |> Map.merge(%{"types" => ["wardrik.message.created"], "limit" => 1})
+      |> Context.put("after", cursor)
+
+    case Client.run(client, "agent.events", input) do
+      {:ok, %{"events" => [%{"data" => %{"message" => %{"id" => id}}}], "next" => next}} ->
+        {:ok, id, next}
+
+      {:ok, %{"events" => [], "next" => next}} when next not in [nil, cursor] ->
+        find_first_message(client, log, next)
+
+      {:ok, _end} ->
+        {:error, "The agent has no message to answer."}
+
+      {:error, _type, message} ->
+        {:error, message}
     end
   end
 

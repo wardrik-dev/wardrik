@@ -6,9 +6,13 @@ defmodule WardrikDaemon.Setup do
   `apply/2` makes them. A change is one of:
 
     * `{:write, path, text}` - writes a file in the config directory, unless one is there.
-    * `{:entry, path, section, name, text}` - adds `name`, holding the YAML `text`, under the
-      top-level `section` of a YAML file in the config directory, unless `name` is there. A section
-      written on one line, as `harnesses: {}`, takes no entry: `apply/2` says to add it by hand.
+    * `{:entry, path, section, name, text}` - adds `name`, holding the YAML `text`, under
+      `section` of a YAML file in the config directory, unless `name` is there. `section` is a
+      top-level key, or keys joined with dots, as `workspace.shared`. A section written on one
+      line, as `harnesses: {}`, takes no entry: `apply/2` says to add it by hand.
+    * `{:item, path, section, text}` - adds the YAML `text` as an item of the list under the
+      top-level `section`, unless an equal item is there. A list written on one line, as
+      `bindings: []`, takes no item: `apply/2` says to add it by hand.
     * `{:command, command, why}` - a command for a person to run. Setup never runs one: it
       changes Wardrik's directories alone.
   """
@@ -21,6 +25,7 @@ defmodule WardrikDaemon.Setup do
   @type change() ::
           {:write, Path.t(), String.t()}
           | {:entry, Path.t(), String.t(), String.t(), String.t()}
+          | {:item, Path.t(), String.t(), String.t()}
           | {:command, String.t(), String.t()}
 
   @typedoc "What `apply/2` did with a change."
@@ -108,42 +113,137 @@ defmodule WardrikDaemon.Setup do
     path = config(dirs, name)
     written = File.read!(path)
     {:ok, read} = YamlElixir.read_from_string(written)
-    entry = indent("#{key}:\n" <> indent(text))
+    keys = String.split(section, ".")
+    entry = "#{key}:\n" <> indent(text)
 
-    case Map.get(read || %{}, section) do
-      %{^key => _entry} ->
-        {:kept, path}
-
-      nil ->
-        File.write!(path, [written, finish(written), "\n#{section}:\n", entry])
-        {:wrote, path}
-
-      _section ->
-        case Regex.split(~r/^#{section}:[ \t]*(#.*)?\n/m, written,
-               parts: 2,
-               include_captures: true
-             ) do
-          [before, line, rest] ->
-            File.write!(path, [before, line, entry, rest])
-            {:wrote, path}
-
-          [_one_line] ->
-            {:error,
-             "#{path} writes #{section} on one line. Add this under it by hand:\n\n" <> entry}
-        end
+    case read_section(read, keys) do
+      %{^key => _entry} -> {:kept, path}
+      _section -> write_change(path, insert_entry(written, keys, entry, 0), section, entry)
     end
+  end
+
+  defp make({:item, name, section, text}, dirs) do
+    path = config(dirs, name)
+    written = File.read!(path)
+    {:ok, read} = YamlElixir.read_from_string(written)
+    {:ok, item} = YamlElixir.read_from_string(text)
+    items = read_section(read, [section])
+
+    lines =
+      text
+      |> String.trim_trailing()
+      |> String.split("\n")
+
+    if item in List.wrap(items),
+      do: {:kept, path},
+      else: write_change(path, insert_item(written, section, lines), section, list_item(lines, 0))
   end
 
   defp make({:command, command, why}, _dirs), do: {:command, command, why}
 
+  defp write_change(path, {:ok, text}, _section, _entry) do
+    File.write!(path, text)
+    {:wrote, path}
+  end
+
+  defp write_change(path, :one_line, section, entry),
+    do:
+      {:error,
+       "#{path} writes #{section} on one line. Add this under it by hand:\n\n" <>
+         indent(entry)}
+
+  defp read_section(read, keys) do
+    Enum.reduce(keys, read, fn
+      key, %{} = map -> Map.get(map, key)
+      _key, _other -> nil
+    end)
+  end
+
+  defp insert_entry(text, [], entry, depth), do: {:ok, indent(entry, depth) <> text}
+
+  defp insert_entry(text, [key | keys], entry, depth) do
+    case split_header(text, key, depth) do
+      {:ok, before, line, rest} ->
+        {block, tail} = split_block(rest, depth)
+
+        with {:ok, block} <- insert_entry(block, keys, entry, depth + 1),
+             do: {:ok, before <> line <> block <> tail}
+
+      :none ->
+        {:ok, add_section(text, [key | keys], indent(entry, depth + length(keys) + 1), depth)}
+
+      :one_line ->
+        :one_line
+    end
+  end
+
+  defp insert_item(text, section, lines) do
+    case split_header(text, section, 0) do
+      {:ok, before, line, rest} ->
+        {:ok, before <> line <> list_item(lines, item_depth(rest)) <> rest}
+
+      :none ->
+        {:ok, add_section(text, [section], list_item(lines, 1), 0)}
+
+      :one_line ->
+        :one_line
+    end
+  end
+
+  defp split_header(text, key, depth) do
+    pad = String.duplicate("  ", depth)
+    key = Regex.escape(key)
+
+    case Regex.split(~r/^#{pad}#{key}:[ \t]*(#.*)?\n/m, text, parts: 2, include_captures: true) do
+      [before, line, rest] -> {:ok, before, line, rest}
+      [_none] -> if Regex.match?(~r/^#{pad}#{key}:/m, text), do: :one_line, else: :none
+    end
+  end
+
+  defp split_block(rest, depth) do
+    pad = String.duplicate("  ", depth + 1)
+
+    {block, tail} =
+      rest
+      |> String.split(~r/(?<=\n)/)
+      |> Enum.split_while(&(String.trim(&1) == "" or String.starts_with?(&1, pad)))
+
+    {Enum.join(block), Enum.join(tail)}
+  end
+
+  defp add_section(text, keys, entry, 0),
+    do: text <> finish(text) <> "\n" <> headers(keys, 0) <> entry
+
+  defp add_section(text, keys, entry, depth), do: headers(keys, depth) <> entry <> text
+
+  defp headers(keys, depth) do
+    keys
+    |> Enum.with_index(depth)
+    |> Enum.map_join(fn {key, at} -> String.duplicate("  ", at) <> key <> ":\n" end)
+  end
+
+  defp item_depth(rest) do
+    case Regex.run(~r/\A(?:[ \t]*\n)*( *)- /, rest) do
+      [_match, pad] -> div(String.length(pad), 2)
+      nil -> 1
+    end
+  end
+
+  defp list_item([first | more], depth) do
+    pad = String.duplicate("  ", depth)
+    Enum.map_join([pad <> "- " <> first | Enum.map(more, &(pad <> "  " <> &1))], &(&1 <> "\n"))
+  end
+
   defp finish(text), do: if(String.ends_with?(text, "\n"), do: "", else: "\n")
 
-  defp indent(text) do
+  defp indent(text, depth \\ 1) do
+    pad = String.duplicate("  ", depth)
+
     text
     |> String.split("\n")
     |> Enum.map_join("\n", fn
       "" -> ""
-      line -> "  " <> line
+      line -> pad <> line
     end)
   end
 

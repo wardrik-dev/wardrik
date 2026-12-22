@@ -105,6 +105,71 @@ defmodule WardrikDaemon.SetupTest do
     assert message =~ "writes harnesses on one line. Add this under it by hand:\n\n  claude:\n"
   end
 
+  test "adds an entry under a nested section, making the sections that aren't there", context do
+    write(context, "config.yaml", "org: acme\n")
+    dirs = Dirs.new(context.env)
+    entry = [{:entry, "config.yaml", "workspace.shared", "agent:writer", "write: [agent:lead]\n"}]
+
+    assert {:ok, [{:wrote, _path}]} = Setup.apply(entry, dirs)
+    assert {:ok, [{:kept, _path}]} = Setup.apply(entry, dirs)
+
+    write(
+      context,
+      "config.yaml",
+      "workspace:\n  shared:\n    agent:a: {read: [agent:b]}\nhttp: {port: 1}\n"
+    )
+
+    assert {:ok, [{:wrote, _path}]} = Setup.apply(entry, dirs)
+
+    write(context, "config.yaml", "workspace:\n  other: 1\n")
+    assert {:ok, [{:wrote, _path}]} = Setup.apply(entry, dirs)
+
+    {:ok, read} =
+      context
+      |> config("config.yaml")
+      |> YamlElixir.read_from_string()
+
+    assert read["workspace"] == %{
+             "other" => 1,
+             "shared" => %{"agent:writer" => %{"write" => ["agent:lead"]}}
+           }
+
+    write(context, "config.yaml", "workspace:\n  shared: {}\n")
+    assert {:error, message} = Setup.apply(entry, dirs)
+    assert message =~ "writes workspace.shared on one line"
+  end
+
+  test "adds an item to a list, unless an equal one is there", context do
+    dirs = Dirs.new(context.env)
+    item = [{:item, "config.yaml", "bindings", "org: acme\nrole: reader\nsubjects: [agent:a]\n"}]
+
+    write(context, "config.yaml", "org: acme\n")
+    assert {:ok, [{:wrote, _path}]} = Setup.apply(item, dirs)
+    assert {:ok, [{:kept, _path}]} = Setup.apply(item, dirs)
+
+    write(
+      context,
+      "config.yaml",
+      "bindings:\n- {org: acme, role: op, subjects: [user:x]}\nhttp: {port: 1}\n"
+    )
+
+    assert {:ok, [{:wrote, _path}]} = Setup.apply(item, dirs)
+
+    {:ok, read} =
+      context
+      |> config("config.yaml")
+      |> YamlElixir.read_from_string()
+
+    assert [%{"role" => "reader", "subjects" => ["agent:a"]}, %{"role" => "op"}] =
+             read["bindings"]
+
+    assert read["http"] == %{"port" => 1}
+
+    write(context, "config.yaml", "bindings: []\n")
+    assert {:error, message} = Setup.apply(item, dirs)
+    assert message =~ "writes bindings on one line. Add this under it by hand:\n\n  - org: acme\n"
+  end
+
   test "adds the claude harness and the coding policy, and shows how to install the adapter",
        context do
     install(context, "claude")

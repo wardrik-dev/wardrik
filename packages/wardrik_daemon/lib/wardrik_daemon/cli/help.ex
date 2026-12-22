@@ -6,6 +6,7 @@ defmodule WardrikDaemon.CLI.Help do
 
   @groups [
     "Set up",
+    "Packs",
     "Agents",
     "Approvals",
     "Policies",

@@ -10,6 +10,10 @@
 - An account slot's `server` settings are added to the servers the slot uses. An owner's server
   that lacks them is saved again with them. A server from `config.yaml` that lacks them, or a
   server that doesn't exist, stops the install before anything is saved.
+- `wardrik pack install NAME|PATH` installs a pack from the main branch of wardrik-dev/packs, or
+  from a folder. It shows the pack's agents, policies and needs, asks before it changes anything,
+  asks the pack's questions, secrets and accounts, adds the pack's `local` settings to
+  `config.yaml` and restarts the daemon, and then shows the reply to the pack's first message.
 
 ## 0.1.17 (2026-12-22)
 

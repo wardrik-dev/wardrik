@@ -40,6 +40,24 @@ wardrik init --provider anthropic --model claude-sonnet-5 --key-from-env ANTHROP
 wardrik completion fish > ~/.config/fish/completions/wardrik.fish
 ```
 
+## Packs
+
+| Command | Does |
+| --- | --- |
+| `pack install NAME\|PATH [--as NAME] [--prefix PREFIX] [--set KEY=VALUE] [--answers FILE] [--yes]` | installs a pack of agents from [wardrik-dev/packs](https://github.com/wardrik-dev/packs), or from a folder; see [Install a pack](/build/packs/) |
+
+`NAME` is a pack in the main branch of wardrik-dev/packs. `PATH` is a folder in the same format, and
+it contains a `/`, as `./my-pack` does. The command shows each agent's tools and triggers, what its
+policy lets it do without asking, and what the pack needs, and it asks before it changes anything.
+It then asks the pack's questions, each secret that the vault doesn't hold, and which MCP servers
+each account uses. `--set accounts.SLOT=SERVER,SERVER` answers an account. `--as` names the agent of
+a one-agent pack, and `--prefix` goes before the name of every agent.
+
+```sh
+wardrik pack install release-watch
+wardrik pack install ./my-pack --prefix ops- --set accounts.mail=mail_work --yes
+```
+
 ## Agents
 
 | Command | Does |
