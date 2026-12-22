@@ -1,17 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- `Wardrik.Workflows` runs workflows: `start/3`, `fetch/2`, `list/1`, `cancel/2`, `rerun/3` and
+  `subscribe/2`. Each run has one process in the cluster, keeps each change before its next step,
+  and carries on after a restart or a crash. Jobs run as soon as the jobs they need end. Steps
+  read secrets from `Wardrik.Keys`, and what steps print hides them. `send-back` isn't run yet.
+- An agent step with `outputs` gets them from the tool `workflow_result`, which refuses outputs
+  that don't match their JSON Schemas so the agent can fix them. Every agent gets the tool while
+  it answers such a step. An agent step without `outputs` gives its reply as the output `text`.
+- The `:runners` option names the runners a job's `runs-on` picks, such as
+  `runners: [local: {Wardrik.Runner.Local, root: "/var/lib/wardrik/runs"}]`.
+
 ## 0.1.14 (2026-12-22)
 
 - `Wardrik.Workflow` reads a workflow written as in GitHub Actions: jobs with `needs`, `if`,
   `runs-on`, `env`, `outputs` and steps that run a script (`run:`) or ask an agent (`agent:` with
-  typed `outputs`), and `send-back` to run an earlier job again.
-- `Wardrik.Workflows` runs workflows: `start/3`, `fetch/2`, `list/1`, `cancel/2`, `rerun/3` and
-  `subscribe/2`. Each run has one process in the cluster, keeps each change before its next step,
-  and carries on after a restart or a crash. Jobs run as soon as the jobs they need end. Steps
-  read secrets from `Wardrik.Keys`, and what steps print hides them. Agent steps give the
-  agent's reply as the output `text`; typed outputs and `send-back` aren't run yet.
-- The `:runners` option names the runners a job's `runs-on` picks, such as
-  `runners: [local: {Wardrik.Runner.Local, root: "/var/lib/wardrik/runs"}]`.
+  typed `outputs`), and `send-back` to run an earlier job again. Nothing runs workflows yet.
 - Expressions where a workflow gives the context `job` can call `success()`, `failure()`,
   `cancelled()` and `always()`.
 - `Wardrik.Expression` reads and evaluates expressions written as in GitHub Actions, such as

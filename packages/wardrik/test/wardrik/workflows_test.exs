@@ -371,4 +371,99 @@ defmodule Wardrik.WorkflowsTest do
     assert_received {:asked, [%{content: content}]}
     assert Enum.map_join(content, & &1.text) =~ "Review change 42."
   end
+
+  test "takes typed outputs from workflow_result, letting the agent fix a refused call",
+       context do
+    definition = %{"agent" => "acme/reviewer", "model" => "anthropic:claude-haiku-4-5"}
+    run!(context.scope, "agent.define", definition)
+    {:ok, turns} = Agent.start_link(fn -> 0 end)
+    test = self()
+
+    Wardrik.Testing.Model.answer(context.fake, fn request ->
+      turn = Agent.get_and_update(turns, &{&1, &1 + 1})
+      send(test, {:turn, turn, Wardrik.Testing.Model.messages(request)})
+
+      case turn do
+        0 ->
+          calling([call("c1", "workflow_result", %{"verdict" => "maybe"})])
+
+        1 ->
+          calling([
+            call("c2", "workflow_result", %{"verdict" => "changes", "notes" => "Add a test."})
+          ])
+
+        _done ->
+          answer("Reviewed.")
+      end
+    end)
+
+    fields = %{
+      "name" => "typed",
+      "jobs" => %{
+        "review" => %{
+          "outputs" => %{"verdict" => "${{ steps.ask.outputs.verdict }}"},
+          "steps" => [
+            %{
+              "id" => "ask",
+              "agent" => "acme/reviewer",
+              "prompt" => "Review it.",
+              "outputs" => %{
+                "verdict" => %{"type" => "string", "enum" => ["approve", "changes"]},
+                "notes" => %{"type" => "string"}
+              }
+            }
+          ]
+        },
+        "fix" => %{
+          "needs" => "review",
+          "if" => "needs.review.outputs.verdict == 'changes'",
+          "runs-on" => "box",
+          "steps" => [%{"run" => "echo fixing"}]
+        }
+      }
+    }
+
+    run = start(context, fields)
+
+    assert %Run{status: :success} = run
+
+    assert %StepRun{
+             outputs: %{"verdict" => "changes", "notes" => "Add a test."},
+             log: "Reviewed."
+           } =
+             step(run, "review", "ask")
+
+    assert %JobRun{status: :success} = run.jobs["fix"]
+    assert_received {:turn, 1, messages}
+    %{role: :tool, content: refusal} = List.last(messages)
+    assert Enum.map_join(refusal, & &1.text) =~ "verdict"
+  end
+
+  test "fails an agent step whose agent answers without its outputs", context do
+    definition = %{"agent" => "acme/reviewer", "model" => "anthropic:claude-haiku-4-5"}
+    run!(context.scope, "agent.define", definition)
+    Wardrik.Testing.Model.answer(context.fake, fn _request -> answer("Looks fine.") end)
+
+    fields = %{
+      "name" => "untyped",
+      "jobs" => %{
+        "review" => %{
+          "steps" => [
+            %{
+              "id" => "ask",
+              "agent" => "acme/reviewer",
+              "prompt" => "Review it.",
+              "outputs" => %{"verdict" => %{"type" => "string"}}
+            }
+          ]
+        }
+      }
+    }
+
+    run = start(context, fields)
+
+    assert %Run{status: :failure} = run
+    assert %StepRun{outcome: :failure, log: log} = step(run, "review", "ask")
+    assert log =~ "The agent answered without giving the step's outputs."
+  end
 end

@@ -98,6 +98,31 @@ defmodule Wardrik.Workflows.Records do
     |> Wardrik.Store.scope("running")
   end
 
+  @doc "Keeps the outputs an agent gave the step attempt `key`."
+  @spec put_result(Wardrik.t(), String.t(), map()) :: :ok
+  def put_result(wardrik, key, outputs) do
+    {:ok, _vsn} =
+      wardrik
+      |> results()
+      |> Wardrik.Store.put(key, outputs)
+
+    :ok
+  end
+
+  @doc "Returns the outputs an agent gave the step attempt `key`, or `nil`."
+  @spec get_result(Wardrik.t(), String.t()) :: map() | nil
+  def get_result(wardrik, key) do
+    wardrik
+    |> results()
+    |> Wardrik.Store.get(key)
+  end
+
+  defp results(%{store: store}) do
+    store
+    |> Wardrik.Store.scope("wardrik_workflows")
+    |> Wardrik.Store.scope("results")
+  end
+
   defp mark_running(store, %Run{status: :running, id: id}) do
     {:ok, _vsn} = Wardrik.Store.put(store, id, %{})
     :ok

@@ -121,7 +121,11 @@ defmodule Wardrik.Resolution do
          capabilities:
            got.capabilities ++
              got.workspace[:capabilities] ++
-             [{Wardrik.Workspace.Knowledge, shared}, Wardrik.SurfaceTools] ++
+             [
+               {Wardrik.Workspace.Knowledge, shared},
+               Wardrik.SurfaceTools,
+               {Wardrik.Workflows.Outputs, wardrik.name}
+             ] ++
              tool_groups(definition),
          middleware:
            got.workspace[:middleware] ++
