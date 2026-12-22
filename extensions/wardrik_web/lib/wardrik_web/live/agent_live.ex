@@ -854,7 +854,12 @@ defmodule WardrikWeb.AgentLive do
             </td>
             <td class="num">{Float.round(call["elapsed_ms"] / 1000, 1)}s</td>
             <td class="num">
-              <button class="btn small danger" phx-click="kill" phx-value-call={call["id"]}>Stop call</button>
+              <button
+                class="btn small danger"
+                phx-click="kill"
+                phx-value-call={call["id"]}
+                data-confirm={"Stop #{call["name"]}? It stops at once, and the agent sees that it was stopped."}
+              >Stop call</button>
             </td>
           </tr>
         </tbody>
