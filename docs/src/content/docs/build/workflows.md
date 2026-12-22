@@ -1,0 +1,220 @@
+---
+title: Run workflows
+description: Run agents in a fixed order. A workflow can send work back to an earlier job and run a job many times at once.
+sidebar:
+  order: 6
+---
+
+A workflow runs agents in an order that you write down. A workflow has jobs, and each job has
+steps that ask agents. A job can start after other jobs finish, read what those jobs returned, and
+send work back to an earlier job when the work isn't done.
+
+Agents never decide which job runs next. Each `if` and `send-back` is an expression that reads the
+run's inputs and the outputs of earlier steps and jobs. When the inputs and the agents' answers
+are the same, a run takes the same path.
+
+## Write a workflow
+
+Each file in `workflows/` is a workflow that the deployment owns. The file's name is the
+workflow's name. This example needs three agents in the deployment's org, named `triager`,
+`coder` and `reviewer`:
+
+```yaml title="~/.config/wardrik/workflows/fix-issue.yaml"
+description: Triage an issue, fix it, and review the fix.
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The issue to fix
+        required: true
+jobs:
+  triage:
+    steps:
+      - id: read
+        agent: triager
+        prompt: Read issue ${{ inputs.issue }} and say what's wrong.
+        outputs:
+          summary: {type: string}
+    outputs:
+      summary: ${{ steps.read.outputs.summary }}
+  code:
+    needs: triage
+    steps:
+      - id: fix
+        agent: coder
+        prompt: |
+          Fix this: ${{ needs.triage.outputs.summary }}
+          ${{ sent_back.feedback }}
+        outputs:
+          branch: {type: string}
+    outputs:
+      branch: ${{ steps.fix.outputs.branch }}
+  review:
+    needs: code
+    steps:
+      - id: review
+        agent: reviewer
+        prompt: Review the change in ${{ needs.code.outputs.branch }}.
+        outputs:
+          verdict: {type: string, enum: [approve, changes]}
+          notes: {type: string}
+    send-back:
+      to: code
+      if: ${{ steps.review.outputs.verdict == 'changes' }}
+      feedback: ${{ steps.review.outputs.notes }}
+      max-iterations: 3
+```
+
+Run `wardrik reload` after you add or change a file. The workflow then appears on the dashboard's
+Workflows page, where you can run it. If a file isn't a valid workflow, the reload names the file
+and says what to fix, and the deployment keeps the workflows that it read before.
+
+You can also save workflows while the deployment runs, on the Workflows page or through the
+[HTTP API](/reference/http-api/#workflows). Each org and each person can save their own workflows.
+
+You can't save a workflow for the deployment with the same name as a file in `workflows/`, because
+the file defines that workflow. To change the workflow without editing its file, save your version
+under a new name.
+
+## Ask agents
+
+A step with `agent:` sends its `prompt` to the agent and waits for the answer.
+
+- `agent` is the name of an agent in the org of the workflow's owner, or the agent's ID. The
+  deployment's workflows use the agents of the deployment's own org.
+- Each step of each run asks the agent in a new conversation, so steps don't share history. Put
+  everything that a step needs in its prompt.
+- If the step has no `outputs`, the step has one output, `text`, which is the agent's answer.
+- If the step has `outputs`, the agent must return each output with the tool `workflow_result`.
+  Each output is a JSON Schema. The tool refuses outputs that don't match their schemas, so the
+  agent can correct them. If the agent answers without returning the outputs, the step fails.
+
+## Keys
+
+| Workflow key | Description |
+| --- | --- |
+| `name` | The workflow's name. In a file, leave it out or make it the same as the file's name. |
+| `description` | What the workflow does, for people. |
+| `on` | `workflow_dispatch` with its `inputs`. You can always start a run by hand. |
+| `jobs` | The jobs, by ID. An ID starts with a letter or `_`, and contains only letters, digits, `_` and `-`. |
+
+| Input key | Description |
+| --- | --- |
+| `type` | `string` (default), `boolean`, `number` or `choice`. |
+| `options` | The values that a `choice` input can take. |
+| `required` | A run can't start without this input, unless the input has a `default`. |
+| `default` | The value that the input takes when a run doesn't give one. |
+| `description` | What the input is, for people. |
+
+| Job key | Description |
+| --- | --- |
+| `steps` | The job's steps, which run in order. |
+| `needs` | A job, or a list of jobs, that must finish before this job starts. |
+| `if` | The job runs only when this expression is true. Otherwise the job is skipped. |
+| `outputs` | Values that later jobs read in `needs.JOB.outputs`. Usually they come from the job's steps. |
+| `send-back` | Sends the work back to an earlier job. See [Send work back](#send-work-back). |
+| `strategy` | Runs the job once for each combination of a matrix. See [Run a job many times](#run-a-job-many-times). |
+| `timeout-minutes` | The most minutes that each step can take, unless the step sets its own. Default: `360`. |
+| `continue-on-error` | When the job fails, the run continues and counts the job as succeeding. |
+| `name` | The job's name, for people. Default: the job's ID. |
+
+| Step key | Description |
+| --- | --- |
+| `agent` | The agent to ask. |
+| `prompt` | The message to send to the agent. |
+| `outputs` | The values that the agent must return, each as a JSON Schema. |
+| `id` | The name that later steps and the job's `outputs` use for the step, as in `steps.ID.outputs.NAME`. Default: `step-1`, `step-2` and so on. |
+| `if` | The step runs only when this expression is true. |
+| `timeout-minutes` | The most minutes that the step can take. Default: the job's `timeout-minutes`. |
+| `continue-on-error` | When the step fails, the job continues and counts the step as succeeding. |
+| `name` | The step's name, for people. Default: the step's ID. |
+
+## Expressions
+
+`if`, `outputs`, `prompt`, `send-back` and `strategy.matrix` can contain expressions in `${{ }}`.
+See [Expressions](/reference/expressions/) for the operators and functions. Expressions can read
+these contexts:
+
+- `inputs` contains the run's inputs.
+- `needs` contains, for each job that this job needs, the job's `outputs` and its `result`. The
+  result is `success`, `failure`, `cancelled` or `skipped`.
+- `steps` contains, for each earlier step of the job, the step's `outputs`, its `outcome` and its
+  `conclusion`. The conclusion is the same as the outcome, unless `continue-on-error` turned a
+  failure into a success.
+- `job` contains the job's `status`. The functions `success()`, `failure()`, `cancelled()` and
+  `always()` read the job's status.
+- `run` contains the run's `id` and the workflow's `name`.
+- `sent_back` contains what a send-back passed to the job. See [Send work back](#send-work-back).
+- `matrix` contains the values of the combination that the job runs for, in a job with a
+  `strategy`.
+
+## Send work back
+
+A job with `send-back` can send work back to an earlier job. For example, a review job can send a
+change back to the job that wrote the change. In the example above, the `review` job sends the
+work back to the `code` job when the reviewer asks for changes.
+
+- `to` is the job to run again. This job must need the `to` job, directly or through other jobs.
+- `if` is read after the job's steps finish. When `if` is true, the `to` job runs again, and so
+  does every job after it, including this job.
+- `feedback` is the text that the `to` job reads in `sent_back.feedback` when it runs again.
+- `max-iterations` is the most times that the `to` job can run, counting its first run. When this
+  job would send the work back after that, this job fails instead. Default: `3`.
+
+While a job runs again, `sent_back` contains these values:
+
+- `from` is the job that sent the work back.
+- `feedback` is the send-back's `feedback`.
+- `iteration` is the number of the job's current run. It is `2` the first time that the job runs
+  again.
+
+The first time that a job runs, `sent_back` is `null`.
+
+## Run a job many times
+
+A job with `strategy.matrix` runs once for each combination of the matrix's values. The job's
+steps read the combination's values in `matrix`. This partial example shows one job of a
+workflow's `jobs`:
+
+```yaml
+  research:
+    strategy:
+      matrix:
+        rival: [acme, globex, initech]
+      max-parallel: 2
+    steps:
+      - agent: researcher
+        prompt: Find what ${{ matrix.rival }} shipped this week.
+```
+
+- `matrix` is a map of names to lists of values. Wardrik makes every combination of the values.
+- `exclude` is a list of combinations to remove. Wardrik removes each combination that has every
+  value that an entry names.
+- `include` is a list of values to add. If an entry's values match existing combinations, Wardrik
+  adds the entry's other values to those combinations. If an entry matches no combination, the
+  entry becomes a combination of its own.
+- `matrix` can instead be an expression that returns such a map, such as
+  `${{ fromJSON(needs.plan.outputs.tasks) }}`. Wardrik reads the expression when the job starts.
+- When `fail-fast` is `true`, one failed combination cancels the other combinations. Default:
+  `true`.
+- `max-parallel` is the most combinations that run at the same time. Default: all of them.
+- A matrix can have at most 256 combinations. The job's outputs are the outputs of every
+  combination, merged in order.
+
+## Run a workflow
+
+You can start a run in three ways:
+
+- On the dashboard's Workflows page, open the workflow, fill in its inputs, and press Run. The
+  page shows each job, step and answer while the run continues. You can cancel the run, or run its
+  failed jobs again.
+- Ask the assistant. The assistant can write, explain, change and run workflows, and it can
+  explain why a run failed. It asks you before it saves a workflow.
+- Use the [HTTP API](/reference/http-api/#workflows).
+
+A run acts as the person who started it. Each agent step can do only what that person is allowed
+to do.
+
+Wardrik saves the run's state before each step, so a run continues after the deployment restarts.
+When you run the failed jobs again, Wardrik reruns each job that failed and every job after it.
+The jobs that succeeded keep their outputs.

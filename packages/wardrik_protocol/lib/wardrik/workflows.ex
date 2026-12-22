@@ -8,7 +8,7 @@ defmodule Wardrik.Workflows do
       Wardrik.Workflows.run(scope, owner: "acme", name: "fix-issue", inputs: %{"issue" => "42"})
       #=> {:ok, %Wardrik.WorkflowRun{status: :running, ...}}
 
-  A workflow is written as a GitHub Actions workflow is, with agent steps beside `run:` steps.
+  A workflow has jobs, and each job has steps that run commands (`run:`) or ask agents (`agent:`).
   See `Wardrik.Workflow` in the `wardrik` package. No owner can save a workflow with the same
   name as a workflow in Wardrik's `:workflows` option.
 

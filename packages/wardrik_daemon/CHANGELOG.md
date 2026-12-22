@@ -2,15 +2,17 @@
 
 ## Unreleased
 
-- A workflow step's `agent` names an agent of the run owner's org by its name, such as
-  `agent: triager`, or by its ID. The deployment's workflows name the agents of the daemon's own
-  org.
-- The dashboard has a Workflows page. The assistant reads, saves, removes and runs workflows, and
-  follows, cancels and reruns their runs, through its `ops/workflows.*` and `ops/workflow_runs.*`
-  tools. The built-in `workers` and `maintainer` roles cover `workflow`. `runner` and `workflow`
-  are kinds that roles can name. An owner manages its own workflows, and a workflow run acts as
-  the person who started it. Runners are the deployment's, so only a binding in `deployment` or
-  `"*"` reaches them.
+- Each file in `workflows/` is a workflow that the deployment owns. `wardrik reload` reads the
+  files again. If a file isn't a valid workflow, the reload names the file and says what to fix.
+- A workflow step's `agent` is the name or the ID of an agent in the org of the run's owner, for
+  example `agent: triager`. The deployment's workflows use the agents of the daemon's own org.
+- The dashboard has a Workflows page. The assistant reads, saves, removes and runs workflows with
+  its `ops/workflows.*` tools, and follows, cancels and reruns their runs with its
+  `ops/workflow_runs.*` tools.
+- Roles can name the kinds `workflow` and `runner`. The built-in `workers` and `maintainer` roles
+  allow `read`, `put`, `delete` and `run` on `workflow`. An owner can manage their own workflows.
+  A workflow run acts as the person who started it. Runners belong to the deployment, so only a
+  binding in `deployment` or `"*"` can allow `use` on a runner.
 
 ## 0.1.19 (2026-12-22)
 

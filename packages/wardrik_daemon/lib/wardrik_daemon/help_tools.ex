@@ -95,6 +95,7 @@ defmodule WardrikDaemon.HelpTools do
       "config_file" => Dirs.config(dirs, "config.yaml"),
       "agent_files" => Dirs.config(dirs, "agents"),
       "policy_files" => Dirs.config(dirs, "policies"),
+      "workflow_files" => Dirs.config(dirs, "workflows"),
       "env_file" => dirs.env_file,
       "keys" => dirs.data_home,
       "store" => store(config, dirs),

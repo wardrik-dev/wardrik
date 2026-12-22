@@ -1737,10 +1737,10 @@ curl -X DELETE $WARDRIK_URL/v1/owners/acme/policies/coding -H "Authorization: Be
 
 ## Workflows
 
-These routes manage the workflows that owners save, and their runs. A workflow is written as a
-GitHub Actions workflow is: jobs that need other jobs, with steps that run a command (`run:`) or
-ask an agent (`agent:`). A job can send its work back to an earlier job, and run once for each
-combination of a matrix.
+These routes manage the workflows that owners save, and their runs. A workflow has jobs, and a
+job can need other jobs. Each job has steps that run a command (`run:`) or ask an agent
+(`agent:`). A job can send its work back to an earlier job, and can run once for each combination
+of a matrix. See [Run workflows](/build/workflows/).
 
 A run acts for whoever starts it. Its agent steps ask agents as that person, so their roles
 decide which agents the run may ask. A job with `runs-on` runs its `run:` steps on that runner,
@@ -1788,9 +1788,9 @@ curl -X PUT $WARDRIK_URL/v1/owners/acme/workflows/fix-issue -H "Authorization: B
                                           "prompt": "Read issue ${{ inputs.issue }}."}]}}}}'
 ```
 
-- A step's `agent` names one of the agents in the owner's org, by its name or its ID. The
-  deployment's workflows name the agents of the deployment's own org. A run that names an agent
-  the org doesn't have fails at that step.
+- A step's `agent` is the name or the ID of an agent in the owner's org. The deployment's
+  workflows use the agents of the deployment's own org. If the org has no agent with that name or
+  ID, the run fails at that step.
 - If a workflow in the configuration has the same name, the request returns `409`. Save the
   workflow under a new name.
 - If the workflow is invalid, the request returns `400` with a message that says what to fix.

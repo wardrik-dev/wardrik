@@ -2,7 +2,7 @@ defmodule WardrikDaemon.Running do
   @moduledoc """
   Runs the daemon once its store is up. `WardrikDaemon.Server` starts it.
 
-  It reads `config.yaml` and `policies/`, then starts two groups:
+  It reads `config.yaml`, `policies/` and `workflows/`, then starts two groups:
 
     1. Extensions, each on its own: `WardrikBrave`, for `web_search`, `WardrikGateway`, which every
        model call goes through, `WardrikACP`,
@@ -25,8 +25,8 @@ defmodule WardrikDaemon.Running do
   An edit to the file can make the saved settings wrong. It then starts without them and logs why,
   so that someone can correct them on the dashboard.
 
-  A reload that finds `config.yaml`, `policies/` or the saved settings changed restarts it. If they
-  don't read, it keeps running and the reload says why.
+  A reload that finds `config.yaml`, `policies/`, `workflows/` or the saved settings changed
+  restarts it. If they don't read, it keeps running and the reload says why.
   """
 
   use Supervisor
@@ -41,6 +41,7 @@ defmodule WardrikDaemon.Running do
   alias WardrikDaemon.Health
   alias WardrikDaemon.Policies
   alias WardrikDaemon.SavedConfig
+  alias WardrikDaemon.Workflows
 
   require Logger
 
@@ -82,7 +83,7 @@ defmodule WardrikDaemon.Running do
 
     health = %Health{wardrik: name, dirs: dirs, env: env, store: daemon, vault: vault}
     read = fn -> read(editor) end
-    {config, policies} = started = WardrikDaemon.ok!(read.())
+    {config, policies, workflows} = started = WardrikDaemon.ok!(read.())
     orgs = %{org: config.org, orgs: config.orgs, policies: policies}
     gateway = gateway(name)
     web = if config.web[:enabled], do: WardrikDaemon.Web.key(keys)
@@ -143,6 +144,7 @@ defmodule WardrikDaemon.Running do
           endpoints: config.endpoints,
           middleware: [{WardrikGateway, gateway}],
           policies: Map.to_list(policies),
+          workflows: Map.to_list(workflows),
           resolver:
             {WardrikDaemon.Resolver,
              Map.merge(orgs, %{wardrik: name, config: config, store: daemon})},
@@ -273,11 +275,13 @@ defmodule WardrikDaemon.Running do
   end
 
   defp read(editor) do
-    path = Dirs.config(editor.dirs, "policies")
+    policies = Dirs.config(editor.dirs, "policies")
+    workflows = Dirs.config(editor.dirs, "workflows")
 
     with {:ok, config} <- read_config(editor),
-         {:ok, policies} <- Policies.read(path),
-         do: {:ok, {config, policies}}
+         {:ok, policies} <- Policies.read(policies),
+         {:ok, workflows} <- Workflows.read(workflows),
+         do: {:ok, {config, policies, workflows}}
   end
 
   defp read_config(editor) do
@@ -294,7 +298,7 @@ defmodule WardrikDaemon.Running do
 
   defp restart(name, {:ok, _changed}, _started) do
     Logger.info(
-      "Wardrik restarts to read config.yaml, policies/ and saved settings as they are now."
+      "Wardrik restarts to read config.yaml, policies/, workflows/ and saved settings as they are now."
     )
 
     :ok = restart(name)
@@ -302,7 +306,7 @@ defmodule WardrikDaemon.Running do
   end
 
   defp restart(_name, {:error, why}, _started),
-    do: {:error, "kept config.yaml and policies/ as they read at start. #{why}"}
+    do: {:error, "kept config.yaml, policies/ and workflows/ as they read at start. #{why}"}
 
   defp link_dashboard(channels, dashboard) do
     for {name, {adapter, opts}} <- channels, do: {name, {adapter, opts ++ [dashboard: dashboard]}}

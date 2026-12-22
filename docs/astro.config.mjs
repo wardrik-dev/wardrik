@@ -119,6 +119,7 @@ export default defineConfig({
 										'build/ai-sdk',
 										'build/listen',
 										'build/triggers',
+										'build/workflows',
 										'build/skills',
 										'build/delegation',
 										'build/notices',

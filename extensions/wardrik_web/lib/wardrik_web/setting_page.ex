@@ -75,7 +75,7 @@ defmodule WardrikWeb.SettingPage do
         any: ["Make a workflow", "What is a workflow for?"]
       },
       lead:
-        "Workflows run jobs of agent steps and commands in a fixed order, as GitHub Actions does. A job can send its work back to an earlier one, and run once for each value of a matrix."
+        "A workflow runs jobs in a fixed order. Each job has steps that ask agents or run commands. A job can send its work back to an earlier job, and can run once for each combination of a matrix."
     },
     %{
       key: :servers,

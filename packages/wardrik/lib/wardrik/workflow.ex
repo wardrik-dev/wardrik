@@ -1,7 +1,7 @@
 defmodule Wardrik.Workflow do
   @moduledoc """
   A workflow: jobs that run in a fixed order, each one a list of steps that run shell scripts or
-  ask agents. Written as a GitHub Actions workflow is, and decoded from a map with string keys.
+  ask agents. `decode/1` reads a workflow from a map with string keys.
 
       name: fix-issue
       on:
@@ -61,8 +61,8 @@ defmodule Wardrik.Workflow do
 
   ## Expressions
 
-  `if`, `env`, `outputs`, `prompt`, `send-back` and `strategy.matrix` hold expressions written as in GitHub Actions,
-  in `${{ }}`. See `Wardrik.Expression`. They read these contexts:
+  `if`, `env`, `outputs`, `prompt`, `send-back` and `strategy.matrix` can hold expressions in
+  `${{ }}`. See `Wardrik.Expression`. Expressions read these contexts:
 
     * `inputs` - the run's inputs.
     * `event` - what started the run, such as a webhook's JSON body. `null` for a run started by

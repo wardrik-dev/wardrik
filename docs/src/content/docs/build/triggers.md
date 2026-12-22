@@ -146,8 +146,7 @@ triggers:
 ### Filter requests
 
 With `when`, the agent receives a request only when the `when` expression is true for it. The
-expression reads the request's JSON body as `event`. Expressions use the syntax of GitHub Actions
-expressions. See [Expressions](/reference/expressions/).
+expression reads the request's JSON body as `event`. See [Expressions](/reference/expressions/).
 
 ```yaml
 triggers:

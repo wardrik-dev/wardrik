@@ -35,8 +35,8 @@ defmodule WardrikDaemon.Authorizer do
       a token for `user:admin`.
     * An agent file acts with the bindings of the user that reload acts as. Its actor is
       `{:declaration, name}`, for example `{:declaration, "agents/triage.md"}`.
-    * A workflow run acts as the person who started it, with everything they may do. Its actor is
-      `{:workflow, run_id}`.
+    * A workflow run acts as the person who started it, and can do what that person may do. The
+      run's actor is `{:workflow, run_id}`.
     * An agent the daemon has no record of is not found. See `WardrikDaemon.AgentRecords`.
 
   Returns `{:error, :not_found}` where no binding reaches the resource's org, and

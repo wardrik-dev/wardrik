@@ -164,9 +164,9 @@ bindings:
   the same name replaces either one.
 - Only `admin` covers what other people own. See [Built-in rules](/run/orgs/#built-in-rules).
 - Tokens aren't in an org, so only a binding in `"*"` applies to `token`.
-- `use` on `runner` lets a workflow run its `run:` steps on that runner's machines. Runners are
-  the deployment's, so only a binding in `deployment` or `"*"` reaches them. Of the built-in roles,
-  only `admin` and `operator` cover `use` on them.
+- `use` on `runner` allows a workflow to run its `run:` steps on that runner's machines. Runners
+  belong to the deployment, so only a binding in `deployment` or `"*"` can allow `use` on a
+  runner. Of the built-in roles, only `admin` and `operator` allow it.
 
 Owners, agents, chat members and errors follow [built-in rules](/run/orgs/#built-in-rules).
 

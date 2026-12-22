@@ -19,8 +19,8 @@
   read secrets from `Wardrik.Keys`, and what steps print hides them.
 - A job's `send-back` runs an earlier job again, and every job after it, with `feedback` in
   `sent_back`. When the earlier job has run `max-iterations` times, the job fails instead.
-- A job's `strategy` runs it once for each combination of a matrix, with `include`, `exclude`,
-  `fail-fast` and `max-parallel` as in GitHub Actions. A matrix may be an expression read when
+- A job's `strategy` runs the job once for each combination of a matrix, with `include`,
+  `exclude`, `fail-fast` and `max-parallel`. A matrix can be an expression that Wardrik reads when
   the job starts, such as `${{ fromJSON(needs.plan.outputs.tasks) }}`. Steps read the
   combination's values in `matrix`.
 - An agent step with `outputs` gets them from the tool `workflow_result`, which refuses outputs

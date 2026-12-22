@@ -1,12 +1,12 @@
 ---
 title: "Expressions"
-description: "The expression syntax that webhook triggers use in when, written as in GitHub Actions."
+description: "The expressions that a webhook trigger's when and a workflow's keys use."
 sidebar:
   order: 7
 ---
 
-A webhook trigger's `when` is an expression. Expressions use the syntax of GitHub Actions
-expressions. You can wrap an expression in `${{ }}` or leave the wrapper out.
+A webhook trigger's `when` is an expression, and so are a workflow's `if` keys. You can wrap an
+expression in `${{ }}` or leave the wrapper out.
 
 ```yaml
 when: "event.action == 'completed' && event.workflow_run.conclusion == 'failure'"
@@ -19,8 +19,10 @@ A context is a value that an expression reads by name.
 | Where | Context | Value |
 |---|---|---|
 | A webhook trigger's `when` | `event` | The request's JSON body. A body that isn't JSON is `null`. |
+| A workflow's `if`, `outputs`, `prompt`, `send-back` and `strategy.matrix` | `inputs`, `needs`, `steps` and others | The run's values. See [Run workflows](/build/workflows/#expressions). |
 
-An expression that names any other context is refused when the trigger is saved.
+A trigger refuses an expression that names any other context when you save the trigger. A
+workflow refuses such an expression when you save the workflow.
 
 ## Values
 
