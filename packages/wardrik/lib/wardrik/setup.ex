@@ -23,6 +23,7 @@ defmodule Wardrik.Setup do
       sinks: opts[:sinks],
       channels: Map.new(opts[:channels], fn {name, entry} -> {to_string(name), entry} end),
       runners: Map.new(opts[:runners], fn {name, entry} -> {to_string(name), entry} end),
+      workflows: Map.new(opts[:workflows], &declare_workflow/1),
       added_channels: opts[:added_channels],
       notify: Wardrik.Notify.settings(opts[:notify]),
       declarations: opts[:declarations],
@@ -135,6 +136,11 @@ defmodule Wardrik.Setup do
   def policy(nil), do: nil
   def policy(%Wardrik.Policy{} = policy), do: policy
   def policy(rules), do: Wardrik.Policy.new!(rules)
+
+  defp declare_workflow({name, fields}) do
+    name = to_string(name)
+    {name, Wardrik.Operations.Workflows.declare!(name, fields)}
+  end
 
   defp store(_name, %Wardrik.Store{} = store), do: store
   defp store(name, nil), do: store(name, {Wardrik.Store.ETS, []})

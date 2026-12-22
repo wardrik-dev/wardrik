@@ -17,6 +17,7 @@ defmodule Wardrik.CorpusTest do
   alias Wardrik.Operations.Policies
   alias Wardrik.Operations.Prices
   alias Wardrik.Operations.Servers
+  alias Wardrik.Operations.Workflows
   alias Wardrik.Policy.Ask
   alias Wardrik.Policy.Spending
   alias Wardrik.Principal
@@ -42,6 +43,7 @@ defmodule Wardrik.CorpusTest do
     "wardrik_owned/notify_targets" => NotifyTargets,
     "wardrik_owned/policies" => Policies,
     "wardrik_owned/prices" => Prices,
+    "wardrik_owned/workflows" => Workflows,
     "wardrik_mcp/servers" => Server,
     "wardrik_mcp/tools" => Format.JSON,
     "wardrik_workflows/runs" => Records,
@@ -187,6 +189,17 @@ defmodule Wardrik.CorpusTest do
     }
 
     :ok = Wardrik.Owned.put(wardrik, Prices, price)
+
+    workflow = %{
+      owner: "acme",
+      name: "fix-issue",
+      workflow: %{
+        "name" => "fix-issue",
+        "jobs" => %{"test" => %{"runs-on" => "box", "steps" => [%{"run" => "mix test"}]}}
+      }
+    }
+
+    :ok = Wardrik.Owned.put(wardrik, Workflows, workflow)
   end
 
   defp workflows(store, maria) do
@@ -230,6 +243,7 @@ defmodule Wardrik.CorpusTest do
       |> Run.new(
         workflow: workflow,
         source: fields,
+        owner: "acme",
         principal: maria,
         inputs: %{"issue" => "42"},
         event: %{"by" => "cli"},

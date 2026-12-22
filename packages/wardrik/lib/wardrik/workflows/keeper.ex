@@ -14,6 +14,6 @@ defmodule Wardrik.Workflows.Keeper do
   def carry_on(wardrik) do
     wardrik
     |> Records.running()
-    |> Enum.each(&Wardrik.Workflows.carry_on(wardrik, &1))
+    |> Enum.each(&Wardrik.Workflows.Engine.carry_on(wardrik, &1))
   end
 end

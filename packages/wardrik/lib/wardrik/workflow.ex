@@ -56,7 +56,8 @@ defmodule Wardrik.Workflow do
       `Wardrik.Workflow.Input`. A run can always be started by hand.
     * `env` - environment variables for every `run:` step.
     * `jobs` - a map of job IDs to `Wardrik.Workflow.Job`. A job ID starts with a letter or `_`
-      and holds only letters, digits, `_` and `-`.
+      and holds only letters, digits, `_` and `-`. The workflow lists its jobs with each one after
+      the jobs that it needs, and jobs that need the same by ID.
 
   ## Expressions
 
@@ -114,7 +115,7 @@ defmodule Wardrik.Workflow do
          {:ok, inputs} <- decode_on(Map.get(fields, "on", %{})),
          {:ok, env} <- Fields.fetch_templates(fields, "env", @env_contexts, "the workflow"),
          {:ok, jobs} <- decode_jobs(fields),
-         :ok <- check_needs(jobs),
+         {:ok, jobs} <- check_needs(jobs),
          :ok <- check_send_backs(jobs) do
       {:ok,
        %__MODULE__{name: name, description: description, inputs: inputs, env: env, jobs: jobs}}
@@ -228,7 +229,7 @@ defmodule Wardrik.Workflow do
     ids = Enum.map(jobs, & &1.id)
 
     with :ok <- check_known_needs(jobs, ids),
-         do: check_cycles(jobs)
+         do: order(jobs, [])
   end
 
   defp check_known_needs(jobs, ids) do
@@ -240,14 +241,14 @@ defmodule Wardrik.Workflow do
     end)
   end
 
-  defp check_cycles(jobs), do: drain(jobs, [])
+  defp order([], ordered), do: {:ok, ordered}
 
-  defp drain([], _done), do: :ok
+  defp order(jobs, ordered) do
+    done = Enum.map(ordered, & &1.id)
 
-  defp drain(jobs, done) do
     case Enum.split_with(jobs, &ready?(&1, done)) do
       {[], waiting} -> describe_cycle(waiting)
-      {ready, waiting} -> drain(waiting, Enum.map(ready, & &1.id) ++ done)
+      {ready, waiting} -> order(waiting, ordered ++ ready)
     end
   end
 

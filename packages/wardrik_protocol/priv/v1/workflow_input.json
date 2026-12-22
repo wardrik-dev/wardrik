@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:workflow_input",
+  "title": "A workflow to save or check",
+  "description": "A workflow, as a workflow file holds it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workflow"
+  ],
+  "properties": {
+    "workflow": {
+      "type": "object",
+      "description": "name, on, env and jobs, as a workflow file holds them. name may be left out: it's the name in the path."
+    }
+  },
+  "examples": [
+    {
+      "workflow": {
+        "name": "fix-issue",
+        "on": {
+          "workflow_dispatch": {
+            "inputs": {
+              "issue": {
+                "required": true
+              }
+            }
+          }
+        },
+        "jobs": {
+          "triage": {
+            "steps": [
+              {
+                "id": "read",
+                "agent": "acme/triager",
+                "prompt": "Read issue ${{ inputs.issue }}.",
+                "outputs": {
+                  "summary": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "test": {
+            "needs": "triage",
+            "runs-on": "box",
+            "steps": [
+              {
+                "run": "mix test"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

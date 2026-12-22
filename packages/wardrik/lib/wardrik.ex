@@ -184,7 +184,16 @@ defmodule Wardrik do
               doc: """
               Where the `run:` steps of workflow jobs run, by the name that a job's `runs-on`
               gives, as `[local: {Wardrik.Runner.Local, root: "/var/lib/myapp/runs"}]`. See
-              `Wardrik.Runner` and `Wardrik.Workflows`.
+              `Wardrik.Runner` and `Wardrik.Workflows.Engine`.
+              """
+            ],
+            workflows: [
+              type: @named,
+              default: [],
+              doc: """
+              The deployment's workflows, by name, as a workflow file holds them. No owner can
+              save a workflow with one of their names. See `Wardrik.Workflow` and
+              `Wardrik.Workflows`.
               """
             ],
             added_channels: [
@@ -351,6 +360,7 @@ defmodule Wardrik do
     :sinks,
     :channels,
     :runners,
+    :workflows,
     :added_channels,
     :notify,
     :declarations,
@@ -399,6 +409,7 @@ defmodule Wardrik do
           sinks: [module() | {module(), keyword()}],
           channels: %{String.t() => {module(), keyword()}},
           runners: %{String.t() => Wardrik.Runner.entry()},
+          workflows: %{String.t() => map()},
           added_channels: (-> [{String.t(), {module(), keyword()}}]),
           notify: %{targets: %{String.t() => {module(), keyword()}}, retries: keyword()},
           declarations: {module(), term()} | nil,

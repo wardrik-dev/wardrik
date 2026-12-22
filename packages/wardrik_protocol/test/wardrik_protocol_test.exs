@@ -28,7 +28,7 @@ defmodule WardrikProtocolTest do
     do: match?({:ok, _value}, JSV.validate(value, JSV.build!(WardrikProtocol.schema(name))))
 
   test "lists every event's type" do
-    assert Enum.count(WardrikProtocol.types()) == 74
+    assert Enum.count(WardrikProtocol.types()) == 76
     assert "wardrik.run.started" in WardrikProtocol.types()
 
     assert WardrikProtocol.dataschema("wardrik.run.started") ==
@@ -123,6 +123,8 @@ defmodule WardrikProtocolTest do
                deployment.activity deployment.nodes deployment.reload deployment.runtime events.head events.list
                hook.broker hook.deliver
                hook.deliver_with_secret interrupts.list knowledge.delete knowledge.list knowledge.put knowledge.read knowledge.search notify_targets.list notify_targets.put notify_targets.remove policies.check policies.list policies.put policies.remove prices.list prices.put prices.remove providers.list providers.put providers.remove secrets.delete secrets.list secrets.put servers.list servers.put servers.remove
+               workflow_runs.cancel workflow_runs.get workflow_runs.list workflow_runs.rerun
+               workflows.check workflows.get workflows.list workflows.put workflows.remove workflows.run
              )
 
       assert WardrikProtocol.operation("agent.unknown") == nil
@@ -148,7 +150,7 @@ defmodule WardrikProtocolTest do
       for operation <- WardrikProtocol.operations() do
         assert operation.effect in ~w(read change destructive)
 
-        assert operation.subject in ~w(agent agents channel connection deployment hook knowledge mcp_server notify_target policy provider secret)
+        assert operation.subject in ~w(agent agents channel connection deployment hook knowledge mcp_server notify_target policy provider secret workflow)
 
         assert is_binary(operation.action)
 

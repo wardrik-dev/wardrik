@@ -4,7 +4,7 @@ defmodule Wardrik.WorkflowsTest do
   import Wardrik.Test.LLM
   import Wardrik.Test.Wardrik
 
-  alias Wardrik.Workflows
+  alias Wardrik.Workflows.Engine
   alias Wardrik.Workflows.JobRun
   alias Wardrik.Workflows.Run
   alias Wardrik.Workflows.StepRun
@@ -42,15 +42,15 @@ defmodule Wardrik.WorkflowsTest do
   end
 
   defp start(context, fields, opts \\ []) do
-    {:ok, %Run{id: id}} = Workflows.start(context.scope, fields, opts)
-    :ok = Workflows.subscribe(context.wardrik, id)
-    {:ok, run} = Workflows.fetch(context.wardrik, id)
+    {:ok, %Run{id: id}} = Engine.start(context.scope, fields, opts)
+    :ok = Engine.subscribe(context.wardrik, id)
+    {:ok, run} = Engine.fetch(context.wardrik, id)
     if run.status == :running, do: wait(id), else: run
   end
 
   defp wait(id) do
     receive do
-      {Workflows, %Run{id: ^id, status: status} = run} when status != :running -> run
+      {Engine, %Run{id: ^id, status: status} = run} when status != :running -> run
     after
       10_000 -> flunk("the run didn't end")
     end
@@ -165,7 +165,7 @@ defmodule Wardrik.WorkflowsTest do
     assert %Run{status: :failure} = run
 
     File.touch!(mark)
-    {:ok, %Run{status: :running}} = Workflows.rerun(context.wardrik, run.id)
+    {:ok, %Run{status: :running}} = Engine.rerun(context.wardrik, run.id)
     again = wait(run.id)
 
     assert %Run{status: :success} = again
@@ -174,7 +174,7 @@ defmodule Wardrik.WorkflowsTest do
     assert File.read!(count) == "once\n"
 
     assert {:error, %Wardrik.Error{message: "No job of the run " <> _rest}} =
-             Workflows.rerun(context.wardrik, run.id)
+             Engine.rerun(context.wardrik, run.id)
   end
 
   test "gives steps secrets, and hides them in what steps print", context do
@@ -224,10 +224,10 @@ defmodule Wardrik.WorkflowsTest do
     }
 
     assert {:error, %Wardrik.Error{message: "There's no runner cloud. The runners are box."}} =
-             Workflows.start(context.scope, fields)
+             Engine.start(context.scope, fields)
 
     assert {:error, %Wardrik.Error{message: "a workflow needs jobs" <> _rest}} =
-             Workflows.start(context.scope, %{"name" => "x"})
+             Engine.start(context.scope, %{"name" => "x"})
   end
 
   test "cancels a run, and carries on a run whose server crashed", context do
@@ -236,12 +236,12 @@ defmodule Wardrik.WorkflowsTest do
       "jobs" => %{"wait" => %{"runs-on" => "box", "steps" => [%{"run" => "sleep 30"}]}}
     }
 
-    {:ok, %Run{id: id}} = Workflows.start(context.scope, fields)
-    :ok = Workflows.subscribe(context.wardrik, id)
-    assert {:ok, %Run{status: :cancelled}} = Workflows.cancel(context.wardrik, id)
+    {:ok, %Run{id: id}} = Engine.start(context.scope, fields)
+    :ok = Engine.subscribe(context.wardrik, id)
+    assert {:ok, %Run{status: :cancelled}} = Engine.cancel(context.wardrik, id)
 
     assert {:ok, %Run{jobs: %{"wait" => %JobRun{status: :cancelled}}}} =
-             Workflows.fetch(context.wardrik, id)
+             Engine.fetch(context.wardrik, id)
 
     go = Path.join(context.root, "go")
 
@@ -256,11 +256,11 @@ defmodule Wardrik.WorkflowsTest do
       }
     }
 
-    servers = Workflows.servers(context.wardrik)
-    {:ok, %Run{id: crashed}} = Workflows.start(context.scope, quick)
-    :ok = Workflows.subscribe(context.wardrik, crashed)
-    {:ok, %Run{id: other}} = Workflows.start(context.scope, quick)
-    :ok = Workflows.subscribe(context.wardrik, other)
+    servers = Engine.servers(context.wardrik)
+    {:ok, %Run{id: crashed}} = Engine.start(context.scope, quick)
+    :ok = Engine.subscribe(context.wardrik, crashed)
+    {:ok, %Run{id: other}} = Engine.start(context.scope, quick)
+    :ok = Engine.subscribe(context.wardrik, other)
     {server, _meta} = DurableServer.Supervisor.lookup(servers, crashed)
     :ok = Group.monitor(servers, crashed)
 
@@ -278,8 +278,8 @@ defmodule Wardrik.WorkflowsTest do
 
     stop_supervised!(Wardrik)
     start_supervised!({Wardrik, context.wardrik})
-    :ok = Workflows.subscribe(context.wardrik, crashed)
-    :ok = Workflows.subscribe(context.wardrik, other)
+    :ok = Engine.subscribe(context.wardrik, crashed)
+    :ok = Engine.subscribe(context.wardrik, other)
     File.touch!(go)
 
     assert %Run{status: :success} = wait(crashed)
@@ -319,18 +319,18 @@ defmodule Wardrik.WorkflowsTest do
       }
     }
 
-    {:ok, %Run{id: id}} = Workflows.start(context.scope, fields)
-    :ok = Workflows.subscribe(context.wardrik, id)
+    {:ok, %Run{id: id}} = Engine.start(context.scope, fields)
+    :ok = Engine.subscribe(context.wardrik, id)
 
     receive do
-      {Workflows, %Run{id: ^id, jobs: %{"work" => %JobRun{steps: [_once]}}}} -> :ok
+      {Engine, %Run{id: ^id, jobs: %{"work" => %JobRun{steps: [_once]}}}} -> :ok
     after
       5_000 -> flunk("the first step didn't end")
     end
 
     stop_supervised!(Wardrik)
     start_supervised!({Wardrik, context.wardrik})
-    :ok = Workflows.subscribe(context.wardrik, id)
+    :ok = Engine.subscribe(context.wardrik, id)
     File.touch!(go)
 
     assert %Run{status: :success} = wait(id)
@@ -544,7 +544,7 @@ defmodule Wardrik.WorkflowsTest do
            } =
              run.jobs["review"]
 
-    {:ok, %Run{status: :running}} = Workflows.rerun(context.wardrik, run.id)
+    {:ok, %Run{status: :running}} = Engine.rerun(context.wardrik, run.id)
     again = wait(run.id)
 
     assert %Run{status: :success} = again
@@ -714,11 +714,11 @@ defmodule Wardrik.WorkflowsTest do
       }
     }
 
-    {:ok, %Run{id: id}} = Workflows.start(context.scope, fields)
-    :ok = Workflows.subscribe(context.wardrik, id)
+    {:ok, %Run{id: id}} = Engine.start(context.scope, fields)
+    :ok = Engine.subscribe(context.wardrik, id)
 
     receive do
-      {Workflows,
+      {Engine,
        %Run{id: ^id, jobs: %{"work" => %JobRun{instances: [%JobRun{steps: [_echo]} | _rest]}}}} ->
         :ok
     after
@@ -727,7 +727,7 @@ defmodule Wardrik.WorkflowsTest do
 
     stop_supervised!(Wardrik)
     start_supervised!({Wardrik, context.wardrik})
-    :ok = Workflows.subscribe(context.wardrik, id)
+    :ok = Engine.subscribe(context.wardrik, id)
     File.touch!(go)
 
     assert %Run{status: :success, jobs: %{"work" => %JobRun{instances: instances}}} = wait(id)

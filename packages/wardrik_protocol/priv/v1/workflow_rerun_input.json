@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:workflow_rerun_input",
+  "title": "Jobs to run again",
+  "description": "Which jobs of an ended run to run again.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The jobs to run again. The jobs that need them run again too. The failed jobs unless set."
+    }
+  },
+  "examples": [
+    {},
+    {
+      "jobs": [
+        "test"
+      ]
+    }
+  ]
+}

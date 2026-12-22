@@ -71,9 +71,9 @@ defmodule Wardrik.WorkflowTest do
     |> Workflow.decode()
   end
 
-  test "reads jobs, steps, outputs and send-back" do
+  test "reads jobs, steps, outputs and send-back, with each job after the jobs it needs" do
     assert {:ok, %Workflow{name: "fix-issue", jobs: jobs} = workflow} = Workflow.decode(@factory)
-    assert Enum.map(jobs, & &1.id) == ["code", "review", "triage"]
+    assert Enum.map(jobs, & &1.id) == ["triage", "code", "review"]
 
     assert {:ok, %Job{needs: ["triage"], runs_on: "ubuntu", steps: [clone, fix]}} =
              Workflow.fetch_job(workflow, "code")

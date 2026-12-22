@@ -2494,6 +2494,193 @@ export interface Timeline {
   more?: boolean;
 }
 /**
+ * What workflows.check answers: whether the owner may save the workflow under its name.
+ */
+export interface WorkflowCheck {
+  /**
+   * true when workflows.put would save it.
+   */
+  valid: boolean;
+  /**
+   * Why it can't be saved, and how to fix it. Present when valid is false.
+   */
+  problem?: string;
+}
+/**
+ * What workflows.get, workflows.put and workflows.remove answer.
+ */
+export interface WorkflowEntry {
+  /**
+   * Who keeps it, or deployment.
+   */
+  owner: string;
+  /**
+   * Its name, which workflows.run takes.
+   */
+  name: string;
+  /**
+   * config for a workflow in the deployment's configuration, runtime for a saved one.
+   */
+  source: "config" | "runtime";
+  /**
+   * The workflow, as a workflow file holds it: name, on, env and jobs.
+   */
+  workflow: {};
+}
+/**
+ * A workflow, as a workflow file holds it.
+ */
+export interface WorkflowInput {
+  /**
+   * name, on, env and jobs, as a workflow file holds them. name may be left out: it's the name in the path.
+   */
+  workflow: {};
+}
+/**
+ * Which jobs of an ended run to run again.
+ */
+export interface WorkflowRerunInput {
+  /**
+   * The jobs to run again. The jobs that need them run again too. The failed jobs unless set.
+   */
+  jobs?: string[];
+}
+/**
+ * One run of a workflow, as workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer it.
+ */
+export interface WorkflowRun {
+  id: string;
+  /**
+   * Who keeps the workflow, and so the run.
+   */
+  owner: string;
+  /**
+   * The workflow's name.
+   */
+  workflow: string;
+  status: "running" | "success" | "failure" | "cancelled";
+  /**
+   * Whom the run acts for: who started it.
+   */
+  principal: string;
+  inputs: {};
+  /**
+   * What started the run, as its workflow reads event.
+   */
+  event?: {
+    [k: string]: unknown;
+  };
+  /**
+   * Each job, after the jobs that it needs. workflow_runs.list leaves them out.
+   */
+  jobs?: {
+    id: string;
+    status: "waiting" | "running" | "success" | "failure" | "cancelled" | "skipped";
+    /**
+     * 1 for the first time the job runs, and one more each time it runs again.
+     */
+    attempt: number;
+    /**
+     * Why the job failed, when no step says.
+     */
+    error?: string | null;
+    /**
+     * For one combination of a matrix, its values.
+     */
+    matrix?: {} | null;
+    steps: {
+      /**
+       * The step's id, or step-N for a step without one.
+       */
+      id: string;
+      name: string;
+      /**
+       * How the step ended.
+       */
+      outcome: "success" | "failure" | "skipped";
+      /**
+       * How the step counts toward its job: success when continue-on-error kept a failure from failing the job.
+       */
+      conclusion: "success" | "failure" | "skipped";
+      outputs: {};
+      summary?: string;
+      /**
+       * What a run: step printed, or an agent step's answer.
+       */
+      log: string;
+    }[];
+    outputs: {};
+    started_at?: string | null;
+    finished_at?: string | null;
+    /**
+     * For a job with a matrix, one entry for each combination, with its matrix.
+     */
+    instances?: {
+      id: string;
+      status: "waiting" | "running" | "success" | "failure" | "cancelled" | "skipped";
+      /**
+       * 1 for the first time the job runs, and one more each time it runs again.
+       */
+      attempt: number;
+      /**
+       * Why the job failed, when no step says.
+       */
+      error?: string | null;
+      /**
+       * For one combination of a matrix, its values.
+       */
+      matrix?: {} | null;
+      steps: {
+        /**
+         * The step's id, or step-N for a step without one.
+         */
+        id: string;
+        name: string;
+        /**
+         * How the step ended.
+         */
+        outcome: "success" | "failure" | "skipped";
+        /**
+         * How the step counts toward its job: success when continue-on-error kept a failure from failing the job.
+         */
+        conclusion: "success" | "failure" | "skipped";
+        outputs: {};
+        summary?: string;
+        /**
+         * What a run: step printed, or an agent step's answer.
+         */
+        log: string;
+      }[];
+      outputs: {};
+      started_at?: string | null;
+      finished_at?: string | null;
+    }[];
+  }[];
+  started_at: string;
+  finished_at?: string | null;
+}
+/**
+ * The inputs that the workflow's on.workflow_dispatch.inputs declare, by name.
+ */
+export interface WorkflowRunInput {
+  /**
+   * Each input's value, by name. An input left out takes its default.
+   */
+  inputs?: {};
+}
+/**
+ * What workflow_runs.list answers: a workflow's runs, newest first, without their jobs.
+ */
+export interface WorkflowRuns {
+  runs: WorkflowRun[];
+}
+/**
+ * What workflows.list answers: the workflows an owner keeps.
+ */
+export interface Workflows {
+  workflows: WorkflowEntry[];
+}
+/**
  * What the agent is doing changed, on the span of the event that changed it. Live: never stored.
  */
 export interface ActivityChangedData {
@@ -3544,6 +3731,34 @@ export interface TriggerSetData {
   trigger: {
     name: string;
   };
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone removed a workflow an owner keeps.
+ */
+export interface WorkflowRemovedData {
+  workflow: {
+    name: string;
+  };
+  /**
+   * The owner that keeps the workflow.
+   */
+  owner: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * Someone saved a workflow an owner keeps.
+ */
+export interface WorkflowSavedData {
+  workflow: {
+    name: string;
+  };
+  /**
+   * The owner that keeps the workflow.
+   */
+  owner: string;
   actor?: Principal;
   assumed_by?: AssumedBy;
 }
@@ -4903,6 +5118,8 @@ export interface EventData {
   "wardrik.trigger.removed": TriggerRemovedData;
   "wardrik.trigger.resumed": TriggerResumedData;
   "wardrik.trigger.set": TriggerSetData;
+  "wardrik.workflow.removed": WorkflowRemovedData;
+  "wardrik.workflow.saved": WorkflowSavedData;
 }
 
 /** An event's type, as its CloudEvent names it. */

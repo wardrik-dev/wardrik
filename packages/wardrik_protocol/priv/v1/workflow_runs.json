@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:workflow_runs",
+  "title": "Workflow runs",
+  "description": "What workflow_runs.list answers: a workflow's runs, newest first, without their jobs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runs"
+  ],
+  "properties": {
+    "runs": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:wardrik:schema:v1:workflow_run"
+      }
+    }
+  },
+  "examples": [
+    {
+      "runs": [
+        {
+          "id": "wfr_01JF8X5RQ2",
+          "owner": "acme",
+          "workflow": "fix-issue",
+          "status": "success",
+          "principal": "acme/@maria",
+          "inputs": {
+            "issue": "42"
+          },
+          "started_at": "2026-12-22T10:00:00Z",
+          "finished_at": "2026-12-22T10:04:12Z"
+        }
+      ]
+    }
+  ]
+}

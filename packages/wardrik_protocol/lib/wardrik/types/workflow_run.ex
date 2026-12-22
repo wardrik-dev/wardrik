@@ -1,0 +1,33 @@
+defmodule Wardrik.WorkflowRun do
+  @moduledoc """
+  One run of a workflow.
+
+    * `:id` - the run's ID.
+    * `:owner` - who keeps the workflow, and so the run.
+    * `:workflow` - the workflow's name.
+    * `:status` - `:running`, `:success`, `:failure` or `:cancelled`.
+    * `:principal` - whom the run acts for: who started it.
+    * `:inputs` - the run's inputs, by name.
+    * `:event` - what started the run, as its workflow reads `event`.
+    * `:jobs` - each job, after the jobs that it needs, as a map with `"id"`, `"status"`, `"attempt"`,
+      `"steps"`, `"outputs"`, and `"error"` when it failed without a step saying why. A job with a
+      matrix has `"instances"`, one for each combination, each with its `"matrix"`. `nil` from
+      `Wardrik.WorkflowRuns.list/2`.
+    * `:started_at` and `:finished_at` - when the run started and ended.
+  """
+
+  use Wardrik.Type,
+    schema: ["workflow_run"],
+    fields: [
+      id: "id",
+      owner: "owner",
+      workflow: "workflow",
+      status: {"status", [:running, :success, :failure, :cancelled]},
+      principal: "principal",
+      inputs: "inputs",
+      event: "event",
+      jobs: "jobs",
+      started_at: {"started_at", :datetime},
+      finished_at: {"finished_at", :datetime}
+    ]
+end

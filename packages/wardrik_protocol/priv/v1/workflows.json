@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:workflows",
+  "title": "Workflows",
+  "description": "What workflows.list answers: the workflows an owner keeps.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workflows"
+  ],
+  "properties": {
+    "workflows": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:wardrik:schema:v1:workflow_entry"
+      }
+    }
+  },
+  "examples": [
+    {
+      "workflows": [
+        {
+          "owner": "acme",
+          "name": "fix-issue",
+          "source": "runtime",
+          "workflow": {
+            "name": "fix-issue",
+            "on": {
+              "workflow_dispatch": {
+                "inputs": {
+                  "issue": {
+                    "required": true
+                  }
+                }
+              }
+            },
+            "jobs": {
+              "triage": {
+                "steps": [
+                  {
+                    "id": "read",
+                    "agent": "acme/triager",
+                    "prompt": "Read issue ${{ inputs.issue }}.",
+                    "outputs": {
+                      "summary": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "test": {
+                "needs": "triage",
+                "runs-on": "box",
+                "steps": [
+                  {
+                    "run": "mix test"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -225,7 +225,7 @@ defmodule Wardrik.Workflows.Server do
 
     task =
       state.wardrik
-      |> Wardrik.Workflows.tasks()
+      |> Wardrik.Workflows.Engine.tasks()
       |> Task.Supervisor.async(Steps, :run, [run, job, opts])
 
     %{state | tasks: Map.put(state.tasks, task.ref, {task, target})}
@@ -271,7 +271,7 @@ defmodule Wardrik.Workflows.Server do
 
   defp save(state) do
     :ok = Records.put(state.wardrik, state.run)
-    Wardrik.Workflows.notify(state.wardrik, state.run)
+    Wardrik.Workflows.Engine.notify(state.wardrik, state.run)
     state
   end
 

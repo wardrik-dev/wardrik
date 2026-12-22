@@ -15,7 +15,8 @@ defmodule Wardrik.Operations.Dispatch do
     "mcp_server" => "MCP servers",
     "notify_target" => "notify targets",
     "policy" => "policies",
-    "knowledge" => "knowledge"
+    "knowledge" => "knowledge",
+    "workflow" => "workflows"
   }
   @held Map.keys(@described)
 

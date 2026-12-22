@@ -33,7 +33,7 @@ defmodule Wardrik.Children do
         [
           {Wardrik.Delegation, wardrik},
           {Wardrik.Operations.Conversations.Recorder, wardrik},
-          {Wardrik.Workflows, wardrik}
+          {Wardrik.Workflows.Engine, wardrik}
         ]
 
     runtime = [

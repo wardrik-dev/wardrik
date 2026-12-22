@@ -98,6 +98,14 @@ import type {
   TriggerDefinition,
   WebInput,
   WebLink,
+  WorkflowCheck,
+  WorkflowEntry,
+  WorkflowInput,
+  WorkflowRerunInput,
+  WorkflowRun,
+  WorkflowRunInput,
+  WorkflowRuns,
+  Workflows,
 } from "./protocol.ts";
 
 /** Where each operation is served, and how its input travels. */
@@ -659,6 +667,78 @@ export const operations = {
     method: "POST",
     path: "/v1/owners/{owner}/policies/{name}/check",
     path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "workflows.list": {
+    method: "GET",
+    path: "/v1/owners/{owner}/workflows",
+    path_params: ["owner"],
+    query: [],
+    body: false,
+    unwrap: "workflows",
+  },
+  "workflows.get": {
+    method: "GET",
+    path: "/v1/owners/{owner}/workflows/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
+  "workflows.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/workflows/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "workflows.remove": {
+    method: "DELETE",
+    path: "/v1/owners/{owner}/workflows/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
+  "workflows.check": {
+    method: "POST",
+    path: "/v1/owners/{owner}/workflows/{name}/check",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "workflows.run": {
+    method: "POST",
+    path: "/v1/owners/{owner}/workflows/{name}/runs",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "workflow_runs.list": {
+    method: "GET",
+    path: "/v1/owners/{owner}/workflows/{name}/runs",
+    path_params: ["owner", "name"],
+    query: ["limit"],
+    body: false,
+    unwrap: "runs",
+  },
+  "workflow_runs.get": {
+    method: "GET",
+    path: "/v1/owners/{owner}/workflow_runs/{run}",
+    path_params: ["owner", "run"],
+    query: [],
+    body: false,
+  },
+  "workflow_runs.cancel": {
+    method: "POST",
+    path: "/v1/owners/{owner}/workflow_runs/{run}/cancel",
+    path_params: ["owner", "run"],
+    query: [],
+    body: false,
+  },
+  "workflow_runs.rerun": {
+    method: "POST",
+    path: "/v1/owners/{owner}/workflow_runs/{run}/rerun",
+    path_params: ["owner", "run"],
     query: [],
     body: true,
   },
@@ -1243,6 +1323,66 @@ export interface Inputs {
     /** The policy's name. */
     name: string;
   } & PolicyInput;
+  "workflows.list": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+  };
+  "workflows.get": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow's name. */
+    name: string;
+  };
+  "workflows.put": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow's name. */
+    name: string;
+  } & WorkflowInput;
+  "workflows.remove": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow's name. */
+    name: string;
+  };
+  "workflows.check": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow's name. */
+    name: string;
+  } & WorkflowInput;
+  "workflows.run": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow's name. */
+    name: string;
+  } & WorkflowRunInput;
+  "workflow_runs.list": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow's name. */
+    name: string;
+    /** The maximum number to return. Defaults to 100. */
+    limit?: number | undefined;
+  };
+  "workflow_runs.get": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow run's ID. */
+    run: string;
+  };
+  "workflow_runs.cancel": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow run's ID. */
+    run: string;
+  };
+  "workflow_runs.rerun": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow run's ID. */
+    run: string;
+  } & WorkflowRerunInput;
   "agents.find": {
     /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
     owner: string;
@@ -1413,6 +1553,16 @@ export interface Outputs {
   "policies.put": PolicyEntry;
   "policies.remove": PolicyEntry;
   "policies.check": PolicyCheck;
+  "workflows.list": Workflows["workflows"];
+  "workflows.get": WorkflowEntry;
+  "workflows.put": WorkflowEntry;
+  "workflows.remove": WorkflowEntry;
+  "workflows.check": WorkflowCheck;
+  "workflows.run": WorkflowRun;
+  "workflow_runs.list": WorkflowRuns["runs"];
+  "workflow_runs.get": WorkflowRun;
+  "workflow_runs.cancel": WorkflowRun;
+  "workflow_runs.rerun": WorkflowRun;
   "agents.find": AgentRecords["agents"];
   "agents.create": AgentRecord;
   "ceilings.list": Ceilings["ceilings"];
@@ -2710,6 +2860,156 @@ export class PoliciesOperations {
   }
 }
 
+/** The `workflows.*` operations. */
+export class WorkflowsOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List the workflows an owner keeps.
+   *
+   * Lists the owner's workflows. For the owner deployment, the list also includes the workflows in the configuration.
+   */
+  list(owner: string, options: CallOptions = {}): Promise<Outputs["workflows.list"]> {
+    return this.#runner.call("workflows.list", { owner }, options);
+  }
+
+  /**
+   * Read a workflow.
+   *
+   * Returns one of the owner's workflows.
+   */
+  get(owner: string, name: string, options: CallOptions = {}): Promise<Outputs["workflows.get"]> {
+    return this.#runner.call("workflows.get", { owner, name }, options);
+  }
+
+  /**
+   * Save a workflow.
+   *
+   * Creates the owner's workflow, or replaces the owner's workflow with that name. Runs that already started keep the version they started with. If a workflow in the configuration has the same name, the request returns conflict: save the workflow under a new name.
+   */
+  put(
+    owner: string,
+    name: string,
+    input: WorkflowInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["workflows.put"]> {
+    return this.#runner.call("workflows.put", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Remove a workflow.
+   *
+   * Removes one of the owner's workflows. Its runs, and runs still going, are kept.
+   */
+  remove(
+    owner: string,
+    name: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["workflows.remove"]> {
+    return this.#runner.call("workflows.remove", { owner, name }, options);
+  }
+
+  /**
+   * Check a workflow before saving it.
+   *
+   * Checks whether workflows.put would save the workflow, without saving it. If saving would fail, problem says why and how to fix it.
+   */
+  check(
+    owner: string,
+    name: string,
+    input: WorkflowInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["workflows.check"]> {
+    return this.#runner.call("workflows.check", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Run a workflow.
+   *
+   * Starts a run of the workflow with the inputs that its on.workflow_dispatch.inputs declare, for the caller. Its agent steps ask agents as the caller. Running a job on a runner also needs runner.use on that runner.
+   */
+  run(
+    owner: string,
+    name: string,
+    input: WorkflowRunInput = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["workflows.run"]> {
+    return this.#runner.call("workflows.run", { ...input, owner, name }, options);
+  }
+}
+
+/** The `workflow_runs.*` operations. */
+export class WorkflowRunsOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List a workflow's runs.
+   *
+   * Lists the workflow's runs, newest first, without their jobs.
+   */
+  list(
+    owner: string,
+    name: string,
+    input: {
+      /** The maximum number to return. Defaults to 100. */
+      limit?: number | undefined;
+    } = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["workflow_runs.list"]> {
+    return this.#runner.call("workflow_runs.list", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Read a workflow run.
+   *
+   * Returns the run with each job and step, as far as it has got.
+   */
+  get(
+    owner: string,
+    run: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["workflow_runs.get"]> {
+    return this.#runner.call("workflow_runs.get", { owner, run }, options);
+  }
+
+  /**
+   * Cancel a workflow run.
+   *
+   * Stops the run's jobs where they are. A run that has ended stays as it is.
+   */
+  cancel(
+    owner: string,
+    run: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["workflow_runs.cancel"]> {
+    return this.#runner.call("workflow_runs.cancel", { owner, run }, options);
+  }
+
+  /**
+   * Run jobs of a workflow run again.
+   *
+   * Runs the named jobs of an ended run again, with the jobs that need them, and keeps the rest of the run. Without jobs, it runs the failed jobs again. A run still going returns conflict.
+   */
+  rerun(
+    owner: string,
+    run: string,
+    input: WorkflowRerunInput = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["workflow_runs.rerun"]> {
+    return this.#runner.call("workflow_runs.rerun", { ...input, owner, run }, options);
+  }
+}
+
 /** The `ceilings.*` operations. */
 export class CeilingsOperations {
   readonly #runner: Runner;
@@ -3104,6 +3404,10 @@ export class Operations {
   readonly knowledge: KnowledgeOperations;
   /** The `policies.*` operations. */
   readonly policies: PoliciesOperations;
+  /** The `workflows.*` operations. */
+  readonly workflows: WorkflowsOperations;
+  /** The `workflow_runs.*` operations. */
+  readonly workflowRuns: WorkflowRunsOperations;
   /** The `ceilings.*` operations. */
   readonly ceilings: CeilingsOperations;
   /** The `packs.*` operations. */
@@ -3139,6 +3443,8 @@ export class Operations {
     this.notifyTargets = new NotifyTargetsOperations(runner);
     this.knowledge = new KnowledgeOperations(runner);
     this.policies = new PoliciesOperations(runner);
+    this.workflows = new WorkflowsOperations(runner);
+    this.workflowRuns = new WorkflowRunsOperations(runner);
     this.ceilings = new CeilingsOperations(runner);
     this.packs = new PacksOperations(runner);
     this.computers = new ComputersOperations(runner);

@@ -1,0 +1,197 @@
+defmodule Wardrik.WorkflowOperationsTest do
+  use ExUnit.Case, async: true
+
+  import Wardrik.Test.Wardrik
+
+  alias Wardrik.Authorizer.Request
+  alias Wardrik.Workflows.Engine
+  alias Wardrik.Workflows.Run
+
+  @moduletag :tmp_dir
+
+  @declared %{
+    "jobs" => %{"hello" => %{"runs-on" => "box", "steps" => [%{"run" => "echo hello"}]}}
+  }
+
+  setup %{tmp_dir: root} = context do
+    store_name = :"store #{context.test}"
+    store = Wardrik.Test.Store.new(store_name)
+
+    decide = fn
+      %Request{action: "runner.use", resource: {:runner, "locked"}} -> {:error, :forbidden}
+      _request -> :ok
+    end
+
+    wardrik =
+      Wardrik.new(
+        authorizer: {Wardrik.Test.Authorizer, test: self(), decide: decide},
+        resolver: {Wardrik.Test.Owned, :"wardrik #{context.test}"},
+        name: :"wardrik #{context.test}",
+        store: store,
+        discovery_interval_ms: 100,
+        workflows: [greet: @declared],
+        runners: [
+          box: {Wardrik.Runner.Local, root: Path.join(root, "machines")},
+          locked: {Wardrik.Runner.Local, root: Path.join(root, "locked")}
+        ]
+      )
+
+    start_supervised!({Wardrik.Store, store})
+    start_supervised!({Wardrik, wardrik})
+    %{wardrik: wardrik, scope: owner(wardrik), root: root}
+  end
+
+  defp workflow(command) do
+    %{
+      "on" => %{"workflow_dispatch" => %{"inputs" => %{"word" => %{"default" => "hi"}}}},
+      "jobs" => %{
+        "say" => %{
+          "runs-on" => "box",
+          "steps" => [%{"run" => command, "env" => %{"WORD" => "${{ inputs.word }}"}}]
+        }
+      }
+    }
+  end
+
+  defp wait(context, id) do
+    :ok = Engine.subscribe(context.wardrik, id)
+    {:ok, run} = Engine.fetch(context.wardrik, id)
+
+    if run.status == :running do
+      receive do
+        {Engine, %Run{id: ^id, status: status}} when status != :running -> :ok
+      after
+        10_000 -> flunk("the run didn't end")
+      end
+    end
+
+    run!(context.scope, "workflow_runs.get", %{"owner" => "acme", "run" => id})
+  end
+
+  test "saves, reads, lists, checks and removes an owner's workflows", %{scope: scope} do
+    fields = workflow("echo \"$WORD\"")
+    input = %{"owner" => "acme", "name" => "say-it", "workflow" => fields}
+
+    assert %{"name" => "say-it", "source" => "runtime", "workflow" => %{"name" => "say-it"}} =
+             run!(scope, "workflows.put", input)
+
+    assert {:ok, %Wardrik.WorkflowEntry{name: "say-it", source: :runtime}} =
+             Wardrik.Workflows.get(scope, owner: "acme", name: "say-it")
+
+    assert {:ok, [%Wardrik.WorkflowEntry{name: "say-it"}]} = Wardrik.Workflows.list(scope, "acme")
+
+    assert {:ok, [%Wardrik.WorkflowEntry{name: "greet", source: :config}]} =
+             Wardrik.Workflows.list(scope, "deployment")
+
+    assert %{"valid" => true} = run!(scope, "workflows.check", input)
+
+    broken = put_in(fields, ["jobs", "say", "needs"], "build")
+
+    assert %{"valid" => false, "problem" => "The workflow doesn't read: " <> _why} =
+             run!(scope, "workflows.check", %{input | "workflow" => broken})
+
+    renamed = Map.put(fields, "name", "other")
+
+    assert %{
+             "valid" => false,
+             "problem" => "The workflow's name is other, but it's saved as say-it." <> _fix
+           } =
+             run!(scope, "workflows.check", %{input | "workflow" => renamed})
+
+    assert %{"name" => "say-it"} = run!(scope, "workflows.remove", Map.delete(input, "workflow"))
+
+    assert :not_found =
+             assert_refused(scope, "workflows.get", %{"owner" => "acme", "name" => "say-it"})
+
+    assert %{"events" => events} = run!(scope, "audit.list", %{})
+
+    assert [
+             %{"type" => "wardrik.workflow.saved", "data" => %{"owner" => "acme"}},
+             %{
+               "type" => "wardrik.workflow.removed",
+               "data" => %{"workflow" => %{"name" => "say-it"}}
+             }
+           ] = events
+  end
+
+  test "keeps the deployment's workflows to its configuration", %{scope: scope} do
+    put = %{"owner" => "acme", "name" => "greet", "workflow" => @declared}
+    assert :conflict = assert_refused(scope, "workflows.put", put)
+
+    remove = %{"owner" => "deployment", "name" => "greet"}
+    assert :invalid_request = assert_refused(scope, "workflows.remove", remove)
+
+    assert %{"source" => "config", "workflow" => %{"name" => "greet"}} =
+             run!(scope, "workflows.get", remove)
+  end
+
+  test "runs a workflow, lists its runs and runs its failed jobs again", context do
+    mark = Path.join(context.root, "mark")
+    command = "if [ -f #{mark} ]; then echo \"$WORD\"; else touch #{mark}; exit 1; fi"
+    saved = %{"owner" => "acme", "name" => "flaky", "workflow" => workflow(command)}
+    run!(context.scope, "workflows.put", saved)
+
+    started =
+      run!(context.scope, "workflows.run", %{
+        "owner" => "acme",
+        "name" => "flaky",
+        "inputs" => %{"word" => "again"}
+      })
+
+    assert %{"status" => "running", "workflow" => "flaky", "principal" => "acme/@maria"} = started
+
+    assert %{"status" => "failure", "jobs" => [%{"id" => "say", "status" => "failure"}]} =
+             wait(context, started["id"])
+
+    listed = run!(context.scope, "workflow_runs.list", %{"owner" => "acme", "name" => "flaky"})
+    assert %{"runs" => [%{"id" => id, "status" => "failure"} = summary]} = listed
+    refute Map.has_key?(summary, "jobs")
+
+    rerun = run!(context.scope, "workflow_runs.rerun", %{"owner" => "acme", "run" => id})
+    assert %{"status" => "running"} = rerun
+
+    assert %{
+             "status" => "success",
+             "jobs" => [%{"attempt" => 2, "steps" => [%{"log" => "again\n"}]}]
+           } =
+             wait(context, id)
+
+    assert {:ok, %Wardrik.WorkflowRun{status: :success, workflow: "flaky"}} =
+             Wardrik.WorkflowRuns.get(context.scope, owner: "acme", run: id)
+
+    assert :not_found =
+             assert_refused(context.scope, "workflow_runs.get", %{
+               "owner" => "globex",
+               "run" => id
+             })
+  end
+
+  test "cancels a run", context do
+    run!(context.scope, "workflows.put", %{
+      "owner" => "acme",
+      "name" => "slow",
+      "workflow" => workflow("sleep 5")
+    })
+
+    %{"id" => id} = run!(context.scope, "workflows.run", %{"owner" => "acme", "name" => "slow"})
+
+    assert %{"status" => "cancelled"} =
+             run!(context.scope, "workflow_runs.cancel", %{"owner" => "acme", "run" => id})
+  end
+
+  test "runs a job on a runner only when runner.use allows it", context do
+    locked = put_in(workflow("echo hi"), ["jobs", "say", "runs-on"], "locked")
+
+    run!(context.scope, "workflows.put", %{
+      "owner" => "acme",
+      "name" => "locked",
+      "workflow" => locked
+    })
+
+    assert {:error,
+            %Wardrik.Error{type: :forbidden, message: "You may not use the runner locked."}} =
+             Wardrik.run(context.scope, "workflows.run", %{"owner" => "acme", "name" => "locked"})
+
+    assert_received {:authorize, %Request{action: "runner.use", resource: {:runner, "locked"}}}
+  end
+end
