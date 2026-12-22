@@ -7,9 +7,12 @@
 - `packs.install` and `packs.preview` take `as`, which names the agent of a one-agent pack, and
   `prefix`, which goes before the name of every agent. The pack's policies, notify targets and
   `agent:NAME` references are renamed to match.
-- An account slot's `server` settings are added to the servers the slot uses. An owner's server
-  that lacks them is saved again with them. A server from `config.yaml` that lacks them, or a
-  server that doesn't exist, stops the install before anything is saved.
+- A pack's account may list `gated` and `except` names under `server`. Installing the pack adds
+  those names to each server that the account uses, and never changes any other setting of the
+  server. When one of the owner's servers lacks some of the names, the install saves the server
+  again with them. When a server from `config.yaml` lacks some of the names, or when a server
+  doesn't exist, the install stops before it saves anything. A pack whose account lists any other
+  setting under `server` is refused.
 - `wardrik pack install NAME|PATH` installs a pack from the main branch of wardrik-dev/packs, or
   from a folder. It shows the pack's agents, policies and needs, asks before it changes anything,
   asks the pack's questions, secrets and accounts, adds the pack's `local` settings to

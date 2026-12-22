@@ -1,6 +1,7 @@
 defmodule WardrikDaemon.Packs.Accounts do
   @moduledoc """
-  Applies each account slot's `server` settings to the MCP servers the caller gives for the slot.
+  Adds each account's `gated` and `except` names to the MCP servers that the person picks for the
+  account.
 
       %{steps: [%WardrikDaemon.Packs.Step{operation: "servers.put", name: "github"}], missing: []} =
         WardrikDaemon.Packs.Accounts.plan(
@@ -11,43 +12,42 @@ defmodule WardrikDaemon.Packs.Accounts do
           declared: config.mcp
         )
 
-  Each server must be the owner's own, or one that `config.yaml` declares under `mcp`.
+  A pack's account may list two settings under `server`, and the install only adds names to them:
 
-    * An owner's server that lacks some of the settings is saved again with `servers.put`, with
-      its own settings and the slot's together. One that already has them isn't changed.
-    * A server from `config.yaml` can't be changed by an operation. One that lacks some of the
-      settings is reported as missing, with the settings to add to its entry.
-    * A server that's neither is reported as missing.
+    * `gated` lists the tools that wait for a person's approval. The install adds the account's
+      names to the server's own list. A server without a `gated` setting already holds back each
+      tool that isn't marked read-only, so the install leaves that server as it is. A server whose
+      `gated` is `true` already holds back every tool, so the install leaves it as it is too.
+    * `except` lists the tools that the agent doesn't see. The install adds the account's names
+      to the server's own list.
 
-  The slot's settings are added to the server's, never put in place of them:
+  The install never changes any other setting of a server that the person already has. For
+  example, it never changes `only` or `trusted`. `WardrikDaemon.Pack.read/1` refuses a pack whose
+  account lists any other setting.
 
-    * `gated` and `except` get the slot's names added to their own. A server whose `gated` is
-      `true` gates every tool already. A server without `gated` gates each tool that isn't marked
-      read-only, and keeps doing so.
-    * `only` keeps the names that both list. A server without `only` gets the slot's.
-    * Any other setting the server has is kept, and one it doesn't have is set to the slot's.
+  Each server must be one of the owner's own servers, or a server that `config.yaml` declares
+  under `mcp`:
+
+    * When one of the owner's servers lacks some of the names, the install saves the server again
+      with `servers.put`. The install doesn't change a server that already has all of them.
+    * An operation can't change a server that `config.yaml` declares. When such a server lacks
+      some of the names, the install reports the server as missing, with the names to add to its
+      entry.
+    * The install reports any other server as missing.
   """
 
   alias WardrikDaemon.Packs.Step
 
-  @options %{
-    "gated" => :gated,
-    "except" => :except,
-    "only" => :only,
-    "trusted" => :trusted,
-    "timeout" => :timeout,
-    "max_result_bytes" => :max_result_bytes,
-    "cost" => :cost
-  }
+  @settings %{"gated" => :gated, "except" => :except}
 
   @doc """
-  Returns the `servers.put` steps that apply `slots`' settings, and the servers that are missing
-  or that `config.yaml` must change.
+  Returns the `servers.put` steps that add the accounts' names to the owner's servers, and the
+  servers that are missing or that `config.yaml` must change.
 
   ## Options
 
     * `:owner` - required. Whom the pack is installed for.
-    * `:accounts` - required. The servers each slot uses, by slot.
+    * `:accounts` - required. The servers each account uses, by account.
     * `:servers` - required. The owner's servers, as `servers.list` lists them.
     * `:declared` - required. The servers `config.yaml` declares, as `WardrikDaemon.Config`'s
       `mcp`.
@@ -78,12 +78,29 @@ defmodule WardrikDaemon.Packs.Accounts do
     pairs =
       for {slot, names} <- Enum.sort(accounts),
           name <- names,
-          do: {name, get_in(slots, [slot, "server"]) || %{}}
+          do: {name, read_wanted(slots, slot)}
 
     pairs
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Enum.sort()
-    |> Enum.map(fn {name, settings} -> {name, Enum.reduce(settings, &merge(&2, &1))} end)
+    |> Enum.map(fn {name, wanted} -> {name, Enum.reduce(wanted, &combine/2)} end)
+  end
+
+  defp read_wanted(slots, slot) do
+    slots
+    |> Map.get(slot, %{})
+    |> Map.get("server", %{})
+    |> Map.take(Map.keys(@settings))
+  end
+
+  defp combine(wanted, combined) do
+    Map.merge(combined, wanted, fn
+      "gated", true, _wanted -> true
+      "gated", _combined, true -> true
+      "gated", false, wanted -> wanted
+      "gated", combined, false -> combined
+      _key, combined, wanted -> Enum.uniq(combined ++ wanted)
+    end)
   end
 
   defp find_server(name, servers, declared) do
@@ -98,21 +115,21 @@ defmodule WardrikDaemon.Packs.Accounts do
   end
 
   defp plan_server({:own, settings}, name, wanted, owner) do
-    case merge(settings, wanted) do
+    case add(settings, wanted) do
       ^settings ->
         :ok
 
-      merged ->
-        input = Map.merge(merged, %{"owner" => owner, "name" => name})
+      added ->
+        input = Map.merge(added, %{"owner" => owner, "name" => name})
         {:save, %Step{operation: "servers.put", name: name, input: input}}
     end
   end
 
   defp plan_server({:declared, opts}, name, wanted, _owner) do
-    current = Map.new(wanted, fn {key, _value} -> {key, read_option(opts, key)} end)
-    merged = merge(current, wanted)
+    current = Map.new(@settings, fn {key, option} -> {key, Keyword.get(opts, option)} end)
+    added = add(current, wanted)
 
-    case Enum.reject(merged, fn {key, value} -> current[key] == value end) do
+    case Enum.reject(added, fn {key, value} -> current[key] == value end) do
       [] -> :ok
       changes -> {:missing, "#{name} (config.yaml's mcp.#{name} needs #{describe(changes)})"}
     end
@@ -120,37 +137,26 @@ defmodule WardrikDaemon.Packs.Accounts do
 
   defp plan_server(:none, name, _wanted, _owner), do: {:missing, name}
 
-  defp read_option(opts, key) do
-    case Map.fetch(@options, key) do
-      {:ok, option} -> Keyword.get(opts, option)
-      :error -> nil
-    end
-  end
-
-  defp merge(settings, wanted) do
-    Enum.reduce(wanted, settings, fn {key, value}, merged ->
-      case merge_setting(key, merged[key], value) do
-        nil -> merged
-        value -> Map.put(merged, key, value)
+  defp add(settings, wanted) do
+    Enum.reduce(wanted, settings, fn {key, names}, added ->
+      case add_names(key, added[key], names) do
+        nil -> added
+        value -> Map.put(added, key, value)
       end
     end)
   end
 
-  defp merge_setting("gated", current, _wanted) when current in [nil, true], do: current
-  defp merge_setting("gated", _current, true), do: true
-  defp merge_setting("gated", false, wanted), do: wanted
-  defp merge_setting("gated", current, wanted), do: Enum.uniq(current ++ wanted)
-  defp merge_setting("except", nil, wanted), do: wanted
-  defp merge_setting("except", current, wanted), do: Enum.uniq(current ++ wanted)
-  defp merge_setting("only", nil, wanted), do: wanted
-  defp merge_setting("only", current, wanted), do: Enum.filter(current, &(&1 in wanted))
-  defp merge_setting(_key, nil, wanted), do: wanted
-  defp merge_setting(_key, current, _wanted), do: current
+  defp add_names("gated", current, _names) when current in [nil, true], do: current
+  defp add_names("gated", current, false), do: current
+  defp add_names("gated", _current, true), do: true
+  defp add_names("gated", false, names), do: names
+  defp add_names(_key, nil, names), do: names
+  defp add_names(_key, current, names), do: Enum.uniq(current ++ names)
 
   defp describe(changes) do
     Enum.map_join(changes, "; ", fn
-      {key, values} when is_list(values) -> "#{key}: #{Enum.join(values, ", ")}"
-      {key, value} -> "#{key}: #{JSON.encode!(value)}"
+      {key, names} when is_list(names) -> "#{key}: #{Enum.join(names, ", ")}"
+      {key, value} -> "#{key}: #{value}"
     end)
   end
 end

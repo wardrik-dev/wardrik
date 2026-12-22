@@ -200,6 +200,25 @@ defmodule WardrikDaemon.PacksTest do
       assert {:error, "has a pack.yaml without its name and version"} =
                Pack.read(%{"pack.yaml" => "name: a"})
     end
+
+    test "refuses an account whose server lists a setting other than gated and except" do
+      manifest = """
+      name: a
+      version: 0.1.0
+      needs:
+        accounts:
+          github:
+            app: github
+            server: {gated: [create_*], except: [delete_*], trusted: true, only: [get_*]}
+      """
+
+      assert {:error, message} = Pack.read(%{"pack.yaml" => manifest})
+      assert message =~ "sets accounts.github.server.only, accounts.github.server.trusted."
+      assert message =~ "may list only gated and except"
+
+      allowed = String.replace(manifest, ", trusted: true, only: [get_*]", "")
+      assert {:ok, _pack} = Pack.read(%{"pack.yaml" => allowed})
+    end
   end
 
   describe "the HTTP API" do

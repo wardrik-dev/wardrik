@@ -46,15 +46,33 @@ defmodule WardrikDaemon.Packs.AccountsTest do
 
     assert %{"gated" => ["A"]} =
              fetch_saved(plan(%{"gated" => ["A"]}, [own("m", %{"gated" => false})]))
+
+    assert %{steps: [], missing: []} = plan(%{"gated" => false}, [own("m", %{"gated" => ["A"]})])
   end
 
-  test "keeps the tools both only lists name, and sets other settings the server lacks" do
-    assert %{"only" => ["a"]} =
-             fetch_saved(plan(%{"only" => ["a", "b"]}, [own("m", %{"only" => ["a", "c"]})]))
+  test "never changes only, trusted or any other setting of a server" do
+    server = own("m", %{"only" => ["a", "c"], "trusted" => false, "gated" => ["A"]})
 
-    assert %{"only" => ["a"]} = fetch_saved(plan(%{"only" => ["a"]}, [own("m", %{})]))
-    assert %{"timeout" => 30} = fetch_saved(plan(%{"timeout" => 30}, [own("m", %{})]))
-    assert %{steps: []} = plan(%{"timeout" => 30}, [own("m", %{"timeout" => 10})])
+    assert %{"only" => ["a", "c"], "trusted" => false, "gated" => ["A", "B"]} =
+             fetch_saved(plan(%{"gated" => ["B"], "only" => ["a"], "trusted" => true}, [server]))
+
+    assert %{steps: [], missing: []} = plan(%{"trusted" => true, "timeout" => 30}, [server])
+  end
+
+  test "adds the names of every account that uses the server" do
+    planned =
+      Accounts.plan(
+        %{
+          "read" => %{"server" => %{"except" => ["A"]}},
+          "send" => %{"server" => %{"gated" => ["S"]}}
+        },
+        owner: "acme",
+        accounts: %{"read" => ["m"], "send" => ["m"]},
+        servers: [own("m", %{"gated" => []})],
+        declared: []
+      )
+
+    assert %{"gated" => ["S"], "except" => ["A"]} = fetch_saved(planned)
   end
 
   test "reports a server from config.yaml that lacks the settings, and one that doesn't exist" do
@@ -65,13 +83,10 @@ defmodule WardrikDaemon.Packs.AccountsTest do
 
     assert %{
              missing: [
-               "search (config.yaml's mcp.search needs cost: {\"usd\":1}; except: ADMIN_*)"
+               "search (config.yaml's mcp.search needs except: ADMIN_*; gated: SEND_*, DEL_*)"
              ]
            } =
-             plan(%{"except" => ["ADMIN_*"], "cost" => %{"usd" => 1}}, [], declared)
-
-    assert %{missing: ["search (config.yaml's mcp.search needs color: \"red\")"]} =
-             plan(%{"color" => "red"}, [], declared)
+             plan(%{"except" => ["ADMIN_*"], "gated" => ["DEL_*"]}, [], declared)
 
     assert %{missing: ["gone"]} =
              Accounts.plan(%{},
