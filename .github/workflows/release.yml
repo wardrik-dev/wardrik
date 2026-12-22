@@ -5,6 +5,11 @@ name: Release
 # tags it <name>-v<version>; it skips what is already published and tagged, so a rerun after a
 # failure finishes the release. Run it by hand from the Actions tab to rerun it.
 #
+# The job runs in the environment `release`, so it waits until a reviewer that the environment
+# names approves it. While it waits, more release pull requests can merge. A run checks out main
+# only once it is approved, so approving one run releases every version that merged since the last
+# release. Any other run that waits then finds nothing to release: reject it, or let it find that.
+#
 # It needs these secrets:
 #   HEX_API_KEY              a Hex user key that may publish every wardrik_* package
 #   RELEASE_APP_ID           a GitHub App installed on this repository, with contents: write
@@ -39,6 +44,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    environment: release
     steps:
       - id: app
         uses: actions/create-github-app-token@v2
