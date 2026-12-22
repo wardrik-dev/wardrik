@@ -27,6 +27,8 @@ defmodule Wardrik.Workflows do
 
     * `[:wardrik, :workflow, :job, :stop]` when a job ends. Metadata: `:run_id`, `:workflow`,
       `:job` and `:status`.
+    * `[:wardrik, :workflow, :job, :sent_back]` when a job sends work back. Metadata: `:run_id`,
+      `:workflow`, `:job`, `:to` and `:iteration`, the time `to` runs next.
     * `[:wardrik, :workflow, :run, :stop]` when a run ends. Metadata: `:run_id`, `:workflow` and
       `:status`.
   """

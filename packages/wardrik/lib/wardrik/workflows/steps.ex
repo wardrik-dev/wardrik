@@ -137,8 +137,25 @@ defmodule Wardrik.Workflows.Steps do
     status = String.to_existing_atom(contexts["job"]["status"])
 
     case Contexts.render_all(state.job.outputs, contexts) do
-      {:ok, outputs} -> {status, outputs}
+      {:ok, outputs} -> decide(state.job.send_back, contexts, {status, outputs})
       {:error, why} -> {:failure, "The job's output #{why}"}
+    end
+  end
+
+  defp decide(nil, _contexts, ending), do: ending
+
+  defp decide(%SendBack{} = send_back, contexts, ending) do
+    if Contexts.run?(send_back.if, contexts),
+      do: write_feedback(send_back, contexts),
+      else: ending
+  end
+
+  defp write_feedback(%SendBack{feedback: nil}, _contexts), do: {:send_back, nil}
+
+  defp write_feedback(%SendBack{feedback: feedback}, contexts) do
+    case Template.render(feedback, contexts) do
+      {:ok, text} -> {:send_back, text}
+      {:error, why} -> {:failure, "The send-back's feedback couldn't be written: #{why}"}
     end
   end
 

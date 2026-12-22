@@ -24,7 +24,7 @@ defmodule Wardrik.Workflows.Contexts do
       "run" => %{"id" => run.id, "name" => run.workflow.name},
       "needs" => Map.new(job.needs, &{&1, describe_need(run.jobs[&1])}),
       "job" => %{"status" => describe_needs(run, job)},
-      "sent_back" => nil
+      "sent_back" => run.sent_back[job.id]
     }
   end
 

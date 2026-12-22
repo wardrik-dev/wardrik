@@ -22,6 +22,7 @@ defmodule Wardrik.Workflows.Records do
       "inputs" => run.inputs,
       "event" => run.event,
       "jobs" => Map.new(run.jobs, fn {id, job} -> {id, dump_job(job)} end),
+      "sent_back" => run.sent_back,
       "started_at" => DateTime.to_iso8601(run.started_at),
       "finished_at" => dump_time(run.finished_at)
     }
@@ -39,6 +40,7 @@ defmodule Wardrik.Workflows.Records do
         inputs: record["inputs"],
         event: record["event"],
         jobs: Map.new(record["jobs"], fn {id, job} -> {id, load_job(id, job)} end),
+        sent_back: record["sent_back"],
         started_at: load_time(record["started_at"]),
         finished_at: load_time(record["finished_at"])
       }

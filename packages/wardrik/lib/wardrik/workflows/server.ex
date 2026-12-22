@@ -71,10 +71,26 @@ defmodule Wardrik.Workflows.Server do
 
   def handle_info({:EXIT, _pid, _reason}, state), do: {:noreply, state}
 
+  defp end_job(state, id, {:send_back, feedback}) do
+    run = Run.send_back(state.run, id, feedback, now())
+    :telemetry.execute([:wardrik, :workflow, :job, :sent_back], %{}, send_back_metadata(run, id))
+    advance(stop_reset(%{state | run: run}))
+  end
+
   defp end_job(state, id, ending) do
     run = Run.end_job(state.run, id, ending, now())
     :telemetry.execute([:wardrik, :workflow, :job, :stop], %{}, job_metadata(run, id))
     advance(%{state | run: run})
+  end
+
+  defp stop_reset(state) do
+    {reset, kept} =
+      Enum.split_with(state.tasks, fn {_ref, {_task, id}} ->
+        state.run.jobs[id].status == :waiting
+      end)
+
+    Enum.each(reset, fn {_ref, {task, _id}} -> Task.shutdown(task, :brutal_kill) end)
+    %{state | tasks: Map.new(kept)}
   end
 
   defp resume_running(state) do
@@ -165,6 +181,19 @@ defmodule Wardrik.Workflows.Server do
 
   defp run_metadata(run),
     do: %{run_id: run.id, workflow: run.workflow.name, status: run.status}
+
+  defp send_back_metadata(run, id) do
+    {:ok, %Job{send_back: send_back}} = Wardrik.Workflow.fetch_job(run.workflow, id)
+    sent = run.sent_back[send_back.to]
+
+    %{
+      run_id: run.id,
+      workflow: run.workflow.name,
+      job: id,
+      to: send_back.to,
+      iteration: sent && sent["iteration"]
+    }
+  end
 
   defp job_metadata(run, id),
     do: %{run_id: run.id, workflow: run.workflow.name, job: id, status: run.jobs[id].status}

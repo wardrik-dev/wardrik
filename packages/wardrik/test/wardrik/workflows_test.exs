@@ -466,4 +466,88 @@ defmodule Wardrik.WorkflowsTest do
     assert %StepRun{outcome: :failure, log: log} = step(run, "review", "ask")
     assert log =~ "The agent answered without giving the step's outputs."
   end
+
+  defp loop(context, most) do
+    %{
+      "name" => "loop",
+      "env" => %{"COUNT" => Path.join(context.root, "count")},
+      "jobs" => %{
+        "code" => %{
+          "runs-on" => "box",
+          "outputs" => %{"heard" => "${{ steps.write.outputs.heard }}"},
+          "steps" => [
+            %{
+              "id" => "write",
+              "run" => """
+              n=$(( $(cat "$COUNT" 2>/dev/null || echo 0) + 1 ))
+              echo "$n" > "$COUNT"
+              echo "heard=$FEEDBACK/$ITERATION" >> "$WARDRIK_OUTPUT"
+              """,
+              "env" => %{
+                "FEEDBACK" => "${{ sent_back.feedback }}",
+                "ITERATION" => "${{ sent_back.iteration }}"
+              }
+            }
+          ]
+        },
+        "security" => %{
+          "needs" => "code",
+          "runs-on" => "box",
+          "steps" => [%{"run" => "sleep 0.3; cat \"$COUNT\""}]
+        },
+        "review" => %{
+          "needs" => "code",
+          "runs-on" => "box",
+          "steps" => [
+            %{
+              "id" => "check",
+              "run" => """
+              n=$(cat "$COUNT")
+              if [ "$n" -lt 3 ]; then echo "again=true"; else echo "again=false"; fi >> "$WARDRIK_OUTPUT"
+              echo "n=$n" >> "$WARDRIK_OUTPUT"
+              """
+            }
+          ],
+          "send-back" => %{
+            "to" => "code",
+            "if" => "steps.check.outputs.again == 'true'",
+            "feedback" => "Try again after ${{ steps.check.outputs.n }}.",
+            "max-iterations" => most
+          }
+        }
+      }
+    }
+  end
+
+  test "sends work back until the job that sends it is done, with feedback", context do
+    run = start(context, loop(context, 3))
+
+    assert %Run{status: :success} = run
+    assert %JobRun{attempt: 3, outputs: %{"heard" => "Try again after 2./3"}} = run.jobs["code"]
+    assert %JobRun{attempt: 3, status: :success} = run.jobs["review"]
+
+    assert %JobRun{attempt: 3, status: :success, steps: [%StepRun{log: "3\n"}]} =
+             run.jobs["security"]
+
+    assert %{"code" => %{"from" => "review", "iteration" => 3}} = run.sent_back
+  end
+
+  test "fails the job that sends work back once max-iterations is spent", context do
+    run = start(context, loop(context, 2))
+
+    assert %Run{status: :failure} = run
+    assert %JobRun{attempt: 2} = run.jobs["code"]
+
+    assert %JobRun{
+             status: :failure,
+             error: "code ran 2 times, the most max-iterations allows" <> _rest
+           } =
+             run.jobs["review"]
+
+    {:ok, %Run{status: :running}} = Workflows.rerun(context.wardrik, run.id)
+    again = wait(run.id)
+
+    assert %Run{status: :success} = again
+    assert %JobRun{attempt: 3} = again.jobs["code"]
+  end
 end

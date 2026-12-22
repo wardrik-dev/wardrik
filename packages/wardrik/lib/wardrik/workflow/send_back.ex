@@ -24,6 +24,10 @@ defmodule Wardrik.Workflow.SendBack do
     * `max-iterations` - the most times `to` may run, its first time included. When this job would
       send work back once more, it fails instead. Defaults to `3`.
 
+  A job that the send-back runs again while it's running, such as one that runs beside this one,
+  is stopped where it is and starts again. A rerun of the run from this job, or from one before
+  it, counts iterations from `1` again.
+
   While a job runs again, `sent_back` holds `from` (the job that sent the work back), `feedback`
   and `iteration` (`2` the first time it runs again). It's `null` the first time.
   """

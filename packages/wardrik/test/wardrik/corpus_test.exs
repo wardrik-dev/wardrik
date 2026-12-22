@@ -235,7 +235,8 @@ defmodule Wardrik.CorpusTest do
     ended = Run.end_job(run, "test", {:success, %{"result" => "ok"}}, at)
 
     :ok = Records.put(%{store: store}, run)
-    :ok = Records.put(%{store: store}, %{ended | id: "wfr_2"})
+    sent = %{"code" => %{"from" => "review", "feedback" => "Add a test.", "iteration" => 2}}
+    :ok = Records.put(%{store: store}, %{ended | id: "wfr_2", sent_back: sent})
     :ok = Records.put_result(%{store: store}, "wfr_2/review/1/0", %{"verdict" => "approve"})
   end
 
