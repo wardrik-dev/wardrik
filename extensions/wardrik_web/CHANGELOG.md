@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.15 (2026-12-22)
 
 - A `ChoicePicker` with `filterable` has a search box that narrows its options by label. A
   `ChoicePicker` without a `variant` takes one option, as A2UI says. Before, it took several.

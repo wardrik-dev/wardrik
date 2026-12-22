@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-22)
 
 - `WardrikComputer.Runner` runs workflow steps in computers, one computer for each machine.
 

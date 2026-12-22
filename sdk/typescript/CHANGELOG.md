@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.15 (2026-12-22)
+
+- A trigger's `webhook.when` is one expression on `event`, the request's JSON body, such as
+  `"event.action == 'opened'"`, not a list of policy conditions.
+
 ## 0.1.14 (2026-12-22)
 
 - A pack preview's `missing` can list `credentials` and `channels`.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-22)
 
 - A `ChoicePicker` without a `variant` takes one option, as A2UI says, and a `filterable` one is
   a menu, which Slack filters as the person types. Before, a picker without a `variant` took

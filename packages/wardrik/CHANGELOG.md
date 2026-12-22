@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.14 (2026-12-22)
 
 - `Wardrik.Workflow` reads a workflow written as in GitHub Actions: jobs with `needs`, `if`,
   `runs-on`, `env`, `outputs` and steps that run a script (`run:`) or ask an agent (`agent:` with
