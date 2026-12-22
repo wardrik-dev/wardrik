@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- The Settings, Nodes and Health pages have the chat with the assistant. The assistant there
+  answers questions about what the page shows, such as why a health check failed or which agents
+  use the most memory. Each page tells the assistant its values: the settings, each node's
+  resource use and the agents that use the most memory, or each check with what it found and the
+  secrets that are missing. `WardrikWeb.PageChat.drawer/1` takes a `hint`, the line that the chat
+  shows before anyone writes, and `WardrikWeb.PageChat.describe_list/2` writes a list of lines
+  under a title for a page's context.
+
 ## 0.1.13 (2026-12-22)
 
 - Deleting, removing, clearing, disconnecting and stopping a tool call ask first, in a dialog that

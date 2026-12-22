@@ -4,6 +4,15 @@ defmodule WardrikWeb.NodesLive do
 
   import WardrikWeb.Components
 
+  alias WardrikWeb.PageChat
+
+  @prompts [
+    "Is any node under strain?",
+    "Which agents use the most memory, and why?"
+  ]
+
+  @described 10
+
   @every 5_000
   # Five minutes of samples, one every five seconds.
   @kept 60
@@ -16,7 +25,8 @@ defmodule WardrikWeb.NodesLive do
      socket
      |> assign(page_title: "Nodes", nodes: [], asleep: 0, states: nil, runtime: nil, history: %{})
      |> assign(agents: [], last: %{}, rates: %{}, error: nil, runtime_error: nil)
-     |> load()}
+     |> load()
+     |> PageChat.attach(&describe_chat/1)}
   end
 
   @impl true
@@ -115,6 +125,63 @@ defmodule WardrikWeb.NodesLive do
     |> Enum.sort_by(& &1["used_percent"], :desc)
   end
 
+  defp describe_chat(%{assigns: assigns}) do
+    [
+      "The person is writing from the dashboard's Nodes page. It shows the nodes in the cluster, their resource use, and the agents that use the most memory. It refreshes every 5 seconds.",
+      describe_states(assigns.states, assigns.asleep),
+      describe_nodes(assigns.runtime, assigns.nodes),
+      describe_agents(assigns.agents, assigns.rates)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n\n")
+  end
+
+  defp describe_states(nil, asleep), do: "#{asleep} agents are asleep."
+
+  defp describe_states(states, asleep),
+    do:
+      "#{states.running} agents are working, #{states.idle} are idle, #{states.parked} wait on a person, and #{asleep} are asleep."
+
+  defp describe_nodes(nil, nodes) do
+    nodes
+    |> Enum.map(&"- #{&1["name"]}: #{&1["agents"]} agents")
+    |> PageChat.describe_list("The nodes:")
+  end
+
+  defp describe_nodes(runtime, _nodes) do
+    runtime["nodes"]
+    |> Enum.map(&describe_node/1)
+    |> PageChat.describe_list("The nodes:")
+  end
+
+  defp describe_node(node) do
+    "- #{node["name"]}: #{node["agents"]} agents, up #{took(node["uptime_ms"])}, CPU #{cpu(node["scheduler_utilization"])}, run queue #{node["run_queue"]}, memory #{bytes(node["memory"]["total"])}, #{number(node["processes"]["count"])} processes" <>
+      describe_disks(disks(node))
+  end
+
+  defp describe_disks([]), do: ""
+
+  defp describe_disks(disks) do
+    disks
+    |> Enum.map_join(", ", &"#{&1["path"]} #{&1["used_percent"]}% used")
+    |> then(&", disks: #{&1}")
+  end
+
+  defp describe_agents([], _rates), do: nil
+
+  defp describe_agents(agents, rates) do
+    agents
+    |> Enum.take(@described)
+    |> Enum.map(&describe_agent(&1, rates))
+    |> PageChat.describe_list("The agents that use the most memory:")
+  end
+
+  defp describe_agent(agent, rates) do
+    rate = rate(rates[{agent["agent"], agent["conversation"]}])
+
+    "- #{agent["agent"]} in #{agent["title"] || agent["conversation"] || "no conversation"} on #{agent["node"]}: memory #{bytes(agent["memory_bytes"])}, mailbox #{number(agent["message_queue"])}, work per second #{rate}"
+  end
+
   defp cpu(value), do: "#{round(value * 100)}%"
 
   defp rate(nil), do: "—"
@@ -132,7 +199,7 @@ defmodule WardrikWeb.NodesLive do
   ]
 
   # Applications listed before "more applications".
-  @shown 8
+  @applications_shown 8
 
   # The memory the listed types don't cover: the runtime's own allocators, ports and the rest.
   defp other(memory) do
@@ -192,7 +259,12 @@ defmodule WardrikWeb.NodesLive do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, memory_types: @memory, shown: @shown)
+    assigns =
+      assign(assigns,
+        memory_types: @memory,
+        applications_shown: @applications_shown,
+        prompts: @prompts
+      )
 
     ~H"""
     <.head
@@ -404,10 +476,10 @@ defmodule WardrikWeb.NodesLive do
           What runs on this node<.tip text="Processes grouped by the application whose code they run. Each running agent adds one process, and one more for each turn or tool call in progress. Sleeping agents add none." />
         </h3>
         <div class="groups">
-          <.application :for={app <- Enum.take(applications(node), @shown)} app={app} />
-          <details :if={length(applications(node)) > @shown} class="group">
-            <summary>{length(applications(node)) - @shown} more applications</summary>
-            <.application :for={app <- Enum.drop(applications(node), @shown)} app={app} />
+          <.application :for={app <- Enum.take(applications(node), @applications_shown)} app={app} />
+          <details :if={length(applications(node)) > @applications_shown} class="group">
+            <summary>{length(applications(node)) - @applications_shown} more applications</summary>
+            <.application :for={app <- Enum.drop(applications(node), @applications_shown)} app={app} />
           </details>
         </div>
       </div>
@@ -451,6 +523,18 @@ defmodule WardrikWeb.NodesLive do
       </table>
       <div :if={@agents == []} class="empty">No agents are running.</div>
     </div>
+
+    <PageChat.toggle chat={@chat} open={@chat_open} />
+    <PageChat.drawer
+      chat={@chat}
+      open={@chat_open}
+      items={@streams.items}
+      more={@more}
+      shown={@shown}
+      working={@chat_working}
+      prompts={@prompts}
+      hint="The assistant sees these nodes and agents. Ask it what the numbers mean."
+    />
     """
   end
 end

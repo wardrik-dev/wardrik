@@ -5,13 +5,21 @@ defmodule WardrikWeb.HealthLive do
   import WardrikWeb.Components
 
   alias WardrikWeb.Deployment
+  alias WardrikWeb.PageChat
 
   @order %{"fail" => 0, "warn" => 1, "ok" => 2}
+
+  @prompts [
+    "Why did a check fail, and how do I fix it?",
+    "What should I fix first?"
+  ]
 
   @impl true
   def mount(_params, _session, socket) do
     socket =
-      assign(socket, page_title: "Health", checks: nil, missing: [], restart: [], error: nil)
+      socket
+      |> assign(page_title: "Health", checks: nil, missing: [], restart: [], error: nil)
+      |> PageChat.attach(&describe_chat/1)
 
     {:ok, if(connected?(socket), do: check(socket), else: socket)}
   end
@@ -84,6 +92,40 @@ defmodule WardrikWeb.HealthLive do
   defp pluralize(1, thing), do: "1 #{thing}"
   defp pluralize(count, thing), do: "#{count} #{thing}s"
 
+  defp describe_chat(%{assigns: assigns}) do
+    [
+      "The person is writing from the dashboard's Health page. It checks this deployment's settings, secrets, storage and the services it connects to.",
+      describe_checks(assigns.error, assigns.checks),
+      describe_missing(assigns.missing)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n\n")
+  end
+
+  defp describe_checks(nil, nil), do: "The checks are still running."
+
+  defp describe_checks(nil, checks) do
+    checks
+    |> Enum.map(&describe_check/1)
+    |> PageChat.describe_list("The checks found:")
+  end
+
+  defp describe_checks(error, _checks), do: "The checks couldn't run: #{error}"
+
+  defp describe_check(check),
+    do: "- #{check["name"]}: #{label(check["status"])}. #{check["found"]}"
+
+  defp describe_missing([]), do: nil
+
+  defp describe_missing(missing) do
+    missing
+    |> Enum.map(&describe_secret/1)
+    |> PageChat.describe_list("These secrets are missing:")
+  end
+
+  defp describe_secret(secret),
+    do: "- #{secret["name"]}: #{secret["ask"]} Needed by #{Enum.join(secret["uses"], "; ")}."
+
   defp pill("ok"), do: "ok"
   defp pill("warn"), do: "waiting"
   defp pill("fail"), do: "failed"
@@ -94,6 +136,8 @@ defmodule WardrikWeb.HealthLive do
 
   @impl true
   def render(assigns) do
+    assigns = assign(assigns, :prompts, @prompts)
+
     ~H"""
     <.head
       title="Health"
@@ -157,6 +201,18 @@ defmodule WardrikWeb.HealthLive do
         </tbody>
       </table>
     </div>
+
+    <PageChat.toggle chat={@chat} open={@chat_open} />
+    <PageChat.drawer
+      chat={@chat}
+      open={@chat_open}
+      items={@streams.items}
+      more={@more}
+      shown={@shown}
+      working={@chat_working}
+      prompts={@prompts}
+      hint="The assistant sees these checks. Ask it why one failed or what to do next."
+    />
     """
   end
 end

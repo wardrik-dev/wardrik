@@ -219,6 +219,58 @@ defmodule WardrikWeb.PageChatTest do
     end
   end
 
+  for {path, label, prompt, seen} <- [
+        {"health", "Health", "What should I fix first?", "- mcp notes: failed. doesn't answer"},
+        {"nodes", "Nodes", "Is any node under strain?", "- wardrik@box1: 12 agents, up 1d"},
+        {"settings", "Settings", "What does each setting here do?", "- max_per_node: 200"}
+      ] do
+    test "the #{label} page has a chat that answers questions about what it shows", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, "/ops/#{unquote(path)}")
+      render_async(view)
+
+      view
+      |> element("#page-chat-open")
+      |> render_click()
+
+      assert has_element?(view, "#page-chat-prompts .sub", "Ask it")
+      refute has_element?(view, "#page-chat-prompts .sub", "add or change")
+
+      view
+      |> element("#page-chat-prompts .prompt", unquote(prompt))
+      |> render_click()
+
+      render_async(view)
+
+      assert {"agent.ask", %{"agent" => "assistant"} = input} = find_ask("agent.ask")
+      assert input["content"] == unquote(prompt)
+      assert input["context"] =~ "dashboard's #{unquote(label)} page."
+      assert input["context"] =~ unquote(seen)
+    end
+  end
+
+  test "the Health page tells the assistant which secrets are missing and what each is for", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/health")
+    render_async(view)
+
+    view
+    |> element("#page-chat-open")
+    |> render_click()
+
+    view
+    |> form("#page-chat .composer")
+    |> render_submit(%{"content" => "Why did mcp notes fail?"})
+
+    render_async(view)
+
+    assert {"agent.ask", input} = find_ask("agent.ask")
+    assert input["context"] =~ "These secrets are missing:"
+    assert input["context"] =~ "A Brave Search API key."
+  end
+
   test "the Policies page describes the policy that is open, and shows the answer", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/policies?policy=careful")
 
