@@ -123,6 +123,26 @@ defmodule WardrikWeb.WorkflowsTest do
              find_ask("workflow_runs.rerun")
   end
 
+  test "draws the run's jobs as a graph, and shows the steps of the job pressed", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue&run=wfr_1")
+
+    assert has_element?(view, ".run-node.open", "test")
+    assert has_element?(view, ".run-node", "Build the app")
+    assert has_element?(view, ".run-node", "1m 05s")
+    assert has_element?(view, ".run-node", "12s")
+    assert has_element?(view, ".run-graph .edge")
+    assert has_element?(view, ".run-graph .send-back", "sent back: run 2 of 3")
+    refute has_element?(view, ".run-job pre", "built")
+
+    view
+    |> element(".run-node", "Build the app")
+    |> render_click()
+
+    assert has_element?(view, ".run-node.open", "Build the app")
+    assert has_element?(view, ".run-job pre", "built")
+    refute has_element?(view, ".run-job pre", "1 test, 1 failure")
+  end
+
   test "shows the assistant's workflow in the editor, and Save lets its call go ahead", %{
     conn: conn
   } do

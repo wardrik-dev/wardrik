@@ -3,6 +3,8 @@ defmodule Wardrik.Operations.WorkflowRuns do
 
   alias Wardrik.Error
   alias Wardrik.Scope
+  alias Wardrik.Workflow.Job
+  alias Wardrik.Workflow.SendBack
   alias Wardrik.Workflows.Engine
   alias Wardrik.Workflows.JobRun
   alias Wardrik.Workflows.Run
@@ -51,7 +53,7 @@ defmodule Wardrik.Operations.WorkflowRuns do
   @doc "Returns `run` as the operations give it, with each job after the jobs that it needs."
   @spec show(Run.t()) :: map()
   def show(%Run{} = run) do
-    jobs = Enum.map(run.workflow.jobs, &show_job(run.jobs[&1.id]))
+    jobs = Enum.map(run.workflow.jobs, &show_graph(run, &1))
 
     run
     |> summarize()
@@ -78,6 +80,28 @@ defmodule Wardrik.Operations.WorkflowRuns do
       "finished_at" => show_time(run.finished_at)
     }
   end
+
+  defp show_graph(%Run{} = run, %Job{} = job) do
+    run.jobs
+    |> Map.fetch!(job.id)
+    |> show_job()
+    |> Map.merge(%{
+      "name" => job.name,
+      "needs" => job.needs,
+      "send_back" => show_send_back(job.send_back),
+      "sent_back" => show_sent_back(run.sent_back[job.id])
+    })
+  end
+
+  defp show_send_back(nil), do: nil
+
+  defp show_send_back(%SendBack{to: to, max_iterations: max}),
+    do: %{"to" => to, "max_iterations" => max}
+
+  defp show_sent_back(nil), do: nil
+
+  defp show_sent_back(%{"from" => from, "iteration" => iteration}),
+    do: %{"from" => from, "iteration" => iteration}
 
   defp show_job(%JobRun{instances: []} = job), do: show_instance(job)
 

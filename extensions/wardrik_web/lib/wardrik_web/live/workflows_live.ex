@@ -8,6 +8,7 @@ defmodule WardrikWeb.WorkflowsLive do
   alias WardrikWeb.Follow
   alias WardrikWeb.Owners
   alias WardrikWeb.PageChat
+  alias WardrikWeb.RunGraph
   alias WardrikWeb.SettingPage
   alias WardrikWeb.Timeline
   alias WardrikWeb.YamlForm
@@ -62,6 +63,8 @@ defmodule WardrikWeb.WorkflowsLive do
         error: nil,
         runs: [],
         run: nil,
+        job: nil,
+        now: nil,
         call: nil
       )
       |> PageChat.init()
@@ -173,8 +176,13 @@ defmodule WardrikWeb.WorkflowsLive do
 
   defp show_run(socket, run) do
     socket
-    |> assign(:run, run)
+    |> assign(run: run, now: DateTime.utc_now())
+    |> assign(:job, choose_job(socket.assigns[:job], run["jobs"]))
     |> follow_run()
+  end
+
+  defp choose_job(open, jobs) do
+    if Enum.any?(jobs, &(&1["id"] == open)), do: open, else: RunGraph.choose(jobs)
   end
 
   defp refresh(socket, run) do
@@ -220,6 +228,7 @@ defmodule WardrikWeb.WorkflowsLive do
       {:noreply, deny_call(socket, "The person discarded the assistant's workflow on the page.")}
 
   def handle_event("remove", _params, socket), do: {:noreply, remove(socket)}
+  def handle_event("job", %{"id" => id}, socket), do: {:noreply, assign(socket, :job, id)}
   def handle_event("run", params, socket), do: {:noreply, run(socket, params["inputs"] || %{})}
 
   def handle_event(event, _params, socket) when event in ~w(cancel rerun),
@@ -720,7 +729,8 @@ defmodule WardrikWeb.WorkflowsLive do
             </button>
           </header>
           <div class="body run-jobs">
-            <.run_job :for={job <- @run["jobs"]} job={job} />
+            <RunGraph.graph jobs={@run["jobs"]} open={@job} now={@now} />
+            <.run_job :for={job <- @run["jobs"]} :if={job["id"] == @job} job={job} />
           </div>
         </div>
       </div>

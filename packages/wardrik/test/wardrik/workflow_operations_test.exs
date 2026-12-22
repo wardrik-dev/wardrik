@@ -166,6 +166,50 @@ defmodule Wardrik.WorkflowOperationsTest do
              })
   end
 
+  test "gives each job its needs, its send-back and what sent it back", context do
+    count = "n=$(cat count 2>/dev/null || echo 0); echo $((n + 1)) > count"
+    check = "if [ \"$(cat count)\" -lt 2 ]; then echo again=yes; else echo again=no; fi"
+
+    workflow = %{
+      "jobs" => %{
+        "make" => %{"runs-on" => "box", "steps" => [%{"run" => count}]},
+        "check" => %{
+          "name" => "Check the count",
+          "needs" => "make",
+          "runs-on" => "box",
+          "steps" => [%{"id" => "c", "run" => check <> " >> \"$WARDRIK_OUTPUT\""}],
+          "send-back" => %{"to" => "make", "if" => "${{ steps.c.outputs.again == 'yes' }}"}
+        }
+      }
+    }
+
+    run!(context.scope, "workflows.put", %{
+      "owner" => "acme",
+      "name" => "loop",
+      "workflow" => workflow
+    })
+
+    started = run!(context.scope, "workflows.run", %{"owner" => "acme", "name" => "loop"})
+
+    assert %{"status" => "success", "jobs" => [make, check]} = wait(context, started["id"])
+
+    assert %{
+             "id" => "make",
+             "name" => "make",
+             "needs" => [],
+             "attempt" => 2,
+             "send_back" => nil,
+             "sent_back" => %{"from" => "check", "iteration" => 2}
+           } = make
+
+    assert %{
+             "name" => "Check the count",
+             "needs" => ["make"],
+             "send_back" => %{"to" => "make", "max_iterations" => 3},
+             "sent_back" => nil
+           } = check
+  end
+
   test "cancels a run", context do
     run!(context.scope, "workflows.put", %{
       "owner" => "acme",

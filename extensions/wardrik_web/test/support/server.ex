@@ -681,14 +681,36 @@ defmodule WardrikWeb.Test.Server do
       "log" => "1 test, 1 failure"
     }
 
+    build = %{
+      "id" => "build",
+      "name" => "Build the app",
+      "needs" => [],
+      "send_back" => nil,
+      "sent_back" => %{"from" => "test", "iteration" => 2},
+      "status" => "success",
+      "attempt" => 2,
+      "error" => nil,
+      "matrix" => nil,
+      "steps" => [%{step | "outcome" => "success", "conclusion" => "success", "log" => "built"}],
+      "outputs" => %{},
+      "started_at" => "2026-12-22T10:00:00Z",
+      "finished_at" => "2026-12-22T10:01:05Z"
+    }
+
     job = %{
       "id" => "test",
+      "name" => "test",
+      "needs" => ["build"],
+      "send_back" => %{"to" => "build", "max_iterations" => 3},
+      "sent_back" => nil,
       "status" => "failure",
       "attempt" => 2,
       "error" => nil,
       "matrix" => nil,
       "steps" => [step],
-      "outputs" => %{}
+      "outputs" => %{},
+      "started_at" => "2026-12-22T10:01:05Z",
+      "finished_at" => "2026-12-22T10:01:17Z"
     }
 
     %{
@@ -700,7 +722,7 @@ defmodule WardrikWeb.Test.Server do
       "inputs" => %{"issue" => "42"},
       "started_at" => "2026-12-22T10:00:00Z",
       "finished_at" => nil,
-      "jobs" => [job]
+      "jobs" => [build, job]
     }
   end
 

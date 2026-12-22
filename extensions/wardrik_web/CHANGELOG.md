@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Workflows page draws a run's jobs as a graph. An arrow joins each job to the jobs that it
+  needs, and a dashed arrow shows where a job can send its work back to, with the times the earlier
+  job has run. Each job shows its status, duration and step count, and updates while the run
+  continues. Pressing a job shows its steps and logs below the graph.
 - `WardrikWeb.Workflows` turns on the Workflows page. The page lists an owner's workflows, and
   you edit each workflow as YAML. The page checks the YAML as you type. You start a run with a
   form for the workflow's inputs. While a run continues, the page shows each job, step and log,

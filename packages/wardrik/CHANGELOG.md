@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Each job of a workflow run, as `workflow_runs.get` gives it, has its `name`, the jobs that it
+  `needs`, its `send_back` (`to` and `max_iterations`), and its `sent_back` (`from` and
+  `iteration`) when a send-back ran it again.
 - `Wardrik.AgentDirectory` and the `:directory` option let workflow steps name agents by the
   names their owners gave them. A step's `agent` is looked up among the run owner's agents.
   Without a directory, it is the agent's ID, as before.
