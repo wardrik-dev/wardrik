@@ -31,10 +31,10 @@ brew services restart wardrik
 In Docker, start a new container with the same volumes:
 
 ```sh
-docker pull ghcr.io/wardrik-dev/wardrik:0.1.18
+docker pull ghcr.io/wardrik-dev/wardrik:0.1.19
 docker rm -f wardrik
 docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
-  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.18
+  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.19
 ```
 
 A release reads everything that 0.1.0-rc.14 or a later release stored. Upgrading from those
@@ -42,6 +42,20 @@ releases doesn't require emptying the store. The one exception is in
 [To 0.1.8](#to-018-the-knowledge-option-and-what-people-own).
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
+
+### To 0.1.19: a webhook's `when`
+
+A webhook trigger's `when` is now one expression on `event`, the request's JSON body, such as
+`when: "event.action == 'opened'"`. Wardrik refuses a `when` written as policy conditions, such as
+`when: "action = opened"`, in an agent file or in `config.yaml`, and the problem shows the
+expression to write instead. Triggers that agents saved for themselves are rewritten when they are
+read, so they need no step. To upgrade:
+
+1. Find each `when` in your agent files and in `config.yaml`.
+2. Write it as an expression. For example, `action = completed, workflow_run.conclusion = failure`
+   becomes `event.action == 'completed' && event.workflow_run.conclusion == 'failure'`. A value
+   that was `*` becomes `!= null`. See the [Expressions](/reference/expressions/) reference.
+3. Run `wardrik doctor`, then `wardrik reload`.
 
 ### To 0.1.16: the assistant's built-in instructions
 

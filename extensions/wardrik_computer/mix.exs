@@ -4,7 +4,7 @@ defmodule WardrikComputer.MixProject do
   def project do
     [
       app: :wardrik_computer,
-      version: "0.1.1",
+      version: "0.1.2",
       elixir: "~> 1.20",
       description:
         "Computers for agents: each piece of work gets a machine of its own to run commands, start an app and check it.",
@@ -70,7 +70,7 @@ defmodule WardrikComputer.MixProject do
 
   defp deps do
     [
-      sibling(:wardrik_core, "~> 0.1.0"),
+      sibling(:wardrik_core, "~> 0.1.8"),
       {:nimble_options, "~> 1.1"},
       {:req, "~> 0.7"},
       {:telemetry, "~> 1.2"},

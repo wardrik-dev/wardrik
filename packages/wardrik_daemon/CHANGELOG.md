@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.19 (2026-12-22)
 
 - A webhook trigger's `when` in an agent file or `config.yaml` is an expression on `event`, the
   request's JSON body, such as `when: "event.action == 'opened'"`. A `when` written as policy

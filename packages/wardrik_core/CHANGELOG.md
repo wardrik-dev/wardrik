@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-22)
 
 - `Wardrik.Runner` runs a workflow's shell steps on a machine. `Wardrik.Runner.Step` is what it
   runs, `Wardrik.Runner.Result` is how a step ended, and `Wardrik.Runner.Script` builds the script

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.13 (2026-12-22)
 
 - A trigger's `webhook.when` is one expression on `event`, the request's JSON body, such as
   `"event.action == 'opened'"`. `Wardrik.Trigger.Webhook`'s `conditions` field is now `when`.
