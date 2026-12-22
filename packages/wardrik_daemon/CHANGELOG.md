@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.17 (2026-12-22)
 
 - `POST /v1/owners/{owner}/packs/preview` shows what installing a pack would do, and
   `POST /v1/owners/{owner}/packs` installs it: its secrets, servers, APIs, computers, notify
@@ -9,6 +9,10 @@
 - An agent's `self/*` tools work without a binding: an agent reads itself and sets and removes its
   own triggers, and its policy decides whether each change waits for a person. Before, an agent
   with no binding for `agent:NAME` got "There's no agent" from each of these tools.
+- A webhook trigger can check an HMAC-SHA256 signature in a header that it names. On the dashboard,
+  deleting, removing, clearing and disconnecting ask first in a dialog, and the Knowledge, Policies
+  and Connections pages have the chat with the assistant. It comes with wardrik 0.1.13 and
+  wardrik_web 0.1.13.
 
 ## 0.1.16 (2026-12-21)
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.13 (2026-12-22)
 
 - A webhook trigger with `verify: hmac` checks the HMAC-SHA256 of the request's body, sent as
   hexadecimal in the header that `header` names, after an optional `prefix` such as `sha256=`.
