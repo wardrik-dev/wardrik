@@ -51,6 +51,7 @@ defmodule WardrikWeb.AgentLive do
       |> Timeline.init()
       |> assign(runtime: nil, runtime_at: nil, work: nil)
       |> assign(:nodes, nodes(socket.assigns.scope))
+      |> assign(:source, read_source(socket.assigns.scope, agent))
 
     if connected?(socket), do: :timer.send_interval(5_000, :refresh)
     {:ok, runtime(socket)}
@@ -180,6 +181,13 @@ defmodule WardrikWeb.AgentLive do
   end
 
   # Older servers don't have agent.runtime. A sleeping agent has no runtime.
+  defp read_source(scope, agent) do
+    case Wardrik.Scope.run(scope, "agent.definition", %{"agent" => agent}) do
+      {:ok, answer} -> answer["source"]
+      {:error, _error} -> nil
+    end
+  end
+
   defp runtime(socket) do
     with %{} <- WardrikProtocol.operation("agent.runtime"),
          {:ok, runtime} <-
@@ -335,7 +343,7 @@ defmodule WardrikWeb.AgentLive do
           data-confirm="Clear this agent's history? This can't be undone."
         >Clear history</button>
         <button
-          :if={!@conversation}
+          :if={!@conversation && @source != "config"}
           class="btn danger"
           phx-click="forget"
           data-confirm={"Delete #{@agent}? Its definition, history and triggers are deleted. This can't be undone."}

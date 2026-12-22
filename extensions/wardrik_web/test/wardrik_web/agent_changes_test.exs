@@ -72,6 +72,14 @@ defmodule WardrikWeb.AgentChangesTest do
     refute Map.has_key?(copied, "triggers")
   end
 
+  test "offers Delete only for an agent that no file defines", %{conn: conn} do
+    {:ok, filed, _html} = live(conn, "/ops/agents/filed")
+    refute has_element?(filed, "button[phx-click=forget]")
+
+    {:ok, triage, _html} = live(conn, "/ops/agents/triage")
+    assert has_element?(triage, "button[phx-click=forget]")
+  end
+
   test "adds and removes triggers", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/agents/triage?tab=triggers")
     assert html =~ "sweep"

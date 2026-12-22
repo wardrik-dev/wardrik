@@ -2,6 +2,8 @@
 
 ## 0.1.14 (2026-12-22)
 
+- An agent's page shows no Delete button when a file in `agents/` defines the agent. Deleting
+  such an agent only failed; the file is what removes it.
 - The Settings, Nodes and Health pages have the chat with the assistant. The assistant there
   answers questions about what the page shows, such as why a health check failed or which agents
   use the most memory. Each page tells the assistant its values: the settings, each node's
