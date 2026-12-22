@@ -21,6 +21,7 @@ defmodule WardrikDaemon.Owners do
     :channel,
     :provider,
     :knowledge,
+    :workflow,
     :connection,
     :agents
   ]
@@ -104,7 +105,8 @@ defmodule WardrikDaemon.Owners do
   end
 
   @doc """
-  Returns the org a resource is in, or `nil` for the deployment's things, tokens and unknown agents.
+  Returns the org a resource is in, or `nil` for the deployment's things, runners, tokens and
+  unknown agents.
 
       WardrikDaemon.Owners.org_of(store, {:agent, "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN"})
       #=> "acme"
@@ -121,6 +123,7 @@ defmodule WardrikDaemon.Owners do
   def org_of(_store, {kind, owner}) when kind in @held, do: org(owner)
   def org_of(_store, {:deployment, _name}), do: nil
   def org_of(_store, {:token, _id}), do: nil
+  def org_of(_store, {:runner, _name}), do: nil
 
   @doc """
   Returns whether `owner` is `within`, or a person in the org `within`.

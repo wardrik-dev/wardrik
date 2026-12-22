@@ -184,28 +184,19 @@ defmodule WardrikWeb.SettingsLive do
     reload = fn socket ->
       socket
       |> PageChat.reload(tool)
-      |> show_call()
+      |> PageChat.show_call(&take_call/2)
     end
 
     put = fn change, socket ->
       change
       |> PageChat.put_change(socket, tool)
-      |> show_call()
+      |> PageChat.show_call(&take_call/2)
     end
 
     {:noreply, Follow.handle(message, socket, reload, on_event: put)}
   end
 
-  defp show_call({socket, :unchanged}), do: socket
-  defp show_call({socket, :idle}), do: assign(socket, :call, nil)
-  defp show_call({socket, :working}), do: assign(socket, :call, :working)
-
-  defp show_call(
-         {%{assigns: %{call: %{id: id, state: state}}} = socket, {:call, %{id: id, state: state}}}
-       ),
-       do: socket
-
-  defp show_call({socket, {:call, call}}) do
+  defp take_call(socket, call) do
     socket
     |> fill(call)
     |> assign(:call, call)
@@ -374,24 +365,6 @@ defmodule WardrikWeb.SettingsLive do
   defp title(opened, _name, noun) when opened in [nil, :copy], do: "New #{noun}"
   defp title(_opened, name, _noun), do: name
 
-  defp name_state(nil), do: nil
-  defp name_state(:working), do: "working"
-  defp name_state(%{state: {:waiting, _interrupt}}), do: "waiting"
-  defp name_state(%{state: :running}), do: "saving"
-  defp name_state(%{state: :ok}), do: "saved"
-  defp name_state(%{state: {:error, _why}}), do: "error"
-
-  defp describe_call(:working, _noun), do: "The assistant is working on your request…"
-
-  defp describe_call(%{state: {:waiting, _interrupt}}, noun),
-    do: "The assistant filled in this form. Press Save to let the assistant save the #{noun}."
-
-  defp describe_call(%{state: :running}, noun), do: "The assistant is saving the #{noun}…"
-  defp describe_call(%{state: :ok}, noun), do: "The assistant saved the #{noun}."
-
-  defp describe_call(%{state: {:error, why}}, noun),
-    do: "The assistant couldn't save the #{noun}. #{why}"
-
   defp choose_prompts(%{empty: prompts}, [], nil), do: prompts
   defp choose_prompts(%{open: prompts}, _items, opened) when opened != nil, do: prompts
   defp choose_prompts(prompts, _items, _opened), do: Map.get(prompts, :any, [])
@@ -464,7 +437,7 @@ defmodule WardrikWeb.SettingsLive do
       :if={!@error}
       id="settings-form"
       class={["card", @call && "assisted"]}
-      data-call={name_state(@call)}
+      data-call={PageChat.name_call(@call)}
       phx-change="change"
       phx-submit="save"
     >
@@ -474,10 +447,14 @@ defmodule WardrikWeb.SettingsLive do
       </header>
       <div class="body">
         <div :if={@call} id="settings-call" class="call" role="status">
-          <span :if={name_state(@call) in ~w(working saving)} class="dot-pulse" aria-hidden="true"></span>
-          {describe_call(@call, @page.noun)}
+          <span
+            :if={PageChat.name_call(@call) in ~w(working saving)}
+            class="dot-pulse"
+            aria-hidden="true"
+          ></span>
+          {PageChat.describe_call(@call, @page.noun)}
           <button
-            :if={name_state(@call) == "waiting"}
+            :if={PageChat.name_call(@call) == "waiting"}
             type="button"
             class="btn small"
             phx-click="discard"

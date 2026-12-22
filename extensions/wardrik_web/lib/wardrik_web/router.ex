@@ -43,7 +43,8 @@ defmodule WardrikWeb.Router do
               `:secrets`, `:notify_targets`, `:oauth_apps`, `:computers`, `:apis`, `:channels` and `:prices` take a
               `WardrikWeb.Settings`.
               `:connections` takes a `WardrikWeb.Connections`, `:knowledge` takes a
-              `WardrikWeb.Knowledge`, and `:policies` takes a `WardrikWeb.Policies`.
+              `WardrikWeb.Knowledge`, `:policies` takes a `WardrikWeb.Policies`, and `:workflows` takes a
+              `WardrikWeb.Workflows`.
               """
             ],
             deployment: [

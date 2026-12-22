@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The `ops` tool group's summary names workflows, so agents with `ops/` tools find the workflow
+  operations.
+
 - Owners save workflows and run them through operations: `workflows.put`, `workflows.run`,
   `workflow_runs.get`, `workflow_runs.rerun` and the rest, which `Wardrik.Workflows` and
   `Wardrik.WorkflowRuns` call. The `:workflows` option declares the deployment's own, which no

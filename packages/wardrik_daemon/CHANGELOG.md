@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The dashboard has a Workflows page. The assistant reads, saves, removes and runs workflows, and
+  follows, cancels and reruns their runs, through its `ops/workflows.*` and `ops/workflow_runs.*`
+  tools. The built-in `workers` and `maintainer` roles cover `workflow`. `runner` and `workflow`
+  are kinds that roles can name. An owner manages its own workflows, and a workflow run acts as
+  the person who started it. Runners are the deployment's, so only a binding in `deployment` or
+  `"*"` reaches them.
+
 ## 0.1.19 (2026-12-22)
 
 - A webhook trigger's `when` in an agent file or `config.yaml` is an expression on `event`, the

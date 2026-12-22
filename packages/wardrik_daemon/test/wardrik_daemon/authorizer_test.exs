@@ -357,6 +357,28 @@ defmodule WardrikDaemon.AuthorizerTest do
     assert decide(access, helper ++ read) == :ok
   end
 
+  test "workflows are held like policies, a run acts as its starter, runners are the deployment's",
+       %{
+         access: access
+       } do
+    put = [action: "workflow.put", resource: {:workflow, "payments"}]
+    use = [action: "runner.use", resource: {:runner, "box"}]
+
+    assert decide(access, [principal: "payments/@ana"] ++ put) == :ok
+    assert decide(access, [principal: "payments/@dee"] ++ put) == {:error, :forbidden}
+    assert decide(access, [principal: "growth/@bo"] ++ put) == {:error, :not_found}
+    assert decide(access, [principal: "payments/@ana"] ++ use) == {:error, :not_found}
+    assert decide(access, [principal: "admin"] ++ use) == :ok
+
+    ask = [action: "agent.ask", resource: {:agent, "growth/triage"}, actor: {:workflow, "wfr_1"}]
+    assert decide(access, [principal: "growth/@bo"] ++ ask) == :ok
+    assert decide(access, [principal: "payments/@dee"] ++ ask) == {:error, :not_found}
+
+    own = [action: "workflow.run", resource: {:workflow, "growth/@jon"}]
+    assert decide(access, [principal: "growth/@jon"] ++ own) == :ok
+    assert decide(access, [principal: "growth/@ana"] ++ own) == {:error, :not_found}
+  end
+
   test "the deployment needs a binding in every org", %{access: access} do
     for principal <- ["payments/@ana", "payments"] do
       assert decide(access,

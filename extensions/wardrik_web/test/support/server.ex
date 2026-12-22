@@ -609,7 +609,100 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("secrets.put", _input), do: {:ok, nil}
 
+  defp reply("workflows.list", %{"owner" => "deployment"}),
+    do: {:ok, %{"workflows" => [workflow_entry("deployment", "nightly", "config")]}}
+
+  defp reply("workflows.list", %{"owner" => owner}),
+    do: {:ok, %{"workflows" => [workflow_entry(owner, "fix-issue", "runtime")]}}
+
+  defp reply("workflows.check", %{"workflow" => %{"jobs" => jobs}}) when not is_map(jobs),
+    do: {:ok, %{"valid" => false, "problem" => "The workflow doesn't read: jobs is a map."}}
+
+  defp reply("workflows.check", _input), do: {:ok, %{"valid" => true}}
+
+  defp reply("workflows.put", %{"owner" => owner, "name" => name, "workflow" => workflow}),
+    do: {:ok, %{"owner" => owner, "name" => name, "source" => "runtime", "workflow" => workflow}}
+
+  defp reply("workflows.remove", %{"owner" => owner, "name" => name}),
+    do: {:ok, workflow_entry(owner, name, "runtime")}
+
+  defp reply("workflows.run", %{"owner" => owner}),
+    do: {:ok, workflow_run(owner, "wfr_new", "running")}
+
+  defp reply("workflow_runs.list", %{"owner" => owner}) do
+    run =
+      owner
+      |> workflow_run("wfr_1", "failure")
+      |> Map.delete("jobs")
+
+    {:ok, %{"runs" => [run]}}
+  end
+
+  defp reply("workflow_runs.get", %{"owner" => owner, "run" => "wfr_new"}),
+    do: {:ok, workflow_run(owner, "wfr_new", "running")}
+
+  defp reply("workflow_runs.get", %{"owner" => owner, "run" => id}),
+    do: {:ok, workflow_run(owner, id, "failure")}
+
+  defp reply("workflow_runs.rerun", %{"owner" => owner, "run" => id}),
+    do: {:ok, workflow_run(owner, id, "running")}
+
+  defp reply("workflow_runs.cancel", %{"owner" => owner, "run" => id}),
+    do: {:ok, workflow_run(owner, id, "cancelled")}
+
   defp reply(_id, _input), do: {:error, Wardrik.Error.new(:forbidden, "Not in this test.")}
+
+  defp workflow_entry(owner, name, source) do
+    workflow = %{
+      "name" => name,
+      "on" => %{
+        "workflow_dispatch" => %{
+          "inputs" => %{
+            "issue" => %{"required" => true, "description" => "The issue to fix."},
+            "level" => %{"type" => "choice", "options" => ["low", "high"], "default" => "low"},
+            "dry" => %{"type" => "boolean"}
+          }
+        }
+      },
+      "jobs" => %{"test" => %{"runs-on" => "box", "steps" => [%{"run" => "mix test"}]}}
+    }
+
+    %{"owner" => owner, "name" => name, "source" => source, "workflow" => workflow}
+  end
+
+  defp workflow_run(owner, id, status) do
+    step = %{
+      "id" => "step-1",
+      "name" => "step-1",
+      "outcome" => "failure",
+      "conclusion" => "failure",
+      "outputs" => %{},
+      "summary" => "",
+      "log" => "1 test, 1 failure"
+    }
+
+    job = %{
+      "id" => "test",
+      "status" => "failure",
+      "attempt" => 2,
+      "error" => nil,
+      "matrix" => nil,
+      "steps" => [step],
+      "outputs" => %{}
+    }
+
+    %{
+      "id" => id,
+      "owner" => owner,
+      "workflow" => "fix-issue",
+      "status" => status,
+      "principal" => "acme/@ana",
+      "inputs" => %{"issue" => "42"},
+      "started_at" => "2026-12-22T10:00:00Z",
+      "finished_at" => nil,
+      "jobs" => [job]
+    }
+  end
 
   defp describe_file(path, content),
     do: %{

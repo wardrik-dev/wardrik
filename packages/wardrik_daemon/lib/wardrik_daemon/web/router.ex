@@ -27,6 +27,7 @@ defmodule WardrikDaemon.Web.Router do
       settings: [
         knowledge: {WardrikDaemon.Web.KnowledgeOwners, []},
         policies: {WardrikDaemon.Web.PolicyOwners, []},
+        workflows: {WardrikDaemon.Web.WorkflowOwners, []},
         servers:
           {WardrikDaemon.Web.Settings,
            kind: "servers",

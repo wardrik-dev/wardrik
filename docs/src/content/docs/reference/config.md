@@ -146,7 +146,7 @@ bindings:
 | Rule key | Description |
 | --- | --- |
 | `verbs` | the operation name after the dot (`ask` for `agent.ask`), or `"*"` |
-| `kinds` | `agent`, `ceiling`, `computer`, `connection`, `deployment`, `mcp_server`, `notify_target`, `policy`, `provider`, `secret`, `token`, or `"*"` |
+| `kinds` | `agent`, `ceiling`, `computer`, `connection`, `deployment`, `mcp_server`, `notify_target`, `policy`, `provider`, `runner`, `secret`, `token`, `workflow`, or `"*"` |
 | `names` | exact resources: agents by name, other kinds by ID; default: all |
 
 | Binding key | Description |
@@ -164,6 +164,9 @@ bindings:
   the same name replaces either one.
 - Only `admin` covers what other people own. See [Built-in rules](/run/orgs/#built-in-rules).
 - Tokens aren't in an org, so only a binding in `"*"` applies to `token`.
+- `use` on `runner` lets a workflow run its `run:` steps on that runner's machines. Runners are
+  the deployment's, so only a binding in `deployment` or `"*"` reaches them. Of the built-in roles,
+  only `admin` and `operator` cover `use` on them.
 
 Owners, agents, chat members and errors follow [built-in rules](/run/orgs/#built-in-rules).
 
