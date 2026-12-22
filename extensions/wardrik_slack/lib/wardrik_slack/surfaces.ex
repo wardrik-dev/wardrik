@@ -18,7 +18,9 @@ defmodule WardrikSlack.Surfaces do
     * Buttons next to each other share a row. A button that opens a URL is a link button.
     * `TextField` is a text or number input, `CheckBox` a checkbox, `ChoicePicker` radio buttons,
       checkboxes or a menu, `DateTimeInput` a date, time or date-and-time picker, and `Slider` a
-      number input bounded to its range.
+      number input bounded to its range. A `ChoicePicker` takes one option unless its `variant` is
+      `multipleSelection`. A `filterable` one is always a menu, which Slack filters as the person
+      types.
 
   An input bound to the data model has its path in its action ID, so `WardrikSlack.Clicks` can write
   what the person entered back into the data model when they click a button. An input bound to
@@ -297,8 +299,9 @@ defmodule WardrikSlack.Surfaces do
 
     chosen = read_choices(scope, component["value"])
     picked = Enum.filter(options, &(&1.value in chosen))
-    multiple = component["variant"] != "mutuallyExclusive"
-    element = choose_picker(multiple, length(options))
+    multiple = component["variant"] == "multipleSelection"
+    listed = !component["filterable"] and length(options) <= @max_listed
+    element = choose_picker(multiple, listed)
 
     element = put_choices(%{type: element, options: options}, multiple, picked)
 
@@ -461,10 +464,10 @@ defmodule WardrikSlack.Surfaces do
     %{text: plain(fill(label, option["value"]), 75), value: option["value"]}
   end
 
-  defp choose_picker(true, count) when count <= @max_listed, do: "checkboxes"
-  defp choose_picker(true, _count), do: "multi_static_select"
-  defp choose_picker(false, count) when count <= @max_listed, do: "radio_buttons"
-  defp choose_picker(false, _count), do: "static_select"
+  defp choose_picker(true, true), do: "checkboxes"
+  defp choose_picker(true, false), do: "multi_static_select"
+  defp choose_picker(false, true), do: "radio_buttons"
+  defp choose_picker(false, false), do: "static_select"
 
   defp put_choices(element, _multiple, []), do: element
   defp put_choices(element, true, picked), do: Map.put(element, :initial_options, picked)

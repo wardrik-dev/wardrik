@@ -149,6 +149,30 @@ defmodule WardrikSlack.SurfacesTest do
     assert text =~ "|See the whole table on the dashboard>"
   end
 
+  test "draws a picker for one option unless it allows several, and a filterable one as a menu" do
+    options = [%{"label" => "us", "value" => "us"}, %{"label" => "eu", "value" => "eu"}]
+    pick = &Map.merge(%{"component" => "ChoicePicker", "options" => options}, &1)
+
+    messages = [
+      create(),
+      components([
+        %{"id" => "root", "component" => "Column", "children" => ["one", "many", "found"]},
+        pick.(%{"id" => "one", "value" => %{"@path" => "/one"}}),
+        pick.(%{
+          "id" => "many",
+          "variant" => "multipleSelection",
+          "value" => %{"@path" => "/many"}
+        }),
+        pick.(%{"id" => "found", "filterable" => true, "value" => %{"@path" => "/found"}})
+      ])
+    ]
+
+    %{blocks: blocks} = draw(messages)
+    types = for %{type: "input", element: element} <- blocks, do: element.type
+
+    assert types == ["radio_buttons", "checkboxes", "static_select"]
+  end
+
   test "turns a slider into a number input bounded to its range, and shows an unbound input's value" do
     messages = [
       create(),
@@ -241,6 +265,7 @@ defmodule WardrikSlack.SurfacesTest do
         %{
           "id" => "tags",
           "component" => "ChoicePicker",
+          "variant" => "multipleSelection",
           "options" => many,
           "value" => %{"@path" => "/tags"}
         },

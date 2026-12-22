@@ -343,6 +343,9 @@ details[open] > summary { margin-bottom: 6px; }
 .a2ui-check, .a2ui-choice { display: inline-flex; gap: 8px; align-items: center; }
 .a2ui-choices { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; min-width: 0; }
 .a2ui-choices legend { font-weight: 500; color: var(--ink); padding: 0; margin-bottom: 4px; }
+.a2ui-choices .a2ui-filter { flex-basis: 100%; }
+.a2ui-choice[hidden] { display: none; }
+.a2ui-choices > .sub { margin: 0; }
 .a2ui-choices[data-style="chips"] .a2ui-choice { position: relative; border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
 .a2ui-choices[data-style="chips"] .a2ui-choice input { position: absolute; opacity: 0; pointer-events: none; }
 .a2ui-choices[data-style="chips"] .a2ui-choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }

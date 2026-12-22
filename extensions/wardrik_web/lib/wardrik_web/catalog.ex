@@ -27,17 +27,19 @@ defmodule WardrikWeb.Catalog do
   defmodule UI do
     @moduledoc """
     What every component of a surface draws with: the surface's element ID, the LiveComponent
-    that takes the surface's events, the tabs and dialogs that are open by element ID, and the
-    data paths that the person changed.
+    that takes the surface's events, the tabs and dialogs that are open by element ID, what the
+    person typed into each filterable picker's search by element ID, and the data paths that the
+    person changed.
     """
 
-    @enforce_keys [:prefix, :target, :open, :touched]
+    @enforce_keys [:prefix, :target, :open, :filters, :touched]
     defstruct @enforce_keys
 
     @type t :: %__MODULE__{
             prefix: String.t(),
             target: %Phoenix.LiveComponent.CID{},
             open: %{String.t() => non_neg_integer()},
+            filters: %{String.t() => String.t()},
             touched: MapSet.t(String.t())
           }
   end
@@ -372,11 +374,25 @@ defmodule WardrikWeb.Catalog do
       assigns
       |> assign(:path, locate_binding(scope, component["value"]))
       |> assign(:chosen, read_choices(scope, component["value"]))
-      |> assign(:multiple, component["variant"] != "mutuallyExclusive")
+      |> assign(:multiple, component["variant"] == "multipleSelection")
+      |> assign(:filter, Map.get(assigns.ui.filters, assigns.dom, ""))
+      |> assign(:options, label_options(scope, component["options"]))
+
+    assigns = assign(assigns, :shown, filter_options(assigns.options, assigns.filter))
 
     ~H"""
     <fieldset id={@dom} class="a2ui-choices" data-style={@component["displayStyle"]} style={@style}>
       <legend :if={@component["label"]}>{read_text(@scope, @component["label"])}</legend>
+      <input
+        :if={@component["filterable"]}
+        type="search"
+        class="a2ui-filter"
+        name={"filter[#{@dom}]"}
+        value={@filter}
+        placeholder="Filter"
+        aria-label={"Filter #{read_text(@scope, @component["label"]) || "options"}"}
+        phx-debounce="150"
+      />
       <input
         :if={@multiple}
         type="hidden"
@@ -384,16 +400,22 @@ defmodule WardrikWeb.Catalog do
         value=""
         disabled={!@path}
       />
-      <label :for={option <- @component["options"]} :key={option["value"]} class="a2ui-choice">
+      <label
+        :for={{value, label} <- @options}
+        :key={value}
+        class="a2ui-choice"
+        hidden={value not in @shown}
+      >
         <input
           type={if @multiple, do: "checkbox", else: "radio"}
           name={name_field("choice", @path) <> "[]"}
-          value={option["value"]}
-          checked={option["value"] in @chosen}
+          value={value}
+          checked={value in @chosen}
           disabled={!@path}
         />
-        <span>{read_text(@scope, option["label"])}</span>
+        <span>{label}</span>
       </label>
+      <p :if={@shown == []} class="sub">No options match.</p>
     </fieldset>
     """
   end
@@ -594,6 +616,25 @@ defmodule WardrikWeb.Catalog do
     do: read_url(scope, url)
 
   defp read_link(_scope, _action), do: nil
+
+  defp label_options(scope, options),
+    do: for(option <- options, do: {option["value"], read_text(scope, option["label"]) || ""})
+
+  defp filter_options(options, ""), do: Enum.map(options, &elem(&1, 0))
+
+  defp filter_options(options, filter) do
+    wanted = String.downcase(filter)
+
+    options
+    |> Enum.filter(fn {_value, label} -> match_label?(label, wanted) end)
+    |> Enum.map(&elem(&1, 0))
+  end
+
+  defp match_label?(label, wanted) do
+    label
+    |> String.downcase()
+    |> String.contains?(wanted)
+  end
 
   defp read_choices(scope, value) do
     case Expression.read(scope, value) do

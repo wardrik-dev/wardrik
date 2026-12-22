@@ -41,6 +41,7 @@ defmodule WardrikWeb.Surface do
        shown: nil,
        problem: nil,
        open: %{},
+       filters: %{},
        touched: MapSet.new()
      )}
   end
@@ -90,7 +91,15 @@ defmodule WardrikWeb.Surface do
         <WardrikWeb.Catalog.component
           id="root"
           scope={Scope.root(@surface)}
-          ui={%WardrikWeb.Catalog.UI{prefix: @id, target: @myself, open: @open, touched: @touched}}
+          ui={
+            %WardrikWeb.Catalog.UI{
+              prefix: @id,
+              target: @myself,
+              open: @open,
+              filters: @filters,
+              touched: @touched
+            }
+          }
         />
       </form>
       <p :if={@problem} class="sub">{@problem}</p>
@@ -108,6 +117,9 @@ defmodule WardrikWeb.Surface do
   end
 
   @impl true
+  def handle_event("change", %{"_target" => ["filter", place], "filter" => filters}, socket),
+    do: {:noreply, update(socket, :filters, &Map.put(&1, place, Map.fetch!(filters, place)))}
+
   def handle_event("change", %{"_target" => [group, path | _rest]} = params, socket) do
     value =
       params
