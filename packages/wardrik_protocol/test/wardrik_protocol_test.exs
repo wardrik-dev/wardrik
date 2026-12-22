@@ -123,7 +123,7 @@ defmodule WardrikProtocolTest do
                deployment.activity deployment.nodes deployment.reload deployment.runtime events.head events.list
                hook.broker hook.deliver
                hook.deliver_with_secret interrupts.list knowledge.delete knowledge.list knowledge.put knowledge.read knowledge.search notify_targets.list notify_targets.put notify_targets.remove policies.check policies.list policies.put policies.remove prices.list prices.put prices.remove providers.list providers.put providers.remove secrets.delete secrets.list secrets.put servers.list servers.put servers.remove
-               workflow_runs.cancel workflow_runs.get workflow_runs.list workflow_runs.rerun
+               workflow_runs.cancel workflow_runs.get workflow_runs.list workflow_runs.rerun workflow_runs.stats
                workflows.check workflows.get workflows.list workflows.put workflows.remove workflows.run
              )
 

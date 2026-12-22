@@ -31,3 +31,28 @@ defmodule Wardrik.WorkflowCheck do
     schema: ["workflow_check"],
     fields: [valid: "valid", problem: "problem"]
 end
+
+defmodule Wardrik.WorkflowStats do
+  @moduledoc """
+  How the newest 50 runs of a workflow that have ended went.
+
+    * `:workflow` - the workflow's name.
+    * `:runs` - how many runs the stats count, and `:success`, how many of them succeeded.
+    * `:duration_ms` - how long the runs took in milliseconds, as a map with `"p50"`, the median,
+      and `"p95"`. `nil` when no run has ended.
+    * `:jobs` - each job, as a map with `"id"`, `"name"`, `"runs"`, `"success"`, `"duration_ms"`,
+      `"sent_back"`, how many runs sent its work back, `"iterations"`, how many times it ran in a
+      run, and `"steps"`. Each step is a map with `"id"`, `"name"`, `"runs"`, `"success"`,
+      `"duration_ms"` and `"usage"`, the tokens and cost that an agent step used, added up.
+  """
+
+  use Wardrik.Type,
+    schema: ["workflow_stats"],
+    fields: [
+      workflow: "workflow",
+      runs: "runs",
+      success: "success",
+      duration_ms: "duration_ms",
+      jobs: "jobs"
+    ]
+end

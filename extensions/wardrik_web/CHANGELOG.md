@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Workflows page shows how the workflow's last 50 runs went, in a table under the open run: for
+  each job and step, how many ran, how many succeeded, the median and 95th-percentile durations,
+  how often a send-back ran a job again, and an agent step's tokens and cost per run. Each box of
+  the graph shows the job's median duration and how many of its runs succeeded. Each step shows
+  how long it took, and an agent step its tokens and cost.
 - The Workflows page follows the open run's stream, so the graph changes as soon as a job or step
   starts or ends. It no longer asks for the run every 1.5 seconds. If the stream drops, the page
   opens it again after 5 seconds.

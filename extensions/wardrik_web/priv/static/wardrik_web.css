@@ -642,7 +642,7 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 .run-graph marker path { fill: var(--line-strong); }
 .run-graph .send-back path { fill: none; stroke: var(--wait); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .run-graph .send-back text { fill: var(--muted); font-size: 11.5px; }
-.run-node { position: absolute; width: 184px; height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 8px 12px; text-align: left; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; cursor: pointer; }
+.run-node { position: absolute; width: 184px; height: 80px; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 8px 12px; text-align: left; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; cursor: pointer; }
 .run-node:hover { border-color: var(--line-strong); }
 .run-node.open { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .run-node.running { border-color: var(--run); }
@@ -655,6 +655,11 @@ h3.section { font-size: 12px; font-weight: 600; color: var(--muted); text-transf
 .run-node.failure .dot { background: var(--bad); }
 .run-node.waiting .dot { background: var(--wait); }
 .run-node .facts { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.run-node .usual { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run-node .usual:empty { display: none; }
+table.run-stats tr.job td { font-weight: 500; background: var(--bg-sunk); }
+table.run-stats tr.step td:first-child { padding-left: 30px; color: var(--muted); }
+.run-job summary .sub { margin-left: 8px; }
 
 /* An agent's files: a list beside the open file. */
 .files { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }

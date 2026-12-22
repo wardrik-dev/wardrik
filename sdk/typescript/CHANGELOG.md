@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `workflowRuns.stats(owner, name)` returns how the newest 50 ended runs of a workflow went, job by
+  job and step by step. Each step of a workflow run has `started_at`, `finished_at` and `usage`.
 - `workflowRuns.streamGet(owner, run)` returns a `WorkflowRunStream`: the run as it is, then the
   run again each time it changes. It reconnects after a drop. `ChangeStream` is the class that
   `TimelineStream` and `WorkflowRunStream` share.

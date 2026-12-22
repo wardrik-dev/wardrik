@@ -159,7 +159,10 @@ defmodule Wardrik.Operations.WorkflowRuns do
       "conclusion" => Atom.to_string(step.conclusion),
       "outputs" => step.outputs,
       "summary" => step.summary,
-      "log" => step.log
+      "log" => step.log,
+      "usage" => step.usage,
+      "started_at" => show_time(step.started_at),
+      "finished_at" => show_time(step.finished_at)
     }
   end
 

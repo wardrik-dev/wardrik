@@ -13,7 +13,7 @@ defmodule WardrikWeb.RunGraphTest do
 
     assert Map.new(nodes, &{&1.job["id"], {&1.x, &1.y}}) == %{
              "a" => {0, 0},
-             "b" => {0, 84},
+             "b" => {0, 100},
              "c" => {236, 0},
              "d" => {472, 0}
            }

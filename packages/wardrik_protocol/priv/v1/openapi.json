@@ -4810,6 +4810,48 @@
         }
       }
     },
+    "/v1/owners/{owner}/workflows/{name}/stats": {
+      "get": {
+        "operationId": "workflow_runs.stats",
+        "summary": "Read a workflow's stats",
+        "description": "Returns how the newest 50 runs of the workflow that have ended went: for the workflow, each job and each step, how many ran, how many succeeded and how long they took. Each job also says how often a send-back ran it again, and each agent step the tokens and cost it used.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workflow's stats.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_stats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/owners/{owner}/workflow_runs/{run}": {
       "get": {
         "operationId": "workflow_runs.get",

@@ -8,7 +8,8 @@ defmodule WardrikWeb.RunGraph do
   that it can send work back to, labeled with the times that job has run and the most times it may
   run.
 
-  Each box shows the job's status, name and duration. A running job shows the step that it is on,
+  Each box shows the job's status, name and duration, and, given the workflow's stats, the job's
+  median duration and how many of its runs succeeded. A running job shows the step that it is on,
   and an ended job shows how many steps it ran. A job with a matrix shows how many of its
   combinations have ended. A colored dot beside the name shows the status too. Pressing a box sends `"job"` with
   the job's `id`.
@@ -16,10 +17,12 @@ defmodule WardrikWeb.RunGraph do
 
   use Phoenix.Component
 
+  alias WardrikWeb.RunStats
+
   @width 184
-  @height 64
+  @height 80
   @column 236
-  @row 84
+  @row 100
   @band 56
   @ended ~w(success failure cancelled skipped)
 
@@ -27,9 +30,16 @@ defmodule WardrikWeb.RunGraph do
   attr :open, :string, default: nil, doc: "The ID of the job whose steps are shown."
   attr :now, DateTime, required: true, doc: "The time that a running job's duration runs to."
 
+  attr :stats, :map,
+    default: nil,
+    doc: "The workflow's stats, as `workflow_runs.stats` gives them, or `nil`."
+
   @spec graph(map()) :: Phoenix.LiveView.Rendered.t()
   def graph(assigns) do
-    assigns = assign(assigns, :layout, lay_out(assigns.jobs))
+    assigns =
+      assigns
+      |> assign(:layout, lay_out(assigns.jobs))
+      |> assign(:usual, index_stats(assigns.stats))
 
     ~H"""
     <div class="run-graph" role="group" aria-label="The run's jobs">
@@ -71,11 +81,15 @@ defmodule WardrikWeb.RunGraph do
             <span>{say_facts(node.job)}</span>
             <span>{last(node.job, @now)}</span>
           </span>
+          <span class="usual">{RunStats.say_usual(@usual[node.job["id"]])}</span>
         </button>
       </div>
     </div>
     """
   end
+
+  defp index_stats(nil), do: %{}
+  defp index_stats(%{"jobs" => jobs}), do: Map.new(jobs, &{&1["id"], &1})
 
   @doc "Returns the ID of the job to show first: the first that failed, else that runs, else the last."
   @spec choose([map()]) :: String.t() | nil

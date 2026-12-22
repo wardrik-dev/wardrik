@@ -105,6 +105,7 @@ import type {
   WorkflowRun,
   WorkflowRunInput,
   WorkflowRuns,
+  WorkflowStats,
   Workflows,
 } from "./protocol.ts";
 
@@ -720,6 +721,13 @@ export const operations = {
     query: ["limit"],
     body: false,
     unwrap: "runs",
+  },
+  "workflow_runs.stats": {
+    method: "GET",
+    path: "/v1/owners/{owner}/workflows/{name}/stats",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
   },
   "workflow_runs.get": {
     method: "GET",
@@ -1366,6 +1374,12 @@ export interface Inputs {
     /** The maximum number to return. Defaults to 100. */
     limit?: number | undefined;
   };
+  "workflow_runs.stats": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow's name. */
+    name: string;
+  };
   "workflow_runs.get": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
@@ -1561,6 +1575,7 @@ export interface Outputs {
   "workflows.check": WorkflowCheck;
   "workflows.run": WorkflowRun;
   "workflow_runs.list": WorkflowRuns["runs"];
+  "workflow_runs.stats": WorkflowStats;
   "workflow_runs.get": WorkflowRun;
   "workflow_runs.cancel": WorkflowRun;
   "workflow_runs.rerun": WorkflowRun;
@@ -2968,6 +2983,19 @@ export class WorkflowRunsOperations {
     options: CallOptions = {},
   ): Promise<Outputs["workflow_runs.list"]> {
     return this.#runner.call("workflow_runs.list", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Read a workflow's stats.
+   *
+   * Returns how the newest 50 runs of the workflow that have ended went: for the workflow, each job and each step, how many ran, how many succeeded and how long they took. Each job also says how often a send-back ran it again, and each agent step the tokens and cost it used.
+   */
+  stats(
+    owner: string,
+    name: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["workflow_runs.stats"]> {
+    return this.#runner.call("workflow_runs.stats", { owner, name }, options);
   }
 
   /**

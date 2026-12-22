@@ -1855,6 +1855,9 @@ Returns the run with each job, listed after the jobs that it needs, and each ste
 `log` holds what a `run:` step printed, or an agent step's answer. A job with a matrix lists one
 entry for each combination in `instances`, each with its `matrix` values.
 
+Each step has `started_at` and `finished_at`. An agent step has `usage`, the tokens and cost of the
+agent's runs, as `input_tokens`, `output_tokens` and `micro_usd`. Other steps have `null`.
+
 Each job also has its `name`, the IDs of the jobs that it `needs`, and its `send_back`, with `to`
 and `max_iterations`, or `null`. When a send-back runs the job again, its `sent_back` holds `from`,
 the job that sent the work back, and `iteration`, the number of the job's current run.
@@ -1867,6 +1870,34 @@ the same run. When the stream drops, open it again.
 ```sh
 curl -N "$WARDRIK_URL/v1/owners/acme/workflow_runs/wfr_01JF8X5RQ2" \
   -H "Authorization: Bearer $WARDRIK_TOKEN" -H "Accept: text/event-stream"
+```
+
+### Read a workflow's stats
+
+`GET /v1/owners/{owner}/workflows/{name}/stats`
+
+Returns how the newest 50 runs of the workflow that have ended went. The answer has `runs`, the
+number of runs that it counts, `success`, how many of them succeeded, and `duration_ms`, how long
+they took. Each `duration_ms` holds `p50`, the median in milliseconds, and `p95`, the time that 95
+in 100 runs stayed within. It is `null` when nothing has ended.
+
+Each entry of `jobs` describes one job of the newest run's workflow:
+
+| Field | Description |
+| --- | --- |
+| `runs` and `success` | How many times the job ran to success or failure, and how many times it succeeded. |
+| `duration_ms` | How long the job took. |
+| `sent_back` | In how many runs a send-back ran the job again. |
+| `iterations` | How many times the job ran in one run, counting its first run, as `p50` and `p95`. |
+| `steps` | Each step of the job, with `runs`, `success`, `duration_ms` and `usage`. |
+
+A step's `usage` adds up the tokens and cost of an agent step's runs, as `input_tokens`,
+`output_tokens` and `micro_usd`. It is `null` for a `run:` step. For a job with a matrix, the
+steps of every combination count together.
+
+```sh
+curl "$WARDRIK_URL/v1/owners/acme/workflows/fix-issue/stats" \
+  -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
 ### Cancel a run

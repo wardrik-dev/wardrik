@@ -4,11 +4,23 @@ defmodule Wardrik.Workflows.StepRun do
 
     * `outcome` - how it ended: `:success`, `:failure` or `:skipped`.
     * `conclusion` - the same, except `:success` for a failure that `continue-on-error` let pass.
-    * `outputs`, `summary` and `log` - as in `Wardrik.Workflow.Result`.
+    * `outputs`, `summary`, `log` and `usage` - as in `Wardrik.Workflow.Result`.
+    * `started_at` and `finished_at` - when the step started and ended. `nil` for a skipped step.
   """
 
   @enforce_keys [:id, :name, :outcome, :conclusion]
-  defstruct [:id, :name, :outcome, :conclusion, outputs: %{}, summary: "", log: ""]
+  defstruct [
+    :id,
+    :name,
+    :outcome,
+    :conclusion,
+    :usage,
+    :started_at,
+    :finished_at,
+    outputs: %{},
+    summary: "",
+    log: ""
+  ]
 
   @type status() :: :success | :failure | :skipped
 
@@ -19,6 +31,9 @@ defmodule Wardrik.Workflows.StepRun do
           conclusion: status(),
           outputs: %{String.t() => term()},
           summary: String.t(),
-          log: String.t()
+          log: String.t(),
+          usage: %{String.t() => non_neg_integer()} | nil,
+          started_at: DateTime.t() | nil,
+          finished_at: DateTime.t() | nil
         }
 end

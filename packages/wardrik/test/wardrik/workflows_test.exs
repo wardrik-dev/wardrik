@@ -356,7 +356,7 @@ defmodule Wardrik.WorkflowsTest do
 
     Wardrik.Testing.Model.answer(context.fake, fn request ->
       send(test, {:asked, Wardrik.Testing.Model.messages(request)})
-      answer("Looks good.")
+      %{answer("Looks good.") | usage: %{input_tokens: 120, output_tokens: 8}}
     end)
 
     fields = %{
@@ -379,7 +379,9 @@ defmodule Wardrik.WorkflowsTest do
     run = start(context, fields, inputs: %{"change" => "42"})
 
     assert %Run{status: :success} = run
-    assert %JobRun{outputs: %{"said" => "Looks good."}} = run.jobs["review"]
+    assert %JobRun{outputs: %{"said" => "Looks good."}, steps: [step]} = run.jobs["review"]
+    assert %{"input_tokens" => 120, "output_tokens" => 8, "micro_usd" => _cost} = step.usage
+    assert DateTime.compare(step.started_at, step.finished_at) in [:lt, :eq]
     assert_received {:asked, [%{content: content}]}
     assert Enum.map_join(content, & &1.text) =~ "Review change 42."
   end

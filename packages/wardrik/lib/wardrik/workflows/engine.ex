@@ -99,7 +99,7 @@ defmodule Wardrik.Workflows.Engine do
           principal: scope.principal,
           inputs: inputs,
           event: opts[:event],
-          at: DateTime.truncate(DateTime.utc_now(), :second)
+          at: DateTime.truncate(DateTime.utc_now(), :millisecond)
         )
 
       :ok = Records.put(wardrik, run)

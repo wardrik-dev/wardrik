@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The `assistant` tool set has `ops/workflow_runs.stats`.
 - `runners` in `config.yaml` declares where the `run:` steps of workflow jobs run. A runner is
   either `computer: NAME`, which gives each run a new computer with the settings of a computer in
   `computers`, or `local: true`, which runs steps on the daemon's machine in a new directory in

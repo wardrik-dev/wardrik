@@ -22,6 +22,7 @@ defmodule Wardrik.Catalog do
   alias Wardrik.Operations.Triggers
   alias Wardrik.Operations.WorkflowRuns
   alias Wardrik.Operations.Workflows
+  alias Wardrik.Operations.WorkflowStats
 
   @enforce_keys [:operations, :handlers, :streams]
   defstruct @enforce_keys
@@ -117,6 +118,7 @@ defmodule Wardrik.Catalog do
         "workflow_runs.get" => &WorkflowRuns.get/2,
         "workflow_runs.cancel" => &WorkflowRuns.cancel/2,
         "workflow_runs.rerun" => &WorkflowRuns.rerun/2,
+        "workflow_runs.stats" => &WorkflowStats.stats/2,
         "secrets.list" => &Secrets.list/2,
         "servers.list" => &Servers.list/2,
         "servers.put" => &Servers.put/2,

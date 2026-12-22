@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `workflow_runs.stats` says how the newest 50 ended runs of a workflow went: for the workflow,
+  each job and each step, how many ran, how many succeeded, and the median and 95th-percentile
+  durations. Jobs also say how often a send-back ran them again, and agent steps the tokens and
+  cost they used.
+- Each step of a workflow run records when it started and ended, and an agent step records the
+  tokens and cost of the agent's runs as `usage`. Runs, jobs and steps record their times to the
+  millisecond.
 - `workflow_runs.get` streams: the run as it is, then the run again each time it changes. Over
   HTTP, read the run with `Accept: text/event-stream`.
 - Each job of a workflow run, as `workflow_runs.get` gives it, has its `name`, the jobs that it

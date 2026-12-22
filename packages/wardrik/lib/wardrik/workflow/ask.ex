@@ -67,21 +67,33 @@ defmodule Wardrik.Workflow.Ask do
 
   defp answer(%__MODULE__{outputs: outputs} = ask, attempt, prompt) when map_size(outputs) == 0 do
     case Asks.ask(attempt, ask.agent, prompt) do
-      {:ok, text} -> %Result{status: :success, outputs: %{"text" => text}, log: text}
-      {:error, why} -> Result.failure(why)
+      {:ok, text, usage} ->
+        %Result{status: :success, outputs: %{"text" => text}, log: text, usage: usage}
+
+      {:error, why, usage} ->
+        %{Result.failure(why) | usage: usage}
     end
   end
 
   defp answer(ask, attempt, prompt) do
     asked = prompt <> "\n\n" <> @give_outputs
 
-    with {:ok, text} <- Asks.ask(attempt, ask.agent, asked),
-         {:ok, outputs} <- Asks.fetch_result(attempt) do
-      %Result{status: :success, outputs: outputs, log: text}
-    else
-      {:error, why} -> Result.failure(why)
+    case Asks.ask(attempt, ask.agent, asked) do
+      {:ok, text, usage} ->
+        result =
+          attempt
+          |> Asks.fetch_result()
+          |> conclude(text)
+
+        %{result | usage: usage}
+
+      {:error, why, usage} ->
+        %{Result.failure(why) | usage: usage}
     end
   end
+
+  defp conclude({:ok, outputs}, text), do: %Result{status: :success, outputs: outputs, log: text}
+  defp conclude({:error, why}, _text), do: Result.failure(why)
 
   @doc "Returns the JSON Schema of the object that holds every output of `ask`."
   @spec schema(t()) :: map()
