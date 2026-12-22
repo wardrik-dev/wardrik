@@ -201,7 +201,13 @@ defmodule Wardrik.CorpusTest do
         },
         "review" => %{
           "needs" => "test",
-          "steps" => [%{"agent" => "acme/reviewer", "prompt" => "Review ${{ inputs.issue }}."}]
+          "strategy" => %{"matrix" => %{"area" => ["security", "style"]}},
+          "steps" => [
+            %{
+              "agent" => "acme/reviewer",
+              "prompt" => "Review ${{ matrix.area }} of ${{ inputs.issue }}."
+            }
+          ]
         }
       }
     }
@@ -232,7 +238,12 @@ defmodule Wardrik.CorpusTest do
       |> Run.start_job("test", at)
       |> Run.add_step("test", step)
 
-    ended = Run.end_job(run, "test", {:success, %{"result" => "ok"}}, at)
+    ended =
+      run
+      |> Run.end_job("test", {:success, %{"result" => "ok"}}, at)
+      |> Run.start_matrix("review", [%{"area" => "security"}, %{"area" => "style"}], at)
+      |> Run.start_instance("review", 0, at)
+      |> Run.add_instance_step("review", 0, %{step | id: "step-1", outputs: %{"text" => "Fine."}})
 
     :ok = Records.put(%{store: store}, run)
     sent = %{"code" => %{"from" => "review", "feedback" => "Add a test.", "iteration" => 2}}

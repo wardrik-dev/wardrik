@@ -27,13 +27,19 @@ defmodule Wardrik.Workflows.Steps do
     * `:runner` - the runner that the job's `runs-on` names, or `nil`.
     * `:keys` - the `Wardrik.Keys` that `secrets` reads, as `{module, opts}`, or `nil`.
     * `:report` - called with each `Wardrik.Workflows.StepRun` as it ends.
+    * `:instance` - for a job with a `strategy`, the index of the combination to run.
   """
   @spec run(Run.t(), Job.t(), keyword()) :: ending()
   def run(%Run{} = run, %Job{} = job, opts) do
-    %JobRun{} = job_run = run.jobs[job.id]
+    instance = opts[:instance]
+    %JobRun{} = job_run = find_job_run(run, job, instance)
 
     with {:ok, secrets} <- fetch_secrets(run, job, opts[:keys]) do
-      contexts = Contexts.base(run, job)
+      contexts =
+        run
+        |> Contexts.base(job)
+        |> Map.put("matrix", job_run.matrix)
+
       workflow_env = Contexts.render_env(run.workflow.env, Map.put(contexts, "secrets", secrets))
       env_contexts = Map.merge(contexts, %{"secrets" => secrets, "env" => workflow_env})
       job_env = Contexts.render_env(job.env, Map.put(env_contexts, "steps", %{}))
@@ -41,6 +47,7 @@ defmodule Wardrik.Workflows.Steps do
       state = %{
         run: run,
         job: job,
+        instance: instance,
         attempt: job_run.attempt,
         opts: opts,
         secrets: secrets,
@@ -84,10 +91,10 @@ defmodule Wardrik.Workflows.Steps do
     contexts = step_contexts(state)
 
     attempt = %Attempt{
-      key: "#{run.id}/#{job.id}/#{state.attempt}/#{index}",
+      key: attempt_key(run, job, state, index),
       scope: state.opts[:scope],
       runner: state.opts[:runner],
-      machine: machine(run, job),
+      machine: machine(run, job, state.instance),
       env: Map.merge(env, standard_env(run, job)),
       timeout: step.timeout || job.timeout,
       contexts: Map.put(contexts, "env", env)
@@ -97,10 +104,25 @@ defmodule Wardrik.Workflows.Steps do
     action.__struct__.run(action, attempt)
   end
 
-  @doc "Returns the machine that a run's job runs on, shared by the run's jobs with its `runs-on`."
-  @spec machine(Run.t(), Job.t()) :: String.t() | nil
-  def machine(_run, %Job{runs_on: nil}), do: nil
-  def machine(%Run{id: id}, %Job{runs_on: runs_on}), do: id <> "-" <> runs_on
+  @doc """
+  Returns the machine that a run's job runs on, shared by the run's jobs with its `runs-on`. Each
+  combination of a job's matrix, its index given, runs on a machine of its own.
+  """
+  @spec machine(Run.t(), Job.t(), non_neg_integer() | nil) :: String.t() | nil
+  def machine(_run, %Job{runs_on: nil}, _instance), do: nil
+  def machine(%Run{id: id}, %Job{runs_on: runs_on}, nil), do: id <> "-" <> runs_on
+
+  def machine(%Run{id: id}, %Job{id: job, runs_on: runs_on}, n),
+    do: "#{id}-#{runs_on}-#{job}-#{n}"
+
+  defp attempt_key(run, job, %{instance: nil, attempt: attempt}, index),
+    do: "#{run.id}/#{job.id}/#{attempt}/#{index}"
+
+  defp attempt_key(run, job, %{instance: n, attempt: attempt}, index),
+    do: "#{run.id}/#{job.id}/#{attempt}/#{n}/#{index}"
+
+  defp find_job_run(run, job, nil), do: run.jobs[job.id]
+  defp find_job_run(run, job, n), do: Enum.at(run.jobs[job.id].instances, n)
 
   defp standard_env(run, job) do
     %{

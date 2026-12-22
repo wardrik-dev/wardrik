@@ -17,6 +17,8 @@ defmodule Wardrik.Workflow.Job do
       to `360`.
     * `continue-on-error` - the run goes on, and counts as succeeding, when the job fails.
     * `send-back` - see `Wardrik.Workflow.SendBack`.
+    * `strategy` - runs the job once for each combination of a matrix. See
+      `Wardrik.Workflow.Strategy`.
   """
 
   alias Wardrik.Expression
@@ -25,6 +27,7 @@ defmodule Wardrik.Workflow.Job do
   alias Wardrik.Workflow.SendBack
   alias Wardrik.Workflow.Shell
   alias Wardrik.Workflow.Step
+  alias Wardrik.Workflow.Strategy
 
   @enforce_keys [:id, :name, :needs, :if, :steps, :timeout]
   defstruct [
@@ -33,6 +36,7 @@ defmodule Wardrik.Workflow.Job do
     :if,
     :runs_on,
     :send_back,
+    :strategy,
     :timeout,
     needs: [],
     steps: [],
@@ -52,7 +56,8 @@ defmodule Wardrik.Workflow.Job do
           steps: [Step.t(), ...],
           timeout: pos_integer(),
           continue_on_error: boolean(),
-          send_back: SendBack.t() | nil
+          send_back: SendBack.t() | nil,
+          strategy: Strategy.t() | nil
         }
 
   @keys [
@@ -65,11 +70,12 @@ defmodule Wardrik.Workflow.Job do
     "steps",
     "timeout-minutes",
     "continue-on-error",
-    "send-back"
+    "send-back",
+    "strategy"
   ]
 
   @job_contexts ["inputs", "event", "needs", "env", "run", "job", "sent_back"]
-  @step_contexts @job_contexts ++ ["steps", "secrets"]
+  @step_contexts @job_contexts ++ ["steps", "secrets", "matrix"]
   @default_minutes 360
 
   @doc "The contexts that a job's `if` may name."
@@ -98,6 +104,7 @@ defmodule Wardrik.Workflow.Job do
            Fields.fetch_minutes(fields, "timeout-minutes", @default_minutes, where),
          {:ok, continue} <- Fields.fetch_boolean(fields, "continue-on-error", where),
          {:ok, send_back} <- decode_send_back(fields, where),
+         {:ok, strategy} <- decode_strategy(fields, where),
          {:ok, steps} <- decode_steps(fields, where) do
       job = %__MODULE__{
         id: id,
@@ -110,7 +117,8 @@ defmodule Wardrik.Workflow.Job do
         steps: steps,
         timeout: timeout,
         continue_on_error: continue,
-        send_back: send_back
+        send_back: send_back,
+        strategy: strategy
       }
 
       check_runs_on(job, where)
@@ -123,6 +131,11 @@ defmodule Wardrik.Workflow.Job do
     do: SendBack.decode(fields, contexts: @step_contexts, at: "#{where}.send-back")
 
   defp decode_send_back(_fields, _where), do: {:ok, nil}
+
+  defp decode_strategy(%{"strategy" => fields}, where),
+    do: Strategy.decode(fields, contexts: @job_contexts, at: "#{where}.strategy")
+
+  defp decode_strategy(_fields, _where), do: {:ok, nil}
 
   defp decode_steps(%{"steps" => [_first | _rest] = steps}, where) do
     steps
