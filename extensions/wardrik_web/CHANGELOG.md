@@ -1,9 +1,14 @@
 # Changelog
 
-## 0.1.14 (2026-12-22)
+## Unreleased
 
 - An agent's page shows no Delete button when a file in `agents/` defines the agent. Deleting
   such an agent only failed; the file is what removes it.
+- A `ChoicePicker` with `filterable` has a search box that narrows its options by label. A
+  `ChoicePicker` without a `variant` takes one option, as A2UI says. Before, it took several.
+
+## 0.1.14 (2026-12-22)
+
 - The Settings, Nodes and Health pages have the chat with the assistant. The assistant there
   answers questions about what the page shows, such as why a health check failed or which agents
   use the most memory. Each page tells the assistant its values: the settings, each node's

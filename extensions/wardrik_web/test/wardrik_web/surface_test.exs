@@ -314,6 +314,7 @@ defmodule WardrikWeb.SurfaceTest do
         "id" => "pick",
         "component" => "ChoicePicker",
         "label" => "Colors",
+        "variant" => "multipleSelection",
         "displayStyle" => "chips",
         "options" => [
           %{"label" => "Red", "value" => "red"},
@@ -362,6 +363,43 @@ defmodule WardrikWeb.SurfaceTest do
     assert has_element?(view, ~s(#s-pick input[value=red][checked]))
     refute has_element?(view, ~s(#s-pick input[value=blue][checked]))
     assert has_element?(view, "#s-level output", "8")
+  end
+
+  test "takes one option unless the picker allows several, and filters its options by label" do
+    layout = [
+      %{
+        "id" => "root",
+        "component" => "ChoicePicker",
+        "label" => "Region",
+        "filterable" => true,
+        "options" => [
+          %{"label" => "US East", "value" => "use"},
+          %{"label" => "US West", "value" => "usw"},
+          %{"label" => "Europe", "value" => "eu"}
+        ],
+        "value" => %{"@path" => "/region"}
+      }
+    ]
+
+    view = open([create(%{"region" => ["eu"]}), components(layout)])
+
+    assert has_element?(view, ~s(#s-root input[type=radio][value=eu][checked]))
+    assert has_element?(view, ~s(#s-root input[type=search][name="filter[s-root]"]))
+
+    view
+    |> element("#s-form")
+    |> render_change(%{"_target" => ["filter", "s-root"], "filter" => %{"s-root" => "us "}})
+
+    assert has_element?(view, ~s|#s-root label:not([hidden]) input[value=use]|)
+    assert has_element?(view, ~s|#s-root label:not([hidden]) input[value=usw]|)
+    assert has_element?(view, ~s(#s-root label[hidden] input[value=eu][checked]))
+    assert has_element?(view, ~s(#s-root input[type=search][value="us "]))
+
+    view
+    |> element("#s-form")
+    |> render_change(%{"_target" => ["filter", "s-root"], "filter" => %{"s-root" => "asia"}})
+
+    assert has_element?(view, "#s-root .sub", "No options match.")
   end
 
   test "draws media, icons, dividers and each kind of text field" do
