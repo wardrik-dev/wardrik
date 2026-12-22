@@ -29,6 +29,7 @@ defmodule WardrikDaemon.Doctor do
   @type check() :: {:ok | :warn | :fail, String.t(), String.t()}
 
   @connect_timeout 5_000
+  @retry_delay 2_000
   @unseen_key "config.yaml gives web_search no key. A key sealed with `wardrik vault put BRAVE_API_KEY --for api_key` works too, and this check can't see the vault"
 
   @doc """
@@ -115,7 +116,7 @@ defmodule WardrikDaemon.Doctor do
       media(config.computers.storage, opts) ++
       events(config.events, opts) ++
       Enum.map(config.channels, &channel(&1, req_options)) ++
-      oauth(config) ++
+      oauth(config, req_options) ++
       Enum.map(config.warnings, &{:warn, "config", &1}) ++
       WardrikDaemon.Doctor.Agents.check(config, dirs, instance) ++
       save(dirs, req_options)
@@ -424,23 +425,48 @@ defmodule WardrikDaemon.Doctor do
     Enum.join([mapped | domains] ++ ["others refused"], ", ")
   end
 
-  defp oauth(%Config{oauth: nil}), do: []
+  defp oauth(%Config{oauth: nil}, _req_options), do: []
 
-  defp oauth(config) do
+  defp oauth(config, req_options) do
     providers = config.oauth[:providers]
 
     if providers != [] and Enum.all?(providers, fn {_name, opts} -> opts[:flow] == :device end),
       do: [{:ok, "oauth", "signs people in with a device code, which needs no callback"}],
-      else: [callback(Config.base_url(config))]
+      else: [callback(Config.base_url(config), req_options)]
   end
 
-  defp callback(base_url) do
-    case Req.get(base_url <> "/v1/openapi.json", retry: false, receive_timeout: @connect_timeout) do
-      {:ok, %Req.Response{status: 200}} ->
-        {:ok, "oauth", "#{base_url}/oauth reaches the daemon"}
-
-      _unreached ->
-        {:fail, "oauth", "#{base_url}/oauth doesn't reach a running daemon; check base_url"}
-    end
+  defp callback(base_url, req_options) do
+    [
+      url: base_url <> "/v1/openapi.json",
+      retry: :transient,
+      max_retries: 1,
+      retry_delay: @retry_delay,
+      retry_log_level: false,
+      receive_timeout: @connect_timeout
+    ]
+    |> Keyword.merge(req_options)
+    |> Req.get()
+    |> describe_callback(base_url)
   end
+
+  defp describe_callback(
+         {:ok, %Req.Response{status: 200, body: %{"openapi" => _version}}},
+         base_url
+       ),
+       do: {:ok, "oauth", "#{base_url}/oauth reaches the daemon"}
+
+  defp describe_callback({:ok, %Req.Response{status: status}}, base_url),
+    do:
+      {:fail, "oauth",
+       "#{base_url} answered #{status}, not as this daemon does, so #{base_url}/oauth doesn't reach it; check base_url"}
+
+  defp describe_callback({:error, %Req.TransportError{reason: :timeout}}, base_url),
+    do:
+      {:fail, "oauth",
+       "#{base_url} didn't answer within #{div(@connect_timeout, 1000)} seconds, twice; if the daemon was starting, check again"}
+
+  defp describe_callback({:error, exception}, base_url),
+    do:
+      {:fail, "oauth",
+       "#{base_url} can't be reached: #{Exception.message(exception)}; check base_url"}
 end
