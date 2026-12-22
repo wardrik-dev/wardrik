@@ -31,13 +31,18 @@ defmodule WardrikDaemon.Config.Computers do
   alias WardrikDaemon.Config.Sources
 
   @enforce_keys [:adapter, :templates]
-  defstruct [:adapter, :templates, :storage]
+  defstruct [:adapter, :templates, :storage, runners: []]
 
-  @typedoc "Where computers run, what each starts as, and where what agents share is kept, as `WardrikComputer` takes them."
+  @typedoc """
+  Where computers run, what each starts as, and where what agents share is kept, as
+  `WardrikComputer` takes them. `runners` holds the workflow runners, which run steps on these
+  computers or on this machine. See `WardrikDaemon.Config.Runners`.
+  """
   @type t() :: %__MODULE__{
           adapter: {module(), keyword()},
           templates: [{String.t(), keyword()}],
-          storage: {module(), keyword()} | nil
+          storage: {module(), keyword()} | nil,
+          runners: WardrikDaemon.Config.Runners.t()
         }
 
   @doc "Returns no computers, on Sprites with its default options."
@@ -59,6 +64,10 @@ defmodule WardrikDaemon.Config.Computers do
        }}
     end
   end
+
+  @doc "Returns the name of each computer."
+  @spec names(t()) :: [String.t()]
+  def names(%__MODULE__{templates: templates}), do: Enum.map(templates, &elem(&1, 0))
 
   @doc "Replaces each credential a computer's `secrets` names with its reference in `references`."
   @spec refer(t(), %{String.t() => String.t()}) :: t()

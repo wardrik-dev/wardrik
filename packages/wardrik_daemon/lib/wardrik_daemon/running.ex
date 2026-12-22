@@ -35,6 +35,7 @@ defmodule WardrikDaemon.Running do
   alias WardrikDaemon.Agents
   alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Config
+  alias WardrikDaemon.Config.Runners
   alias WardrikDaemon.ConfigEditor
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
@@ -145,6 +146,11 @@ defmodule WardrikDaemon.Running do
           middleware: [{WardrikGateway, gateway}],
           policies: Map.to_list(policies),
           workflows: Map.to_list(workflows),
+          runners:
+            Runners.build(config.computers.runners, %{
+              root: Dirs.data_home(dirs, "runs"),
+              computers: WardrikDaemon.Computers.name(name)
+            }),
           resolver:
             {WardrikDaemon.Resolver,
              Map.merge(orgs, %{wardrik: name, config: config, store: daemon})},
