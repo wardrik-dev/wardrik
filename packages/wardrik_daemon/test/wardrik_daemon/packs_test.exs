@@ -262,6 +262,8 @@ defmodule WardrikDaemon.PacksTest do
                "secrets" => [],
                "accounts" => [],
                "servers" => [],
+               "credentials" => [],
+               "channels" => [],
                "local" => []
              }
 
@@ -302,6 +304,8 @@ defmodule WardrikDaemon.PacksTest do
                "secrets" => ["SEARCH_KEY"],
                "accounts" => ["mail"],
                "servers" => [],
+               "credentials" => [],
+               "channels" => [],
                "local" => []
              }
 
@@ -410,6 +414,63 @@ defmodule WardrikDaemon.PacksTest do
 
       assert {:ok, %{"definition" => %{"policy" => "mine-release-watch"}}} =
                Client.run(context.admin, "agent.definition", %{"agent" => id})
+    end
+
+    test "says which credentials and channels the pack needs, and saves nothing without them",
+         context do
+      fixer = %{
+        "pack.yaml" => """
+        name: fixer
+        version: 0.1.0
+        needs:
+          computers:
+            box:
+              image: node:24-bookworm
+              secrets: [{name: GH_TOKEN, credential: github}]
+        """,
+        "agents/fixer.md" => """
+        ---
+        description: Fixes bugs.
+        tools: [box]
+        notify: {to: ["slack:#eng"], on: [finished]}
+        ---
+        You fix bugs.
+        """
+      }
+
+      input = %{"owner" => "payments", "files" => fixer}
+
+      assert {:ok, %{"missing" => missing}} = Client.run(context.admin, "packs.preview", input)
+      assert missing["credentials"] == ["github"]
+      assert missing["channels"] == ["slack"]
+
+      assert {:error, "invalid_request", message} =
+               Client.run(context.admin, "packs.install", input)
+
+      assert message =~ "channels: slack; credentials: github"
+
+      assert {:ok, %{"computers" => []}} =
+               Client.run(context.admin, "computers.list", %{"owner" => "payments"})
+    end
+
+    test "keeps a policy saved with the same rules, and refuses one with other rules", context do
+      input = %{"owner" => "payments", "files" => @watch, "answers" => %{"work" => "a shop"}}
+
+      {:ok, %{"policies" => [%{"policy" => policy}]}} =
+        Client.run(context.admin, "packs.preview", input)
+
+      put = %{"owner" => "payments", "name" => "release-watch", "policy" => policy}
+      assert {:ok, _saved} = Client.run(context.admin, "policies.put", put)
+
+      assert {:ok, %{"kept" => kept}} = Client.run(context.admin, "packs.install", input)
+      assert %{"operation" => "policies.put", "name" => "release-watch"} in kept
+
+      other = %{put | "name" => "other-watch", "policy" => Map.put(policy, "allow", [])}
+      assert {:ok, _saved} = Client.run(context.admin, "policies.put", other)
+      renamed = Map.put(input, "as", "other-watch")
+
+      assert {:ok, %{"taken" => %{"policies" => ["other-watch"]}}} =
+               Client.run(context.admin, "packs.preview", renamed)
     end
   end
 

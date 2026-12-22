@@ -7,18 +7,23 @@ defmodule WardrikDaemon.Packs.Plan do
       targets, the account slots' server settings and policies, in that order.
     * `agents` - each agent, with its tools as the pack's accounts make them. Each `SLOT/*` in
       its tools becomes `SERVER/*` for each server the caller gave for that account slot.
-    * `kept` - what the owner already has under the same name, which the install keeps.
+    * `kept` - what the owner already has under the same name, which the install keeps. A
+      policy is kept only when the owner's saved policy is the same as the pack's, as after an
+      install that stopped partway.
     * `missing` - the inputs, secrets and account slots the caller hasn't given, the servers
       the account slots name that don't exist or that `config.yaml` must change (see
-      `WardrikDaemon.Packs.Accounts`), and the `local` settings that the daemon's
-      configuration doesn't hold (see `WardrikDaemon.Packs.Local`).
-    * `taken` - the agents and policies whose names the owner's org already uses.
+      `WardrikDaemon.Packs.Accounts`), the credentials and channels that the pack relies on and
+      the owner lacks (see `WardrikDaemon.Packs.Requirements`), and the `local` settings that the
+      daemon's configuration doesn't hold (see `WardrikDaemon.Packs.Local`).
+    * `taken` - the agents and policies whose names the owner's org already uses, except a
+      policy that is kept.
   """
 
   alias Wardrik.Error
   alias WardrikDaemon.Pack
   alias WardrikDaemon.Packs.Accounts
   alias WardrikDaemon.Packs.Local
+  alias WardrikDaemon.Packs.Requirements
   alias WardrikDaemon.Packs.Step
 
   @kinds %{
@@ -52,10 +57,13 @@ defmodule WardrikDaemon.Packs.Plan do
       and `accounts.SLOT`.
     * `:secrets` - required. Each secret's value, by name.
     * `:accounts` - required. The servers each account slot uses, by slot.
-    * `:existing` - required. The names the owner already uses, by kind: `secrets`, `policies`,
-      `agents`, and each of `servers`, `apis`, `computers` and `notify_targets` the pack needs.
+    * `:existing` - required. The names the owner already uses, by kind: `secrets`, `agents`,
+      and each of `servers`, `apis`, `computers` and `notify_targets` the pack needs. Under
+      `policies`, the owner's saved policies, by name.
     * `:servers` - required. The owner's servers, as `servers.list` lists them.
     * `:config` - required. The daemon's running `WardrikDaemon.Config`.
+    * `:wardrik` - required. The running `Wardrik`, which holds the OAuth apps, the broker and the
+      channels' workspaces.
   """
   @spec new(Pack.t(), keyword()) :: t()
   def new(%Pack{} = pack, opts) do
@@ -79,7 +87,14 @@ defmodule WardrikDaemon.Packs.Plan do
       )
 
     secret_steps = build_secret_steps(secrets.save, owner)
-    policy_steps = build_policy_steps(pack.policies, owner)
+    policies = plan_policies(pack.policies, existing["policies"])
+    policy_steps = build_policy_steps(policies.save, owner)
+
+    requirements =
+      Requirements.list_missing(saved.steps, agents,
+        wardrik: Keyword.fetch!(opts, :wardrik),
+        owner: owner
+      )
 
     local =
       needs
@@ -92,17 +107,19 @@ defmodule WardrikDaemon.Packs.Plan do
       steps: secret_steps ++ saved.steps ++ servers.steps ++ policy_steps,
       agents: agents,
       policies: pack.policies,
-      kept: secrets.kept ++ saved.kept,
+      kept: secrets.kept ++ saved.kept ++ policies.kept,
       missing: %{
         "inputs" => list_missing_inputs(pack, Keyword.fetch!(opts, :values)),
         "secrets" => secrets.missing,
         "accounts" => list_missing_accounts(pack, accounts),
         "servers" => servers.missing,
+        "credentials" => requirements["credentials"],
+        "channels" => requirements["channels"],
         "local" => local
       },
       taken: %{
         "agents" => list_taken(agents, & &1.name, existing["agents"]),
-        "policies" => list_taken(pack.policies, &elem(&1, 0), existing["policies"])
+        "policies" => list_taken(policies.save, &elem(&1, 0), Map.keys(existing["policies"]))
       }
     }
   end
@@ -268,6 +285,16 @@ defmodule WardrikDaemon.Packs.Plan do
         Enum.map(kept, fn {_kind, operation, name, _entry} ->
           %{"operation" => operation, "name" => name}
         end)
+    }
+  end
+
+  defp plan_policies(policies, saved) do
+    {kept, save} = Enum.split_with(policies, fn {name, policy} -> saved[name] == policy end)
+
+    %{
+      save: save,
+      kept:
+        Enum.map(kept, fn {name, _policy} -> %{"operation" => "policies.put", "name" => name} end)
     }
   end
 

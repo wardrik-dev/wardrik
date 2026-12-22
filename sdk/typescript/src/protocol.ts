@@ -4782,11 +4782,11 @@ export interface PackPreview {
    */
   saves?: PackStep[];
   /**
-   * What the owner already has under the same name. Installing keeps it as it is.
+   * What the owner already has under the same name. Installing keeps it as it is. A policy is kept only when the owner saved it with the same rules.
    */
   kept?: PackStep[];
   /**
-   * What installing still needs, by kind: inputs, secrets and accounts the request doesn't give; servers that an account uses and that don't exist, or that need names that only config.yaml can add; and local settings that the daemon's config.yaml doesn't hold, by their path in config.yaml.
+   * What installing still needs, by kind: inputs, secrets and accounts the request doesn't give; servers that an account uses and that don't exist, or that need names that only config.yaml can add; credentials that a computer or API needs and that the owner has no OAuth app or broker credential for; channels that an agent's notify posts to and that have no workspace connected for the owner or its org; and local settings that the daemon's config.yaml doesn't hold, by their path in config.yaml.
    */
   missing?: {
     [k: string]: string[];

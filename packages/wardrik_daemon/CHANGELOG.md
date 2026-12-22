@@ -13,6 +13,16 @@
   again with them. When a server from `config.yaml` lacks some of the names, or when a server
   doesn't exist, the install stops before it saves anything. A pack whose account lists any other
   setting under `server` is refused.
+- `packs.preview` and `packs.install` list two more kinds under `missing`, and the install saves
+  nothing while either has an entry. `credentials` lists each credential that a pack's computer or
+  API needs and that the owner has no OAuth app or broker credential for. `channels` lists each
+  channel that an agent's `notify` posts to when no workspace in it is connected for the owner or
+  its org.
+- A pack whose policy the owner already saved with the same rules keeps that policy, so an
+  install that stopped partway can run again.
+- After a request whose body was larger than about 8 KB, the next request on the same connection
+  got a 400 or no answer. The daemon now reads each body in full. This stopped
+  `wardrik pack install` for larger packs, such as sentry-fixer.
 - `wardrik pack install NAME|PATH` installs a pack from the main branch of wardrik-dev/packs, or
   from a folder. It shows the pack's agents, policies and needs, asks before it changes anything,
   asks the pack's questions, secrets and accounts, adds the pack's `local` settings to

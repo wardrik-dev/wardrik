@@ -1860,6 +1860,13 @@ Shows what installing the pack would do, and saves nothing. The answer lists the
   can't change `config.yaml`, so the entry shows the names to add to the server. For example,
   `search (config.yaml's mcp.search needs except: ADMIN_*)` means that you add `ADMIN_*` to the
   `except` list of `mcp.search` in `config.yaml`.
+- `credentials` lists each credential that one of the pack's computers or APIs gives to commands
+  or requests, when the owner has no OAuth app with that name and the deployment's broker doesn't
+  answer it. For example, `github` means that you connect an OAuth app named `github` first. A
+  computer or API that the owner already has is kept, so its credentials aren't checked.
+- `channels` lists each channel that an agent's `notify` posts to when no workspace in that channel
+  is connected for the owner or the owner's org. For example, `slack` for an agent that notifies
+  `slack:#eng` means that you add the Slack app to a workspace first.
 - `local` lists each of the pack's `local` settings that the daemon's `config.yaml` doesn't hold,
   by its path in `config.yaml`. For example, `harnesses.claude` or `roles.ops-observer`.
 
@@ -1875,7 +1882,8 @@ curl $WARDRIK_URL/v1/owners/acme/packs/preview -H "Authorization: Bearer $WARDRI
  "agents": [{"name": "release-watch", "tools": ["self/*", "files"], "policy": "release-watch",
              "triggers": [{"name": "open-items", "every": "0 8 * * 1", "timezone": "Etc/UTC"}]}],
  "saves": [{"operation": "policies.put", "name": "release-watch"}], "kept": [],
- "missing": {"inputs": [], "secrets": [], "accounts": [], "servers": [], "local": []},
+ "missing": {"inputs": [], "secrets": [], "accounts": [], "servers": [], "credentials": [],
+             "channels": [], "local": []},
  "taken": {"agents": [], "policies": []}}
 ```
 
@@ -1898,6 +1906,10 @@ Then Wardrik sends the pack's `first_ask`.
   Wardrik keeps the owner's one as it is. The answer lists it under `kept`.
 - When anything is listed under `missing`, or when an agent name or policy name is already taken,
   Wardrik saves nothing.
+- When the owner already has a policy with the same name and the same rules, Wardrik keeps it and
+  lists it under `kept`. So you can run an install again after it stopped partway, once you fix
+  what stopped it. An agent that the first install made still takes its name, so give `prefix`
+  or remove the agent first.
 - The pack's `local` settings must already be in the daemon's `config.yaml`. The
   `wardrik pack install` command adds them and restarts the daemon before it installs the pack.
   Wardrik Cloud can't hold `local` settings.

@@ -76,6 +76,42 @@ defmodule WardrikDaemon.HTTPTest do
     assert response.body["error"]["message"] == "There's no route here."
   end
 
+  test "answers the next request on a connection after a large body", context do
+    {:ok, conn} =
+      Mint.HTTP.connect(:http, "127.0.0.1", URI.parse(context.url).port, mode: :passive)
+
+    headers = [
+      {"authorization", "Bearer #{admin_secret(context)}"},
+      {"content-type", "application/json"}
+    ]
+
+    large = JSON.encode!(%{"files" => %{"README.md" => String.duplicate("a", 64_000)}})
+
+    {conn, first} = request(conn, "POST", "/v1/owners/payments/packs/preview", headers, large)
+    {_conn, second} = request(conn, "GET", "/v1/owners/payments/agents", headers, nil)
+
+    assert first.status == 400
+    assert second.status == 200
+  end
+
+  defp request(conn, method, path, headers, body) do
+    {:ok, conn, ref} = Mint.HTTP.request(conn, method, path, headers, body)
+    receive_response(conn, ref, %{status: nil})
+  end
+
+  defp receive_response(conn, ref, response) do
+    {:ok, conn, parts} = Mint.HTTP.recv(conn, 0, 5_000)
+
+    case Enum.reduce(parts, response, &add_part(&1, &2, ref)) do
+      %{done: true} = response -> {conn, response}
+      response -> receive_response(conn, ref, response)
+    end
+  end
+
+  defp add_part({:status, ref, status}, response, ref), do: %{response | status: status}
+  defp add_part({:done, ref}, response, ref), do: Map.put(response, :done, true)
+  defp add_part(_part, response, _ref), do: response
+
   test "serves Wardrik's operations and its own as MCP tools", context do
     mcp = fn method, params ->
       Req.post!(context.url <> "/mcp",

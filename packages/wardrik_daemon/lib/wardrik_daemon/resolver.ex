@@ -68,14 +68,19 @@ defmodule WardrikDaemon.Resolver do
     declared = for {name, _channel} <- config.channels, do: to_string(name)
 
     for name <- declared ++ saved,
-        workspace = workspace(wardrik, name, owner),
+        workspace = find_workspace(wardrik, name, owner),
         workspace != nil,
         into: %{},
         do: {name, workspace}
   end
 
-  # The owner's own installation, then its org's, then one config.yaml gives every org.
-  defp workspace(wardrik, channel, owner) do
+  @doc """
+  Returns the workspace in `channel` where the agents of `owner` post, in the Wardrik named
+  `wardrik`: the owner's own installation, else its org's, else the one `config.yaml` gives every
+  org. Returns `nil` when there's none.
+  """
+  @spec find_workspace(atom(), String.t(), String.t()) :: String.t() | nil
+  def find_workspace(wardrik, channel, owner) do
     [owner, Owners.org(owner), "*"]
     |> Enum.uniq()
     |> Enum.find_value(fn holder ->

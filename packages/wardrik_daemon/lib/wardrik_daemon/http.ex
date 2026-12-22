@@ -314,16 +314,17 @@ defmodule WardrikDaemon.HTTP do
   # Who asks is checked first, so a route answers 401 to anyone without a token, whatever they
   # ask for.
   defp run_operation(conn, id, params) do
-    conn =
+    {conn, read} =
       conn
       |> Plug.RequestId.call(@request_id)
       |> Plug.Conn.fetch_query_params()
+      |> read_whole_body()
 
     daemon = conn.assigns.daemon
     operation = Operations.get(id)
 
     with {:ok, scope} <- authenticate(conn, daemon),
-         {:ok, body} <- read_body_input(conn, operation.body),
+         {:ok, body} <- decode_input(read, operation.body),
          input = Map.merge(body, Map.merge(read_query_input(conn, operation), params)),
          operations = Operations.new(daemon, scope),
          {:ok, output} <- Operations.run(operations, id, input) do
@@ -342,26 +343,20 @@ defmodule WardrikDaemon.HTTP do
         do: {name, conn.query_params[name]}
       )
 
-  defp read_body_input(_conn, :none), do: {:ok, %{}}
-
-  defp read_body_input(conn, :required) do
-    with {:ok, body, _conn} <- Plug.Conn.read_body(conn),
-         {:ok, %{} = input} <- JSON.decode(body) do
-      {:ok, input}
-    else
-      _unread -> {:error, Error.new(:invalid_request, "Send the body as JSON.")}
-    end
-  end
-
-  # A body that may be left out, as nothing or as {}.
-  defp read_body_input(conn, :optional) do
+  defp read_whole_body(conn) do
     case Plug.Conn.read_body(conn) do
-      {:ok, "", _conn} -> {:ok, %{}}
-      {:ok, _body, _conn} = read -> decode_body(read)
+      {:ok, body, conn} -> {conn, {:ok, body}}
+      {:more, _part, conn} -> {conn, :too_large}
     end
   end
 
-  defp decode_body({:ok, body, _conn}) do
+  defp decode_input(_read, :none), do: {:ok, %{}}
+  defp decode_input({:ok, ""}, :optional), do: {:ok, %{}}
+
+  defp decode_input(:too_large, _kind),
+    do: {:error, Error.new(:invalid_request, "Send a body of at most 8 MB.")}
+
+  defp decode_input({:ok, body}, _kind) do
     case JSON.decode(body) do
       {:ok, %{} = input} -> {:ok, input}
       _unread -> {:error, Error.new(:invalid_request, "Send the body as JSON.")}
