@@ -68,6 +68,12 @@
 	text-wrap: pretty;
 }
 
+/* Wardrik Cloud stands beside the live demo as a second button. */
+.home-hero .sl-link-button.secondary { border-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+.home-hero .sl-link-button.secondary:hover { background: var(--sl-color-text-accent); color: var(--sl-color-black); }
+.hero-quickstart { margin-top: -0.75rem; color: var(--sl-color-gray-3); font-size: 0.875rem; text-decoration: none; }
+.hero-quickstart:hover { color: var(--sl-color-text-accent); }
+
 /* Wardrik Cloud, announced under the wordmark. */
 .cloud-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.625rem; padding: 0.3125rem 0.875rem 0.3125rem 0.3125rem; border: 1px solid color-mix(in srgb, var(--sl-color-text-accent) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--sl-color-text-accent) 10%, transparent); color: var(--sl-color-white); font-size: 0.875rem; text-decoration: none; transition: border-color 150ms, background 150ms; }
 .cloud-pill:hover { border-color: var(--sl-color-text-accent); background: color-mix(in srgb, var(--sl-color-text-accent) 18%, transparent); color: var(--sl-color-white); }
