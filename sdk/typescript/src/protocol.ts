@@ -4743,7 +4743,7 @@ export interface PackInput {
     [k: string]: string;
   };
   /**
-   * The MCP servers each of the pack's account slots uses, by slot, such as {"mail": ["mail_work"]}. Each server must already exist, as one of the owner's servers or one that config.yaml declares. An agent's SLOT/* tools become SERVER/* for each one. The slot's server settings are added to each server's own: an owner's server that lacks them is saved again with them, and a server from config.yaml that lacks them is reported as missing.
+   * The MCP servers that each of the pack's accounts uses, by the account's name. For example, {"mail": ["mail_work"]} makes an agent's mail/* tools into mail_work/* tools. Each server must already exist, as one of the owner's servers or as a server that config.yaml declares. Installing adds the account's gated and except names to each server, and never changes any other setting of the server. When one of the owner's servers lacks some of the names, installing saves it again with them. When a server from config.yaml lacks some of the names, the preview reports it as missing.
    */
   accounts?: {
     [k: string]: string[];
@@ -4786,7 +4786,7 @@ export interface PackPreview {
    */
   kept?: PackStep[];
   /**
-   * What installing still needs, by kind: inputs, secrets and accounts the request doesn't give; servers that an account slot uses and that don't exist, or that config.yaml must change; and local settings that the daemon's config.yaml doesn't hold, by their path in config.yaml.
+   * What installing still needs, by kind: inputs, secrets and accounts the request doesn't give; servers that an account uses and that don't exist, or that need names that only config.yaml can add; and local settings that the daemon's config.yaml doesn't hold, by their path in config.yaml.
    */
   missing?: {
     [k: string]: string[];

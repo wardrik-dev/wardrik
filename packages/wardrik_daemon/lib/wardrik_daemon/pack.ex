@@ -21,6 +21,9 @@ defmodule WardrikDaemon.Pack do
       reads, as a preview shows it.
     * `read/1` reads only `pack.yaml`. `render/3` reads the agents and policies too, and renames
       them as `WardrikDaemon.Pack.Names` describes.
+    * An account's `server` may list only `gated` and `except`, because those are the only
+      settings an install adds to a server the person already has. `read/1` refuses a pack whose
+      account lists any other setting. See `WardrikDaemon.Packs.Accounts`.
     * Files outside `pack.yaml`, `agents/`, `policies/` and `files/` are kept but not read, such
       as the pack's `README.md`.
   """
@@ -45,14 +48,20 @@ defmodule WardrikDaemon.Pack do
   @typedoc "An agent of the pack: its name, its frontmatter and its instructions."
   @type agent() :: %{name: String.t(), fields: map(), instructions: String.t()}
 
+  @account_settings ~w(gated except)
+
   @placeholder ~r/\{\{\s*([a-z0-9_.-]+)\s*\}\}/
 
-  @doc "Reads a pack from its files' texts, by path. `pack.yaml` must name it and its version."
+  @doc """
+  Reads a pack from its files' texts, by path. `pack.yaml` must name the pack and its version, and
+  each account's `server` may list only `gated` and `except`.
+  """
   @spec read(%{String.t() => String.t()}) :: {:ok, t()} | {:error, String.t()}
   def read(texts) do
     with {:ok, text} <- fetch_manifest(texts),
          {:ok, manifest} <- parse_yaml(mask_placeholders(text), "pack.yaml"),
          :ok <- check_manifest(manifest),
+         :ok <- check_accounts(manifest),
          do: {:ok, %__MODULE__{texts: texts, manifest: manifest}}
   end
 
@@ -113,6 +122,34 @@ defmodule WardrikDaemon.Pack do
        do: :ok
 
   defp check_manifest(_manifest), do: {:error, "has a pack.yaml without its name and version"}
+
+  defp check_accounts(manifest) do
+    accounts =
+      manifest
+      |> Map.get("needs", %{})
+      |> Map.get("accounts", %{})
+
+    refused =
+      for {slot, %{"server" => %{} = server}} <- accounts,
+          setting <- Map.keys(server),
+          setting not in @account_settings,
+          do: "accounts.#{slot}.server.#{setting}"
+
+    case Enum.sort(refused) do
+      [] ->
+        :ok
+
+      refused ->
+        settings = Enum.join(refused, ", ")
+
+        {:error,
+         """
+         has a pack.yaml that sets #{settings}. An account's server may list only gated and \
+         except, because those are the only settings a pack adds to a server the person already \
+         has\
+         """}
+    end
+  end
 
   defp mask_placeholders(text), do: Regex.replace(@placeholder, text, "<\\1>")
 
