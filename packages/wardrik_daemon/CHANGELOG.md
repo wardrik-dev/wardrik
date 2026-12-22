@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- A pack with `local` settings installs once the daemon's `config.yaml` holds them. Before, such a
+  pack was refused. When a setting is missing, the install names it and saves nothing.
+- `packs.install` and `packs.preview` take `as`, which names the agent of a one-agent pack, and
+  `prefix`, which goes before the name of every agent. The pack's policies, notify targets and
+  `agent:NAME` references are renamed to match.
+- An account slot's `server` settings are added to the servers the slot uses. An owner's server
+  that lacks them is saved again with them. A server from `config.yaml` that lacks them, or a
+  server that doesn't exist, stops the install before anything is saved.
+
 ## 0.1.17 (2026-12-22)
 
 - `POST /v1/owners/{owner}/packs/preview` shows what installing a pack would do, and

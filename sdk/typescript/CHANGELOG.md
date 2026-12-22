@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `packs.preview` and `packs.install` take `as` and `prefix`, which rename the pack's agents.
+
 ## 0.1.13 (2026-12-22)
 
 - A trigger's `webhook` takes `verify: "hmac"`, with `header` and an optional `prefix`.

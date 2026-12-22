@@ -3,8 +3,11 @@ defmodule WardrikDaemon.PacksTest do
 
   import WardrikDaemon.Test
 
+  alias Wardrik.Testing.Model
   alias WardrikDaemon.Client
   alias WardrikDaemon.Pack
+
+  @moduletag :capture_log
 
   @watch %{
     "pack.yaml" => """
@@ -69,6 +72,7 @@ defmodule WardrikDaemon.PacksTest do
           about: A mail account.
           app: gmail
           many: true
+          server: {gated: [SEND_*], except: [ADMIN_*]}
     """,
     "agents/weekly-research.md" => """
     ---
@@ -81,6 +85,48 @@ defmodule WardrikDaemon.PacksTest do
       "default: {read_only: allow, else: ask}\nbudget: {tokens: 1000, per: week}\n"
   }
 
+  @team %{
+    "pack.yaml" => """
+    name: team
+    version: 0.1.0
+    summary: A lead and a writer.
+    wardrik: 0.1.16
+
+    needs:
+      notify_targets:
+        reports: {agent: lead, conversation: reports}
+      local:
+        workspace:
+          shared:
+            agent:writer: {write: [agent:lead]}
+        bindings:
+          - {org: payments, role: reader, subjects: [agent:lead, user:payments/@ana]}
+
+    first_ask:
+      agent: lead
+      message: Hello.
+    """,
+    "agents/lead.md" => """
+    ---
+    policy: lead
+    workspace:
+      shared:
+        drafts: {agent: agent:writer, mode: write}
+    ---
+    You lead.
+    """,
+    "agents/writer.md" => """
+    ---
+    policy: writer
+    notify: {to: [reports], on: [finished]}
+    ---
+    You write.
+    """,
+    "policies/lead.yaml" => "budget: {tokens: 1000, per: day}\n",
+    "policies/writer.yaml" => "budget: {tokens: 1000, per: day}\n",
+    "files/writer/STYLE.md" => "Plain.\n"
+  }
+
   describe "Pack" do
     test "reads a pack, and fills its placeholders" do
       assert {:ok, pack} = Pack.read(@watch)
@@ -89,13 +135,12 @@ defmodule WardrikDaemon.PacksTest do
       assert {:ok, rendered} =
                Pack.render(pack, %{"work" => "a shop", "timezone" => "Europe/Berlin"})
 
-      assert {:ok, [agent]} = Pack.agents(rendered)
+      assert [agent] = rendered.agents
       assert agent.name == "release-watch"
       assert agent.instructions == "You watch the projects that a shop depends on."
       assert [%{"timezone" => "Europe/Berlin"}] = agent.fields["triggers"]
 
-      assert {:ok, [{"release-watch", %{"budget" => %{"tokens" => 500_000}}}]} =
-               Pack.policies(rendered)
+      assert [{"release-watch", %{"budget" => %{"tokens" => 500_000}}}] = rendered.policies
 
       assert [
                %{
@@ -105,6 +150,48 @@ defmodule WardrikDaemon.PacksTest do
                }
              ] =
                Pack.files(rendered)
+    end
+
+    test "renames every agent, policy and notify target, and each place the pack names them" do
+      {:ok, pack} = Pack.read(@team)
+      assert {:ok, renamed} = Pack.render(pack, %{}, prefix: "mine-")
+
+      assert [lead, writer] = renamed.agents
+      assert lead.name == "mine-lead"
+      assert lead.fields["policy"] == "mine-lead"
+      assert lead.fields["workspace"]["shared"]["drafts"]["agent"] == "agent:mine-writer"
+      assert writer.fields["notify"]["to"] == ["mine-reports"]
+      assert Enum.map(renamed.policies, &elem(&1, 0)) == ["mine-lead", "mine-writer"]
+      assert [%{agent: "mine-writer", path: "STYLE.md"}] = Pack.files(renamed)
+
+      needs = Pack.needs(renamed)
+
+      assert needs["notify_targets"] == %{
+               "mine-reports" => %{"agent" => "mine-lead", "conversation" => "reports"}
+             }
+
+      assert needs["local"]["workspace"]["shared"] == %{
+               "agent:mine-writer" => %{"write" => ["agent:mine-lead"]}
+             }
+
+      assert [%{"subjects" => ["agent:mine-lead", "user:payments/@ana"]}] =
+               needs["local"]["bindings"]
+
+      assert renamed.manifest["first_ask"]["agent"] == "mine-lead"
+    end
+
+    test "names the agent of a one-agent pack, and refuses as for a pack of more" do
+      {:ok, watch} = Pack.read(@watch)
+      assert {:ok, renamed} = Pack.render(watch, %{}, as: "deps")
+      assert [%{name: "deps", fields: %{"policy" => "deps"}}] = renamed.agents
+      assert [{"deps", _policy}] = renamed.policies
+      assert renamed.manifest["first_ask"]["agent"] == "deps"
+
+      {:ok, team} = Pack.read(@team)
+      assert {:error, message} = Pack.render(team, %{}, as: "deps")
+      assert message =~ "give prefix instead"
+      assert {:error, message} = Pack.render(watch, %{}, as: "deps", prefix: "mine-")
+      assert message =~ "as or prefix, not both"
     end
 
     test "refuses a pack without its name and version" do
@@ -128,7 +215,14 @@ defmodule WardrikDaemon.PacksTest do
       org: payments
       http: {port: #{port}}
       web: {enabled: false}
+      allow_private_urls: true
       defaults: {model: #{model()}}
+      mcp:
+        search: {url: "http://127.0.0.1:1/search", gated: [SEND_*]}
+      roles:
+        watcher: {rules: [{verbs: [read], kinds: [agent]}]}
+      bindings:
+        - {org: payments, role: watcher, subjects: [agent:mine-release-watch]}
       #{context.models}
       """)
 
@@ -143,13 +237,21 @@ defmodule WardrikDaemon.PacksTest do
       assert {:ok, preview} = Client.run(context.admin, "packs.preview", input)
       assert preview["name"] == "release-watch"
       assert [%{"name" => "release-watch", "policy" => "release-watch"}] = preview["agents"]
-      assert preview["missing"] == %{"inputs" => [], "secrets" => [], "accounts" => []}
+
+      assert preview["missing"] == %{
+               "inputs" => [],
+               "secrets" => [],
+               "accounts" => [],
+               "servers" => [],
+               "local" => []
+             }
+
       assert preview["saves"] == [%{"operation" => "policies.put", "name" => "release-watch"}]
 
       assert {:ok, %{"agents" => []}} =
                Client.run(context.admin, "agents.find", %{"owner" => "payments"})
 
-      Wardrik.Testing.Model.answer(context.fake, [Wardrik.Testing.Model.text("Trigger set.")])
+      Model.answer(context.fake, [Model.text("Trigger set.")])
 
       assert {:ok, %{"agents" => [%{"name" => "release-watch", "id" => id}], "saved" => saved}} =
                Client.run(context.admin, "packs.install", input)
@@ -179,7 +281,9 @@ defmodule WardrikDaemon.PacksTest do
       assert preview["missing"] == %{
                "inputs" => [],
                "secrets" => ["SEARCH_KEY"],
-               "accounts" => ["mail"]
+               "accounts" => ["mail"],
+               "servers" => [],
+               "local" => []
              }
 
       assert {:error, "invalid_request", message} =
@@ -196,8 +300,27 @@ defmodule WardrikDaemon.PacksTest do
           "accounts" => %{"mail" => ["mail_work", "mail_home"]}
         })
 
+      assert {:error, "invalid_request", message} =
+               Client.run(context.admin, "packs.install", input)
+
+      assert message =~ "servers: mail_home, mail_work"
+
+      add_server(context, "mail_work", %{"gated" => ["DRAFT_*"]})
+      add_server(context, "mail_home", %{"gated" => ["SEND_*"], "except" => ["ADMIN_*"]})
+
       assert {:ok, %{"agents" => [%{"id" => id}], "saved" => saved}} =
                Client.run(context.admin, "packs.install", input)
+
+      assert %{"operation" => "servers.put", "name" => "mail_work"} in saved
+      refute %{"operation" => "servers.put", "name" => "mail_home"} in saved
+
+      assert {:ok, %{"servers" => servers}} =
+               Client.run(context.admin, "servers.list", %{"owner" => "payments"})
+
+      settings = Map.new(servers, &{&1["name"], &1["settings"]})
+      assert settings["mail_work"]["gated"] == ["DRAFT_*", "SEND_*"]
+      assert settings["mail_work"]["except"] == ["ADMIN_*"]
+      assert settings["mail_work"]["url"] == "http://127.0.0.1:1/mail_work"
 
       assert %{"operation" => "secrets.put", "name" => "HOOK_SECRET"} in saved
       assert %{"operation" => "secrets.put", "name" => "SEARCH_KEY"} in saved
@@ -215,17 +338,72 @@ defmodule WardrikDaemon.PacksTest do
       assert definition["instructions"] == "You read mail_work, mail_home."
     end
 
-    test "refuses a pack with local settings", context do
+    test "says which settings a server from config.yaml needs", context do
+      input = %{
+        "owner" => "payments",
+        "files" => @research,
+        "secrets" => %{"SEARCH_KEY" => "key-1"},
+        "accounts" => %{"mail" => ["search"]}
+      }
+
+      assert {:ok, %{"missing" => %{"servers" => [missing]}}} =
+               Client.run(context.admin, "packs.preview", input)
+
+      assert missing == "search (config.yaml's mcp.search needs except: ADMIN_*)"
+    end
+
+    test "installs a pack with local settings once config.yaml holds them", context do
       files =
-        Map.update!(@watch, "pack.yaml", &(&1 <> "needs:\n  local:\n    harnesses: [claude]\n"))
+        Map.update!(
+          @watch,
+          "pack.yaml",
+          &(&1 <>
+              """
+              needs:
+                local:
+                  roles:
+                    watcher: {rules: [{verbs: [read], kinds: [agent]}]}
+                  bindings:
+                    - {org: payments, role: watcher, subjects: [agent:release-watch]}
+              """)
+        )
 
       input = %{"owner" => "payments", "files" => files, "answers" => %{"work" => "a shop"}}
 
       assert {:error, "invalid_request", message} =
                Client.run(context.admin, "packs.install", input)
 
-      assert message =~ "config.yaml holds: harnesses"
+      assert message =~ "bindings.watcher (payments: agent:release-watch)"
+      assert message =~ "`wardrik pack install` adds them"
+      refute message =~ "roles.watcher"
+
+      assert {:ok, %{"agents" => []}} =
+               Client.run(context.admin, "agents.find", %{"owner" => "payments"})
+
+      Model.answer(context.fake, [Model.text("Trigger set.")])
+      input = Map.put(input, "prefix", "mine-")
+
+      assert {:ok,
+              %{"agents" => [%{"name" => "mine-release-watch", "id" => id}], "saved" => saved}} =
+               Client.run(context.admin, "packs.install", input)
+
+      assert %{"operation" => "policies.put", "name" => "mine-release-watch"} in saved
+
+      assert {:ok, %{"definition" => %{"policy" => "mine-release-watch"}}} =
+               Client.run(context.admin, "agent.definition", %{"agent" => id})
     end
+  end
+
+  defp add_server(context, name, settings) do
+    input =
+      Map.merge(settings, %{
+        "owner" => "payments",
+        "name" => name,
+        "url" => "http://127.0.0.1:1/#{name}",
+        "auth" => %{"none" => %{}}
+      })
+
+    {:ok, _added} = Client.run(context.admin, "servers.put", input)
   end
 
   defp secret(context, subject) do

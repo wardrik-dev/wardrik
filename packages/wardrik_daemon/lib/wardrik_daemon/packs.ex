@@ -16,10 +16,12 @@ defmodule WardrikDaemon.Packs do
 
     1. `secrets.put` for each secret, `servers.put`, `apis.put`, `computers.put` and
        `notify_targets.put` for each entry the pack needs.
-    2. `policies.put` for each policy.
-    3. `agents.create` for each agent, with its triggers, then `agent.file_put` for each of its
+    2. `servers.put` for each of the owner's servers that an account slot uses and that lacks the
+       slot's `server` settings. See `WardrikDaemon.Packs.Accounts`.
+    3. `policies.put` for each policy.
+    4. `agents.create` for each agent, with its triggers, then `agent.file_put` for each of its
        files.
-    4. `agent.ask` with the pack's `first_ask`.
+    5. `agent.ask` with the pack's `first_ask`.
 
   Each operation checks the caller's permissions and records its change, so an install needs the
   same permissions as saving each part by hand.
@@ -30,8 +32,10 @@ defmodule WardrikDaemon.Packs do
       anything is saved.
     * When an operation fails, the install stops. What was saved before it stays, and the error
       says what was saved.
-    * A pack with `local` settings can't be installed this way: only a self-hosted daemon's
-      `config.yaml` holds them.
+    * A pack's `local` settings must already be in the daemon's running configuration, or the
+      install stops before anything is saved. See `WardrikDaemon.Packs.Local`.
+    * `as` and `prefix` rename the pack's agents, policies and notify targets. See
+      `WardrikDaemon.Pack.Names`.
   """
 
   alias Wardrik.Error
@@ -67,15 +71,19 @@ defmodule WardrikDaemon.Packs do
   defp plan(operations, %{"owner" => owner, "files" => files} = input) do
     with {:ok, read} <- read_pack(files),
          values = build_values(read, owner, input),
-         {:ok, pack} <- render_pack(read, values),
-         {:ok, existing} <- list_existing(operations, owner, pack) do
-      Plan.new(pack,
-        owner: owner,
-        values: values,
-        secrets: Map.get(input, "secrets", %{}),
-        accounts: Map.get(input, "accounts", %{}),
-        existing: existing
-      )
+         {:ok, pack} <- render_pack(read, values, input),
+         {:ok, existing} <- list_existing(operations, owner, pack),
+         {:ok, servers} <- list_servers(operations, owner, pack) do
+      {:ok,
+       Plan.new(pack,
+         owner: owner,
+         values: values,
+         secrets: Map.get(input, "secrets", %{}),
+         accounts: Map.get(input, "accounts", %{}),
+         existing: existing,
+         servers: servers,
+         config: operations.daemon.config
+       )}
     end
   end
 
@@ -86,8 +94,10 @@ defmodule WardrikDaemon.Packs do
     end
   end
 
-  defp render_pack(pack, values) do
-    case Pack.render(pack, values) do
+  defp render_pack(pack, values, input) do
+    opts = [as: input["as"], prefix: input["prefix"]]
+
+    case Pack.render(pack, values, opts) do
       {:ok, rendered} -> {:ok, rendered}
       {:error, why} -> {:error, Error.new(:invalid_request, "The pack's #{why}.")}
     end
@@ -121,6 +131,16 @@ defmodule WardrikDaemon.Packs do
          {:ok, agents} <- list_names(operations, "agents.find", owner, "agents"),
          {:ok, saved} <- list_saved(operations, owner, kinds) do
       {:ok, Map.merge(saved, %{"secrets" => secrets, "policies" => policies, "agents" => agents})}
+    end
+  end
+
+  defp list_servers(operations, owner, pack) do
+    case Pack.needs(pack) do
+      %{"accounts" => accounts} when map_size(accounts) > 0 ->
+        Settings.list(operations, "servers", owner)
+
+      _needs ->
+        {:ok, []}
     end
   end
 
