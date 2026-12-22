@@ -4,8 +4,13 @@ defmodule WardrikDaemon.Packs.AccountsTest do
   alias WardrikDaemon.Packs.Accounts
   alias WardrikDaemon.Packs.Step
 
-  defp own(name, settings),
-    do: %{"name" => name, "source" => "runtime", "settings" => Map.put(settings, "url", "u")}
+  defp own(name, settings, owner \\ "acme"),
+    do: %{
+      "name" => name,
+      "owner" => owner,
+      "source" => "runtime",
+      "settings" => Map.put(settings, "url", "u")
+    }
 
   defp plan(server, servers, declared \\ []) do
     names = Enum.map(servers, & &1["name"]) ++ Enum.map(declared, &elem(&1, 0))
@@ -73,6 +78,15 @@ defmodule WardrikDaemon.Packs.AccountsTest do
       )
 
     assert %{"gated" => ["S"], "except" => ["A"]} = fetch_saved(planned)
+  end
+
+  test "reports another owner's server that lacks the names, and never saves it" do
+    shared = own("m", %{"except" => ["A"]}, "deployment")
+
+    assert %{steps: [], missing: ["m (deployment's server needs except: A, B)"]} =
+             plan(%{"except" => ["B"]}, [shared])
+
+    assert %{steps: [], missing: []} = plan(%{"except" => ["A"], "gated" => ["S"]}, [shared])
   end
 
   test "reports a server from config.yaml that lacks the settings, and one that doesn't exist" do

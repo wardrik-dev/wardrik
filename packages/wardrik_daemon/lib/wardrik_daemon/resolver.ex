@@ -38,7 +38,7 @@ defmodule WardrikDaemon.Resolver do
          defaults: %{"display_name" => record.name},
          policy: settings.policy,
          middleware: middleware(opts.store, org, settings.ceilings),
-         servers: servers(opts, owner, org),
+         servers: list_servers(opts, owner, org),
          notify: targets(opts, owner, org),
          policies: policies(opts, owner),
          capabilities: list_saved(opts, owner),
@@ -136,9 +136,13 @@ defmodule WardrikDaemon.Resolver do
     Map.merge(computers, apis)
   end
 
-  # A server config.yaml starts reaches the orgs it serves alone. Where Wardrik isn't running, as
-  # for the doctor, only those are.
-  defp servers(%{wardrik: wardrik, config: config}, owner, org) do
+  @doc """
+  Returns the MCP servers that `owner`'s agents in `org` reach, by name, as `Wardrik.Resolved`'s
+  `:servers` takes them. A server that `config.yaml` declares reaches only the orgs it serves. Where
+  Wardrik isn't running, as for the doctor, only those servers are reached.
+  """
+  @spec list_servers(map(), String.t(), String.t()) :: %{String.t() => String.t()}
+  def list_servers(%{wardrik: wardrik, config: config}, owner, org) do
     reached =
       case Wardrik.Instance.fetch(wardrik) do
         {:ok, running} -> Wardrik.Operations.Servers.list_reached(running, %Principal{id: owner})

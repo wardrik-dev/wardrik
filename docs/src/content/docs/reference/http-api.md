@@ -1817,7 +1817,7 @@ The preview request and the install request take the same body:
 | `files` | object | Required. The text of each file in the pack, by the file's path in the pack. |
 | `answers` | object | The answer to each of the pack's inputs, by the input's name. The `timezone` input is `Etc/UTC` unless you give it. The `org` input is the owner's org. |
 | `secrets` | object | The value of each secret that the pack asks for, by the secret's name. |
-| `accounts` | object | The MCP servers that each of the pack's accounts uses, by the account's name. For example, `{"mail": ["mail_work"]}` makes an agent's `mail/*` tools into `mail_work/*` tools. Each server must be one of the owner's servers, or a server that `config.yaml` declares. |
+| `accounts` | object | The MCP servers that each of the pack's accounts uses, by the account's name. For example, `{"mail": ["mail_work"]}` makes an agent's `mail/*` tools into `mail_work/*` tools. Each server must be one that the owner's agents can use: one of the owner's servers, a server that another owner lets them use, such as one of the deployment's, or a server that `config.yaml` declares. |
 | `as` | string | The name for the agent of a pack that has one agent. A policy or notify target that has the agent's name gets the new name too. Any other policy or notify target gets the new name, a `-`, and its own name. |
 | `prefix` | string | Text to put before the name of every agent, policy and notify target. For example, `mine-`. Give `as` or `prefix`, not both. |
 
@@ -1896,7 +1896,9 @@ The caller needs the same permissions that saving each part by hand needs. Wardr
 parts in this order:
 
 1. secrets, MCP servers, APIs, computers and notify targets;
-2. the accounts' `gated` and `except` names, on the owner's servers that lack them;
+2. the accounts' `gated` and `except` names, on the owner's servers that lack them. Wardrik
+   doesn't change another owner's server, because that owner's agents use it too. When such a
+   server lacks the names, Wardrik lists it under `missing`, with its owner and the names to add;
 3. policies;
 4. each agent with its triggers, and then the agent's files.
 

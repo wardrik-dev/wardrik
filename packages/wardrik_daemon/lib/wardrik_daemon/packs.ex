@@ -48,6 +48,7 @@ defmodule WardrikDaemon.Packs do
   alias WardrikDaemon.Pack
   alias WardrikDaemon.Packs.Plan
   alias WardrikDaemon.Packs.Step
+  alias WardrikDaemon.Resolver
   alias WardrikDaemon.Settings
 
   @kinds ~w(servers apis computers notify_targets)
@@ -76,8 +77,7 @@ defmodule WardrikDaemon.Packs do
     with {:ok, read} <- read_pack(files),
          values = build_values(read, owner, input),
          {:ok, pack} <- render_pack(read, values, input),
-         {:ok, existing} <- list_existing(operations, owner, pack),
-         {:ok, servers} <- list_servers(operations, owner, pack) do
+         {:ok, existing} <- list_existing(operations, owner, pack) do
       {:ok,
        Plan.new(pack,
          owner: owner,
@@ -85,7 +85,7 @@ defmodule WardrikDaemon.Packs do
          secrets: Map.get(input, "secrets", %{}),
          accounts: Map.get(input, "accounts", %{}),
          existing: existing,
-         servers: servers,
+         servers: list_servers(operations.daemon, owner, pack),
          config: operations.daemon.config,
          wardrik: Wardrik.Instance.fetch!(operations.daemon.wardrik)
        )}
@@ -139,14 +139,24 @@ defmodule WardrikDaemon.Packs do
     end
   end
 
-  defp list_servers(operations, owner, pack) do
+  defp list_servers(daemon, owner, pack) do
     case Pack.needs(pack) do
-      %{"accounts" => accounts} when map_size(accounts) > 0 ->
-        Settings.list(operations, "servers", owner)
-
-      _needs ->
-        {:ok, []}
+      %{"accounts" => accounts} when map_size(accounts) > 0 -> list_reached(daemon, owner)
+      _needs -> []
     end
+  end
+
+  defp list_reached(daemon, owner) do
+    wardrik = Wardrik.Instance.fetch!(daemon.wardrik)
+
+    daemon
+    |> Resolver.list_servers(owner, Owners.org(owner))
+    |> Map.values()
+    |> Enum.map(&Wardrik.Owned.get(wardrik, Wardrik.Operations.Servers, &1))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.map(
+      &%{"name" => &1.name, "owner" => &1.owner, "source" => "runtime", "settings" => &1.settings}
+    )
   end
 
   defp list_secrets(operations, owner, %{"secrets" => [_secret | _more]}),
