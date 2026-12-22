@@ -20,6 +20,18 @@ defmodule WardrikWeb.WorkflowsTest do
     |> List.last()
   end
 
+  defp await_feed(view) do
+    case :sys.get_state(view.pid).socket.assigns.feed do
+      {_id, feed} -> await_down(feed)
+      nil -> :ok
+    end
+  end
+
+  defp await_down(feed) do
+    ref = Process.monitor(feed)
+    assert_receive {:DOWN, ^ref, :process, ^feed, _reason}
+  end
+
   defp change(view, params) do
     view
     |> form("#workflow-form", params)
@@ -121,6 +133,17 @@ defmodule WardrikWeb.WorkflowsTest do
 
     assert {"workflow_runs.rerun", %{"owner" => "acme", "run" => "wfr_1"}} =
              find_ask("workflow_runs.rerun")
+  end
+
+  test "follows the open run's changes as they stream in", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue&run=wfr_live")
+
+    await_feed(view)
+    assert render(view) =~ "success"
+    assert has_element?(view, "#workflow-run-detail header .pill", "success")
+    assert has_element?(view, ".run-node.success", "test")
+
+    assert {"workflow_runs.get", %{"owner" => "acme", "run" => "wfr_live"}} in Server.list_streams()
   end
 
   test "draws the run's jobs as a graph, and shows the steps of the job pressed", %{conn: conn} do

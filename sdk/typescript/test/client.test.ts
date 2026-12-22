@@ -416,6 +416,35 @@ describe("timeline", () => {
   });
 });
 
+describe("workflow runs", () => {
+  test("follow a run as it changes, and start again from the run as it is", async () => {
+    const run = (status: string) => ({ id: "wfr_1", owner: "acme", status, jobs: [] });
+    const runs = "/v1/owners/acme/workflow_runs/wfr_1";
+    const write = (elements: unknown[], end: boolean) =>
+      ((_request, response) => {
+        response.writeHead(200, { "content-type": "text/event-stream" });
+        for (const element of elements) response.write(`data: ${JSON.stringify(element)}\n\n`);
+        if (end) response.end();
+      }) satisfies Parameters<Fake["on"]>[2];
+
+    server.on("GET", runs, write([run("running"), run("failure")], true));
+    server.on("GET", runs, write([run("running")], false));
+
+    const seen: string[] = [];
+    for await (const changed of wardrik.workflowRuns.streamGet("acme", "wfr_1")) {
+      seen.push(changed.status);
+      if (seen.length >= 3) break;
+    }
+
+    assert.deepEqual(seen, ["running", "failure", "running"]);
+    const requests = server.received.filter((request) => request.path === runs);
+    assert.deepEqual(
+      requests.map((request) => request.headers["accept"]),
+      ["text/event-stream", "text/event-stream"],
+    );
+  });
+});
+
 describe("events", () => {
   test("follow the log from where it stood, and resume after the last event that moved the cursor", async () => {
     server.on("GET", path, (_request, response) =>

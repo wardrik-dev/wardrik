@@ -32,6 +32,32 @@ defmodule Wardrik.Operations.WorkflowRuns do
     with {:ok, run} <- fetch(wardrik, owner, id), do: {:ok, show(run)}
   end
 
+  @doc """
+  Returns the owner's run `"run"` as a stream: the run as it is, then the run again each time it
+  changes. The stream doesn't end when the run ends, because running its jobs again changes the
+  same run.
+  """
+  @spec follow(Scope.t(), map()) :: {:ok, Enumerable.t()} | {:error, Error.t()}
+  def follow(%Scope{wardrik: wardrik}, %{"owner" => owner, "run" => id}) do
+    with {:ok, _run} <- fetch(wardrik, owner, id) do
+      {:ok, Stream.resource(fn -> watch(wardrik, id) end, &take_change/1, fn _id -> :ok end)}
+    end
+  end
+
+  defp watch(wardrik, id) do
+    :ok = Engine.subscribe(wardrik, id)
+    {:ok, run} = Engine.fetch(wardrik, id)
+    {:first, run}
+  end
+
+  defp take_change({:first, run}), do: {[{show(run), nil}], run.id}
+
+  defp take_change(id) do
+    receive do
+      {Engine, %Run{id: ^id} = run} -> {[{show(run), nil}], id}
+    end
+  end
+
   @doc "Cancels the owner's run `\"run\"`. A run that has ended stays as it is."
   @spec cancel(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def cancel(%Scope{wardrik: wardrik}, %{"owner" => owner, "run" => id}) do

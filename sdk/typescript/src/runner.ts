@@ -1,4 +1,4 @@
-import { EventStream, TimelineStream } from "./events.ts";
+import { EventStream, TimelineStream, WorkflowRunStream } from "./events.ts";
 import type { Http } from "./http.ts";
 import {
   operations,
@@ -76,6 +76,18 @@ export class Runner {
   ): TimelineStream {
     const { path, query } = request("agent.timeline", input as Fields);
     return new TimelineStream(this.http, path, {
+      query,
+      signal: options.signal,
+    });
+  }
+
+  /** Returns a `WorkflowRunStream` of `workflow_runs.get`. */
+  streamWorkflowRun(
+    input: Inputs["workflow_runs.get"],
+    options: StreamOptions = {},
+  ): WorkflowRunStream {
+    const { path, query } = request("workflow_runs.get", input as Fields);
+    return new WorkflowRunStream(this.http, path, {
       query,
       signal: options.signal,
     });

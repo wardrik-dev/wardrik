@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `workflowRuns.streamGet(owner, run)` returns a `WorkflowRunStream`: the run as it is, then the
+  run again each time it changes. It reconnects after a drop. `ChangeStream` is the class that
+  `TimelineStream` and `WorkflowRunStream` share.
 - A workflow run's jobs have `name`, `needs`, `send_back` and `sent_back`.
 - Workflows: `workflows.list`, `workflows.get`, `workflows.put`, `workflows.check`,
   `workflows.remove` and `workflows.run`, and `workflow_runs.list`, `workflow_runs.get`,

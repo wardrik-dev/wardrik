@@ -72,6 +72,10 @@ defmodule Wardrik.Operations.Functions do
     do:
       "#{operation.summary}, then follow each change as it happens. Returns `{:ok, stream}` of maps: the newest page first, with `\"items\"` and `\"more\"`, then for each change the items it touched, `\"cleared\"` or a streamed `\"delta\"`."
 
+  defp stream_lead(%{id: "workflow_runs.get"} = operation),
+    do:
+      "#{operation.summary}, then follow each change as it happens. Returns `{:ok, stream}` of `%Wardrik.WorkflowRun{}`: the run as it is, then the run again each time it changes. The stream stays open after the run ends, because running its failed jobs again changes the same run."
+
   defp stream_lead(operation),
     do:
       "#{operation.summary}, then follow new events as they arrive. Returns `{:ok, stream}` of `{%Wardrik.Event{}, cursor}` pairs."

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Wardrik.WorkflowRuns.stream_get/2` follows a run: the run as it is, then the run again
+  each time it changes, as `%Wardrik.WorkflowRun{}`.
 - A workflow run's jobs have `name`, `needs`, `send_back` and `sent_back`.
 - Workflows: `workflows.list`, `workflows.get`, `workflows.put`, `workflows.check`,
   `workflows.remove` and `workflows.run`, on the workflows an owner keeps, and

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `workflow_runs.get` streams: the run as it is, then the run again each time it changes. Over
+  HTTP, read the run with `Accept: text/event-stream`.
 - Each job of a workflow run, as `workflow_runs.get` gives it, has its `name`, the jobs that it
   `needs`, its `send_back` (`to` and `max_iterations`), and its `sent_back` (`from` and
   `iteration`) when a send-back ran it again.

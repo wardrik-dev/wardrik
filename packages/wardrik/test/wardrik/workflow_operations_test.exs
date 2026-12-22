@@ -210,6 +210,35 @@ defmodule Wardrik.WorkflowOperationsTest do
            } = check
   end
 
+  test "streams a run as it is, then each time it changes", context do
+    run!(context.scope, "workflows.put", %{
+      "owner" => "acme",
+      "name" => "slow",
+      "workflow" => workflow("sleep 0.3; echo \"$WORD\"")
+    })
+
+    %{"id" => id} = run!(context.scope, "workflows.run", %{"owner" => "acme", "name" => "slow"})
+    input = %{"owner" => "acme", "run" => id}
+    assert {:ok, stream} = Wardrik.stream(context.scope, "workflow_runs.get", input)
+
+    runs =
+      stream
+      |> Stream.map(&elem(&1, 0))
+      |> Enum.reduce_while([], fn run, seen ->
+        if run["status"] == "running", do: {:cont, [run | seen]}, else: {:halt, [run | seen]}
+      end)
+
+    assert [%{"status" => "success", "jobs" => [%{"steps" => [%{"log" => "hi\n"}]}]} | earlier] =
+             runs
+
+    assert [%{"status" => "running"} | _rest] = Enum.reverse(earlier)
+
+    other = %{"owner" => "globex", "run" => id}
+
+    assert {:error, %Wardrik.Error{type: :not_found}} =
+             Wardrik.stream(context.scope, "workflow_runs.get", other)
+  end
+
   test "cancels a run", context do
     run!(context.scope, "workflows.put", %{
       "owner" => "acme",

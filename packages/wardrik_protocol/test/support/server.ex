@@ -38,6 +38,16 @@ defmodule Wardrik.Test.Server do
 
   def stream(%Wardrik.Server.Request{
         scope: %Wardrik.Scope{wardrik: test},
+        operation: "workflow_runs.get",
+        input: input
+      }) do
+    send(test, {:streamed, "workflow_runs.get", input})
+    run = example("workflow_runs.get")
+    {:ok, [{run, nil}, {%{run | "status" => "success"}, nil}]}
+  end
+
+  def stream(%Wardrik.Server.Request{
+        scope: %Wardrik.Scope{wardrik: test},
         operation: id,
         input: input
       }) do
