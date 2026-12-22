@@ -17,6 +17,7 @@ defmodule WardrikDaemon.HTTP do
   | --- | --- |
   | `GET`, `POST /v1/owners/{owner}/agents` | finds agents by `?name=`; makes one |
   | `GET /v1/owners/{owner}/ceilings` | an org's spend against each ceiling |
+  | `POST /v1/owners/{owner}/packs/preview`, `POST /v1/owners/{owner}/packs` | shows what a pack does; installs it; see `WardrikDaemon.Packs` |
   | `GET /v1/owners/{owner}/computers` | the computers an owner's agents work in |
   | `PUT`, `DELETE /v1/owners/{owner}/computers/{name}` | saves or removes one; see `WardrikDaemon.OwnedComputers` |
   | `GET /v1/owners/{owner}/apis` | the HTTP APIs an owner's agents call |
@@ -139,6 +140,14 @@ defmodule WardrikDaemon.HTTP do
 
   post "/v1/owners/:owner/agents" do
     run_operation(conn, "agents.create", %{"owner" => owner})
+  end
+
+  post "/v1/owners/:owner/packs/preview" do
+    run_operation(conn, "packs.preview", %{"owner" => owner})
+  end
+
+  post "/v1/owners/:owner/packs" do
+    run_operation(conn, "packs.install", %{"owner" => owner})
   end
 
   get "/v1/owners/:owner/ceilings" do

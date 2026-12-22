@@ -1805,6 +1805,68 @@ curl $WARDRIK_URL/v1/owners/acme/ceilings -H "Authorization: Bearer $WARDRIK_TOK
                "spent": {"usd": 12.4, "tokens": 81200}, "granted": {}, "starts_over": "2026-11-01"}]}
 ```
 
+## Packs
+
+A pack is a folder of text files that describes agents, their policies, their files and what they
+need. Its format is described in [wardrik-dev/packs](https://github.com/wardrik-dev/packs/blob/main/FORMAT.md).
+Both requests take the same body.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `files` | object | each file of the pack, by its path in the pack, with its text; required |
+| `answers` | object | the answer to each of the pack's inputs, by name. `timezone` is `Etc/UTC` unless given, and `org` is the owner's org |
+| `secrets` | object | the value of each secret the pack asks for, by name |
+| `accounts` | object | the MCP servers each account slot uses, by slot, such as `{"mail": ["mail_work"]}`. An agent's `mail/*` tools become `mail_work/*` |
+
+### Preview a pack
+
+`POST /v1/owners/{owner}/packs/preview`
+
+Shows what installing the pack would do, and saves nothing. The answer lists the agents with
+their tools, triggers and policy, each policy's rules and budget, what the pack needs, what it
+would save, what the owner already has under the same name, what the request is still missing,
+and which agent and policy names the owner's org already uses.
+
+```sh
+curl $WARDRIK_URL/v1/owners/acme/packs/preview -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"files": {"pack.yaml": "name: release-watch\nversion: 0.2.0\n...", "agents/release-watch.md": "..."},
+       "answers": {"work": "A Phoenix app"}}'
+```
+
+```json
+{"name": "release-watch", "version": "0.2.0",
+ "agents": [{"name": "release-watch", "tools": ["self/*", "files"], "policy": "release-watch",
+             "triggers": [{"name": "open-items", "every": "0 8 * * 1", "timezone": "Etc/UTC"}]}],
+ "saves": [{"operation": "policies.put", "name": "release-watch"}], "kept": [],
+ "missing": {"inputs": [], "secrets": [], "accounts": []}, "taken": {"agents": [], "policies": []}}
+```
+
+### Install a pack
+
+`POST /v1/owners/{owner}/packs`
+
+Installs the pack for the owner. Each part is saved by its own request, as the caller, in this
+order: secrets, MCP servers, APIs, computers and notify targets; then policies; then each agent
+with its triggers, followed by its files; then the pack's `first_ask` is sent. The caller needs
+the permissions that saving each part by hand needs.
+
+- A secret, server, API, computer or notify target that the owner already has under the same name
+  is kept as it is, and the answer lists it under `kept`.
+- If an input, a secret or an account is missing, or an agent's or policy's name is taken, nothing
+  is saved.
+- If a request fails partway, installing stops. What was saved before it stays, and the error lists it.
+- A pack with `local` settings needs a self-hosted daemon's `config.yaml`, and this request refuses it.
+
+```json
+{"agents": [{"name": "release-watch", "id": "agt_01..."}],
+ "saved": [{"operation": "policies.put", "name": "release-watch"},
+           {"operation": "agents.create", "name": "release-watch"},
+           {"operation": "agent.file_put", "name": "release-watch/WATCHING.md"},
+           {"operation": "agent.ask", "name": "release-watch"}],
+ "kept": []}
+```
+
 ## Settings
 
 The [settings](/run/dashboard/#change-settings) that can change while the daemon runs, with the keys

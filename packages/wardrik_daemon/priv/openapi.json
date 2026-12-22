@@ -25,6 +25,10 @@
       "description": "The budgets an org's agents share."
     },
     {
+      "name": "Packs",
+      "description": "Agents, their policies and what they need, installed together from a pack's files."
+    },
+    {
       "name": "Servers",
       "description": "The MCP servers orgs and people add for their agents."
     },
@@ -203,6 +207,109 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/packs/preview": {
+      "post": {
+        "operationId": "packs.preview",
+        "summary": "Show what installing a pack would do",
+        "description": "Reads the pack and returns what installing it for the owner would do: the agents it makes with their tools and triggers, the policies it saves, what it needs, what the request is still missing, and which names the owner's org already uses. It saves nothing. It reads the owner's agents, policies, secrets and each kind of saved setting the pack needs, so the caller needs read on each.",
+        "tags": [
+          "Packs"
+        ],
+        "x-wardrik-effect": "read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pack_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What installing would do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pack_preview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/packs": {
+      "post": {
+        "operationId": "packs.install",
+        "summary": "Install a pack for an owner",
+        "description": "Installs the pack for the owner. It saves the pack's secrets, MCP servers, APIs, computers and notify targets, then its policies, then makes each agent with its triggers and copies the agent's files into its workspace, then sends the pack's first_ask. Each part is saved by its own operation, as the caller, so the caller needs the permissions that saving each part by hand needs. Something the owner already has under the same name is kept as it is. If an input, a secret or an account is missing, or an agent's or policy's name is taken, nothing is saved. If an operation fails, installing stops there, what it saved before stays, and the error lists it. A pack with local settings can't be installed this way.",
+        "tags": [
+          "Packs"
+        ],
+        "x-wardrik-effect": "change",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pack_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The agents installing made, and what it saved and kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pack_installed"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           }
         }
       }
@@ -3503,6 +3610,177 @@
             "items": {
               "$ref": "#/components/schemas/channel"
             }
+          }
+        }
+      },
+      "pack_input": {
+        "title": "A pack to preview or install",
+        "description": "The pack's files, and the answers, secrets and accounts that installing it takes. The pack format is described at https://github.com/wardrik-dev/packs/blob/main/FORMAT.md.",
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "properties": {
+          "files": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Each file of the pack, by its path in the pack, such as pack.yaml or agents/release-watch.md, with its text. Files outside pack.yaml, agents/, policies/ and files/ are ignored."
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The answer to each of the pack's inputs, by the input's name. timezone and org can be given too. timezone is Etc/UTC unless given, and org is the owner's org."
+          },
+          "secrets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The value of each secret the pack asks for, by the secret's name. Secrets the pack generates, and secrets the owner already has, aren't needed."
+          },
+          "accounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "The MCP servers each of the pack's account slots uses, by slot, such as {\"mail\": [\"mail_work\"]}. The servers must already exist. An agent's SLOT/* tools become SERVER/* for each one."
+          }
+        }
+      },
+      "pack_preview": {
+        "title": "What installing a pack would do",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "The questions the pack asks, as pack.yaml lists them."
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Each agent the pack makes: its name, description, tools, policy and triggers."
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Each policy the pack saves, with its rules and budget. The rules say what the agents may do without asking, what asks a person, and what is refused."
+          },
+          "needs": {
+            "type": "object",
+            "description": "What the pack needs, as pack.yaml lists it under needs."
+          },
+          "saves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/pack_step"
+            },
+            "description": "The operations installing runs before it makes the agents."
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/pack_step"
+            },
+            "description": "What the owner already has under the same name. Installing keeps it as it is."
+          },
+          "missing": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "The inputs, secrets and accounts that installing still needs, by kind."
+          },
+          "taken": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "The agents and policies whose names the owner's org already uses. Installing refuses while any is taken."
+          },
+          "first_ask": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The message sent to one of the pack's agents after install."
+          }
+        }
+      },
+      "pack_step": {
+        "type": "object",
+        "required": [
+          "operation",
+          "name"
+        ],
+        "properties": {
+          "operation": {
+            "type": "string",
+            "description": "The operation, such as policies.put."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of what it saves."
+          }
+        }
+      },
+      "pack_installed": {
+        "title": "An installed pack",
+        "type": "object",
+        "required": [
+          "agents",
+          "saved",
+          "kept"
+        ],
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/agent_record"
+            },
+            "description": "The agents installing made."
+          },
+          "saved": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/pack_step"
+            },
+            "description": "Each operation that saved part of the pack, in the order it ran."
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/pack_step"
+            },
+            "description": "What the owner already had under the same name, kept as it was."
           }
         }
       }

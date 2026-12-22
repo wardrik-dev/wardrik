@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `POST /v1/owners/{owner}/packs/preview` shows what installing a pack would do, and
+  `POST /v1/owners/{owner}/packs` installs it: its secrets, servers, APIs, computers, notify
+  targets, policies, agents with their triggers and files, and its first message. Each part is
+  saved by its own operation, as the caller.
+
 ## 0.1.16 (2026-12-21)
 
 - A person's conversations with an agent are private to them: the dashboard, the CLI and Slack
