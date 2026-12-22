@@ -3,6 +3,7 @@ defmodule Wardrik.Triggers.Records do
 
   @behaviour Wardrik.Format
 
+  alias Wardrik.Triggers.Conditions
   alias Wardrik.Triggers.Trigger
 
   @prefix "triggers/"
@@ -119,7 +120,7 @@ defmodule Wardrik.Triggers.Records do
   def count_run(record, _status), do: Map.put(record, "failures", 0)
 
   @impl Wardrik.Format
-  def version, do: 3
+  def version, do: 4
 
   @impl Wardrik.Format
   def dump(record), do: record
@@ -134,9 +135,11 @@ defmodule Wardrik.Triggers.Records do
   end
 
   # Version 2 had no pause, and didn't count failed runs.
-  def load(2, record), do: {:ok, Map.put(record, "failures", 0)}
+  def load(2, record), do: load(3, Map.put(record, "failures", 0))
 
-  def load(3, record), do: {:ok, record}
+  def load(3, record), do: {:ok, Map.update!(record, "trigger", &Conditions.rewrite_trigger/1)}
+
+  def load(4, record), do: {:ok, record}
 
   @doc "Returns the record's next run, or `nil` for a webhook."
   @spec next_at(map()) :: DateTime.t() | nil

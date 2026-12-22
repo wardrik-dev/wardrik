@@ -773,7 +773,7 @@ defmodule Wardrik.TriggersTest do
               "secret" => "${HOOK_SECRET}",
               "verify" => "hmac",
               "header" => "Sentry-Hook-Signature",
-              "when" => "action = created"
+              "when" => "event.action == 'created'"
             },
             "prompt" => "Fix it."
           },
@@ -781,7 +781,8 @@ defmodule Wardrik.TriggersTest do
             "name" => "ci",
             "webhook" => %{
               "secret" => "${HOOK_SECRET}",
-              "when" => ["action = completed, run.conclusion = failure", "action = requested"]
+              "when" =>
+                "(event.action == 'completed' && event.run.conclusion == 'failure') || event.action == 'requested'"
             },
             "prompt" => "A run failed."
           }
@@ -874,7 +875,7 @@ defmodule Wardrik.TriggersTest do
       refute_received {:asked, _agent, _prompt, _opts}
     end
 
-    test "asks only about a request whose body matches its conditions", %{triggers: triggers} do
+    test "asks only about a request for which its when is true", %{triggers: triggers} do
       deliver = fn body ->
         Wardrik.Triggers.deliver(triggers, agent_id: @agent, name: "ci", request: hook(body))
       end

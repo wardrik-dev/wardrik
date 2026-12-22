@@ -107,28 +107,25 @@ defmodule Wardrik.Triggers.Webhook do
   end
 
   @doc """
-  Returns `true` if `request`'s JSON body matches any of `conditions`, or there are none.
+  Returns `true` if the trigger's `when` expression is true for `request`. The expression reads
+  the request's JSON body as `event`.
 
-  Each is conditions as a policy writes them, comma-separated, all of which must hold.
+      {:ok, expression} = Wardrik.Expression.parse("event.action == 'completed'", ["event"])
+      Wardrik.Triggers.Webhook.matches?(request, expression)
 
-      Wardrik.Triggers.Webhook.matches?(request, ["action = completed, workflow_run.conclusion = failure"])
-
-  A condition on a value that isn't compared, such as an object, holds. A body that isn't JSON
-  matches no conditions.
+  A body that isn't JSON is read as `null`.
   """
-  @spec matches?(request(), [String.t()]) :: boolean()
-  def matches?(_request, []), do: true
-
-  def matches?(%{body: body}, conditions) do
-    case JSON.decode(body) do
-      {:ok, %{} = fields} -> Enum.any?(conditions, &holds?(&1, fields))
-      _not_an_object -> false
-    end
+  @spec matches?(request(), Wardrik.Expression.t()) :: boolean()
+  def matches?(%{body: body}, expression) do
+    event = decode_body(body)
+    Wardrik.Expression.true?(expression, %{"event" => event})
   end
 
-  defp holds?(text, fields) do
-    {:ok, conditions} = Wardrik.Policy.Condition.parse(text)
-    Wardrik.Policy.Condition.check_conditions(conditions, fields) != false
+  defp decode_body(body) do
+    case JSON.decode(body) do
+      {:ok, event} -> event
+      {:error, _reason} -> nil
+    end
   end
 
   @doc "Returns the request's id: its `Idempotency-Key`, its `webhook-id`, or a SHA-256 of its body."

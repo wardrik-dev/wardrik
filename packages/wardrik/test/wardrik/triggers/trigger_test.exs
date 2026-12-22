@@ -113,33 +113,43 @@ defmodule Wardrik.Triggers.TriggerTest do
              })
   end
 
-  test "reads a webhook's conditions, one or a list, and says which don't read" do
+  test "reads a webhook's when as an expression on event, and says what doesn't read" do
     decode = fn match ->
       Trigger.decode(%{"webhook" => %{"secret" => "${HOOK}", "when" => match}, "prompt" => "Go."})
     end
 
-    assert {:ok, %Trigger{webhook: %{conditions: ["action = opened"]}} = opened} =
-             decode.("action = opened")
+    assert {:ok, %Trigger{webhook: %{when: %Wardrik.Expression{}}} = opened} =
+             decode.("${{ event.action == 'opened' }}")
 
-    assert %{"webhook" => %{"when" => ["action = opened"]}} = Trigger.encode(opened)
+    assert %{"webhook" => %{"when" => "event.action == 'opened'"}} = Trigger.encode(opened)
 
-    assert {:ok,
-            %Trigger{webhook: %{conditions: ["action = opened", "pull_request.draft = false"]}}} =
-             decode.(["action = opened", "pull_request.draft = false"])
-
-    assert {:ok, %Trigger{webhook: %{conditions: []}} = plain} =
+    assert {:ok, plain} =
              Trigger.decode(%{"webhook" => %{"secret" => "${HOOK}"}, "prompt" => "Go."})
 
     refute Map.has_key?(Trigger.encode(plain)["webhook"], "when")
 
-    assert {:error, "a webhook's when \"opened\" isn't conditions, as action = opened"} =
-             decode.("opened")
+    assert {:error,
+            "a webhook's when doesn't read: action isn't a context. The contexts here are event"} =
+             decode.("action")
 
-    assert {:error, "a webhook's when compares size with \"big\"" <> _} =
-             decode.("size > big")
-
-    assert {:error, "a webhook's when is conditions, or a list of them"} =
+    assert {:error, "a webhook's when is an expression, as text"} =
              decode.(%{"action" => "opened"})
+  end
+
+  test "shows how to write a webhook's when that's still conditions as a policy writes them" do
+    decode = fn match ->
+      Trigger.decode(%{"webhook" => %{"secret" => "${HOOK}", "when" => match}, "prompt" => "Go."})
+    end
+
+    assert {:error,
+            ~s(a webhook's when is an expression on event. Write this one as "event.action == 'opened'")} =
+             decode.("action = opened")
+
+    assert {:error, "a webhook's when is an expression on event. Write this one as " <> written} =
+             decode.(["action = opened, pull_request.draft = false", "action = closed"])
+
+    assert written ==
+             ~s("\(event.action == 'opened' && event.pull_request.draft == 'false'\) || event.action == 'closed'")
   end
 
   test "reads a single time, which queues by default and keeps its time as given" do

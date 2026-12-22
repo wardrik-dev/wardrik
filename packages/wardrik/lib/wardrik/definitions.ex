@@ -6,14 +6,14 @@ defmodule Wardrik.Definitions do
   @doc "Stores `definition` for the agent `id`."
   @spec put(Wardrik.t(), String.t(), map()) :: :ok | {:error, term()}
   def put(wardrik, id, definition) do
-    store = store(wardrik)
+    store = definitions_store(wardrik)
     with {:ok, _vsn} <- Wardrik.Store.put(store, @prefix <> id, definition), do: :ok
   end
 
   @doc "Returns the agent `id`'s definition, or `:error` if it has none."
   @spec fetch(Wardrik.t(), String.t()) :: {:ok, map()} | :error
   def fetch(wardrik, id) do
-    store = store(wardrik)
+    store = definitions_store(wardrik)
 
     case Wardrik.Store.get(store, @prefix <> id) do
       nil -> :error
@@ -55,4 +55,7 @@ defmodule Wardrik.Definitions do
   end
 
   defp store(%Wardrik{store: store}), do: Wardrik.Store.scope(store, "wardrik")
+
+  defp definitions_store(%Wardrik{store: store}),
+    do: Wardrik.Store.scope(store, "wardrik", format: Wardrik.Definitions.Format)
 end

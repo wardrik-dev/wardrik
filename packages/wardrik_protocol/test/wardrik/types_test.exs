@@ -36,12 +36,16 @@ defmodule Wardrik.TypesTest do
           %{
             name: "ci",
             prompt: "A run failed.",
-            webhook: %{secret: "${HOOK_SECRET}", when: "action = completed"}
+            webhook: %{secret: "${HOOK_SECRET}", when: "event.action == 'completed'"}
           }
         ]
       )
 
-    assert [%Wardrik.Trigger{webhook: %Wardrik.Trigger.Webhook{conditions: "action = completed"}}] =
+    assert [
+             %Wardrik.Trigger{
+               webhook: %Wardrik.Trigger.Webhook{when: "event.action == 'completed'"}
+             }
+           ] =
              definition.triggers
   end
 

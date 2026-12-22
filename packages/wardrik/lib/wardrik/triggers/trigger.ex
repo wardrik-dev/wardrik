@@ -23,9 +23,9 @@ defmodule Wardrik.Triggers.Trigger do
     * `webhook` - `%{"secret" => "${NAME}", "verify" => "shared"}`. `verify` is `"shared"`
       (default), `"standard"` or `"hmac"`. With `"hmac"`, `header` names the header that holds
       the signature, and the optional `prefix` is the text before the signature in that header,
-      as `"sha256="`. `when` asks the agent only about requests whose JSON body matches:
-      conditions as a policy writes them, as `"action = completed"`, or a list of them, any of
-      which matches. See `Wardrik.Triggers.Webhook`.
+      as `"sha256="`. With `when`, an expression on `event`, the request's JSON body, the agent
+      is asked only about requests for which the expression is true. For example,
+      `"event.action == 'completed'"`. See `Wardrik.Expression` and `Wardrik.Triggers.Webhook`.
     * `prompt` - what the agent is asked.
     * `prompt_file` - a file the agent is told to read and follow.
     * `name` - no `/`, `:` or whitespace. Defaults to `trigger-1`, `trigger-2`, ... by position.
@@ -44,7 +44,9 @@ defmodule Wardrik.Triggers.Trigger do
   Every other source given to `decode/2` adds a key of its own. See `Wardrik.Triggers.Source`.
   """
 
+  alias Wardrik.Expression
   alias Wardrik.Triggers.Clock
+  alias Wardrik.Triggers.Conditions
   alias Wardrik.Triggers.Feed
   alias Wardrik.Triggers.Polled
   alias Wardrik.Triggers.Webhook.Hmac
@@ -78,7 +80,7 @@ defmodule Wardrik.Triggers.Trigger do
             %{
               secret: String.t(),
               verify: :shared | :standard | Hmac.t(),
-              conditions: [String.t()]
+              when: Expression.t()
             }
             | nil,
           ask_in: String.t() | nil,
@@ -250,8 +252,8 @@ defmodule Wardrik.Triggers.Trigger do
   defp webhook(%{"secret" => "${" <> _rest = secret} = fields) do
     with {:ok, scheme} <- choice(fields, "verify", @verifies, :shared),
          {:ok, verify} <- read_verify(scheme, fields),
-         {:ok, conditions} <- parse_conditions(Map.get(fields, "when", [])),
-         do: {:ok, %{secret: secret, verify: verify, conditions: conditions}}
+         {:ok, expression} <- parse_when(Map.get(fields, "when", "true")),
+         do: {:ok, %{secret: secret, verify: verify, when: expression}}
   end
 
   defp webhook(_fields), do: {:error, "a webhook names its secret, as ${NAME}"}
@@ -273,30 +275,28 @@ defmodule Wardrik.Triggers.Trigger do
 
   defp build_hmac(_prefix, _header), do: {:error, "a webhook's prefix is text, as sha256="}
 
-  defp parse_conditions(text) when is_binary(text), do: parse_conditions([text])
-
-  defp parse_conditions(texts) when is_list(texts) do
-    texts
-    |> Enum.map(&parse_condition/1)
-    |> Wardrik.Policy.Read.all()
-  end
-
-  defp parse_conditions(_when), do: {:error, "a webhook's when is conditions, or a list of them"}
-
-  defp parse_condition(text) when is_binary(text) do
-    case Wardrik.Policy.Condition.parse(text) do
-      {:ok, _conditions} ->
-        {:ok, text}
-
-      :resource ->
-        {:error, "a webhook's when #{inspect(text)} isn't conditions, as action = opened"}
-
-      {:error, why} ->
-        {:error, "a webhook's when #{why}"}
+  defp parse_when(text) when is_binary(text) do
+    case Expression.parse(text, ["event"]) do
+      {:ok, expression} -> {:ok, expression}
+      {:error, why} -> explain_when(text, why)
     end
   end
 
-  defp parse_condition(_text), do: {:error, "a webhook's when is conditions, or a list of them"}
+  defp parse_when(texts) when is_list(texts),
+    do: explain_when(texts, "it's one expression, not a list")
+
+  defp parse_when(_when), do: {:error, "a webhook's when is an expression, as text"}
+
+  defp explain_when(old, why) do
+    case Conditions.rewrite(old) do
+      {:ok, expression} ->
+        {:error,
+         "a webhook's when is an expression on event. Write this one as #{inspect(expression)}"}
+
+      :error ->
+        {:error, "a webhook's when doesn't read: #{why}"}
+    end
+  end
 
   defp clock(nil, nil, nil), do: {:error, "a trigger has every, at, or a webhook"}
   defp clock(nil, nil, _webhook), do: {:ok, nil}
@@ -342,11 +342,11 @@ defmodule Wardrik.Triggers.Trigger do
 
   defp encode_webhook(nil), do: nil
 
-  defp encode_webhook(%{secret: secret, verify: verify, conditions: conditions}) do
+  defp encode_webhook(%{secret: secret, verify: verify, when: expression}) do
     verify
     |> encode_verify()
     |> Map.put("secret", secret)
-    |> put_conditions(conditions)
+    |> put_when(expression)
   end
 
   defp encode_verify(%Hmac{header: header, prefix: ""}),
@@ -357,6 +357,6 @@ defmodule Wardrik.Triggers.Trigger do
 
   defp encode_verify(scheme), do: %{"verify" => Atom.to_string(scheme)}
 
-  defp put_conditions(fields, []), do: fields
-  defp put_conditions(fields, conditions), do: Map.put(fields, "when", conditions)
+  defp put_when(fields, %Expression{text: "true"}), do: fields
+  defp put_when(fields, %Expression{text: text}), do: Map.put(fields, "when", text)
 end

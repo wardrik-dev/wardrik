@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- `Wardrik.Expression` reads and evaluates expressions written as in GitHub Actions, such as
+  `event.action == 'completed' && contains(event.labels.*.name, 'bug')`.
+  `Wardrik.Expression.Template` puts the values of `${{ }}` expressions in text.
+- A webhook trigger's `when` is an expression on `event`, the request's JSON body, such as
+  `"event.action == 'opened'"`. It's one expression, not a list. A `when` written as policy
+  conditions, such as `"action = opened"`, is refused with the expression to write instead.
+- Stored triggers and agent definitions whose `when` holds policy conditions are read with `when`
+  rewritten as an expression. A value with `*` becomes `startsWith`, `endsWith` or `contains`, and
+  `*` alone becomes `!= null`. A condition on a list in the body, which matched when any item
+  matched, needs `contains` or a filter such as `event.labels.*.name` after the rewrite.
+
 ## 0.1.13 (2026-12-22)
 
 - A webhook trigger with `verify: hmac` checks the HMAC-SHA256 of the request's body, sent as
