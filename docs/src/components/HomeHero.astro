@@ -15,6 +15,7 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
 			<div class="stack">
 				<div class="copy">
 					<p class="home-brand"><Wordmark /></p>
+					<a class="cloud-pill" href="https://cloud.wardrik.tech"><span class="cloud-pill-tag">Cloud</span>Wardrik Cloud hosts your agents.<span class="cloud-pill-cta"> Join the beta</span> <span aria-hidden="true">→</span></a>
 					<h1 id="_top" data-page-title>{title.split(/<br\s*\/?>/i).map((line) => <span class="hero-headline-line" set:html={line} />)}</h1>
 					{tagline && <div class="tagline" set:html={tagline} />}
 				</div>

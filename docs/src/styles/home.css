@@ -68,6 +68,11 @@
 	text-wrap: pretty;
 }
 
+/* Wardrik Cloud, announced under the wordmark. */
+.cloud-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.625rem; padding: 0.3125rem 0.875rem 0.3125rem 0.3125rem; border: 1px solid color-mix(in srgb, var(--sl-color-text-accent) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--sl-color-text-accent) 10%, transparent); color: var(--sl-color-white); font-size: 0.875rem; text-decoration: none; transition: border-color 150ms, background 150ms; }
+.cloud-pill:hover { border-color: var(--sl-color-text-accent); background: color-mix(in srgb, var(--sl-color-text-accent) 18%, transparent); color: var(--sl-color-white); }
+.cloud-pill-tag { padding: 0.1875rem 0.625rem; border-radius: 999px; background: var(--sl-color-text-accent); color: var(--sl-color-black); font-size: 0.75rem; font-weight: 600; }
+
 /* The wordmark, as the hero's eyebrow. */
 .home-brand { margin: 0; color: var(--sl-color-white); font-size: 1.75rem; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
 
@@ -207,6 +212,7 @@
 	.home-hero .hero > .hero-html { order: 2; }
 	.home-hero .hero h1 { font-size: clamp(2rem, 12.5cqi, 4rem); }
 	.home-hero .tagline { margin-inline: auto; }
+	.cloud-pill { align-self: center; }
 	.approval-layout, .tools-layout, .install-layout { grid-template-columns: minmax(0, 1fr); }
 	.decisions-head { display: none; }
 	.decisions-row { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; padding: 1.25rem; }
@@ -216,6 +222,7 @@
 
 @media (max-width: 30rem) {
 	.home-hero { padding-top: 2.5rem; }
+	.cloud-pill-cta { display: none; }
 	.audience-grid { gap: 1.5rem 1.25rem; }
 	.also-list { grid-template-columns: minmax(0, 1fr); }
 	.home-section { padding-block: 3.5rem; }
