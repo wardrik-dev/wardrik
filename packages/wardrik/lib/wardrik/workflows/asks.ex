@@ -2,6 +2,7 @@ defmodule Wardrik.Workflows.Asks do
   @moduledoc false
 
   alias Wardrik.Workflow.Attempt
+  alias Wardrik.Workflows.Records
 
   @ended ["wardrik.run.completed", "wardrik.run.failed", "wardrik.run.cancelled"]
 
@@ -26,6 +27,17 @@ defmodule Wardrik.Workflows.Asks do
 
       {:error, %Wardrik.Error{message: message}} ->
         {:error, "#{agent} couldn't be asked: #{message}"}
+    end
+  end
+
+  @doc "Returns the outputs the agent gave the attempt with `workflow_result`."
+  @spec fetch_result(Attempt.t()) :: {:ok, map()} | {:error, String.t()}
+  def fetch_result(%Attempt{} = attempt) do
+    wardrik = Wardrik.Instance.fetch!(attempt.scope.wardrik)
+
+    case Records.get_result(wardrik, attempt.key) do
+      %{} = outputs -> {:ok, outputs}
+      nil -> {:error, "The agent answered without giving the step's outputs."}
     end
   end
 

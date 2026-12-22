@@ -46,6 +46,7 @@ defmodule Wardrik.CorpusTest do
     "wardrik_mcp/tools" => Format.JSON,
     "wardrik_workflows/runs" => Records,
     "wardrik_workflows/running" => Format.JSON,
+    "wardrik_workflows/results" => Format.JSON,
     "durable" => Format.JSON,
     "durable/unreadable" => Format.JSON
   }
@@ -235,6 +236,7 @@ defmodule Wardrik.CorpusTest do
 
     :ok = Records.put(%{store: store}, run)
     :ok = Records.put(%{store: store}, %{ended | id: "wfr_2"})
+    :ok = Records.put_result(%{store: store}, "wfr_2/review/1/0", %{"verdict" => "approve"})
   end
 
   defp mcp(store) do

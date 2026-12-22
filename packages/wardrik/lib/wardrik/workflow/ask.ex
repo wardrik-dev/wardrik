@@ -15,8 +15,10 @@ defmodule Wardrik.Workflow.Ask do
 
     * Each step of each run asks in a conversation of its own.
     * `outputs` names what the agent must give back, each with a JSON Schema. The agent gives every
-      one of them, and the step's outputs hold them, so `if` and later steps read
-      `steps.review.outputs.verdict`. An answer that doesn't match the schemas fails the step.
+      one of them with the tool `workflow_result`, and the step's outputs hold them, so `if` and
+      later steps read `steps.review.outputs.verdict`. The tool refuses outputs that don't match
+      the schemas, so the agent can fix them. An agent that answers without them fails the step.
+      See `Wardrik.Workflows.Outputs`.
     * A step without `outputs` has one output, `text`, the agent's reply.
   """
 
@@ -27,6 +29,8 @@ defmodule Wardrik.Workflow.Ask do
   alias Wardrik.Workflow.Fields
   alias Wardrik.Workflow.Result
   alias Wardrik.Workflows.Asks
+
+  @give_outputs "When you're done, call the tool workflow_result with the step's outputs."
 
   @enforce_keys [:agent, :prompt, :outputs]
   defstruct @enforce_keys
@@ -59,9 +63,20 @@ defmodule Wardrik.Workflow.Ask do
     end
   end
 
-  defp answer(ask, attempt, prompt) do
+  defp answer(%__MODULE__{outputs: outputs} = ask, attempt, prompt) when map_size(outputs) == 0 do
     case Asks.ask(attempt, ask.agent, prompt) do
       {:ok, text} -> %Result{status: :success, outputs: %{"text" => text}, log: text}
+      {:error, why} -> Result.failure(why)
+    end
+  end
+
+  defp answer(ask, attempt, prompt) do
+    asked = prompt <> "\n\n" <> @give_outputs
+
+    with {:ok, text} <- Asks.ask(attempt, ask.agent, asked),
+         {:ok, outputs} <- Asks.fetch_result(attempt) do
+      %Result{status: :success, outputs: outputs, log: text}
+    else
       {:error, why} -> Result.failure(why)
     end
   end
