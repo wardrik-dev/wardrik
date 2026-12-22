@@ -160,10 +160,11 @@ triggers:
 - `ops/policies.list`, `ops/policies.check`, `ops/policies.put`, `ops/agent.policy_replay` and
   `ops/policies.remove` turn limits you state in plain words into policies for its workers. See
   [Limits in plain words](#limits-in-plain-words).
-- `ops/workflows.list`, `ops/workflows.get`, `ops/workflows.check`, `ops/workflows.put`,
-  `ops/workflows.remove` and `ops/workflows.run` define, edit, explain and start workflows: jobs of
-  agent steps and commands in a fixed order. `ops/workflow_runs.list`, `ops/workflow_runs.get`,
-  `ops/workflow_runs.cancel` and `ops/workflow_runs.rerun` follow, cancel and rerun their runs.
+- With `ops/workflows.list`, `ops/workflows.get`, `ops/workflows.check`, `ops/workflows.put`,
+  `ops/workflows.remove` and `ops/workflows.run`, the assistant writes, changes, explains and
+  starts workflows. With `ops/workflow_runs.list`, `ops/workflow_runs.get`,
+  `ops/workflow_runs.cancel` and `ops/workflow_runs.rerun`, it follows, cancels and reruns their
+  runs. See [Run workflows](/build/workflows/).
 - `ops/knowledge.list` and `ops/knowledge.put` write what every agent should know. See
   [Shared knowledge](/concepts/knowledge/).
 - `settings` lists and saves MCP servers, notify targets, OAuth apps, computers, APIs, channels and the deployment's

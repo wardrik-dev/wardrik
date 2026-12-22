@@ -188,7 +188,7 @@ defmodule WardrikDaemon.ConfigEditorTest do
     write(context, "policies/broken.yaml", "budget: [\n")
 
     capture_log(fn ->
-      assert render_click(page, "reload", %{}) =~ "kept config.yaml and policies/"
+      assert render_click(page, "reload", %{}) =~ "kept config.yaml, policies/ and workflows/"
     end)
   end
 

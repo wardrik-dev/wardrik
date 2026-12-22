@@ -29,13 +29,14 @@ defmodule WardrikWeb.WorkflowsLive do
           agent: assistant
           prompt: Write a short note about ${{ inputs.topic }}.
   """
-  @primer "A workflow is written as a GitHub Actions workflow is. `on.workflow_dispatch.inputs` " <>
-            "declares its inputs. Each job has `steps`, and may have `needs`, `if`, `runs-on` (the " <>
-            "runner its `run:` steps need), `env`, `outputs`, `strategy.matrix`, and `send-back` " <>
-            "(`to`, `if`, `feedback`, `max-iterations`) to send its work back to an earlier job. A " <>
-            "step runs a command with `run:`, or asks an agent with `agent:` and `prompt:`, and " <>
-            "`outputs` there are JSON Schemas the agent fills in. Expressions in `${{ }}` read " <>
-            "`inputs`, `needs`, `steps`, `matrix`, `sent_back`, `env` and `secrets`."
+  @primer "A workflow file has `on`, `env` and `jobs`. `on.workflow_dispatch.inputs` declares " <>
+            "the run's inputs. Each job has `steps`, and can have `needs`, `if`, `runs-on` (the " <>
+            "runner that its `run:` steps need), `env`, `outputs`, `strategy.matrix`, and " <>
+            "`send-back` (`to`, `if`, `feedback`, `max-iterations`), which sends the job's work back " <>
+            "to an earlier job. A step runs a command with `run:`, or asks an agent with `agent:` " <>
+            "and `prompt:`. A step's `outputs` are JSON Schemas that the agent fills in. " <>
+            "Expressions in `${{ }}` read `inputs`, `needs`, `steps`, `matrix`, `sent_back`, `env` " <>
+            "and `secrets`."
 
   @impl true
   def mount(_params, _session, socket) do

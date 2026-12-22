@@ -251,10 +251,10 @@ defmodule WardrikDaemon.ServerTest do
         assert {:ok, %{"problems" => [kept | _broken]}} =
                  Context.call(cx, "deployment.reload", %{})
 
-        assert kept =~ "kept config.yaml and policies/ as they read at start"
+        assert kept =~ "kept config.yaml, policies/ and workflows/ as they read at start"
       end)
 
-    assert log =~ "kept config.yaml and policies/ as they read at start"
+    assert log =~ "kept config.yaml, policies/ and workflows/ as they read at start"
     wardrik = context.wardrik
     refute_received {[:wardrik_daemon, :started], ^ref, _measurements, %{wardrik: ^wardrik}}
 
@@ -273,6 +273,34 @@ defmodule WardrikDaemon.ServerTest do
 
     assert {:ok, %Wardrik.Definition{model: "anthropic:claude-sonnet-4-5"}, []} =
              Wardrik.Agent.definition(context.admin, id(context, "acme", "triage"))
+  end
+
+  test "serves workflows/ as the deployment's workflows, and names a file that doesn't read",
+       context do
+    write(context, "workflows/triage-issue.yaml", """
+    on:
+      workflow_dispatch:
+        inputs:
+          issue: {required: true}
+    jobs:
+      read:
+        steps:
+          - agent: triage
+            prompt: Read issue ${{ inputs.issue }}.
+    """)
+
+    context = start_daemon(context)
+    cx = Context.new(context.env)
+
+    assert {:ok, %{"workflows" => [%{"name" => "triage-issue", "source" => "config"}]}} =
+             Wardrik.run(context.admin, "workflows.list", %{"owner" => "deployment"})
+
+    write(context, "workflows/broken.yaml", "jobs: {read: {steps: []}}\n")
+
+    capture_log(fn ->
+      assert {:ok, %{"problems" => [kept | _rest]}} = Context.call(cx, "deployment.reload", %{})
+      assert kept =~ "workflows/broken.yaml"
+    end)
   end
 
   test "makes the token the wardrik command acts with, in place of the last", context do

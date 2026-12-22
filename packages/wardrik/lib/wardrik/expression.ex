@@ -1,6 +1,6 @@
 defmodule Wardrik.Expression do
   @moduledoc """
-  An expression, written as in GitHub Actions: `event.action == 'created' && event.issue.level > 2`.
+  An expression, such as `event.action == 'created' && event.issue.level > 2`.
 
       {:ok, expression} = Wardrik.Expression.parse("event.action == 'created'", ["event"])
       {:ok, true} = Wardrik.Expression.evaluate(expression, %{"event" => %{"action" => "Created"}})

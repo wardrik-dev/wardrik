@@ -79,8 +79,8 @@ defmodule WardrikDaemon.Config.Access do
       the settings and model prices, reloads `config.yaml`, moves agents between nodes, saves and
       removes what every org uses, saves, removes and runs the deployment's workflows, and lists
       secrets by name. A release can add to both.
-    * Neither covers `use` on `runner`, which runs a workflow's `run:` steps on a machine. Runners
-      are the deployment's, so only a binding in `deployment` or `"*"` reaches them.
+    * Neither role allows `use` on `runner`, which runs a workflow's `run:` steps on a machine.
+      Runners belong to the deployment, so only a binding in `deployment` or `"*"` can allow it.
     * Only `admin` covers what other people own. The other roles cover what the org owns.
     * Tokens are in no org. A token acts as its subject, so give `token` sparingly, with `names`.
       Only the admin makes a token for `user:admin`.
