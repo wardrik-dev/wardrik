@@ -2642,6 +2642,25 @@ export interface WorkflowRun {
        * What a run: step printed, or an agent step's answer.
        */
       log: string;
+      /**
+       * For an agent step, the tokens and cost of the agent's runs, its subagents' included. null for other steps.
+       */
+      usage?: {
+        input_tokens: number;
+        output_tokens: number;
+        /**
+         * Whole micro-dollars: 1000000 is one US dollar.
+         */
+        micro_usd: number;
+      } | null;
+      /**
+       * When the step started. null for a skipped step.
+       */
+      started_at?: string | null;
+      /**
+       * When the step ended. null for a skipped step.
+       */
+      finished_at?: string | null;
     }[];
     outputs: {};
     started_at?: string | null;
@@ -2707,6 +2726,96 @@ export interface WorkflowRunInput {
  */
 export interface WorkflowRuns {
   runs: WorkflowRun[];
+}
+/**
+ * What workflow_runs.stats answers: how the newest 50 runs of a workflow that have ended went, job by job and step by step.
+ */
+export interface WorkflowStats {
+  /**
+   * The workflow's name.
+   */
+  workflow: string;
+  /**
+   * How many runs the stats count: at most 50.
+   */
+  runs: number;
+  /**
+   * How many of those runs succeeded.
+   */
+  success: number;
+  /**
+   * How long the runs took in milliseconds: p50, the median, and p95, the time that 95 in 100 stayed within. null when none ran.
+   */
+  duration_ms: {
+    p50: number;
+    p95: number;
+  } | null;
+  /**
+   * Each job of the newest run's workflow, after the jobs that it needs.
+   */
+  jobs: {
+    id: string;
+    name: string;
+    /**
+     * How many of the runs ran the job to success or failure.
+     */
+    runs: number;
+    /**
+     * How many times the job succeeded.
+     */
+    success: number;
+    /**
+     * How long the job took in milliseconds: p50, the median, and p95, the time that 95 in 100 stayed within. null when none ran.
+     */
+    duration_ms: {
+      p50: number;
+      p95: number;
+    } | null;
+    /**
+     * In how many runs a send-back ran the job again.
+     */
+    sent_back: number;
+    /**
+     * How many times the job ran in a run, counting its first run and each time a send-back ran it again: p50 and p95. null when it never ran.
+     */
+    iterations: {
+      p50: number;
+      p95: number;
+    } | null;
+    /**
+     * Each step of the job, in order. For a job with a matrix, the steps of every combination count together.
+     */
+    steps: {
+      id: string;
+      name: string;
+      /**
+       * How many times the step ran. A skipped step doesn't count.
+       */
+      runs: number;
+      /**
+       * How many times the step succeeded.
+       */
+      success: number;
+      /**
+       * How long the step took in milliseconds: p50, the median, and p95, the time that 95 in 100 stayed within. null when none ran.
+       */
+      duration_ms: {
+        p50: number;
+        p95: number;
+      } | null;
+      /**
+       * For an agent step, the tokens and cost of every time it ran, added up. null for other steps.
+       */
+      usage: {
+        input_tokens: number;
+        output_tokens: number;
+        /**
+         * Whole micro-dollars: 1000000 is one US dollar.
+         */
+        micro_usd: number;
+      } | null;
+    }[];
+  }[];
 }
 /**
  * What workflows.list answers: the workflows an owner keeps.

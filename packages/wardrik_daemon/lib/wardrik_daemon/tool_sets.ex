@@ -24,7 +24,8 @@ defmodule WardrikDaemon.ToolSets do
                 ops/connections.connect ops/connections.disconnect ops/workflows.list
                 ops/workflows.get ops/workflows.check ops/workflows.put ops/workflows.remove
                 ops/workflows.run ops/workflow_runs.list ops/workflow_runs.get
-                ops/workflow_runs.cancel ops/workflow_runs.rerun settings help files web_search
+                ops/workflow_runs.cancel ops/workflow_runs.rerun ops/workflow_runs.stats settings
+                help files web_search
                 run_lua)
 
   @sets %{"assistant" => @assistant}

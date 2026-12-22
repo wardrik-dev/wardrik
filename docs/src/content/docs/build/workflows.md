@@ -263,3 +263,16 @@ to do.
 Wardrik saves the run's state before each step, so a run continues after the deployment restarts.
 When you run the failed jobs again, Wardrik reruns each job that failed and every job after it.
 The jobs that succeeded keep their outputs.
+
+## See how runs go
+
+The Workflows page draws the open run as a graph of its jobs. The graph changes as soon as a job
+or step starts or ends. Press a job to see its steps, what each step printed, how long each step
+took, and the tokens and cost of each agent step.
+
+Under the graph, a table shows how the workflow's last 50 runs went. For each job and each step,
+the table shows how many times it ran, how many of those runs succeeded, and its median and
+95th-percentile durations. It also shows how often a send-back ran a job again, and the tokens
+and cost of one run of each agent step. Each box in the graph shows the job's median duration and
+how many of its runs succeeded. The assistant reads the same numbers, and the HTTP API returns
+them from [`GET /v1/owners/{owner}/workflows/{name}/stats`](/reference/http-api/#read-a-workflows-stats).

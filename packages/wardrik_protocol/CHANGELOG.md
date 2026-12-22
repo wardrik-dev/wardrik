@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Wardrik.WorkflowRuns.stats/2` returns a `%Wardrik.WorkflowStats{}`: how the newest 50 ended runs
+  of a workflow went, job by job and step by step.
+- Each step of a `%Wardrik.WorkflowRun{}` has `"started_at"`, `"finished_at"` and `"usage"`.
 - `Wardrik.WorkflowRuns.stream_get/2` follows a run: the run as it is, then the run again
   each time it changes, as `%Wardrik.WorkflowRun{}`.
 - A workflow run's jobs have `name`, `needs`, `send_back` and `sent_back`.

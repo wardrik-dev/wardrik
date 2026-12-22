@@ -10,6 +10,7 @@ defmodule WardrikWeb.WorkflowsLive do
   alias WardrikWeb.PageChat
   alias WardrikWeb.RunFeed
   alias WardrikWeb.RunGraph
+  alias WardrikWeb.RunStats
   alias WardrikWeb.SettingPage
   alias WardrikWeb.Timeline
   alias WardrikWeb.YamlForm
@@ -64,6 +65,7 @@ defmodule WardrikWeb.WorkflowsLive do
         problem: nil,
         error: nil,
         runs: [],
+        stats: nil,
         run: nil,
         feed: nil,
         ticking: false,
@@ -119,18 +121,22 @@ defmodule WardrikWeb.WorkflowsLive do
 
   defp choose(socket, %{"new" => _new}) do
     socket
-    |> assign(workflow: nil, name: "", runs: [])
+    |> assign(workflow: nil, name: "", runs: [], stats: nil)
     |> replace_yaml(@blank)
   end
 
   defp choose(%{assigns: %{workflows: workflows}} = socket, %{"workflow" => name}) do
     case Enum.find(workflows, &(&1["name"] == name)) do
-      nil -> assign(socket, workflow: nil, yaml: "", edited: nil, problem: nil, runs: [])
-      workflow -> open_listed(socket, workflow)
+      nil ->
+        assign(socket, workflow: nil, yaml: "", edited: nil, problem: nil, runs: [], stats: nil)
+
+      workflow ->
+        open_listed(socket, workflow)
     end
   end
 
-  defp choose(socket, _params), do: assign(socket, workflow: nil, yaml: "", edited: nil, runs: [])
+  defp choose(socket, _params),
+    do: assign(socket, workflow: nil, yaml: "", edited: nil, runs: [], stats: nil)
 
   defp open(socket, %{"source" => "config", "name" => name} = workflow) do
     socket
@@ -157,15 +163,24 @@ defmodule WardrikWeb.WorkflowsLive do
   end
 
   defp load_runs(%{assigns: %{workflow: %{"owner" => owner, "name" => name}}} = socket) do
-    input = %{"owner" => owner, "name" => name, "limit" => 10}
+    scope = socket.assigns.scope
+    workflow = %{"owner" => owner, "name" => name}
+    limited = Map.put(workflow, "limit", 10)
+    listed = Wardrik.Scope.run(scope, "workflow_runs.list", limited)
+    counted = Wardrik.Scope.run(scope, "workflow_runs.stats", workflow)
 
-    case Wardrik.Scope.run(socket.assigns.scope, "workflow_runs.list", input) do
-      {:ok, %{"runs" => runs}} -> assign(socket, :runs, runs)
-      {:error, _error} -> assign(socket, :runs, [])
-    end
+    socket
+    |> assign(:runs, take_runs(listed))
+    |> assign(:stats, take_stats(counted))
   end
 
-  defp load_runs(socket), do: assign(socket, :runs, [])
+  defp load_runs(socket), do: assign(socket, runs: [], stats: nil)
+
+  defp take_runs({:ok, %{"runs" => runs}}), do: runs
+  defp take_runs({:error, _error}), do: []
+
+  defp take_stats({:ok, %{"runs" => runs} = stats}) when runs > 0, do: stats
+  defp take_stats(_none), do: nil
 
   defp open_run(socket, nil) do
     socket
@@ -774,10 +789,12 @@ defmodule WardrikWeb.WorkflowsLive do
             </button>
           </header>
           <div class="body run-jobs">
-            <RunGraph.graph jobs={@run["jobs"]} open={@job} now={@now} />
+            <RunGraph.graph jobs={@run["jobs"]} open={@job} now={@now} stats={@stats} />
             <.run_job :for={job <- @run["jobs"]} :if={job["id"] == @job} job={job} />
           </div>
         </div>
+
+        <RunStats.table :if={@stats} stats={@stats} />
       </div>
     </div>
 
@@ -804,6 +821,30 @@ defmodule WardrikWeb.WorkflowsLive do
 
   defp choose_prompts(prompts, _workflows, _workflow, _run), do: Map.get(prompts, :any, [])
 
+  defp say_step(step) do
+    [measure_step(step), say_usage(step["usage"])]
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.join(", ")
+  end
+
+  defp measure_step(%{"started_at" => started, "finished_at" => finished})
+       when is_binary(started) and is_binary(finished) do
+    {:ok, from, _offset} = DateTime.from_iso8601(started)
+    {:ok, to, _offset} = DateTime.from_iso8601(finished)
+
+    to
+    |> DateTime.diff(from, :millisecond)
+    |> took()
+  end
+
+  defp measure_step(_step), do: ""
+
+  defp say_usage(nil), do: ""
+
+  defp say_usage(usage),
+    do:
+      "#{tokens(usage["input_tokens"] + usage["output_tokens"])} tokens, #{micro_usd(usage["micro_usd"])}"
+
   attr :job, :map, required: true
 
   defp run_job(assigns) do
@@ -820,6 +861,7 @@ defmodule WardrikWeb.WorkflowsLive do
         <summary>
           <span class={["pill", name_pill(step["conclusion"])]}>{step["conclusion"]}</span>
           {step["name"]}
+          <span class="sub">{say_step(step)}</span>
         </summary>
         <pre :if={step["log"] != ""} class="code">{step["log"]}</pre>
         <.json :if={step["outputs"] != %{}} value={step["outputs"]} />

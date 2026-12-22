@@ -208,6 +208,54 @@ defmodule Wardrik.WorkflowOperationsTest do
              "send_back" => %{"to" => "make", "max_iterations" => 3},
              "sent_back" => nil
            } = check
+
+    stats = run!(context.scope, "workflow_runs.stats", %{"owner" => "acme", "name" => "loop"})
+
+    assert %{"jobs" => [%{"id" => "make", "sent_back" => 1, "iterations" => %{"p50" => 2}}, _]} =
+             stats
+  end
+
+  test "says how the runs of a workflow went, job by job and step by step", context do
+    mark = Path.join(context.root, "ran")
+    command = "if [ -f #{mark} ]; then echo \"$WORD\"; else touch #{mark}; exit 1; fi"
+    saved = %{"owner" => "acme", "name" => "flaky", "workflow" => workflow(command)}
+    run!(context.scope, "workflows.put", saved)
+    input = %{"owner" => "acme", "name" => "flaky"}
+
+    assert %{"runs" => 0, "duration_ms" => nil, "jobs" => []} =
+             run!(context.scope, "workflow_runs.stats", input)
+
+    for _run <- 1..2 do
+      %{"id" => id} = run!(context.scope, "workflows.run", input)
+      wait(context, id)
+    end
+
+    assert %{
+             "workflow" => "flaky",
+             "runs" => 2,
+             "success" => 1,
+             "duration_ms" => %{"p50" => run_p50, "p95" => run_p95},
+             "jobs" => [job]
+           } = run!(context.scope, "workflow_runs.stats", input)
+
+    assert run_p50 <= run_p95
+
+    assert %{
+             "id" => "say",
+             "runs" => 2,
+             "success" => 1,
+             "duration_ms" => %{"p50" => _job_p50},
+             "sent_back" => 0,
+             "iterations" => %{"p50" => 1, "p95" => 1},
+             "steps" => [
+               %{"id" => "step-1", "runs" => 2, "success" => 1, "usage" => nil} = step
+             ]
+           } = job
+
+    assert %{"duration_ms" => %{"p50" => _step_p50, "p95" => _step_p95}} = step
+
+    globex = %{"owner" => "globex", "name" => "flaky"}
+    assert %{"runs" => 0} = run!(context.scope, "workflow_runs.stats", globex)
   end
 
   test "streams a run as it is, then each time it changes", context do

@@ -164,7 +164,8 @@ triggers:
   `ops/workflows.remove` and `ops/workflows.run`, the assistant writes, changes, explains and
   starts workflows. With `ops/workflow_runs.list`, `ops/workflow_runs.get`,
   `ops/workflow_runs.cancel` and `ops/workflow_runs.rerun`, it follows, cancels and reruns their
-  runs. See [Run workflows](/build/workflows/).
+  runs. With `ops/workflow_runs.stats`, it reads how the last runs went, to find the jobs and
+  steps that fail, take long or cost the most. See [Run workflows](/build/workflows/).
 - `ops/knowledge.list` and `ops/knowledge.put` write what every agent should know. See
   [Shared knowledge](/concepts/knowledge/).
 - `settings` lists and saves MCP servers, notify targets, OAuth apps, computers, APIs, channels and the deployment's

@@ -76,13 +76,15 @@ defmodule Wardrik.Workflows.Steps do
   end
 
   defp attempt(step, index, contexts, state) do
+    started_at = DateTime.truncate(DateTime.utc_now(), :millisecond)
+
     result =
       case Contexts.render_all(step.env, contexts) do
         {:ok, env} -> run_action(step, index, Map.merge(contexts["env"], env), state)
         {:error, why} -> Result.failure("The step's env #{why}")
       end
 
-    describe_step(step, hide(result, state.secrets))
+    describe_step(step, hide(result, state.secrets), started_at)
   end
 
   defp run_action(step, index, env, state) do
@@ -134,7 +136,7 @@ defmodule Wardrik.Workflows.Steps do
     }
   end
 
-  defp describe_step(step, %Result{status: status} = result) do
+  defp describe_step(step, %Result{status: status} = result, started_at) do
     %StepRun{
       id: step.id,
       name: step.name,
@@ -142,7 +144,10 @@ defmodule Wardrik.Workflows.Steps do
       conclusion: conclude_step(status, step.continue_on_error),
       outputs: result.outputs,
       summary: result.summary,
-      log: result.log
+      log: result.log,
+      usage: result.usage,
+      started_at: started_at,
+      finished_at: DateTime.truncate(DateTime.utc_now(), :millisecond)
     }
   end
 

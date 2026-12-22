@@ -166,6 +166,20 @@ defmodule WardrikWeb.WorkflowsTest do
     refute has_element?(view, ".run-job pre", "1 test, 1 failure")
   end
 
+  test "shows how the workflow's last runs went, under the graph and on each box", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue&run=wfr_1")
+
+    assert has_element?(view, "#workflow-stats header", "The last 4 runs")
+    assert has_element?(view, "#workflow-stats header", "75% succeeded, median 1m 5s")
+    assert has_element?(view, "#workflow-stats tr.job", "12.0s")
+    assert has_element?(view, "#workflow-stats tr.job", "30.0s")
+    assert has_element?(view, "#workflow-stats tr.step", "Review the change")
+    assert has_element?(view, "#workflow-stats tr.step", "10.5k")
+    assert has_element?(view, "#workflow-stats tr.step", "$0.02")
+    assert has_element?(view, ".run-node .usual", "median 12.0s, 75%")
+    assert has_element?(view, ".run-job summary .sub", "4.2s, 1.5k tokens, $0.0040")
+  end
+
   test "shows the assistant's workflow in the editor, and Save lets its call go ahead", %{
     conn: conn
   } do

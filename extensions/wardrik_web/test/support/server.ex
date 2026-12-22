@@ -638,6 +638,37 @@ defmodule WardrikWeb.Test.Server do
     {:ok, %{"runs" => [run]}}
   end
 
+  defp reply("workflow_runs.stats", %{"name" => name}) do
+    review = %{
+      "id" => "review",
+      "name" => "Review the change",
+      "runs" => 4,
+      "success" => 4,
+      "duration_ms" => %{"p50" => 4200, "p95" => 9000},
+      "usage" => %{"input_tokens" => 40_000, "output_tokens" => 2000, "micro_usd" => 80_000}
+    }
+
+    test = %{
+      "id" => "test",
+      "name" => "test",
+      "runs" => 4,
+      "success" => 3,
+      "duration_ms" => %{"p50" => 12_000, "p95" => 30_000},
+      "sent_back" => 2,
+      "iterations" => %{"p50" => 1, "p95" => 2},
+      "steps" => [review]
+    }
+
+    {:ok,
+     %{
+       "workflow" => name,
+       "runs" => 4,
+       "success" => 3,
+       "duration_ms" => %{"p50" => 65_000, "p95" => 90_000},
+       "jobs" => [test]
+     }}
+  end
+
   defp reply("workflow_runs.get", %{"owner" => owner, "run" => "wfr_live"}),
     do: {:ok, workflow_run(owner, "wfr_live", "running")}
 
@@ -693,7 +724,10 @@ defmodule WardrikWeb.Test.Server do
       "conclusion" => "failure",
       "outputs" => %{},
       "summary" => "",
-      "log" => "1 test, 1 failure"
+      "log" => "1 test, 1 failure",
+      "usage" => %{"input_tokens" => 1200, "output_tokens" => 300, "micro_usd" => 4000},
+      "started_at" => "2026-12-22T10:00:00Z",
+      "finished_at" => "2026-12-22T10:00:04.200Z"
     }
 
     build = %{

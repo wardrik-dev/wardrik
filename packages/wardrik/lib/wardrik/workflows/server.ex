@@ -299,5 +299,5 @@ defmodule Wardrik.Workflows.Server do
   defp job_metadata(run, id),
     do: %{run_id: run.id, workflow: run.workflow.name, job: id, status: run.jobs[id].status}
 
-  defp now, do: DateTime.truncate(DateTime.utc_now(), :second)
+  defp now, do: DateTime.truncate(DateTime.utc_now(), :millisecond)
 end

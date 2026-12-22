@@ -171,7 +171,10 @@ defmodule Wardrik.Workflows.Records do
       "conclusion" => Atom.to_string(step.conclusion),
       "outputs" => step.outputs,
       "summary" => step.summary,
-      "log" => step.log
+      "log" => step.log,
+      "usage" => step.usage,
+      "started_at" => dump_time(step.started_at),
+      "finished_at" => dump_time(step.finished_at)
     }
   end
 
@@ -183,7 +186,10 @@ defmodule Wardrik.Workflows.Records do
       conclusion: String.to_existing_atom(step["conclusion"]),
       outputs: step["outputs"],
       summary: step["summary"],
-      log: step["log"]
+      log: step["log"],
+      usage: step["usage"],
+      started_at: load_time(step["started_at"]),
+      finished_at: load_time(step["finished_at"])
     }
   end
 
