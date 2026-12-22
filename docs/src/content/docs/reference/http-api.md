@@ -1735,6 +1735,143 @@ Removes one of the owner's policies. Returns the policy as it was before removal
 curl -X DELETE $WARDRIK_URL/v1/owners/acme/policies/coding -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
+## Workflows
+
+These routes manage the workflows that owners save, and their runs. A workflow is written as a
+GitHub Actions workflow is: jobs that need other jobs, with steps that run a command (`run:`) or
+ask an agent (`agent:`). A job can send its work back to an earlier job, and run once for each
+combination of a matrix.
+
+A run acts for whoever starts it. Its agent steps ask agents as that person, so their roles
+decide which agents the run may ask. A job with `runs-on` runs its `run:` steps on that runner,
+which also needs `use` on the `runner` kind.
+
+You can't save a workflow with the same name as a workflow in the deployment's configuration.
+
+### List workflows
+
+`GET /v1/owners/{owner}/workflows`
+
+Lists the owner's workflows. For the owner `deployment`, the list also includes the workflows in
+the configuration, with `source` set to `config`.
+
+```sh
+curl $WARDRIK_URL/v1/owners/acme/workflows -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"workflows": [{"owner": "acme", "name": "fix-issue", "source": "runtime",
+                "workflow": {"name": "fix-issue", "jobs": {"triage": {"steps": [...]}}}}]}
+```
+
+### Read a workflow
+
+`GET /v1/owners/{owner}/workflows/{name}`
+
+Returns one of the owner's workflows, in the same form as each entry of the list.
+
+### Save a workflow
+
+`PUT /v1/owners/{owner}/workflows/{name}`
+
+Creates the owner's workflow, or replaces the owner's workflow with that name. Runs that already
+started keep the version that they started with.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `workflow` | object, required | `name`, `on`, `env` and `jobs`, as a workflow file holds them. You can leave out `name`, because the name in the path is used. |
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/owners/acme/workflows/fix-issue -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"workflow": {"on": {"workflow_dispatch": {"inputs": {"issue": {"required": true}}}},
+           "jobs": {"triage": {"steps": [{"agent": "acme/triager",
+                                          "prompt": "Read issue ${{ inputs.issue }}."}]}}}}'
+```
+
+- If a workflow in the configuration has the same name, the request returns `409`. Save the
+  workflow under a new name.
+- If the workflow is invalid, the request returns `400` with a message that says what to fix.
+
+### Check a workflow
+
+`POST /v1/owners/{owner}/workflows/{name}/check`
+
+Checks whether saving the workflow would succeed, without saving it. It takes the same fields as
+saving a workflow. If saving would fail, `problem` says why.
+
+```json
+{"valid": false, "problem": "The workflow doesn't read: jobs.test needs build, which isn't a job"}
+```
+
+### Remove a workflow
+
+`DELETE /v1/owners/{owner}/workflows/{name}`
+
+Removes one of the owner's workflows, and returns the workflow as it was before removal. The
+workflow's runs are kept, and runs that are still going carry on.
+
+A workflow in the configuration can't be removed here. Remove it from the configuration instead.
+
+### Run a workflow
+
+`POST /v1/owners/{owner}/workflows/{name}/runs`
+
+Starts a run of the workflow, and returns the run as it starts. The run carries on in the
+background, and it carries on after a restart.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `inputs` | object | The value of each input that the workflow's `on.workflow_dispatch.inputs` declares, by name. An input that you leave out takes its default. |
+
+```sh
+curl -X POST $WARDRIK_URL/v1/owners/acme/workflows/fix-issue/runs \
+  -H "Authorization: Bearer $WARDRIK_TOKEN" --json '{"inputs": {"issue": "42"}}'
+```
+
+```json
+{"id": "wfr_01JF8X5RQ2", "owner": "acme", "workflow": "fix-issue", "status": "running",
+ "principal": "acme/@maria", "inputs": {"issue": "42"}, "started_at": "2026-12-22T10:00:00Z",
+ "finished_at": null, "jobs": [{"id": "triage", "status": "waiting", "attempt": 1, "steps": [], "outputs": {}}]}
+```
+
+- If a required input is missing, or an input has the wrong type, the request returns `400`.
+- If the caller may not use a runner that a job names, the request returns `403`.
+
+### List a workflow's runs
+
+`GET /v1/owners/{owner}/workflows/{name}/runs`
+
+Lists the workflow's runs, newest first, without their jobs. `limit` sets how many runs to return,
+and is 100 unless set.
+
+### Read a run
+
+`GET /v1/owners/{owner}/workflow_runs/{run}`
+
+Returns the run with each job, listed after the jobs that it needs, and each step that has ended. A step's
+`log` holds what a `run:` step printed, or an agent step's answer. A job with a matrix lists one
+entry for each combination in `instances`, each with its `matrix` values.
+
+### Cancel a run
+
+`POST /v1/owners/{owner}/workflow_runs/{run}/cancel`
+
+Stops the run's jobs where they are, and returns the run. A run that has already ended stays as
+it is.
+
+### Run jobs again
+
+`POST /v1/owners/{owner}/workflow_runs/{run}/rerun`
+
+Runs jobs of a run that has ended again, and returns the run as it starts again. The jobs that
+need those jobs run again too. The rest of the run is kept.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `jobs` | array of strings | The jobs to run again. Without it, the jobs that failed run again. |
+
+If the run is still going, the request returns `409`.
+
 ## Agents by name
 
 ### Make an agent

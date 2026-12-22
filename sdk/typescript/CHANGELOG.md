@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Workflows: `workflows.list`, `workflows.get`, `workflows.put`, `workflows.check`,
+  `workflows.remove` and `workflows.run`, and `workflow_runs.list`, `workflow_runs.get`,
+  `workflow_runs.cancel` and `workflow_runs.rerun`, with their types.
+
 ## 0.1.15 (2026-12-22)
 
 - A trigger's `webhook.when` is one expression on `event`, the request's JSON body, such as

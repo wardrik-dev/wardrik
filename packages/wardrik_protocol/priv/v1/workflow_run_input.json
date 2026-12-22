@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:workflow_run_input",
+  "title": "A workflow run's inputs",
+  "description": "The inputs that the workflow's on.workflow_dispatch.inputs declare, by name.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "inputs": {
+      "type": "object",
+      "description": "Each input's value, by name. An input left out takes its default."
+    }
+  },
+  "examples": [
+    {
+      "inputs": {
+        "issue": "42"
+      }
+    }
+  ]
+}

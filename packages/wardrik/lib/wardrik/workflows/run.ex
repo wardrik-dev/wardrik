@@ -19,11 +19,12 @@ defmodule Wardrik.Workflows.Run do
   alias Wardrik.Workflows.JobRun
   alias Wardrik.Workflows.StepRun
 
-  @enforce_keys [:id, :workflow, :source, :principal, :inputs, :event, :jobs, :started_at]
+  @enforce_keys [:id, :workflow, :source, :owner, :principal, :inputs, :event, :jobs, :started_at]
   defstruct [
     :id,
     :workflow,
     :source,
+    :owner,
     :principal,
     :inputs,
     :event,
@@ -41,6 +42,7 @@ defmodule Wardrik.Workflows.Run do
           status: status(),
           workflow: Workflow.t(),
           source: map(),
+          owner: String.t(),
           principal: Wardrik.Principal.t(),
           inputs: map(),
           event: term(),
@@ -56,6 +58,7 @@ defmodule Wardrik.Workflows.Run do
   ## Options
 
     * `:workflow` - required. The workflow, and `:source`, the fields it was read from.
+    * `:owner` - required. Who keeps the workflow, and so the run.
     * `:principal` - required. Whom the run acts for.
     * `:inputs` - required. The run's inputs, as `Wardrik.Workflow.read_inputs/2` returns them.
     * `:event` - what started the run. `nil` unless set.
@@ -70,6 +73,7 @@ defmodule Wardrik.Workflows.Run do
       id: id,
       workflow: workflow,
       source: Keyword.fetch!(opts, :source),
+      owner: Keyword.fetch!(opts, :owner),
       principal: Keyword.fetch!(opts, :principal),
       inputs: Keyword.fetch!(opts, :inputs),
       event: Keyword.get(opts, :event),

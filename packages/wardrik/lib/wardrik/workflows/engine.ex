@@ -1,12 +1,12 @@
-defmodule Wardrik.Workflows do
+defmodule Wardrik.Workflows.Engine do
   @moduledoc """
   Runs workflows. See `Wardrik.Workflow` for how one is written.
 
-      {:ok, run} = Wardrik.Workflows.start(scope, fields, inputs: %{"issue" => "42"})
-      :ok = Wardrik.Workflows.subscribe(MyApp.AgentRuntime, run.id)
+      {:ok, run} = Wardrik.Workflows.Engine.start(scope, fields, inputs: %{"issue" => "42"})
+      :ok = Wardrik.Workflows.Engine.subscribe(MyApp.AgentRuntime, run.id)
 
       receive do
-        {Wardrik.Workflows, %Wardrik.Workflows.Run{status: status}} when status != :running -> status
+        {Wardrik.Workflows.Engine, %Wardrik.Workflows.Run{status: status}} when status != :running -> status
       end
 
     * A run acts for the principal of the scope that starts it, with actor `{:workflow, run_id}`.
@@ -75,21 +75,27 @@ defmodule Wardrik.Workflows do
 
   ## Options
 
+    * `:owner` - who keeps the workflow, and so the run. `"deployment"` unless set.
     * `:inputs` - the run's inputs, by name. See `Wardrik.Workflow.read_inputs/2`.
     * `:event` - what started the run, read as `event`. `nil` unless set.
+
+  Running a job on a runner is `runner.use` on `{:runner, name}`, for each runner the workflow
+  names. Your authorizer decides it for the scope.
   """
-  @spec start(Wardrik.Scope.t(), map(), inputs: map(), event: term()) ::
+  @spec start(Wardrik.Scope.t(), map(), owner: String.t(), inputs: map(), event: term()) ::
           {:ok, Run.t()} | {:error, Error.t()}
   def start(%Wardrik.Scope{} = scope, fields, opts \\ []) do
     wardrik = Instance.fetch!(scope.wardrik)
 
     with {:ok, workflow} <- refuse(Workflow.decode(fields)),
          {:ok, inputs} <- refuse(Workflow.read_inputs(workflow, Keyword.get(opts, :inputs, %{}))),
-         :ok <- check_runners(wardrik, workflow) do
+         :ok <- check_runners(wardrik, workflow),
+         :ok <- authorize_runners(scope, workflow) do
       run =
         Run.new(new_id(),
           workflow: workflow,
           source: fields,
+          owner: Keyword.get(opts, :owner, Wardrik.Owned.deployment()),
           principal: scope.principal,
           inputs: inputs,
           event: opts[:event],
@@ -155,7 +161,7 @@ defmodule Wardrik.Workflows do
   end
 
   @doc """
-  Subscribes the calling process to the run `id`. It receives `{Wardrik.Workflows, run}` each
+  Subscribes the calling process to the run `id`. It receives `{Wardrik.Workflows.Engine, run}` each
   time the run changes, the last time when it ends.
   """
   @spec subscribe(atom() | Wardrik.t(), String.t()) :: :ok
@@ -242,19 +248,39 @@ defmodule Wardrik.Workflows do
   end
 
   defp check_runners(wardrik, workflow) do
-    named =
-      workflow.jobs
-      |> Enum.map(& &1.runs_on)
-      |> Enum.reject(&is_nil/1)
-      |> Enum.uniq()
-
-    case named -- Map.keys(wardrik.runners) do
+    case list_runners(workflow) -- Map.keys(wardrik.runners) do
       [] ->
         :ok
 
       [name | _rest] ->
         {:error, Error.new(:invalid_request, describe_runner(name, wardrik.runners))}
     end
+  end
+
+  defp authorize_runners(scope, workflow) do
+    workflow
+    |> list_runners()
+    |> Enum.find_value(:ok, &refuse_runner(scope, &1))
+  end
+
+  defp refuse_runner(scope, name) do
+    case Wardrik.Authorizer.authorize(scope, action: "runner.use", resource: {:runner, name}) do
+      :ok ->
+        nil
+
+      {:error, :not_found} ->
+        {:error, Error.new(:not_found, "There's no runner #{name}.")}
+
+      {:error, :forbidden} ->
+        {:error, Error.new(:forbidden, "You may not use the runner #{name}.")}
+    end
+  end
+
+  defp list_runners(workflow) do
+    workflow.jobs
+    |> Enum.map(& &1.runs_on)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
   end
 
   defp describe_runner(name, runners) when map_size(runners) == 0,

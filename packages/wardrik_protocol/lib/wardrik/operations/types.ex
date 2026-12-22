@@ -36,6 +36,9 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.Timeline
   alias Wardrik.Trigger
   alias Wardrik.Type
+  alias Wardrik.WorkflowCheck
+  alias Wardrik.WorkflowEntry
+  alias Wardrik.WorkflowRun
 
   @snapshots ~w(agent.read agent.define agent.clear agent.instructions_set agent.context_set
                  agent.notify_set agent.describe)
@@ -71,7 +74,15 @@ defmodule Wardrik.Operations.Types do
     "policies.remove" => PolicyEntry,
     "policies.check" => PolicyCheck,
     "prices.put" => Price,
-    "prices.remove" => Price
+    "prices.remove" => Price,
+    "workflows.get" => WorkflowEntry,
+    "workflows.put" => WorkflowEntry,
+    "workflows.remove" => WorkflowEntry,
+    "workflows.check" => WorkflowCheck,
+    "workflows.run" => WorkflowRun,
+    "workflow_runs.get" => WorkflowRun,
+    "workflow_runs.cancel" => WorkflowRun,
+    "workflow_runs.rerun" => WorkflowRun
   }
 
   @lists %{
@@ -86,6 +97,8 @@ defmodule Wardrik.Operations.Types do
     "notify_targets.list" => {"targets", NotifyTarget, :from_json},
     "policies.list" => {"policies", PolicyEntry, :from_json},
     "prices.list" => {"prices", Price, :from_json},
+    "workflows.list" => {"workflows", WorkflowEntry, :from_json},
+    "workflow_runs.list" => {"runs", WorkflowRun, :from_json},
     "agent.memory_search" => {"hits", MemoryHit, :from_json},
     "agents.list" => {"agents", Agent, :from_summary},
     "conversations.list" => {"conversations", Conversation, :from_json},

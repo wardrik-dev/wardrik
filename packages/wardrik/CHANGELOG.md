@@ -2,8 +2,13 @@
 
 ## Unreleased
 
-- `Wardrik.Workflows` runs workflows: `start/3`, `fetch/2`, `list/1`, `cancel/2`, `rerun/3` and
-  `subscribe/2`. Each run has one process in the cluster, keeps each change before its next step,
+- Owners save workflows and run them through operations: `workflows.put`, `workflows.run`,
+  `workflow_runs.get`, `workflow_runs.rerun` and the rest, which `Wardrik.Workflows` and
+  `Wardrik.WorkflowRuns` call. The `:workflows` option declares the deployment's own, which no
+  owner can replace. Running a job on a runner is `runner.use` on `{:runner, name}`, which your
+  authorizer decides.
+- `Wardrik.Workflows.Engine` runs workflows: `start/3`, `fetch/2`, `list/1`, `cancel/2`, `rerun/3`
+  and `subscribe/2`. Each run has one process in the cluster, keeps each change before its next step,
   and carries on after a restart or a crash. Jobs run as soon as the jobs they need end. Steps
   read secrets from `Wardrik.Keys`, and what steps print hides them.
 - A job's `send-back` runs an earlier job again, and every job after it, with `feedback` in

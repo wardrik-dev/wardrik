@@ -4467,6 +4467,496 @@
           }
         }
       }
+    },
+    "/v1/owners/{owner}/workflows": {
+      "get": {
+        "operationId": "workflows.list",
+        "summary": "List the workflows an owner keeps",
+        "description": "Lists the owner's workflows. For the owner deployment, the list also includes the workflows in the configuration.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The owner's workflows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflows"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/workflows/{name}": {
+      "get": {
+        "operationId": "workflows.get",
+        "summary": "Read a workflow",
+        "description": "Returns one of the owner's workflows.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workflow.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_entry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "operationId": "workflows.put",
+        "summary": "Save a workflow",
+        "description": "Creates the owner's workflow, or replaces the owner's workflow with that name. Runs that already started keep the version they started with. If a workflow in the configuration has the same name, the request returns conflict: save the workflow under a new name.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.put",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:workflow_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The workflow, as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_entry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "workflows.remove",
+        "summary": "Remove a workflow",
+        "description": "Removes one of the owner's workflows. Its runs, and runs still going, are kept.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.delete",
+        "x-wardrik-effect": "destructive",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workflow, as it was.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_entry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/workflows/{name}/check": {
+      "post": {
+        "operationId": "workflows.check",
+        "summary": "Check a workflow before saving it",
+        "description": "Checks whether workflows.put would save the workflow, without saving it. If saving would fail, problem says why and how to fix it.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:workflow_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether the workflow can be saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_check"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/workflows/{name}/runs": {
+      "post": {
+        "operationId": "workflows.run",
+        "summary": "Run a workflow",
+        "description": "Starts a run of the workflow with the inputs that its on.workflow_dispatch.inputs declare, for the caller. Its agent steps ask agents as the caller. Running a job on a runner also needs runner.use on that runner.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.run",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:workflow_run_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The run, as it starts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "get": {
+        "operationId": "workflow_runs.list",
+        "summary": "List a workflow's runs",
+        "description": "Lists the workflow's runs, newest first, without their jobs.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workflow's runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_runs"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/workflow_runs/{run}": {
+      "get": {
+        "operationId": "workflow_runs.get",
+        "summary": "Read a workflow run",
+        "description": "Returns the run with each job and step, as far as it has got.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_run"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/workflow_runs/{run}/cancel": {
+      "post": {
+        "operationId": "workflow_runs.cancel",
+        "summary": "Cancel a workflow run",
+        "description": "Stops the run's jobs where they are. A run that has ended stays as it is.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.run",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_run"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/workflow_runs/{run}/rerun": {
+      "post": {
+        "operationId": "workflow_runs.rerun",
+        "summary": "Run jobs of a workflow run again",
+        "description": "Runs the named jobs of an ended run again, with the jobs that need them, and keeps the rest of the run. Without jobs, it runs the failed jobs again. A run still going returns conflict.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.run",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_run"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:workflow_rerun_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The run, as it starts again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4818,6 +5308,27 @@
         "schema": {
           "type": "string",
           "minLength": 1
+        }
+      },
+      "workflow_name": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "The workflow's name.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$"
+        }
+      },
+      "workflow_run": {
+        "name": "run",
+        "in": "path",
+        "required": true,
+        "description": "The workflow run's ID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
         }
       }
     },

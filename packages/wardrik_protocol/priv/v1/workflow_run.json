@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:workflow_run",
+  "title": "A workflow run",
+  "description": "One run of a workflow, as workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "owner",
+    "workflow",
+    "status",
+    "principal",
+    "inputs",
+    "started_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string",
+      "description": "Who keeps the workflow, and so the run."
+    },
+    "workflow": {
+      "type": "string",
+      "description": "The workflow's name."
+    },
+    "status": {
+      "enum": [
+        "running",
+        "success",
+        "failure",
+        "cancelled"
+      ]
+    },
+    "principal": {
+      "type": "string",
+      "description": "Whom the run acts for: who started it."
+    },
+    "inputs": {
+      "type": "object"
+    },
+    "event": {
+      "description": "What started the run, as its workflow reads event."
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "attempt",
+          "steps",
+          "outputs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "running",
+              "success",
+              "failure",
+              "cancelled",
+              "skipped"
+            ]
+          },
+          "attempt": {
+            "type": "integer",
+            "description": "1 for the first time the job runs, and one more each time it runs again."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the job failed, when no step says."
+          },
+          "matrix": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "For one combination of a matrix, its values."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "outcome",
+                "conclusion",
+                "outputs",
+                "log"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The step's id, or step-N for a step without one."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "enum": [
+                    "success",
+                    "failure",
+                    "skipped"
+                  ],
+                  "description": "How the step ended."
+                },
+                "conclusion": {
+                  "enum": [
+                    "success",
+                    "failure",
+                    "skipped"
+                  ],
+                  "description": "How the step counts toward its job: success when continue-on-error kept a failure from failing the job."
+                },
+                "outputs": {
+                  "type": "object"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "log": {
+                  "type": "string",
+                  "description": "What a run: step printed, or an agent step's answer."
+                }
+              }
+            }
+          },
+          "outputs": {
+            "type": "object"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "instances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "status",
+                "attempt",
+                "steps",
+                "outputs"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "waiting",
+                    "running",
+                    "success",
+                    "failure",
+                    "cancelled",
+                    "skipped"
+                  ]
+                },
+                "attempt": {
+                  "type": "integer",
+                  "description": "1 for the first time the job runs, and one more each time it runs again."
+                },
+                "error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why the job failed, when no step says."
+                },
+                "matrix": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "For one combination of a matrix, its values."
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "outcome",
+                      "conclusion",
+                      "outputs",
+                      "log"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "The step's id, or step-N for a step without one."
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "outcome": {
+                        "enum": [
+                          "success",
+                          "failure",
+                          "skipped"
+                        ],
+                        "description": "How the step ended."
+                      },
+                      "conclusion": {
+                        "enum": [
+                          "success",
+                          "failure",
+                          "skipped"
+                        ],
+                        "description": "How the step counts toward its job: success when continue-on-error kept a failure from failing the job."
+                      },
+                      "outputs": {
+                        "type": "object"
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "log": {
+                        "type": "string",
+                        "description": "What a run: step printed, or an agent step's answer."
+                      }
+                    }
+                  }
+                },
+                "outputs": {
+                  "type": "object"
+                },
+                "started_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "finished_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            },
+            "description": "For a job with a matrix, one entry for each combination, with its matrix."
+          }
+        }
+      },
+      "description": "Each job, after the jobs that it needs. workflow_runs.list leaves them out."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "examples": [
+    {
+      "id": "wfr_01JF8X5RQ2",
+      "owner": "acme",
+      "workflow": "fix-issue",
+      "status": "success",
+      "principal": "acme/@maria",
+      "inputs": {
+        "issue": "42"
+      },
+      "started_at": "2026-12-22T10:00:00Z",
+      "finished_at": "2026-12-22T10:04:12Z",
+      "jobs": [
+        {
+          "id": "triage",
+          "status": "success",
+          "attempt": 1,
+          "outputs": {},
+          "steps": [
+            {
+              "id": "read",
+              "name": "read",
+              "outcome": "success",
+              "conclusion": "success",
+              "outputs": {
+                "summary": "The login form drops the email."
+              },
+              "log": "The login form drops the email."
+            }
+          ],
+          "started_at": "2026-12-22T10:00:00Z",
+          "finished_at": "2026-12-22T10:01:02Z"
+        }
+      ]
+    }
+  ]
+}

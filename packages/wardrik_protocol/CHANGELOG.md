@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Workflows: `workflows.list`, `workflows.get`, `workflows.put`, `workflows.check`,
+  `workflows.remove` and `workflows.run`, on the workflows an owner keeps, and
+  `workflow_runs.list`, `workflow_runs.get`, `workflow_runs.cancel` and `workflow_runs.rerun`, on
+  their runs. `Wardrik.Workflows` and `Wardrik.WorkflowRuns` call them, and answer
+  `Wardrik.WorkflowEntry`, `Wardrik.WorkflowCheck` and `Wardrik.WorkflowRun`. Their subject is
+  `workflow`, held by its owner.
+- The events `workflow.saved` and `workflow.removed`.
+
 ## 0.1.13 (2026-12-22)
 
 - A trigger's `webhook.when` is one expression on `event`, the request's JSON body, such as
