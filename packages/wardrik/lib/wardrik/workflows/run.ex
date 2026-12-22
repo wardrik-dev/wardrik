@@ -9,10 +9,13 @@ defmodule Wardrik.Workflows.Run do
       `id`, as sign-ins do, so after a restart it acts for a principal with no attributes.
     * `inputs` and `event` - what `inputs` and `event` read in its expressions.
     * `jobs` - a `Wardrik.Workflows.JobRun` for each job, by ID.
+    * `sent_back` - for each job that a send-back runs again, what its `sent_back` context reads:
+      `from`, `feedback` and `iteration`.
   """
 
   alias Wardrik.Workflow
   alias Wardrik.Workflow.Job
+  alias Wardrik.Workflow.SendBack
   alias Wardrik.Workflows.JobRun
   alias Wardrik.Workflows.StepRun
 
@@ -27,6 +30,7 @@ defmodule Wardrik.Workflows.Run do
     :jobs,
     :started_at,
     :finished_at,
+    sent_back: %{},
     status: :running
   ]
 
@@ -41,6 +45,7 @@ defmodule Wardrik.Workflows.Run do
           inputs: map(),
           event: term(),
           jobs: %{String.t() => JobRun.t()},
+          sent_back: %{String.t() => map()},
           started_at: DateTime.t(),
           finished_at: DateTime.t() | nil
         }
@@ -152,19 +157,53 @@ defmodule Wardrik.Workflows.Run do
   """
   @spec rerun(t(), [String.t()]) :: t()
   def rerun(%__MODULE__{} = run, ids) do
-    again =
-      ids
-      |> Enum.flat_map(&[&1 | Workflow.downstream(run.workflow, &1)])
-      |> Enum.uniq()
+    again = list_again(run, ids)
 
-    jobs = Enum.reduce(again, run.jobs, &Map.update!(&2, &1, fn job -> reset(job) end))
-    %{run | jobs: jobs, status: :running, finished_at: nil}
+    sent_back =
+      Map.reject(run.sent_back, fn {to, sent} -> to in again or sent["from"] in again end)
+
+    %{run_again(run, again) | sent_back: sent_back}
+  end
+
+  @doc """
+  Returns the run with the work of the job `from` sent back to the job its `send-back` names, with
+  `feedback`: that job and every job after it wait to run again. When that job has run as many
+  times as `max-iterations` allows, `from` fails instead.
+  """
+  @spec send_back(t(), String.t(), String.t() | nil, DateTime.t()) :: t()
+  def send_back(%__MODULE__{} = run, from, feedback, at) do
+    {:ok, %Job{send_back: %SendBack{to: to, max_iterations: most}}} =
+      Workflow.fetch_job(run.workflow, from)
+
+    iteration = get_in(run.sent_back, [to, "iteration"]) || 1
+
+    if iteration < most do
+      again = run_again(run, list_again(run, [to]))
+      sent = %{"from" => from, "feedback" => feedback, "iteration" => iteration + 1}
+      %{again | sent_back: Map.put(run.sent_back, to, sent)}
+    else
+      why =
+        "#{to} ran #{most} times, the most max-iterations allows, and #{from} still sends it back."
+
+      end_job(run, from, {:failure, why}, at)
+    end
   end
 
   @doc "Returns the IDs of the jobs that failed or were cancelled."
   @spec find_failed(t()) :: [String.t()]
   def find_failed(%__MODULE__{jobs: jobs}),
     do: for({id, %JobRun{status: status}} <- jobs, status in [:failure, :cancelled], do: id)
+
+  defp list_again(run, ids) do
+    ids
+    |> Enum.flat_map(&[&1 | Workflow.downstream(run.workflow, &1)])
+    |> Enum.uniq()
+  end
+
+  defp run_again(run, again) do
+    jobs = Enum.reduce(again, run.jobs, &Map.update!(&2, &1, fn job -> reset(job) end))
+    %{run | jobs: jobs, status: :running, finished_at: nil}
+  end
 
   defp reset(%JobRun{} = job) do
     %JobRun{id: job.id, attempt: job.attempt + 1}
