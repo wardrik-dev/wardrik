@@ -107,6 +107,95 @@ defmodule Wardrik.Workflows.Run do
   def end_job(run, id, {status, error}, at),
     do: update_job(run, id, &%{&1 | status: status, error: error, finished_at: at})
 
+  @doc """
+  Returns the run with the job `id` running once for each of `combinations`, which all wait to
+  start.
+  """
+  @spec start_matrix(t(), String.t(), [map()], DateTime.t()) :: t()
+  def start_matrix(run, id, combinations, at) do
+    update_job(run, id, fn job ->
+      instances = Enum.map(combinations, &%JobRun{id: id, attempt: job.attempt, matrix: &1})
+      %{job | status: :running, started_at: at, instances: instances}
+    end)
+  end
+
+  @doc "Returns the run with the combination `n` of the job `id` running."
+  @spec start_instance(t(), String.t(), non_neg_integer(), DateTime.t()) :: t()
+  def start_instance(run, id, n, at),
+    do: update_instance(run, id, n, &%{&1 | status: :running, started_at: at})
+
+  @doc "Returns the run with the combination `n` of the job `id` ended, as `end_job/4` ends a job."
+  @spec end_instance(t(), String.t(), non_neg_integer(), tuple(), DateTime.t()) :: t()
+  def end_instance(run, id, n, {status, outputs}, at) when is_map(outputs),
+    do: update_instance(run, id, n, &%{&1 | status: status, outputs: outputs, finished_at: at})
+
+  def end_instance(run, id, n, {status, error}, at),
+    do: update_instance(run, id, n, &%{&1 | status: status, error: error, finished_at: at})
+
+  @doc "Returns the run with `step` added to the steps of the combination `n` of the job `id`."
+  @spec add_instance_step(t(), String.t(), non_neg_integer(), StepRun.t()) :: t()
+  def add_instance_step(run, id, n, %StepRun{} = step),
+    do: update_instance(run, id, n, &%{&1 | steps: &1.steps ++ [step]})
+
+  @doc """
+  Returns the run with the job `id` ended once every combination of its matrix has ended. With
+  `fail_fast`, a failed combination first cancels the combinations still waiting or running.
+  """
+  @spec settle(t(), String.t(), boolean(), DateTime.t()) :: t()
+  def settle(run, id, fail_fast, at) do
+    run
+    |> cancel_instances(id, fail_fast, at)
+    |> end_matrix(id, at)
+  end
+
+  @doc "Returns the indexes of the combinations of the job `id` that wait to start."
+  @spec list_waiting(t(), String.t()) :: [non_neg_integer()]
+  def list_waiting(run, id), do: list_instances(run, id, :waiting)
+
+  @doc "Returns the indexes of the combinations of the job `id` that are running."
+  @spec list_running(t(), String.t()) :: [non_neg_integer()]
+  def list_running(run, id), do: list_instances(run, id, :running)
+
+  defp list_instances(run, id, status) do
+    for {%JobRun{status: ^status}, n} <- Enum.with_index(run.jobs[id].instances), do: n
+  end
+
+  defp update_instance(run, id, n, fun),
+    do: update_job(run, id, &%{&1 | instances: List.update_at(&1.instances, n, fun)})
+
+  defp cancel_instances(run, id, true, at) do
+    if Enum.any?(run.jobs[id].instances, &(&1.status == :failure)),
+      do:
+        update_job(
+          run,
+          id,
+          &%{&1 | instances: Enum.map(&1.instances, fn i -> cancel_job(i, at) end)}
+        ),
+      else: run
+  end
+
+  defp cancel_instances(run, _id, false, _at), do: run
+
+  defp end_matrix(run, id, at) do
+    %JobRun{instances: instances} = run.jobs[id]
+
+    if Enum.all?(instances, &JobRun.finished?/1),
+      do: end_job(run, id, {combine_status(instances), combine_outputs(instances)}, at),
+      else: run
+  end
+
+  defp combine_status(instances) do
+    statuses = Enum.map(instances, & &1.status)
+
+    cond do
+      :failure in statuses -> :failure
+      :cancelled in statuses -> :cancelled
+      true -> :success
+    end
+  end
+
+  defp combine_outputs(instances), do: Enum.reduce(instances, %{}, &Map.merge(&2, &1.outputs))
+
   @doc "Returns the run with `step` added to the job `id`'s steps."
   @spec add_step(t(), String.t(), StepRun.t()) :: t()
   def add_step(run, id, %StepRun{} = step),
@@ -128,27 +217,17 @@ defmodule Wardrik.Workflows.Run do
   @doc "Returns the run cancelled, with every job that hasn't ended cancelled."
   @spec cancel(t(), DateTime.t()) :: t()
   def cancel(run, at) do
-    jobs =
-      Map.new(run.jobs, fn {id, job} ->
-        if JobRun.finished?(job),
-          do: {id, job},
-          else: {id, %{job | status: :cancelled, finished_at: at}}
-      end)
-
+    jobs = Map.new(run.jobs, fn {id, job} -> {id, cancel_job(job, at)} end)
     %{run | jobs: jobs, status: :cancelled, finished_at: at}
   end
 
-  @doc "Returns the run failed, with every job that hasn't ended failed for `why`."
-  @spec fail(t(), String.t(), DateTime.t()) :: t()
-  def fail(run, why, at) do
-    jobs =
-      Map.new(run.jobs, fn {id, job} ->
-        if JobRun.finished?(job),
-          do: {id, job},
-          else: {id, %{job | status: :failure, error: why, finished_at: at}}
-      end)
-
-    %{run | jobs: jobs, status: :failure, finished_at: at}
+  defp cancel_job(%JobRun{} = job, at) do
+    if JobRun.finished?(job) do
+      job
+    else
+      instances = Enum.map(job.instances, &cancel_job(&1, at))
+      %{job | status: :cancelled, finished_at: at, instances: instances}
+    end
   end
 
   @doc """

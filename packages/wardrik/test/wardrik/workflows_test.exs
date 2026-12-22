@@ -550,4 +550,188 @@ defmodule Wardrik.WorkflowsTest do
     assert %Run{status: :success} = again
     assert %JobRun{attempt: 3} = again.jobs["code"]
   end
+
+  test "runs a job once for each combination of its matrix, each on its own machine", context do
+    fields = %{
+      "name" => "matrix",
+      "jobs" => %{
+        "plan" => %{
+          "runs-on" => "box",
+          "outputs" => %{"tasks" => "${{ steps.list.outputs.tasks }}"},
+          "steps" => [
+            %{
+              "id" => "list",
+              "run" => ~s(echo 'tasks={"task": ["a", "b", "c"]}' >> "$WARDRIK_OUTPUT")
+            }
+          ]
+        },
+        "work" => %{
+          "needs" => "plan",
+          "runs-on" => "box",
+          "strategy" => %{
+            "matrix" => "${{ fromJSON(needs.plan.outputs.tasks) }}",
+            "max-parallel" => 2
+          },
+          "steps" => [
+            %{
+              "id" => "do",
+              "run" => """
+              test ! -f mine || exit 1
+              echo "$TASK" > mine
+              echo "$TASK"
+              """,
+              "env" => %{"TASK" => "${{ matrix.task }}"}
+            }
+          ]
+        },
+        "after" => %{
+          "needs" => "work",
+          "runs-on" => "box",
+          "steps" => [
+            %{"run" => "echo \"$RESULT\"", "env" => %{"RESULT" => "${{ needs.work.result }}"}}
+          ]
+        }
+      }
+    }
+
+    run = start(context, fields)
+
+    assert %Run{status: :success} = run
+    assert %JobRun{status: :success, instances: instances} = run.jobs["work"]
+
+    assert [
+             %JobRun{matrix: %{"task" => "a"}, status: :success, steps: [%StepRun{log: "a\n"}]},
+             %JobRun{matrix: %{"task" => "b"}, status: :success},
+             %JobRun{matrix: %{"task" => "c"}, status: :success}
+           ] = instances
+
+    assert %JobRun{steps: [%StepRun{log: "success\n"}]} = run.jobs["after"]
+  end
+
+  test "cancels a matrix's other combinations when one fails, unless fail-fast is false",
+       context do
+    matrix = fn fail_fast ->
+      %{
+        "name" => "fail-fast",
+        "jobs" => %{
+          "work" => %{
+            "runs-on" => "box",
+            "strategy" => %{"matrix" => %{"n" => [1, 2]}, "fail-fast" => fail_fast},
+            "steps" => [
+              %{
+                "run" => "if [ \"$N\" = 1 ]; then exit 1; fi; sleep 0.5; echo slow",
+                "env" => %{"N" => "${{ matrix.n }}"}
+              }
+            ]
+          }
+        }
+      }
+    end
+
+    fast = start(context, matrix.(true))
+    assert %Run{status: :failure} = fast
+
+    assert %JobRun{
+             status: :failure,
+             instances: [%JobRun{status: :failure}, %JobRun{status: :cancelled}]
+           } =
+             fast.jobs["work"]
+
+    slow = start(context, matrix.(false))
+
+    assert %JobRun{
+             status: :failure,
+             instances: [
+               %JobRun{status: :failure},
+               %JobRun{status: :success, steps: [%StepRun{log: "slow\n"}]}
+             ]
+           } = slow.jobs["work"]
+  end
+
+  test "gives each combination's agent step its own typed outputs", context do
+    definition = %{"agent" => "acme/reviewer", "model" => "anthropic:claude-haiku-4-5"}
+    run!(context.scope, "agent.define", definition)
+
+    Wardrik.Testing.Model.answer(context.fake, fn request ->
+      [%{content: content} | _rest] = Wardrik.Testing.Model.messages(request)
+      prompt = Enum.map_join(content, & &1.text)
+      [area] = Regex.run(~r/Review (\w+)/, prompt, capture: :all_but_first)
+
+      case Wardrik.Testing.Model.messages(request) do
+        [_asked] ->
+          calling([call("c-#{area}", "workflow_result", %{"score" => String.length(area)})])
+
+        _called ->
+          answer("Done.")
+      end
+    end)
+
+    fields = %{
+      "name" => "fan-out",
+      "jobs" => %{
+        "review" => %{
+          "strategy" => %{"matrix" => %{"area" => ["security", "style"]}},
+          "steps" => [
+            %{
+              "id" => "ask",
+              "agent" => "acme/reviewer",
+              "prompt" => "Review ${{ matrix.area }}.",
+              "outputs" => %{"score" => %{"type" => "integer"}}
+            }
+          ]
+        }
+      }
+    }
+
+    run = start(context, fields)
+
+    assert %Run{status: :success} = run
+
+    assert %JobRun{
+             instances: [
+               %JobRun{steps: [%StepRun{outputs: %{"score" => 8}}]},
+               %JobRun{steps: [%StepRun{outputs: %{"score" => 5}}]}
+             ]
+           } = run.jobs["review"]
+  end
+
+  test "carries on a matrix after a restart, starting the combinations still waiting", context do
+    count = Path.join(context.root, "count")
+    go = Path.join(context.root, "go")
+
+    fields = %{
+      "name" => "durable-matrix",
+      "env" => %{"COUNT" => count, "GO" => go},
+      "jobs" => %{
+        "work" => %{
+          "runs-on" => "box",
+          "strategy" => %{"matrix" => %{"n" => [1, 2, 3]}, "max-parallel" => 1},
+          "steps" => [
+            %{"run" => "echo \"$N\" >> \"$COUNT\"", "env" => %{"N" => "${{ matrix.n }}"}},
+            %{"run" => "while [ ! -f \"$GO\" ]; do sleep 0.05; done"}
+          ]
+        }
+      }
+    }
+
+    {:ok, %Run{id: id}} = Workflows.start(context.scope, fields)
+    :ok = Workflows.subscribe(context.wardrik, id)
+
+    receive do
+      {Workflows,
+       %Run{id: ^id, jobs: %{"work" => %JobRun{instances: [%JobRun{steps: [_echo]} | _rest]}}}} ->
+        :ok
+    after
+      5_000 -> flunk("the first combination didn't start")
+    end
+
+    stop_supervised!(Wardrik)
+    start_supervised!({Wardrik, context.wardrik})
+    :ok = Workflows.subscribe(context.wardrik, id)
+    File.touch!(go)
+
+    assert %Run{status: :success, jobs: %{"work" => %JobRun{instances: instances}}} = wait(id)
+    assert Enum.all?(instances, &(&1.status == :success))
+    assert File.read!(count) == "1\n2\n3\n"
+  end
 end

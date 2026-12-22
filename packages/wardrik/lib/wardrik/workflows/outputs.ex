@@ -41,10 +41,13 @@ defmodule Wardrik.Workflows.Outputs do
 
   def tools(_context, _instance), do: []
 
+  defp find_ask(wardrik, [run_id, job_id, attempt, _instance, index]),
+    do: find_ask(wardrik, [run_id, job_id, attempt, index])
+
   defp find_ask(wardrik, [run_id, job_id, _attempt, index]) do
     with %Run{workflow: workflow} <- Records.get(wardrik, run_id),
          {:ok, job} <- Workflow.fetch_job(workflow, job_id),
-         %Step{action: action} <- Enum.at(job.steps, String.to_integer(index)),
+         [%Step{action: action} | _rest] <- Enum.drop(job.steps, String.to_integer(index)),
          do: action
   end
 

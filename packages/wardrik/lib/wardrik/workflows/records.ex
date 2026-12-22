@@ -139,6 +139,8 @@ defmodule Wardrik.Workflows.Records do
       "steps" => Enum.map(job.steps, &dump_step/1),
       "outputs" => job.outputs,
       "error" => job.error,
+      "matrix" => job.matrix,
+      "instances" => Enum.map(job.instances, &dump_job/1),
       "started_at" => dump_time(job.started_at),
       "finished_at" => dump_time(job.finished_at)
     }
@@ -152,6 +154,8 @@ defmodule Wardrik.Workflows.Records do
       steps: Enum.map(job["steps"], &load_step/1),
       outputs: job["outputs"],
       error: job["error"],
+      matrix: job["matrix"],
+      instances: Enum.map(job["instances"], &load_job(id, &1)),
       started_at: load_time(job["started_at"]),
       finished_at: load_time(job["finished_at"])
     }

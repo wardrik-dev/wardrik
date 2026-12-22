@@ -7,6 +7,8 @@ defmodule Wardrik.Workflows.JobRun do
     * `steps` - how each of its steps ran, in order, for the current attempt.
     * `outputs` - the job's outputs, once it ends.
     * `error` - why the job failed, when no step says why.
+    * `instances` - for a job with a `strategy`, how each combination of its matrix is going, in
+      order, each a `JobRun` with its `matrix` values.
   """
 
   alias Wardrik.Workflows.StepRun
@@ -17,6 +19,8 @@ defmodule Wardrik.Workflows.JobRun do
     :started_at,
     :finished_at,
     :error,
+    :matrix,
+    instances: [],
     status: :waiting,
     attempt: 1,
     steps: [],
@@ -32,6 +36,8 @@ defmodule Wardrik.Workflows.JobRun do
           steps: [StepRun.t()],
           outputs: %{String.t() => term()},
           error: String.t() | nil,
+          matrix: map() | nil,
+          instances: [t()],
           started_at: DateTime.t() | nil,
           finished_at: DateTime.t() | nil
         }

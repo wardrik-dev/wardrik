@@ -60,7 +60,7 @@ defmodule Wardrik.Workflow do
 
   ## Expressions
 
-  `if`, `env`, `outputs`, `prompt` and `send-back` hold expressions written as in GitHub Actions,
+  `if`, `env`, `outputs`, `prompt`, `send-back` and `strategy.matrix` hold expressions written as in GitHub Actions,
   in `${{ }}`. See `Wardrik.Expression`. They read these contexts:
 
     * `inputs` - the run's inputs.
@@ -76,6 +76,8 @@ defmodule Wardrik.Workflow do
     * `steps` - for each earlier step of the job, its `outputs`, its `outcome` (how it ended) and
       its `conclusion` (the same, unless `continue-on-error` turned a failure into a success).
     * `secrets` - keys from `Wardrik.Keys`, as `secrets.GITHUB_TOKEN`. Not in `if`.
+    * `matrix` - the values of the combination a job with a `strategy` runs for. Not in the job's
+      `if`. See `Wardrik.Workflow.Strategy`.
 
   A job's `if` and a step's `if` that call no status function run only after success, as if they
   were `success() && (...)`. Write `if: always()` for a step that runs after a failure too.
