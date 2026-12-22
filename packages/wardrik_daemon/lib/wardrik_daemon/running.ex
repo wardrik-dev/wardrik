@@ -314,7 +314,12 @@ defmodule WardrikDaemon.Running do
 
   defp start(agents, config) do
     Enum.each(config.warnings, &Logger.warning("config.yaml: #{&1}"))
-    _problems = Agents.reload(agents)
+
+    _problems =
+      agents
+      |> Keyword.delete(:restart)
+      |> Agents.reload()
+
     :telemetry.execute([:wardrik_daemon, :started], %{}, %{wardrik: agents[:wardrik]})
   end
 end

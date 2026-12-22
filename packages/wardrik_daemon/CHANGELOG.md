@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The daemon defines its agents as it starts without checking `config.yaml` for changes first, so
+  `[:wardrik_daemon, :started]` always follows the agents' definitions. Before, a change found at
+  that moment restarted the daemon after the event, before any agent was defined.
 - A pack's account may list `gated` and `except` names under `server`. Installing the pack adds
   those names to each server that the account uses, and never changes any other setting of the
   server. When one of the owner's servers lacks some of the names, the install saves the server
