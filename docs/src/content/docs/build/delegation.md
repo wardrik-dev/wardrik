@@ -34,6 +34,9 @@ Send each request to the agent that handles it. Create another agent when none d
 
 ## Access
 
+An agent doesn't need a binding for its own `self/*` tools: it can always read itself and set and
+remove its own triggers. Its policy decides whether each change waits for a person.
+
 Delegation tools use the calling agent’s permissions. Grant them through a binding for
 `agent:NAME`; the agent does not inherit its owner’s access:
 
