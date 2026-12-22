@@ -265,7 +265,7 @@
       "post": {
         "operationId": "packs.install",
         "summary": "Install a pack for an owner",
-        "description": "Installs the pack for the owner. It saves the pack's secrets, MCP servers, APIs, computers and notify targets, then its policies, then makes each agent with its triggers and copies the agent's files into its workspace, then sends the pack's first_ask. Each part is saved by its own operation, as the caller, so the caller needs the permissions that saving each part by hand needs. Something the owner already has under the same name is kept as it is. If an input, a secret or an account is missing, or an agent's or policy's name is taken, nothing is saved. If an operation fails, installing stops there, what it saved before stays, and the error lists it. A pack with local settings can't be installed this way.",
+        "description": "Installs the pack for the owner. It saves the pack's secrets, MCP servers, APIs, computers and notify targets, then adds each account slot's server settings to the servers the slot uses, then saves its policies, then makes each agent with its triggers and copies the agent's files into its workspace, then sends the pack's first_ask. Each part is saved by its own operation, as the caller, so the caller needs the permissions that saving each part by hand needs. Something the owner already has under the same name is kept as it is. Nothing is saved if an input, a secret or an account is missing, if a server an account slot uses doesn't exist or needs settings that only config.yaml can change, if the daemon's config.yaml doesn't hold the pack's local settings, or if an agent's or policy's name is taken. If an operation fails, installing stops there, what it saved before stays, and the error lists it.",
         "tags": [
           "Packs"
         ],
@@ -3650,7 +3650,15 @@
                 "type": "string"
               }
             },
-            "description": "The MCP servers each of the pack's account slots uses, by slot, such as {\"mail\": [\"mail_work\"]}. The servers must already exist. An agent's SLOT/* tools become SERVER/* for each one."
+            "description": "The MCP servers each of the pack's account slots uses, by slot, such as {\"mail\": [\"mail_work\"]}. Each server must already exist, as one of the owner's servers or one that config.yaml declares. An agent's SLOT/* tools become SERVER/* for each one. The slot's server settings are added to each server's own: an owner's server that lacks them is saved again with them, and a server from config.yaml that lacks them is reported as missing."
+          },
+          "as": {
+            "type": "string",
+            "description": "The name for the agent of a one-agent pack. A policy or notify target with the agent's name gets this name too, and any other gets this name and - before its own. The pack's agent:NAME references change to match."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "Text to put before the name of every agent, policy and notify target of the pack, such as mine-. The pack's agent:NAME references change to match. Give as or prefix, not both."
           }
         }
       },
@@ -3714,7 +3722,7 @@
                 "type": "string"
               }
             },
-            "description": "The inputs, secrets and accounts that installing still needs, by kind."
+            "description": "What installing still needs, by kind: inputs, secrets and accounts the request doesn't give; servers that an account slot uses and that don't exist, or that config.yaml must change; and local settings that the daemon's config.yaml doesn't hold, by their path in config.yaml."
           },
           "taken": {
             "type": "object",

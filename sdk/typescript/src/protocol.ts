@@ -4743,11 +4743,19 @@ export interface PackInput {
     [k: string]: string;
   };
   /**
-   * The MCP servers each of the pack's account slots uses, by slot, such as {"mail": ["mail_work"]}. The servers must already exist. An agent's SLOT/* tools become SERVER/* for each one.
+   * The MCP servers each of the pack's account slots uses, by slot, such as {"mail": ["mail_work"]}. Each server must already exist, as one of the owner's servers or one that config.yaml declares. An agent's SLOT/* tools become SERVER/* for each one. The slot's server settings are added to each server's own: an owner's server that lacks them is saved again with them, and a server from config.yaml that lacks them is reported as missing.
    */
   accounts?: {
     [k: string]: string[];
   };
+  /**
+   * The name for the agent of a one-agent pack. A policy or notify target with the agent's name gets this name too, and any other gets this name and - before its own. The pack's agent:NAME references change to match.
+   */
+  as?: string;
+  /**
+   * Text to put before the name of every agent, policy and notify target of the pack, such as mine-. The pack's agent:NAME references change to match. Give as or prefix, not both.
+   */
+  prefix?: string;
 }
 export interface PackPreview {
   name?: string;
@@ -4778,7 +4786,7 @@ export interface PackPreview {
    */
   kept?: PackStep[];
   /**
-   * The inputs, secrets and accounts that installing still needs, by kind.
+   * What installing still needs, by kind: inputs, secrets and accounts the request doesn't give; servers that an account slot uses and that don't exist, or that config.yaml must change; and local settings that the daemon's config.yaml doesn't hold, by their path in config.yaml.
    */
   missing?: {
     [k: string]: string[];

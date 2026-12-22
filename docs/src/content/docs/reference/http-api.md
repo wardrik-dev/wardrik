@@ -1816,7 +1816,13 @@ Both requests take the same body.
 | `files` | object | each file of the pack, by its path in the pack, with its text; required |
 | `answers` | object | the answer to each of the pack's inputs, by name. `timezone` is `Etc/UTC` unless given, and `org` is the owner's org |
 | `secrets` | object | the value of each secret the pack asks for, by name |
-| `accounts` | object | the MCP servers each account slot uses, by slot, such as `{"mail": ["mail_work"]}`. An agent's `mail/*` tools become `mail_work/*` |
+| `accounts` | object | the MCP servers each account slot uses, by slot, such as `{"mail": ["mail_work"]}`. Each server must be one of the owner's servers or one that `config.yaml` declares. An agent's `mail/*` tools become `mail_work/*` |
+| `as` | string | the name for the agent of a one-agent pack. A policy or notify target with the agent's name gets this name too, and any other one gets this name and `-` before its own |
+| `prefix` | string | text to put before the name of every agent, policy and notify target, such as `mine-`. Give `as` or `prefix`, not both |
+
+With `as` or `prefix`, the pack's references to its agents, policies and notify targets change to
+match: each agent's `policy` and `notify`, its workspace mounts, `first_ask`, and the `agent:NAME`
+entries in `local`.
 
 ### Preview a pack
 
@@ -1826,6 +1832,15 @@ Shows what installing the pack would do, and saves nothing. The answer lists the
 their tools, triggers and policy, each policy's rules and budget, what the pack needs, what it
 would save, what the owner already has under the same name, what the request is still missing,
 and which agent and policy names the owner's org already uses.
+
+`missing` lists what installing still needs, by kind:
+
+- `inputs`, `secrets` and `accounts`: what the request doesn't give.
+- `servers`: each server that an account slot uses and that doesn't exist, or that comes from
+  `config.yaml` and lacks the slot's settings. Such a server is listed with the settings to add to
+  its entry, as `search (config.yaml's mcp.search needs except: ADMIN_*)`.
+- `local`: each of the pack's `local` settings that the daemon's `config.yaml` doesn't hold, by its
+  path in `config.yaml`, as `harnesses.claude` or `roles.ops-observer`.
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme/packs/preview -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -1839,7 +1854,8 @@ curl $WARDRIK_URL/v1/owners/acme/packs/preview -H "Authorization: Bearer $WARDRI
  "agents": [{"name": "release-watch", "tools": ["self/*", "files"], "policy": "release-watch",
              "triggers": [{"name": "open-items", "every": "0 8 * * 1", "timezone": "Etc/UTC"}]}],
  "saves": [{"operation": "policies.put", "name": "release-watch"}], "kept": [],
- "missing": {"inputs": [], "secrets": [], "accounts": []}, "taken": {"agents": [], "policies": []}}
+ "missing": {"inputs": [], "secrets": [], "accounts": [], "servers": [], "local": []},
+ "taken": {"agents": [], "policies": []}}
 ```
 
 ### Install a pack
@@ -1847,16 +1863,20 @@ curl $WARDRIK_URL/v1/owners/acme/packs/preview -H "Authorization: Bearer $WARDRI
 `POST /v1/owners/{owner}/packs`
 
 Installs the pack for the owner. Each part is saved by its own request, as the caller, in this
-order: secrets, MCP servers, APIs, computers and notify targets; then policies; then each agent
-with its triggers, followed by its files; then the pack's `first_ask` is sent. The caller needs
-the permissions that saving each part by hand needs.
+order: secrets, MCP servers, APIs, computers and notify targets; then the account slots' server
+settings; then policies; then each agent with its triggers, followed by its files; then the pack's
+`first_ask` is sent. The caller needs the permissions that saving each part by hand needs.
 
 - A secret, server, API, computer or notify target that the owner already has under the same name
   is kept as it is, and the answer lists it under `kept`.
-- If an input, a secret or an account is missing, or an agent's or policy's name is taken, nothing
-  is saved.
+- An account slot's `server` settings are added to each server the slot uses. An owner's server
+  that lacks some of them is saved again, with its own settings and the slot's together. `gated`
+  and `except` get the slot's names added to their own, and a server without `gated` keeps gating
+  each tool that isn't marked read-only.
+- If anything is listed under `missing`, or an agent's or policy's name is taken, nothing is saved.
+  The pack's `local` settings must already be in the daemon's `config.yaml`. `wardrik pack install`
+  adds them and restarts the daemon before it installs the pack. Wardrik Cloud can't hold them.
 - If a request fails partway, installing stops. What was saved before it stays, and the error lists it.
-- A pack with `local` settings needs a self-hosted daemon's `config.yaml`, and this request refuses it.
 
 ```json
 {"agents": [{"name": "release-watch", "id": "agt_01..."}],

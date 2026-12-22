@@ -11,22 +11,36 @@ defmodule WardrikDaemon.Pack do
           "files/release-watch/WATCHING.md" => "# Watching\\n\\n{{projects}}\\n"
         })
 
-      {:ok, pack} = WardrikDaemon.Pack.render(pack, %{"projects" => "phoenixframework/phoenix"})
+      {:ok, pack} =
+        WardrikDaemon.Pack.render(pack, %{"projects" => "phoenixframework/phoenix"}, prefix: "mine-")
 
-    * `{{name}}` in any file is a placeholder. `render/2` replaces each one it has a value for.
+      [%{name: "mine-release-watch"}] = pack.agents
+
+    * `{{name}}` in any file is a placeholder. `render/3` replaces each one it has a value for.
       A placeholder it has no value for becomes `<name>`, so a pack with unanswered inputs still
       reads, as a preview shows it.
+    * `read/1` reads only `pack.yaml`. `render/3` reads the agents and policies too, and renames
+      them as `WardrikDaemon.Pack.Names` describes.
     * Files outside `pack.yaml`, `agents/`, `policies/` and `files/` are kept but not read, such
       as the pack's `README.md`.
   """
 
   alias WardrikDaemon.AgentFile
+  alias WardrikDaemon.Pack.Names
 
   @enforce_keys [:texts, :manifest]
-  defstruct @enforce_keys
+  defstruct texts: %{}, manifest: %{}, agents: [], policies: []
 
-  @typedoc "Each file's text, by its path in the pack, and `pack.yaml` as it reads."
-  @type t() :: %__MODULE__{texts: %{String.t() => String.t()}, manifest: map()}
+  @typedoc """
+  Each file's text, by its path in the pack, and `pack.yaml` as it reads. Once rendered, also its
+  agents and its policies, by name, in name order.
+  """
+  @type t() :: %__MODULE__{
+          texts: %{String.t() => String.t()},
+          manifest: map(),
+          agents: [agent()],
+          policies: [{String.t(), map()}]
+        }
 
   @typedoc "An agent of the pack: its name, its frontmatter and its instructions."
   @type agent() :: %{name: String.t(), fields: map(), instructions: String.t()}
@@ -43,15 +57,32 @@ defmodule WardrikDaemon.Pack do
   end
 
   @doc """
-  Replaces each `{{name}}` in every file with `values["name"]`. A placeholder without a value
-  becomes `<name>`. Returns the pack with its files and `pack.yaml` as they read after.
+  Replaces each `{{name}}` in every file with `values["name"]`, and reads the agents and policies.
+  A placeholder without a value becomes `<name>`.
+
+  ## Options
+
+    * `:as` - the name for the agent of a one-agent pack.
+    * `:prefix` - text to put before the name of every agent.
+
+  With either, the pack's policies, notify targets and `agent:NAME` references are renamed to
+  match. See `WardrikDaemon.Pack.Names`.
   """
-  @spec render(t(), %{String.t() => String.t()}) :: {:ok, t()} | {:error, String.t()}
-  def render(%__MODULE__{texts: texts}, values) do
+  @spec render(t(), %{String.t() => String.t()}, keyword()) :: {:ok, t()} | {:error, String.t()}
+  def render(%__MODULE__{texts: texts}, values, opts \\ []) do
     rendered = Map.new(texts, fn {path, text} -> {path, fill_placeholders(text, values)} end)
 
     with {:ok, manifest} <- parse_yaml(rendered["pack.yaml"], "pack.yaml"),
-         do: {:ok, %__MODULE__{texts: rendered, manifest: manifest}}
+         {:ok, agents} <- read_agents(rendered),
+         {:ok, policies} <- read_policies(rendered),
+         pack = %__MODULE__{
+           texts: rendered,
+           manifest: manifest,
+           agents: agents,
+           policies: policies
+         },
+         {:ok, names} <- Names.new(pack, opts),
+         do: {:ok, Names.rename(names, pack)}
   end
 
   @doc "Returns the names of the pack's inputs."
@@ -65,24 +96,6 @@ defmodule WardrikDaemon.Pack do
   @doc "Returns what the pack needs, as `pack.yaml` lists it under `needs`."
   @spec needs(t()) :: map()
   def needs(%__MODULE__{manifest: manifest}), do: Map.get(manifest, "needs", %{})
-
-  @doc "Reads each agent file in `agents/`, in name order."
-  @spec agents(t()) :: {:ok, [agent()]} | {:error, String.t()}
-  def agents(%__MODULE__{texts: texts}) do
-    texts
-    |> select_texts("agents/", ".md")
-    |> Enum.reduce_while({:ok, []}, &read_agent/2)
-    |> reverse_read()
-  end
-
-  @doc "Reads each policy in `policies/`, by name, in name order."
-  @spec policies(t()) :: {:ok, [{String.t(), map()}]} | {:error, String.t()}
-  def policies(%__MODULE__{texts: texts}) do
-    texts
-    |> select_texts("policies/", ".yaml")
-    |> Enum.reduce_while({:ok, []}, &read_policy/2)
-    |> reverse_read()
-  end
 
   @doc "Returns each file under `files/AGENT/` as the agent's name, the file's path and its text."
   @spec files(t()) :: [%{agent: String.t(), path: String.t(), content: String.t()}]
@@ -114,6 +127,20 @@ defmodule WardrikDaemon.Pack do
       {:ok, _other} -> {:error, "#{path} isn't a set of keys"}
       {:error, error} -> {:error, "#{path} isn't YAML: #{Exception.message(error)}"}
     end
+  end
+
+  defp read_agents(texts) do
+    texts
+    |> select_texts("agents/", ".md")
+    |> Enum.reduce_while({:ok, []}, &read_agent/2)
+    |> reverse_read()
+  end
+
+  defp read_policies(texts) do
+    texts
+    |> select_texts("policies/", ".yaml")
+    |> Enum.reduce_while({:ok, []}, &read_policy/2)
+    |> reverse_read()
   end
 
   defp select_texts(texts, folder, extension) do

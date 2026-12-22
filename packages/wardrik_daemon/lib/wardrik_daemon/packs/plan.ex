@@ -4,16 +4,21 @@ defmodule WardrikDaemon.Packs.Plan do
   `WardrikDaemon.Packs` shows it as a preview, and runs it to install.
 
     * `steps` - the operations that save the pack's secrets, servers, APIs, computers, notify
-      targets and policies, in that order.
+      targets, the account slots' server settings and policies, in that order.
     * `agents` - each agent, with its tools as the pack's accounts make them. Each `SLOT/*` in
       its tools becomes `SERVER/*` for each server the caller gave for that account slot.
     * `kept` - what the owner already has under the same name, which the install keeps.
-    * `missing` - the inputs, secrets and account slots the caller hasn't given.
+    * `missing` - the inputs, secrets and account slots the caller hasn't given, the servers
+      the account slots name that don't exist or that `config.yaml` must change (see
+      `WardrikDaemon.Packs.Accounts`), and the `local` settings that the daemon's
+      configuration doesn't hold (see `WardrikDaemon.Packs.Local`).
     * `taken` - the agents and policies whose names the owner's org already uses.
   """
 
   alias Wardrik.Error
   alias WardrikDaemon.Pack
+  alias WardrikDaemon.Packs.Accounts
+  alias WardrikDaemon.Packs.Local
   alias WardrikDaemon.Packs.Step
 
   @kinds %{
@@ -38,7 +43,7 @@ defmodule WardrikDaemon.Packs.Plan do
         }
 
   @doc """
-  Works out the plan for installing `pack`, rendered with `values`, for `:owner`.
+  Works out the plan for installing the rendered `pack`, for `:owner`.
 
   ## Options
 
@@ -49,48 +54,66 @@ defmodule WardrikDaemon.Packs.Plan do
     * `:accounts` - required. The servers each account slot uses, by slot.
     * `:existing` - required. The names the owner already uses, by kind: `secrets`, `policies`,
       `agents`, and each of `servers`, `apis`, `computers` and `notify_targets` the pack needs.
+    * `:servers` - required. The owner's servers, as `servers.list` lists them.
+    * `:config` - required. The daemon's running `WardrikDaemon.Config`.
   """
-  @spec new(Pack.t(), keyword()) :: {:ok, t()} | {:error, Error.t()}
+  @spec new(Pack.t(), keyword()) :: t()
   def new(%Pack{} = pack, opts) do
     owner = Keyword.fetch!(opts, :owner)
     existing = Keyword.fetch!(opts, :existing)
     accounts = Keyword.fetch!(opts, :accounts)
+    config = Keyword.fetch!(opts, :config)
+    needs = Pack.needs(pack)
+    agents = Enum.map(pack.agents, &expand_tools(&1, accounts))
+    secrets = plan_secrets(pack, Keyword.fetch!(opts, :secrets), existing)
+    saved = plan_saved(pack, owner, existing)
 
-    with {:ok, agents} <- read_agents(pack, accounts),
-         {:ok, policies} <- read_policies(pack) do
-      secrets = plan_secrets(pack, Keyword.fetch!(opts, :secrets), existing)
-      saved = plan_saved(pack, owner, existing)
-      secret_steps = build_secret_steps(secrets.save, owner)
-      policy_steps = build_policy_steps(policies, owner)
+    servers =
+      needs
+      |> Map.get("accounts", %{})
+      |> Accounts.plan(
+        owner: owner,
+        accounts: accounts,
+        servers: Keyword.fetch!(opts, :servers),
+        declared: config.mcp
+      )
 
-      {:ok,
-       %__MODULE__{
-         pack: pack,
-         owner: owner,
-         steps: secret_steps ++ saved.steps ++ policy_steps,
-         agents: agents,
-         policies: policies,
-         kept: secrets.kept ++ saved.kept,
-         missing: %{
-           "inputs" => list_missing_inputs(pack, Keyword.fetch!(opts, :values)),
-           "secrets" => secrets.missing,
-           "accounts" => list_missing_accounts(pack, accounts)
-         },
-         taken: %{
-           "agents" => list_taken(agents, & &1.name, existing["agents"]),
-           "policies" => list_taken(policies, &elem(&1, 0), existing["policies"])
-         }
-       }}
-    end
+    secret_steps = build_secret_steps(secrets.save, owner)
+    policy_steps = build_policy_steps(pack.policies, owner)
+
+    local =
+      needs
+      |> Map.get("local", %{})
+      |> Local.list_missing(config)
+
+    %__MODULE__{
+      pack: pack,
+      owner: owner,
+      steps: secret_steps ++ saved.steps ++ servers.steps ++ policy_steps,
+      agents: agents,
+      policies: pack.policies,
+      kept: secrets.kept ++ saved.kept,
+      missing: %{
+        "inputs" => list_missing_inputs(pack, Keyword.fetch!(opts, :values)),
+        "secrets" => secrets.missing,
+        "accounts" => list_missing_accounts(pack, accounts),
+        "servers" => servers.missing,
+        "local" => local
+      },
+      taken: %{
+        "agents" => list_taken(agents, & &1.name, existing["agents"]),
+        "policies" => list_taken(pack.policies, &elem(&1, 0), existing["policies"])
+      }
+    }
   end
 
   @doc """
-  Returns `:ok` when the pack can be installed: it has no `local` settings, nothing is missing,
-  and no name is taken.
+  Returns `:ok` when the pack can be installed: the daemon's configuration holds its `local`
+  settings, nothing else is missing, and no name is taken.
   """
   @spec check_ready(t()) :: :ok | {:error, Error.t()}
   def check_ready(%__MODULE__{} = plan) do
-    with :ok <- check_hosted(plan),
+    with :ok <- check_local(plan),
          :ok <- check_given(plan),
          do: check_free(plan)
   end
@@ -153,20 +176,6 @@ defmodule WardrikDaemon.Packs.Plan do
       "taken" => plan.taken,
       "first_ask" => manifest["first_ask"]
     }
-  end
-
-  defp read_agents(pack, accounts) do
-    case Pack.agents(pack) do
-      {:ok, agents} -> {:ok, Enum.map(agents, &expand_tools(&1, accounts))}
-      {:error, why} -> {:error, Error.new(:invalid_request, "The pack's #{why}.")}
-    end
-  end
-
-  defp read_policies(pack) do
-    case Pack.policies(pack) do
-      {:ok, policies} -> {:ok, policies}
-      {:error, why} -> {:error, Error.new(:invalid_request, "The pack's #{why}.")}
-    end
   end
 
   defp expand_tools(%{fields: %{"tools" => tools} = fields} = agent, accounts)
@@ -302,25 +311,18 @@ defmodule WardrikDaemon.Packs.Plan do
     }
   end
 
-  defp check_hosted(%__MODULE__{pack: pack}) do
-    case Pack.needs(pack) do
-      %{"local" => local} when map_size(local) > 0 ->
-        keys =
-          local
-          |> Map.keys()
-          |> Enum.sort()
-          |> Enum.join(", ")
+  defp check_local(%__MODULE__{missing: %{"local" => []}}), do: :ok
 
-        {:error,
-         Error.new(
-           :invalid_request,
-           "The pack needs settings that only a self-hosted daemon's config.yaml holds: #{keys}. " <>
-             "Installing such a pack through the API isn't supported yet."
-         )}
+  defp check_local(%__MODULE__{missing: %{"local" => local}}) do
+    listed = Enum.join(local, ", ")
 
-      _needs ->
-        :ok
-    end
+    {:error,
+     Error.new(
+       :invalid_request,
+       "The daemon's config.yaml doesn't hold these settings that the pack needs, so nothing " <>
+         "was saved: #{listed}. `wardrik pack install` adds them to config.yaml and restarts " <>
+         "the daemon before it installs the pack."
+     )}
   end
 
   defp check_given(%__MODULE__{missing: missing}) do
