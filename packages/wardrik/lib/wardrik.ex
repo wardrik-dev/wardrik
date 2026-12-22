@@ -210,6 +210,13 @@ defmodule Wardrik do
               default: [],
               doc: "Where notices go. See `Wardrik.Notify`."
             ],
+            directory: [
+              type: :mod_arg,
+              doc: """
+              The `Wardrik.AgentDirectory` that finds agents by name for workflow steps, as
+              `{module, config}`. Without one, a step names an agent by its ID.
+              """
+            ],
             declarations: [
               type: :mod_arg,
               doc: "Agents defined outside the API. See `Wardrik.Declarations`."
@@ -363,6 +370,7 @@ defmodule Wardrik do
     :workflows,
     :added_channels,
     :notify,
+    :directory,
     :declarations,
     :resolver,
     :defaults,
@@ -412,6 +420,7 @@ defmodule Wardrik do
           workflows: %{String.t() => map()},
           added_channels: (-> [{String.t(), {module(), keyword()}}]),
           notify: %{targets: %{String.t() => {module(), keyword()}}, retries: keyword()},
+          directory: {module(), term()} | nil,
           declarations: {module(), term()} | nil,
           resolver: {module(), term()},
           defaults: map(),

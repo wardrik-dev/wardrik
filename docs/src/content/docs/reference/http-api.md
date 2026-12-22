@@ -1784,10 +1784,13 @@ started keep the version that they started with.
 ```sh
 curl -X PUT $WARDRIK_URL/v1/owners/acme/workflows/fix-issue -H "Authorization: Bearer $WARDRIK_TOKEN" \
   --json '{"workflow": {"on": {"workflow_dispatch": {"inputs": {"issue": {"required": true}}}},
-           "jobs": {"triage": {"steps": [{"agent": "acme/triager",
+           "jobs": {"triage": {"steps": [{"agent": "triager",
                                           "prompt": "Read issue ${{ inputs.issue }}."}]}}}}'
 ```
 
+- A step's `agent` names one of the agents in the owner's org, by its name or its ID. The
+  deployment's workflows name the agents of the deployment's own org. A run that names an agent
+  the org doesn't have fails at that step.
 - If a workflow in the configuration has the same name, the request returns `409`. Save the
   workflow under a new name.
 - If the workflow is invalid, the request returns `400` with a message that says what to fix.

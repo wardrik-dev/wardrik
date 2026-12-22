@@ -7,11 +7,23 @@ defmodule Wardrik.Workflows.Asks do
   @ended ["wardrik.run.completed", "wardrik.run.failed", "wardrik.run.cancelled"]
 
   @doc """
-  Asks `agent` in the attempt's own conversation and waits for its answer. Asking again with the
+  Asks the agent that the run's owner calls `name`, as `Wardrik.AgentDirectory` finds it, in the
+  attempt's own conversation and waits for its answer. Asking again with the
   same attempt waits for the same answer, so a step that restarts doesn't ask twice.
   """
   @spec ask(Attempt.t(), String.t(), String.t()) :: {:ok, String.t()} | {:error, String.t()}
-  def ask(%Attempt{} = attempt, agent, prompt) do
+  def ask(%Attempt{} = attempt, name, prompt) do
+    wardrik = Wardrik.Instance.fetch!(attempt.scope.wardrik)
+
+    request = %Wardrik.AgentDirectory.Request{owner: attempt.owner, name: name}
+
+    case Wardrik.AgentDirectory.find(wardrik, request) do
+      {:ok, agent} -> ask_agent(attempt, agent, prompt)
+      :error -> {:error, "#{attempt.owner} has no agent called #{name}."}
+    end
+  end
+
+  defp ask_agent(attempt, agent, prompt) do
     conversation = conversation(attempt)
 
     input = %{
