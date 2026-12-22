@@ -17,4 +17,10 @@ defmodule Wardrik.Workflow.Action do
   """
   @callback decode(fields :: map(), opts :: [contexts: [String.t()], at: String.t()]) ::
               {:ok, struct()} | {:error, String.t()}
+
+  @doc """
+  Runs the action once. A failure is a `Wardrik.Workflow.Result` with status `:failure` and the
+  reason in its `log`. Raise only for a bug: the job fails with what was raised.
+  """
+  @callback run(action :: struct(), Wardrik.Workflow.Attempt.t()) :: Wardrik.Workflow.Result.t()
 end

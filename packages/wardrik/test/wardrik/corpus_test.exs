@@ -24,6 +24,9 @@ defmodule Wardrik.CorpusTest do
   alias Wardrik.Store.Format
   alias Wardrik.ToolCall
   alias Wardrik.Vault.Sealed
+  alias Wardrik.Workflows.Records
+  alias Wardrik.Workflows.Run
+  alias Wardrik.Workflows.StepRun
   alias Wardrik.Workspace.File
   alias WardrikCore.Agent.State
   alias WardrikCore.Span
@@ -41,6 +44,8 @@ defmodule Wardrik.CorpusTest do
     "wardrik_owned/prices" => Prices,
     "wardrik_mcp/servers" => Server,
     "wardrik_mcp/tools" => Format.JSON,
+    "wardrik_workflows/runs" => Records,
+    "wardrik_workflows/running" => Format.JSON,
     "durable" => Format.JSON,
     "durable/unreadable" => Format.JSON
   }
@@ -134,6 +139,7 @@ defmodule Wardrik.CorpusTest do
     put_owned_app(%{store: store})
     mcp(store)
     agents(store, maria)
+    workflows(store, maria)
 
     raw(store)
   end
@@ -180,6 +186,55 @@ defmodule Wardrik.CorpusTest do
     }
 
     :ok = Wardrik.Owned.put(wardrik, Prices, price)
+  end
+
+  defp workflows(store, maria) do
+    fields = %{
+      "name" => "fix",
+      "on" => %{"workflow_dispatch" => %{"inputs" => %{"issue" => %{"required" => true}}}},
+      "jobs" => %{
+        "test" => %{
+          "runs-on" => "box",
+          "outputs" => %{"result" => "${{ steps.check.outputs.result }}"},
+          "steps" => [%{"id" => "check", "run" => "mix test"}]
+        },
+        "review" => %{
+          "needs" => "test",
+          "steps" => [%{"agent" => "acme/reviewer", "prompt" => "Review ${{ inputs.issue }}."}]
+        }
+      }
+    }
+
+    {:ok, workflow} = Wardrik.Workflow.decode(fields)
+    at = ~U[2026-12-22 12:00:00Z]
+
+    step = %StepRun{
+      id: "check",
+      name: "check",
+      outcome: :success,
+      conclusion: :success,
+      outputs: %{"result" => "ok"},
+      summary: "All tests passed.",
+      log: "ok\n"
+    }
+
+    run =
+      "wfr_1"
+      |> Run.new(
+        workflow: workflow,
+        source: fields,
+        principal: maria,
+        inputs: %{"issue" => "42"},
+        event: %{"by" => "cli"},
+        at: at
+      )
+      |> Run.start_job("test", at)
+      |> Run.add_step("test", step)
+
+    ended = Run.end_job(run, "test", {:success, %{"result" => "ok"}}, at)
+
+    :ok = Records.put(%{store: store}, run)
+    :ok = Records.put(%{store: store}, %{ended | id: "wfr_2"})
   end
 
   defp mcp(store) do

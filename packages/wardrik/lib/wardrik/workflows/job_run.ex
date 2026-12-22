@@ -1,0 +1,43 @@
+defmodule Wardrik.Workflows.JobRun do
+  @moduledoc """
+  How a job of a run is going.
+
+    * `status` - `:waiting`, `:running`, then `:success`, `:failure`, `:cancelled` or `:skipped`.
+    * `attempt` - `1`, and one more each time the job runs again.
+    * `steps` - how each of its steps ran, in order, for the current attempt.
+    * `outputs` - the job's outputs, once it ends.
+    * `error` - why the job failed, when no step says why.
+  """
+
+  alias Wardrik.Workflows.StepRun
+
+  @enforce_keys [:id]
+  defstruct [
+    :id,
+    :started_at,
+    :finished_at,
+    :error,
+    status: :waiting,
+    attempt: 1,
+    steps: [],
+    outputs: %{}
+  ]
+
+  @type status() :: :waiting | :running | :success | :failure | :cancelled | :skipped
+
+  @type t() :: %__MODULE__{
+          id: String.t(),
+          status: status(),
+          attempt: pos_integer(),
+          steps: [StepRun.t()],
+          outputs: %{String.t() => term()},
+          error: String.t() | nil,
+          started_at: DateTime.t() | nil,
+          finished_at: DateTime.t() | nil
+        }
+
+  @doc "Returns `true` once the job has ended, however it ended."
+  @spec finished?(t()) :: boolean()
+  def finished?(%__MODULE__{status: status}),
+    do: status in [:success, :failure, :cancelled, :skipped]
+end

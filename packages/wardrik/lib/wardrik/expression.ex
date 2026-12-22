@@ -117,6 +117,33 @@ defmodule Wardrik.Expression do
   @spec checks_status?(t()) :: boolean()
   def checks_status?(%__MODULE__{tree: tree}), do: find_status(tree)
 
+  @doc """
+  Returns the names that `expression` reads from the context `context`, as `secrets.TOKEN` or
+  `secrets['TOKEN']` reads `TOKEN`. A name that's computed, as in `secrets[inputs.name]`, isn't
+  among them.
+  """
+  @spec properties(t(), String.t()) :: [String.t()]
+  def properties(%__MODULE__{tree: tree}, context) do
+    tree
+    |> find_properties(context)
+    |> Enum.uniq()
+  end
+
+  defp find_properties({:get, {:context, context}, {:literal, name}}, context)
+       when is_binary(name),
+       do: [name]
+
+  defp find_properties(tree, context) when is_tuple(tree) do
+    tree
+    |> Tuple.to_list()
+    |> Enum.flat_map(&find_properties(&1, context))
+  end
+
+  defp find_properties(trees, context) when is_list(trees),
+    do: Enum.flat_map(trees, &find_properties(&1, context))
+
+  defp find_properties(_leaf, _context), do: []
+
   defp find_status({:status, _function}), do: true
   defp find_status({:call, _function, args}), do: Enum.any?(args, &find_status/1)
   defp find_status({:not, tree}), do: find_status(tree)

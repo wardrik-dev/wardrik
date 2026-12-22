@@ -44,6 +44,19 @@ defmodule Wardrik.Expression.Template do
     |> join_pieces()
   end
 
+  @doc "Returns the names that the template's expressions read from the context `context`."
+  @spec properties(t(), String.t()) :: [String.t()]
+  def properties(%__MODULE__{parts: parts}, context) do
+    parts
+    |> Enum.flat_map(&find_properties(&1, context))
+    |> Enum.uniq()
+  end
+
+  defp find_properties(%Expression{} = expression, context),
+    do: Expression.properties(expression, context)
+
+  defp find_properties(_text, _context), do: []
+
   defp join_pieces({:ok, pieces}) do
     text =
       pieces
