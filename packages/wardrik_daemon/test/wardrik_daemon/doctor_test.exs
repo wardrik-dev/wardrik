@@ -11,6 +11,15 @@ defmodule WardrikDaemon.DoctorTest do
     dirs(context)
   end
 
+  defp slack(%Plug.Conn{path_info: ["v1", "openapi.json"], host: "daemon.test"} = conn),
+    do: Req.Test.json(conn, %{openapi: "3.1.0"})
+
+  defp slack(%Plug.Conn{path_info: ["v1", "openapi.json"], host: "other.test"} = conn),
+    do: Plug.Conn.send_resp(conn, 404, "")
+
+  defp slack(%Plug.Conn{path_info: ["v1", "openapi.json"]} = conn),
+    do: Req.Test.transport_error(conn, :timeout)
+
   defp slack(%Plug.Conn{path_info: ["mcp"]} = conn), do: mcp(conn, [%{name: "search_issues"}])
 
   defp slack(%Plug.Conn{path_info: ["api", method]} = conn) do
@@ -49,7 +58,7 @@ defmodule WardrikDaemon.DoctorTest do
     end
   end
 
-  defp run(env), do: Doctor.run(env, req_options: [plug: {Req.Test, __MODULE__}])
+  defp run(env), do: Doctor.run(env, req_options: [plug: {Req.Test, __MODULE__}, retry_delay: 0])
 
   defp find_check(checks, name), do: for({status, ^name, found} <- checks, do: {status, found})
 
@@ -405,6 +414,24 @@ defmodule WardrikDaemon.DoctorTest do
     do:
       "storage: {s3: {bucket: wardrik, endpoint: \"#{endpoint}\", access_key_id: k, secret_access_key: s}}\n"
 
+  test "checks that base_url leads to this daemon, for the OAuth callback", context do
+    oauth = """
+    oauth:
+      providers:
+        mail: {authorization_endpoint: https://mail.test/a, token_endpoint: https://mail.test/t, client_id: x}
+    """
+
+    write(context, "config.yaml", "org: acme\nbase_url: http://daemon.test\n" <> oauth)
+
+    assert [{:ok, "http://daemon.test/oauth reaches the daemon"}] =
+             find_check(run(context.env), "oauth")
+
+    write(context, "config.yaml", "org: acme\nbase_url: http://other.test\n" <> oauth)
+
+    assert [{:fail, "http://other.test answered 404, not as this daemon does" <> _}] =
+             find_check(run(context.env), "oauth")
+  end
+
   test "says what doesn't read, and why", context do
     env_file = write(context, "env", "A=1\nnot a variable\n")
     File.chmod!(env_file, 0o644)
@@ -458,7 +485,8 @@ defmodule WardrikDaemon.DoctorTest do
     assert [{:fail, "Slack refused its token: invalid_auth"}] =
              find_check(checks, "channel open")
 
-    assert [{:fail, "http://127.0.0.1:" <> _}] = find_check(checks, "oauth")
+    assert [{:fail, "http://127.0.0.1:" <> why}] = find_check(checks, "oauth")
+    assert why =~ "didn't answer within 5 seconds, twice"
 
     agents = find_check(checks, "agents")
     assert {:fail, "broken.md: There's no tool nope here."} in agents
