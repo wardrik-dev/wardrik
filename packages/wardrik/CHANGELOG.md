@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A workflow's `concurrency` names a group whose runs run one at a time. A run waits as
+  `:pending` while another run of its group runs, a newer run replaces the pending one, and
+  `cancel-in-progress` cancels the run in progress instead. Each group has one process in the
+  cluster. See `Wardrik.Workflow.Concurrency`. A run has `group`.
 - A workflow step with `uses: tool/NAME`, `agent:` and `with:` has the agent call one of its tools
   itself. The step's output `result` is the tool's answer. See `Wardrik.Workflow.Call`.
 - `agent.ask` takes a `call`, a tool and its arguments, for the agent to call without its model.

@@ -50,6 +50,15 @@ defmodule WardrikDaemon.CLI.WorkflowsTest do
           - run: echo "compiler says no"; exit 1
     """)
 
+    write(context, "workflows/serial.yaml", """
+    concurrency: serial
+    jobs:
+      wait:
+        runs-on: here
+        steps:
+          - run: sleep 30
+    """)
+
     context
   end
 
@@ -103,6 +112,24 @@ defmodule WardrikDaemon.CLI.WorkflowsTest do
 
     assert {0, started} = wardrik(context, ["workflow", "run", "greet"])
     assert started =~ ~r/^Started wfr_\S+\. Follow it with `wardrik workflow watch wfr_\S+`\.$/m
+  end
+
+  test "says when a run waits for its concurrency group, and cancels it", context do
+    assert {0, first} = wardrik(context, ["workflow", "run", "serial"])
+    assert first =~ ~r/^Started wfr_/m
+
+    assert {0, second} = wardrik(context, ["workflow", "run", "serial"])
+
+    [_all, id] =
+      Regex.run(~r/^(wfr_\S+) waits for the run in progress of its group serial\./m, second)
+
+    assert {0, runs} = wardrik(context, ["workflow", "runs", "serial"])
+    assert runs =~ ~r/^#{id}\s+pending/m
+
+    assert {0, _cancelled} = wardrik(context, ["workflow", "cancel", id])
+    assert {0, runs} = wardrik(context, ["workflow", "runs", "serial"])
+    assert runs =~ ~r/^#{id}\s+cancelled/m
+    assert runs =~ ~r/^wfr_\S+\s+running/m
   end
 
   test "shows the log of a step that failed, and exits 1 until its rerun succeeds", context do

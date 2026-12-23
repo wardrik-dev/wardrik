@@ -161,6 +161,7 @@ shows one job of a workflow's `jobs`, and needs a runner named `app`:
 | `description` | What the workflow does, for people. |
 | `env` | Environment variables for every `run:` step. |
 | `on` | `workflow_dispatch` with its `inputs`, `schedule` and `webhook`. You can always start a run by hand. See [Start runs on a schedule or a webhook](#start-runs-on-a-schedule-or-a-webhook). |
+| `concurrency` | A group whose runs run one at a time, or a map with `group` and `cancel-in-progress`. See [Run one at a time](#run-one-at-a-time). |
 | `jobs` | The jobs, by ID. An ID starts with a letter or `_`, and contains only letters, digits, `_` and `-`. |
 
 | Input key | Description |
@@ -278,6 +279,32 @@ workflow's `jobs`:
 - `max-parallel` is the most combinations that run at the same time. Default: all of them.
 - A matrix can have at most 256 combinations. The job's outputs are the outputs of every
   combination, merged in order.
+
+## Run one at a time
+
+`concurrency` names a group whose runs run one at a time, such as the deploys to one
+environment:
+
+```yaml
+concurrency: deploy-${{ inputs.environment }}
+```
+
+- A run whose group has a run in progress waits, with the status `pending`. When the run in
+  progress ends, the pending run starts.
+- A group has one pending run at most. A newer run cancels the pending one and waits in its
+  place, so the newest run is the one that runs next.
+- The group can contain expressions that read `inputs`, `event` and `run`. Runs whose groups
+  differ run at the same time.
+- Each owner's groups are separate, so two owners can use the same group name.
+
+To cancel the run in progress, and any pending run, when a new run starts, set
+`cancel-in-progress`:
+
+```yaml
+concurrency:
+  group: preview-${{ event.pull_request.number }}
+  cancel-in-progress: true
+```
 
 ## Run a workflow
 

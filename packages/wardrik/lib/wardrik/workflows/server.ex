@@ -6,6 +6,7 @@ defmodule Wardrik.Workflows.Server do
   alias Wardrik.Workflow.Job
   alias Wardrik.Workflow.Strategy
   alias Wardrik.Workflows.Contexts
+  alias Wardrik.Workflows.Engine
   alias Wardrik.Workflows.JobRun
   alias Wardrik.Workflows.Records
   alias Wardrik.Workflows.Run
@@ -40,7 +41,9 @@ defmodule Wardrik.Workflows.Server do
     run = Run.cancel(state.run, now())
     state = %{state | run: run, tasks: %{}}
     release(state)
-    {:stop, :delete, {:ok, run}, save(state)}
+    state = save(state)
+    :ok = Engine.settle(state.wardrik, run)
+    {:stop, :delete, {:ok, run}, state}
   end
 
   @impl DurableServer
@@ -225,7 +228,7 @@ defmodule Wardrik.Workflows.Server do
 
     task =
       state.wardrik
-      |> Wardrik.Workflows.Engine.tasks()
+      |> Engine.tasks()
       |> Task.Supervisor.async(Steps, :run, [run, job, opts])
 
     %{state | tasks: Map.put(state.tasks, task.ref, {task, target})}
@@ -243,7 +246,9 @@ defmodule Wardrik.Workflows.Server do
     else
       release(state)
       :telemetry.execute([:wardrik, :workflow, :run, :stop], %{}, run_metadata(run))
-      {:stop, :delete, save(state)}
+      state = save(state)
+      :ok = Engine.settle(state.wardrik, run)
+      {:stop, :delete, state}
     end
   end
 
@@ -271,7 +276,7 @@ defmodule Wardrik.Workflows.Server do
 
   defp save(state) do
     :ok = Records.put(state.wardrik, state.run)
-    Wardrik.Workflows.Engine.notify(state.wardrik, state.run)
+    Engine.notify(state.wardrik, state.run)
     state
   end
 

@@ -772,7 +772,7 @@ defmodule WardrikWeb.WorkflowsLive do
               <code>{@run["id"]}</code>
             </span>
             <button
-              :if={@run["status"] == "running"}
+              :if={@run["status"] in ["running", "pending"]}
               type="button"
               class="btn small"
               phx-click="cancel"

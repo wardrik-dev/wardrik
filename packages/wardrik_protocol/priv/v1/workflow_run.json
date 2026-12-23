@@ -28,6 +28,7 @@
     },
     "status": {
       "enum": [
+        "pending",
         "running",
         "success",
         "failure",
@@ -50,6 +51,13 @@
         "null"
       ],
       "description": "The trigger of the workflow's on that started the run, as schedule-1 or webhook. null for a run that someone started."
+    },
+    "group": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The run's concurrency group, as the workflow's concurrency names it. null for a workflow without concurrency. A run is pending while another run of its group runs."
     },
     "jobs": {
       "type": "array",

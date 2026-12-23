@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A workflow run can be `pending`, and has `group`, its concurrency group.
 - An ask takes `call`, with a `tool` and its `arguments`, for the agent to call without its model.
 - A pack preview lists the pack's `workflows`.
 - A workflow run has `trigger`, and a workflow entry `saved_by`.

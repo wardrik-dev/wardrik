@@ -206,9 +206,14 @@ defmodule WardrikDaemon.CLI.Workflows do
       input = %{"owner" => Context.owner(cx, flags), "name" => name, "inputs" => Map.new(pairs)}
 
       with {:ok, run} <- Context.call(cx, "workflows.run", input),
-           do: follow_started(cx, run, flags, "Started #{run["id"]}.")
+           do: follow_started(cx, run, flags, say_started(run))
     end
   end
+
+  defp say_started(%{"status" => "pending", "id" => id, "group" => group}),
+    do: "#{id} waits for the run in progress of its group #{group}."
+
+  defp say_started(%{"id" => id}), do: "Started #{id}."
 
   defp follow_started(cx, run, %{watch: true}, _said), do: WorkflowRun.watch(cx, run)
 

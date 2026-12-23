@@ -4,6 +4,7 @@ defmodule Wardrik.WorkflowsTest do
   import Wardrik.Test.LLM
   import Wardrik.Test.Wardrik
 
+  alias Wardrik.Workflows.ConcurrencyGroup
   alias Wardrik.Workflows.Engine
   alias Wardrik.Workflows.JobRun
   alias Wardrik.Workflows.Run
@@ -470,6 +471,153 @@ defmodule Wardrik.WorkflowsTest do
 
     waiter = Task.async(fn -> Enum.take(stream, 1) end)
     assert [_interrupted] = Task.await(waiter, 10_000)
+  end
+
+  describe "concurrency" do
+    defp write_deploy(context, concurrency) do
+      %{
+        "name" => "deploy",
+        "on" => %{"workflow_dispatch" => %{"inputs" => %{"env" => %{"default" => "prod"}}}},
+        "concurrency" => concurrency,
+        "jobs" => %{
+          "deploy" => %{
+            "runs-on" => "box",
+            "steps" => [
+              %{
+                "run" => "while [ ! -f \"$GATE\" ]; do sleep 0.05; done",
+                "env" => %{"GATE" => Path.join(context.root, "gate-${{ run.id }}")}
+              }
+            ]
+          }
+        }
+      }
+    end
+
+    defp start_one(context, fields, inputs \\ %{}) do
+      {:ok, %Run{id: id} = run} = Engine.start(context.scope, fields, inputs: inputs)
+      :ok = Engine.subscribe(context.wardrik, id)
+      run
+    end
+
+    defp open_gate(context, %Run{id: id}) do
+      context.root
+      |> Path.join("gate-#{id}")
+      |> File.write!("")
+    end
+
+    defp status(context, %Run{id: id}) do
+      {:ok, %Run{status: status}} = Engine.fetch(context.wardrik, id)
+      status
+    end
+
+    test "runs one run of a group at a time, the newest waiting in place of older ones",
+         context do
+      fields = write_deploy(context, "deploy-${{ inputs.env }}")
+
+      first = start_one(context, fields)
+      assert first.status == :running
+      assert first.group == "deploy-prod"
+
+      second = start_one(context, fields)
+      assert second.status == :pending
+      third = start_one(context, fields)
+      assert third.status == :pending
+
+      assert %Run{status: :cancelled} = wait(second.id)
+      assert status(context, first) == :running
+
+      staging = start_one(context, fields, %{"env" => "staging"})
+      assert staging.status == :running
+      open_gate(context, staging)
+      assert %Run{status: :success} = wait(staging.id)
+
+      open_gate(context, first)
+      assert %Run{status: :success} = wait(first.id)
+      assert_receive {Engine, %Run{id: id, status: :running}} when id == third.id, 5_000
+
+      open_gate(context, third)
+      assert %Run{status: :success} = wait(third.id)
+    end
+
+    test "cancels the run in progress with cancel-in-progress", context do
+      fields = write_deploy(context, %{"group" => "deploy", "cancel-in-progress" => true})
+
+      first = start_one(context, fields)
+      second = start_one(context, fields)
+      assert second.status == :running
+      assert %Run{status: :cancelled} = wait(first.id)
+
+      open_gate(context, second)
+      assert %Run{status: :success} = wait(second.id)
+    end
+
+    test "a pending run cancelled by hand leaves its group as it was", context do
+      fields = write_deploy(context, "deploy")
+      first = start_one(context, fields)
+      second = start_one(context, fields)
+
+      assert {:ok, %Run{status: :cancelled}} = Engine.cancel(context.wardrik, second.id)
+      assert status(context, first) == :running
+
+      open_gate(context, first)
+      assert %Run{status: :success} = wait(first.id)
+    end
+
+    test "starts a pending run after a restart, once the run before it ends", context do
+      fields = write_deploy(context, "deploy")
+      first = start_one(context, fields)
+      second = start_one(context, fields)
+      assert second.status == :pending
+
+      stop_supervised!(Wardrik)
+      start_supervised!({Wardrik, context.wardrik})
+      :ok = Engine.subscribe(context.wardrik, first.id)
+      :ok = Engine.subscribe(context.wardrik, second.id)
+      assert status(context, second) == :pending
+
+      open_gate(context, first)
+      assert %Run{status: :success} = wait(first.id)
+      open_gate(context, second)
+      assert %Run{status: :success} = wait(second.id)
+    end
+
+    test "a group's process that crashes comes back, and still starts the pending run", context do
+      fields = write_deploy(context, "deploy")
+      first = start_one(context, fields)
+      second = start_one(context, fields)
+      wardrik = Wardrik.Instance.fetch!(context.wardrik)
+      servers = Engine.servers(wardrik)
+      key = ConcurrencyGroup.key("deployment", "deploy")
+      child = {ConcurrencyGroup, key: key, initial_state: %{owner: "deployment", group: "deploy"}}
+
+      for _kill <- 1..4 do
+        {:ok, {pid, _meta}} = DurableServer.Supervisor.ensure_started_child(servers, child)
+        ref = Process.monitor(pid)
+        Process.exit(pid, :kill)
+        assert_receive {:DOWN, ^ref, :process, ^pid, _reason}
+      end
+
+      open_gate(context, first)
+      assert %Run{status: :success} = wait(first.id)
+      open_gate(context, second)
+      assert %Run{status: :success} = wait(second.id)
+    end
+
+    test "refuses a group that doesn't read" do
+      assert {:error, "concurrency.group doesn't read: " <> _why} =
+               Wardrik.Workflow.decode(%{
+                 "name" => "x",
+                 "concurrency" => "${{ secrets.X }}",
+                 "jobs" => %{"a" => %{"steps" => [%{"agent" => "a", "prompt" => "hi"}]}}
+               })
+
+      assert {:error, "concurrency: queue isn't a setting here"} =
+               Wardrik.Workflow.decode(%{
+                 "name" => "x",
+                 "concurrency" => %{"group" => "g", "queue" => 2},
+                 "jobs" => %{"a" => %{"steps" => [%{"agent" => "a", "prompt" => "hi"}]}}
+               })
+    end
   end
 
   test "finds a step's agent by the name the run's owner gave it", context do

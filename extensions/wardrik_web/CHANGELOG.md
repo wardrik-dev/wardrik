@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Workflows page cancels a pending run too.
 - The Workflows page shows `webhook` or `schedule` as who started a run that a trigger started.
 - The Workflows page shows how the workflow's last 50 runs went, in a table under the open run: for
   each job and step, how many ran, how many succeeded, the median and 95th-percentile durations,

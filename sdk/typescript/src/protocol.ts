@@ -2575,7 +2575,7 @@ export interface WorkflowRun {
    * The workflow's name.
    */
   workflow: string;
-  status: "running" | "success" | "failure" | "cancelled";
+  status: "pending" | "running" | "success" | "failure" | "cancelled";
   /**
    * Whom the run acts for: who started it.
    */
@@ -2591,6 +2591,10 @@ export interface WorkflowRun {
    * The trigger of the workflow's on that started the run, as schedule-1 or webhook. null for a run that someone started.
    */
   trigger?: string | null;
+  /**
+   * The run's concurrency group, as the workflow's concurrency names it. null for a workflow without concurrency. A run is pending while another run of its group runs.
+   */
+  group?: string | null;
   /**
    * Each job, after the jobs that it needs. workflow_runs.list leaves them out.
    */
