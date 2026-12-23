@@ -760,7 +760,7 @@ defmodule WardrikWeb.WorkflowsLive do
                 <span class={["pill", name_pill(run["status"])]}>{run["status"]}</span>
                 <code>{run["id"]}</code>
               </span>
-              <span class="sub">{run["principal"]}, started {ago(run["started_at"])}</span>
+              <span class="sub">{say_starter(run)}, started {ago(run["started_at"])}</span>
             </.link>
           </nav>
         </div>
@@ -820,6 +820,10 @@ defmodule WardrikWeb.WorkflowsLive do
     do: prompts
 
   defp choose_prompts(prompts, _workflows, _workflow, _run), do: Map.get(prompts, :any, [])
+
+  defp say_starter(%{"trigger" => "webhook"}), do: "webhook"
+  defp say_starter(%{"trigger" => "schedule-" <> _number}), do: "schedule"
+  defp say_starter(run), do: run["principal"]
 
   defp say_step(step) do
     [measure_step(step), say_usage(step["usage"])]

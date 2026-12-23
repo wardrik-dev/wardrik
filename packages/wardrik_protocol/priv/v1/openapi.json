@@ -4852,6 +4852,99 @@
         }
       }
     },
+    "/v1/owners/{owner}/workflows/{name}/hook": {
+      "post": {
+        "operationId": "workflows.deliver",
+        "summary": "Deliver a webhook request to a workflow",
+        "description": "Starts a run of the workflow for a request sent to its webhook, after checking the request against the webhook's secret. The run reads the request's JSON body as event. A request that fails the check returns not_found, the same as a workflow with no webhook. unavailable means the run can't start now and the service should retry later.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflows.deliver",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "hook",
+        "x-wardrik-input": {
+          "$ref": "urn:wardrik:schema:v1:hook_request"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The request the service sent, unchanged, in any content type. Send its headers too, because a signature covers the exact body.",
+          "content": {
+            "*/*": {}
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted. The workflow runs once for the request."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/workflows/{name}/hook/{secret}": {
+      "post": {
+        "operationId": "workflows.deliver_with_secret",
+        "summary": "Deliver a webhook request to a workflow with the secret in the path",
+        "description": "Works like workflows.deliver, for services that only accept a URL. The secret is the last path segment of the URL. Keep this URL as private as an API token.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflows.deliver",
+        "x-wardrik-effect": "change",
+        "x-wardrik-subject": "hook",
+        "x-wardrik-input": {
+          "$ref": "urn:wardrik:schema:v1:hook_request"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          },
+          {
+            "$ref": "#/components/parameters/secret"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The request the service sent, unchanged, in any content type. Send its headers too, because a signature covers the exact body.",
+          "content": {
+            "*/*": {}
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted. The workflow runs once for the request."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/v1/owners/{owner}/workflow_runs/{run}": {
       "get": {
         "operationId": "workflow_runs.get",

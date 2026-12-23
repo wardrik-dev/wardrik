@@ -60,15 +60,28 @@ defmodule Wardrik.Workflows.Engine do
       |> WardrikCore.Backends.Prefixed.options()
       |> DurableServer.Supervisor.child_spec()
 
+    triggers =
+      {Wardrik.Triggers,
+       [
+         name: triggers(wardrik),
+         store: Wardrik.Store.scope(wardrik.store, "workflows"),
+         target: {Wardrik.Workflows.Triggered, wardrik}
+       ] ++ Keyword.take(wardrik.triggers, [:reconcile])}
+
     children = [
       {Group, name: watchers(wardrik), log: false},
       {Task.Supervisor, name: tasks(wardrik)},
       servers,
+      triggers,
       {Keeper, wardrik}
     ]
 
     Supervisor.init(children, strategy: :rest_for_one)
   end
+
+  @doc "Returns the name of the `Wardrik.Triggers` that start workflows' runs."
+  @spec triggers(Wardrik.t()) :: atom()
+  def triggers(%Wardrik{name: name}), do: Module.concat([name, Workflows, Triggers])
 
   @doc """
   Starts a run of the workflow that `fields` hold, for the scope's principal.
@@ -78,11 +91,17 @@ defmodule Wardrik.Workflows.Engine do
     * `:owner` - who keeps the workflow, and so the run. `"deployment"` unless set.
     * `:inputs` - the run's inputs, by name. See `Wardrik.Workflow.read_inputs/2`.
     * `:event` - what started the run, read as `event`. `nil` unless set.
+    * `:trigger` - the trigger of the workflow's `on` that started the run. `nil` unless set.
 
   Running a job on a runner is `runner.use` on `{:runner, name}`, for each runner the workflow
   names. Your authorizer decides it for the scope.
   """
-  @spec start(Wardrik.Scope.t(), map(), owner: String.t(), inputs: map(), event: term()) ::
+  @spec start(Wardrik.Scope.t(), map(),
+          owner: String.t(),
+          inputs: map(),
+          event: term(),
+          trigger: String.t()
+        ) ::
           {:ok, Run.t()} | {:error, Error.t()}
   def start(%Wardrik.Scope{} = scope, fields, opts \\ []) do
     wardrik = Instance.fetch!(scope.wardrik)
@@ -99,6 +118,7 @@ defmodule Wardrik.Workflows.Engine do
           principal: scope.principal,
           inputs: inputs,
           event: opts[:event],
+          trigger: opts[:trigger],
           at: DateTime.truncate(DateTime.utc_now(), :millisecond)
         )
 

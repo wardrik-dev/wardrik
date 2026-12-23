@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Workflows start runs on `on.schedule` and `on.webhook`. A run of a workflow in `workflows/` acts
+  as the deployment. `wardrik workflow runs` and `wardrik workflow view` show `webhook` or
+  `schedule` as who started a run.
 - `wardrik workflow` lists, checks, saves and removes workflows, starts runs, lists a workflow's
   runs, shows a run, watches a run until it ends, cancels and reruns runs, and shows a workflow's
   stats. `workflow watch` and `--watch` exit with status 1 when the run doesn't succeed.

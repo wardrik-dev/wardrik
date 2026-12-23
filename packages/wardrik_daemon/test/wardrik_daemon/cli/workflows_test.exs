@@ -31,6 +31,17 @@ defmodule WardrikDaemon.CLI.WorkflowsTest do
             env: {PART: "${{ matrix.part }}"}
     """)
 
+    write(context, "workflows/hooked.yaml", """
+    on:
+      webhook: {secret: "${HOOK_SECRET}"}
+    jobs:
+      greet:
+        runs-on: here
+        steps:
+          - run: echo "issue $ISSUE"
+            env: {ISSUE: "${{ event.issue }}"}
+    """)
+
     write(context, "workflows/broken.yaml", """
     jobs:
       build:
@@ -145,5 +156,33 @@ defmodule WardrikDaemon.CLI.WorkflowsTest do
 
     assert {0, "Removed hello.\n"} =
              wardrik(context, ["workflow", "rm", "hello", "--org", "acme"])
+  end
+
+  test "starts a run for each request sent to a workflow's webhook", context do
+    assert {0, _stored} =
+             wardrik(context, ~w(vault put HOOK_SECRET --for signing_secret), "s3cret\n")
+
+    [_line, port] =
+      [context.env["WARDRIK_CONFIG_DIR"], "config.yaml"]
+      |> Path.join()
+      |> File.read!()
+      |> then(&Regex.run(~r/port: (\d+)/, &1))
+
+    hook = "http://127.0.0.1:#{port}/v1/owners/deployment/workflows/hooked/hook"
+    sent = Req.post!(hook, body: ~s({"issue": 7}), auth: {:bearer, "s3cret"}, retry: false)
+    assert sent.status == 202, inspect(sent.body)
+
+    refused = Req.post!(hook, body: ~s({"issue": 8}), auth: {:bearer, "wrong"}, retry: false)
+    assert refused.status == 404
+
+    assert {0, runs} = wardrik(context, ~w(workflow runs hooked))
+    assert [_header, row] = String.split(runs, "\n", trim: true)
+    assert row =~ "webhook"
+    [id | _rest] = String.split(row)
+
+    assert {0, watched} = wardrik(context, ["workflow", "watch", id])
+    assert watched =~ "success"
+    assert {0, viewed} = wardrik(context, ["workflow", "view", id])
+    assert viewed =~ "by webhook"
   end
 end

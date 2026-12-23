@@ -149,7 +149,8 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
     ]
   ],
   smells: [
-    ignore: [modules: ["Wardrik.Operations.Functions"]]
+    ignore: [modules: ["Wardrik.Operations.Functions"]],
+    behaviour_candidate: [ignore: [modules: ["Wardrik.Triggers.Agents"]]]
   ],
   checks: [
     layer_coverage: [require_all_modules: true]

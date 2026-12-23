@@ -1760,7 +1760,7 @@ curl $WARDRIK_URL/v1/owners/acme/workflows -H "Authorization: Bearer $WARDRIK_TO
 ```
 
 ```json
-{"workflows": [{"owner": "acme", "name": "fix-issue", "source": "runtime",
+{"workflows": [{"owner": "acme", "name": "fix-issue", "source": "runtime", "saved_by": "acme/@maria",
                 "workflow": {"name": "fix-issue", "jobs": {"triage": {"steps": [...]}}}}]}
 ```
 
@@ -1899,6 +1899,27 @@ steps of every combination count together.
 curl "$WARDRIK_URL/v1/owners/acme/workflows/fix-issue/stats" \
   -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
+
+### Deliver a webhook to a workflow
+
+`POST /v1/owners/{owner}/workflows/{name}/hook`
+
+Sends a webhook request to the workflow's `on.webhook`, and starts a run that reads the request's
+JSON body as `event`. Returns `202`.
+
+- The request needs no token. It authenticates with the webhook's secret, in the way that its
+  `verify` sets.
+- A request that the webhook's `when` rejects returns `202` and starts no run.
+- A repeated request starts only one run.
+- The route returns `404` if the workflow has no webhook or the secret doesn't match.
+
+```sh
+curl $WARDRIK_URL/v1/owners/acme/workflows/fix-issue/hook \
+  -H "Authorization: Bearer s3cret" --json '{"action": "opened", "issue": 42}'
+```
+
+`POST /v1/owners/{owner}/workflows/{name}/hook/{secret}` takes the secret as the last path
+segment, for services that only accept a URL. Treat that URL as a secret.
 
 ### Cancel a run
 

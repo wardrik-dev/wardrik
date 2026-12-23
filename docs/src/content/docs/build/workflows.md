@@ -131,7 +131,7 @@ shows one job of a workflow's `jobs`, and needs a runner named `app`:
 | `name` | The workflow's name. In a file, leave it out or make it the same as the file's name. |
 | `description` | What the workflow does, for people. |
 | `env` | Environment variables for every `run:` step. |
-| `on` | `workflow_dispatch` with its `inputs`. You can always start a run by hand. |
+| `on` | `workflow_dispatch` with its `inputs`, `schedule` and `webhook`. You can always start a run by hand. See [Start runs on a schedule or a webhook](#start-runs-on-a-schedule-or-a-webhook). |
 | `jobs` | The jobs, by ID. An ID starts with a letter or `_`, and contains only letters, digits, `_` and `-`. |
 
 | Input key | Description |
@@ -178,6 +178,8 @@ See [Expressions](/reference/expressions/) for the operators and functions. Expr
 these contexts:
 
 - `inputs` contains the run's inputs.
+- `event` contains what started the run. For a webhook, it is the request's JSON body. For a
+  schedule, it is `{schedule: CRON}`. For a run that someone started, it is `null`.
 - `needs` contains, for each job that this job needs, the job's `outputs` and its `result`. The
   result is `success`, `failure`, `cancelled` or `skipped`.
 - `steps` contains, for each earlier step of the job, the step's `outputs`, its `outcome` and its
@@ -264,6 +266,50 @@ to do.
 Wardrik saves the run's state before each step, so a run continues after the deployment restarts.
 When you run the failed jobs again, Wardrik reruns each job that failed and every job after it.
 The jobs that succeeded keep their outputs.
+
+## Start runs on a schedule or a webhook
+
+A workflow's `on` can start runs without a person. `schedule` starts a run at set times, and
+`webhook` starts a run for each request that a service sends to the workflow's webhook URL.
+
+```yaml
+on:
+  schedule:
+    - cron: "0 9 * * 1-5"
+      timezone: Europe/Paris
+  webhook:
+    secret: ${GITHUB_WEBHOOK_SECRET}
+    verify: hmac
+    header: X-Hub-Signature-256
+    prefix: sha256=
+    when: event.action == 'opened'
+```
+
+| Schedule key | Description |
+| --- | --- |
+| `cron` | A cron expression, such as `"0 9 * * 1-5"`, or a name such as `"@daily"`. |
+| `timezone` | The time zone that the cron expression is read in. Default: `Etc/UTC`. |
+
+| Webhook key | Description |
+| --- | --- |
+| `secret` | The name of the signing secret, as `${NAME}`. The secret belongs to the workflow's owner, and is stored with `--for signing_secret`. |
+| `verify` | How a request proves that it knows the secret: `shared` (default), `standard` or `hmac`. These work as they do for [an agent's webhook](/build/triggers/). |
+| `header` | With `verify: hmac`, the header that holds the signature. |
+| `prefix` | With `verify: hmac`, the text before the signature in the header, such as `sha256=`. |
+| `when` | An expression on `event`, the request's JSON body. Only requests for which it is true start a run. |
+
+The service sends its requests to `POST /v1/owners/OWNER/workflows/NAME/hook`, as the
+[HTTP API](/reference/http-api/#deliver-a-webhook-to-a-workflow) describes. A request that is sent
+twice starts one run.
+
+These runs give no inputs, so each input takes its default. A workflow with a `schedule` or a
+`webhook` can't have a required input without a `default`.
+
+A run that a schedule or a webhook starts acts as the person who saved the workflow last. A run of
+a workflow in the deployment's `workflows/` directory acts as the deployment. The agent steps of a
+webhook run treat what they are asked as coming from outside, so the same policies apply to them
+as to an agent that reads a webhook. The dashboard, `wardrik workflow runs` and
+`wardrik workflow view` show `webhook` or `schedule` as who started the run.
 
 ## See how runs go
 

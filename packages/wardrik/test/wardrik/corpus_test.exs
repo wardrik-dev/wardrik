@@ -193,6 +193,7 @@ defmodule Wardrik.CorpusTest do
     workflow = %{
       owner: "acme",
       name: "fix-issue",
+      saved_by: "acme/@maria",
       workflow: %{
         "name" => "fix-issue",
         "jobs" => %{"test" => %{"runs-on" => "box", "steps" => [%{"run" => "mix test"}]}}
@@ -246,7 +247,8 @@ defmodule Wardrik.CorpusTest do
         owner: "acme",
         principal: maria,
         inputs: %{"issue" => "42"},
-        event: %{"by" => "cli"},
+        event: %{"action" => "opened"},
+        trigger: "webhook",
         at: at
       )
       |> Run.start_job("test", at)

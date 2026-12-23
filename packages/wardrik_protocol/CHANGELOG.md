@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Wardrik.Workflows.deliver/2`, over HTTP `POST /v1/owners/{owner}/workflows/{name}/hook`, passes
+  a webhook request to a workflow's `on.webhook`. `Wardrik.WorkflowEntry` has `saved_by`, and
+  `Wardrik.WorkflowRun` has `trigger`.
 - `Wardrik.WorkflowRuns.stats/2` returns a `%Wardrik.WorkflowStats{}`: how the newest 50 ended runs
   of a workflow went, job by job and step by step.
 - Each step of a `%Wardrik.WorkflowRun{}` has `"started_at"`, `"finished_at"` and `"usage"`.

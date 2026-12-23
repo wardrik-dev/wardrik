@@ -8,6 +8,8 @@ defmodule Wardrik.Workflows.Run do
     * `principal` - whom the run acts for: whoever started it. A run keeps only the principal's
       `id`, as sign-ins do, so after a restart it acts for a principal with no attributes.
     * `inputs` and `event` - what `inputs` and `event` read in its expressions.
+    * `trigger` - the trigger of the workflow's `on` that started it, as `schedule-1` or
+      `webhook`, or `nil` for a run that someone started.
     * `jobs` - a `Wardrik.Workflows.JobRun` for each job, by ID.
     * `sent_back` - for each job that a send-back runs again, what its `sent_back` context reads:
       `from`, `feedback` and `iteration`.
@@ -28,6 +30,7 @@ defmodule Wardrik.Workflows.Run do
     :principal,
     :inputs,
     :event,
+    :trigger,
     :jobs,
     :started_at,
     :finished_at,
@@ -46,6 +49,7 @@ defmodule Wardrik.Workflows.Run do
           principal: Wardrik.Principal.t(),
           inputs: map(),
           event: term(),
+          trigger: String.t() | nil,
           jobs: %{String.t() => JobRun.t()},
           sent_back: %{String.t() => map()},
           started_at: DateTime.t(),
@@ -62,6 +66,7 @@ defmodule Wardrik.Workflows.Run do
     * `:principal` - required. Whom the run acts for.
     * `:inputs` - required. The run's inputs, as `Wardrik.Workflow.read_inputs/2` returns them.
     * `:event` - what started the run. `nil` unless set.
+    * `:trigger` - the trigger that started the run. `nil` unless set.
     * `:at` - required. When the run starts.
   """
   @spec new(String.t(), keyword()) :: t()
@@ -77,6 +82,7 @@ defmodule Wardrik.Workflows.Run do
       principal: Keyword.fetch!(opts, :principal),
       inputs: Keyword.fetch!(opts, :inputs),
       event: Keyword.get(opts, :event),
+      trigger: Keyword.get(opts, :trigger),
       jobs: jobs,
       started_at: Keyword.fetch!(opts, :at)
     }

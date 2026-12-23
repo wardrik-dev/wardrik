@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- A workflow's `on` takes `schedule`, a list of cron expressions with an optional `timezone`, and
+  `webhook`, with a secret, how to verify it and an optional `when`. Each starts runs without a
+  person: a scheduled run reads `{schedule: CRON}` as `event`, and a webhook run the request's JSON
+  body. See `Wardrik.Workflow.Triggers`. `workflows.deliver` passes a webhook request to a workflow.
+- A run that a schedule or a webhook starts acts for whoever saved the workflow last, or for the
+  deployment when the workflow is in the `:workflows` option, and its start is authorized with actor
+  `{:trigger, "OWNER:NAME"}`. Saved workflows record `saved_by`, and runs record their `trigger`.
+  The agent steps of a webhook run label what they're asked `outside`.
+- `Wardrik.Triggers.agents/1` lists the IDs that have triggers, and a webhook trigger's
+  `Wardrik.Triggers.Target.Ask` carries the request's whole `body`.
 - `workflow_runs.stats` says how the newest 50 ended runs of a workflow went: for the workflow,
   each job and each step, how many ran, how many succeeded, and the median and 95th-percentile
   durations. Jobs also say how often a send-back ran them again, and agent steps the tokens and

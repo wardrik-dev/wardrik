@@ -384,6 +384,15 @@ defmodule Wardrik.WorkflowsTest do
     assert DateTime.compare(step.started_at, step.finished_at) in [:lt, :eq]
     assert_received {:asked, [%{content: content}]}
     assert Enum.map_join(content, & &1.text) =~ "Review change 42."
+
+    hooked = start(context, fields, inputs: %{"change" => "43"}, trigger: "webhook")
+    conversation = "workflow.#{hooked.id}.review.1.0"
+    wardrik = Wardrik.Instance.fetch!(context.wardrik)
+
+    assert [%{metadata: %{labels: ["outside"]}} | _rest] =
+             wardrik
+             |> Wardrik.Operations.Running.whereis({"acme/reviewer", conversation})
+             |> WardrikCore.history()
   end
 
   test "finds a step's agent by the name the run's owner gave it", context do

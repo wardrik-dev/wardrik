@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Workflows page shows `webhook` or `schedule` as who started a run that a trigger started.
 - The Workflows page shows how the workflow's last 50 runs went, in a table under the open run: for
   each job and step, how many ran, how many succeeded, the median and 95th-percentile durations,
   how often a send-back ran a job again, and an agent step's tokens and cost per run. Each box of

@@ -124,7 +124,8 @@ defmodule WardrikProtocolTest do
                hook.broker hook.deliver
                hook.deliver_with_secret interrupts.list knowledge.delete knowledge.list knowledge.put knowledge.read knowledge.search notify_targets.list notify_targets.put notify_targets.remove policies.check policies.list policies.put policies.remove prices.list prices.put prices.remove providers.list providers.put providers.remove secrets.delete secrets.list secrets.put servers.list servers.put servers.remove
                workflow_runs.cancel workflow_runs.get workflow_runs.list workflow_runs.rerun workflow_runs.stats
-               workflows.check workflows.get workflows.list workflows.put workflows.remove workflows.run
+               workflows.check workflows.deliver workflows.deliver_with_secret workflows.get
+               workflows.list workflows.put workflows.remove workflows.run
              )
 
       assert WardrikProtocol.operation("agent.unknown") == nil
@@ -185,6 +186,9 @@ defmodule WardrikProtocolTest do
             {"/v1/hooks/{agent}/{trigger}", "hook.deliver"},
             {"/v1/hooks/{agent}/{trigger}/{secret}", "hook.deliver_with_secret"},
             {"/v1/broker", "hook.broker"},
+            {"/v1/owners/{owner}/workflows/{name}/hook", "workflows.deliver"},
+            {"/v1/owners/{owner}/workflows/{name}/hook/{secret}",
+             "workflows.deliver_with_secret"},
             {"/v1/channels/{channel}/{path}", "channel.deliver"}
           ] do
         assert %{"content" => %{"*/*" => %{}}} = paths[path]["post"]["requestBody"]
@@ -207,6 +211,11 @@ defmodule WardrikProtocolTest do
 
     defp path_input("hook.deliver_with_secret"),
       do: %{"agent" => "agt_1", "trigger" => "gh", "secret" => "s3cret"}
+
+    defp path_input("workflows.deliver"), do: %{"owner" => "acme", "name" => "triage"}
+
+    defp path_input("workflows.deliver_with_secret"),
+      do: %{"owner" => "acme", "name" => "triage", "secret" => "s3cret"}
 
     test "describes an input by what it is, not how it goes in a URL" do
       %{"properties" => properties} = WardrikProtocol.operation("agent.ask").input

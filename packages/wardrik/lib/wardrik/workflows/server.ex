@@ -277,8 +277,12 @@ defmodule Wardrik.Workflows.Server do
 
   defp scope(state) do
     run = state.run
-    Wardrik.as(state.wardrik.name, run.principal, actor: {:workflow, run.id})
+    scope = Wardrik.as(state.wardrik.name, run.principal, actor: {:workflow, run.id})
+    %{scope | labels: list_labels(run)}
   end
+
+  defp list_labels(%Run{trigger: "webhook"}), do: ["outside"]
+  defp list_labels(%Run{}), do: []
 
   defp run_metadata(run),
     do: %{run_id: run.id, workflow: run.workflow.name, status: run.status}

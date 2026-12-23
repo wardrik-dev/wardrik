@@ -37,6 +37,13 @@ defmodule Wardrik.Owned do
   @spec reference(String.t(), String.t()) :: String.t()
   def reference(owner, name), do: URI.encode_www_form(owner) <> ":" <> name
 
+  @doc "Returns the owner and the name that `reference/2` joined."
+  @spec parse_reference(String.t()) :: {String.t(), String.t()}
+  def parse_reference(reference) do
+    [owner, name] = String.split(reference, ":", parts: 2)
+    {URI.decode_www_form(owner), name}
+  end
+
   @doc "Returns the record of `kind` at `reference`, or `nil`."
   @spec get(Wardrik.t(), kind(), String.t()) :: map() | nil
   def get(wardrik, kind, reference) do

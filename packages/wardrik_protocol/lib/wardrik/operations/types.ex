@@ -45,8 +45,8 @@ defmodule Wardrik.Operations.Types do
                  agent.notify_set agent.describe)
   @decided ~w(agent.decide agent.approve agent.deny)
   @answered_nothing ~w(agent.cancel agent.forget agent.kill agent.file_delete knowledge.delete hook.broker hook.deliver
-                       hook.deliver_with_secret secrets.put secrets.delete
-                       connections.disconnect)
+                       hook.deliver_with_secret workflows.deliver workflows.deliver_with_secret
+                       secrets.put secrets.delete connections.disconnect)
   @triggers ~w(agent.trigger_set agent.trigger_remove agent.trigger_pause agent.trigger_resume)
   @pages ~w(agent.events events.list audit.list)
 

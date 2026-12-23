@@ -18,6 +18,11 @@ defmodule Wardrik.Authorizer.Request do
         resolved one.
       * `{:channel, name}` - a chat member, as `Wardrik.Chat.Identities` names them, or the
         installation's owner for what the channel does itself.
+      * `{:workflow, run_id}` - a workflow run's steps and jobs. The principal is whom the run
+        acts for.
+      * `{:trigger, reference}` - a workflow's schedule or webhook starting a run, with the
+        workflow named as `"OWNER:NAME"`. The principal is whoever saved the workflow last, or
+        `"deployment"` for a workflow in Wardrik's `:workflows` option.
     * `:action` - as `"agent.ask"`.
     * `:resource` - `{:agent, id}`, `{:deployment, name}`, or another `{kind, id}` your app checks.
     * `:scope` - the `Wardrik.Scope`.

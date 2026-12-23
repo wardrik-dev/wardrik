@@ -53,7 +53,9 @@ defmodule Wardrik.Workflow do
     * `name` - the workflow's name. It names its runs.
     * `description` - what the workflow does, for people.
     * `on` - what starts a run. `workflow_dispatch` takes `inputs`, each a
-      `Wardrik.Workflow.Input`. A run can always be started by hand.
+      `Wardrik.Workflow.Input`. A run can always be started by hand. `schedule` starts runs at
+      set times, and `webhook` starts one for each request sent to the workflow's webhook. See
+      `Wardrik.Workflow.Triggers`.
     * `env` - environment variables for every `run:` step.
     * `jobs` - a map of job IDs to `Wardrik.Workflow.Job`. A job ID starts with a letter or `_`
       and holds only letters, digits, `_` and `-`. The workflow lists its jobs with each one after
@@ -65,8 +67,8 @@ defmodule Wardrik.Workflow do
   `${{ }}`. See `Wardrik.Expression`. Expressions read these contexts:
 
     * `inputs` - the run's inputs.
-    * `event` - what started the run, such as a webhook's JSON body. `null` for a run started by
-      hand.
+    * `event` - what started the run: a webhook request's JSON body, or `{schedule: CRON}` for a
+      scheduled run. `null` for a run started by hand.
     * `run` - the run's `id` and the workflow's `name`.
     * `env` - the workflow's and the job's `env`.
     * `needs` - for each job this one needs, its `outputs` and its `result`: `success`, `failure`,
@@ -87,20 +89,22 @@ defmodule Wardrik.Workflow do
   alias Wardrik.Workflow.Fields
   alias Wardrik.Workflow.Input
   alias Wardrik.Workflow.Job
+  alias Wardrik.Workflow.Triggers
 
   @enforce_keys [:name, :jobs]
-  defstruct [:name, :description, inputs: %{}, env: %{}, jobs: []]
+  defstruct [:name, :description, inputs: %{}, triggers: [], env: %{}, jobs: []]
 
   @type t() :: %__MODULE__{
           name: String.t(),
           description: String.t() | nil,
           inputs: %{String.t() => Input.t()},
+          triggers: [map()],
           env: %{String.t() => Wardrik.Expression.Template.t()},
           jobs: [Job.t(), ...]
         }
 
   @keys ["name", "description", "on", "env", "jobs"]
-  @triggers ["workflow_dispatch"]
+  @triggers ["workflow_dispatch", "schedule", "webhook"]
   @env_contexts ["inputs", "event", "run", "secrets"]
 
   @doc """
@@ -112,13 +116,20 @@ defmodule Wardrik.Workflow do
     with :ok <- Fields.check_keys(fields, @keys, "the workflow"),
          {:ok, name} <- fetch_name(fields),
          {:ok, description} <- Fields.fetch_text(fields, "description", "the workflow"),
-         {:ok, inputs} <- decode_on(Map.get(fields, "on", %{})),
+         {:ok, inputs, triggers} <- decode_on(Map.get(fields, "on", %{})),
          {:ok, env} <- Fields.fetch_templates(fields, "env", @env_contexts, "the workflow"),
          {:ok, jobs} <- decode_jobs(fields),
          {:ok, jobs} <- check_needs(jobs),
          :ok <- check_send_backs(jobs) do
       {:ok,
-       %__MODULE__{name: name, description: description, inputs: inputs, env: env, jobs: jobs}}
+       %__MODULE__{
+         name: name,
+         description: description,
+         inputs: inputs,
+         triggers: triggers,
+         env: env,
+         jobs: jobs
+       }}
     end
   end
 
@@ -176,14 +187,28 @@ defmodule Wardrik.Workflow do
   defp fetch_name(_fields), do: {:error, "a workflow needs a name"}
 
   defp decode_on(on) when is_map(on) do
-    with :ok <- Fields.check_keys(on, @triggers, "on") do
-      on
-      |> Map.get("workflow_dispatch")
-      |> decode_dispatch()
-    end
+    with :ok <- Fields.check_keys(on, @triggers, "on"),
+         {:ok, inputs} <- decode_dispatch(on["workflow_dispatch"]),
+         {:ok, triggers} <- Triggers.decode(on),
+         :ok <- check_defaults(inputs, triggers),
+         do: {:ok, inputs, triggers}
   end
 
   defp decode_on(_on), do: {:error, "on is a map, such as workflow_dispatch: {inputs: ...}"}
+
+  defp check_defaults(_inputs, []), do: :ok
+
+  defp check_defaults(inputs, _triggers) do
+    case Enum.find(inputs, fn {_name, input} -> input.required and is_nil(input.default) end) do
+      nil ->
+        :ok
+
+      {name, _input} ->
+        {:error,
+         "on.workflow_dispatch.inputs.#{name}: a required input needs a default, because runs " <>
+           "that a schedule or a webhook starts give no inputs"}
+    end
+  end
 
   defp decode_dispatch(nil), do: {:ok, %{}}
 

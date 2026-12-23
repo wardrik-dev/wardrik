@@ -36,7 +36,9 @@ defmodule WardrikDaemon.Authorizer do
     * An agent file acts with the bindings of the user that reload acts as. Its actor is
       `{:declaration, name}`, for example `{:declaration, "agents/triage.md"}`.
     * A workflow run acts as the person who started it, and can do what that person may do. The
-      run's actor is `{:workflow, run_id}`.
+      run's actor is `{:workflow, run_id}`. A run that a schedule or a webhook starts acts as the
+      person who saved the workflow last, and starts with actor `{:trigger, "OWNER:NAME"}`. A run of a workflow in `workflows/` acts as the
+      deployment, and may do anything, because only the admin writes those files.
     * An agent the daemon has no record of is not found. See `WardrikDaemon.AgentRecords`.
 
   Returns `{:error, :not_found}` where no binding reaches the resource's org, and
@@ -83,7 +85,11 @@ defmodule WardrikDaemon.Authorizer do
 
   @impl Wardrik.Authorizer
   @spec authorize(Request.t(), opts()) :: :ok | {:error, :forbidden | :not_found}
-  def authorize(%Request{actor: {:workflow, _run}} = request, opts),
+  def authorize(%Request{actor: {kind, _id}, principal: %{id: "deployment"}}, _opts)
+      when kind in [:workflow, :trigger],
+      do: :ok
+
+  def authorize(%Request{actor: {kind, _id}} = request, opts) when kind in [:workflow, :trigger],
     do: authorize(%{request | actor: nil}, opts)
 
   def authorize(%Request{resource: {:agent, id}} = request, opts) do
