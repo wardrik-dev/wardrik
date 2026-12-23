@@ -57,6 +57,8 @@ defmodule Wardrik.Workflow do
       set times, and `webhook` starts one for each request sent to the workflow's webhook. See
       `Wardrik.Workflow.Triggers`.
     * `env` - environment variables for every `run:` step.
+    * `concurrency` - the group whose runs run one at a time. See
+      `Wardrik.Workflow.Concurrency`.
     * `jobs` - a map of job IDs to `Wardrik.Workflow.Job`. A job ID starts with a letter or `_`
       and holds only letters, digits, `_` and `-`. The workflow lists its jobs with each one after
       the jobs that it needs, and jobs that need the same by ID.
@@ -86,13 +88,14 @@ defmodule Wardrik.Workflow do
   were `success() && (...)`. Write `if: always()` for a step that runs after a failure too.
   """
 
+  alias Wardrik.Workflow.Concurrency
   alias Wardrik.Workflow.Fields
   alias Wardrik.Workflow.Input
   alias Wardrik.Workflow.Job
   alias Wardrik.Workflow.Triggers
 
   @enforce_keys [:name, :jobs]
-  defstruct [:name, :description, inputs: %{}, triggers: [], env: %{}, jobs: []]
+  defstruct [:name, :description, :concurrency, inputs: %{}, triggers: [], env: %{}, jobs: []]
 
   @type t() :: %__MODULE__{
           name: String.t(),
@@ -100,10 +103,11 @@ defmodule Wardrik.Workflow do
           inputs: %{String.t() => Input.t()},
           triggers: [map()],
           env: %{String.t() => Wardrik.Expression.Template.t()},
+          concurrency: Concurrency.t() | nil,
           jobs: [Job.t(), ...]
         }
 
-  @keys ["name", "description", "on", "env", "jobs"]
+  @keys ["name", "description", "on", "env", "concurrency", "jobs"]
   @triggers ["workflow_dispatch", "schedule", "webhook"]
   @env_contexts ["inputs", "event", "run", "secrets"]
 
@@ -118,6 +122,7 @@ defmodule Wardrik.Workflow do
          {:ok, description} <- Fields.fetch_text(fields, "description", "the workflow"),
          {:ok, inputs, triggers} <- decode_on(Map.get(fields, "on", %{})),
          {:ok, env} <- Fields.fetch_templates(fields, "env", @env_contexts, "the workflow"),
+         {:ok, concurrency} <- Concurrency.decode(fields["concurrency"]),
          {:ok, jobs} <- decode_jobs(fields),
          {:ok, jobs} <- check_needs(jobs),
          :ok <- check_send_backs(jobs) do
@@ -128,6 +133,7 @@ defmodule Wardrik.Workflow do
          inputs: inputs,
          triggers: triggers,
          env: env,
+         concurrency: concurrency,
          jobs: jobs
        }}
     end

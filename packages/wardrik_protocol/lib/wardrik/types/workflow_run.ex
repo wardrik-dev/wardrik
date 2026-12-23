@@ -5,12 +5,14 @@ defmodule Wardrik.WorkflowRun do
     * `:id` - the run's ID.
     * `:owner` - who keeps the workflow, and so the run.
     * `:workflow` - the workflow's name.
-    * `:status` - `:running`, `:success`, `:failure` or `:cancelled`.
+    * `:status` - `:pending`, `:running`, `:success`, `:failure` or `:cancelled`. A run is
+      `:pending` while another run of its concurrency group runs.
     * `:principal` - whom the run acts for: who started it.
     * `:inputs` - the run's inputs, by name.
     * `:event` - what started the run, as its workflow reads `event`.
     * `:trigger` - the trigger of the workflow's `on` that started the run, as `"schedule-1"` or
       `"webhook"`. `nil` for a run that someone started.
+    * `:group` - the run's concurrency group, or `nil` for a workflow without `concurrency`.
     * `:jobs` - each job, after the jobs that it needs, as a map with `"id"`, `"status"`, `"attempt"`,
       `"steps"`, `"outputs"`, and `"error"` when it failed without a step saying why. A job with a
       matrix has `"instances"`, one for each combination, each with its `"matrix"`. `nil` from
@@ -24,11 +26,12 @@ defmodule Wardrik.WorkflowRun do
       id: "id",
       owner: "owner",
       workflow: "workflow",
-      status: {"status", [:running, :success, :failure, :cancelled]},
+      status: {"status", [:pending, :running, :success, :failure, :cancelled]},
       principal: "principal",
       inputs: "inputs",
       event: "event",
       trigger: "trigger",
+      group: "group",
       jobs: "jobs",
       started_at: {"started_at", :datetime},
       finished_at: {"finished_at", :datetime}

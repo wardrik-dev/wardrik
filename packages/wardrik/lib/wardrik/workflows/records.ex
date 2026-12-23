@@ -23,6 +23,7 @@ defmodule Wardrik.Workflows.Records do
       "inputs" => run.inputs,
       "event" => run.event,
       "trigger" => run.trigger,
+      "group" => run.group,
       "jobs" => Map.new(run.jobs, fn {id, job} -> {id, dump_job(job)} end),
       "sent_back" => run.sent_back,
       "started_at" => DateTime.to_iso8601(run.started_at),
@@ -43,6 +44,7 @@ defmodule Wardrik.Workflows.Records do
         inputs: record["inputs"],
         event: record["event"],
         trigger: record["trigger"],
+        group: record["group"],
         jobs: Map.new(record["jobs"], fn {id, job} -> {id, load_job(id, job)} end),
         sent_back: record["sent_back"],
         started_at: load_time(record["started_at"]),
@@ -84,7 +86,7 @@ defmodule Wardrik.Workflows.Records do
     |> Enum.sort_by(& &1.started_at, {:desc, DateTime})
   end
 
-  @doc "Returns the IDs of the runs still running."
+  @doc "Returns the IDs of the runs still running or pending."
   @spec running(Wardrik.t()) :: [String.t()]
   def running(wardrik) do
     wardrik
@@ -129,7 +131,7 @@ defmodule Wardrik.Workflows.Records do
     |> Wardrik.Store.scope("results")
   end
 
-  defp mark_running(store, %Run{status: :running, id: id}) do
+  defp mark_running(store, %Run{status: status, id: id}) when status in [:running, :pending] do
     {:ok, _vsn} = Wardrik.Store.put(store, id, %{})
     :ok
   end

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `wardrik workflow run` says when the run waits for the run in progress of its concurrency group.
 - A pack's `workflows/` folder holds workflows. Installing renames them and their steps' agents
   with `--as` and `--prefix`, saves them after the agents, refuses names the owner's org already
   uses, and stops before saving anything when one doesn't read. The preview lists them.

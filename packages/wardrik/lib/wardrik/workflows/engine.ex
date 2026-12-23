@@ -22,6 +22,9 @@ defmodule Wardrik.Workflows.Engine do
     * A run that's cancelled stops its jobs where they are. A command already running on a machine
       may run on until the machine is released.
     * A job's crash fails that job, and no other.
+    * A run of a workflow with `concurrency` waits as `:pending` while another run of its group
+      runs. Each group has one process in the cluster, which decides which run of the group runs
+      next. See `Wardrik.Workflow.Concurrency`.
 
   ## Telemetry
 
@@ -38,6 +41,8 @@ defmodule Wardrik.Workflows.Engine do
   alias Wardrik.Error
   alias Wardrik.Instance
   alias Wardrik.Workflow
+  alias Wardrik.Workflow.Concurrency
+  alias Wardrik.Workflows.ConcurrencyGroup
   alias Wardrik.Workflows.Keeper
   alias Wardrik.Workflows.Records
   alias Wardrik.Workflows.Run
@@ -109,9 +114,11 @@ defmodule Wardrik.Workflows.Engine do
     with {:ok, workflow} <- refuse(Workflow.decode(fields)),
          {:ok, inputs} <- refuse(Workflow.read_inputs(workflow, Keyword.get(opts, :inputs, %{}))),
          :ok <- check_runners(wardrik, workflow),
-         :ok <- authorize_runners(scope, workflow) do
+         :ok <- authorize_runners(scope, workflow),
+         id = new_id(),
+         {:ok, group} <- name_group(workflow, id, inputs, opts[:event]) do
       run =
-        Run.new(new_id(),
+        Run.new(id,
           workflow: workflow,
           source: fields,
           owner: Keyword.get(opts, :owner, Wardrik.Owned.deployment()),
@@ -119,13 +126,56 @@ defmodule Wardrik.Workflows.Engine do
           inputs: inputs,
           event: opts[:event],
           trigger: opts[:trigger],
+          group: group,
           at: DateTime.truncate(DateTime.utc_now(), :millisecond)
         )
 
       :ok = Records.put(wardrik, run)
-      :ok = carry_on(wardrik, run.id)
-      {:ok, run}
+      :ok = admit(wardrik, run)
+      fetch(wardrik, run.id)
     end
+  end
+
+  defp name_group(%Workflow{concurrency: nil}, _id, _inputs, _event), do: {:ok, nil}
+
+  defp name_group(%Workflow{concurrency: concurrency} = workflow, id, inputs, event) do
+    contexts = %{
+      "inputs" => inputs,
+      "event" => event,
+      "run" => %{"id" => id, "name" => workflow.name}
+    }
+
+    refuse(Concurrency.name_group(concurrency, contexts))
+  end
+
+  defp admit(wardrik, %Run{group: nil, id: id}), do: carry_on(wardrik, id)
+
+  defp admit(wardrik, %Run{id: id} = run) do
+    wardrik
+    |> ensure_group(run)
+    |> GenServer.call({:admit, id}, :infinity)
+  end
+
+  @doc false
+  @spec settle(Wardrik.t(), Run.t()) :: :ok
+  def settle(_wardrik, %Run{group: nil}), do: :ok
+
+  def settle(wardrik, %Run{} = run) do
+    wardrik
+    |> ensure_group(run)
+    |> GenServer.cast(:settle)
+  end
+
+  defp ensure_group(wardrik, %Run{owner: owner, group: group}) do
+    key = ConcurrencyGroup.key(owner, group)
+    child = {ConcurrencyGroup, key: key, initial_state: %{owner: owner, group: group}}
+
+    {:ok, {pid, _meta}} =
+      wardrik
+      |> servers()
+      |> DurableServer.Supervisor.ensure_started_child(child)
+
+    pid
   end
 
   @doc "Returns the run `id`."
@@ -173,10 +223,10 @@ defmodule Wardrik.Workflows.Engine do
     with {:ok, run} <- fetch(wardrik, id),
          :ok <- check_ended(run),
          {:ok, jobs} <- choose_jobs(run, opts[:jobs]) do
-      again = Run.rerun(run, jobs)
+      again = wait_in_group(Run.rerun(run, jobs))
       :ok = Records.put(wardrik, again)
-      :ok = carry_on(wardrik, id)
-      {:ok, again}
+      :ok = admit(wardrik, again)
+      fetch(wardrik, id)
     end
   end
 
@@ -235,9 +285,20 @@ defmodule Wardrik.Workflows.Engine do
     end
   end
 
+  defp cancel_running(wardrik, %Run{status: :pending} = run) do
+    cancelled = Run.cancel(run, DateTime.truncate(DateTime.utc_now(), :millisecond))
+    :ok = Records.put(wardrik, cancelled)
+    notify(wardrik, cancelled)
+    :ok = settle(wardrik, cancelled)
+    {:ok, cancelled}
+  end
+
   defp cancel_running(_wardrik, run), do: {:ok, run}
 
-  defp check_ended(%Run{status: :running, id: id}),
+  defp wait_in_group(%Run{group: nil} = run), do: run
+  defp wait_in_group(run), do: %{run | status: :pending}
+
+  defp check_ended(%Run{status: status, id: id}) when status in [:running, :pending],
     do: {:error, Error.new(:conflict, "The workflow run #{id} is still running.")}
 
   defp check_ended(_run), do: :ok

@@ -2,7 +2,9 @@ defmodule Wardrik.Workflows.Run do
   @moduledoc """
   A run of a workflow: what it was started with, and how each of its jobs is going.
 
-    * `status` - `:running`, then `:success`, `:failure` or `:cancelled`.
+    * `status` - `:running`, then `:success`, `:failure` or `:cancelled`. A run of a workflow with
+      `concurrency` is `:pending` while it waits for another run of its group to end.
+    * `group` - its concurrency group, as `Wardrik.Workflow.Concurrency` names it, or `nil`.
     * `workflow` - the workflow as it was when the run started, and `source`, the fields it was
       read from. A run keeps both, so changing the workflow changes only later runs.
     * `principal` - whom the run acts for: whoever started it. A run keeps only the principal's
@@ -31,6 +33,7 @@ defmodule Wardrik.Workflows.Run do
     :inputs,
     :event,
     :trigger,
+    :group,
     :jobs,
     :started_at,
     :finished_at,
@@ -38,7 +41,7 @@ defmodule Wardrik.Workflows.Run do
     status: :running
   ]
 
-  @type status() :: :running | :success | :failure | :cancelled
+  @type status() :: :pending | :running | :success | :failure | :cancelled
 
   @type t() :: %__MODULE__{
           id: String.t(),
@@ -50,6 +53,7 @@ defmodule Wardrik.Workflows.Run do
           inputs: map(),
           event: term(),
           trigger: String.t() | nil,
+          group: String.t() | nil,
           jobs: %{String.t() => JobRun.t()},
           sent_back: %{String.t() => map()},
           started_at: DateTime.t(),
@@ -67,6 +71,7 @@ defmodule Wardrik.Workflows.Run do
     * `:inputs` - required. The run's inputs, as `Wardrik.Workflow.read_inputs/2` returns them.
     * `:event` - what started the run. `nil` unless set.
     * `:trigger` - the trigger that started the run. `nil` unless set.
+    * `:group` - the run's concurrency group. A run with a group starts `:pending`.
     * `:at` - required. When the run starts.
   """
   @spec new(String.t(), keyword()) :: t()
@@ -83,6 +88,8 @@ defmodule Wardrik.Workflows.Run do
       inputs: Keyword.fetch!(opts, :inputs),
       event: Keyword.get(opts, :event),
       trigger: Keyword.get(opts, :trigger),
+      group: Keyword.get(opts, :group),
+      status: if(Keyword.get(opts, :group), do: :pending, else: :running),
       jobs: jobs,
       started_at: Keyword.fetch!(opts, :at)
     }

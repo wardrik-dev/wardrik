@@ -103,6 +103,7 @@ defmodule Wardrik.Operations.WorkflowRuns do
       "inputs" => run.inputs,
       "event" => run.event,
       "trigger" => run.trigger,
+      "group" => run.group,
       "started_at" => show_time(run.started_at),
       "finished_at" => show_time(run.finished_at)
     }

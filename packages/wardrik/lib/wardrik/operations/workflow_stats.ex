@@ -21,7 +21,9 @@ defmodule Wardrik.Operations.WorkflowStats do
     runs =
       wardrik
       |> Engine.list()
-      |> Enum.filter(&(&1.owner == owner and &1.workflow.name == name and &1.status != :running))
+      |> Enum.filter(
+        &(&1.owner == owner and &1.workflow.name == name and &1.status not in [:running, :pending])
+      )
       |> Enum.sort_by(& &1.started_at, {:desc, DateTime})
       |> Enum.take(@window)
 
