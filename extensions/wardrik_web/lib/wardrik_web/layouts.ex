@@ -26,7 +26,7 @@ defmodule WardrikWeb.Layouts do
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={Phoenix.Controller.get_csrf_token()} />
         <meta name="wardrik-socket" content={@dashboard.socket_path} />
-        <title>{assigns[:page_title] || "Wardrik"}</title>
+        <title>{assigns[:page_title] || @dashboard.title}</title>
         <link rel="stylesheet" href={WardrikWeb.path(@dashboard, ["assets", @css])} />
         <script defer src={WardrikWeb.path(@dashboard, ["assets", @js])}>
         </script>
@@ -350,7 +350,7 @@ defmodule WardrikWeb.Layouts do
   defp wordmark(assigns) do
     ~H"""
     <.link class="wordmark" navigate={WardrikWeb.path(@dashboard, [])}>
-      <span>Wardrik<span class="dot">.</span></span><small :if={is_nil(@dashboard.sidebar)}>operators</small>
+      <span>{@dashboard.title}<span class="dot">.</span></span><small :if={is_nil(@dashboard.sidebar)}>operators</small>
     </.link>
     """
   end

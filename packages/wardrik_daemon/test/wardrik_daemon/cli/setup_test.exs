@@ -118,7 +118,7 @@ defmodule WardrikDaemon.CLI.SetupTest do
     stderr = failing(context, init())
 
     assert stderr =~
-             "Another Wardrik service is running here, from /opt/wardrik/0.1.0-rc.5 (pid #{pid})."
+             "Another daemon is running here, from /opt/wardrik/0.1.0-rc.5 (pid #{pid})."
 
     assert stderr =~ "Use it:      HOME=/home/ops wardrik status"
     assert stderr =~ "Replace it:  kill #{pid}, then wardrik init again"
@@ -240,7 +240,9 @@ defmodule WardrikDaemon.CLI.SetupTest do
     assert front.idle_timeout == :infinity
     assert front.policy == "balanced"
 
-    assert front.instructions =~ "You are Wardrik, the one place the people of this org come"
+    assert front.instructions =~
+             "You are the assistant of this org, the one place its people come"
+
     assert front.instructions =~ "# Playbook"
 
     # Balanced, the default unattended, lets it make a worker in its org without asking.

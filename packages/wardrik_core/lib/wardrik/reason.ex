@@ -36,13 +36,13 @@ defmodule Wardrik.Reason do
   To choose the words for a reason of your own, make it an exception, or a struct or map with a
   `message` string.
 
-  A reason with no words, such as a tuple Wardrik doesn't know, gets a general sentence. The
-  reason itself is logged, as a warning, for whoever runs Wardrik.
+  A reason with no words, such as an unknown tuple, gets a general sentence. The reason itself is
+  logged as a warning, for whoever runs the deployment.
   """
 
   require Logger
 
-  @unknown "It failed for a reason Wardrik has no words for. The log has the details."
+  @unknown "It failed for an unknown reason. The log has the details."
   @refused_option ~r/\Ainvalid value for :(\w+) option: (.*?)(?: \(in options \[(.*)\]\))?\z/s
 
   @doc "Returns the words for `reason`."
@@ -91,7 +91,7 @@ defmodule Wardrik.Reason do
     do: words(reason)
 
   def message(reason) do
-    Logger.warning("Wardrik has no words for this reason: #{inspect(reason)}")
+    Logger.warning("No words describe this reason: #{inspect(reason)}")
     @unknown
   end
 

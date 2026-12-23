@@ -180,8 +180,10 @@ defmodule WardrikDaemon.HTTPTest do
         retry: false
       )
 
-    instructions = response.body["result"]["instructions"]
-    assert instructions =~ "Wardrik runs AI agents for the people of an organization."
+    assert %{"instructions" => instructions, "serverInfo" => %{"title" => "Wardrik"}} =
+             response.body["result"]
+
+    assert instructions =~ "This deployment runs AI agents for the people of an organization."
     assert instructions =~ "docs_search"
 
     listed =

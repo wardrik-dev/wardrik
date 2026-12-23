@@ -89,7 +89,7 @@ defmodule WardrikDaemon.CLI.Occupant do
   @spec describe_occupant(t(), %{String.t() => String.t()}, String.t(), boolean()) :: String.t()
   def describe_occupant(occupant, env, program, reachable?) do
     """
-    Another Wardrik service is running here, from #{occupant.root} (pid #{occupant.pid}).
+    Another daemon is running here, from #{occupant.root} (pid #{occupant.pid}).
       Use it:      #{use(occupant, env, program, reachable?)}
       Replace it:  #{replace(occupant, program, reachable?)}, then #{program} init again\
     """

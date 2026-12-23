@@ -66,7 +66,7 @@
     },
     {
       "name": "Docs",
-      "description": "Wardrik's documentation, from docs.wardrik.tech."
+      "description": "The documentation, from docs.wardrik.tech."
     },
     {
       "name": "Health",
@@ -118,7 +118,7 @@
       "post": {
         "operationId": "agents.create",
         "summary": "Make an agent for an owner",
-        "description": "Mints the agent's ID, keeps its record, and defines it as Wardrik's agent.define does, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org, as a person's own copy of a shared assistant is. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.",
+        "description": "Mints the agent's ID, keeps its record, and defines it as agent.define does, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org, as a person's own copy of a shared assistant is. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.",
         "tags": [
           "Agents"
         ],
@@ -1005,7 +1005,7 @@
       "put": {
         "operationId": "config.save",
         "summary": "Save the settings",
-        "description": "Saves the settings in place of those saved before, so send every setting you want to keep. A setting in config.yaml wins over a saved one. If a setting changed, Wardrik restarts on every node to use it. This takes a few seconds.",
+        "description": "Saves the settings in place of those saved before, so send every setting you want to keep. A setting in config.yaml wins over a saved one. If a setting changed, the deployment restarts on every node to use it. This takes a few seconds.",
         "tags": [
           "Configuration"
         ],
@@ -1090,7 +1090,7 @@
     "/v1/docs": {
       "get": {
         "operationId": "docs.search",
-        "summary": "Search Wardrik's documentation",
+        "summary": "Search the documentation",
         "description": "Answers the five pages that best match the query, each with its title, URL and description. Read a page with docs.read. Every caller with a token may search.",
         "tags": [
           "Docs"
@@ -1131,7 +1131,7 @@
     "/v1/docs/page": {
       "get": {
         "operationId": "docs.read",
-        "summary": "Read a page of Wardrik's documentation",
+        "summary": "Read a page of the documentation",
         "description": "Answers the page at the URL docs.search gave, as Markdown. Every caller with a token may read.",
         "tags": [
           "Docs"
@@ -1322,7 +1322,7 @@
     "schemas": {
       "agent_input": {
         "title": "An agent to make",
-        "description": "Its name, and its definition, as Wardrik's agent.define takes it.",
+        "description": "Its name, and its definition, as agent.define takes it.",
         "type": "object",
         "required": [
           "name"
@@ -1360,7 +1360,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Its ID, as Wardrik's operations take it."
+            "description": "Its ID, as the operations take it."
           },
           "name": {
             "type": "string",
@@ -1778,7 +1778,7 @@
       },
       "docs_page": {
         "title": "A documentation page",
-        "description": "One page of Wardrik's documentation.",
+        "description": "One page of the documentation.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -1805,6 +1805,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name that people see for the deployment: the title of its MCP server, the name of each OAuth client that it registers unless oauth.client_name is set, and the title of its sign-in page.",
+            "default": "Wardrik"
+          },
           "agents": {
             "type": "object",
             "description": "How much each node takes on.",
@@ -1829,7 +1835,7 @@
               "hibernate_after": {
                 "type": "integer",
                 "minimum": 1,
-                "description": "The seconds an agent stays idle before Wardrik shrinks its memory use. Never unless set."
+                "description": "The seconds an agent stays idle before the deployment shrinks its memory use. Never unless set."
               }
             }
           },
@@ -2560,7 +2566,7 @@
                 },
                 "restart": {
                   "type": "boolean",
-                  "description": "Whether Wardrik uses it only after a restart."
+                  "description": "Whether the deployment uses it only after a restart."
                 }
               }
             }
@@ -2707,7 +2713,7 @@
           "base_url": {
             "type": "string",
             "format": "uri",
-            "description": "The URL that calls go to. Wardrik sends secrets only to this URL."
+            "description": "The URL that calls go to. The deployment sends secrets only to this URL."
           },
           "auth": {
             "type": "array",
@@ -2884,7 +2890,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "The operations to offer, by name or glob, such as issues_*. Every operation Wardrik can sign in to unless set."
+            "description": "The operations to offer, by name or glob, such as issues_*. Every operation that the deployment can sign in to unless set."
           },
           "read_only": {
             "type": "array",
@@ -2985,7 +2991,7 @@
           "base_url": {
             "type": "string",
             "format": "uri",
-            "description": "The URL that calls go to. Wardrik sends secrets only to this URL."
+            "description": "The URL that calls go to. The deployment sends secrets only to this URL."
           },
           "auth": {
             "type": "array",
@@ -3162,7 +3168,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "The operations to offer, by name or glob, such as issues_*. Every operation Wardrik can sign in to unless set."
+            "description": "The operations to offer, by name or glob, such as issues_*. Every operation that the deployment can sign in to unless set."
           },
           "read_only": {
             "type": "array",
@@ -3438,7 +3444,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "The prompts suggested when a member starts a conversation with the app. Wardrik's own unless set."
+            "description": "The prompts suggested when a member starts a conversation with the app. Built-in prompts unless set."
           },
           "offering": {
             "type": "string",
@@ -3582,7 +3588,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "The prompts suggested when a member starts a conversation with the app. Wardrik's own unless set."
+            "description": "The prompts suggested when a member starts a conversation with the app. Built-in prompts unless set."
           },
           "offering": {
             "type": "string",

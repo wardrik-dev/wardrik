@@ -71,12 +71,12 @@ defmodule WardrikComputer.Share do
   defp describe_link({:ok, %Req.Response{status: status}}, link),
     do:
       {:error,
-       "The file was uploaded, but #{link} answers #{status}, so others can't open it. The storage isn't open to the public. Tell the person who runs Wardrik."}
+       "The file was uploaded, but #{link} answers #{status}, so others can't open it. The storage isn't open to the public. Tell the person who runs the deployment."}
 
   defp describe_link({:error, error}, link),
     do:
       {:error,
-       "The file was uploaded, but #{link} didn't answer: #{Exception.message(error)} Tell the person who runs Wardrik."}
+       "The file was uploaded, but #{link} didn't answer: #{Exception.message(error)} Tell the person who runs the deployment."}
 
   defp write_markdown(media, upload),
     do: write_embed(media, upload.link) <> write_expiry(upload.expires_at)

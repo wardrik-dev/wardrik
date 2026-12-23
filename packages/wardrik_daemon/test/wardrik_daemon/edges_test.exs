@@ -75,7 +75,7 @@ defmodule WardrikDaemon.EdgesTest do
         stderr = capture_io(:stderr, fn -> assert CLI.main(argv, env: context.env) == 1 end)
 
         assert stderr =~
-                 "Wardrik is running (pid #{pid}) but doesn't answer yet. It's starting up"
+                 "The daemon is running (pid #{pid}) but doesn't answer yet. It's starting up"
       end
     end
 
@@ -87,7 +87,7 @@ defmodule WardrikDaemon.EdgesTest do
       pid = run_node(context, context.env)
 
       stderr = capture_io(:stderr, fn -> assert CLI.main(["ls"], env: context.env) == 1 end)
-      assert stderr =~ "Wardrik is running (pid #{pid})"
+      assert stderr =~ "The daemon is running (pid #{pid})"
     end
 
     test "says nothing answers when the process is another home's daemon", context do

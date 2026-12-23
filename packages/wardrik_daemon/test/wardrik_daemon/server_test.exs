@@ -38,7 +38,7 @@ defmodule WardrikDaemon.ServerTest do
     context = start_daemon(context)
     log = context.log
 
-    assert log =~ "Wardrik didn't define broken"
+    assert log =~ "The deployment didn't define broken"
     assert log =~ "ssh isn't supported here yet"
 
     assert {:ok, %Wardrik.Definition{instructions: "You watch the queue.", policy: "careful"}, []} =

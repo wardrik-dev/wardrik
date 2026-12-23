@@ -5,6 +5,10 @@ defmodule WardrikDaemon.Web.Router do
   import Phoenix.LiveView.Router
   import WardrikWeb.Router
 
+  # The dashboard is the release's own operator page, and keeps the release's name.
+  # credo:disable-for-next-line Wardrik.Credo.Check.NoProductNameInText
+  @title "Wardrik"
+
   pipeline :browser do
     plug :fetch_query_params
     plug :fetch_session
@@ -20,6 +24,7 @@ defmodule WardrikDaemon.Web.Router do
     get("/sign-out", WardrikDaemon.Web.SignIn, :out)
 
     wardrik_dashboard("/",
+      title: @title,
       resolver: {WardrikDaemon.Web.Resolver, []},
       extensions: [WardrikDaemon.Web.Pages],
       deployment: {WardrikDaemon.Web.Deployment, []},

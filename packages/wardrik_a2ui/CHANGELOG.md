@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The catalog's title is "Built-in catalog".
+
 ## 0.1.2 (2026-12-21)
 
 - Wardrik's catalog adds `Table`, which lists records in columns, and `KeyValue`, which lists

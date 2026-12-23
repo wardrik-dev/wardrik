@@ -159,7 +159,7 @@
             "catalog",
             "tool"
           ],
-          "description": "provider when the provider reported the cost, catalog when Wardrik priced the tokens at the model catalog's prices, tool when the tool reported the cost."
+          "description": "provider when the provider reported the cost, catalog when the deployment priced the tokens at the model catalog's prices, tool when the tool reported the cost."
         }
       },
       "additionalProperties": false,
@@ -174,7 +174,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The person's ID, such as user_42, or provider:subject for a person known by the service they used to reach Wardrik, such as slack:T0123/U024BE7LH."
+          "description": "The person's ID, such as user_42, or provider:subject for a person known by the service they used to reach the deployment, such as slack:T0123/U024BE7LH."
         },
         "name": {
           "type": "string",
@@ -516,7 +516,7 @@
       "minLength": 1,
       "maxLength": 255,
       "pattern": "^\\P{Cc}+$",
-      "description": "An agent ID. Wardrik treats it as an opaque string."
+      "description": "An agent ID. Treat it as an opaque string."
     },
     "conversation_id": {
       "type": "string",

@@ -9,6 +9,11 @@
   steps in order. Declining a suggestion keeps the person's note, and the same name can't be
   suggested again. Every agent with a principal gets the tool `suggest`. The `:open_suggestions`
   option limits how many open suggestions each maker has, 3 unless set.
+- Errors, tool descriptions and the MCP server's instructions no longer name the product. They say
+  "the deployment", since a deployment may run under a name of its own.
+- `Wardrik.HTTP.MCP.serve/3` takes `:title`, the name that clients show for the server. The server
+  has no title unless it's set.
+- The `:oauth` option's `:client_name` is the host of `:page` unless set. Before, it was `Wardrik`.
 
 ## 0.1.15 (2026-12-22)
 

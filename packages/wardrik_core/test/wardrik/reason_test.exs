@@ -35,7 +35,7 @@ defmodule Wardrik.ReasonTest do
         for reason <- [%URI{host: "x.test"}, {"x", 1}, [1], nil, true, self()] do
           message = Reason.message(reason)
 
-          assert message =~ "no words"
+          assert message =~ "unknown reason"
           refute message =~ "%"
           refute message =~ "{"
         end

@@ -52,6 +52,7 @@
           [
             {Wardrik.EventLog.Credo.Check.NoSleepyTests, files: %{included: ["test/"]}},
             {Wardrik.Credo.Check.VerbFunctionNames, []},
+            {Wardrik.Credo.Check.NoProductNameInText, files: %{included: ["lib/"]}},
             {Wardrik.Credo.Check.SupervisedProcesses,
              files: %{included: ["lib/"], excluded: [~r"lib/[^/]+/test/"]}},
             #

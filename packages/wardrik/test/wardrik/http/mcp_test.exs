@@ -31,9 +31,11 @@ defmodule Wardrik.HTTP.MCPTest do
              "result" => %{
                "protocolVersion" => "2025-06-18",
                "capabilities" => %{"tools" => %{}},
-               "serverInfo" => %{"name" => "wardrik"}
+               "serverInfo" => %{"name" => "wardrik"} = info
              }
            } = body(conn)
+
+    refute Map.has_key?(info, "title")
 
     conn = rpc(context, "initialize", %{"protocolVersion" => "2099-01-01"})
     assert body(conn)["result"]["protocolVersion"] == "2025-11-25"
@@ -164,9 +166,10 @@ defmodule Wardrik.HTTP.MCPTest do
     assert {conn.status, get_resp_header(conn, "allow")} == {405, ["POST"]}
   end
 
-  test "gives clients the instructions the host passes, or says what each tool does", context do
+  test "gives clients the instructions and title the host passes, or says what each tool does",
+       context do
     conn = rpc(context, "initialize", %{"protocolVersion" => "2025-06-18"})
-    assert body(conn)["result"]["instructions"] =~ "Each tool runs one Wardrik operation"
+    assert body(conn)["result"]["instructions"] =~ "Each tool runs one operation"
 
     message = %{
       "jsonrpc" => "2.0",
@@ -181,8 +184,12 @@ defmodule Wardrik.HTTP.MCPTest do
       "POST"
       |> Plug.Test.conn("/mcp", json)
       |> put_req_header("content-type", "application/json")
-      |> Wardrik.HTTP.MCP.serve([], instructions: "Use these tools for orders.")
+      |> Wardrik.HTTP.MCP.serve([], instructions: "Use these tools for orders.", title: "Acme")
 
-    assert JSON.decode!(conn.resp_body)["result"]["instructions"] == "Use these tools for orders."
+    assert %{
+             "instructions" => "Use these tools for orders.",
+             "serverInfo" => %{"title" => "Acme"}
+           } =
+             JSON.decode!(conn.resp_body)["result"]
   end
 end

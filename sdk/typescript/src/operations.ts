@@ -2304,7 +2304,7 @@ export class AgentsOperations {
   /**
    * Make an agent for an owner.
    *
-   * Mints the agent's ID, keeps its record, and defines it as Wardrik's agent.define does, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org, as a person's own copy of a shared assistant is. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.
+   * Mints the agent's ID, keeps its record, and defines it as agent.define does, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org, as a person's own copy of a shared assistant is. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
@@ -3492,7 +3492,7 @@ export class ConfigOperations {
   /**
    * Save the settings.
    *
-   * Saves the settings in place of those saved before, so send every setting you want to keep. A setting in config.yaml wins over a saved one. If a setting changed, Wardrik restarts on every node to use it. This takes a few seconds.
+   * Saves the settings in place of those saved before, so send every setting you want to keep. A setting in config.yaml wins over a saved one. If a setting changed, the deployment restarts on every node to use it. This takes a few seconds.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
@@ -3532,7 +3532,7 @@ export class DocsOperations {
   }
 
   /**
-   * Search Wardrik's documentation.
+   * Search the documentation.
    *
    * Answers the five pages that best match the query, each with its title, URL and description. Read a page with docs.read. Every caller with a token may search.
    *
@@ -3549,7 +3549,7 @@ export class DocsOperations {
   }
 
   /**
-   * Read a page of Wardrik's documentation.
+   * Read a page of the documentation.
    *
    * Answers the page at the URL docs.search gave, as Markdown. Every caller with a token may read.
    *

@@ -4,6 +4,8 @@
 
 - Suggestions: `suggestions.list`, `suggestions.get`, `suggestions.put`, `suggestions.accept` and
   `suggestions.decline`, with their types.
+- The types' descriptions no longer name the product. `ConfigInput` has `name`, the name that
+  people see for the deployment.
 
 ## 0.1.16 (2026-12-22)
 

@@ -28,7 +28,19 @@ defmodule WardrikDaemon.Config do
     :broker
   ]
 
+  # The release's own name, which a deployment replaces with its own.
+  # credo:disable-for-next-line Wardrik.Credo.Check.NoProductNameInText
+  @name "Wardrik"
+
   @schema [
+            name: [
+              type: :string,
+              default: @name,
+              doc:
+                "The name that people see for the deployment: the title of its MCP server, the " <>
+                  "name of each OAuth client that it registers unless `oauth.client_name` is " <>
+                  "set, and the title of its sign-in page."
+            ],
             org: [type: :string, default: "default", doc: "The deployment's org."],
             orgs: [
               type: {:map, :string, :any},
@@ -353,7 +365,8 @@ defmodule WardrikDaemon.Config do
   @bootstrap ~w(vault http storage cluster)
   @later ~w(tools tokens ssh)
 
-  defstruct org: "default",
+  defstruct name: @name,
+            org: "default",
             orgs: %{},
             access: nil,
             base_url: nil,
@@ -376,9 +389,7 @@ defmodule WardrikDaemon.Config do
             workspace: [],
             brave: nil,
             keys: [],
-            port: 4747,
-            ip: {127, 0, 0, 1},
-            trusted_workers: false,
+            http: [port: 4747, ip: {127, 0, 0, 1}, trusted_workers: false],
             web: [enabled: true, session_days: 30],
             storage: nil,
             cluster: nil,
@@ -389,6 +400,7 @@ defmodule WardrikDaemon.Config do
   @type storage() :: {:postgres, String.t()} | {:s3, keyword()} | nil
 
   @type t() :: %__MODULE__{
+          name: String.t(),
           org: String.t(),
           orgs: %{String.t() => Orgs.entry()},
           access: Access.t(),
@@ -412,9 +424,7 @@ defmodule WardrikDaemon.Config do
           workspace: [shared: %{String.t() => %{read: [String.t()], write: [String.t()]}}],
           brave: String.t() | nil,
           keys: [String.t()],
-          port: :inet.port_number(),
-          ip: :inet.ip_address(),
-          trusted_workers: boolean(),
+          http: [port: :inet.port_number(), ip: :inet.ip_address(), trusted_workers: boolean()],
           web: [enabled: boolean(), session_days: pos_integer()],
           storage: storage(),
           cluster: Cluster.t() | nil,
@@ -543,9 +553,11 @@ defmodule WardrikDaemon.Config do
       "http://[::1]:4747"
   """
   @spec url(t()) :: String.t()
-  def url(%__MODULE__{ip: ip, port: port}) do
+  def url(%__MODULE__{http: http}) do
+    port = http[:port]
+
     host =
-      ip
+      http[:ip]
       |> choose_loopback()
       |> :inet.ntoa()
       |> to_string()
@@ -658,6 +670,7 @@ defmodule WardrikDaemon.Config do
          {:ok, cluster} <- Cluster.new(opts[:cluster]),
          {:ok, storage} <- storage(opts[:storage]) do
       config = %__MODULE__{
+        name: opts[:name],
         org: org,
         orgs: orgs,
         access: access,
@@ -680,9 +693,7 @@ defmodule WardrikDaemon.Config do
         workspace: workspace,
         brave: opts[:brave][:api_key],
         keys: opts[:vault][:keys],
-        port: opts[:http][:port],
-        ip: opts[:http][:ip],
-        trusted_workers: opts[:http][:trusted_workers],
+        http: Keyword.take(opts[:http], [:port, :ip, :trusted_workers]),
         web: opts[:web],
         storage: storage,
         cluster: cluster,
@@ -695,10 +706,18 @@ defmodule WardrikDaemon.Config do
   end
 
   defp read_oauth(section, config) do
-    section
-    |> choose_oauth(config)
-    |> OAuth.read(base_url(config) <> "/oauth")
+    page = base_url(config) <> "/oauth"
+
+    oauth =
+      section
+      |> choose_oauth(config)
+      |> OAuth.read(page)
+
+    with {:ok, oauth} <- oauth, do: {:ok, name_client(oauth, config.name)}
   end
+
+  defp name_client(nil, _name), do: nil
+  defp name_client(oauth, name), do: Keyword.put_new(oauth, :client_name, name)
 
   defp choose_oauth(nil, %__MODULE__{base_url: nil}), do: nil
   defp choose_oauth(nil, %__MODULE__{}), do: %{}

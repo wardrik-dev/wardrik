@@ -184,13 +184,23 @@ defmodule Wardrik.Operations.Servers do
 
   defp check_undeclared(wardrik, owner, name) do
     if owner == Owned.deployment() and declared?(wardrik, name),
-      do: {:error, Error.new(:conflict, "#{name} is an MCP server Wardrik starts with.")},
+      do:
+        {:error,
+         Error.new(
+           :conflict,
+           "#{name} is an MCP server that the deployment's configuration declares."
+         )},
       else: :ok
   end
 
   defp not_removed(wardrik, owner, name) do
     if owner == Owned.deployment() and declared?(wardrik, name),
-      do: {:error, Error.new(:invalid_request, "#{name} is an MCP server Wardrik starts with.")},
+      do:
+        {:error,
+         Error.new(
+           :invalid_request,
+           "#{name} is an MCP server that the deployment's configuration declares."
+         )},
       else: {:error, Error.new(:not_found, "#{owner} has no server #{name}.")}
   end
 
@@ -231,7 +241,12 @@ defmodule Wardrik.Operations.Servers do
   end
 
   defp signs_in(%Wardrik{oauth: nil}, _owner, %{"auth" => %{"oauth" => _oauth}}),
-    do: {:error, Error.new(:not_supported, "Signing in to a server needs Wardrik's :oauth.")}
+    do:
+      {:error,
+       Error.new(
+         :not_supported,
+         "This deployment can't sign in to servers, because OAuth isn't set up."
+       )}
 
   # A server naming an OAuth app signs in with the one its owner would. Connecting that app once
   # covers the server.

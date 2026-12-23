@@ -121,14 +121,23 @@ defmodule Wardrik.Operations.NotifyTargets do
 
   defp check_undeclared(wardrik, owner, name) do
     if declared?(wardrik, owner, name),
-      do: {:error, Error.new(:conflict, "#{name} is a notify target Wardrik starts with.")},
+      do:
+        {:error,
+         Error.new(
+           :conflict,
+           "#{name} is a notify target that the deployment's configuration declares."
+         )},
       else: :ok
   end
 
   defp not_removed(wardrik, owner, name) do
     if declared?(wardrik, owner, name),
       do:
-        {:error, Error.new(:invalid_request, "#{name} is a notify target Wardrik starts with.")},
+        {:error,
+         Error.new(
+           :invalid_request,
+           "#{name} is a notify target that the deployment's configuration declares."
+         )},
       else: {:error, Error.new(:not_found, "#{owner} has no notify target #{name}.")}
   end
 

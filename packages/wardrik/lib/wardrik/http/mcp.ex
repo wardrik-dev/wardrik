@@ -41,8 +41,7 @@ defmodule Wardrik.HTTP.MCP do
   @info_key "io.modelcontextprotocol/serverInfo"
   @cached ~w(server/discover tools/list)
   @capabilities %{"tools" => %{"listChanged" => false}}
-  @instructions "Each tool runs one Wardrik operation as the caller, authorized as its HTTP " <>
-                  "route is."
+  @instructions "Each tool runs one operation as the caller, authorized as its HTTP route is."
 
   @parse_error -32_700
   @invalid_request -32_600
@@ -64,14 +63,17 @@ defmodule Wardrik.HTTP.MCP do
   ## Options
 
     * `:instructions` - what the client's model reads about the server and when to use its
-      tools. Unless set, it says that each tool runs one Wardrik operation as the caller.
+      tools. Unless set, it says that each tool runs one operation as the caller.
+    * `:title` - the name that clients show for the server. Unless set, the server has no title,
+      and clients show its name, `wardrik`.
   """
   @spec serve(Plug.Conn.t(), [Tool.t()], keyword()) :: Plug.Conn.t()
   def serve(conn, tools, opts \\ [])
 
   def serve(%Plug.Conn{method: "POST"} = conn, tools, opts) do
     instructions = Keyword.get(opts, :instructions, @instructions)
-    server = %{tools: tools, instructions: instructions}
+    info = build_server_info(opts)
+    server = %{tools: tools, instructions: instructions, info: info}
 
     case Input.read_json(conn) do
       {:ok, message, conn} -> respond_to_message(conn, message, server)
@@ -97,7 +99,7 @@ defmodule Wardrik.HTTP.MCP do
       Response.json(conn, 200, %{
         "jsonrpc" => "2.0",
         "id" => id,
-        "result" => shape_result(result, method, era)
+        "result" => shape_result(result, {method, era}, server)
       })
     else
       {:error, {code, _message, _data} = error} when code == @unsupported_version ->
@@ -147,7 +149,7 @@ defmodule Wardrik.HTTP.MCP do
      %{
        "protocolVersion" => negotiate_version(params["protocolVersion"]),
        "capabilities" => @capabilities,
-       "serverInfo" => build_server_info(),
+       "serverInfo" => server.info,
        "instructions" => server.instructions
      }}
   end
@@ -183,12 +185,12 @@ defmodule Wardrik.HTTP.MCP do
   defp negotiate_version(version) when version in @versions, do: version
   defp negotiate_version(_version), do: hd(@versions)
 
-  defp build_server_info,
-    do: %{
-      "name" => "wardrik",
-      "title" => "Wardrik",
-      "version" => to_string(Application.spec(:wardrik, :vsn))
-    }
+  defp build_server_info(opts) do
+    opts
+    |> Keyword.take([:title])
+    |> Map.new(fn {:title, title} -> {"title", title} end)
+    |> Map.merge(%{"name" => "wardrik", "version" => to_string(Application.spec(:wardrik, :vsn))})
+  end
 
   defp encode_tool_result({:ok, nil}),
     do: %{"content" => [build_text_content("Done.")], "isError" => false}
@@ -216,14 +218,14 @@ defmodule Wardrik.HTTP.MCP do
 
   # The stateless versions give every result its type and the server's name, and say how long a
   # list may be kept: not at all, since what a caller may do can change.
-  defp shape_result(result, method, :stateless) do
+  defp shape_result(result, {method, :stateless}, server) do
     result
     |> Map.put("resultType", "complete")
-    |> Map.put("_meta", %{@info_key => build_server_info()})
+    |> Map.put("_meta", %{@info_key => server.info})
     |> put_cache_hints(method)
   end
 
-  defp shape_result(result, _method, :legacy), do: result
+  defp shape_result(result, {_method, :legacy}, _server), do: result
 
   defp put_cache_hints(result, method) when method in @cached,
     do: Map.merge(result, %{"ttlMs" => 0, "cacheScope" => "private"})

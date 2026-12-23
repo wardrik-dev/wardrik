@@ -55,6 +55,14 @@ defmodule WardrikWeb.Router do
               The module is a `WardrikWeb.Deployment`.
               """
             ],
+            title: [
+              type: :string,
+              default: "Dashboard",
+              doc: """
+              The dashboard's name. The browser's tab shows it for a page that sets no title of its
+              own, and the sidebar shows it at the top unless `:sidebar` is set.
+              """
+            ],
             socket_path: [
               type: :string,
               default: "/live",
@@ -69,8 +77,8 @@ defmodule WardrikWeb.Router do
               type: {:or, [{:tuple, [:atom, :atom]}, nil]},
               default: nil,
               doc: """
-              The function component to show at the top of the sidebar in place of the Wardrik
-              wordmark, as `{module, function}`. It gets the page's assigns.
+              The function component to show at the top of the sidebar in place of the dashboard's
+              `:title`, as `{module, function}`. It gets the page's assigns.
               """
             ],
             sidebar_footer: [

@@ -102,7 +102,12 @@ defmodule Wardrik.Operations.Connections do
   end
 
   defp authorizing(%Wardrik{oauth: nil}, _sign_in, provider),
-    do: {:error, Error.new(:not_supported, "Connecting #{provider} needs Wardrik's :oauth.")}
+    do:
+      {:error,
+       Error.new(
+         :not_supported,
+         "This deployment can't connect #{provider}, because OAuth isn't set up."
+       )}
 
   defp authorizing(wardrik, {principal, credential}, provider) do
     case Wardrik.sign_in(wardrik, credential, principal) do

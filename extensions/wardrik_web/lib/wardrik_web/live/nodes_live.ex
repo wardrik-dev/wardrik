@@ -34,7 +34,7 @@ defmodule WardrikWeb.NodesLive do
     case Wardrik.Scope.run(socket.assigns.scope, "deployment.reload", %{}) do
       {:ok, %{"problems" => [_problem | _others] = problems}} ->
         {:noreply,
-         load(put_flash(socket, :error, Enum.map_join(problems, " ", &"Wardrik #{&1}")))}
+         load(put_flash(socket, :error, Enum.map_join(problems, " ", &"The deployment #{&1}")))}
 
       {:ok, _answer} ->
         {:noreply, load(put_flash(socket, :info, "Reloaded agent definitions."))}
@@ -194,7 +194,7 @@ defmodule WardrikWeb.NodesLive do
      "Large binaries that processes share, such as HTTP bodies and model replies."},
     {"persistent_term", "Persistent terms",
      "Data that libraries load once and read often, such as the catalog of LLM models."},
-    {"ets", "ETS tables", "In-memory tables that Wardrik and libraries keep."},
+    {"ets", "ETS tables", "In-memory tables that the deployment and its libraries keep."},
     {"atom", "Atoms", "The names that code uses. They stay for the life of the node."}
   ]
 
@@ -275,7 +275,7 @@ defmodule WardrikWeb.NodesLive do
         <button
           class="btn"
           phx-click="reload"
-          data-confirm="Reload all agent definitions? If the configuration changed too, Wardrik restarts."
+          data-confirm="Reload all agent definitions? If the configuration changed too, the deployment restarts."
         >Reload definitions</button>
       </:actions>
     </.head>

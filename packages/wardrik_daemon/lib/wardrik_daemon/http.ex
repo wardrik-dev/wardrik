@@ -243,7 +243,7 @@ defmodule WardrikDaemon.HTTP do
           |> Operations.build_tools()
 
         tools = MCP.build_tools(scope) ++ own
-        MCP.serve(conn, tools, instructions: @instructions)
+        MCP.serve(conn, tools, instructions: @instructions, title: daemon.config.name)
 
       {:error, %Error{} = error} ->
         Response.error(conn, error)

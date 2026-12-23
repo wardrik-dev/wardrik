@@ -101,7 +101,7 @@ defmodule WardrikDaemon.Policies do
     """
     # Balanced: the assistant makes, changes and asks its own workers without asking, even after
     # reading mail or the web; each worker is held to this policy too. Gated tools that act
-    # outside Wardrik, such as sending mail or pushing code, ask a person. Deleting is refused, and
+    # outside the deployment, such as sending mail or pushing code, ask a person. Deleting is refused, and
     # removing an agent, its history, a policy, a price or a connection asks.
     allow: #{yaml_list(@workers)}
     allow_after:

@@ -60,7 +60,9 @@ defmodule WardrikACP.RequestsTest do
     in_doubt = %Resume{reason: :in_doubt, input: %{"call-1" => :approve}}
     {:ok, output, _context} = call(acp, [], Map.put(tags, :resume, in_doubt))
 
-    assert output["message"] =~ "received: Wardrik restarted while you worked on this task."
+    assert output["message"] =~
+             "received: The deployment restarted while you worked on this task."
+
     refute_received {:decided, _call, _labels, _annotations}
   end
 end

@@ -72,7 +72,7 @@ defmodule Wardrik.EventLog.Encoder.ValueTest do
   test "never prints a failure's reason as an Elixir term" do
     for reason <- [{"x", 1}, [1], {:park, %URI{host: "x.test"}}] do
       assert %{"message" => message} = Value.error(reason)
-      assert message =~ "no words"
+      assert message =~ "unknown reason"
     end
   end
 

@@ -169,15 +169,15 @@ defmodule WardrikDaemon.ConfigEditorTest do
 
     capture_log(fn ->
       assert render_submit(page, "save", %{"input" => %{"max_per_node" => "77"}}) =~
-               "Wardrik is restarting"
+               "The deployment is restarting"
 
       await_restart(context)
     end)
 
     {:ok, page, html} = live(conn, assert_patch(page))
     assert html =~ ~s(value="77")
-    assert html =~ "Wardrik restarted"
-    refute render_change(page, "change", %{"input" => %{}}) =~ "Wardrik restarted"
+    assert html =~ "The deployment restarted"
+    refute render_change(page, "change", %{"input" => %{}}) =~ "The deployment restarted"
   end
 
   test "the Settings page reloads the files, and shows what doesn't read", context do

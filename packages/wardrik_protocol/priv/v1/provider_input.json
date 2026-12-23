@@ -12,7 +12,7 @@
     },
     "resource": {
       "type": "string",
-      "description": "The API or MCP server that the tokens are for. If you don't set issuer, Wardrik finds it from this URL."
+      "description": "The API or MCP server that the tokens are for. If you don't set issuer, the deployment finds it from this URL."
     },
     "authorization_endpoint": {
       "type": "string",
@@ -25,7 +25,7 @@
     "client_id": {
       "type": "string",
       "minLength": 1,
-      "description": "The OAuth app's client ID. If you leave it empty, Wardrik registers itself as a client, if the service allows it."
+      "description": "The OAuth app's client ID. If you leave it empty, the deployment registers itself as a client, if the service allows it."
     },
     "client_secret": {
       "type": "object",
@@ -33,7 +33,7 @@
       "required": [
         "name"
       ],
-      "description": "The OAuth app's client secret, stored in the owner's vault. Wardrik reads it each time it is used, so a new value applies immediately. It is only sent to the token endpoint.",
+      "description": "The OAuth app's client secret, stored in the owner's vault. The deployment reads it each time it is used, so a new value applies immediately. It is only sent to the token endpoint.",
       "properties": {
         "name": {
           "type": "string",
@@ -83,7 +83,7 @@
           ]
         }
       },
-      "description": "Extra parameters for the browser sign-in, for example access_type: offline. You can't override the parameters Wardrik sets."
+      "description": "Extra parameters for the browser sign-in, for example access_type: offline. You can't override the parameters that the deployment sets."
     }
   },
   "anyOf": [

@@ -103,7 +103,7 @@ defmodule WardrikDaemon.CLI.SecretsTest do
 
     write(context, "agents/broken.md", "---\ntools: [nope]\n---\n")
     assert {0, reloaded} = wardrik(context, ["reload"])
-    assert reloaded =~ "! Wardrik didn't define broken."
+    assert reloaded =~ "! The deployment didn't define broken."
     assert reloaded =~ "broken.md: "
 
     triage = id(context, "acme", "triage")
@@ -121,10 +121,10 @@ defmodule WardrikDaemon.CLI.SecretsTest do
     assert {0, reloaded} = wardrik(context, ["reload"])
 
     assert reloaded =~
-             "! Wardrik started triage over. #{context.env["WARDRIK_CONFIG_DIR"]}/agents/triage.md: #{triage} started over, as its saved state couldn't be read: it holds a gone_reason, which none of its middleware or capabilities reads."
+             "! The deployment started triage over. #{context.env["WARDRIK_CONFIG_DIR"]}/agents/triage.md: #{triage} started over, as its saved state couldn't be read: it holds a gone_reason, which none of its middleware or capabilities reads."
 
     assert {0, status} = wardrik(context, ["status"])
-    assert status =~ "Wardrik runs at http://127.0.0.1:"
+    assert status =~ "The deployment runs at http://127.0.0.1:"
     assert {0, audit} = wardrik(context, ["audit"])
     assert audit =~ "wardrik.agent.defined"
   end

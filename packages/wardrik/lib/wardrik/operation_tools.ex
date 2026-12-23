@@ -34,7 +34,7 @@ defmodule Wardrik.OperationTools do
 
   @group Tool.Group.new("ops",
            summary:
-             "Look into and run this Wardrik deployment: runs, waiting calls, policies, workflows, knowledge and resource use."
+             "Look into and run this deployment: runs, waiting calls, policies, workflows, knowledge and resource use."
          )
 
   # Operations agents/* gives, with its own rules.

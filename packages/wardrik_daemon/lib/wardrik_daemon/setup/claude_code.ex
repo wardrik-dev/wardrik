@@ -77,7 +77,7 @@ defmodule WardrikDaemon.Setup.ClaudeCode do
   defp install(%{adapter: nil}),
     do: [
       {:command, "npm install -g @agentclientprotocol/claude-agent-acp",
-       "Claude Code works with Wardrik through its ACP adapter."}
+       "Claude Code works with the daemon through its ACP adapter."}
     ]
 
   defp install(_found), do: []

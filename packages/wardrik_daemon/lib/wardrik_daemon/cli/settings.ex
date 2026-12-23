@@ -28,7 +28,7 @@ defmodule WardrikDaemon.CLI.Settings do
         summary: "replace the saved settings with those in FILE",
         details: [
           "FILE is YAML or JSON, with the keys of config.yaml. It replaces the settings saved before,",
-          "so keep every setting you need in it. If one changed, Wardrik restarts to use it."
+          "so keep every setting you need in it. If one changed, the deployment restarts to use it."
         ],
         run: &save/3
       }
@@ -47,7 +47,7 @@ defmodule WardrikDaemon.CLI.Settings do
   end
 
   defp print_problem(%{"problem" => problem}),
-    do: IO.puts(:stderr, "Wardrik runs without these settings, because #{problem}")
+    do: IO.puts(:stderr, "The deployment runs without these settings, because #{problem}")
 
   defp print_problem(_answer), do: :ok
 
@@ -58,7 +58,7 @@ defmodule WardrikDaemon.CLI.Settings do
            Context.report_done(
              cx,
              answer,
-             "Saved the settings. If one changed, Wardrik is restarting to use it."
+             "Saved the settings. If one changed, the deployment is restarting to use it."
            )
   end
 

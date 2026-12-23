@@ -11,7 +11,7 @@
   "properties": {
     "url": {
       "type": "string",
-      "description": "The HTTPS URL that notifications are posted to. Wardrik checks the URL when you add the target and before each notification. It doesn't follow redirects."
+      "description": "The HTTPS URL that notifications are posted to. The deployment checks the URL when you add the target and before each notification. It doesn't follow redirects."
     },
     "secret": {
       "type": "object",
@@ -19,7 +19,7 @@
       "required": [
         "name"
       ],
-      "description": "A secret in the owner's vault. Wardrik uses it to sign the body of each notification. Wardrik reads it each time, so a new value applies immediately.",
+      "description": "A secret in the owner's vault. The deployment signs the body of each notification with it, and reads it each time, so a new value applies immediately.",
       "properties": {
         "name": {
           "type": "string",

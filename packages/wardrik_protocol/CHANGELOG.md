@@ -7,6 +7,8 @@
   Their subject is `suggestion`, held by its owner, with the actions `suggestion.read`,
   `suggestion.put` and `suggestion.decide`.
 - The events `suggestion.made` and `suggestion.decided`.
+- The schemas' descriptions no longer name the product. They say "the deployment", since a
+  deployment may run under a name of its own.
 
 ## 0.1.14 (2026-12-22)
 

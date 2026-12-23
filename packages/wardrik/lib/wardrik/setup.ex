@@ -171,7 +171,7 @@ defmodule Wardrik.Setup do
   defp oauth(nil, _keys), do: nil
 
   defp oauth(_oauth, []),
-    do: raise(ArgumentError, "Give Wardrik :vault_keys to seal what people sign in with.")
+    do: raise(ArgumentError, "Set :vault_keys to seal what people sign in with.")
 
   defp oauth(oauth, _keys), do: oauth
 
