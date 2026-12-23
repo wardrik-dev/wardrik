@@ -63,6 +63,7 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
       "Wardrik.Digest.*",
       "Wardrik.Egress",
       "Wardrik.Egress.*",
+      "Wardrik.HostOperations",
       "Wardrik.Instance",
       "Wardrik.Instance.*",
       "Wardrik.JSON",

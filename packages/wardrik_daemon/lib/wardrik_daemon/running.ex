@@ -122,6 +122,7 @@ defmodule WardrikDaemon.Running do
               WardrikDaemon.Computers.capabilities(name, daemon, config) ++
               (opts[:capabilities] || []),
           tool_sets: WardrikDaemon.ToolSets.all(),
+          host_operations: {WardrikDaemon.HostOperations, own},
           store: store,
           vault_keys: keys,
           mcp: config.mcp,

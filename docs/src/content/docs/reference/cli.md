@@ -104,6 +104,22 @@ wardrik agent kill triage toolu_01
 wardrik approval deny triage toolu_01 --reason "Not this quarter." --conversation C1
 ```
 
+## Suggestions
+
+| Command | Does |
+| --- | --- |
+| `suggestion ls [--all]` | lists the open suggestions that agents made to your org; with `--all`, accepted, declined and failed ones too |
+| `suggestion show NAME` | shows why a suggestion would help, and the steps that accepting it runs |
+| `suggestion accept NAME` | accepts a suggestion, and runs its steps as you |
+| `suggestion decline NAME [--note NOTE]` | declines a suggestion; agents read the note |
+
+```sh
+wardrik suggestion decline newsletter-digest --note "I read newsletters myself on Sundays."
+```
+
+- Use `--org` or `--user` for another owner's suggestions.
+- No step runs unless you may run every step. See [Suggestions](/concepts/suggestions/).
+
 ## Policies
 
 | Command | Does |

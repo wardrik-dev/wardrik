@@ -13,7 +13,8 @@ defmodule Wardrik.Suggestions do
   its input, such as `workflows.put` with a workflow. Every agent with a principal can make
   suggestions to its principal with the tool `suggest`.
 
-  Accepting a suggestion runs its steps in order as whoever accepts it. Each step is authorized
+  Accepting a suggestion runs its steps in order as whoever accepts it. In a step's input, the
+  owner `"me"` is the suggestion's owner. Each step is authorized
   first, and no step runs unless that person may run every step. Declining a suggestion keeps the
   person's note, and no one can make a suggestion with the same name again. Each agent may have as
   many open suggestions as Wardrik's `:open_suggestions` option allows.

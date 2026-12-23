@@ -57,8 +57,7 @@ defmodule Wardrik.Suggestions.Tool do
             },
             "input" => %{
               "type" => "object",
-              "description" =>
-                "The operation's input. An owner of me is the person who accepts the suggestion."
+              "description" => "The operation's input. An owner of me is whoever you suggest to."
             }
           }
         }

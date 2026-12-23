@@ -29,6 +29,7 @@ defmodule WardrikDaemon.Web.Router do
       extensions: [WardrikDaemon.Web.Pages],
       deployment: {WardrikDaemon.Web.Deployment, []},
       assistant: {WardrikDaemon.Web.Assistant, :find},
+      suggestions: {WardrikDaemon.Web.SuggestionOwners, []},
       settings: [
         knowledge: {WardrikDaemon.Web.KnowledgeOwners, []},
         policies: {WardrikDaemon.Web.PolicyOwners, []},

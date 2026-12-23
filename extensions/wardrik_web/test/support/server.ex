@@ -443,6 +443,27 @@ defmodule WardrikWeb.Test.Server do
   defp reply(decision, %{"note" => "fail"}) when decision in ["agent.approve", "agent.deny"],
     do: {:error, Wardrik.Error.new(:conflict, "The agent waits on nothing.")}
 
+  defp reply("suggestions.list", %{"owner" => "me", "status" => "open"}) do
+    suggestion = %{
+      "owner" => "acme/@ana",
+      "name" => "invoice-total",
+      "made_by" => "triage",
+      "title" => "Total your invoices each week.",
+      "reason" => "38 of the 96 emails I sorted were invoices.",
+      "steps" => [%{"operation" => "workflows.put", "input" => %{"name" => "invoice-total"}}],
+      "status" => "open",
+      "made_at" => "2026-12-23T09:00:00Z"
+    }
+
+    {:ok, %{"suggestions" => [suggestion]}}
+  end
+
+  defp reply("suggestions.accept", %{"name" => "invoice-total"}),
+    do: {:ok, %{"status" => "accepted"}}
+
+  defp reply("suggestions.decline", %{"name" => "invoice-total"}),
+    do: {:ok, %{"status" => "declined"}}
+
   defp reply("agent.approve", _input),
     do: {:ok, %{"decisions" => [%{"id" => "toolu_1", "decision" => "approved"}]}}
 

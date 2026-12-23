@@ -119,6 +119,30 @@ defmodule WardrikWeb.DashboardTest do
     assert {"agent.deny", %{"agent" => "triage", "interrupt" => "toolu_1"}} in Server.list_asks()
   end
 
+  test "accepts and declines suggestions on the approvals page", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/approvals")
+    assert html =~ "Total your invoices each week."
+    assert html =~ "38 of the 96 emails I sorted were invoices."
+
+    html =
+      view
+      |> element("button", "Accept")
+      |> render_click()
+
+    assert html =~ "Accepted. Its steps ran."
+    accepted = %{"owner" => "acme/@ana", "name" => "invoice-total"}
+    assert {"suggestions.accept", accepted} in Server.list_asks()
+
+    html =
+      view
+      |> element(".suggestion form")
+      |> render_submit(%{"note" => "Not yet."})
+
+    assert html =~ "Declined."
+    declined = Map.put(accepted, "note", "Not yet.")
+    assert {"suggestions.decline", declined} in Server.list_asks()
+  end
+
   test "runs any operation from its form", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/operations/deployment.nodes")
 

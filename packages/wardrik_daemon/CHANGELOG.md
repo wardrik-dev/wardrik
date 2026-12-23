@@ -12,6 +12,14 @@
 - `wardrik_about` answers the deployment's `name`.
 - `WardrikDaemon.Config` keeps `port`, `ip` and `trusted_workers` under `http`, as `config.yaml`
   does.
+- `wardrik suggestion ls`, `show`, `accept` and `decline` go through suggestions. The dashboard's
+  Approvals page shows each open suggestion with Accept and Decline.
+- The assistant gives each worker it sets up a weekly `review` trigger, in which the worker
+  suggests a way to help more. The assistant's checks look across the deployment for a
+  suggestion, and on a deployment without workers it suggests a first worker. It can list and
+  read suggestions.
+- A suggestion's steps can create an agent with `agents.create`.
+- `agents.create` refuses a field that isn't a definition key, before it creates anything.
 
 ## 0.1.20 (2026-12-22)
 

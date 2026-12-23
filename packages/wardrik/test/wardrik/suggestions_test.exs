@@ -8,6 +8,33 @@ defmodule Wardrik.SuggestionsTest do
 
   @owner "acme/@maria"
 
+  defmodule Notes do
+    @behaviour Wardrik.HostOperations
+
+    @impl true
+    def input("notes.create", _test) do
+      %{
+        "type" => "object",
+        "properties" => %{"owner" => %{"type" => "string"}, "text" => %{"type" => "string"}},
+        "required" => ["owner", "text"]
+      }
+    end
+
+    def input(_id, _test), do: nil
+
+    @impl true
+    def check(%{input: %{"text" => "secret"}}, _test),
+      do: {:error, Wardrik.Error.new(:forbidden, "You can't write secret notes.")}
+
+    def check(_request, _test), do: :ok
+
+    @impl true
+    def run(%{operation: "notes.create", input: input}, test) do
+      send(test, {:noted, input})
+      {:ok, %{}}
+    end
+  end
+
   setup context do
     store_name = :"store #{context.test}"
     store = Wardrik.Test.Store.new(store_name)
@@ -24,7 +51,8 @@ defmodule Wardrik.SuggestionsTest do
         name: :"wardrik #{context.test}",
         store: store,
         vault_keys: [Wardrik.Vault.generate_key()],
-        open_suggestions: 2
+        open_suggestions: 2,
+        host_operations: {Notes, self()}
       )
 
     start_supervised!({Wardrik.Store, store})
@@ -183,5 +211,46 @@ defmodule Wardrik.SuggestionsTest do
 
     nobody = Wardrik.Context.new(agent_id: "x")
     assert [] = Wardrik.Suggestions.Tool.tools(nobody, wardrik.name)
+  end
+
+  test "runs the host's operations as steps, checking them first", %{scope: scope} do
+    note = fn text ->
+      %{"operation" => "notes.create", "input" => %{"owner" => "me", "text" => text}}
+    end
+
+    assert {:error, %Wardrik.Error{type: :invalid_request, message: message}} =
+             Wardrik.run(
+               scope,
+               "suggestions.put",
+               input("bare", [%{"operation" => "notes.create", "input" => %{}}])
+             )
+
+    assert message =~ "Step 1 (notes.create) doesn't read:"
+    assert message =~ ~s(The input has this JSON Schema: {)
+
+    put(scope, "noted", [note.("Buy paper.")])
+
+    assert %{"status" => "accepted"} =
+             run!(scope, "suggestions.accept", %{"owner" => @owner, "name" => "noted"})
+
+    assert_received {:noted, %{"owner" => @owner, "text" => "Buy paper."}}
+
+    put(scope, "hidden", [save_workflow("me", "first"), note.("secret")])
+
+    assert {:error, %Wardrik.Error{type: :forbidden, message: refused}} =
+             Wardrik.run(scope, "suggestions.accept", %{"owner" => @owner, "name" => "hidden"})
+
+    assert refused =~ "Step 2 (notes.create) can't run: You can't write secret notes."
+    refute workflow?(scope, "first")
+  end
+
+  test "a step's owner me is the suggestion's owner, not whoever accepts it", %{scope: scope} do
+    org = %{input("org-flow", [save_workflow("me", "org-flow")]) | "owner" => "acme"}
+    run!(scope, "suggestions.put", org)
+    run!(scope, "suggestions.accept", %{"owner" => "acme", "name" => "org-flow"})
+
+    get = %{"owner" => "acme", "name" => "org-flow"}
+    assert {:ok, %{"owner" => "acme"}} = Wardrik.run(scope, "workflows.get", get)
+    refute workflow?(scope, "org-flow")
   end
 end

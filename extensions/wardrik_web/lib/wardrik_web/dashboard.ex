@@ -13,6 +13,8 @@ defmodule WardrikWeb.Dashboard do
     * `:deployment` - `{module, opts}`, the `WardrikWeb.Deployment` of the Health and Settings
       pages, or `nil` while they're off.
     * `:title` - the dashboard's name, which the browser's tab and the top of the sidebar show.
+    * `:suggestions` - `{module, opts}`, the `WardrikWeb.Suggestions` that lists the owners whose
+      suggestions the Approvals page shows, or `nil` for the person's own.
     * `:socket_path` - the path of the endpoint's LiveView socket.
     * `:sign_in` - where to redirect people the resolver refuses.
     * `:sidebar` - `{module, function}`, the function component at the top of the sidebar, or `nil`.
@@ -31,6 +33,7 @@ defmodule WardrikWeb.Dashboard do
     settings: %{},
     deployment: nil,
     title: "Dashboard",
+    suggestions: nil,
     socket_path: "/live",
     sign_in: "/",
     sidebar: nil,
@@ -46,6 +49,7 @@ defmodule WardrikWeb.Dashboard do
           settings: %{optional(atom()) => {module(), term()}},
           deployment: {module(), term()} | nil,
           title: String.t(),
+          suggestions: {module(), term()} | nil,
           socket_path: String.t(),
           sign_in: String.t(),
           sidebar: {module(), atom()} | nil,

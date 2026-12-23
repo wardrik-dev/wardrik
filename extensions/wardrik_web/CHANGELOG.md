@@ -5,6 +5,9 @@
 - The dashboard takes `:title`, its name, which the browser's tab and the top of the sidebar show.
   It's `Dashboard` unless set.
 - The pages' messages no longer name the product. They say "the deployment".
+- The Approvals page shows open suggestions, which people accept or decline with a note. The
+  dashboard's `suggestions` option, a `WardrikWeb.Suggestions`, gives the owners whose
+  suggestions it shows.
 
 ## 0.1.16 (2026-12-22)
 
