@@ -1,14 +1,21 @@
 name: Daemon
 
 # A wardrik_daemon-v* tag builds the daemon's release tarball and image on Linux, x86_64 and
-# aarch64, and its tarball on macOS, Apple silicon, each on a runner of its own. It
-# boots each one, installs the Homebrew formula from the macOS tarball, and publishes them: the
-# tarballs, their SHA256SUMS and install.sh as a GitHub release, a pre-release
-# for a version such as 0.1.0-rc.1, and the image as
-# ghcr.io/wardrik-dev/wardrik:<version>, with :latest unless it's a
-# pre-release. A release that isn't a pre-release also updates the formula in
-# wardrik-dev/homebrew-tap, with the HOMEBREW_TAP_TOKEN secret. It also starts the
-# workflow that moves Wardrik Cloud to the version, with the CLOUD_WORKFLOW_TOKEN secret.
+# aarch64, and its tarball on macOS, Apple silicon, each on a runner of its own. It boots each
+# one and publishes them in two parts, so that a macOS runner that GitHub is slow to give doesn't
+# hold back Linux:
+#
+#   1. Linux: the image as ghcr.io/wardrik-dev/wardrik:<version>, with :latest unless it's a
+#      pre-release, and a GitHub release with the Linux tarballs, their SHA256SUMS and
+#      install.sh, a pre-release for a version such as 0.1.0-rc.1. Then it starts the workflow
+#      that moves Wardrik Cloud to the version, with the CLOUD_WORKFLOW_TOKEN secret.
+#   2. macOS: once the macOS tarball is built and the Homebrew formula installs from it, the
+#      tarball is added to the same release, and SHA256SUMS is written again to list it. A
+#      release that isn't a pre-release then updates the formula in wardrik-dev/homebrew-tap,
+#      with the HOMEBREW_TAP_TOKEN secret.
+#
+# Until the second part is done, install.sh on a Mac installs the release before it.
+# macos-catch-up.yml runs the macOS jobs of a release again when GitHub cancelled them.
 #
 # A pull request that changes this workflow, install.sh or the formula builds and checks the
 # same way, and publishes nothing.
@@ -154,7 +161,7 @@ jobs:
           name: ${{ steps.tarball.outputs.name }}
           path: ${{ steps.tarball.outputs.name }}
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
       - uses: docker/login-action@v3
         if: github.ref_type == 'tag'
@@ -259,7 +266,7 @@ jobs:
           name: ${{ steps.tarball.outputs.name }}
           path: ${{ steps.tarball.outputs.name }}
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
   # The formula homebrew/formula.sh writes, from the tarballs the build jobs booted, installed
   # from a tap of its own: it installs, passes its test, and runs as a service.
@@ -304,7 +311,7 @@ jobs:
   # and named for the version, with :latest unless it's a pre-release.
   image:
     name: image
-    needs: [build, brew]
+    needs: [build]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
@@ -327,11 +334,11 @@ jobs:
           docker buildx imagetools create "${tags[@]}" \
             "$IMAGE:sha-$GITHUB_SHA-amd64" "$IMAGE:sha-$GITHUB_SHA-arm64"
 
-  # The tarballs the build job booted, their SHA256SUMS and install.sh, as a
+  # The Linux tarballs the build job booted, their SHA256SUMS and install.sh, as a
   # release named for the tag: a pre-release for a version such as 0.1.0-rc.1.
   publish:
     name: publish
-    needs: [build, brew]
+    needs: [build]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
@@ -344,7 +351,7 @@ jobs:
 
       - uses: actions/download-artifact@v5
         with:
-          pattern: wardrik-*.tar.gz
+          pattern: wardrik-*-linux-*.tar.gz
           merge-multiple: true
 
       - env:
@@ -356,11 +363,38 @@ jobs:
           gh release create "$GITHUB_REF_NAME" wardrik-*.tar.gz SHA256SUMS packages/wardrik_daemon/install.sh \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes $prerelease
 
+  # The macOS tarball that the brew job installed, added to the release, with SHA256SUMS written
+  # again to list every tarball.
+  macos-publish:
+    name: publish (macos-aarch64)
+    needs: [build, brew, publish]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: wardrik-*-macos-*.tar.gz
+          merge-multiple: true
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
+          for tarball in wardrik-*-macos-*.tar.gz; do
+            awk -v name="$tarball" '$2 != name && $2 != "*" name' SHA256SUMS > SHA256SUMS.rest
+            mv SHA256SUMS.rest SHA256SUMS
+            sha256sum "$tarball" >> SHA256SUMS
+          done
+          gh release upload "$GITHUB_REF_NAME" wardrik-*-macos-*.tar.gz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
   # The formula for a release that isn't a pre-release, written into wardrik-dev/homebrew-tap, so
   # brew install wardrik-dev/tap/wardrik installs it.
   tap:
     name: tap
-    needs: [build, publish]
+    needs: [build, macos-publish]
     if: github.ref_type == 'tag' && !contains(needs.build.outputs.version, '-')
     runs-on: ubuntu-24.04
     steps:

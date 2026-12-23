@@ -81,15 +81,18 @@ platform() {
   echo "linux-$arch"
 }
 
-# The version of the newest daemon release, pre-releases included, which
-# GitHub's releases/latest passes over.
+# The version of the newest daemon release that has a tarball for the platform $1, pre-releases
+# included, which GitHub's releases/latest passes over. A release's macOS tarball is added after
+# its Linux ones, so until it is, a Mac installs the release before it.
 latest() {
   releases=$(curl -fsSL --proto '=https' -H 'Accept: application/vnd.github+json' \
     "https://api.github.com/repos/$repo/releases?per_page=30" 2> /dev/null) ||
     die "cannot find the newest release of $repo; set WARDRIK_VERSION to the one to install"
 
-  tag=$(printf '%s\n' "$releases" | sed -n 's/^ *"tag_name": *"wardrik_daemon-v\([^"]*\)".*/\1/p' | head -n 1)
-  [ -n "$tag" ] || die "$repo has no release yet; set WARDRIK_VERSION, or give a tarball"
+  tag=$(printf '%s\n' "$releases" |
+    sed -n "s|^ *\"browser_download_url\": *\"[^\"]*/releases/download/wardrik_daemon-v\([^/\"]*\)/wardrik-[^/\"]*-$1\\.tar\\.gz\".*|\1|p" |
+    head -n 1)
+  [ -n "$tag" ] || die "$repo has no release for $1 yet; set WARDRIK_VERSION, or give a tarball"
   echo "$tag"
 }
 
@@ -178,7 +181,7 @@ main() {
     elif [ -n "${WARDRIK_DOWNLOAD_URL:-}" ]; then
       die "WARDRIK_DOWNLOAD_URL needs WARDRIK_VERSION beside it"
     else
-      version=$(latest)
+      version=$(latest "$target")
     fi
     name="wardrik-$version-$target.tar.gz"
     base=${WARDRIK_DOWNLOAD_URL:-https://github.com/$repo/releases/download/wardrik_daemon-v$version}

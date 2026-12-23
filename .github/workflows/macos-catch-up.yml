@@ -1,0 +1,84 @@
+name: macOS catch-up
+
+# Every hour, this workflow checks that the newest daemon release has its macOS tarball. The
+# Daemon workflow publishes a release's Linux image and tarballs without waiting for macOS, and
+# adds the macOS tarball when its jobs pass. GitHub cancels a job that no macOS runner picks up in
+# time, so those jobs can end without the tarball.
+#
+#   * When the release has no macOS tarball and its Daemon run has ended, this workflow runs the
+#     run's failed and cancelled jobs again. The Linux jobs passed, so only the macOS jobs, and
+#     the jobs that wait for them, run.
+#   * When the run is still going, it waits for the next hour.
+#   * When the release is more than 3 days old and still has no macOS tarball, it opens an issue,
+#     once, so that someone looks at it. GitHub runs a run's jobs again for 30 days only.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+concurrency:
+  group: macos-catch-up
+  cancel-in-progress: false
+
+jobs:
+  catch-up:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '
+            [.[] | select(.tag_name | startswith("wardrik_daemon-v")) | select(.draft | not)][0]
+            | {tag: .tag_name, published: .published_at,
+               macos: any(.assets[]; .name | endswith("-macos-aarch64.tar.gz"))}')
+          if [ -z "$release" ] || [ "$release" = null ]; then
+            echo "There is no daemon release."
+            exit 0
+          fi
+
+          tag=$(jq -r .tag <<< "$release")
+          if [ "$(jq -r .macos <<< "$release")" = true ]; then
+            echo "$tag has its macOS tarball."
+            exit 0
+          fi
+
+          published=$(date -d "$(jq -r .published <<< "$release")" +%s)
+          days=$(( ($(date +%s) - published) / 86400 ))
+          echo "$tag has no macOS tarball, $days days after it was published."
+
+          if [ "$days" -ge 3 ]; then
+            title="$tag has no macOS tarball"
+            open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
+              --json title --jq "map(select(.title == \"$title\")) | length")
+            if [ "$open" = 0 ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body \
+                "The macOS jobs of the Daemon run for $tag haven't passed in $days days. Macs install the release before it until they do. Read the run's macOS jobs, fix what fails, and run them again."
+            fi
+          fi
+
+          if [ "$days" -ge 30 ]; then
+            echo "GitHub no longer runs the jobs of a run more than 30 days old."
+            exit 0
+          fi
+
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow daemon.yml --branch "$tag" \
+            --event push --limit 1 --json databaseId,status --jq '.[0]')
+          if [ -z "$run" ] || [ "$run" = null ]; then
+            echo "There is no Daemon run for $tag."
+            exit 0
+          fi
+
+          id=$(jq -r .databaseId <<< "$run")
+          if [ "$(jq -r .status <<< "$run")" != completed ]; then
+            echo "Daemon run $id is still going."
+            exit 0
+          fi
+
+          echo "Running the failed and cancelled jobs of Daemon run $id again."
+          gh run rerun "$id" --repo "$GITHUB_REPOSITORY" --failed
