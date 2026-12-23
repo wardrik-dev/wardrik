@@ -36,7 +36,7 @@ defmodule WardrikDaemon.CLI.OccupantTest do
       told = Occupant.describe_occupant(@occupant, %{"HOME" => "/home/jon"}, "wardrik", false)
 
       assert told == """
-             Another Wardrik service is running here, from /opt/wardrik/0.1.0-rc.5 (pid 977).
+             Another daemon is running here, from /opt/wardrik/0.1.0-rc.5 (pid 977).
                Use it:      HOME=/home/ops wardrik status
                Replace it:  kill 977, then wardrik init again\
              """

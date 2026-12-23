@@ -15,7 +15,7 @@ export type Owner = string;
  */
 export type Source = "config" | "runtime";
 /**
- * An agent ID. Wardrik treats it as an opaque string.
+ * An agent ID. Treat it as an opaque string.
  */
 export type AgentId = string;
 /**
@@ -156,7 +156,7 @@ export interface Cost {
    */
   micro_usd: number;
   /**
-   * provider when the provider reported the cost, catalog when Wardrik priced the tokens at the model catalog's prices, tool when the tool reported the cost.
+   * provider when the provider reported the cost, catalog when the deployment priced the tokens at the model catalog's prices, tool when the tool reported the cost.
    */
   source: "provider" | "catalog" | "tool";
 }
@@ -165,7 +165,7 @@ export interface Cost {
  */
 export interface Principal {
   /**
-   * The person's ID, such as user_42, or provider:subject for a person known by the service they used to reach Wardrik, such as slack:T0123/U024BE7LH.
+   * The person's ID, such as user_42, or provider:subject for a person known by the service they used to reach the deployment, such as slack:T0123/U024BE7LH.
    */
   id: string;
   /**
@@ -544,7 +544,7 @@ export interface AgentDefinition {
    */
   timeout?: number;
   /**
-   * Seconds a turn waits for a person to answer before Wardrik rejects its pending calls, or infinity to wait until someone answers. Defaults to the server's setting.
+   * Seconds a turn waits for a person to answer before its pending calls are rejected, or infinity to wait until someone answers. Defaults to the server's setting.
    */
   approval_timeout?: number | "infinity";
   /**
@@ -1121,7 +1121,7 @@ export interface Cancelled {
   cancelled: string[];
 }
 /**
- * A request from a chat app. It holds the raw body and the headers, with lowercase header names. Over HTTP, the chat app sends its request directly. Wardrik builds this input from it.
+ * A request from a chat app. It holds the raw body and the headers, with lowercase header names. Over HTTP, the chat app sends its request directly, and the deployment builds this input from it.
  */
 export interface ChannelRequest {
   /**
@@ -1373,7 +1373,7 @@ export interface Forgotten {
   }[];
 }
 /**
- * A webhook request. It holds the raw body and the headers, with lowercase header names. Over HTTP, the service sends its request directly. Wardrik builds this input from it.
+ * A webhook request. It holds the raw body and the headers, with lowercase header names. Over HTTP, the service sends its request directly, and the deployment builds this input from it.
  */
 export interface HookRequest {
   /**
@@ -1577,11 +1577,11 @@ export interface NotifyTarget {
  */
 export interface NotifyTargetInput {
   /**
-   * The HTTPS URL that notifications are posted to. Wardrik checks the URL when you add the target and before each notification. It doesn't follow redirects.
+   * The HTTPS URL that notifications are posted to. The deployment checks the URL when you add the target and before each notification. It doesn't follow redirects.
    */
   url: string;
   /**
-   * A secret in the owner's vault. Wardrik uses it to sign the body of each notification. Wardrik reads it each time, so a new value applies immediately.
+   * A secret in the owner's vault. The deployment signs the body of each notification with it, and reads it each time, so a new value applies immediately.
    */
   secret?: {
     /**
@@ -1617,7 +1617,7 @@ export interface PolicyEntry {
    */
   policy: {};
   /**
-   * The agents that use this policy, of those the caller may see. An agent uses a policy when its definition names the policy and Wardrik picks this owner's policy for that name.
+   * The agents that use this policy, of those the caller may see. An agent uses a policy when its definition names the policy and the deployment picks this owner's policy for that name.
    */
   agents: {
     id: AgentId;
@@ -1788,7 +1788,7 @@ export interface Provider {
    */
   issuer?: string;
   /**
-   * The API or MCP server that the tokens are for. If you don't set issuer, Wardrik finds it from this URL.
+   * The API or MCP server that the tokens are for. If you don't set issuer, the deployment finds it from this URL.
    */
   resource?: string;
   /**
@@ -1800,7 +1800,7 @@ export interface Provider {
    */
   token_endpoint?: string;
   /**
-   * The OAuth app's client ID. If you leave it empty, Wardrik registers itself as a client, if the service allows it.
+   * The OAuth app's client ID. If you leave it empty, the deployment registers itself as a client, if the service allows it.
    */
   client_id?: string;
   /**
@@ -1825,7 +1825,7 @@ export interface Provider {
    */
   flow: "browser" | "device";
   /**
-   * Extra parameters for the browser sign-in, for example access_type: offline. You can't override the parameters Wardrik sets.
+   * Extra parameters for the browser sign-in, for example access_type: offline. You can't override the parameters that the deployment sets.
    */
   authorization_params?: {
     [k: string]: string;
@@ -1837,7 +1837,7 @@ export interface ProviderInput2 {
    */
   issuer?: string;
   /**
-   * The API or MCP server that the tokens are for. If you don't set issuer, Wardrik finds it from this URL.
+   * The API or MCP server that the tokens are for. If you don't set issuer, the deployment finds it from this URL.
    */
   resource?: string;
   /**
@@ -1849,11 +1849,11 @@ export interface ProviderInput2 {
    */
   token_endpoint?: string;
   /**
-   * The OAuth app's client ID. If you leave it empty, Wardrik registers itself as a client, if the service allows it.
+   * The OAuth app's client ID. If you leave it empty, the deployment registers itself as a client, if the service allows it.
    */
   client_id?: string;
   /**
-   * The OAuth app's client secret, stored in the owner's vault. Wardrik reads it each time it is used, so a new value applies immediately. It is only sent to the token endpoint.
+   * The OAuth app's client secret, stored in the owner's vault. The deployment reads it each time it is used, so a new value applies immediately. It is only sent to the token endpoint.
    */
   client_secret?: {
     /**
@@ -1874,7 +1874,7 @@ export interface ProviderInput2 {
    */
   flow?: "browser" | "device";
   /**
-   * Extra parameters for the browser sign-in, for example access_type: offline. You can't override the parameters Wardrik sets.
+   * Extra parameters for the browser sign-in, for example access_type: offline. You can't override the parameters that the deployment sets.
    */
   authorization_params?: {
     [k: string]: string;
@@ -2210,7 +2210,7 @@ export interface Runtime {
   agents: AgentRuntime[];
 }
 /**
- * The value to seal, and its purpose. Wardrik reads a secret only for its purpose, so a client secret is never read as an API key.
+ * The value to seal, and its purpose. The deployment reads a secret only for its purpose, so a client secret is never read as an API key.
  */
 export interface SecretInput {
   value: string;
@@ -2251,7 +2251,7 @@ export interface Server {
    */
   auth: "oauth" | "secret" | "broker" | "none";
   /**
-   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.
+   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before the deployment kept these has only its URL, and auth where the deployment could tell it.
    */
   settings?: {
     url?: string;
@@ -2298,7 +2298,7 @@ export interface ServerInput {
       }
     | {
         /**
-         * The owner signs in with OAuth in a browser and Wardrik stores the token. With no fields set, Wardrik discovers the server's authorization server from its URL and registers itself as a client. If the service publishes no metadata or doesn't allow client registration, set provider to an existing OAuth app, or give the app's issuer or endpoints, client_id and client_secret.
+         * The owner signs in with OAuth in a browser and the deployment stores the token. With no fields set, the deployment discovers the server's authorization server from its URL and registers itself as a client. If the service publishes no metadata or doesn't allow client registration, set provider to an existing OAuth app, or give the app's issuer or endpoints, client_id and client_secret.
          */
         oauth: {
           /**
@@ -2322,7 +2322,7 @@ export interface ServerInput {
            */
           client_id?: string;
           /**
-           * The OAuth app's client secret, stored in the owner's vault. Wardrik reads it each time it is used, so a new value applies immediately. It is only sent to the token endpoint.
+           * The OAuth app's client secret, stored in the owner's vault. The deployment reads it each time it is used, so a new value applies immediately. It is only sent to the token endpoint.
            */
           client_secret?: {
             /**
@@ -2335,7 +2335,7 @@ export interface ServerInput {
            */
           client_auth?: "post" | "basic";
           /**
-           * Extra parameters for the browser sign-in, such as access_type: offline. Parameters Wardrik sets can't be overridden.
+           * Extra parameters for the browser sign-in, such as access_type: offline. You can't override the parameters that the deployment sets.
            */
           authorization_params?: {
             [k: string]: string;
@@ -3428,7 +3428,7 @@ export interface MessageDeltaData {
   delta: string;
 }
 /**
- * The model failed to answer, and Wardrik asks it again after a wait.
+ * The model failed to answer, and the deployment asks it again after a wait.
  */
 export interface MessageRetryingData {
   message: MessageRef;
@@ -4070,7 +4070,7 @@ export interface WorkflowSavedData {
  */
 export interface AgentRecord {
   /**
-   * Its ID, as Wardrik's operations take it.
+   * Its ID, as the operations take it.
    */
   id: string;
   /**
@@ -4235,7 +4235,7 @@ export interface DocsPages {
   }[];
 }
 /**
- * One page of Wardrik's documentation.
+ * One page of the documentation.
  */
 export interface DocsPage {
   title: string;
@@ -4249,6 +4249,10 @@ export interface DocsPage {
  * Settings with the keys of config.yaml. A setting you leave out uses its default, or the value in config.yaml.
  */
 export interface ConfigInput {
+  /**
+   * The name that people see for the deployment: the title of its MCP server, the name of each OAuth client that it registers unless oauth.client_name is set, and the title of its sign-in page.
+   */
+  name?: string;
   /**
    * How much each node takes on.
    */
@@ -4266,7 +4270,7 @@ export interface ConfigInput {
      */
     max_cpu?: number;
     /**
-     * The seconds an agent stays idle before Wardrik shrinks its memory use. Never unless set.
+     * The seconds an agent stays idle before the deployment shrinks its memory use. Never unless set.
      */
     hibernate_after?: number;
   };
@@ -4697,7 +4701,7 @@ export interface Health {
      */
     link?: string;
     /**
-     * Whether Wardrik uses it only after a restart.
+     * Whether the deployment uses it only after a restart.
      */
     restart: boolean;
   }[];
@@ -4764,7 +4768,7 @@ export interface Api {
    */
   source: "config" | "runtime";
   /**
-   * The URL that calls go to. Wardrik sends secrets only to this URL.
+   * The URL that calls go to. The deployment sends secrets only to this URL.
    */
   base_url: string;
   /**
@@ -4840,7 +4844,7 @@ export interface Api {
     description: string;
   }[];
   /**
-   * The operations to offer, by name or glob, such as issues_*. Every operation Wardrik can sign in to unless set.
+   * The operations to offer, by name or glob, such as issues_*. Every operation that the deployment can sign in to unless set.
    */
   only?: string[];
   /**
@@ -4905,7 +4909,7 @@ export interface ApiInput2 {
    */
   discovery?: string;
   /**
-   * The URL that calls go to. Wardrik sends secrets only to this URL.
+   * The URL that calls go to. The deployment sends secrets only to this URL.
    */
   base_url: string;
   /**
@@ -4981,7 +4985,7 @@ export interface ApiInput2 {
     description: string;
   }[];
   /**
-   * The operations to offer, by name or glob, such as issues_*. Every operation Wardrik can sign in to unless set.
+   * The operations to offer, by name or glob, such as issues_*. Every operation that the deployment can sign in to unless set.
    */
   only?: string[];
   /**
@@ -5133,7 +5137,7 @@ export interface ChannelInput {
         per: "member";
       };
   /**
-   * The prompts suggested when a member starts a conversation with the app. Wardrik's own unless set.
+   * The prompts suggested when a member starts a conversation with the app. Built-in prompts unless set.
    */
   prompts?: string[];
   /**
@@ -5219,7 +5223,7 @@ export interface Channel {
         per: "member";
       };
   /**
-   * The prompts suggested when a member starts a conversation with the app. Wardrik's own unless set.
+   * The prompts suggested when a member starts a conversation with the app. Built-in prompts unless set.
    */
   prompts?: string[];
   /**

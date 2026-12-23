@@ -83,7 +83,12 @@ defmodule Wardrik.Operations.Secrets do
 
   # Without keys, Wardrik starts no vault.
   defp sealing(%Wardrik{vault_keys: []}),
-    do: {:error, Error.new(:not_supported, "Sealing secrets needs Wardrik's :vault_keys.")}
+    do:
+      {:error,
+       Error.new(
+         :not_supported,
+         "This deployment can't seal secrets, because it has no vault keys."
+       )}
 
   defp sealing(_wardrik), do: :ok
 

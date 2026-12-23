@@ -283,7 +283,7 @@ defmodule WardrikDaemon.RequiredSecrets do
         purpose: "signing_secret",
         uses: ["the events posted to a URL"],
         ask:
-          "A secret that signs the events Wardrik posts. Make up a long random one, and give the receiver the same."
+          "A secret that signs the events that the deployment posts. Make up a long random one, and give the receiver the same."
       }
     ]
   end

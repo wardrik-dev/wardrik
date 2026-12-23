@@ -68,7 +68,7 @@ defmodule WardrikDaemon.SetupTest do
     assert {:ok, [claude, codex], []} = Setup.plan([MCPClients], machine(context), &yes/1)
     assert {:command, claude_command, why} = claude
     assert claude_command == "claude mcp add --scope user wardrik -- #{wardrik} mcp serve"
-    assert why =~ "Connects Claude Code to Wardrik."
+    assert why =~ "Connects Claude Code to the daemon."
     assert {:command, codex_command, _why} = codex
     assert codex_command == "codex mcp add wardrik -- #{wardrik} mcp serve"
 

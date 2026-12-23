@@ -112,7 +112,7 @@ defmodule WardrikDaemon.CLI.Init do
   defp provider(%{provider: name}, _cx) do
     case Enum.find(ModelCatalog.list_providers(), &(Atom.to_string(elem(&1, 0)) == name)) do
       {provider, variable} -> {:ok, provider, variable}
-      nil -> {:error, "--provider #{name} isn't a model provider Wardrik calls."}
+      nil -> {:error, "--provider #{name} isn't a model provider that the daemon can call."}
     end
   end
 
@@ -355,7 +355,7 @@ defmodule WardrikDaemon.CLI.Init do
     Context.puts(cx, "The daemon runs, and read what init wrote.")
 
     for problem <- Map.get(answer, "problems", []),
-        do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "Wardrik ", problem])
+        do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "The deployment ", problem])
 
     :ok
   end

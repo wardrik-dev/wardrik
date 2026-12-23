@@ -29,7 +29,7 @@
     },
     "agents": {
       "type": "array",
-      "description": "The agents that use this policy, of those the caller may see. An agent uses a policy when its definition names the policy and Wardrik picks this owner's policy for that name.",
+      "description": "The agents that use this policy, of those the caller may see. An agent uses a policy when its definition names the policy and the deployment picks this owner's policy for that name.",
       "items": {
         "type": "object",
         "additionalProperties": false,

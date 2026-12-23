@@ -80,7 +80,7 @@ defmodule WardrikDaemon.Agents do
   end
 
   defp log(problem) do
-    Logger.warning("Wardrik #{problem}")
+    Logger.warning("The deployment #{problem}")
     problem
   end
 

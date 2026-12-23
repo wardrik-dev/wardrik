@@ -63,6 +63,7 @@ notify:
 
 | Key | Default | Description |
 | --- | --- | --- |
+| `name` | `Wardrik` | the name that people see for the deployment: its MCP server's title, the name of each OAuth client it registers unless `oauth.client_name` is set, and its sign-in page's title |
 | `org` | `default` | the deployment's org |
 | [`orgs`](#orgs) | `{}` | additional orgs |
 | [`roles`, `bindings`](#roles-and-bindings) | `{}`, `[]` | access control |
@@ -471,6 +472,8 @@ oauth:
   add their own OAuth apps, even without `providers`. A deployment with a `base_url` needs no `oauth`
   section for that.
 - Browser sign-ins redirect to `{base_url}/oauth/callback`.
+- `client_name` is the name that a service shows for each client the deployment registers. It's
+  `name` unless set.
 
 ## broker
 

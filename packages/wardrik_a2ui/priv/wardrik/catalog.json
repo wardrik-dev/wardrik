@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wardrik.tech/a2ui/v1/catalog.json",
   "protocolVersion": "1.0",
-  "title": "Wardrik catalog",
+  "title": "Built-in catalog",
   "description": "A2UI's basic catalog, with Chart for values over time, Table for rows of records and KeyValue for labeled values.",
   "catalogId": "https://wardrik.tech/a2ui/v1/catalog.json",
   "instructions": "This catalog holds every component and function of A2UI's basic catalog, with Chart, Table and KeyValue. Use Chart for values over time: give each series a label and its points, as a list of objects with t, an ISO 8601 date or time or a Unix time in milliseconds, and v, a number. Bind points with @path to stream them in with updateDataModel. Use at most 8 series, and put values of different units in different charts. Use Table for records that share fields, such as orders or open issues: name each column's key in the rows, and bind rows with @path to change them with updateDataModel. Use KeyValue for a few facts about one thing, such as an order's status, total and owner.",

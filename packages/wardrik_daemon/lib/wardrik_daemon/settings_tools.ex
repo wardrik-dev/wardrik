@@ -182,7 +182,7 @@ defmodule WardrikDaemon.SettingsTools do
       name: "config_save",
       group: @group,
       description:
-        "Save the deployment's settings in place of those saved before. Call config_read first, change its saved settings, and send all of them: a setting you leave out is removed. Wardrik then restarts, which takes a few seconds. Keys never go in settings. media needs the deployment's secret MEDIA_TOKEN for a service, or MEDIA_ACCESS_KEY_ID and MEDIA_SECRET_ACCESS_KEY for a bucket: call secret_request for each, with purpose api_key and owner deployment. events needs the deployment's secret EVENTS_SECRET, which signs each request: call secret_request with purpose signing_secret and owner deployment.",
+        "Save the deployment's settings in place of those saved before. Call config_read first, change its saved settings, and send all of them: a setting you leave out is removed. The deployment then restarts, which takes a few seconds. Keys never go in settings. media needs the deployment's secret MEDIA_TOKEN for a service, or MEDIA_ACCESS_KEY_ID and MEDIA_SECRET_ACCESS_KEY for a bucket: call secret_request for each, with purpose api_key and owner deployment. events needs the deployment's secret EVENTS_SECRET, which signs each request: call secret_request with purpose signing_secret and owner deployment.",
       schema: Operations.get("config.save").input,
       run: fn args, _context ->
         run(me, args, fn operations, _owner -> save_settings(operations, args) end)

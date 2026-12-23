@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A reason with no words is described as "It failed for an unknown reason." Messages that people
+  and models read no longer name the product, since a deployment may run under a name of its own.
+
 ## 0.1.9 (2026-12-22)
 
 - A message whose metadata has `:call` names a tool call that the agent makes itself. Its turn

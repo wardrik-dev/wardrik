@@ -152,7 +152,7 @@ defmodule WardrikWeb.HealthLive do
     <div :if={@error} class="flash error" role="alert">{@error}</div>
 
     <div :if={@restart != []} class="flash info" role="status">
-      Wardrik reads the secrets in config.yaml as it starts. Restart it to use {Enum.join(
+      The deployment reads the secrets in config.yaml as it starts. Restart it to use {Enum.join(
         @restart,
         ", "
       )}.

@@ -96,7 +96,7 @@ defmodule WardrikDaemon.CLI.Context do
     occupant = Occupant.find(cx.env)
 
     if occupant && Occupant.serves?(occupant, cx.env) do
-      "Wardrik is running (pid #{occupant.pid}) but doesn't answer yet. It's starting up, or stopping. Try again in a few seconds, or see what it logs with `#{cx.program} logs`."
+      "The daemon is running (pid #{occupant.pid}) but doesn't answer yet. It's starting up, or stopping. Try again in a few seconds, or see what it logs with `#{cx.program} logs`."
     end
   end
 

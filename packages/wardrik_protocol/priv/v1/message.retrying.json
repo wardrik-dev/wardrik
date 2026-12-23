@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:message.retrying",
   "title": "wardrik.message.retrying",
-  "description": "The model failed to answer, and Wardrik asks it again after a wait.",
+  "description": "The model failed to answer, and the deployment asks it again after a wait.",
   "type": "object",
   "properties": {
     "message": {

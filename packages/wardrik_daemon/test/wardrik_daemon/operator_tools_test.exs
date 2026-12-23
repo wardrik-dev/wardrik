@@ -306,6 +306,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
       assert about["config_file"] == Path.join(context.env["WARDRIK_CONFIG_DIR"], "config.yaml")
       assert about["agent_files"] == Path.join(context.env["WARDRIK_CONFIG_DIR"], "agents")
       assert about["org"] == "acme"
+      assert about["name"] == "Wardrik"
       assert about["dashboard"] =~ "/web"
     end
 

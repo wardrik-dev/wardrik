@@ -15,6 +15,7 @@ defmodule WardrikWeb.DeploymentLive do
   ]
 
   @sections [
+    %{id: "deployment", title: "Deployment", fields: ~w(name)},
     %{
       id: "capacity",
       title: "Capacity",
@@ -55,7 +56,7 @@ defmodule WardrikWeb.DeploymentLive do
 
   @impl true
   def handle_params(%{"restarted" => _}, _uri, %{assigns: %{notice: nil}} = socket) do
-    notice = {:info, "Saved. Wardrik restarted, and uses the new settings."}
+    notice = {:info, "Saved. The deployment restarted, and uses the new settings."}
     {:noreply, assign(socket, notice: notice)}
   end
 
@@ -115,16 +116,16 @@ defmodule WardrikWeb.DeploymentLive do
       put_flash(
         socket,
         :info,
-        "Read the files again. If config.yaml or a policy changed, Wardrik is restarting."
+        "Read the files again. If config.yaml or a policy changed, the deployment is restarting."
       )
 
   defp show_reloaded(socket, {:ok, %{"problems" => problems}}),
-    do: put_flash(socket, :error, Enum.map_join(problems, " ", &"Wardrik #{&1}"))
+    do: put_flash(socket, :error, Enum.map_join(problems, " ", &"The deployment #{&1}"))
 
   defp show_reloaded(socket, {:error, error}), do: put_flash(socket, :error, error.message)
 
   defp save(%{assigns: %{saved: saved}} = socket, saved),
-    do: assign(socket, notice: {:info, "Nothing changed, so Wardrik keeps running."})
+    do: assign(socket, notice: {:info, "Nothing changed, so the deployment keeps running."})
 
   defp save(socket, settings) do
     case run(socket, "config.save", settings) do
@@ -133,7 +134,7 @@ defmodule WardrikWeb.DeploymentLive do
 
         socket
         |> show(settings)
-        |> assign(notice: {:info, "Saved. Wardrik is restarting to use the new settings."})
+        |> assign(notice: {:info, "Saved. The deployment is restarting to use the new settings."})
         |> push_patch(to: path)
 
       {:error, error} ->
@@ -143,7 +144,7 @@ defmodule WardrikWeb.DeploymentLive do
 
   defp describe_chat(%{assigns: assigns}) do
     [
-      "The person is writing from the dashboard's Settings page. It shows how much this deployment takes on, how its agents call models, and where their computers keep what they share. Saving a change there restarts Wardrik on every node.",
+      "The person is writing from the dashboard's Settings page. It shows how much this deployment takes on, how its agents call models, and where their computers keep what they share. Saving a change there restarts the deployment on every node.",
       describe_problem(assigns.error, assigns.problem),
       describe_settings(
         "config.yaml sets these, and the page can't change them:",
@@ -158,7 +159,7 @@ defmodule WardrikWeb.DeploymentLive do
   defp describe_problem(nil, nil), do: nil
 
   defp describe_problem(nil, problem),
-    do: "Wardrik runs without the settings saved here, because #{problem}"
+    do: "The deployment runs without the settings saved here, because #{problem}"
 
   defp describe_problem(error, _problem), do: "The page couldn't read the settings: #{error}"
 
@@ -195,14 +196,14 @@ defmodule WardrikWeb.DeploymentLive do
     ~H"""
     <.head
       title="Settings"
-      lead="How much this deployment takes on, how its agents call models, and where their computers keep what they share. Wardrik reads these settings as it starts, so saving a change restarts it on every node. That takes a few seconds, and agents then go on with their work."
+      lead="How much this deployment takes on, how its agents call models, and where their computers keep what they share. The deployment reads these settings as it starts, so saving a change restarts it on every node. That takes a few seconds, and agents then go on with their work."
     >
       <:actions>
         <button
           :if={!@error}
           class="btn"
           phx-click="reload"
-          data-confirm="Read config.yaml, policies and agent files again? If config.yaml or a policy changed, Wardrik restarts."
+          data-confirm="Read config.yaml, policies and agent files again? If config.yaml or a policy changed, the deployment restarts."
         >
           Reload files
         </button>
@@ -210,7 +211,7 @@ defmodule WardrikWeb.DeploymentLive do
     </.head>
     <div :if={@error} class="flash error" role="alert">{@error}</div>
     <div :if={@problem} id="settings-problem" class="flash error" role="alert">
-      Wardrik runs without the settings saved here, because {@problem}
+      The deployment runs without the settings saved here, because {@problem}
     </div>
 
     <form :if={!@error} id="settings-form" phx-change="change" phx-submit="save">

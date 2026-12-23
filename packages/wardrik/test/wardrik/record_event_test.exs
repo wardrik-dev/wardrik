@@ -104,11 +104,11 @@ defmodule Wardrik.RecordEventTest do
              run!(scope, "agent.runs", %{"agent" => "acme/shop"})
   end
 
-  test "refuses Wardrik's own types, and types that aren't dotted lowercase words" do
+  test "refuses built-in types, and types that aren't dotted lowercase words" do
     context =
       Wardrik.Context.new(agent_id: "acme/shop", model: @model, span: WardrikCore.Span.root())
 
-    assert_raise ArgumentError, ~r/Wardrik's own/, fn ->
+    assert_raise ArgumentError, ~r/built-in event type/, fn ->
       Wardrik.record_event(context, "wardrik.run.started", %{})
     end
 

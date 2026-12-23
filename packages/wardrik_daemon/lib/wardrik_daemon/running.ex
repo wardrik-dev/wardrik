@@ -157,7 +157,7 @@ defmodule WardrikDaemon.Running do
           key_source: {WardrikDaemon.Keys, wardrik: name, deployment: config.deployment_keys},
           authorizer:
             {WardrikDaemon.Authorizer, %{access: config.access, store: daemon, orgs: orgs}},
-          trusted_workers: config.trusted_workers,
+          trusted_workers: config.http[:trusted_workers],
           egress: WardrikDaemon.Egress.check(config),
           directory: {WardrikDaemon.AgentNames, %{store: daemon, org: config.org}},
           declarations: {Agents, agents}
@@ -196,8 +196,8 @@ defmodule WardrikDaemon.Running do
         docs: docs,
         editor: editor,
         health: health,
-        port: config.port,
-        ip: config.ip
+        port: config.http[:port],
+        ip: config.http[:ip]
       ] ++ build_cluster_opts(config.cluster) ++ drain(opts[:shutdown_timeout])
 
     surfaces =
@@ -304,7 +304,7 @@ defmodule WardrikDaemon.Running do
 
   defp restart(name, {:ok, _changed}, _started) do
     Logger.info(
-      "Wardrik restarts to read config.yaml, policies/, workflows/ and saved settings as they are now."
+      "The deployment restarts to read config.yaml, policies/, workflows/ and saved settings as they are now."
     )
 
     :ok = restart(name)

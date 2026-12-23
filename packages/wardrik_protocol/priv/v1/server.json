@@ -37,7 +37,7 @@
     },
     "settings": {
       "type": "object",
-      "description": "What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before Wardrik kept these has only its URL, and auth where Wardrik could tell it.",
+      "description": "What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before the deployment kept these has only its URL, and auth where the deployment could tell it.",
       "properties": {
         "url": {
           "type": "string"

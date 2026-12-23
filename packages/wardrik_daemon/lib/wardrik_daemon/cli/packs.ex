@@ -549,7 +549,7 @@ defmodule WardrikDaemon.CLI.Packs do
 
     with {:ok, answer} <- Context.call(cx, "deployment.reload", %{}) do
       for problem <- Map.get(answer, "problems", []),
-          do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "Wardrik ", problem])
+          do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "The deployment ", problem])
 
       if Restart.restarts?(cx, wrote), do: Restart.await(cx, token), else: :ok
     end

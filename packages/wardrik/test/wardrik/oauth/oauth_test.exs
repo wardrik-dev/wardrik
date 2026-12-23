@@ -179,7 +179,7 @@ defmodule Wardrik.OAuthTest do
 
       assert_receive {:registered,
                       %{
-                        "client_name" => "Wardrik",
+                        "client_name" => "agents.test",
                         "redirect_uris" => ["https://agents.test/oauth/callback"],
                         "token_endpoint_auth_method" => "none"
                       }}
@@ -210,7 +210,7 @@ defmodule Wardrik.OAuthTest do
 
       assert JSON.decode!(conn.resp_body) == %{
                "client_id" => "https://agents.test/oauth/client",
-               "client_name" => "Wardrik",
+               "client_name" => "agents.test",
                "redirect_uris" => ["https://agents.test/oauth/callback"],
                "grant_types" => [
                  "authorization_code",

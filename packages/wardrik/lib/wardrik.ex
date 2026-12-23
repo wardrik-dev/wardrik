@@ -121,7 +121,9 @@ defmodule Wardrik do
                 ],
                 client_name: [
                   type: :string,
-                  doc: "The name a service shows for clients Wardrik registers."
+                  doc:
+                    "The name that a service shows for each client that the deployment " <>
+                      "registers. Unless set, it's the host of `:page`."
                 ],
                 req_options: [
                   type: :keyword_list,
@@ -657,7 +659,7 @@ defmodule Wardrik do
   end
 
   defp check_host_event_type!("wardrik." <> _rest = type),
-    do: raise(ArgumentError, "#{type} is one of Wardrik's own event types. Use your own prefix.")
+    do: raise(ArgumentError, "#{type} is a built-in event type. Use your own prefix.")
 
   defp check_host_event_type!(type) when is_binary(type) do
     if !Regex.match?(@host_event_type, type),

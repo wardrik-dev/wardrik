@@ -36,7 +36,7 @@ defmodule WardrikDaemon.Setup.MCPClients do
     for client <- clients,
         do:
           {:command, "#{client.add} #{serve}",
-           "Connects #{client.name} to Wardrik. It can do everything the wardrik command can."}
+           "Connects #{client.name} to the daemon. It can do everything the wardrik command can."}
   end
 
   defp find_program(machine) do

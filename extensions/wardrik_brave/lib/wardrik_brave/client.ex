@@ -87,7 +87,7 @@ defmodule WardrikBrave.Client do
   def no_key(%{key_help: help}) when is_binary(help), do: "Web search has no key yet. " <> help
 
   def no_key(_settings),
-    do: "Web search has no key yet. Whoever runs Wardrik gives it one, as brave.api_key."
+    do: "Web search has no key yet. Whoever runs the deployment gives it one, as brave.api_key."
 end
 
 defmodule WardrikBrave.Unavailable do

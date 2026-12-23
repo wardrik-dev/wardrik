@@ -1,4 +1,4 @@
-Wardrik runs AI agents for the people of an organization. Each tool runs one Wardrik operation with your access.
+This deployment runs AI agents for the people of an organization. Each tool runs one operation with your access.
 
 - An agent has an owner, a name and a definition. The definition sets its model, tools, policy, triggers and instructions. Find agents with agents_list and agents_find. Make one with agents_create, and change one with agent_define.
 - Send an agent a message with agent_ask. Read what it did with agent_timeline or agent_events.

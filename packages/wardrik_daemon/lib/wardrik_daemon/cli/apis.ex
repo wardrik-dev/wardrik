@@ -38,7 +38,7 @@ defmodule WardrikDaemon.CLI.APIs do
         summary:
           "save an API from the URL of its --openapi or --discovery description, or replace it",
         details: [
-          "--base-url is where calls go. Wardrik sends secrets only there.",
+          "--base-url is where calls go. The deployment sends secrets only there.",
           "Each --only is an operation to offer, by name or glob, such as issues_*. Without one, it",
           "offers every operation it can sign in to. Each --read-only is an operation that changes",
           "nothing, beyond GETs.",

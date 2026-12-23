@@ -6,7 +6,7 @@ defmodule WardrikDaemon.HelpTools do
 
   | Tool | What it does |
   | --- | --- |
-  | `wardrik_about` | This deployment's version, org, URLs, and where its config, agent files, keys, store and logs are. |
+  | `wardrik_about` | This deployment's name, version, org, URLs, and where its config, agent files, keys, store and logs are. |
   | `wardrik_doctor` | Runs the checks `wardrik doctor` runs: the config, keys, MCP servers, channels and agent files. |
   | `docs_search` | Finds the documentation pages that answer a question, with each page's URL. |
   | `docs_read` | Reads one documentation page as Markdown. |
@@ -31,7 +31,7 @@ defmodule WardrikDaemon.HelpTools do
       Tool.new!(
         name: "wardrik_about",
         description:
-          "Read this Wardrik deployment's version, org and URLs, and where its config.yaml, agent files, env file, keys, store and logs are.",
+          "Read this deployment's name, version, org and URLs, and where its config.yaml, agent files, env file, keys, store and logs are.",
         schema: %{"type" => "object", "properties" => %{}},
         run: fn _args, _context -> {:ok, about(daemon)} end,
         annotations: [read_only: true, idempotent: true]
@@ -47,7 +47,7 @@ defmodule WardrikDaemon.HelpTools do
       Tool.new!(
         name: "docs_search",
         description:
-          "Search Wardrik's documentation. Answers the pages that best match, each with its title, URL and description. Read a page with docs_read before you answer from it, and give the person its URL.",
+          "Search the documentation. Answers the pages that best match, each with its title, URL and description. Read a page with docs_read before you answer from it, and give the person its URL.",
         schema: %{
           "type" => "object",
           "required" => ["query"],
@@ -67,8 +67,7 @@ defmodule WardrikDaemon.HelpTools do
       ),
       Tool.new!(
         name: "docs_read",
-        description:
-          "Read a page of Wardrik's documentation as Markdown, by the URL docs_search gave.",
+        description: "Read a page of the documentation as Markdown, by the URL docs_search gave.",
         schema: %{
           "type" => "object",
           "required" => ["url"],
@@ -88,6 +87,7 @@ defmodule WardrikDaemon.HelpTools do
     url = Config.base_url(config)
 
     %{
+      "name" => config.name,
       "version" => to_string(Application.spec(:wardrik_daemon, :vsn)),
       "org" => config.org,
       "url" => url,

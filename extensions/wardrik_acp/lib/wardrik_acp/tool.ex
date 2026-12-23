@@ -151,7 +151,7 @@ defmodule WardrikACP.Tool do
   defp begin(reader, %Resume{reason: :in_doubt}, _attached, task) do
     prompt(
       reader,
-      "Wardrik restarted while you worked on this task. Check the working directory, then finish it:\n\n" <>
+      "The deployment restarted while you worked on this task. Check the working directory, then finish it:\n\n" <>
         task
     )
   end

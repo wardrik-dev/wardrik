@@ -67,8 +67,9 @@ defmodule Wardrik.OAuth do
             ],
             client_name: [
               type: :string,
-              default: "Wardrik",
-              doc: "The name a service shows for a client Wardrik registers."
+              doc:
+                "The name that a service shows for each client that the deployment registers. " <>
+                  "Unless set, it's the host of `:page`, such as `agents.example.com`."
             ],
             req_options: [
               type: :keyword_list,
@@ -263,7 +264,7 @@ defmodule Wardrik.OAuth do
     settings = %{
       vault: vault,
       store: Wardrik.Store.scope(store, "wardrik_oauth"),
-      client_name: opts.client_name,
+      client_name: Map.get_lazy(opts, :client_name, fn -> URI.parse(page).host end),
       page: String.trim_trailing(page, "/"),
       resolver: opts.resolver,
       on_granted: opts.on_granted,

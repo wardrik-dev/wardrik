@@ -41,7 +41,7 @@
             "oauth": {
               "type": "object",
               "additionalProperties": false,
-              "description": "The owner signs in with OAuth in a browser and Wardrik stores the token. With no fields set, Wardrik discovers the server's authorization server from its URL and registers itself as a client. If the service publishes no metadata or doesn't allow client registration, set provider to an existing OAuth app, or give the app's issuer or endpoints, client_id and client_secret.",
+              "description": "The owner signs in with OAuth in a browser and the deployment stores the token. With no fields set, the deployment discovers the server's authorization server from its URL and registers itself as a client. If the service publishes no metadata or doesn't allow client registration, set provider to an existing OAuth app, or give the app's issuer or endpoints, client_id and client_secret.",
               "properties": {
                 "scopes": {
                   "type": "array",
@@ -73,7 +73,7 @@
                   "required": [
                     "name"
                   ],
-                  "description": "The OAuth app's client secret, stored in the owner's vault. Wardrik reads it each time it is used, so a new value applies immediately. It is only sent to the token endpoint.",
+                  "description": "The OAuth app's client secret, stored in the owner's vault. The deployment reads it each time it is used, so a new value applies immediately. It is only sent to the token endpoint.",
                   "properties": {
                     "name": {
                       "type": "string",
@@ -108,7 +108,7 @@
                       ]
                     }
                   },
-                  "description": "Extra parameters for the browser sign-in, such as access_type: offline. Parameters Wardrik sets can't be overridden."
+                  "description": "Extra parameters for the browser sign-in, such as access_type: offline. You can't override the parameters that the deployment sets."
                 },
                 "provider": {
                   "type": "string",

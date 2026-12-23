@@ -19,8 +19,10 @@ defmodule WardrikDaemon.ConfigTest do
   test "reads as the defaults where there's no config.yaml", %{env: env} do
     dirs = Dirs.new(env)
 
-    assert {:ok, %Config{org: "default", port: 4747, ip: {127, 0, 0, 1}, mcp: [], channels: []}} =
+    assert {:ok, %Config{org: "default", http: http, mcp: [], channels: []}} =
              Config.read(dirs, env)
+
+    assert {http[:port], http[:ip]} == {4747, {127, 0, 0, 1}}
   end
 
   test "reads what agents reach, with ${NAME} from the environment", context do
@@ -65,8 +67,10 @@ defmodule WardrikDaemon.ConfigTest do
 
     assert {:ok, config} = read(context, yaml, %{"KEY" => "k3y", "GITHUB_CLIENT_ID" => "Iv1"})
 
-    assert %Config{org: "acme", port: 4000, keys: ["k3y"], defaults: %{"model" => _model}} =
+    assert %Config{org: "acme", http: http, keys: ["k3y"], defaults: %{"model" => _model}} =
              config
+
+    assert http[:port] == 4000
 
     assert Config.url(config) == "http://127.0.0.1:4000"
     assert Config.base_url(config) == "https://agents.acme.test"
@@ -238,13 +242,14 @@ defmodule WardrikDaemon.ConfigTest do
     dirs = Dirs.new(env)
 
     assert {:ok, %{ip: {0, 0, 0, 0}, port: 4747}} = Config.bootstrap(dirs, env)
-    assert {:ok, %Config{ip: {0, 0, 0, 0}}} = Config.read(dirs, env)
+    assert {:ok, %Config{http: http}} = Config.read(dirs, env)
+    assert http[:ip] == {0, 0, 0, 0}
 
-    assert {:ok, %Config{ip: {0, 0, 0, 0}, port: 4000}} =
-             read(context, "http: {port: 4000}\n", env)
+    assert {:ok, %Config{http: http}} = read(context, "http: {port: 4000}\n", env)
+    assert {http[:ip], http[:port]} == {{0, 0, 0, 0}, 4000}
 
-    assert {:ok, %Config{ip: {10, 0, 0, 1}}} =
-             read(context, "http: {ip: 10.0.0.1}\n", env)
+    assert {:ok, %Config{http: http}} = read(context, "http: {ip: 10.0.0.1}\n", env)
+    assert http[:ip] == {10, 0, 0, 1}
   end
 
   test "reaches an API that listens on every address on the loopback address, IPv4 or IPv6",
@@ -352,7 +357,7 @@ defmodule WardrikDaemon.ConfigTest do
     assert [{"github", github}] = config.mcp
     assert github[:gated] == ["create_*"]
     assert github[:trusted] == true
-    assert config.trusted_workers
+    assert config.http[:trusted_workers]
   end
 
   test "reads roles and bindings, with the admin's", context do
@@ -678,7 +683,7 @@ defmodule WardrikDaemon.ConfigTest do
 
   test "says where a key doesn't read", context do
     refused = [
-      {"nope: 1", "unknown options [:nope], valid options are: [:org,"},
+      {"nope: 1", "unknown options [:nope], valid options are: [:name, :org,"},
       {"org: 1", "invalid value for :org option: expected string"},
       {"deployment_keys: maybe", "invalid value for :deployment_keys option: expected boolean"},
       {"mcp: {a: {url: x, command: y}}", "mcp.a: has a url or a command, not both"},
@@ -1066,8 +1071,20 @@ defmodule WardrikDaemon.ConfigTest do
   test "starts no OAuth without oauth, and checks keys before the vault opens", context do
     assert {:ok, %Config{oauth: nil}} = read(context, "org: acme\n")
 
-    assert {:ok, %Config{oauth: [page: _page, providers: [], req_options: []]}} =
-             read(context, "oauth: {}\n")
+    assert {:ok, %Config{oauth: oauth}} = read(context, "oauth: {}\n")
+
+    assert Keyword.take(oauth, [:client_name, :providers]) == [
+             client_name: "Wardrik",
+             providers: []
+           ]
+
+    assert {:ok, %Config{oauth: oauth}} = read(context, "name: Acme agents\noauth: {}\n")
+    assert oauth[:client_name] == "Acme agents"
+
+    assert {:ok, %Config{oauth: oauth}} =
+             read(context, "name: Acme agents\noauth: {client_name: Acme apps}\n")
+
+    assert oauth[:client_name] == "Acme apps"
 
     write(context, "config.yaml", "nope: 1\n")
     dirs = Dirs.new(context.env)

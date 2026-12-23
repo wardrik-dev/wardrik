@@ -96,7 +96,7 @@
           "const": "infinity"
         }
       ],
-      "description": "Seconds a turn waits for a person to answer before Wardrik rejects its pending calls, or infinity to wait until someone answers. Defaults to the server's setting."
+      "description": "Seconds a turn waits for a person to answer before its pending calls are rejected, or infinity to wait until someone answers. Defaults to the server's setting."
     },
     "idle_timeout": {
       "oneOf": [

@@ -80,5 +80,8 @@ defmodule Wardrik.HTTP do
 
   defp build_settings_for(_none, _principal),
     do:
-      raise(ArgumentError, "Wardrik.HTTP serves a Wardrik. Give it wardrik: MyApp.AgentRuntime.")
+      raise(
+        ArgumentError,
+        "Give Wardrik.HTTP the :wardrik option, as wardrik: MyApp.AgentRuntime."
+      )
 end

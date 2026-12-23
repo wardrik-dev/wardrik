@@ -110,7 +110,7 @@ defmodule WardrikDaemon.CLI.Admin do
   end
 
   defp nodes(cx, url, nodes, asleep) do
-    Context.puts(cx, ["Wardrik runs at ", Owl.Data.tag(url, :cyan), "."])
+    Context.puts(cx, ["The deployment runs at ", Owl.Data.tag(url, :cyan), "."])
     rows = for node <- nodes, do: [node["name"], node["agents"]]
     Table.print(cx, header: ["NODE", "AGENTS"], rows: rows, empty: "No nodes answer.")
     Context.puts(cx, Owl.Data.tag("#{asleep} asleep", :light_black))
@@ -142,7 +142,7 @@ defmodule WardrikDaemon.CLI.Admin do
     Context.puts(cx, "Read the agent files again on #{Enum.join(nodes, ", ")}.")
 
     for problem <- Map.get(answer, "problems", []),
-        do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "Wardrik ", problem])
+        do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "The deployment ", problem])
   end
 
   defp audit([], _flags, cx) do

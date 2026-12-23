@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:cloudevent",
-  "title": "A Wardrik event, as a CloudEvent",
+  "title": "An event, as a CloudEvent",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -34,11 +34,11 @@
       "anyOf": [
         {
           "pattern": "^wardrik\\.[a-z_]+\\.[a-z_]+$",
-          "description": "One of Wardrik's own events."
+          "description": "One of the built-in events."
         },
         {
           "pattern": "^(?!wardrik\\.)[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
-          "description": "An event that the application running Wardrik recorded, such as my_app.refund.issued. Its data is whatever the application recorded."
+          "description": "An event that the application running the deployment recorded, such as my_app.refund.issued. Its data is whatever the application recorded."
         }
       ]
     },

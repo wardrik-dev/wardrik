@@ -4,6 +4,14 @@
 
 - Roles take the kind `suggestion`. The built-in `workers` and `maintainer` roles read and make
   suggestions, and people accept or decline their own.
+- `name` in `config.yaml` or the saved settings is the name that people see for the deployment:
+  the title of its MCP server, the name of each OAuth client that it registers unless
+  `oauth.client_name` is set, and the title of its sign-in page. It's `Wardrik` unless set.
+- The assistant's instructions, the tools' descriptions, the API's descriptions and the CLI's
+  messages no longer name the product. They say "the deployment" or "the daemon".
+- `wardrik_about` answers the deployment's `name`.
+- `WardrikDaemon.Config` keeps `port`, `ip` and `trusted_workers` under `http`, as `config.yaml`
+  does.
 
 ## 0.1.20 (2026-12-22)
 

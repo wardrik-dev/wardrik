@@ -64,7 +64,7 @@ defmodule Wardrik.HTTP.Worker do
   end
 
   def handle_info({Wardrik.Workers, :cancel, call}, state),
-    do: cancel(state, &match?({^call, _monitor}, &1), "Wardrik stopped waiting for it.")
+    do: cancel(state, &match?({^call, _monitor}, &1), "The deployment stopped waiting for it.")
 
   def handle_info({:DOWN, monitor, :process, _caller, _reason}, state),
     do: cancel(state, &match?({_call, ^monitor}, &1), "The call was stopped.")

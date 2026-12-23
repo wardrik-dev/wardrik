@@ -52,17 +52,20 @@ defmodule WardrikDaemon.Web.SignIn do
         nil -> "Run this on the server to get a sign-in link:"
       end
 
+    %{config: config} = conn.private.phoenix_endpoint.config(:daemon)
+    name = Plug.HTML.html_escape(config.name)
+
     conn
     |> put_resp_content_type("text/html")
-    |> send_resp(200, html(note))
+    |> send_resp(200, html(note, name))
     |> halt()
   end
 
-  defp html(note) do
+  defp html(note, name) do
     """
     <!DOCTYPE html>
     <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in · Wardrik</title>
+    <title>Sign in · #{name}</title>
     <style>
     :root { --bg: #fff; --ink: #0b0d10; --muted: #5b636e; --line: #e4e7eb; --accent: #c2410c; --code: #14171b; }
     @media (prefers-color-scheme: dark) { :root { --bg: #0e1115; --ink: #f4f5f7; --muted: #9aa3ae; --line: #232a31; --accent: #fb8a4b; --code: #07090b; } }
@@ -74,7 +77,7 @@ defmodule WardrikDaemon.Web.SignIn do
     pre { background: var(--code); color: #e6e8eb; padding: 12px 14px; border-radius: 6px; font: 13px ui-monospace, Menlo, monospace; margin: 0; }
     </style></head>
     <body><main>
-    <h1>Wardrik<span>.</span> operators</h1>
+    <h1>#{name}<span>.</span> operators</h1>
     <p>#{note}</p>
     <pre>wardrik web</pre>
     </main></body></html>
