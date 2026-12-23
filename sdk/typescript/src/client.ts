@@ -8,7 +8,7 @@ import { Runner, type CallOptions } from "./runner.ts";
 import { Worker, type ToolDefinition, type WorkOptions } from "./worker.ts";
 
 /** This SDK's version. */
-export const version = "0.1.16";
+export const version = "0.1.17";
 
 /** Options for `new Wardrik()`. */
 export interface WardrikOptions {

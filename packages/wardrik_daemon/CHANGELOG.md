@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.21 (2026-12-23)
 
 - Roles take the kind `suggestion`. The built-in `workers` and `maintainer` roles read and make
   suggestions, and people accept or decline their own.

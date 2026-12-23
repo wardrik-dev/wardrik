@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.17 (2026-12-23)
 
 - The dashboard takes `:title`, its name, which the browser's tab and the top of the sidebar show.
   It's `Dashboard` unless set.

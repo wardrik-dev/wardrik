@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-23)
 
 - A failed share says to tell the person who runs the deployment.
 

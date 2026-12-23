@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.16 (2026-12-23)
 
 - Wardrik's `:host_operations` option takes a `Wardrik.HostOperations`: your app's operations
   that a suggestion's steps can name beside Wardrik's. Each is checked before any step runs.

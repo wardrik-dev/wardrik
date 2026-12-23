@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.15 (2026-12-23)
 
 - Suggestions: `suggestions.list`, `suggestions.get`, `suggestions.put`, `suggestions.accept` and
   `suggestions.decline`, which `Wardrik.Suggestions` calls, and which answer `Wardrik.Suggestion`.
