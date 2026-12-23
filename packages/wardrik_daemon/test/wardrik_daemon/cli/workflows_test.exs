@@ -18,6 +18,7 @@ defmodule WardrikDaemon.CLI.WorkflowsTest do
             env: {WHO: "${{ inputs.who }}"}
       shout:
         needs: say
+        if: inputs.who == 'everyone'
         runs-on: here
         steps:
           - run: echo done
@@ -84,7 +85,7 @@ defmodule WardrikDaemon.CLI.WorkflowsTest do
     assert {0, watched} = wardrik(context, argv)
     assert watched =~ "● say started"
     assert watched =~ ~r/✔ say › step-1 success/
-    assert watched =~ ~r/✔ shout success/
+    assert watched =~ ~r/– shout skipped/
     assert watched =~ ~r/✔ fan \(part=1\) › step-1 success/
     assert watched =~ ~r/✔ fan \(part=2\) › step-1 success/
     assert [_whole, id] = Regex.run(~r/Run (wfr_\S+) success after/, watched)
@@ -99,6 +100,7 @@ defmodule WardrikDaemon.CLI.WorkflowsTest do
     assert {0, viewed} = wardrik(context, ["workflow", "view", id])
     assert viewed =~ ~r/^#{id}\s+greet\s+success/m
     assert viewed =~ ~r/^  ✔ say/m
+    assert viewed =~ ~r/^  – shout  skipped$/m
     assert viewed =~ ~r/^      ✔ step-1/m
 
     assert {0, json} = wardrik(context, ["workflow", "view", id, "--json"])

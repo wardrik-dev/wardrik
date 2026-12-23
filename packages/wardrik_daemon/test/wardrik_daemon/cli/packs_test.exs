@@ -59,6 +59,10 @@ defmodule WardrikDaemon.CLI.PacksTest do
       digest:
         steps:
           - {agent: notes, prompt: Sum up the week's notes.}
+      announce:
+        needs: digest
+        steps:
+          - {agent: notes, prompt: Say that the digest is ready.}
     """
   }
 
@@ -109,7 +113,7 @@ defmodule WardrikDaemon.CLI.PacksTest do
     assert output =~ "runs without asking  write_file(*)"
     assert output =~ "is refused           delete_file"
     assert output =~ "accounts  mail (gmail)"
-    assert output =~ ~r/my-digest +digest +by hand, every 0 18 \* \* 5/
+    assert output =~ ~r/my-digest +digest, announce +by hand, every 0 18 \* \* 5/
     assert output =~ "NOTES_KEY is set here, so it's sealed in the vault for the pack."
     assert output =~ "Installed notes: my-notes."
     assert output =~ "I keep your notes."
