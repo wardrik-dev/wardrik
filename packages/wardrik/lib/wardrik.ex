@@ -196,6 +196,15 @@ defmodule Wardrik do
               `Wardrik.Workflows`.
               """
             ],
+            open_suggestions: [
+              type: :pos_integer,
+              default: 3,
+              doc: """
+              How many open suggestions each agent, or each person who makes them, may have in
+              one owner's suggestions. A new suggestion beyond the limit is refused until a person
+              accepts or declines one. See `Wardrik.Suggestions`.
+              """
+            ],
             added_channels: [
               type: {:fun, 0},
               default: &Wardrik.Channels.Slots.none/0,
@@ -368,6 +377,7 @@ defmodule Wardrik do
     :channels,
     :runners,
     :workflows,
+    :open_suggestions,
     :added_channels,
     :notify,
     :directory,
@@ -418,6 +428,7 @@ defmodule Wardrik do
           channels: %{String.t() => {module(), keyword()}},
           runners: %{String.t() => Wardrik.Runner.entry()},
           workflows: %{String.t() => map()},
+          open_suggestions: pos_integer(),
           added_channels: (-> [{String.t(), {module(), keyword()}}]),
           notify: %{targets: %{String.t() => {module(), keyword()}}, retries: keyword()},
           directory: {module(), term()} | nil,

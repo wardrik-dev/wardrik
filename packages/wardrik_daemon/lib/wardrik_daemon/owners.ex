@@ -22,6 +22,7 @@ defmodule WardrikDaemon.Owners do
     :provider,
     :knowledge,
     :workflow,
+    :suggestion,
     :connection,
     :agents
   ]

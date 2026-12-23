@@ -24,6 +24,7 @@ defmodule Wardrik.Setup do
       channels: Map.new(opts[:channels], fn {name, entry} -> {to_string(name), entry} end),
       runners: Map.new(opts[:runners], fn {name, entry} -> {to_string(name), entry} end),
       workflows: Map.new(opts[:workflows], &declare_workflow/1),
+      open_suggestions: opts[:open_suggestions],
       added_channels: opts[:added_channels],
       notify: Wardrik.Notify.settings(opts[:notify]),
       directory: opts[:directory],

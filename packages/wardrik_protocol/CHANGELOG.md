@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Suggestions: `suggestions.list`, `suggestions.get`, `suggestions.put`, `suggestions.accept` and
+  `suggestions.decline`, which `Wardrik.Suggestions` calls, and which answer `Wardrik.Suggestion`.
+  Their subject is `suggestion`, held by its owner, with the actions `suggestion.read`,
+  `suggestion.put` and `suggestion.decide`.
+- The events `suggestion.made` and `suggestion.decided`.
+
 ## 0.1.14 (2026-12-22)
 
 - A `%Wardrik.WorkflowRun{}` can be `:pending`, and has `group`, its concurrency group.

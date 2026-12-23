@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Suggestions: an agent or a person suggests a way to help to an owner, and a person accepts or
+  declines it through `suggestions.put`, `suggestions.list`, `suggestions.get`,
+  `suggestions.accept` and `suggestions.decline`. A suggestion's steps are operations with their
+  input. Accepting a suggestion authorizes every step as the person who accepts it, then runs the
+  steps in order. Declining a suggestion keeps the person's note, and the same name can't be
+  suggested again. Every agent with a principal gets the tool `suggest`. The `:open_suggestions`
+  option limits how many open suggestions each maker has, 3 unless set.
+
 ## 0.1.15 (2026-12-22)
 
 - A workflow's `concurrency` names a group whose runs run one at a time. A run waits as

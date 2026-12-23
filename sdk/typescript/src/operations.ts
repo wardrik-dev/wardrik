@@ -91,6 +91,10 @@ import type {
   ServerAdded,
   ServerInput,
   Servers,
+  Suggestion,
+  SuggestionDeclineInput,
+  SuggestionInput,
+  Suggestions,
   Timeline,
   TokenCreated,
   TokenInput,
@@ -751,6 +755,42 @@ export const operations = {
     query: [],
     body: true,
   },
+  "suggestions.list": {
+    method: "GET",
+    path: "/v1/owners/{owner}/suggestions",
+    path_params: ["owner"],
+    query: ["status", "made_by"],
+    body: false,
+    unwrap: "suggestions",
+  },
+  "suggestions.get": {
+    method: "GET",
+    path: "/v1/owners/{owner}/suggestions/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
+  "suggestions.put": {
+    method: "PUT",
+    path: "/v1/owners/{owner}/suggestions/{name}",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
+  "suggestions.accept": {
+    method: "POST",
+    path: "/v1/owners/{owner}/suggestions/{name}/accept",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
+  "suggestions.decline": {
+    method: "POST",
+    path: "/v1/owners/{owner}/suggestions/{name}/decline",
+    path_params: ["owner", "name"],
+    query: [],
+    body: true,
+  },
   "agents.find": {
     method: "GET",
     path: "/v1/owners/{owner}/agents",
@@ -1398,6 +1438,38 @@ export interface Inputs {
     /** The workflow run's ID. */
     run: string;
   } & WorkflowRerunInput;
+  "suggestions.list": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** Only the suggestions with this status. */
+    status?: "open" | "accepted" | "declined" | "failed" | undefined;
+    /** Only the suggestions that this agent or principal made. */
+    made_by?: string | undefined;
+  };
+  "suggestions.get": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The suggestion's name. */
+    name: string;
+  };
+  "suggestions.put": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The suggestion's name. */
+    name: string;
+  } & SuggestionInput;
+  "suggestions.accept": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The suggestion's name. */
+    name: string;
+  };
+  "suggestions.decline": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The suggestion's name. */
+    name: string;
+  } & SuggestionDeclineInput;
   "agents.find": {
     /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
     owner: string;
@@ -1579,6 +1651,11 @@ export interface Outputs {
   "workflow_runs.get": WorkflowRun;
   "workflow_runs.cancel": WorkflowRun;
   "workflow_runs.rerun": WorkflowRun;
+  "suggestions.list": Suggestions["suggestions"];
+  "suggestions.get": Suggestion;
+  "suggestions.put": Suggestion;
+  "suggestions.accept": Suggestion;
+  "suggestions.decline": Suggestion;
   "agents.find": AgentRecords["agents"];
   "agents.create": AgentRecord;
   "ceilings.list": Ceilings["ceilings"];
@@ -3047,6 +3124,84 @@ export class WorkflowRunsOperations {
   }
 }
 
+/** The `suggestions.*` operations. */
+export class SuggestionsOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * List an owner's suggestions.
+   *
+   * Lists the suggestions made to the owner, newest first.
+   */
+  list(
+    owner: string,
+    input: {
+      /** Only the suggestions with this status. */
+      status?: "open" | "accepted" | "declined" | "failed" | undefined;
+      /** Only the suggestions that this agent or principal made. */
+      made_by?: string | undefined;
+    } = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["suggestions.list"]> {
+    return this.#runner.call("suggestions.list", { ...input, owner }, options);
+  }
+
+  /**
+   * Read a suggestion.
+   *
+   * Returns one of the owner's suggestions.
+   */
+  get(owner: string, name: string, options: CallOptions = {}): Promise<Outputs["suggestions.get"]> {
+    return this.#runner.call("suggestions.get", { owner, name }, options);
+  }
+
+  /**
+   * Make a suggestion.
+   *
+   * Makes a suggestion to the owner, or replaces the open suggestion with that name. The caller, or the agent that acts for the caller, makes it. Each step must name an operation and input that the operation takes. If the suggestion was declined or decided already, or if its maker has as many open suggestions as the deployment allows, the request returns conflict.
+   */
+  put(
+    owner: string,
+    name: string,
+    input: SuggestionInput,
+    options: CallOptions = {},
+  ): Promise<Outputs["suggestions.put"]> {
+    return this.#runner.call("suggestions.put", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Accept a suggestion.
+   *
+   * Accepts an open suggestion and runs its steps in order, as the caller. Each step is authorized first, and no step runs unless the caller may run every step. If a step fails, the steps after it don't run, the steps before it stay done, and the suggestion's status is failed, with the reason in note. A suggestion that isn't open returns conflict.
+   */
+  accept(
+    owner: string,
+    name: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["suggestions.accept"]> {
+    return this.#runner.call("suggestions.accept", { owner, name }, options);
+  }
+
+  /**
+   * Decline a suggestion.
+   *
+   * Declines an open suggestion, with the person's note. Agents read the note, and can't make a suggestion with the same name again. A suggestion that isn't open returns conflict.
+   */
+  decline(
+    owner: string,
+    name: string,
+    input: SuggestionDeclineInput = {},
+    options: CallOptions = {},
+  ): Promise<Outputs["suggestions.decline"]> {
+    return this.#runner.call("suggestions.decline", { ...input, owner, name }, options);
+  }
+}
+
 /** The `ceilings.*` operations. */
 export class CeilingsOperations {
   readonly #runner: Runner;
@@ -3445,6 +3600,8 @@ export class Operations {
   readonly workflows: WorkflowsOperations;
   /** The `workflow_runs.*` operations. */
   readonly workflowRuns: WorkflowRunsOperations;
+  /** The `suggestions.*` operations. */
+  readonly suggestions: SuggestionsOperations;
   /** The `ceilings.*` operations. */
   readonly ceilings: CeilingsOperations;
   /** The `packs.*` operations. */
@@ -3482,6 +3639,7 @@ export class Operations {
     this.policies = new PoliciesOperations(runner);
     this.workflows = new WorkflowsOperations(runner);
     this.workflowRuns = new WorkflowRunsOperations(runner);
+    this.suggestions = new SuggestionsOperations(runner);
     this.ceilings = new CeilingsOperations(runner);
     this.packs = new PacksOperations(runner);
     this.computers = new ComputersOperations(runner);

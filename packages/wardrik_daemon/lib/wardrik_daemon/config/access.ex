@@ -1,5 +1,5 @@
 defmodule WardrikDaemon.Config.Access do
-  @kinds ~w(agent api ceiling channel computer connection deployment knowledge mcp_server notify_target policy provider runner secret token workflow)
+  @kinds ~w(agent api ceiling channel computer connection deployment knowledge mcp_server notify_target policy provider runner secret suggestion token workflow)
 
   @rule [
     verbs: [
@@ -74,11 +74,13 @@ defmodule WardrikDaemon.Config.Access do
     * `workers` and `maintainer` are the roles `wardrik init` binds the assistant to, unless
       `roles` declares them. In an org, `workers` makes, changes, asks, stops and forgets the
       org's agents, reads, saves and removes its servers, notify targets, OAuth apps, computers,
-      APIs, channels, policies and knowledge, saves, removes and runs its workflows, and lists its
-      secrets by name. In `deployment`, `maintainer` reads the nodes, resource use and audit, saves
+      APIs, channels, policies and knowledge, saves, removes and runs its workflows, reads and makes
+      its suggestions, and lists its secrets by name. In `deployment`, `maintainer` reads the nodes, resource use and audit, saves
       the settings and model prices, reloads `config.yaml`, moves agents between nodes, saves and
-      removes what every org uses, saves, removes and runs the deployment's workflows, and lists
-      secrets by name. A release can add to both.
+      removes what every org uses, saves, removes and runs the deployment's workflows, reads and
+      makes the deployment's suggestions, and lists secrets by name. A release can add to both.
+    * Neither role allows `decide` on `suggestion`: a person accepts or declines a suggestion,
+      and accepting it runs its steps as that person.
     * Neither role allows `use` on `runner`, which runs a workflow's `run:` steps on a machine.
       Runners belong to the deployment, so only a binding in `deployment` or `"*"` can allow it.
     * Only `admin` covers what other people own. The other roles cover what the org owns.
@@ -112,6 +114,7 @@ defmodule WardrikDaemon.Config.Access do
       names: nil
     },
     %{verbs: ~w(read put delete run), kinds: ["workflow"], names: nil},
+    %{verbs: ["read", "put"], kinds: ["suggestion"], names: nil},
     %{verbs: ["read"], kinds: ["secret"], names: nil}
   ]
 
@@ -127,6 +130,7 @@ defmodule WardrikDaemon.Config.Access do
       names: nil
     },
     %{verbs: ~w(read put delete run), kinds: ["workflow"], names: nil},
+    %{verbs: ["read", "put"], kinds: ["suggestion"], names: nil},
     %{verbs: ["read"], kinds: ["secret"], names: nil}
   ]
 

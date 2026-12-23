@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:suggestion.decided",
+  "title": "wardrik.suggestion.decided",
+  "description": "Someone accepted or declined a suggestion. Its status is accepted, declined, or failed when a step failed.",
+  "type": "object",
+  "properties": {
+    "suggestion": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "accepted",
+            "declined",
+            "failed"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "title",
+        "status"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "description": "The owner that the suggestion is for."
+    },
+    "made_by": {
+      "type": "string",
+      "description": "The ID of the agent that made the suggestion, or the principal who made it."
+    },
+    "actor": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"
+    },
+    "assumed_by": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/assumed_by"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "suggestion",
+    "owner",
+    "made_by"
+  ]
+}

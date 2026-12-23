@@ -69,6 +69,7 @@ defmodule WardrikDaemon.Authorizer do
     :provider,
     :knowledge,
     :workflow,
+    :suggestion,
     :ceiling,
     :agents
   ]
@@ -178,6 +179,7 @@ defmodule WardrikDaemon.Authorizer do
               :provider,
               :knowledge,
               :workflow,
+              :suggestion,
               :agents
             ],
        do: Owners.org_of(opts.store, resource) != nil

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:suggestion.made",
+  "title": "wardrik.suggestion.made",
+  "description": "An agent or a person made a suggestion to an owner, or updated an open one.",
+  "type": "object",
+  "properties": {
+    "suggestion": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "accepted",
+            "declined",
+            "failed"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "title",
+        "status"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "description": "The owner that the suggestion is for."
+    },
+    "made_by": {
+      "type": "string",
+      "description": "The ID of the agent that made the suggestion, or the principal who made it."
+    },
+    "actor": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"
+    },
+    "assumed_by": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/assumed_by"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "suggestion",
+    "owner",
+    "made_by"
+  ]
+}

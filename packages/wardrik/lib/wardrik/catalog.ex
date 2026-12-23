@@ -19,6 +19,7 @@ defmodule Wardrik.Catalog do
   alias Wardrik.Operations.Runtime
   alias Wardrik.Operations.Secrets
   alias Wardrik.Operations.Servers
+  alias Wardrik.Operations.Suggestions
   alias Wardrik.Operations.Triggers
   alias Wardrik.Operations.WorkflowRuns
   alias Wardrik.Operations.Workflows
@@ -115,6 +116,11 @@ defmodule Wardrik.Catalog do
         "workflows.remove" => &Workflows.remove/2,
         "workflows.run" => &Workflows.run/2,
         "workflows.deliver" => &Workflows.deliver/2,
+        "suggestions.list" => &Suggestions.list/2,
+        "suggestions.get" => &Suggestions.get/2,
+        "suggestions.put" => &Suggestions.put/2,
+        "suggestions.accept" => &Suggestions.accept/2,
+        "suggestions.decline" => &Suggestions.decline/2,
         "workflow_runs.list" => &WorkflowRuns.list/2,
         "workflow_runs.get" => &WorkflowRuns.get/2,
         "workflow_runs.cancel" => &WorkflowRuns.cancel/2,

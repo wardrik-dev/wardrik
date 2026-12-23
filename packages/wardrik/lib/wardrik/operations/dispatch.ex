@@ -16,7 +16,8 @@ defmodule Wardrik.Operations.Dispatch do
     "notify_target" => "notify targets",
     "policy" => "policies",
     "knowledge" => "knowledge",
-    "workflow" => "workflows"
+    "workflow" => "workflows",
+    "suggestion" => "suggestions"
   }
   @held Map.keys(@described)
 
@@ -28,18 +29,43 @@ defmodule Wardrik.Operations.Dispatch do
   @spec stream(Scope.t(), String.t(), map()) :: {:ok, Enumerable.t()} | {:error, Error.t()}
   def stream(scope, id, input), do: handle_run(scope, id, input, :streams)
 
+  @doc """
+  Checks that the operation `id` would run in `scope` with `input`, without running it: that it
+  exists, that `input` matches its schema, and that the scope may run it. Returns the input as the
+  operation would take it.
+  """
+  @spec check(Scope.t(), String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def check(%Scope{wardrik: instance} = scope, id, input) do
+    scope = %{scope | wardrik: Instance.fetch!(instance)}
+
+    with {:ok, _operation, input} <- prepare(scope, Catalog.new(), id, input),
+         do: {:ok, input}
+  end
+
+  @doc "Checks that the operation `id` exists and that `input` matches its schema."
+  @spec validate(String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def validate(id, input) do
+    with {:ok, _operation, root} <- operation(Catalog.new(), id),
+         do: validate_input(input, root)
+  end
+
   defp handle_run(%Scope{wardrik: instance} = scope, id, input, kind) do
     catalog = Catalog.new()
     scope = %{scope | wardrik: Instance.fetch!(instance)}
 
-    with {:ok, operation, root} <- operation(catalog, id),
-         {:ok, handler} <- handler(catalog, kind, id),
-         {:ok, input} <- validate(input, root),
-         input = Wardrik.name_owner(scope, input),
-         :ok <- authorize(scope, operation, input),
-         :ok <- check_private(scope, operation, {id, input}) do
+    with {:ok, operation, input} <- prepare(scope, catalog, id, input),
+         {:ok, handler} <- handler(catalog, kind, id) do
       handler.(%{scope | operation: operation}, input)
     end
+  end
+
+  defp prepare(scope, catalog, id, input) do
+    with {:ok, operation, root} <- operation(catalog, id),
+         {:ok, input} <- validate_input(input, root),
+         input = Wardrik.name_owner(scope, input),
+         :ok <- authorize(scope, operation, input),
+         :ok <- check_private(scope, operation, {id, input}),
+         do: {:ok, operation, input}
   end
 
   defp operation(catalog, id) do
@@ -58,7 +84,7 @@ defmodule Wardrik.Operations.Dispatch do
     end
   end
 
-  defp validate(input, root) do
+  defp validate_input(input, root) do
     case JSV.validate(input, root) do
       {:ok, input} -> {:ok, input}
       {:error, error} -> {:error, Error.new(:invalid_request, Exception.message(error))}
