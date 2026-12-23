@@ -52,6 +52,9 @@ defmodule Wardrik.Operations.Agent do
   says who reads the conversation before anyone can read it. A scope whose context has
   `:acts_for` starts a conversation private to that person, such as a report for them. See
   `Wardrik.Operations.Privacy`.
+
+  A message with a `call` names a tool call that the agent makes itself, without its model. See
+  `WardrikCore.ask/3` and `Wardrik.Policy.Middleware`.
   """
   @spec ask(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def ask(scope, input) do
@@ -61,6 +64,7 @@ defmodule Wardrik.Operations.Agent do
       scope
       |> metadata(input["id"] || message_id())
       |> put_action(input)
+      |> put_call(input)
       |> put_context(input)
       |> put_actor(scope.actor)
       |> put_private(input)
@@ -361,6 +365,11 @@ defmodule Wardrik.Operations.Agent do
     |> Enum.join("\n\n")
   end
 
+  defp text(%{"call" => %{"tool" => tool} = call}) do
+    arguments = Map.get(call, "arguments", %{})
+    "Call #{tool} with these arguments:\n\n" <> describe_json(arguments)
+  end
+
   defp text(%{"parts" => parts}),
     do: Enum.map_join(parts, "\n\n", &Map.get(&1, "content", ""))
 
@@ -373,6 +382,13 @@ defmodule Wardrik.Operations.Agent do
 
   defp put_action(metadata, %{"action" => action}), do: Map.put(metadata, :action, action)
   defp put_action(metadata, _input), do: metadata
+
+  defp put_call(metadata, %{"call" => %{"tool" => tool} = call}) do
+    name = String.replace(tool, "/", "__", global: false)
+    Map.put(metadata, :call, %{"name" => name, "arguments" => Map.get(call, "arguments", %{})})
+  end
+
+  defp put_call(metadata, _input), do: metadata
 
   defp put_context(metadata, %{"context" => context}), do: Map.put(metadata, :context, context)
   defp put_context(metadata, _input), do: metadata

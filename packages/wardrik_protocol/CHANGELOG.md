@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An ask takes `call`, with a `tool` and its `arguments`, for the agent to call without its model.
 - `Wardrik.Workflows.deliver/2`, over HTTP `POST /v1/owners/{owner}/workflows/{name}/hook`, passes
   a webhook request to a workflow's `on.webhook`. `Wardrik.WorkflowEntry` has `saved_by`, and
   `Wardrik.WorkflowRun` has `trigger`.

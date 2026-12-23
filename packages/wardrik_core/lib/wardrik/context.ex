@@ -252,6 +252,23 @@ defmodule Wardrik.Context do
   def tool(%__MODULE__{tools: tools}, %Wardrik.ToolCall{name: name}),
     do: Enum.find(tools, &(&1.name == name))
 
+  @doc """
+  Returns the tool call that the turn's newest message names in its `:call` metadata, or `nil`.
+  The turn runs such a call itself, without the model. See `WardrikCore.ask/3`.
+  """
+  @spec direct_call(t()) :: Wardrik.ToolCall.t() | nil
+  def direct_call(%__MODULE__{messages: messages}) do
+    messages
+    |> Enum.reverse()
+    |> Enum.find(&(&1.role == :user))
+    |> read_call()
+  end
+
+  defp read_call(%{metadata: %{call: %{"name" => name} = call, id: id}}),
+    do: %Wardrik.ToolCall{id: "call_" <> id, name: name, arguments: call["arguments"] || %{}}
+
+  defp read_call(_message), do: nil
+
   @doc "Returns a capability or middleware entry as `{module, opts}`. A bare module gets `[]`."
   @spec entry(entry()) :: {module(), term()}
   def entry({module, opts}) when is_atom(module), do: {module, opts}

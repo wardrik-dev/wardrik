@@ -291,6 +291,12 @@ defmodule WardrikCore do
     * `:context` - what your app knows about what the person is doing, such as the page they are
       on, as text. The model sees it after the text, marked as coming from the app. The message's
       text stays as the person wrote it.
+    * `:call` - a tool call for the agent to make itself, as `%{"name" => "read_file",
+      "arguments" => %{"path" => "a.md"}}`. The message's turn makes the call without the model,
+      through the middleware, so a policy decides it and a person may be asked first. The turn
+      ends with the tool's result, without calling the model. The message is a turn of its own,
+      so it isn't joined with other queued messages. Later turns see the message, the call and
+      its result in the history. See `Wardrik.Context.direct_call/1`.
   """
   @spec ask(GenServer.server(), String.t(), map()) :: :ok | {:error, :already_asked}
   def ask(agent, text, metadata \\ %{}) when is_binary(text) and is_map(metadata),

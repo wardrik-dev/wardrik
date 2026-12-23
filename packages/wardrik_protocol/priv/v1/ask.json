@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:ask",
   "title": "A message to ask",
-  "description": "The message, as content, as parts, or as the action of a click on a surface that the agent showed, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.",
+  "description": "The message, as content, as parts, as the action of a click on a surface that the agent showed, or as a tool call for the agent to make itself, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -56,6 +56,25 @@
         }
       }
     },
+    "call": {
+      "type": "object",
+      "description": "A tool call that the agent makes itself, without its model. The agent's policy decides the call as it decides the model's calls, but a call that no rule allows waits for a person to approve it. The run ends with the tool's result. A refusal is the result's error.",
+      "required": [
+        "tool"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The tool's name, as the agent's policy names it, such as github/create_issue."
+        },
+        "arguments": {
+          "type": "object",
+          "description": "The tool's arguments. None by default."
+        }
+      }
+    },
     "data_model": {
       "type": "object",
       "description": "The data model of the surface that the action came from, when the surface asks for it with sendDataModel."
@@ -85,6 +104,11 @@
       "required": [
         "action"
       ]
+    },
+    {
+      "required": [
+        "call"
+      ]
     }
   ],
   "examples": [
@@ -110,6 +134,15 @@
           "order": "A-1042"
         },
         "userMessage": "Approve order A-1042"
+      }
+    },
+    {
+      "id": "msg_02",
+      "call": {
+        "tool": "github/create_issue",
+        "arguments": {
+          "title": "The login page is slow"
+        }
       }
     }
   ],

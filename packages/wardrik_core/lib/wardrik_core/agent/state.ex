@@ -41,10 +41,18 @@ defmodule WardrikCore.Agent.State do
     answers: []
   ]
 
-  @doc "Splits off the messages the next turn answers: those in a row from the same principal."
+  @doc """
+  Splits off the messages the next turn answers: those in a row from the same principal. A message
+  with a direct call is a turn of its own.
+  """
   @spec next_batch([ReqLLM.Message.t()]) :: {[ReqLLM.Message.t()], [ReqLLM.Message.t()]}
+  def next_batch([%ReqLLM.Message{metadata: %{call: _call}} = first | rest]), do: {[first], rest}
+
   def next_batch([first | _messages] = pending),
-    do: Enum.split_while(pending, fn message -> same_principal?(message, first) end)
+    do: Enum.split_while(pending, fn message -> joins?(message, first) end)
+
+  defp joins?(%ReqLLM.Message{metadata: %{call: _call}}, _first), do: false
+  defp joins?(message, first), do: same_principal?(message, first)
 
   defp same_principal?(message, other), do: principal_id(message) == principal_id(other)
 

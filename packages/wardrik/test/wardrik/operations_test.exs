@@ -537,7 +537,8 @@ defmodule Wardrik.OperationsTest do
 
       for operation <- routed do
         input = Map.take(sample, Map.keys(operation.input["properties"]))
-        hidden = Map.merge(input, %{"agent" => "globex/triage", "conversation" => "C1"})
+        asked = if operation.id == "agent.ask", do: Map.delete(input, "call"), else: input
+        hidden = Map.merge(asked, %{"agent" => "globex/triage", "conversation" => "C1"})
         assert assert_refused(reader, operation.id, hidden) == :not_found, operation.id
       end
 

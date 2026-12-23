@@ -24,30 +24,90 @@ defmodule Wardrik.Workflows.Asks do
 
     request = %Wardrik.AgentDirectory.Request{owner: attempt.owner, name: name}
 
-    case Wardrik.AgentDirectory.find(wardrik, request) do
+    case find_agent(wardrik, request) do
       {:ok, agent} -> ask_agent(attempt, agent, prompt)
-      :error -> {:error, "#{attempt.owner} has no agent called #{name}.", nil}
+      {:error, why} -> {:error, why, nil}
     end
   end
 
   defp ask_agent(attempt, agent, prompt) do
+    case send_message(attempt, agent, %{"content" => prompt}) do
+      {:ok, log, cursor} -> wait(attempt, log, cursor)
+      {:error, why} -> {:error, why, nil}
+    end
+  end
+
+  @doc """
+  Has the agent that the run's owner calls `name` call its tool `tool` with `arguments` itself,
+  in the attempt's own conversation, and waits for the call to end. Calling again with the same
+  attempt waits for the same call.
+
+  Returns the tool's answer, or why there is none: the call failed, was refused, or the agent
+  couldn't make it.
+  """
+  @spec call(Attempt.t(), String.t(), String.t(), map()) :: {:ok, term()} | {:error, String.t()}
+  def call(%Attempt{} = attempt, name, tool, arguments) do
+    wardrik = Wardrik.Instance.fetch!(attempt.scope.wardrik)
+    request = %Wardrik.AgentDirectory.Request{owner: attempt.owner, name: name}
+    message = %{"call" => %{"tool" => tool, "arguments" => arguments}}
+
+    with {:ok, agent} <- find_agent(wardrik, request),
+         {:ok, log, cursor} <- send_message(attempt, agent, message),
+         {:ok, _text, _usage} <- wait(attempt, log, cursor) do
+      read_call(wardrik, log, tool)
+    else
+      {:error, why, _usage} -> {:error, why}
+      {:error, why} -> {:error, why}
+    end
+  end
+
+  defp find_agent(wardrik, request) do
+    case Wardrik.AgentDirectory.find(wardrik, request) do
+      {:ok, agent} -> {:ok, agent}
+      :error -> {:error, "#{request.owner} has no agent called #{request.name}."}
+    end
+  end
+
+  defp send_message(attempt, agent, message) do
     conversation = conversation(attempt)
 
-    input = %{
-      "agent" => agent,
-      "conversation" => conversation,
-      "content" => prompt,
-      "id" => message_id(attempt)
-    }
+    input =
+      Map.merge(message, %{
+        "agent" => agent,
+        "conversation" => conversation,
+        "id" => message_id(attempt)
+      })
 
     case Wardrik.run(attempt.scope, "agent.ask", input) do
       {:ok, %{"message" => %{"cursor" => cursor}}} ->
-        wait(attempt, {agent, conversation}, cursor)
+        {:ok, {agent, conversation}, cursor}
 
       {:error, %Wardrik.Error{message: message}} ->
-        {:error, "#{agent} couldn't be asked: #{message}", nil}
+        {:error, "#{agent} couldn't be asked: #{message}"}
     end
   end
+
+  defp read_call(wardrik, log, tool) do
+    {timeline, _cursor} =
+      wardrik
+      |> Wardrik.events()
+      |> Wardrik.EventLog.view(log, Wardrik.EventLog.Timeline)
+
+    timeline
+    |> Wardrik.EventLog.Timeline.items()
+    |> Enum.flat_map(&Map.get(&1, :steps, []))
+    |> Enum.filter(&(&1.type == :tool))
+    |> List.last()
+    |> conclude_call(tool)
+  end
+
+  defp conclude_call(%{status: :ok, result: result}, _tool), do: {:ok, result}
+
+  defp conclude_call(%{status: :denied, error: why}, tool),
+    do: {:error, "The call to #{tool} was refused: #{why}"}
+
+  defp conclude_call(%{error: why}, tool), do: {:error, "The call to #{tool} failed: #{why}"}
+  defp conclude_call(nil, tool), do: {:error, "The agent didn't call #{tool}."}
 
   @doc "Returns the outputs the agent gave the attempt with `workflow_result`."
   @spec fetch_result(Attempt.t()) :: {:ok, map()} | {:error, String.t()}

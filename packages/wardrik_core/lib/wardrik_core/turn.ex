@@ -128,6 +128,21 @@ defmodule WardrikCore.Turn do
   end
 
   defp step(context, rounds) do
+    case Context.direct_call(context) do
+      nil -> generate_step(context, rounds)
+      call -> call_directly(context, call, rounds)
+    end
+  end
+
+  defp call_directly(context, call, rounds) do
+    message = ReqLLM.Context.assistant("", tool_calls: [{call.name, call.arguments, id: call.id}])
+
+    context
+    |> append_messages([message])
+    |> run_tools([call], rounds)
+  end
+
+  defp generate_step(context, rounds) do
     with {:ok, context} <- handle_generate(context) do
       context = clear_resume(context)
 
@@ -218,13 +233,17 @@ defmodule WardrikCore.Turn do
   defp save_checkpoint(%Context{checkpoint: save}, checkpoint), do: save.(checkpoint)
 
   defp continue(context, results, rounds) do
-    if any_parked?(results) do
-      {:park, {:tool_calls, results}, context}
-    else
-      context
-      |> append_messages(ToolRunner.messages(results, context.tools))
-      |> with_tools()
-      |> loop(less(rounds))
+    if any_parked?(results),
+      do: {:park, {:tool_calls, results}, context},
+      else: carry_on(context, results, rounds)
+  end
+
+  defp carry_on(context, results, rounds) do
+    answered = append_messages(context, ToolRunner.messages(results, context.tools))
+
+    case Context.direct_call(answered) do
+      nil -> loop(with_tools(answered), less(rounds))
+      _call -> {:ok, answered}
     end
   end
 
