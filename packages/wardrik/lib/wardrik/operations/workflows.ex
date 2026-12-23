@@ -5,9 +5,11 @@ defmodule Wardrik.Operations.Workflows do
   @behaviour Wardrik.Format
 
   alias Wardrik.Error
+  alias Wardrik.Instance
   alias Wardrik.Operations.Changes
   alias Wardrik.Operations.WorkflowRuns
   alias Wardrik.Owned
+  alias Wardrik.Principal
   alias Wardrik.Scope
   alias Wardrik.Workflow
   alias Wardrik.Workflows.Engine
@@ -19,12 +21,12 @@ defmodule Wardrik.Operations.Workflows do
   def version, do: 1
 
   @impl Wardrik.Format
-  def dump(%{owner: owner, name: name, workflow: workflow}),
-    do: %{"owner" => owner, "name" => name, "workflow" => workflow}
+  def dump(%{owner: owner, name: name, workflow: workflow, saved_by: saved_by}),
+    do: %{"owner" => owner, "name" => name, "workflow" => workflow, "saved_by" => saved_by}
 
   @impl Wardrik.Format
-  def load(1, %{"owner" => owner, "name" => name, "workflow" => workflow}),
-    do: {:ok, build(owner, name, workflow)}
+  def load(1, %{"owner" => owner, "name" => name, "workflow" => workflow} = record),
+    do: {:ok, build(owner, name, workflow, record["saved_by"])}
 
   @doc """
   Lists the owner's workflows. The deployment's include those Wardrik's `:workflows` option names.
@@ -70,8 +72,9 @@ defmodule Wardrik.Operations.Workflows do
         "workflow" => fields
       }) do
     with {:ok, fields} <- validate(wardrik, name, fields),
-         workflow = build(owner, name, fields),
+         workflow = build(owner, name, fields, scope.principal.id),
          :ok <- Owned.put(wardrik, __MODULE__, workflow) do
+      :ok = sync_triggers(wardrik, owner, name)
       record(scope, "workflow.saved", workflow)
       {:ok, show(workflow, "runtime")}
     end
@@ -86,6 +89,7 @@ defmodule Wardrik.Operations.Workflows do
 
       workflow ->
         :ok = Owned.delete(wardrik, __MODULE__, owner, name)
+        :ok = sync_triggers(wardrik, owner, name)
         record(scope, "workflow.removed", workflow)
         {:ok, show(workflow, "runtime")}
     end
@@ -101,6 +105,106 @@ defmodule Wardrik.Operations.Workflows do
     with {:ok, workflow, _source} <- fetch(wardrik, owner, name),
          {:ok, run} <- Engine.start(scope, workflow.workflow, owner: owner, inputs: inputs),
          do: {:ok, WorkflowRuns.show(run)}
+  end
+
+  @doc """
+  Passes a webhook request to the owner's workflow `"name"`. Its webhook checks the request first,
+  then starts a run.
+  """
+  @spec deliver(Scope.t(), map()) :: {:ok, nil} | {:error, Error.t()}
+  def deliver(%Scope{wardrik: wardrik}, %{"owner" => owner, "name" => name} = input) do
+    request = %{
+      body: input["body"],
+      headers:
+        Map.new(input["headers"], fn {header, value} -> {String.downcase(header), value} end),
+      path_secret: input["secret"]
+    }
+
+    delivery = [agent_id: Owned.reference(owner, name), name: "webhook", request: request]
+
+    wardrik
+    |> Instance.fetch!()
+    |> Engine.triggers()
+    |> Wardrik.Triggers.deliver(delivery)
+    |> answer_delivery(owner, name)
+  end
+
+  defp answer_delivery(:ok, _owner, _name), do: {:ok, nil}
+
+  defp answer_delivery({:error, :not_found}, owner, name),
+    do: {:error, Error.new(:not_found, "#{owner} has no workflow #{name} with a webhook.")}
+
+  defp answer_delivery({:error, reason}, owner, name),
+    do:
+      {:error,
+       Error.new(
+         :unavailable,
+         "#{owner}'s workflow #{name} can't start (#{reason}); send it again later."
+       )}
+
+  @doc """
+  Starts a run of the workflow at `reference` for its trigger `trigger`. The run acts for whoever
+  saved the workflow last, or for the deployment when the workflow comes from Wardrik's
+  `:workflows` option. Its start is authorized with actor `{:trigger, reference}`. `body` is a
+  webhook request's whole body, or `nil`.
+  """
+  @spec start_triggered(Wardrik.t(), String.t(), String.t(), String.t() | nil) ::
+          {:ok, Wardrik.Workflows.Run.t()} | {:error, Error.t()}
+  def start_triggered(wardrik, reference, trigger, body) do
+    {owner, name} = Owned.parse_reference(reference)
+
+    with {:ok, entry, _source} <- fetch(wardrik, owner, name),
+         {:ok, workflow} <- read(entry.workflow) do
+      principal = %Principal{id: entry.saved_by || Owned.deployment()}
+      scope = Wardrik.as(wardrik.name, principal, actor: {:trigger, reference})
+      event = Wardrik.Workflow.Triggers.read_event(trigger, workflow.triggers, body)
+      Engine.start(scope, entry.workflow, owner: owner, event: event, trigger: trigger)
+    end
+  end
+
+  @doc """
+  Sets up the triggers of every workflow, and removes those of workflows that are gone.
+  """
+  @spec sync_triggers(Wardrik.t()) :: :ok
+  def sync_triggers(wardrik) do
+    declared =
+      wardrik.workflows
+      |> Map.keys()
+      |> Enum.map(&declare(wardrik, &1))
+
+    kept =
+      wardrik
+      |> Owned.all(__MODULE__)
+      |> Enum.concat(declared)
+      |> Enum.map(&Owned.reference(&1.owner, &1.name))
+
+    gone =
+      wardrik
+      |> Engine.triggers()
+      |> Wardrik.Triggers.agents()
+      |> Enum.reject(&(&1 in kept))
+
+    Enum.each(kept ++ gone, fn reference ->
+      {owner, name} = Owned.parse_reference(reference)
+      :ok = sync_triggers(wardrik, owner, name)
+    end)
+  end
+
+  defp sync_triggers(wardrik, owner, name) do
+    triggers =
+      case fetch(wardrik, owner, name) do
+        {:ok, entry, _source} -> list_triggers(entry)
+        {:error, _error} -> []
+      end
+
+    wardrik
+    |> Engine.triggers()
+    |> Wardrik.Triggers.put(Owned.reference(owner, name), triggers)
+  end
+
+  defp list_triggers(entry) do
+    {:ok, workflow} = read(entry.workflow)
+    workflow.triggers
   end
 
   @doc """
@@ -135,10 +239,18 @@ defmodule Wardrik.Operations.Workflows do
   defp declare(wardrik, name),
     do: build(Owned.deployment(), name, Map.fetch!(wardrik.workflows, name))
 
-  defp build(owner, name, workflow), do: %{owner: owner, name: name, workflow: workflow}
+  defp build(owner, name, workflow, saved_by \\ nil),
+    do: %{owner: owner, name: name, workflow: workflow, saved_by: saved_by}
 
-  defp show(%{owner: owner, name: name, workflow: workflow}, source),
-    do: %{"owner" => owner, "name" => name, "source" => source, "workflow" => workflow}
+  defp show(%{owner: owner, name: name, workflow: workflow, saved_by: saved_by}, source) do
+    %{
+      "owner" => owner,
+      "name" => name,
+      "source" => source,
+      "saved_by" => saved_by,
+      "workflow" => workflow
+    }
+  end
 
   defp validate(wardrik, name, fields) do
     with :ok <- check_undeclared(wardrik, name), do: decode(fields, name)

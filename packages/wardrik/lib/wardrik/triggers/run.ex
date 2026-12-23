@@ -163,9 +163,11 @@ defmodule Wardrik.Triggers.Run do
   end
 
   defp deliver(run, id, request) do
-    request
-    |> Webhook.outside()
-    |> ask_about(run)
+    run
+    |> build_ask()
+    |> add_outside(Webhook.outside(request))
+    |> Map.put(:body, request.body)
+    |> send_ask(run)
     |> report_fired(run)
     |> remember_asked(run, id)
     |> answer()

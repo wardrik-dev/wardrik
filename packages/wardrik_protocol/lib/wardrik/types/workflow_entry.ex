@@ -5,6 +5,8 @@ defmodule Wardrik.WorkflowEntry do
     * `:owner` - who keeps it, as your app names them, or `"deployment"`.
     * `:name` - the name that `Wardrik.Workflows.run/2` takes.
     * `:source` - `:config` for a workflow in Wardrik's configuration, `:runtime` for a saved one.
+    * `:saved_by` - who saved it last. Runs that its schedule or webhook starts act for them. `nil`
+      for a workflow in Wardrik's configuration, whose runs act for the deployment.
     * `:workflow` - the workflow, as a workflow file holds it: `"name"`, `"on"`, `"env"` and
       `"jobs"`.
   """
@@ -15,6 +17,7 @@ defmodule Wardrik.WorkflowEntry do
       owner: "owner",
       name: "name",
       source: {"source", [:config, :runtime]},
+      saved_by: "saved_by",
       workflow: "workflow"
     ]
 end

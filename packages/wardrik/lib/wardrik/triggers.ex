@@ -311,6 +311,17 @@ defmodule Wardrik.Triggers do
     |> Run.webhook(args)
   end
 
+  @doc "Returns the IDs of the agents with a trigger, each once."
+  @spec agents(atom()) :: [String.t()]
+  def agents(triggers) do
+    triggers
+    |> settings()
+    |> Map.fetch!(:store)
+    |> Records.all()
+    |> Enum.map(&elem(&1, 0))
+    |> Enum.uniq()
+  end
+
   @doc "Re-reads every trigger from the store now."
   @spec reconcile(atom()) :: :ok
   def reconcile(triggers) do

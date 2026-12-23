@@ -2523,6 +2523,10 @@ export interface WorkflowEntry {
    */
   source: "config" | "runtime";
   /**
+   * Who saved it last. Runs that its schedule or webhook starts act for them. null for a workflow in the deployment's configuration, whose runs act for the deployment.
+   */
+  saved_by?: string | null;
+  /**
    * The workflow, as a workflow file holds it: name, on, env and jobs.
    */
   workflow: {};
@@ -2570,6 +2574,10 @@ export interface WorkflowRun {
   event?: {
     [k: string]: unknown;
   };
+  /**
+   * The trigger of the workflow's on that started the run, as schedule-1 or webhook. null for a run that someone started.
+   */
+  trigger?: string | null;
   /**
    * Each job, after the jobs that it needs. workflow_runs.list leaves them out.
    */

@@ -227,7 +227,7 @@ defmodule WardrikDaemon.CLI.Workflows do
               run["status"],
               Clock.ago(run["started_at"]),
               WorkflowRun.say_took(run),
-              run["principal"]
+              WorkflowRun.say_starter(run)
             ]
 
       Table.show(cx, answer,

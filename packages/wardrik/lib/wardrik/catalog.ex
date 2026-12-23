@@ -114,6 +114,7 @@ defmodule Wardrik.Catalog do
         "workflows.put" => &Workflows.put/2,
         "workflows.remove" => &Workflows.remove/2,
         "workflows.run" => &Workflows.run/2,
+        "workflows.deliver" => &Workflows.deliver/2,
         "workflow_runs.list" => &WorkflowRuns.list/2,
         "workflow_runs.get" => &WorkflowRuns.get/2,
         "workflow_runs.cancel" => &WorkflowRuns.cancel/2,
@@ -129,6 +130,7 @@ defmodule Wardrik.Catalog do
         "agent.file_delete" => &Files.delete/2,
         "agent.move" => &Deployment.move/2,
         "hook.deliver_with_secret" => &Triggers.deliver/2,
+        "workflows.deliver_with_secret" => &Workflows.deliver/2,
         "channel.deliver" => &Channels.deliver/2,
         "agents.forget" => &Agents.forget/2,
         "audit.list" => &Deployment.audit/2

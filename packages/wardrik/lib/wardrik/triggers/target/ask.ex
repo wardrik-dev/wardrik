@@ -22,6 +22,7 @@ defmodule Wardrik.Triggers.Target.Ask do
     * `:overlap` - `:skip` to ask nothing, and answer `:busy`, while the agent is busy. `:queue`
       to ask anyway. `:settle` to cancel a turn waiting on an answer nobody gave, then ask, and
       to answer `:busy` while the agent is busy otherwise.
+    * `:body` - for a webhook trigger, the request's whole body. `nil` otherwise.
     * `:labels` - `["outside"]` when the prompt holds feed entries or a webhook body. `[]`
       otherwise.
     * `:conversation` - the conversation to ask in, as the trigger names it. `nil` for the
@@ -36,6 +37,7 @@ defmodule Wardrik.Triggers.Target.Ask do
     :conversation,
     :instructions,
     :outside,
+    :body,
     overlap: :skip,
     labels: []
   ]
@@ -45,6 +47,7 @@ defmodule Wardrik.Triggers.Target.Ask do
           prompt: String.t(),
           instructions: String.t() | nil,
           outside: String.t() | nil,
+          body: String.t() | nil,
           trigger: String.t(),
           overlap: :skip | :queue | :settle,
           labels: [String.t()],

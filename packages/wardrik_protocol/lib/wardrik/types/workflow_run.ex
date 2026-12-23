@@ -9,6 +9,8 @@ defmodule Wardrik.WorkflowRun do
     * `:principal` - whom the run acts for: who started it.
     * `:inputs` - the run's inputs, by name.
     * `:event` - what started the run, as its workflow reads `event`.
+    * `:trigger` - the trigger of the workflow's `on` that started the run, as `"schedule-1"` or
+      `"webhook"`. `nil` for a run that someone started.
     * `:jobs` - each job, after the jobs that it needs, as a map with `"id"`, `"status"`, `"attempt"`,
       `"steps"`, `"outputs"`, and `"error"` when it failed without a step saying why. A job with a
       matrix has `"instances"`, one for each combination, each with its `"matrix"`. `nil` from
@@ -26,6 +28,7 @@ defmodule Wardrik.WorkflowRun do
       principal: "principal",
       inputs: "inputs",
       event: "event",
+      trigger: "trigger",
       jobs: "jobs",
       started_at: {"started_at", :datetime},
       finished_at: {"finished_at", :datetime}

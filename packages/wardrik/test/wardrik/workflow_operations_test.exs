@@ -29,6 +29,7 @@ defmodule Wardrik.WorkflowOperationsTest do
         name: :"wardrik #{context.test}",
         store: store,
         discovery_interval_ms: 100,
+        vault_keys: [Wardrik.Vault.generate_key()],
         workflows: [greet: @declared],
         runners: [
           box: {Wardrik.Runner.Local, root: Path.join(root, "machines")},
@@ -285,6 +286,106 @@ defmodule Wardrik.WorkflowOperationsTest do
 
     assert {:error, %Wardrik.Error{type: :not_found}} =
              Wardrik.stream(context.scope, "workflow_runs.get", other)
+  end
+
+  test "starts a run for each request to a workflow's webhook that verifies", context do
+    secret = %{
+      "owner" => "acme",
+      "name" => "HOOK",
+      "value" => "s3cret",
+      "purpose" => "signing_secret"
+    }
+
+    run!(context.scope, "secrets.put", secret)
+
+    fields =
+      %{
+        "on" => %{"webhook" => %{"secret" => "${HOOK}", "when" => "event.action == 'opened'"}},
+        "jobs" => %{
+          "say" => %{
+            "runs-on" => "box",
+            "steps" => [
+              %{"run" => "echo \"$ISSUE\"", "env" => %{"ISSUE" => "${{ event.issue }}"}}
+            ]
+          }
+        }
+      }
+
+    put = %{"owner" => "acme", "name" => "hooked", "workflow" => fields}
+    assert %{"saved_by" => "acme/@maria"} = run!(context.scope, "workflows.put", put)
+
+    hook = %{"owner" => "acme", "name" => "hooked"}
+    signed = %{"authorization" => "Bearer s3cret"}
+
+    deliver = fn body, headers ->
+      request = Map.merge(hook, %{"body" => body, "headers" => headers})
+      Wardrik.run(context.scope, "workflows.deliver", request)
+    end
+
+    assert {:error, %Wardrik.Error{type: :not_found}} = deliver.(~s({"action":"opened"}), %{})
+    assert {:ok, nil} = deliver.(~s({"action":"closed"}), signed)
+
+    assert %{"runs" => []} = run!(context.scope, "workflow_runs.list", hook)
+
+    body = ~s({"action":"opened","issue":42})
+    assert {:ok, nil} = deliver.(body, signed)
+    assert {:ok, nil} = deliver.(body, signed)
+
+    assert %{"runs" => [%{"id" => id, "trigger" => "webhook", "principal" => "acme/@maria"}]} =
+             run!(context.scope, "workflow_runs.list", hook)
+
+    assert %{"status" => "success", "event" => %{"issue" => 42}, "jobs" => [say]} =
+             wait(context, id)
+
+    assert [%{"log" => "42\n"}] = say["steps"]
+
+    run!(context.scope, "workflows.remove", hook)
+
+    assert {:error, %Wardrik.Error{type: :not_found}} = deliver.(body, signed)
+  end
+
+  test "sets up a workflow's schedules, and starts runs on them", context do
+    fields = %{
+      "on" => %{
+        "schedule" => [%{"cron" => "0 9 * * 1-5", "timezone" => "Europe/Paris"}],
+        "workflow_dispatch" => %{"inputs" => %{"word" => %{"required" => true}}}
+      },
+      "jobs" => %{"say" => %{"runs-on" => "box", "steps" => [%{"run" => "echo hi"}]}}
+    }
+
+    input = %{"owner" => "acme", "name" => "nightly", "workflow" => fields}
+
+    assert %{"valid" => false, "problem" => problem} =
+             run!(context.scope, "workflows.check", input)
+
+    assert problem =~ "on.workflow_dispatch.inputs.word: a required input needs a default"
+
+    fields = put_in(fields, ["on", "workflow_dispatch", "inputs", "word", "default"], "hi")
+    run!(context.scope, "workflows.put", %{input | "workflow" => fields})
+    wardrik = Wardrik.Instance.fetch!(context.wardrik)
+    triggers = Engine.triggers(wardrik)
+
+    assert [{%{name: "schedule-1", timezone: "Europe/Paris"}, %DateTime{}}] =
+             Wardrik.Triggers.list(triggers, "acme:nightly")
+
+    {:ok, run} =
+      Wardrik.Operations.Workflows.start_triggered(
+        wardrik,
+        "acme:nightly",
+        "schedule-1",
+        nil
+      )
+
+    assert %{"event" => %{"schedule" => "0 9 * * 1-5"}, "trigger" => "schedule-1"} =
+             wait(context, run.id)
+
+    bad = put_in(fields, ["on", "schedule"], [%{"cron" => "soon"}])
+
+    assert %{"valid" => false, "problem" => "The workflow doesn't read: on.schedule[0]: " <> _why} =
+             run!(context.scope, "workflows.check", %{input | "workflow" => bad})
+
+    run!(context.scope, "workflows.remove", %{"owner" => "acme", "name" => "nightly"})
+    assert [] = Wardrik.Triggers.list(triggers, "acme:nightly")
   end
 
   test "cancels a run", context do

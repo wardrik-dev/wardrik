@@ -29,11 +29,17 @@ defmodule WardrikDaemon.CLI.WorkflowRun do
       "  #{run["workflow"]}  ",
       tag_status(run["status"]),
       Owl.Data.tag(
-        "  started #{Clock.ago(run["started_at"])} by #{run["principal"]}#{say_total(run)}",
+        "  started #{Clock.ago(run["started_at"])} by #{say_starter(run)}#{say_total(run)}",
         :light_black
       )
     ]
   end
+
+  @doc "Says what started the run: its webhook, its schedule, or whom it acts for."
+  @spec say_starter(map()) :: String.t()
+  def say_starter(%{"trigger" => "webhook"}), do: "webhook"
+  def say_starter(%{"trigger" => "schedule-" <> _number}), do: "schedule"
+  def say_starter(run), do: run["principal"]
 
   defp say_total(%{"finished_at" => nil}), do: ""
   defp say_total(run), do: ", took #{say_took(run)}"

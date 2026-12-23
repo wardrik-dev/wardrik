@@ -27,6 +27,13 @@
       ],
       "description": "config for a workflow in the deployment's configuration, runtime for a saved one."
     },
+    "saved_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Who saved it last. Runs that its schedule or webhook starts act for them. null for a workflow in the deployment's configuration, whose runs act for the deployment."
+    },
     "workflow": {
       "type": "object",
       "description": "The workflow, as a workflow file holds it: name, on, env and jobs."

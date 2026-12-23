@@ -44,6 +44,13 @@
     "event": {
       "description": "What started the run, as its workflow reads event."
     },
+    "trigger": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The trigger of the workflow's on that started the run, as schedule-1 or webhook. null for a run that someone started."
+    },
     "jobs": {
       "type": "array",
       "items": {
