@@ -3,8 +3,8 @@ title: Install a pack
 description: "Install a pack of ready-made agents, with their policies and files, from the packs repository or a folder."
 ---
 
-A pack is a folder of text files that describes one or more agents, their policies, their files and
-what they need. Wardrik's curated packs are in
+A pack is a folder of text files that describes one or more agents, their policies, their files,
+the [workflows](/build/workflows/) that run them, and what they need. Wardrik's curated packs are in
 [wardrik-dev/packs](https://github.com/wardrik-dev/packs). Installing a pack copies it, so a later
 version of the pack doesn't change the agents you installed.
 
@@ -18,6 +18,7 @@ The command downloads the repository's main branch and installs the pack in the 
 folder. Before it changes anything, it shows:
 
 - each agent, with its tools, its triggers and its policy;
+- each workflow, with its jobs and what starts its runs;
 - what each policy lets the agent do without asking, what it asks you about first, and what it refuses;
 - the secrets, accounts, MCP servers and `config.yaml` settings that the pack needs.
 
@@ -31,8 +32,12 @@ After you confirm, the command does these steps:
    approval, are added to each server's own settings.
 4. It adds the pack's `local` settings, such as roles and shared workspaces, to `config.yaml`, and
    restarts the daemon.
-5. It saves the pack's secrets, servers, policies and agents, and sends the pack's first message.
-   Then it shows the agent's reply, as `wardrik ask` does.
+5. It saves the pack's secrets, servers, policies, agents and workflows, and sends the pack's first
+   message. Then it shows the agent's reply, as `wardrik ask` does.
+
+A workflow that doesn't read, once every question is answered, stops the install before anything
+is saved. A workflow that the pack installs belongs to the same owner as its agents, and a run that
+its schedule or webhook starts acts as you.
 
 ## Install from a folder
 
@@ -47,9 +52,10 @@ The format is described in
 
 ## Choose the names
 
-Each agent of a pack has a name, and installing it again under the same name fails. Use `--as` to
-name the agent of a one-agent pack, or `--prefix` to put a prefix before the name of every agent.
-The pack's policies and notify targets are renamed to match:
+Each agent and workflow of a pack has a name, and installing it again under the same name fails.
+Use `--as` to name the agent of a one-agent pack, or `--prefix` to put a prefix before the name of
+every agent. The pack's policies, notify targets and workflows are renamed to match, and so is
+each workflow step's `agent`:
 
 ```sh
 wardrik pack install release-watch --as deps-watch

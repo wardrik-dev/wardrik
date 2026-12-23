@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A pack preview lists the pack's `workflows`.
 - A workflow run has `trigger`, and a workflow entry `saved_by`.
 - `workflowRuns.stats(owner, name)` returns how the newest 50 ended runs of a workflow went, job by
   job and step by step. Each step of a workflow run has `started_at`, `finished_at` and `usage`.

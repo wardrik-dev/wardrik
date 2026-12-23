@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A pack's `workflows/` folder holds workflows. Installing renames them and their steps' agents
+  with `--as` and `--prefix`, saves them after the agents, refuses names the owner's org already
+  uses, and stops before saving anything when one doesn't read. The preview lists them.
+- A pack's `{{name}}` placeholders no longer match inside a workflow expression, `${{ }}`.
 - Workflows start runs on `on.schedule` and `on.webhook`. A run of a workflow in `workflows/` acts
   as the deployment. `wardrik workflow runs` and `wardrik workflow view` show `webhook` or
   `schedule` as who started a run.

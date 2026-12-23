@@ -22,15 +22,16 @@ defmodule WardrikDaemon.Packs do
        servers lack. See `WardrikDaemon.Packs.Accounts`.
     4. `agents.create` for each agent, with its triggers, then `agent.file_put` for each of its
        files.
-    5. `agent.ask` with the pack's `first_ask`.
+    5. `workflows.put` for each workflow.
+    6. `agent.ask` with the pack's `first_ask`.
 
   Each operation checks the caller's permissions and records its change, so an install needs the
   same permissions as saving each part by hand.
 
     * A secret, server, API, computer or notify target that the owner already has under the same
       name is kept as it is.
-    * A policy or an agent whose name the owner's org already uses stops the install before
-      anything is saved. A policy that the owner saved with the same rules is kept, so an install
+    * A policy, an agent or a workflow whose name the owner's org already uses stops the install
+      before anything is saved. A policy that the owner saved with the same rules is kept, so an install
       that stopped after it saved its policies can run again.
     * A credential that a computer or API needs, or a channel that an agent's `notify` posts to,
       that the owner doesn't have stops the install before anything is saved. See
@@ -39,7 +40,7 @@ defmodule WardrikDaemon.Packs do
       says what was saved.
     * A pack's `local` settings must already be in the daemon's running configuration, or the
       install stops before anything is saved. See `WardrikDaemon.Packs.Local`.
-    * `as` and `prefix` rename the pack's agents, policies and notify targets. See
+    * `as` and `prefix` rename the pack's agents, policies, notify targets and workflows. See
       `WardrikDaemon.Pack.Names`.
   """
 
@@ -135,8 +136,15 @@ defmodule WardrikDaemon.Packs do
     with {:ok, secrets} <- list_secrets(operations, owner, needs),
          {:ok, policies} <- list_policies(operations, owner),
          {:ok, agents} <- list_names(operations, "agents.find", owner, "agents"),
+         {:ok, workflows} <- list_names(operations, "workflows.list", owner, "workflows"),
          {:ok, saved} <- list_saved(operations, owner, kinds) do
-      {:ok, Map.merge(saved, %{"secrets" => secrets, "policies" => policies, "agents" => agents})}
+      {:ok,
+       Map.merge(saved, %{
+         "secrets" => secrets,
+         "policies" => policies,
+         "agents" => agents,
+         "workflows" => workflows
+       })}
     end
   end
 
@@ -196,6 +204,7 @@ defmodule WardrikDaemon.Packs do
   defp apply_plan(operations, %Plan{} = plan) do
     with {:ok, saved} <- run_steps(operations, plan.steps, []),
          {:ok, agents, saved} <- create_agents(operations, plan, saved),
+         {:ok, saved} <- run_steps(operations, Plan.workflow_steps(plan), saved),
          {:ok, saved} <- ask_first(operations, plan, agents, saved) do
       {:ok,
        %{

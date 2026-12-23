@@ -18,8 +18,8 @@ defmodule WardrikDaemon.Packs.Plan do
       (see `WardrikDaemon.Packs.Accounts`), the credentials and channels that the pack relies on and
       the owner lacks (see `WardrikDaemon.Packs.Requirements`), and the `local` settings that the
       daemon's configuration doesn't hold (see `WardrikDaemon.Packs.Local`).
-    * `taken` - the agents and policies whose names the owner's org already uses, except a
-      policy that is kept.
+    * `taken` - the agents, policies and workflows whose names the owner's org already uses,
+      except a policy that is kept.
   """
 
   alias Wardrik.Error
@@ -61,7 +61,7 @@ defmodule WardrikDaemon.Packs.Plan do
     * `:secrets` - required. Each secret's value, by name.
     * `:accounts` - required. The servers each account slot uses, by slot.
     * `:existing` - required. The names the owner already uses, by kind: `secrets`, `agents`,
-      and each of `servers`, `apis`, `computers` and `notify_targets` the pack needs. Under
+      `workflows`, and each of `servers`, `apis`, `computers` and `notify_targets` the pack needs. Under
       `policies`, the owner's saved policies, by name.
     * `:servers` - required. The owner's servers, as `servers.list` lists them.
     * `:config` - required. The daemon's running `WardrikDaemon.Config`.
@@ -124,20 +124,23 @@ defmodule WardrikDaemon.Packs.Plan do
       },
       taken: %{
         "agents" => list_taken(agents, & &1.name, existing["agents"]),
-        "policies" => list_taken(policies.save, &elem(&1, 0), Map.keys(existing["policies"]))
+        "policies" => list_taken(policies.save, &elem(&1, 0), Map.keys(existing["policies"])),
+        "workflows" => list_taken(pack.workflows, &elem(&1, 0), existing["workflows"])
       }
     }
   end
 
   @doc """
   Returns `:ok` when the pack can be installed: the daemon's configuration holds its `local`
-  settings, nothing else is missing, and no name is taken.
+  settings, nothing else is missing, no name is taken, and each workflow reads as
+  `Wardrik.Workflow` describes.
   """
   @spec check_ready(t()) :: :ok | {:error, Error.t()}
   def check_ready(%__MODULE__{} = plan) do
     with :ok <- check_local(plan),
          :ok <- check_given(plan),
-         do: check_free(plan)
+         :ok <- check_free(plan),
+         do: check_workflows(plan)
   end
 
   @doc "Returns the step that creates `agent` for the plan's owner."
@@ -162,6 +165,17 @@ defmodule WardrikDaemon.Packs.Plan do
           operation: "agent.file_put",
           name: "#{name}/#{path}",
           input: %{"agent" => id, "path" => path, "content" => content}
+        }
+  end
+
+  @doc "Returns the steps that save the pack's workflows for the plan's owner."
+  @spec workflow_steps(t()) :: [Step.t()]
+  def workflow_steps(%__MODULE__{pack: pack, owner: owner}) do
+    for {name, fields} <- pack.workflows,
+        do: %Step{
+          operation: "workflows.put",
+          name: name,
+          input: %{"owner" => owner, "name" => name, "workflow" => fields}
         }
   end
 
@@ -191,6 +205,8 @@ defmodule WardrikDaemon.Packs.Plan do
       "agents" => Enum.map(plan.agents, &describe_agent/1),
       "policies" =>
         Enum.map(plan.policies, fn {name, policy} -> %{"name" => name, "policy" => policy} end),
+      "workflows" =>
+        Enum.map(pack.workflows, fn {name, fields} -> %{"name" => name, "workflow" => fields} end),
       "needs" => Pack.needs(pack),
       "saves" => Enum.map(plan.steps, &Step.label/1),
       "kept" => plan.kept,
@@ -420,6 +436,22 @@ defmodule WardrikDaemon.Packs.Plan do
         {:error, Error.new(:invalid_request, "The install is missing #{listed}.")}
     end
   end
+
+  defp check_workflows(%__MODULE__{pack: pack}) do
+    Enum.find_value(pack.workflows, :ok, fn {name, fields} ->
+      case Wardrik.Workflow.decode(fields) do
+        {:ok, _workflow} -> nil
+        {:error, why} -> {:error, refuse_workflow(name, why)}
+      end
+    end)
+  end
+
+  defp refuse_workflow(name, why),
+    do:
+      Error.new(
+        :invalid_request,
+        "The workflow #{name} doesn't read, so nothing was saved: #{why}."
+      )
 
   defp check_free(%__MODULE__{taken: taken}) do
     case Enum.reject(taken, fn {_kind, names} -> names == [] end) do

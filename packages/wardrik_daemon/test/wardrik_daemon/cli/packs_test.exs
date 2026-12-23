@@ -50,7 +50,16 @@ defmodule WardrikDaemon.CLI.PacksTest do
     default: {read_only: allow, else: ask}
     budget: {tokens: 1000, per: day}
     """,
-    "files/notes/NOTES.md" => "# Notes\n"
+    "files/notes/NOTES.md" => "# Notes\n",
+    "workflows/digest.yaml" => """
+    on:
+      schedule:
+        - {cron: "0 18 * * 5", timezone: "{{timezone}}"}
+    jobs:
+      digest:
+        steps:
+          - {agent: notes, prompt: Sum up the week's notes.}
+    """
   }
 
   defp write_pack(context, files) do
@@ -100,6 +109,7 @@ defmodule WardrikDaemon.CLI.PacksTest do
     assert output =~ "runs without asking  write_file(*)"
     assert output =~ "is refused           delete_file"
     assert output =~ "accounts  mail (gmail)"
+    assert output =~ ~r/my-digest +digest +by hand, every 0 18 \* \* 5/
     assert output =~ "NOTES_KEY is set here, so it's sealed in the vault for the pack."
     assert output =~ "Installed notes: my-notes."
     assert output =~ "I keep your notes."
@@ -107,6 +117,9 @@ defmodule WardrikDaemon.CLI.PacksTest do
 
     assert {0, shown} = wardrik(context, ~w(trigger ls my-notes --json))
     assert shown =~ "Europe/Berlin"
+
+    assert {0, workflows} = wardrik(context, ~w(workflow ls --org acme))
+    assert workflows =~ "my-digest"
 
     assert {0, listed} = wardrik(context, ~w(server ls --json))
     assert listed =~ ~s("except":["DELETE_ALL"])

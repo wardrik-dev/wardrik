@@ -1,6 +1,7 @@
 defmodule WardrikDaemon.Pack do
   @moduledoc """
-  A pack: agents, their policies and files, and what they need, as one folder of text files.
+  A pack: agents, their policies and files, workflows, and what they need, as one folder of text
+  files.
   The format is described at https://github.com/wardrik-dev/packs/blob/main/FORMAT.md.
 
       {:ok, pack} =
@@ -19,30 +20,33 @@ defmodule WardrikDaemon.Pack do
     * `{{name}}` in any file is a placeholder. `render/3` replaces each one it has a value for.
       A placeholder it has no value for becomes `<name>`, so a pack with unanswered inputs still
       reads, as a preview shows it.
-    * `read/1` reads only `pack.yaml`. `render/3` reads the agents and policies too, and renames
-      them as `WardrikDaemon.Pack.Names` describes.
+      A workflow's expressions, written `${{ }}`, aren't placeholders, and stay as they are.
+    * `read/1` reads only `pack.yaml`. `render/3` reads the agents, policies and workflows too,
+      and renames them as `WardrikDaemon.Pack.Names` describes. Installing checks each workflow,
+      once every placeholder has a value. See `WardrikDaemon.Packs.Plan.check_ready/1`.
     * An account's `server` may list only `gated` and `except`, because those are the only
       settings an install adds to a server the person already has. `read/1` refuses a pack whose
       account lists any other setting. See `WardrikDaemon.Packs.Accounts`.
-    * Files outside `pack.yaml`, `agents/`, `policies/` and `files/` are kept but not read, such
-      as the pack's `README.md`.
+    * Files outside `pack.yaml`, `agents/`, `policies/`, `workflows/` and `files/` are kept but
+      not read, such as the pack's `README.md`.
   """
 
   alias WardrikDaemon.AgentFile
   alias WardrikDaemon.Pack.Names
 
   @enforce_keys [:texts, :manifest]
-  defstruct texts: %{}, manifest: %{}, agents: [], policies: []
+  defstruct texts: %{}, manifest: %{}, agents: [], policies: [], workflows: []
 
   @typedoc """
   Each file's text, by its path in the pack, and `pack.yaml` as it reads. Once rendered, also its
-  agents and its policies, by name, in name order.
+  agents, its policies and its workflows, by name, in name order.
   """
   @type t() :: %__MODULE__{
           texts: %{String.t() => String.t()},
           manifest: map(),
           agents: [agent()],
-          policies: [{String.t(), map()}]
+          policies: [{String.t(), map()}],
+          workflows: [{String.t(), map()}]
         }
 
   @typedoc "An agent of the pack: its name, its frontmatter and its instructions."
@@ -50,7 +54,7 @@ defmodule WardrikDaemon.Pack do
 
   @account_settings ~w(gated except)
 
-  @placeholder ~r/\{\{\s*([a-z0-9_.-]+)\s*\}\}/
+  @placeholder ~r/(?<!\$)\{\{\s*([a-z0-9_.-]+)\s*\}\}/
 
   @doc """
   Reads a pack from its files' texts, by path. `pack.yaml` must name the pack and its version, and
@@ -66,7 +70,8 @@ defmodule WardrikDaemon.Pack do
   end
 
   @doc """
-  Replaces each `{{name}}` in every file with `values["name"]`, and reads the agents and policies.
+  Replaces each `{{name}}` in every file with `values["name"]`, and reads the agents, policies and
+  workflows.
   A placeholder without a value becomes `<name>`.
 
   ## Options
@@ -84,11 +89,13 @@ defmodule WardrikDaemon.Pack do
     with {:ok, manifest} <- parse_yaml(rendered["pack.yaml"], "pack.yaml"),
          {:ok, agents} <- read_agents(rendered),
          {:ok, policies} <- read_policies(rendered),
+         {:ok, workflows} <- read_workflows(rendered),
          pack = %__MODULE__{
            texts: rendered,
            manifest: manifest,
            agents: agents,
-           policies: policies
+           policies: policies,
+           workflows: workflows
          },
          {:ok, names} <- Names.new(pack, opts),
          do: {:ok, Names.rename(names, pack)}
@@ -180,6 +187,13 @@ defmodule WardrikDaemon.Pack do
     |> reverse_read()
   end
 
+  defp read_workflows(texts) do
+    texts
+    |> select_texts("workflows/", ".yaml")
+    |> Enum.reduce_while({:ok, []}, &read_workflow/2)
+    |> reverse_read()
+  end
+
   defp select_texts(texts, folder, extension) do
     for {path, text} <- Enum.sort(texts),
         String.starts_with?(path, folder),
@@ -208,6 +222,13 @@ defmodule WardrikDaemon.Pack do
   defp read_policy({path, name, text}, {:ok, policies}) do
     case parse_yaml(text, path) do
       {:ok, policy} -> {:cont, {:ok, [{name, policy} | policies]}}
+      {:error, why} -> {:halt, {:error, why}}
+    end
+  end
+
+  defp read_workflow({path, name, text}, {:ok, workflows}) do
+    case parse_yaml(text, path) do
+      {:ok, fields} -> {:cont, {:ok, [{name, Map.put_new(fields, "name", name)} | workflows]}}
       {:error, why} -> {:halt, {:error, why}}
     end
   end

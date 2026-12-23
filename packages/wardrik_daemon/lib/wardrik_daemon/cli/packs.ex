@@ -181,9 +181,40 @@ defmodule WardrikDaemon.CLI.Packs do
       empty: "It has no agents."
     )
 
+    show_workflows(cx, preview["workflows"])
     Enum.each(preview["policies"], &show_policy(cx, &1))
     show_needs(cx, preview["needs"])
   end
+
+  defp show_workflows(_cx, []), do: :ok
+
+  defp show_workflows(cx, workflows) do
+    Context.puts(cx, "")
+
+    Table.print(cx,
+      header: ["WORKFLOW", "JOBS", "STARTS"],
+      rows: Enum.map(workflows, &describe_workflow/1),
+      empty: ""
+    )
+  end
+
+  defp describe_workflow(%{"name" => name, "workflow" => workflow}) do
+    jobs =
+      workflow
+      |> Map.get("jobs", %{})
+      |> Enum.map_join(", ", fn {id, _job} -> id end)
+
+    [name, jobs, describe_starts(Map.get(workflow, "on", %{}))]
+  end
+
+  defp describe_starts(on) when is_map(on) do
+    schedules = for %{"cron" => cron} <- List.wrap(on["schedule"]), do: "every #{cron}"
+    webhook = if is_map(on["webhook"]), do: ["a webhook"], else: []
+
+    Enum.join(["by hand" | schedules ++ webhook], ", ")
+  end
+
+  defp describe_starts(_on), do: "by hand"
 
   defp describe_agent(agent) do
     triggers = Enum.map_join(agent["triggers"], ", ", &describe_trigger/1)
