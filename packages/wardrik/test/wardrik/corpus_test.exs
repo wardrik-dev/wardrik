@@ -17,6 +17,7 @@ defmodule Wardrik.CorpusTest do
   alias Wardrik.Operations.Policies
   alias Wardrik.Operations.Prices
   alias Wardrik.Operations.Servers
+  alias Wardrik.Operations.Suggestions
   alias Wardrik.Operations.Workflows
   alias Wardrik.Policy.Ask
   alias Wardrik.Policy.Spending
@@ -44,6 +45,7 @@ defmodule Wardrik.CorpusTest do
     "wardrik_owned/policies" => Policies,
     "wardrik_owned/prices" => Prices,
     "wardrik_owned/workflows" => Workflows,
+    "wardrik_owned/suggestions" => Suggestions,
     "wardrik_mcp/servers" => Server,
     "wardrik_mcp/tools" => Format.JSON,
     "wardrik_workflows/runs" => Records,
@@ -201,6 +203,22 @@ defmodule Wardrik.CorpusTest do
     }
 
     :ok = Wardrik.Owned.put(wardrik, Workflows, workflow)
+
+    suggestion = %{
+      owner: "acme/@maria",
+      name: "file-invoices",
+      made_by: "acme/@maria/inbox",
+      title: "File supplier invoices to Drive.",
+      reason: "38 of 96 emails this week were supplier invoices.",
+      steps: [%{"operation" => "workflows.put", "input" => %{"owner" => "me", "name" => "file"}}],
+      status: :declined,
+      note: "My accountant does this.",
+      made_at: ~U[2026-12-23 09:00:00Z],
+      decided_at: ~U[2026-12-23 10:00:00Z],
+      decided_by: "acme/@maria"
+    }
+
+    :ok = Wardrik.Owned.put(wardrik, Suggestions, suggestion)
   end
 
   defp workflows(store, maria) do

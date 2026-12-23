@@ -5097,6 +5097,261 @@
           }
         }
       }
+    },
+    "/v1/owners/{owner}/suggestions": {
+      "get": {
+        "operationId": "suggestions.list",
+        "summary": "List an owner's suggestions",
+        "description": "Lists the suggestions made to the owner, newest first.",
+        "tags": [
+          "Suggestions"
+        ],
+        "x-wardrik-subject": "suggestion",
+        "x-wardrik-action": "suggestion.read",
+        "x-wardrik-effect": "read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/suggestion_status"
+          },
+          {
+            "$ref": "#/components/parameters/suggestion_made_by"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The owner's suggestions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:suggestions"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/suggestions/{name}": {
+      "get": {
+        "operationId": "suggestions.get",
+        "summary": "Read a suggestion",
+        "description": "Returns one of the owner's suggestions.",
+        "tags": [
+          "Suggestions"
+        ],
+        "x-wardrik-subject": "suggestion",
+        "x-wardrik-action": "suggestion.read",
+        "x-wardrik-effect": "read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/suggestion_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The suggestion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:suggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "operationId": "suggestions.put",
+        "summary": "Make a suggestion",
+        "description": "Makes a suggestion to the owner, or replaces the open suggestion with that name. The caller, or the agent that acts for the caller, makes it. Each step must name an operation and input that the operation takes. If the suggestion was declined or decided already, or if its maker has as many open suggestions as the deployment allows, the request returns conflict.",
+        "tags": [
+          "Suggestions"
+        ],
+        "x-wardrik-subject": "suggestion",
+        "x-wardrik-action": "suggestion.put",
+        "x-wardrik-effect": "change",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/suggestion_name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:suggestion_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The suggestion, as made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:suggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/suggestions/{name}/accept": {
+      "post": {
+        "operationId": "suggestions.accept",
+        "summary": "Accept a suggestion",
+        "description": "Accepts an open suggestion and runs its steps in order, as the caller. Each step is authorized first, and no step runs unless the caller may run every step. If a step fails, the steps after it don't run, the steps before it stay done, and the suggestion's status is failed, with the reason in note. A suggestion that isn't open returns conflict.",
+        "tags": [
+          "Suggestions"
+        ],
+        "x-wardrik-subject": "suggestion",
+        "x-wardrik-action": "suggestion.decide",
+        "x-wardrik-effect": "change",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/suggestion_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The suggestion, accepted or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:suggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/suggestions/{name}/decline": {
+      "post": {
+        "operationId": "suggestions.decline",
+        "summary": "Decline a suggestion",
+        "description": "Declines an open suggestion, with the person's note. Agents read the note, and can't make a suggestion with the same name again. A suggestion that isn't open returns conflict.",
+        "tags": [
+          "Suggestions"
+        ],
+        "x-wardrik-subject": "suggestion",
+        "x-wardrik-action": "suggestion.decide",
+        "x-wardrik-effect": "change",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/suggestion_name"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "urn:wardrik:schema:v1:suggestion_decline_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The suggestion, declined.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:suggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5469,6 +5724,39 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 255
+        }
+      },
+      "suggestion_name": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "The suggestion's name.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        }
+      },
+      "suggestion_status": {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "description": "Only the suggestions with this status.",
+        "schema": {
+          "enum": [
+            "open",
+            "accepted",
+            "declined",
+            "failed"
+          ]
+        }
+      },
+      "suggestion_made_by": {
+        "name": "made_by",
+        "in": "query",
+        "required": false,
+        "description": "Only the suggestions that this agent or principal made.",
+        "schema": {
+          "type": "string"
         }
       }
     },

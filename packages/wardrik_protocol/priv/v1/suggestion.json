@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:suggestion",
+  "title": "A suggestion",
+  "description": "What suggestions.get, suggestions.put, suggestions.accept and suggestions.decline answer: a way to help that an agent or a person suggests to an owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "owner",
+    "name",
+    "made_by",
+    "title",
+    "reason",
+    "steps",
+    "status",
+    "note",
+    "made_at",
+    "decided_at",
+    "decided_by"
+  ],
+  "properties": {
+    "owner": {
+      "type": "string",
+      "description": "The owner that the suggestion is for."
+    },
+    "name": {
+      "type": "string",
+      "description": "The suggestion's name, which stays the same while the idea stays the same."
+    },
+    "made_by": {
+      "type": "string",
+      "description": "The ID of the agent that made the suggestion, or the principal who made it."
+    },
+    "title": {
+      "type": "string",
+      "description": "The idea in one plain sentence."
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why the idea would help, with the evidence."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "input"
+        ],
+        "properties": {
+          "operation": {
+            "type": "string",
+            "description": "The ID of the operation that the step runs, such as workflows.put."
+          },
+          "input": {
+            "type": "object",
+            "description": "The operation's input, which its own schema describes."
+          }
+        }
+      },
+      "description": "The operations that accepting the suggestion runs, in order, as whoever accepts it."
+    },
+    "status": {
+      "enum": [
+        "open",
+        "accepted",
+        "declined",
+        "failed"
+      ],
+      "description": "open until someone accepts or declines the suggestion. failed when a step failed after it was accepted."
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Why the suggestion was declined, as the person said, or why a step failed."
+    },
+    "made_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "decided_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "decided_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Who accepted or declined the suggestion."
+    }
+  },
+  "examples": [
+    {
+      "owner": "acme/@jon",
+      "name": "file-invoices",
+      "made_by": "acme/@jon/inbox-triage",
+      "title": "File supplier invoices to Drive and send you a weekly total.",
+      "reason": "38 of the 96 emails I triaged this week were supplier invoices.",
+      "steps": [
+        {
+          "operation": "workflows.put",
+          "input": {
+            "owner": "me",
+            "name": "file-invoices",
+            "workflow": {
+              "on": {
+                "schedule": [
+                  {
+                    "cron": "0 9 * * 1"
+                  }
+                ]
+              },
+              "jobs": {
+                "file": {
+                  "steps": [
+                    {
+                      "agent": "acme/@jon/inbox-triage",
+                      "prompt": "File this week's supplier invoices to Drive, and total them."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "status": "open",
+      "note": null,
+      "made_at": "2026-12-23T09:00:00Z",
+      "decided_at": null,
+      "decided_by": null
+    }
+  ]
+}

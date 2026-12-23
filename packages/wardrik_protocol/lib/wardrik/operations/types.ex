@@ -33,6 +33,7 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.Runtime
   alias Wardrik.SealedSecret
   alias Wardrik.ServerAdded
+  alias Wardrik.Suggestion
   alias Wardrik.Timeline
   alias Wardrik.Trigger
   alias Wardrik.Type
@@ -76,6 +77,10 @@ defmodule Wardrik.Operations.Types do
     "policies.check" => PolicyCheck,
     "prices.put" => Price,
     "prices.remove" => Price,
+    "suggestions.get" => Suggestion,
+    "suggestions.put" => Suggestion,
+    "suggestions.accept" => Suggestion,
+    "suggestions.decline" => Suggestion,
     "workflows.get" => WorkflowEntry,
     "workflows.put" => WorkflowEntry,
     "workflows.remove" => WorkflowEntry,
@@ -99,6 +104,7 @@ defmodule Wardrik.Operations.Types do
     "notify_targets.list" => {"targets", NotifyTarget, :from_json},
     "policies.list" => {"policies", PolicyEntry, :from_json},
     "prices.list" => {"prices", Price, :from_json},
+    "suggestions.list" => {"suggestions", Suggestion, :from_json},
     "workflows.list" => {"workflows", WorkflowEntry, :from_json},
     "workflow_runs.list" => {"runs", WorkflowRun, :from_json},
     "agent.memory_search" => {"hits", MemoryHit, :from_json},

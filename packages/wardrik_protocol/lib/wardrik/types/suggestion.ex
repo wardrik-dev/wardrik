@@ -1,0 +1,34 @@
+defmodule Wardrik.Suggestion do
+  @moduledoc """
+  A way to help that an agent or a person suggests to an owner.
+
+    * `:owner` - who the suggestion is for, as your app names them.
+    * `:name` - the suggestion's name, which stays the same while the idea stays the same.
+    * `:made_by` - the ID of the agent that made the suggestion, or the principal who made it.
+    * `:title` - the idea in one plain sentence.
+    * `:reason` - why the idea would help, with the evidence.
+    * `:steps` - the operations that accepting the suggestion runs, in order, each a map with
+      `"operation"` and `"input"`.
+    * `:status` - `:open` until someone accepts or declines the suggestion, then `:accepted`,
+      `:declined`, or `:failed` when a step failed.
+    * `:note` - why the suggestion was declined, as the person said, or why a step failed.
+    * `:made_at`, `:decided_at` - when the suggestion was made, and accepted or declined.
+    * `:decided_by` - who accepted or declined the suggestion.
+  """
+
+  use Wardrik.Type,
+    schema: ["suggestion"],
+    fields: [
+      owner: "owner",
+      name: "name",
+      made_by: "made_by",
+      title: "title",
+      reason: "reason",
+      steps: "steps",
+      status: {"status", [:open, :accepted, :declined, :failed]},
+      note: "note",
+      made_at: {"made_at", :datetime},
+      decided_at: {"decided_at", :datetime},
+      decided_by: "decided_by"
+    ]
+end

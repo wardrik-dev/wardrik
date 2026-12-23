@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:suggestions",
+  "title": "Suggestions",
+  "description": "What suggestions.list answers: an owner's suggestions, newest first.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "suggestions"
+  ],
+  "properties": {
+    "suggestions": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:wardrik:schema:v1:suggestion"
+      }
+    }
+  },
+  "examples": [
+    {
+      "suggestions": [
+        {
+          "owner": "acme/@jon",
+          "name": "file-invoices",
+          "made_by": "acme/@jon/inbox-triage",
+          "title": "File supplier invoices to Drive and send you a weekly total.",
+          "reason": "38 of the 96 emails I triaged this week were supplier invoices.",
+          "steps": [
+            {
+              "operation": "workflows.put",
+              "input": {
+                "owner": "me",
+                "name": "file-invoices",
+                "workflow": {
+                  "on": {
+                    "schedule": [
+                      {
+                        "cron": "0 9 * * 1"
+                      }
+                    ]
+                  },
+                  "jobs": {
+                    "file": {
+                      "steps": [
+                        {
+                          "agent": "acme/@jon/inbox-triage",
+                          "prompt": "File this week's supplier invoices to Drive, and total them."
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "status": "open",
+          "note": null,
+          "made_at": "2026-12-23T09:00:00Z",
+          "decided_at": null,
+          "decided_by": null
+        }
+      ]
+    }
+  ]
+}

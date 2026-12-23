@@ -1952,6 +1952,91 @@ need those jobs run again too. The rest of the run is kept.
 
 If the run is still going, the request returns `409`.
 
+## Suggestions
+
+These routes manage suggestions: ways to help that agents and people suggest to an owner. A
+suggestion has a title, a reason with the evidence, and steps. Each step is an operation and its
+input. Every agent can make a suggestion to the person or org that it works for with its tool
+`suggest`. A person accepts or declines each suggestion.
+
+- Accepting a suggestion runs its steps in order, as the person who accepts it. In a step's input,
+  the owner `me` is that person.
+- Before any step runs, Wardrik checks that the person may run every step. If the person may not
+  run one step, no step runs, and the suggestion stays open.
+- If a step fails, the steps after it don't run, and the steps before it stay done. The
+  suggestion's `status` is `failed`, and `note` says which step failed and why.
+- Declining a suggestion keeps the person's note. No one can make a suggestion with the same name
+  again, and an agent that tries gets the note back.
+- Each agent, or each person, can have 3 open suggestions for an owner. A suggestion beyond that
+  returns `409` until a person accepts or declines one.
+
+Accepting and declining is `decide` on the `suggestion` kind. People decide their own suggestions
+without a role. The built-in `workers` and `maintainer` roles can read and make suggestions, but
+can't decide them.
+
+### List suggestions
+
+`GET /v1/owners/{owner}/suggestions`
+
+Lists the suggestions made to the owner, newest first. `status` (`open`, `accepted`, `declined` or
+`failed`) and `made_by` keep only the suggestions that match.
+
+```sh
+curl "$WARDRIK_URL/v1/owners/acme%2F%40jon/suggestions?status=open" -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"suggestions": [{"owner": "acme/@jon", "name": "invoice-total", "made_by": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN",
+                  "title": "Total your supplier invoices each week.",
+                  "reason": "38 of the 96 emails I sorted this week were supplier invoices.",
+                  "steps": [{"operation": "workflows.put", "input": {"owner": "me", "name": "invoice-total", "workflow": {...}}}],
+                  "status": "open", "note": null, "made_at": "2026-12-23T18:49:31Z",
+                  "decided_at": null, "decided_by": null}]}
+```
+
+### Read a suggestion
+
+`GET /v1/owners/{owner}/suggestions/{name}`
+
+Returns one of the owner's suggestions, in the same form as each entry of the list.
+
+### Make a suggestion
+
+`PUT /v1/owners/{owner}/suggestions/{name}`
+
+Makes a suggestion to the owner, or replaces the open suggestion with that name. The caller makes
+it, or the agent that acts for the caller.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `title` | string, required | The idea in one plain sentence. |
+| `reason` | string, required | Why the idea would help, with the evidence. |
+| `steps` | array, required | The steps that accepting the suggestion runs, in order. Each step has `operation`, an operation's ID such as `workflows.put`, and `input`, the operation's input. |
+
+- If a step names an operation that doesn't exist, or its input doesn't match the operation's
+  input, the request returns `400`. The message includes the operation's input schema.
+- If the suggestion was declined, accepted or failed, the request returns `409`.
+
+### Accept a suggestion
+
+`POST /v1/owners/{owner}/suggestions/{name}/accept`
+
+Accepts an open suggestion and runs its steps, as described at the start of this section. Returns
+the suggestion with `status` `accepted`, or `failed` when a step failed. If the caller may not run
+a step, the request returns that step's error, such as `403`, and the suggestion stays open. A
+suggestion that isn't open returns `409`.
+
+### Decline a suggestion
+
+`POST /v1/owners/{owner}/suggestions/{name}/decline`
+
+Declines an open suggestion. `note`, optional, says why. Agents read the note.
+
+```sh
+curl -X POST $WARDRIK_URL/v1/owners/acme%2F%40jon/suggestions/newsletter-digest/decline \
+  -H "Authorization: Bearer $WARDRIK_TOKEN" --json '{"note": "I read newsletters myself on Sundays."}'
+```
+
 ## Agents by name
 
 ### Make an agent

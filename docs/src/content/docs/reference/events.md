@@ -187,6 +187,7 @@ The `owner` field identifies an organization (`acme`), user (`acme/@jon`), or `d
 | `wardrik.channel.saved`, `wardrik.channel.removed` | `channel` (its `name`), `owner` |
 | `wardrik.policy.saved`, `wardrik.policy.removed` | `policy` (its `name`), `owner` |
 | `wardrik.workflow.saved`, `wardrik.workflow.removed` | `workflow` (its `name`), `owner` |
+| `wardrik.suggestion.made`, `wardrik.suggestion.decided` | `suggestion` (its `name`, `title` and `status`), `owner`, `made_by` |
 | `wardrik.knowledge.written`, `wardrik.knowledge.removed` | `file` (its `path`, and `version` when written), `owner` |
 | `wardrik.price.saved`, `wardrik.price.removed` | `price` (its `model`) |
 | `wardrik.provider.added`, `wardrik.provider.removed` | `provider`, `owner` |

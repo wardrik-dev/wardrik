@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Roles take the kind `suggestion`. The built-in `workers` and `maintainer` roles read and make
+  suggestions, and people accept or decline their own.
+
 ## 0.1.20 (2026-12-22)
 
 - `wardrik workflow view` and `watch` mark a skipped job as skipped, and a pack's install preview

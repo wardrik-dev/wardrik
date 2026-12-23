@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:suggestion_decline_input",
+  "title": "Why a suggestion is declined",
+  "description": "What the person said when they declined the suggestion.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "note": {
+      "type": "string",
+      "description": "Why the person declined the suggestion. Agents read it, so they don't suggest the same idea again."
+    }
+  },
+  "examples": [
+    {},
+    {
+      "note": "My accountant does this already."
+    }
+  ]
+}

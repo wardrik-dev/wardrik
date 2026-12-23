@@ -124,7 +124,8 @@ defmodule Wardrik.Resolution do
              [
                {Wardrik.Workspace.Knowledge, shared},
                Wardrik.SurfaceTools,
-               {Wardrik.Workflows.Outputs, wardrik.name}
+               {Wardrik.Workflows.Outputs, wardrik.name},
+               {Wardrik.Suggestions.Tool, wardrik.name}
              ] ++
              tool_groups(definition),
          middleware:

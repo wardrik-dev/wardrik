@@ -2417,6 +2417,101 @@ export interface Servers {
   servers: Server[];
 }
 /**
+ * What suggestions.get, suggestions.put, suggestions.accept and suggestions.decline answer: a way to help that an agent or a person suggests to an owner.
+ */
+export interface Suggestion {
+  /**
+   * The owner that the suggestion is for.
+   */
+  owner: string;
+  /**
+   * The suggestion's name, which stays the same while the idea stays the same.
+   */
+  name: string;
+  /**
+   * The ID of the agent that made the suggestion, or the principal who made it.
+   */
+  made_by: string;
+  /**
+   * The idea in one plain sentence.
+   */
+  title: string;
+  /**
+   * Why the idea would help, with the evidence.
+   */
+  reason: string;
+  /**
+   * The operations that accepting the suggestion runs, in order, as whoever accepts it.
+   */
+  steps: {
+    /**
+     * The ID of the operation that the step runs, such as workflows.put.
+     */
+    operation: string;
+    /**
+     * The operation's input, which its own schema describes.
+     */
+    input: {};
+  }[];
+  /**
+   * open until someone accepts or declines the suggestion. failed when a step failed after it was accepted.
+   */
+  status: "open" | "accepted" | "declined" | "failed";
+  /**
+   * Why the suggestion was declined, as the person said, or why a step failed.
+   */
+  note: string | null;
+  made_at: string;
+  decided_at: string | null;
+  /**
+   * Who accepted or declined the suggestion.
+   */
+  decided_by: string | null;
+}
+/**
+ * What the person said when they declined the suggestion.
+ */
+export interface SuggestionDeclineInput {
+  /**
+   * Why the person declined the suggestion. Agents read it, so they don't suggest the same idea again.
+   */
+  note?: string;
+}
+/**
+ * The idea, why it would help, and the steps that accepting it runs.
+ */
+export interface SuggestionInput {
+  /**
+   * The idea in one plain sentence.
+   */
+  title: string;
+  /**
+   * Why the idea would help, with the evidence.
+   */
+  reason: string;
+  /**
+   * The operations that accepting the suggestion runs, in order, as whoever accepts it.
+   *
+   * @minItems 1
+   */
+  steps: {
+    /**
+     * The ID of the operation that the step runs, such as workflows.put.
+     */
+    operation: string;
+    /**
+     * The operation's input, which its own schema describes.
+     */
+    input: {};
+  }[];
+}
+/**
+ * What suggestions.list answers: an owner's suggestions, newest first.
+ */
+export interface Suggestions {
+  suggestions: Suggestion[];
+}
+/**
  * What agent.timeline answers: the agent's conversation as a person reads it, oldest first.
  */
 export interface Timeline {
@@ -3753,6 +3848,46 @@ export interface SubagentStartedData {
     name?: string;
   };
   prompt: string;
+}
+/**
+ * Someone accepted or declined a suggestion. Its status is accepted, declined, or failed when a step failed.
+ */
+export interface SuggestionDecidedData {
+  suggestion: {
+    name: string;
+    title: string;
+    status: "open" | "accepted" | "declined" | "failed";
+  };
+  /**
+   * The owner that the suggestion is for.
+   */
+  owner: string;
+  /**
+   * The ID of the agent that made the suggestion, or the principal who made it.
+   */
+  made_by: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
+ * An agent or a person made a suggestion to an owner, or updated an open one.
+ */
+export interface SuggestionMadeData {
+  suggestion: {
+    name: string;
+    title: string;
+    status: "open" | "accepted" | "declined" | "failed";
+  };
+  /**
+   * The owner that the suggestion is for.
+   */
+  owner: string;
+  /**
+   * The ID of the agent that made the suggestion, or the principal who made it.
+   */
+  made_by: string;
+  actor?: Principal;
+  assumed_by?: AssumedBy;
 }
 /**
  * A tool call answered, or its saved answer was used when the run was replayed.
@@ -5279,6 +5414,8 @@ export interface EventData {
   "wardrik.subagent.failed": SubagentFailedData;
   "wardrik.subagent.progress": SubagentProgressData;
   "wardrik.subagent.started": SubagentStartedData;
+  "wardrik.suggestion.decided": SuggestionDecidedData;
+  "wardrik.suggestion.made": SuggestionMadeData;
   "wardrik.tool_call.completed": ToolCallCompletedData;
   "wardrik.tool_call.decided": ToolCallDecidedData;
   "wardrik.tool_call.denied": ToolCallDeniedData;
