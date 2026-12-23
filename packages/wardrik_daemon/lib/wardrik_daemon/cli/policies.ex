@@ -107,14 +107,9 @@ defmodule WardrikDaemon.CLI.Policies do
   defp check([file], flags, cx) do
     with {:ok, input} <- read_input(cx, file, flags),
          {:ok, answer} <- Context.call(cx, "policies.check", input) do
-      report_check(cx, answer, input["name"])
+      Context.report_check(cx, answer, input["name"])
     end
   end
-
-  defp report_check(cx, %{"valid" => true} = answer, name),
-    do: Context.report_done(cx, answer, "#{name} can be saved.")
-
-  defp report_check(_cx, %{"problem" => problem}, _name), do: {:error, problem}
 
   defp save([file], flags, cx) do
     with {:ok, input} <- read_input(cx, file, flags),

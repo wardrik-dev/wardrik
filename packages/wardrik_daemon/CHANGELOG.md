@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `wardrik workflow` lists, checks, saves and removes workflows, starts runs, lists a workflow's
+  runs, shows a run, watches a run until it ends, cancels and reruns runs, and shows a workflow's
+  stats. `workflow watch` and `--watch` exit with status 1 when the run doesn't succeed.
 - The `assistant` tool set has `ops/workflow_runs.stats`.
 - `runners` in `config.yaml` declares where the `run:` steps of workflow jobs run. A runner is
   either `computer: NAME`, which gives each run a new computer with the settings of a computer in

@@ -149,6 +149,40 @@ wardrik trigger set triage launch --at 2026-11-17T09:00 --timezone America/Los_A
 
 For a file-defined agent, the next reload resets triggers to those in the file.
 
+## Workflows
+
+| Command | Does |
+| --- | --- |
+| `workflow ls` | lists the workflows, and how each one's last run ended |
+| `workflow check FILE` | checks the workflow in FILE without saving it, and prints any problem |
+| `workflow save FILE` | saves the workflow in FILE, without a reload |
+| `workflow rm NAME` | removes a saved workflow |
+| `workflow run NAME [--input NAME=VALUE ...] [--watch]` | starts a run of the workflow |
+| `workflow runs NAME [--limit N]` | lists the workflow's runs, newest first |
+| `workflow view RUN` | shows the run's jobs and steps, and the end of the log of each step that failed |
+| `workflow watch RUN` | prints each job and step of the run as it starts and ends, until the run ends |
+| `workflow cancel RUN` | stops the run's jobs where they are |
+| `workflow rerun RUN [--job JOB ...] [--watch]` | runs the failed jobs of an ended run again |
+| `workflow stats NAME` | shows how the workflow's last 50 runs went, job by job and step by step |
+
+```sh
+wardrik workflow run fix-issue --input issue=42 --watch
+wardrik workflow rerun wfr_01JF8X5RQ2 --job test --watch
+```
+
+- Every workflow command acts on the deployment's workflows and runs. Use `--org ORG` or
+  `--user USER` to act on another owner's.
+- The file name sets the workflow's name. For example, `fix-issue.yaml` holds the workflow
+  `fix-issue`.
+- You can't save a workflow with the same name as a file in `workflows/`.
+- `--input` gives one of the workflow's inputs. Give it once for each input.
+- `workflow watch`, and `workflow run` or `workflow rerun` with `--watch`, exit with status 1 when
+  the run doesn't succeed. A script can use the status to stop.
+- `workflow rerun` without `--job` runs the jobs that failed again. With `--job`, it runs those
+  jobs again. In both cases, the jobs that need them run again too.
+
+See [Run workflows](/build/workflows/).
+
 ## Files
 
 | Command | Does |
