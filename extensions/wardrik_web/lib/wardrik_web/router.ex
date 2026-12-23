@@ -63,6 +63,14 @@ defmodule WardrikWeb.Router do
               own, and the sidebar shows it at the top unless `:sidebar` is set.
               """
             ],
+            suggestions: [
+              type: {:or, [:mod_arg, nil]},
+              default: nil,
+              doc: """
+              The owners whose suggestions the Approvals page shows, as `{module, opts}`. The
+              module is a `WardrikWeb.Suggestions`. Without it, the page shows the person's own.
+              """
+            ],
             socket_path: [
               type: :string,
               default: "/live",

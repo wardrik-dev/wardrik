@@ -1960,7 +1960,7 @@ input. Every agent can make a suggestion to the person or org that it works for 
 `suggest`. A person accepts or declines each suggestion.
 
 - Accepting a suggestion runs its steps in order, as the person who accepts it. In a step's input,
-  the owner `me` is that person.
+  the owner `me` is the suggestion's owner.
 - Before any step runs, Wardrik checks that the person may run every step. If the person may not
   run one step, no step runs, and the suggestion stays open.
 - If a step fails, the steps after it don't run, and the steps before it stay done. The
@@ -2011,7 +2011,7 @@ it, or the agent that acts for the caller.
 | --- | --- | --- |
 | `title` | string, required | The idea in one plain sentence. |
 | `reason` | string, required | Why the idea would help, with the evidence. |
-| `steps` | array, required | The steps that accepting the suggestion runs, in order. Each step has `operation`, an operation's ID such as `workflows.put`, and `input`, the operation's input. |
+| `steps` | array, required | The steps that accepting the suggestion runs, in order. Each step has `operation`, an operation's ID such as `workflows.put` or `agents.create`, and `input`, the operation's input. |
 
 - If a step names an operation that doesn't exist, or its input doesn't match the operation's
   input, the request returns `400`. The message includes the operation's input schema.

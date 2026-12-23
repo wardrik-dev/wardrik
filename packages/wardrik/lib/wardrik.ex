@@ -207,6 +207,14 @@ defmodule Wardrik do
               accepts or declines one. See `Wardrik.Suggestions`.
               """
             ],
+            host_operations: [
+              type: {:or, [:mod_arg, nil]},
+              default: nil,
+              doc: """
+              Your app's operations that a suggestion's steps can name, beside Wardrik's, as a
+              `Wardrik.HostOperations` with its config. `nil` for Wardrik's alone.
+              """
+            ],
             added_channels: [
               type: {:fun, 0},
               default: &Wardrik.Channels.Slots.none/0,
@@ -380,6 +388,7 @@ defmodule Wardrik do
     :runners,
     :workflows,
     :open_suggestions,
+    :host_operations,
     :added_channels,
     :notify,
     :directory,
@@ -431,6 +440,7 @@ defmodule Wardrik do
           runners: %{String.t() => Wardrik.Runner.entry()},
           workflows: %{String.t() => map()},
           open_suggestions: pos_integer(),
+          host_operations: {module(), term()} | nil,
           added_channels: (-> [{String.t(), {module(), keyword()}}]),
           notify: %{targets: %{String.t() => {module(), keyword()}}, retries: keyword()},
           directory: {module(), term()} | nil,

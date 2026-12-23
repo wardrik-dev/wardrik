@@ -117,7 +117,10 @@ defmodule WardrikDaemon.Operations do
 
                  input =
                    if operation["operationId"] == "agents.create",
-                     do: Map.update!(input, "properties", &Map.merge(@definition, &1)),
+                     do:
+                       input
+                       |> Map.update!("properties", &Map.merge(@definition, &1))
+                       |> Map.put("additionalProperties", false),
                      else: input
 
                  {status, _response} =

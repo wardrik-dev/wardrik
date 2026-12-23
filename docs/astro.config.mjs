@@ -92,6 +92,7 @@ export default defineConfig({
 										'concepts/agents',
 										'concepts/policy',
 										'concepts/approvals',
+										'concepts/suggestions',
 										'concepts/outside-content',
 										'concepts/budgets',
 										'concepts/events',

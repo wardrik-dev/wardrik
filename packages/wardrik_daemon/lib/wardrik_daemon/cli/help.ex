@@ -10,6 +10,7 @@ defmodule WardrikDaemon.CLI.Help do
     "Agents",
     "Approvals",
     "Policies",
+    "Suggestions",
     "Triggers",
     "Workflows",
     "Files",

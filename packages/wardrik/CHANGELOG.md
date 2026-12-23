@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Wardrik's `:host_operations` option takes a `Wardrik.HostOperations`: your app's operations
+  that a suggestion's steps can name beside Wardrik's. Each is checked before any step runs.
 - Suggestions: an agent or a person suggests a way to help to an owner, and a person accepts or
   declines it through `suggestions.put`, `suggestions.list`, `suggestions.get`,
   `suggestions.accept` and `suggestions.decline`. A suggestion's steps are operations with their

@@ -4,10 +4,9 @@ defmodule Wardrik.Operations.Suggestions do
   @behaviour Wardrik.Owned
   @behaviour Wardrik.Format
 
-  alias Wardrik.Catalog
   alias Wardrik.Error
   alias Wardrik.Operations.Changes
-  alias Wardrik.Operations.Dispatch
+  alias Wardrik.Operations.Steps
   alias Wardrik.Owned
   alias Wardrik.Scope
 
@@ -124,7 +123,7 @@ defmodule Wardrik.Operations.Suggestions do
 
     with :ok <- check_open(wardrik, suggestion),
          :ok <- check_room(wardrik, suggestion),
-         :ok <- check_steps(suggestion.steps),
+         :ok <- check_steps(scope, suggestion.steps),
          :ok <- Owned.put(wardrik, __MODULE__, suggestion) do
       record(scope, "suggestion.made", suggestion)
       {:ok, suggestion}
@@ -184,59 +183,50 @@ defmodule Wardrik.Operations.Suggestions do
          )}
   end
 
-  defp check_steps(steps) do
+  defp check_steps(scope, steps) do
     steps
     |> Enum.with_index(1)
-    |> Enum.find_value(:ok, &check_step/1)
+    |> Enum.find_value(:ok, &check_step(scope, &1))
   end
 
-  defp check_step({%{"operation" => id, "input" => input}, index}) do
-    case Dispatch.validate(id, input) do
-      {:ok, _input} -> nil
+  defp check_step(scope, {%{"operation" => id, "input" => input}, index}) do
+    case Steps.validate(scope, id, input) do
+      :ok -> nil
       {:error, %Error{message: message}} -> refuse_step(index, id, message)
     end
   end
 
-  defp refuse_step(index, id, message) do
-    schema = describe_input(id)
-
-    {:error,
-     Error.new(:invalid_request, "Step #{index} (#{id}) doesn't read: #{message}#{schema}")}
-  end
-
-  defp describe_input(id) do
-    operations = Catalog.new().operations
-
-    case Map.fetch(operations, id) do
-      {:ok, {operation, _root}} ->
-        " The input has this JSON Schema: " <> JSON.encode!(operation.input)
-
-      :error ->
-        ""
-    end
-  end
+  defp refuse_step(index, id, message),
+    do: {:error, Error.new(:invalid_request, "Step #{index} (#{id}) doesn't read: #{message}")}
 
   @doc """
   Accepts the owner's open suggestion `"name"`, and runs its steps in order as the scope's
   principal. First, each step is authorized as if the principal ran it, and nothing runs unless
   every step is allowed. If a step fails, the steps after it don't run, the steps before it stay
-  done, and the suggestion is marked failed with the reason.
+  done, and the suggestion is marked failed with the reason. In a step's input, the owner `"me"`
+  is the suggestion's owner.
   """
   @spec accept(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def accept(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name}) do
     with {:ok, suggestion} <- fetch_open(wardrik, owner, name),
-         {:ok, checked} <- authorize_steps(scope, suggestion.steps) do
+         steps = Enum.map(suggestion.steps, &name_owner(&1, owner)),
+         {:ok, checked} <- authorize_steps(scope, steps) do
       checked
       |> run_steps(scope)
       |> decide(scope, suggestion)
     end
   end
 
+  defp name_owner(%{"input" => %{"owner" => "me"} = input} = step, owner),
+    do: %{step | "input" => %{input | "owner" => owner}}
+
+  defp name_owner(step, _owner), do: step
+
   defp authorize_steps(scope, steps) do
     steps
     |> Enum.with_index(1)
     |> Enum.reduce_while({:ok, []}, fn {step, index}, {:ok, checked} ->
-      case Dispatch.check(scope, step["operation"], step["input"]) do
+      case Steps.check(scope, step["operation"], step["input"]) do
         {:ok, input} -> {:cont, {:ok, [{index, step["operation"], input} | checked]}}
         {:error, error} -> {:halt, {:error, explain_step(error, index, step["operation"])}}
       end
@@ -252,7 +242,7 @@ defmodule Wardrik.Operations.Suggestions do
 
   defp run_steps(checked, scope) do
     Enum.reduce_while(checked, :ok, fn {index, id, input}, :ok ->
-      case Dispatch.run(scope, id, input) do
+      case Steps.run(scope, id, input) do
         {:ok, _output} ->
           {:cont, :ok}
 
