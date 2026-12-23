@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.16 (2026-12-22)
 
 - The Workflows page cancels a pending run too.
 - The Workflows page shows `webhook` or `schedule` as who started a run that a trigger started.

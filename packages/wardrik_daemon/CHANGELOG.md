@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.20 (2026-12-22)
 
 - `wardrik workflow view` and `watch` mark a skipped job as skipped, and a pack's install preview
   lists each workflow's jobs in the order they run.
