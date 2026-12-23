@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.15 (2026-12-22)
 
 - A workflow's `concurrency` names a group whose runs run one at a time. A run waits as
   `:pending` while another run of its group runs, a newer run replaces the pending one, and

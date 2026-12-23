@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.14 (2026-12-22)
 
 - A `%Wardrik.WorkflowRun{}` can be `:pending`, and has `group`, its concurrency group.
 - An ask takes `call`, with a `tool` and its `arguments`, for the agent to call without its model.

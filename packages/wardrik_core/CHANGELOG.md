@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.9 (2026-12-22)
 
 - A message whose metadata has `:call` names a tool call that the agent makes itself. Its turn
   runs the call through the middleware without calling the model, and ends with the result. The
