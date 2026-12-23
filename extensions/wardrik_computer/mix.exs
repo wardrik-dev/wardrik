@@ -4,7 +4,7 @@ defmodule WardrikComputer.MixProject do
   def project do
     [
       app: :wardrik_computer,
-      version: "0.1.2",
+      version: "0.1.3",
       elixir: "~> 1.20",
       description:
         "Computers for agents: each piece of work gets a machine of its own to run commands, start an app and check it.",

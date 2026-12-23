@@ -4,7 +4,7 @@ defmodule WardrikACP.MixProject do
   def project do
     [
       app: :wardrik_acp,
-      version: "0.1.0",
+      version: "0.1.1",
       elixir: "~> 1.20",
       description:
         "Coding agents such as Claude Code, as tools WardrikCore agents call, over ACP.",

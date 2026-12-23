@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10 (2026-12-23)
 
 - A reason with no words is described as "It failed for an unknown reason." Messages that people
   and models read no longer name the product, since a deployment may run under a name of its own.

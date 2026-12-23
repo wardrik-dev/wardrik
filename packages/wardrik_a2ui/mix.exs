@@ -4,7 +4,7 @@ defmodule WardrikA2UI.MixProject do
   def project do
     [
       app: :wardrik_a2ui,
-      version: "0.1.2",
+      version: "0.1.3",
       elixir: "~> 1.20",
       description:
         "A2UI 1.0 for Elixir: checks messages against the spec, applies them to surfaces, and " <>
