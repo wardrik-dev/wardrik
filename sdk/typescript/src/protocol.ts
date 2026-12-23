@@ -43,7 +43,7 @@ export type AgentDescription1 = {
   [k: string]: unknown;
 };
 /**
- * The message, as content, as parts, or as the action of a click on a surface that the agent showed, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.
+ * The message, as content, as parts, as the action of a click on a surface that the agent showed, or as a tool call for the agent to make itself, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.
  */
 export type Ask = Ask1 & Ask2;
 export type Ask1 = {
@@ -1001,6 +1001,19 @@ export interface Ask2 {
     timestamp?: string;
     catalogId?: string;
     context?: {};
+  };
+  /**
+   * A tool call that the agent makes itself, without its model. The agent's policy decides the call as it decides the model's calls, but a call that no rule allows waits for a person to approve it. The run ends with the tool's result. A refusal is the result's error.
+   */
+  call?: {
+    /**
+     * The tool's name, as the agent's policy names it, such as github/create_issue.
+     */
+    tool: string;
+    /**
+     * The tool's arguments. None by default.
+     */
+    arguments?: {};
   };
   /**
    * The data model of the surface that the action came from, when the surface asks for it with sendDataModel.

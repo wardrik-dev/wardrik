@@ -395,6 +395,83 @@ defmodule Wardrik.WorkflowsTest do
              |> WardrikCore.history()
   end
 
+  test "calls an agent's tool as its policy decides, waiting on a person when no rule allows it",
+       context do
+    policy = %{"allow" => ["write_file"], "deny" => %{"delete_file" => "Notes are kept."}}
+
+    definition = %{
+      "agent" => "acme/clerk",
+      "model" => "anthropic:claude-haiku-4-5",
+      "tools" => ["files"],
+      "policy" => policy
+    }
+
+    run!(context.scope, "agent.define", definition)
+
+    calls = [
+      %{
+        "id" => "write",
+        "uses" => "tool/write_file",
+        "agent" => "acme/clerk",
+        "with" => %{"path" => "notes.md", "content" => "Run ${{ run.id }}"}
+      },
+      %{
+        "id" => "read",
+        "uses" => "tool/read_file",
+        "agent" => "acme/clerk",
+        "with" => %{"path" => "notes.md"}
+      }
+    ]
+
+    fields = %{
+      "name" => "notes",
+      "jobs" => %{
+        "note" => %{
+          "outputs" => %{"read" => "${{ steps.read.outputs.result }}"},
+          "steps" => calls
+        }
+      }
+    }
+
+    {:ok, %Run{id: id}} = Engine.start(context.scope, fields)
+    :ok = Engine.subscribe(context.wardrik, id)
+    asked = %{"agent" => "acme/clerk", "conversation" => "workflow.#{id}.note.1.1"}
+    wait_for_interrupt(context.wardrik, asked)
+
+    assert %{"interrupts" => [%{"id" => interrupt}]} = run!(context.scope, "agent.read", asked)
+    run!(context.scope, "agent.approve", Map.put(asked, "interrupt", interrupt))
+
+    assert %Run{status: :success} = run = wait(id)
+    assert run.jobs["note"].outputs["read"] =~ "Run #{id}"
+    assert %StepRun{outputs: %{"result" => _written}} = step(run, "note", "write")
+
+    deleting = %{
+      "id" => "delete",
+      "uses" => "tool/delete_file",
+      "agent" => "acme/clerk",
+      "with" => %{"path" => "notes.md"}
+    }
+
+    refused = start(context, %{fields | "jobs" => %{"note" => %{"steps" => [deleting]}}})
+    assert %Run{status: :failure} = refused
+
+    assert step(refused, "note", "delete").log =~
+             "The call to delete_file was refused: Notes are kept."
+  end
+
+  defp wait_for_interrupt(wardrik, %{"agent" => agent, "conversation" => conversation}) do
+    events =
+      wardrik
+      |> Wardrik.Instance.fetch!()
+      |> Wardrik.events()
+
+    {:ok, stream} =
+      Wardrik.EventLog.stream(events, [{agent, conversation}], types: ["wardrik.run.interrupted"])
+
+    waiter = Task.async(fn -> Enum.take(stream, 1) end)
+    assert [_interrupted] = Task.await(waiter, 10_000)
+  end
+
   test "finds a step's agent by the name the run's owner gave it", context do
     definition = %{"agent" => "acme/reviewer", "model" => "anthropic:claude-haiku-4-5"}
     run!(context.scope, "agent.define", definition)

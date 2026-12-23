@@ -44,6 +44,22 @@ defmodule Wardrik.Expression.Template do
     |> join_pieces()
   end
 
+  @doc """
+  Returns the template's value. A template that is one expression and nothing else gives the
+  expression's value as it is, such as a number or a map. Any other template gives its text, as
+  `render/2` does.
+
+      {:ok, template} = Wardrik.Expression.Template.parse("${{ event.issue }}", ["event"])
+      {:ok, %{"id" => 42}} = Wardrik.Expression.Template.evaluate(template, %{"event" => %{"issue" => %{"id" => 42}}})
+  """
+  @spec evaluate(t(), Expression.contexts()) :: {:ok, term()} | {:error, String.t()}
+  def evaluate(%__MODULE__{parts: parts} = template, contexts) do
+    case Enum.reject(parts, &(&1 == "")) do
+      [%Expression{} = expression] -> Expression.evaluate(expression, contexts)
+      _text -> render(template, contexts)
+    end
+  end
+
   @doc "Returns the names that the template's expressions read from the context `context`."
   @spec properties(t(), String.t()) :: [String.t()]
   def properties(%__MODULE__{parts: parts}, context) do

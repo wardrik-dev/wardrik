@@ -357,6 +357,7 @@ Queues a message for the agent. Returns `202`.
 | --- | --- | --- |
 | `content` | string | the text |
 | `parts` | array | the text as parts, in place of `content` |
+| `call` | object | a tool call for the agent to make itself, in place of `content`: `tool`, the tool's name as policies write it, and its `arguments` |
 | `id` | string | a message ID that you choose; the agent ignores a message with the ID of one of its last 100 |
 | `context` | string | what your app knows about what the person is doing, such as the page they are on; the agent reads it after the message, and the conversation and its title show only the message |
 
@@ -373,6 +374,16 @@ Read the reply from the [events](#read-events) after `cursor`.
 
 To send a message again safely, such as after a `503` or a lost connection, use the same `id`. The
 response has the `cursor` from before the first message, so you can still read its reply.
+
+A message with `call` makes one tool call without the agent's model. The agent's policy decides
+the call. A call that no rule of the policy allows waits for a person to approve it, even when the
+policy's `default` would allow it. The run ends with the tool's result, which the
+[events](#read-events) show as `tool_call.completed`, or with `tool_call.denied`:
+
+```sh
+curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/messages -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"id": "msg_02", "call": {"tool": "github/create_issue", "arguments": {"title": "The login page is slow"}}}'
+```
 
 ### Cancel a turn
 

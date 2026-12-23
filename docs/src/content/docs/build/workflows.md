@@ -89,6 +89,35 @@ A step with `agent:` sends its `prompt` to the agent and waits for the answer.
   Each output is a JSON Schema. The tool refuses outputs that don't match their schemas, so the
   agent can correct them. If the agent answers without returning the outputs, the step fails.
 
+## Call tools
+
+A step with `uses: tool/NAME` has an agent call one of its tools itself, without asking its
+model. Give the tool's arguments under `with`:
+
+```yaml
+      - id: issue
+        uses: tool/github/create_issue
+        agent: triager
+        with:
+          repo: acme/app
+          title: Fix ${{ needs.triage.outputs.summary }}
+          labels: [bug]
+```
+
+- `NAME` is the tool's name as policies write it, such as `github/create_issue` or `read_file`.
+- `agent` is the agent whose tool it is. The call uses the agent's tools, accounts and
+  [policy](/reference/policies/), as when its model calls the tool.
+- If a rule of the agent's policy allows the call, the call runs. If no rule allows it, the call
+  waits for a person to approve it, as any other call that the policy asks about, and the run
+  waits with it. The policy's `default` doesn't allow such a call, and neither does an agent
+  without a policy. So a workflow runs a tool without asking only where a rule says so.
+- If the policy or a person refuses the call, the step fails.
+- Each value under `with` can contain expressions. A value that is only one expression keeps the
+  expression's type, such as a number, a list or a map. For example,
+  `assignees: ${{ fromJSON(needs.triage.outputs.owners) }}` gives a list.
+- The step has one output, `result`, which is the tool's answer. If the answer is JSON text, read
+  it with `fromJSON(steps.issue.outputs.result)`.
+
 ## Run commands
 
 A step with `run:` runs a shell script on the job's runner. The job's `runs-on` names the runner,
@@ -158,10 +187,12 @@ shows one job of a workflow's `jobs`, and needs a runner named `app`:
 
 | Step key | Description |
 | --- | --- |
-| `agent` | The agent to ask. |
+| `agent` | The agent to ask, or the agent whose tool a `uses:` step calls. |
 | `prompt` | The message to send to the agent. |
 | `outputs` | The values that the agent must return, each as a JSON Schema. |
-| `run` | The shell script to run. A step has either `agent` or `run`. |
+| `uses` | The tool to call, as `tool/NAME`. See [Call tools](#call-tools). |
+| `with` | The arguments of the tool that a `uses:` step calls. |
+| `run` | The shell script to run. A step has one of `run`, `uses`, or `agent` with `prompt`. |
 | `env` | Environment variables for a `run:` step, in addition to the job's and the workflow's. |
 | `working-directory` | The directory that a `run:` step starts in, relative to the machine's directory. |
 | `id` | The name that later steps and the job's `outputs` use for the step, as in `steps.ID.outputs.NAME`. Default: `step-1`, `step-2` and so on. |
@@ -172,7 +203,7 @@ shows one job of a workflow's `jobs`, and needs a runner named `app`:
 
 ## Expressions
 
-`if`, `env`, `outputs`, `prompt`, `send-back` and `strategy.matrix` can contain expressions in
+`if`, `env`, `outputs`, `prompt`, `with`, `send-back` and `strategy.matrix` can contain expressions in
 `${{ }}`.
 See [Expressions](/reference/expressions/) for the operators and functions. Expressions can read
 these contexts:

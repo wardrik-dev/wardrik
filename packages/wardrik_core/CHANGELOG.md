@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A message whose metadata has `:call` names a tool call that the agent makes itself. Its turn
+  runs the call through the middleware without calling the model, and ends with the result. The
+  message is a turn of its own. `Wardrik.Context.direct_call/1` returns the call.
+
 ## 0.1.8 (2026-12-22)
 
 - `Wardrik.Runner` runs a workflow's shell steps on a machine. `Wardrik.Runner.Step` is what it

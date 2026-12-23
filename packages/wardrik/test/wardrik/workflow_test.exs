@@ -2,8 +2,10 @@ defmodule Wardrik.WorkflowTest do
   use ExUnit.Case, async: true
 
   alias Wardrik.Expression
+  alias Wardrik.Expression.Template
   alias Wardrik.Workflow
   alias Wardrik.Workflow.Ask
+  alias Wardrik.Workflow.Call
   alias Wardrik.Workflow.Job
   alias Wardrik.Workflow.SendBack
   alias Wardrik.Workflow.Shell
@@ -170,7 +172,57 @@ defmodule Wardrik.WorkflowTest do
              })
 
     assert decode_with(["jobs", "triage", "steps", Access.at(0), "run"], "true") ==
-             {:error, "jobs.triage.steps[0] has only one of run or agent"}
+             {:error, "jobs.triage.steps[0] has only one of run or uses or agent"}
+  end
+
+  test "reads a tool step, its arguments' expressions kept where they are" do
+    step = %{
+      "id" => "file",
+      "uses" => "tool/github/create_issue",
+      "agent" => "triager",
+      "with" => %{
+        "title" => "Fix ${{ needs.triage.outputs.summary }}",
+        "labels" => ["bug", "${{ inputs.level }}"],
+        "count" => 2,
+        "owners" => "${{ fromJSON('[\"ana\"]') }}"
+      }
+    }
+
+    assert {:ok, workflow} = decode_with(["jobs", "review", "steps"], [step])
+
+    assert {:ok, %Job{steps: [%Step{action: %Call{} = call}]}} =
+             Workflow.fetch_job(workflow, "review")
+
+    assert %Call{tool: "github/create_issue", agent: "triager"} = call
+
+    contexts = %{
+      "needs" => %{"triage" => %{"outputs" => %{"summary" => "the login"}}},
+      "inputs" => %{"level" => "high"}
+    }
+
+    assert %Template{} = call.with["title"]
+    assert {:ok, "Fix the login"} = Template.evaluate(call.with["title"], contexts)
+    assert {:ok, ["ana"]} = Template.evaluate(call.with["owners"], contexts)
+    assert call.with["count"] == 2
+    assert [_one, _two, _three, _four] = Call.templates(call)
+
+    refuse = fn changes ->
+      decode_with(["jobs", "review", "steps"], [Map.merge(step, changes)])
+    end
+
+    assert refuse.(%{"uses" => "github/create_issue"}) ==
+             {:error,
+              "jobs.review.steps[0]: uses names a tool, as tool/NAME, such as tool/github/create_issue"}
+
+    assert refuse.(%{"agent" => nil}) ==
+             {:error,
+              "jobs.review.steps[0]: a tool step needs the agent whose tool it calls, as agent: NAME"}
+
+    assert refuse.(%{"prompt" => "Hi"}) ==
+             {:error, "jobs.review.steps[0]: prompt isn't a setting here"}
+
+    assert {:error, "jobs.review.steps[0].with.title doesn't read: " <> _why} =
+             refuse.(%{"with" => %{"title" => "${{ nowhere.x }}"}})
   end
 
   test "an if reads the job's status, and runs only after success unless it says otherwise" do

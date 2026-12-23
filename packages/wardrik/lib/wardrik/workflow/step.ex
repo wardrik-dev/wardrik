@@ -1,7 +1,8 @@
 defmodule Wardrik.Workflow.Step do
   @moduledoc """
-  One step of a job. Its `action` says what it does: `Wardrik.Workflow.Shell` for `run:`, or
-  `Wardrik.Workflow.Ask` for `agent:`.
+  One step of a job. Its `action` says what it does: `Wardrik.Workflow.Shell` for `run:`,
+  `Wardrik.Workflow.Ask` for `agent:` with a `prompt:`, or `Wardrik.Workflow.Call` for
+  `uses: tool/NAME`.
 
     * `id` - how later steps and the job's `outputs` name it, as `steps.ID.outputs.NAME`.
       Defaults to `step-1`, `step-2`, ... by position.
@@ -15,6 +16,7 @@ defmodule Wardrik.Workflow.Step do
   alias Wardrik.Expression
   alias Wardrik.Expression.Template
   alias Wardrik.Workflow.Ask
+  alias Wardrik.Workflow.Call
   alias Wardrik.Workflow.Fields
   alias Wardrik.Workflow.Shell
 
@@ -25,13 +27,13 @@ defmodule Wardrik.Workflow.Step do
           id: String.t(),
           name: String.t(),
           if: Expression.t(),
-          action: Shell.t() | Ask.t(),
+          action: Shell.t() | Ask.t() | Call.t(),
           env: %{String.t() => Template.t()},
           timeout: pos_integer() | nil,
           continue_on_error: boolean()
         }
 
-  @actions [Shell, Ask]
+  @actions [Shell, Call, Ask]
   @keys ["id", "name", "if", "env", "timeout-minutes", "continue-on-error"]
 
   @doc """
@@ -76,12 +78,20 @@ defmodule Wardrik.Workflow.Step do
   def decode(_fields, opts), do: {:error, "#{opts[:at]} is a map"}
 
   defp find_action(fields, where) do
-    case Enum.filter(@actions, &Map.has_key?(fields, mark(&1))) do
+    case find_marks(fields) do
       [action] -> {:ok, action}
       [] -> {:error, "#{where} needs one of #{describe_marks()}"}
       _several -> {:error, "#{where} has only one of #{describe_marks()}"}
     end
   end
+
+  defp find_marks(fields) do
+    found = Enum.filter(@actions, &Map.has_key?(fields, mark(&1)))
+    Enum.reject(found, &owned_by_another?(&1, found))
+  end
+
+  defp owned_by_another?(action, found),
+    do: Enum.any?(found, &(&1 != action and mark(action) in &1.keys()))
 
   defp describe_marks do
     Enum.map_join(@actions, " or ", &mark/1)

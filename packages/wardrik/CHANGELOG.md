@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A workflow step with `uses: tool/NAME`, `agent:` and `with:` has the agent call one of its tools
+  itself. The step's output `result` is the tool's answer. See `Wardrik.Workflow.Call`.
+- `agent.ask` takes a `call`, a tool and its arguments, for the agent to call without its model.
+- `Wardrik.Policy.Middleware` asks a person before a direct call that no rule or judge allows,
+  and every agent now has the middleware, so an agent without a policy asks too.
+- `Wardrik.Expression.Template.evaluate/2` keeps the value of a template that is one expression.
+- A timeline keeps a refused tool call as `:denied` when its `tool_call.completed` follows.
 - A workflow's `on` takes `schedule`, a list of cron expressions with an optional `timezone`, and
   `webhook`, with a secret, how to verify it and an optional `when`. Each starts runs without a
   person: a scheduled run reads `{schedule: CRON}` as `event`, and a webhook run the request's JSON

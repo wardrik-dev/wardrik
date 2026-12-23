@@ -280,14 +280,7 @@ defmodule Wardrik.EventLog.Timeline do
     do: update_run(t, event, &put_step(&1, tool_step(tool)))
 
   defp fold(t, "wardrik.tool_call.completed", %{"tool" => tool} = data, event) do
-    update_tool(t, event, tool, fn step ->
-      %{
-        step
-        | status: if(data["status"] == "error", do: :error, else: :ok),
-          result: get_in(tool, ["call", "result"]),
-          error: error_text(data["error"])
-      }
-    end)
+    update_tool(t, event, tool, &complete_tool(&1, tool, data))
   end
 
   defp fold(t, "wardrik.tool_call.denied", %{"tool" => tool} = data, event),
@@ -297,6 +290,17 @@ defmodule Wardrik.EventLog.Timeline do
     do: update_run(t, event, &Map.update!(&1, :cost_micro_usd, fn cost -> cost + cost(data) end))
 
   defp fold(t, _type, _data, _event), do: t
+
+  defp complete_tool(%{status: :denied} = step, _tool, _data), do: step
+
+  defp complete_tool(step, tool, data) do
+    %{
+      step
+      | status: if(data["status"] == "error", do: :error, else: :ok),
+        result: get_in(tool, ["call", "result"]),
+        error: error_text(data["error"])
+    }
+  end
 
   # A delegate's events are under its span, or a span opened inside it.
   defp delegate_of(t, event),

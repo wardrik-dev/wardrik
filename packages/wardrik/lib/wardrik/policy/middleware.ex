@@ -8,6 +8,9 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
       * Decides each tool call by the rules and judge before it runs. A refusal becomes the call's
         error. A call to a tool the agent doesn't have isn't decided. It fails, and asks no one.
+      * A direct call, one that a message names for the agent to make itself, asks a person
+        unless a rule or the judge allows it. A policy's `default` doesn't allow it, and neither
+        does having no policy. See `Wardrik.Context.direct_call/1`.
       * Checks each model call against the budgets, and counts its cost. Spending survives restarts.
       * Each judge call is recorded as `wardrik.evaluation.completed`, with its answers and cost.
         Budgets count it; the tool call's own cost leaves it out.
@@ -92,7 +95,11 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     def call(context, next, _policies), do: next.(context)
 
     defp check_call(context, call, next, policies) do
-      decision = Wardrik.Policy.explain(policies, call.name, decide_opts(context, call))
+      decision =
+        policies
+        |> Wardrik.Policy.explain(call.name, decide_opts(context, call))
+        |> hold_direct(Context.direct_call(context), call)
+
       emit(:decision, context, call, %{decision: decision})
 
       context =
@@ -102,6 +109,17 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
       follow(decision, context, call, next, next)
     end
+
+    defp hold_direct(
+           %Decision{effect: :allow, cause: :no_rule} = decision,
+           %{id: id},
+           %{id: id} = call
+         ) do
+      message = "Run #{call.name}? It was asked for directly, and no rule allows it."
+      %{decision | effect: :ask, message: message}
+    end
+
+    defp hold_direct(decision, _direct, _call), do: decision
 
     defp record_spending(context, next, policies) do
       with {:ok, context} <- next.(context), do: {:ok, Spending.record(context, policies)}

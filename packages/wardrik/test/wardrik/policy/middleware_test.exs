@@ -44,6 +44,24 @@ defmodule Wardrik.Policy.MiddlewareTest do
     assert %Wardrik.ToolCall{name: "books__create_bill", arguments: %{"amount" => 5}} = call
   end
 
+  describe "a direct call" do
+    test "asks a person unless a rule allows it", %{context: context} do
+      assert {:ok, %Context{response: {:ok, "ran"}}} = run_direct(context, "refund_order")
+
+      assert {:park, %Ask{message: message}, _context} = run_direct(context, "open_issue")
+      assert message == "Run open_issue? It was asked for directly, and no rule allows it."
+
+      assert {:park, %Ask{}, _context} = run_direct(context, "list_issues")
+      assert {:ok, %Context{response: {:error, "No shell."}}} = run_direct(context, "shell__exec")
+    end
+
+    test "asks a person when the agent has no policy", %{context: context} do
+      ungoverned = %{context | middleware: [{Wardrik.Policy.Middleware, []}]}
+      assert {:park, %Ask{}, _context} = run_direct(ungoverned, "list_issues")
+      assert {:ok, %Context{response: {:ok, "ran"}}} = run(ungoverned, "list_issues")
+    end
+  end
+
   test "a call to a tool the agent doesn't have fails, and asks no one", %{context: context} do
     assert {:ok, %Context{response: {:error, "Unknown tool: books__gone"}}} =
              run(context, "books__gone")
@@ -502,6 +520,17 @@ defmodule Wardrik.Policy.MiddlewareTest do
     arguments = Map.new(args, fn {key, value} -> {to_string(key), value} end)
     call = %Wardrik.ToolCall{id: "1", name: name, arguments: arguments}
     Context.run(context, {:tool_call, call}, &{:ok, %{&1 | response: {:ok, "ran"}}})
+  end
+
+  defp run_direct(context, name) do
+    asked = ReqLLM.Context.user("Call it.", %{id: "m1", call: %{"name" => name}})
+    call = %Wardrik.ToolCall{id: "call_m1", name: name, arguments: %{}}
+
+    Context.run(
+      %{context | messages: [asked]},
+      {:tool_call, call},
+      &{:ok, %{&1 | response: {:ok, "ran"}}}
+    )
   end
 
   defp resume(context, name, decisions, metadata \\ %{}) do

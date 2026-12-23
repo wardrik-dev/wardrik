@@ -345,6 +345,10 @@ defmodule Wardrik.EventLog.ViewsTest do
               Map.merge(tool("b"), %{"status" => "error", "error" => %{"message" => "no"}})
             ),
             event("tool_call.denied", Map.put(tool("c"), "reason", "not allowed")),
+            event(
+              "tool_call.completed",
+              Map.merge(tool("c"), %{"status" => "error", "error" => %{"message" => "refused"}})
+            ),
             event("message.completed", %{
               "message" => %{"id" => "m", "parts" => [%{"type" => "text", "content" => "Hello"}]},
               "cost" => %{"micro_usd" => 7}

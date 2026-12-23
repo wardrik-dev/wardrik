@@ -1004,6 +1004,53 @@ defmodule WardrikCore.AgentTest do
     assert nil == WardrikCore.get_parked(agent)
   end
 
+  describe "a direct call" do
+    test "runs the tool without the model, and the turn ends with its result" do
+      reject(&ReqLLM.stream_text/3)
+      {id, agent} = start_agent()
+
+      call = %{"name" => "echo", "arguments" => %{"text" => "hello"}}
+      :ok = WardrikCore.ask(agent, "Echo hello.", %{id: "m1", call: call})
+
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+      assert %{state: :idle, messages: [asked, called, result]} = agent_state(agent)
+      assert asked.metadata.call == call
+      assert [%ReqLLM.ToolCall{id: "call_m1"} = tool_call] = called.tool_calls
+      assert ReqLLM.ToolCall.name(tool_call) == "echo"
+      assert %{role: :tool, tool_call_id: "call_m1"} = result
+      assert [%{text: "hello"}] = result.content
+    end
+
+    test "waits on a person, and ends when they answer" do
+      reject(&ReqLLM.stream_text/3)
+      {id, agent} = start_agent(middleware: [ParkTools])
+
+      call = %{"name" => "echo", "arguments" => %{"text" => "hi"}}
+      :ok = WardrikCore.ask(agent, "Echo hi.", %{id: "m2", call: call})
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :park}}
+
+      assert :ok = WardrikCore.resume(agent, %{"call_m2" => {:deny, "Not now."}})
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+
+      assert %{state: :idle, messages: [_asked, _called, result]} = agent_state(agent)
+      assert [%{text: refused}] = result.content
+      assert refused =~ "Not now."
+    end
+
+    test "is a turn of its own, apart from the messages queued with it" do
+      pending = [
+        ReqLLM.Context.user("one", %{id: "a"}),
+        ReqLLM.Context.user("call", %{id: "b", call: %{"name" => "echo"}}),
+        ReqLLM.Context.user("two", %{id: "c"})
+      ]
+
+      assert {[%{metadata: %{id: "a"}}], rest} = WardrikCore.Agent.State.next_batch(pending)
+
+      assert {[%{metadata: %{id: "b"}}], [%{metadata: %{id: "c"}}]} =
+               WardrikCore.Agent.State.next_batch(rest)
+    end
+  end
+
   test "a call the resumed turn still waits on is answered while the turn runs" do
     Process.register(self(), WardrikCore.AgentTest)
 

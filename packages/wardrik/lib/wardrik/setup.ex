@@ -199,8 +199,6 @@ defmodule Wardrik.Setup do
   defp wrap(opts, middleware),
     do: Keyword.update(opts, :middleware, middleware, &(middleware ++ &1))
 
-  defp apply_governance(opts, []), do: opts
-
   defp apply_governance(opts, policies) do
     middleware = {Wardrik.Policy.Middleware, policies}
     Keyword.update(opts, :middleware, [middleware], &[middleware | &1])

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An ask takes `call`, with a `tool` and its `arguments`, for the agent to call without its model.
 - A pack preview lists the pack's `workflows`.
 - A workflow run has `trigger`, and a workflow entry `saved_by`.
 - `workflowRuns.stats(owner, name)` returns how the newest 50 ended runs of a workflow went, job by

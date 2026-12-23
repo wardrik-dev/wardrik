@@ -2,7 +2,9 @@ defmodule Wardrik.Workflows.Steps do
   @moduledoc false
 
   alias Wardrik.Expression.Template
+  alias Wardrik.Workflow.Ask
   alias Wardrik.Workflow.Attempt
+  alias Wardrik.Workflow.Call
   alias Wardrik.Workflow.Job
   alias Wardrik.Workflow.Result
   alias Wardrik.Workflow.SendBack
@@ -227,15 +229,11 @@ defmodule Wardrik.Workflows.Steps do
     |> Enum.uniq()
   end
 
-  defp step_templates(%Step{} = step) do
-    prompt =
-      case step.action do
-        %{prompt: %Template{} = prompt} -> [prompt]
-        _other -> []
-      end
+  defp step_templates(%Step{} = step), do: Map.values(step.env) ++ action_templates(step.action)
 
-    Map.values(step.env) ++ prompt
-  end
+  defp action_templates(%Ask{prompt: prompt}), do: [prompt]
+  defp action_templates(%Call{} = call), do: Call.templates(call)
+  defp action_templates(_action), do: []
 
   defp send_back_templates(%SendBack{feedback: %Template{} = feedback}), do: [feedback]
   defp send_back_templates(_send_back), do: []

@@ -63,7 +63,7 @@ defmodule Wardrik.Workflow do
 
   ## Expressions
 
-  `if`, `env`, `outputs`, `prompt`, `send-back` and `strategy.matrix` can hold expressions in
+  `if`, `env`, `outputs`, `prompt`, `with`, `send-back` and `strategy.matrix` can hold expressions in
   `${{ }}`. See `Wardrik.Expression`. Expressions read these contexts:
 
     * `inputs` - the run's inputs.
