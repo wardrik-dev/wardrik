@@ -2013,8 +2013,8 @@ curl $WARDRIK_URL/v1/owners/acme/ceilings -H "Authorization: Bearer $WARDRIK_TOK
 
 ## Packs
 
-A pack is a folder of text files. It describes agents, their policies, their files, and what they
-need. The format is described in [wardrik-dev/packs](https://github.com/wardrik-dev/packs/blob/main/FORMAT.md).
+A pack is a folder of text files. It describes agents, their policies, their files, workflows,
+and what they need. The format is described in [wardrik-dev/packs](https://github.com/wardrik-dev/packs/blob/main/FORMAT.md).
 
 The preview request and the install request take the same body:
 
@@ -2025,11 +2025,16 @@ The preview request and the install request take the same body:
 | `secrets` | object | The value of each secret that the pack asks for, by the secret's name. |
 | `accounts` | object | The MCP servers that each of the pack's accounts uses, by the account's name. For example, `{"mail": ["mail_work"]}` makes an agent's `mail/*` tools into `mail_work/*` tools. Each server must be one that the owner's agents can use: one of the owner's servers, a server that another owner lets them use, such as one of the deployment's, or a server that `config.yaml` declares. |
 | `as` | string | The name for the agent of a pack that has one agent. A policy or notify target that has the agent's name gets the new name too. Any other policy or notify target gets the new name, a `-`, and its own name. |
-| `prefix` | string | Text to put before the name of every agent, policy and notify target. For example, `mine-`. Give `as` or `prefix`, not both. |
+| `prefix` | string | Text to put before the name of every agent, policy, notify target and workflow. For example, `mine-`. Give `as` or `prefix`, not both. |
 
-When you give `as` or `prefix`, the pack's references to its own agents, policies and notify
-targets change to match. These references change: each agent's `policy` and `notify`, each
-agent's workspace mounts, the pack's `first_ask`, and the `agent:NAME` entries in `local`.
+When you give `as` or `prefix`, the pack's references to its own agents, policies, notify targets
+and workflows change to match. These references change: each agent's `policy` and `notify`, each
+agent's workspace mounts, the pack's `first_ask`, the `agent:NAME` entries in `local`, and each
+workflow's `name` and the `agent` of its steps.
+
+Installing saves each workflow in the pack's `workflows/` folder with `workflows.put`, after the
+agents. When a workflow doesn't read once every input has a value, installing stops before it
+saves anything.
 
 A pack's account may list two settings under `server`: `gated` and `except`. Installing the pack
 adds the account's names to the same settings of each server that the account uses:
@@ -2058,12 +2063,13 @@ under `missing`, with the names to add.
 Shows what installing the pack would do, and saves nothing. The answer lists these things:
 
 - the agents, with their tools, triggers and policy;
+- the workflows, as the pack writes them;
 - each policy's rules and budget;
 - what the pack needs;
 - what installing would save;
 - what the owner already has under the same name;
 - what the request is still missing;
-- which agent names and policy names the owner's org already uses.
+- which agent, policy and workflow names the owner's org already uses.
 
 `missing` lists what installing still needs, by kind:
 
@@ -2097,7 +2103,7 @@ curl $WARDRIK_URL/v1/owners/acme/packs/preview -H "Authorization: Bearer $WARDRI
  "saves": [{"operation": "policies.put", "name": "release-watch"}], "kept": [],
  "missing": {"inputs": [], "secrets": [], "accounts": [], "servers": [], "credentials": [],
              "channels": [], "local": []},
- "taken": {"agents": [], "policies": []}}
+ "workflows": [], "taken": {"agents": [], "policies": [], "workflows": []}}
 ```
 
 ### Install a pack

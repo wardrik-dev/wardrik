@@ -3696,6 +3696,13 @@
             },
             "description": "Each policy the pack saves, with its rules and budget. The rules say what the agents may do without asking, what asks a person, and what is refused."
           },
+          "workflows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Each workflow the pack saves after its agents: its name, and the workflow as the pack writes it."
+          },
           "needs": {
             "type": "object",
             "description": "What the pack needs, as pack.yaml lists it under needs."
@@ -3732,7 +3739,7 @@
                 "type": "string"
               }
             },
-            "description": "The agents and policies whose names the owner's org already uses. Installing refuses while any is taken."
+            "description": "The agents, policies and workflows whose names the owner's org already uses. Installing refuses while any is taken."
           },
           "first_ask": {
             "type": [

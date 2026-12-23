@@ -50,7 +50,18 @@ defmodule WardrikDaemon.PacksTest do
     default: {read_only: allow, else: ask}
     budget: {tokens: 500000, per: day, on_exhausted: deny}
     """,
-    "files/release-watch/WATCHING.md" => "# Watching\n\n{{projects}}\n"
+    "files/release-watch/WATCHING.md" => "# Watching\n\n{{projects}}\n",
+    "workflows/weekly-review.yaml" => """
+    on:
+      schedule:
+        - cron: "0 9 * * 1"
+          timezone: "{{timezone}}"
+    jobs:
+      review:
+        steps:
+          - agent: release-watch
+            prompt: Which releases of {{projects}} change {{work}}?
+    """
   }
 
   @research %{
@@ -124,7 +135,17 @@ defmodule WardrikDaemon.PacksTest do
     """,
     "policies/lead.yaml" => "budget: {tokens: 1000, per: day}\n",
     "policies/writer.yaml" => "budget: {tokens: 1000, per: day}\n",
-    "files/writer/STYLE.md" => "Plain.\n"
+    "files/writer/STYLE.md" => "Plain.\n",
+    "workflows/draft.yaml" => """
+    jobs:
+      write:
+        steps:
+          - {agent: writer, prompt: Write it.}
+      check:
+        needs: write
+        steps:
+          - {agent: lead, prompt: "Check ${{ needs.write.outputs.text }} for {{org}}."}
+    """
   }
 
   describe "Pack" do
@@ -154,7 +175,7 @@ defmodule WardrikDaemon.PacksTest do
 
     test "renames every agent, policy and notify target, and each place the pack names them" do
       {:ok, pack} = Pack.read(@team)
-      assert {:ok, renamed} = Pack.render(pack, %{}, prefix: "mine-")
+      assert {:ok, renamed} = Pack.render(pack, %{"org" => "payments"}, prefix: "mine-")
 
       assert [lead, writer] = renamed.agents
       assert lead.name == "mine-lead"
@@ -178,6 +199,17 @@ defmodule WardrikDaemon.PacksTest do
                needs["local"]["bindings"]
 
       assert renamed.manifest["first_ask"]["agent"] == "mine-lead"
+
+      assert [{"mine-draft", %{"name" => "mine-draft", "jobs" => jobs}}] = renamed.workflows
+      assert [%{"agent" => "mine-writer"}] = jobs["write"]["steps"]
+
+      assert [
+               %{
+                 "agent" => "mine-lead",
+                 "prompt" => "Check ${{ needs.write.outputs.text }} for payments."
+               }
+             ] =
+               jobs["check"]["steps"]
     end
 
     test "names the agent of a one-agent pack, and refuses as for a pack of more" do
@@ -268,6 +300,7 @@ defmodule WardrikDaemon.PacksTest do
              }
 
       assert preview["saves"] == [%{"operation" => "policies.put", "name" => "release-watch"}]
+      assert [%{"name" => "weekly-review"}] = preview["workflows"]
 
       assert {:ok, %{"agents" => []}} =
                Client.run(context.admin, "agents.find", %{"owner" => "payments"})
@@ -278,7 +311,7 @@ defmodule WardrikDaemon.PacksTest do
                Client.run(context.admin, "packs.install", input)
 
       assert Enum.map(saved, & &1["operation"]) ==
-               ~w(policies.put agents.create agent.file_put agent.ask)
+               ~w(policies.put agents.create agent.file_put workflows.put agent.ask)
 
       assert {:ok, %{"definition" => definition}} =
                Client.run(context.admin, "agent.definition", %{"agent" => id})
@@ -289,8 +322,29 @@ defmodule WardrikDaemon.PacksTest do
       assert {:ok, %{"content" => "# Watching\n\nphoenixframework/phoenix\n"}} =
                Client.run(context.admin, "agent.file", %{"agent" => id, "path" => "WATCHING.md"})
 
+      workflow = %{"owner" => "payments", "name" => "weekly-review"}
+
+      assert {:ok, %{"workflow" => %{"on" => on, "jobs" => %{"review" => review}}}} =
+               Client.run(context.admin, "workflows.get", workflow)
+
+      assert on["schedule"] == [%{"cron" => "0 9 * * 1", "timezone" => "Etc/UTC"}]
+
+      assert [%{"prompt" => "Which releases of phoenixframework/phoenix change a shop?"}] =
+               review["steps"]
+
       assert {:error, "conflict", message} = Client.run(context.admin, "packs.install", input)
       assert message =~ "agents: release-watch"
+      assert message =~ "workflows: weekly-review"
+
+      broken =
+        Map.put(@watch, "workflows/weekly-review.yaml", "jobs:\n  review: {needs: nowhere}\n")
+
+      again = Map.merge(input, %{"files" => broken, "prefix" => "again-"})
+
+      assert {:error, "invalid_request", message} =
+               Client.run(context.admin, "packs.install", again)
+
+      assert message =~ "The workflow again-weekly-review doesn't read, so nothing was saved"
     end
 
     test "saves the secrets a pack asks for and generates, and maps account slots to servers",

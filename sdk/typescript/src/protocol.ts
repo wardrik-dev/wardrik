@@ -5140,6 +5140,10 @@ export interface PackPreview {
    */
   policies?: {}[];
   /**
+   * Each workflow the pack saves after its agents: its name, and the workflow as the pack writes it.
+   */
+  workflows?: {}[];
+  /**
    * What the pack needs, as pack.yaml lists it under needs.
    */
   needs?: {};
@@ -5158,7 +5162,7 @@ export interface PackPreview {
     [k: string]: string[];
   };
   /**
-   * The agents and policies whose names the owner's org already uses. Installing refuses while any is taken.
+   * The agents, policies and workflows whose names the owner's org already uses. Installing refuses while any is taken.
    */
   taken?: {
     [k: string]: string[];

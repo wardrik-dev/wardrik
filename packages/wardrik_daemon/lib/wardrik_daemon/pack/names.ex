@@ -1,31 +1,34 @@
 defmodule WardrikDaemon.Pack.Names do
   @moduledoc """
-  The names a pack's agents, policies and notify targets get when it's installed.
+  The names a pack's agents, policies, notify targets and workflows get when it's installed.
 
       {:ok, names} = WardrikDaemon.Pack.Names.new(pack, prefix: "mine-")
       pack = WardrikDaemon.Pack.Names.rename(names, pack)
 
-    * `:prefix` puts its text before the name of every agent, policy and notify target.
+    * `:prefix` puts its text before the name of every agent, policy, notify target and workflow.
     * `:as` gives the agent of a one-agent pack its name. A policy or notify target with the
       agent's name gets the new name too, and any other one gets the new name and `-` before its
-      own, so `--as deps` makes the policy `strict` into `deps-strict`.
+      own, so `--as deps` makes the policy `strict` into `deps-strict`. Workflows are named the
+      same way.
     * Without either, every name stays as the pack writes it.
 
   Renaming changes each place the pack names them: the agents' and policies' names, the `files/`
   folders, each agent's `policy`, `notify` and `workspace`, the notify targets' `agent`,
-  `first_ask`, and the `agent:NAME` entries in `local`.
+  `first_ask`, the `agent:NAME` entries in `local`, and each workflow's `name` and the `agent` of
+  its steps.
   """
 
   alias WardrikDaemon.Pack
 
-  @enforce_keys [:agents, :policies, :notify_targets]
+  @enforce_keys [:agents, :policies, :notify_targets, :workflows]
   defstruct @enforce_keys
 
   @typedoc "Each name's new name, by kind and old name."
   @type t() :: %__MODULE__{
           agents: %{String.t() => String.t()},
           policies: %{String.t() => String.t()},
-          notify_targets: %{String.t() => String.t()}
+          notify_targets: %{String.t() => String.t()},
+          workflows: %{String.t() => String.t()}
         }
 
   @doc "Works out the new names for a rendered `pack`, from `:as` or `:prefix`."
@@ -33,6 +36,7 @@ defmodule WardrikDaemon.Pack.Names do
   def new(%Pack{} = pack, opts) do
     agents = Enum.map(pack.agents, & &1.name)
     policies = Enum.map(pack.policies, &elem(&1, 0))
+    workflows = Enum.map(pack.workflows, &elem(&1, 0))
 
     targets =
       pack
@@ -45,7 +49,8 @@ defmodule WardrikDaemon.Pack.Names do
        %__MODULE__{
          agents: map_names(agents, rename),
          policies: map_names(policies, rename),
-         notify_targets: map_names(targets, rename)
+         notify_targets: map_names(targets, rename),
+         workflows: map_names(workflows, rename)
        }}
     end
   end
@@ -57,7 +62,8 @@ defmodule WardrikDaemon.Pack.Names do
       texts: Map.new(pack.texts, fn {path, text} -> {rename_path(names, path), text} end),
       manifest: rename_manifest(names, pack.manifest),
       agents: Enum.map(pack.agents, &rename_agent(names, &1)),
-      policies: Enum.map(pack.policies, fn {name, policy} -> {names.policies[name], policy} end)
+      policies: Enum.map(pack.policies, fn {name, policy} -> {names.policies[name], policy} end),
+      workflows: Enum.map(pack.workflows, &rename_workflow(names, &1))
     }
   end
 
@@ -98,6 +104,34 @@ defmodule WardrikDaemon.Pack.Names do
 
     %{agent | name: names.agents[name], fields: fields}
   end
+
+  defp rename_workflow(names, {name, fields}) do
+    renamed = names.workflows[name]
+
+    fields =
+      fields
+      |> Map.put("name", renamed)
+      |> update_present("jobs", &rename_jobs(names, &1))
+
+    {renamed, fields}
+  end
+
+  defp rename_jobs(names, jobs) when is_map(jobs),
+    do:
+      Map.new(jobs, fn {id, job} ->
+        {id, update_present(job, "steps", &rename_steps(names, &1))}
+      end)
+
+  defp rename_jobs(_names, jobs), do: jobs
+
+  defp rename_steps(names, steps) when is_list(steps),
+    do:
+      Enum.map(
+        steps,
+        &update_present(&1, "agent", fn agent -> rename_name(names.agents, agent) end)
+      )
+
+  defp rename_steps(_names, steps), do: steps
 
   defp rename_notify(names, %{"to" => to} = notify) when is_list(to),
     do: %{notify | "to" => Enum.map(to, &rename_name(names.notify_targets, &1))}
