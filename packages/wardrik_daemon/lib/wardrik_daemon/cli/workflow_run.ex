@@ -51,6 +51,8 @@ defmodule WardrikDaemon.CLI.WorkflowRun do
     print_error(cx, job["error"], indent <> "    ")
   end
 
+  defp say_job(%{"status" => "skipped"}), do: Owl.Data.tag("  skipped", :light_black)
+
   defp say_job(job),
     do: join_facts([say_matrix(job["matrix"]), say_attempt(job["attempt"]), say_took(job)])
 
@@ -99,6 +101,7 @@ defmodule WardrikDaemon.CLI.WorkflowRun do
   defp mark("failure"), do: Owl.Data.tag("✖", :red)
   defp mark("running"), do: Owl.Data.tag("●", :cyan)
   defp mark("cancelled"), do: Owl.Data.tag("■", :yellow)
+  defp mark("skipped"), do: Owl.Data.tag("–", :light_black)
   defp mark(_waiting), do: Owl.Data.tag("○", :light_black)
 
   defp tag_status("success"), do: Owl.Data.tag("success", :green)

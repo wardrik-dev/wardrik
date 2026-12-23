@@ -201,10 +201,17 @@ defmodule WardrikDaemon.CLI.Packs do
   defp describe_workflow(%{"name" => name, "workflow" => workflow}) do
     jobs =
       workflow
-      |> Map.get("jobs", %{})
-      |> Enum.map_join(", ", fn {id, _job} -> id end)
+      |> list_jobs()
+      |> Enum.join(", ")
 
     [name, jobs, describe_starts(Map.get(workflow, "on", %{}))]
+  end
+
+  defp list_jobs(workflow) do
+    case Wardrik.Workflow.decode(workflow) do
+      {:ok, decoded} -> Enum.map(decoded.jobs, & &1.id)
+      {:error, _why} -> Map.keys(workflow["jobs"] || %{})
+    end
   end
 
   defp describe_starts(on) when is_map(on) do
