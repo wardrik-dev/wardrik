@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-23)
 
 - `WardrikSlack.describe/1` says how a channel takes Slack's events, or that it takes none.
 
