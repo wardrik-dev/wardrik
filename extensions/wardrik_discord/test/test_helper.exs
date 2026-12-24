@@ -3,5 +3,6 @@ Logger.configure(level: :warning)
 
 Mimic.copy(ReqLLM)
 Mimic.copy(ReqLLM.StreamResponse)
+Mimic.copy(Wardrik.Agent)
 
 ExUnit.start(assert_receive_timeout: 5_000)

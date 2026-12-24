@@ -169,7 +169,9 @@ defmodule WardrikDiscord.Gateway do
   defp handle_dispatch(state, "READY", data) do
     session = %Session{id: data["session_id"], url: data["resume_gateway_url"]}
     bot = get_in(data, ["user", "id"])
-    {:noreply, %{state | session: session, bot: bot, backoff: @first_backoff}}
+    application = get_in(data, ["application", "id"]) || bot
+    state = %{state | session: session, bot: bot, backoff: @first_backoff}
+    run(state, fn -> Dispatch.ready(state.channel, application) end)
   end
 
   defp handle_dispatch(state, "RESUMED", _data),
@@ -177,7 +179,8 @@ defmodule WardrikDiscord.Gateway do
 
   defp handle_dispatch(state, "GUILD_CREATE", data) do
     places = Map.get(data, "channels", []) ++ Map.get(data, "threads", [])
-    {:noreply, put_parents(state, places)}
+    state = put_parents(state, places)
+    run(state, fn -> Dispatch.guild(state.channel, data) end)
   end
 
   defp handle_dispatch(state, "THREAD_LIST_SYNC", data),

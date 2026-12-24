@@ -10,15 +10,21 @@ defmodule WardrikDiscord.Dispatch do
   | a reply's feedback button          | `WardrikDiscord.Feedback`   |
   | a reply's question button          | `WardrikDiscord.NextSteps`  |
   | a surface's button, menu or form   | `WardrikDiscord.Clicks`     |
+  | a slash command                    | `WardrikDiscord.Commands`   |
+
+  When the bot connects, it registers its slash commands. When it joins a server, it welcomes
+  it. See `WardrikDiscord.Onboarding`.
   """
 
   alias Wardrik.Chat.Channel
   alias WardrikDiscord.Answers
   alias WardrikDiscord.Clicks
+  alias WardrikDiscord.Commands
   alias WardrikDiscord.Feedback
   alias WardrikDiscord.Interaction
   alias WardrikDiscord.Messages
   alias WardrikDiscord.NextSteps
+  alias WardrikDiscord.Onboarding
   alias WardrikDiscord.Rooms
 
   @doc """
@@ -33,8 +39,30 @@ defmodule WardrikDiscord.Dispatch do
     Messages.handle(workspace, message, opts)
   end
 
-  @doc "Handles an `INTERACTION_CREATE` event: a press of a button or menu, or a submitted form."
+  @doc "Registers the bot's slash commands for its app `application`, once it's connected."
+  @spec ready(Channel.t(), String.t()) :: :ok | {:error, term()}
+  def ready(channel, application) do
+    {:ok, workspace} = WardrikDiscord.workspace(channel)
+    Commands.register(workspace, application)
+  end
+
+  @doc "Handles a `GUILD_CREATE` event, welcoming a server the bot just joined."
+  @spec guild(Channel.t(), map()) :: :ok | {:error, term()}
+  def guild(channel, guild) do
+    {:ok, workspace} = WardrikDiscord.workspace(channel)
+    Onboarding.welcome(workspace, guild)
+  end
+
+  @doc """
+  Handles an `INTERACTION_CREATE` event: a slash command, a press of a button or menu, or a
+  submitted form.
+  """
   @spec interaction(Channel.t(), map(), bot: String.t()) :: term()
+  def interaction(channel, %{"type" => 2} = interaction, _opts) do
+    {:ok, workspace} = WardrikDiscord.workspace(channel)
+    Commands.answer(workspace, interaction)
+  end
+
   def interaction(channel, %{"data" => %{"custom_id" => custom_id}} = interaction, opts) do
     {:ok, workspace} = WardrikDiscord.workspace(channel)
     handler = find_handler(custom_id)

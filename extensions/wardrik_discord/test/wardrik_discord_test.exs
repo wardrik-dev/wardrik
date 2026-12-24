@@ -20,7 +20,11 @@ defmodule WardrikDiscordTest do
               query} =
              WardrikDiscord.check([token: "discord-test"] ++ req_options)
 
-    assert %{"client_id" => "999", "scope" => "bot", "permissions" => permissions} =
+    assert %{
+             "client_id" => "999",
+             "scope" => "bot applications.commands",
+             "permissions" => permissions
+           } =
              URI.decode_query(query)
 
     bits = String.to_integer(permissions)
