@@ -263,7 +263,13 @@ defmodule WardrikDiscord.Test.Discord do
   defp reply("GET", ["channels", "T8"], _params, _places),
     do: {200, %{id: "T8", type: 11, parent_id: "C1"}}
 
-  defp reply("GET", ["channels", id], _params, _places), do: {200, %{id: id, type: 0}}
+  defp reply("GET", ["channels", "D1"], _params, _places), do: {200, %{id: "D1", type: 1}}
+
+  defp reply("GET", ["channels", id], _params, _places),
+    do: {200, %{id: id, type: 0, guild_id: "G1"}}
+
+  defp reply("GET", ["guilds", "G1", "roles"], _params, _places),
+    do: {200, [%{id: "R1", name: "Oncall"}, %{id: "G1", name: "@everyone"}]}
 
   defp reply("GET", ["channels", _room, "messages", _id], _params, _places),
     do: {200, %{content: "<@999> how much Barolo is left?"}}

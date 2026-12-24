@@ -340,6 +340,46 @@ defmodule WardrikDiscordTest do
                      1_000
     end
 
+    test "pings what a notice's room names after the channel, and nothing else", context do
+      notice = %Wardrik.Notice{
+        agent: "acme/digest",
+        kind: :finished,
+        at: DateTime.utc_now(),
+        text: "@everyone look"
+      }
+
+      {:ok, {WardrikDiscord, options}} =
+        Wardrik.Operations.Channels.fetch(context.wardrik, "discord")
+
+      notify = fn room ->
+        WardrikDiscord.notify(
+          %Wardrik.Channel.Notification{workspace: "*", room: room, notice: notice},
+          options
+        )
+      end
+
+      assert notify.("#general @here @oncall @123") == :ok
+
+      assert_receive {:discord, "POST", "/channels/C1/messages",
+                      %{
+                        "content" => "@here <@&R1> <@123>\n-# From `acme/digest`\n@everyone look",
+                        "allowed_mentions" => %{
+                          "parse" => ["everyone"],
+                          "roles" => ["R1"],
+                          "users" => ["123"]
+                        }
+                      }}
+
+      assert notify.("C1") == :ok
+
+      assert_receive {:discord, "POST", "/channels/C1/messages",
+                      %{"allowed_mentions" => %{"parse" => []}}}
+
+      assert {:error, "the channel's server has no role @nobody"} = notify.("C1 @nobody")
+      assert {:error, "@ops names a role, but the channel isn't in a server"} = notify.("D1 @ops")
+      assert {:error, "ops isn't a mention" <> _} = notify.("C1 ops")
+    end
+
     @tag notify: [targets: [ops: {Wardrik.Notify.Room, channel: "discord", room: "C1"}]]
     test "asks about a parked turn in a target's room", context do
       define(context.owner, "acme/triage", tools: ["tools"], policy: "careful", notify: "ops")

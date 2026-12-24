@@ -90,6 +90,8 @@ Wardrik.Agent.define(scope, "acme/digest",
 
 - `#updates` is the channel of that name in the servers the bot is in. Give the channel's ID
   instead when two servers have a channel of the same name.
+- Mentions after the channel ping people with the notice: `discord:#ops @here @Oncall`. See
+  `WardrikDiscord.Notices`.
 - Replies in the notice's thread, and replies made with Discord's **Reply** on the notice, go to
   the agent that posted it.
 

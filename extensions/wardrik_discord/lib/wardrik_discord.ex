@@ -77,7 +77,7 @@ defmodule WardrikDiscord do
   alias WardrikDiscord.Threads
 
   @workspace "app"
-  @permissions 1_024 + 2_048 + 64 + 65_536 + 34_359_738_368 + 274_877_906_944
+  @permissions 1_024 + 2_048 + 64 + 65_536 + 131_072 + 34_359_738_368 + 274_877_906_944
 
   @doc "Returns the options it takes beyond `Wardrik.Chat`'s, as a `NimbleOptions` schema."
   @spec schema() :: NimbleOptions.t()
@@ -130,8 +130,8 @@ defmodule WardrikDiscord do
 
   @doc """
   Returns the link that adds the bot with ID `bot` to a server, with the permissions it uses: to
-  see channels, read their history, send messages, start and post in threads, and react. It also
-  adds the bot's slash commands.
+  see channels, read their history, send messages, start and post in threads, react, and mention
+  everyone for a notice that pings `@here`. It also adds the bot's slash commands.
   """
   @spec invite_url(String.t()) :: String.t()
   def invite_url(bot) do

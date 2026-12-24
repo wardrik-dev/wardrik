@@ -105,6 +105,11 @@ permissions. See [built-in rules](/run/orgs/#built-in-rules).
   bot is in. Give the channel's ID instead when two servers have a channel of the same name.
 - When someone replies in a notice's thread, or uses Discord's **Reply** on the notice, the agent
   that sent the notice answers in the notice's thread.
+- To ping people with a notice, name them after the channel, separated by spaces:
+  `notify: "discord:#ops @Oncall"`. `@here` pings everyone online in the channel, `@everyone`
+  everyone in it, `@123456789012345678` that user, and `@Oncall` the role of that name in the
+  channel's server. Nothing else the bot posts pings anyone, even when an agent writes
+  `@everyone`.
 
 ## Slash commands
 
