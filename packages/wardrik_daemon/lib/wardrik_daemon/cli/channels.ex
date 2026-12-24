@@ -38,7 +38,7 @@ defmodule WardrikDaemon.CLI.Channels do
         summary: "save a chat app and start it, or replace it",
         details: [
           "--org ORG saves it for that org's agents, and --org deployment for every org's.",
-          "--type is the kind of chat app: slack, unless given.",
+          "--type is the kind of chat app, slack or discord. It is slack unless given.",
           "--token, --signing-secret and --app-token name the owner's secrets in the vault. Seal",
           "the token and the app token for api_key, and the signing secret for signing_secret.",
           "Each --domain DOMAIN=ORG makes that email domain's members users in ORG, and each",

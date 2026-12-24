@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A channel in `config.yaml` takes `type: discord`, with the bot's token as `token`. Agents
+  answer in Discord threads and direct messages, and ask there before a call they can't make
+  alone. See `WardrikDiscord`.
+- `wardrik doctor` asks each channel's adapter how it takes its chat app's events.
+
 ## 0.1.22 (2026-12-23)
 
 - The dashboard is `wardrik_web` 0.1.18: on a touchscreen, Enter in the message box starts a new

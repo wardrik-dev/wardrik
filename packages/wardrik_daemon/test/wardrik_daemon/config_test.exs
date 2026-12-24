@@ -1043,6 +1043,29 @@ defmodule WardrikDaemon.ConfigTest do
     assert slack[:req_options] == [receive_timeout: 5000]
   end
 
+  test "reads a Discord channel, with members by their quoted user IDs", context do
+    yaml = """
+    channels:
+      discord:
+        type: discord
+        token: t
+        message_content: false
+        members: {"123456789012345678": user:acme/@jon}
+        direct: assistant
+    """
+
+    assert {:ok, config} = read(context, yaml)
+    assert [{"discord", {WardrikDiscord, discord}}] = config.channels
+    assert discord[:token] == "t"
+    assert discord[:message_content] == false
+    refute Keyword.has_key?(discord, :installations)
+    assert {WardrikDaemon.ChannelMembers, members} = discord[:identities]
+    assert members[:members] == %{"123456789012345678" => "acme/@jon"}
+
+    assert {:error, message} = read(context, "channels: {discord: {type: discord, app_token: x}}")
+    assert message =~ "channels.discord: unknown options [:app_token]"
+  end
+
   test "reads a credential broker, with its secret from the environment", context do
     yaml = """
     broker:

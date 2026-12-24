@@ -22,6 +22,18 @@ defmodule WardrikDaemon.DoctorTest do
 
   defp slack(%Plug.Conn{path_info: ["mcp"]} = conn), do: mcp(conn, [%{name: "search_issues"}])
 
+  defp slack(%Plug.Conn{path_info: ["api", "v10", "users", "@me"]} = conn) do
+    case Plug.Conn.get_req_header(conn, "authorization") do
+      ["Bot good"] ->
+        Req.Test.json(conn, %{id: "999", username: "helper"})
+
+      _refused ->
+        conn
+        |> Plug.Conn.put_status(401)
+        |> Req.Test.json(%{code: 0, message: "401: Unauthorized"})
+    end
+  end
+
   defp slack(%Plug.Conn{path_info: ["api", method]} = conn) do
     case {method, Plug.Conn.get_req_header(conn, "authorization")} do
       {"auth.test", ["Bearer xoxb"]} ->
@@ -450,6 +462,8 @@ defmodule WardrikDaemon.DoctorTest do
     channels:
       quiet: {type: slack, token: t, domains: {acme.com: acme}}
       open: {type: slack, token: t, signing_secret: s}
+      talk: {type: discord, token: good}
+      refused: {type: discord, token: t}
     """)
 
     write(context, "agents/broken.md", "---\ntools: [nope]\n---\n")
@@ -484,6 +498,12 @@ defmodule WardrikDaemon.DoctorTest do
 
     assert [{:fail, "Slack refused its token: invalid_auth"}] =
              find_check(checks, "channel open")
+
+    assert [{:ok, "takes Discord's events over its gateway; posts as @helper; add it" <> _}] =
+             find_check(checks, "channel talk")
+
+    assert [{:fail, "Discord refused its token: 401: Unauthorized (0)"}] =
+             find_check(checks, "channel refused")
 
     assert [{:fail, "http://127.0.0.1:" <> why}] = find_check(checks, "oauth")
     assert why =~ "didn't answer within 5 seconds, twice"

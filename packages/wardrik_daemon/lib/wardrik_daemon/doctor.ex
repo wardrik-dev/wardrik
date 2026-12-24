@@ -381,16 +381,11 @@ defmodule WardrikDaemon.Doctor do
   end
 
   defp channel({name, {adapter, opts}}, req_options) do
-    with how when is_binary(how) <- taking(opts),
+    with {:ok, how} <- adapter.describe(opts),
          {:ok, reached} <- reach(adapter, opts, req_options) do
       {:ok, "channel #{name}", Enum.join([how, reached, members(opts[:identities])], "; ")}
     else
-      nil ->
-        {:fail, "channel #{name}",
-         "takes nothing from Slack; give it signing_secret or app_token"}
-
-      {:error, why} ->
-        {:fail, "channel #{name}", why}
+      {:error, why} -> {:fail, "channel #{name}", why}
     end
   end
 
@@ -410,14 +405,6 @@ defmodule WardrikDaemon.Doctor do
   end
 
   defp sealed?(value), do: is_binary(value) and String.starts_with?(value, "${")
-
-  defp taking(opts) do
-    cond do
-      opts[:app_token] -> "takes Slack's events over Socket Mode"
-      opts[:signing_secret] -> "takes Slack's events over HTTP"
-      true -> nil
-    end
-  end
 
   defp members({_module, opts}) do
     mapped = "#{pluralize(map_size(opts[:members]), "member")} mapped to users"

@@ -83,7 +83,8 @@ defmodule WardrikDaemon.MixProject do
   defp deps do
     [
       sibling(:wardrik, "~> 0.1.16"),
-      sibling(:wardrik_slack, "~> 0.1.3"),
+      sibling(:wardrik_slack, "~> 0.1.4"),
+      sibling(:wardrik_discord, "~> 0.1.0"),
       sibling(:wardrik_lua, "~> 0.1.0"),
       sibling(:wardrik_brave, "~> 0.1.1"),
       sibling(:wardrik_gateway, "~> 0.1.1"),

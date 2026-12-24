@@ -1581,7 +1581,7 @@ secrets for the owner first. A name that `config.yaml` or another owner uses ret
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` | string, required | the kind of chat app: `slack` |
+| `type` | string, required | the kind of chat app: `slack` or `discord` |
 | `token` | string | the name of the owner's secret that holds the bot token, sealed for `api_key`. Without it, the app keeps a token for each workspace it's added to |
 | `signing_secret` | string | the name of the owner's secret that holds the app's signing secret, sealed for `signing_secret`. The app then takes Slack's requests at `/v1/channels/{name}/events` and `/v1/channels/{name}/actions` |
 | `app_token` | string | the name of the owner's secret that holds an app-level token, sealed for `api_key`, to take Slack's requests over Socket Mode |
