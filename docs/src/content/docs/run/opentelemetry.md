@@ -39,11 +39,20 @@ likely to need:
 
 ## What the daemon exports
 
+- An `invoke_agent` span for each turn an agent takes. A turn's steps are its child spans:
+  `chat MODEL` for each model call and `execute_tool TOOL` for each tool call.
 - A span for each HTTP request to the API and the dashboard.
 - A span for each query to the store, when the store is Postgres. See [Storage](/run/storage/).
 
-The spans carry request methods, routes, status codes and timings. They don't carry request
-bodies, messages, prompts or tool arguments.
+A turn's spans use the same trace ID and span IDs as the `traceparent` that the turn publishes in
+its events, so a trace you find from an event is the trace in your backend.
+
+The spans for turns and steps follow OpenTelemetry's conventions for generative AI. They carry the
+agent's ID, the conversation, the model and its provider, the tool's name and call ID, the input
+and output token counts, the person the agent acts for (`enduser.id`), and an `error.type` when a
+step fails. HTTP spans carry request methods, routes, status codes and timings.
+
+No span carries messages, prompts, responses, tool arguments or request bodies.
 
 ## Check that traces arrive
 

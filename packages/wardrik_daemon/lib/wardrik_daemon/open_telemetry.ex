@@ -8,8 +8,8 @@ defmodule WardrikDaemon.OpenTelemetry do
   `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES`. Without an
   endpoint, the SDK doesn't start and the daemon makes no export calls.
 
-  The traces cover HTTP requests to the API and the dashboard, and the store's queries when the
-  store is Postgres. The SDK runs as a temporary application, so a crash in it never stops the
+  The traces cover agents' turns and their steps (see `WardrikDaemon.OpenTelemetry.Spans`), HTTP
+  requests to the API and the dashboard, and the store's queries when the store is Postgres. The SDK runs as a temporary application, so a crash in it never stops the
   daemon.
   """
 
@@ -37,5 +37,6 @@ defmodule WardrikDaemon.OpenTelemetry do
     OpentelemetryBandit.setup()
     OpentelemetryPhoenix.setup(adapter: :bandit)
     OpentelemetryEcto.setup([:wardrik, :store, :ecto, :repo])
+    WardrikDaemon.OpenTelemetry.Spans.attach()
   end
 end

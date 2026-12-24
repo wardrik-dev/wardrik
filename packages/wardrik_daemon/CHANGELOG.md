@@ -6,6 +6,9 @@
   `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set, and reads the other standard `OTEL_*` variables.
   The traces cover HTTP requests and Postgres queries. Without an endpoint, the daemon starts no
   exporter. See "Export telemetry" in the docs.
+- With OTLP export on, each turn is an `invoke_agent` span, with a span for each model call and
+  tool call. The spans take the IDs of the turn's `traceparent` and carry IDs and token counts,
+  never content.
 
 ## 0.1.24 (2026-12-24)
 
