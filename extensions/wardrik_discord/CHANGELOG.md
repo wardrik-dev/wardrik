@@ -9,6 +9,9 @@
   device sign-in.
 - The link that adds the bot asks for its slash commands too. Open it again to add them to a
   server the bot is in already.
+- A notice pings what its room names after the channel: `@here`, `@everyone`, a user's ID or a
+  role's name, as in `discord:#ops @Oncall`. Nothing else the bot posts pings anyone.
+- The link that adds the bot asks to mention everyone, for notices that ping `@here`.
 - A surface an agent shows with `show` posts in its thread as one message, which changes when
   the agent changes the surface. Choices are menus, and **Fill in** opens a form for text,
   numbers and dates. A button sends the agent what was chosen and filled in.

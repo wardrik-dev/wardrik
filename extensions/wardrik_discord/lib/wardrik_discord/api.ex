@@ -72,11 +72,14 @@ defmodule WardrikDiscord.API do
     )
   end
 
-  @doc "Posts `message` in the Discord channel or thread `place`, mentioning nobody."
+  @doc """
+  Posts `message` in the Discord channel or thread `place`. It mentions nobody unless `message`
+  has its own `:allowed_mentions`, so an agent's text can't ping a channel.
+  """
   @spec post_message(Wardrik.Chat.Workspace.t(), String.t(), map()) ::
           {:ok, map()} | {:error, error()}
   def post_message(workspace, place, message) do
-    body = Map.put(message, :allowed_mentions, @quiet)
+    body = Map.put_new(message, :allowed_mentions, @quiet)
     request_in(workspace, :post, "/channels/#{place}/messages", body: body)
   end
 
