@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.24 (2026-12-24)
+
+- Chat messages show the time they were sent, in the reader's own time zone. A wide table in an
+  answer scrolls in its own box, long words and errors wrap on a phone, and the chat reads a
+  little larger. See `wardrik_web` 0.1.20.
+
 ## 0.1.23 (2026-12-23)
 
 - A channel in `config.yaml` takes `type: discord`, with the bot's token as `token`. Agents
