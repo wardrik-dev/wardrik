@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.20 (2026-12-24)
 
 - Each message in a chat shows the time it was sent, quietly, in the reader's own time zone: the
   time of day for today, and the date as well for an older day. The full date shows on hover.
