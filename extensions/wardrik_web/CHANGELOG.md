@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.19 (2026-12-24)
 
 - Requires `mdex` 0.16 and `mdex_native` 0.5, its parser. An app on `mdex` 0.16 without a
   parser no longer fails to show documents.
