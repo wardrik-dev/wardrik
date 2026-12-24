@@ -338,6 +338,7 @@ defmodule WardrikWeb.Timeline do
           "id" => id,
           "kind" => "user",
           "text" => content,
+          "at" => DateTime.to_iso8601(DateTime.utc_now()),
           "sending" => true
         })
         |> push_event("composer:sent", %{})
@@ -518,9 +519,10 @@ defmodule WardrikWeb.Timeline do
     ~H"""
     <article id={@id} class={["msg user", @item["sending"] && "sending"]}>
       <header :if={!@chat}>
-        <b>{@item["sender"] || "user"}</b><span>{ago(@item["at"])}</span>
+        <b>{@item["sender"] || "user"}</b><.local_time id={"#{@id}-at"} at={@item["at"]} />
       </header>
       <div class="text">{@item["text"]}</div>
+      <.local_time :if={@chat} id={"#{@id}-at"} at={@item["at"]} class="when" />
     </article>
     """
   end
@@ -532,7 +534,7 @@ defmodule WardrikWeb.Timeline do
         <span><b>Run</b> <span :if={@item["model"]} class="mono">{@item["model"]}</span></span>
         <span class="actions">
           <span>{micro_usd(@item["cost_micro_usd"])}</span>
-          <span>{ago(@item["started_at"])}</span>
+          <.local_time id={"#{@id}-at"} at={@item["started_at"]} />
           <.status value={@item["status"]} />
         </span>
       </header>
@@ -543,7 +545,7 @@ defmodule WardrikWeb.Timeline do
         step={step}
         chat={@chat}
       />
-      <div :if={@item["error"]} class="step">
+      <div :if={@item["error"]} class="step failure">
         <span class="pill error">error</span> {@item["error"]}
       </div>
       <.ask
@@ -551,6 +553,7 @@ defmodule WardrikWeb.Timeline do
         :if={@item["status"] == "waiting"}
         interrupt={interrupt}
       />
+      <.local_time :if={@chat} id={"#{@id}-at"} at={@item["started_at"]} class="when" />
     </article>
     """
   end
@@ -643,16 +646,30 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
-  @doc "Markdown, as HTML. Raw HTML and unsafe links in it are dropped."
+  @doc """
+  Markdown, as HTML. Raw HTML and unsafe links in it are dropped. A table wider than the page
+  scrolls sideways in its own box.
+  """
   attr :text, :string, required: true
 
   @spec markdown(map()) :: Phoenix.LiveView.Rendered.t()
   def markdown(assigns) do
-    assigns = assign(assigns, :html, MDEx.to_html!(assigns.text, @markdown))
+    html =
+      assigns.text
+      |> MDEx.to_html!(@markdown)
+      |> scroll_tables()
+
+    assigns = assign(assigns, :html, html)
 
     ~H"""
     <div class="text md">{Phoenix.HTML.raw(@html)}</div>
     """
+  end
+
+  defp scroll_tables(html) do
+    html
+    |> String.replace("<table>", ~s(<div class="table-scroll"><table>))
+    |> String.replace("</table>", "</table></div>")
   end
 
   attr :id, :string, required: true

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Each message in a chat shows the time it was sent, quietly, in the reader's own time zone: the
+  time of day for today, and the date as well for an older day. The full date shows on hover.
+  The timeline's run and message headers show the same time.
+- A table in an answer scrolls sideways in its own box, with columns wide enough to read, and
+  no longer squeezes onto a phone's screen. Long words, links and errors wrap, so nothing in a
+  conversation makes the page scroll sideways.
+- The chat reads a little larger, with headings sized from its text, quieter list markers and
+  inline code, and more room in tables.
+
 ## 0.1.19 (2026-12-24)
 
 - Requires `mdex` 0.16 and `mdex_native` 0.5, its parser. An app on `mdex` 0.16 without a

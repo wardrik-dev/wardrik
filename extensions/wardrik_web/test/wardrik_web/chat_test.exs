@@ -78,6 +78,15 @@ defmodule WardrikWeb.ChatTest do
     assert html =~ "<h1>Triage desk"
     assert html =~ ~s(placeholder="Message Triage desk")
     assert html =~ "<p>Opening an issue.</p>"
+    assert html =~ ~s(<div class="table-scroll"><table>)
+
+    assert has_element?(
+             view,
+             ~s(#item-m1 time.when[datetime="2026-11-10T18:00:00Z"][phx-hook="LocalTime"]),
+             "Nov 10, 18:00 UTC"
+           )
+
+    assert has_element?(view, ~s(#item-r1 time.when[datetime="2026-11-10T18:00:05Z"]))
     refute html =~ "zai:glm"
     assert html =~ "Open an issue?"
     assert has_element?(view, ~s(a[href="/ops/agents/triage"]), "Details")

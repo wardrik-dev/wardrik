@@ -4,7 +4,24 @@
   // the composer box below it, an image that loads. Scrolling up stops it until they scroll back down.
   // The timeline scrolls with the window, or inside a box marked data-follow, such as the chat beside
   // a settings page, whose first child holds what grows.
+  // Writes a <time> in the reader's own time zone: the time of day for today, "Yesterday" and the
+  // time for yesterday, and the date and time for an older day, with the year when it isn't this
+  // one. The full date and time shows on hover.
+  const writeTime = (el) => {
+    const at = new Date(el.dateTime)
+    if (isNaN(at)) return
+    const now = new Date()
+    const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    const clock = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    const days = Math.round((day(now) - day(at)) / 86400000)
+    const date = at.toLocaleDateString(undefined, {
+      month: "short", day: "numeric", year: at.getFullYear() === now.getFullYear() ? undefined : "numeric"
+    })
+    el.textContent = days === 0 ? clock : days === 1 ? `Yesterday ${clock}` : `${date}, ${clock}`
+    el.title = at.toLocaleString(undefined, { dateStyle: "full", timeStyle: "long" })
+  }
   const hooks = {
+    LocalTime: { mounted() { writeTime(this.el) } },
     FollowEnd: {
       mounted() {
         const box = this.el.closest("[data-follow]")
