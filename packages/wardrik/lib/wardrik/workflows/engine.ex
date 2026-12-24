@@ -48,6 +48,8 @@ defmodule Wardrik.Workflows.Engine do
   alias Wardrik.Workflows.Run
   alias Wardrik.Workflows.Server
 
+  @stopping 5_000
+
   @doc false
   @spec start_link(Wardrik.t()) :: Supervisor.on_start()
   def start_link(%Wardrik{} = wardrik),
@@ -210,6 +212,9 @@ defmodule Wardrik.Workflows.Engine do
   Runs an ended run again, from some of its jobs. The jobs run again with one more attempt, and so
   does every job after them. The rest keep how they ended and their outputs.
 
+  A run that just ended may still be stopping. The rerun waits up to five seconds for it to stop,
+  and then says to try again.
+
   ## Options
 
     * `:jobs` - the IDs of the jobs to run again. Every job that failed or was cancelled unless
@@ -222,7 +227,8 @@ defmodule Wardrik.Workflows.Engine do
 
     with {:ok, run} <- fetch(wardrik, id),
          :ok <- check_ended(run),
-         {:ok, jobs} <- choose_jobs(run, opts[:jobs]) do
+         {:ok, jobs} <- choose_jobs(run, opts[:jobs]),
+         :ok <- await_stopped(wardrik, id) do
       again = wait_in_group(Run.rerun(run, jobs))
       :ok = Records.put(wardrik, again)
       :ok = admit(wardrik, again)
@@ -294,6 +300,30 @@ defmodule Wardrik.Workflows.Engine do
   end
 
   defp cancel_running(_wardrik, run), do: {:ok, run}
+
+  defp await_stopped(wardrik, id) do
+    found =
+      wardrik
+      |> servers()
+      |> DurableServer.Supervisor.lookup(id)
+
+    case found do
+      {pid, _meta} -> await_down(pid, id)
+      nil -> :ok
+    end
+  end
+
+  defp await_down(pid, id) do
+    ref = Process.monitor(pid)
+
+    receive do
+      {:DOWN, ^ref, :process, ^pid, _reason} -> :ok
+    after
+      @stopping ->
+        Process.demonitor(ref, [:flush])
+        {:error, Error.new(:conflict, "The workflow run #{id} is still stopping. Try again.")}
+    end
+  end
 
   defp wait_in_group(%Run{group: nil} = run), do: run
   defp wait_in_group(run), do: %{run | status: :pending}
