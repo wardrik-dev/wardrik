@@ -29,6 +29,8 @@ mix precommit
 
 `WARDRIK_HEX=1` takes them from Hex instead, as publishing does.
 
+[AGENTS.md](AGENTS.md) holds the conventions for code, docs and pull requests.
+
 ## Release
 
 `scripts/release.sh` publishes each package whose version isn't on Hex or npm yet, then tags it
