@@ -9,9 +9,8 @@ defmodule WardrikDiscord.Gateway do
       Discord won't resume.
     * Connects again with backoff, up to a minute apart. Stops trying when Discord refuses the
       token or the intents, and logs what to change.
-    * Keeps the parent channel of each thread it hears of, so a message in a thread reaches the
-      thread's conversation.
-    * Handles each message and button press in a task of its own.
+    * Passes every other event to `WardrikDiscord.Events`, and runs the work each needs in a task of
+      its own.
   """
 
   use GenServer
@@ -19,6 +18,7 @@ defmodule WardrikDiscord.Gateway do
   alias Wardrik.Chat.Channel
   alias WardrikDiscord.API
   alias WardrikDiscord.Dispatch
+  alias WardrikDiscord.Events
   alias WardrikDiscord.Gateway.Connection
   alias WardrikDiscord.Gateway.Frame
   alias WardrikDiscord.Gateway.Session
@@ -27,7 +27,6 @@ defmodule WardrikDiscord.Gateway do
 
   @first_backoff 1_000
   @max_backoff 60_000
-  @threads [10, 11, 12]
   @guilds 1
   @guild_messages 512
   @direct_messages 4_096
@@ -56,8 +55,7 @@ defmodule WardrikDiscord.Gateway do
       connection: nil,
       backoff: @first_backoff,
       session: nil,
-      bot: nil,
-      parents: %{}
+      events: Events.new(channel)
     }
 
     {:ok, state, {:continue, :claim}}
@@ -170,45 +168,20 @@ defmodule WardrikDiscord.Gateway do
     session = %Session{id: data["session_id"], url: data["resume_gateway_url"]}
     bot = get_in(data, ["user", "id"])
     application = get_in(data, ["application", "id"]) || bot
-    state = %{state | session: session, bot: bot, backoff: @first_backoff}
+    events = %{state.events | bot: bot}
+    state = %{state | session: session, events: events, backoff: @first_backoff}
     run(state, fn -> Dispatch.ready(state.channel, application) end)
   end
 
   defp handle_dispatch(state, "RESUMED", _data),
     do: {:noreply, %{state | backoff: @first_backoff}}
 
-  defp handle_dispatch(state, "GUILD_CREATE", data) do
-    places = Map.get(data, "channels", []) ++ Map.get(data, "threads", [])
-    state = put_parents(state, places)
-    run(state, fn -> Dispatch.guild(state.channel, data) end)
+  defp handle_dispatch(state, type, data) do
+    {events, work} = Events.handle(state.events, type, data)
+    run(%{state | events: events}, work)
   end
 
-  defp handle_dispatch(state, "THREAD_LIST_SYNC", data),
-    do: {:noreply, put_parents(state, Map.get(data, "threads", []))}
-
-  defp handle_dispatch(state, type, data)
-       when type in ["THREAD_CREATE", "THREAD_UPDATE", "CHANNEL_CREATE"],
-       do: {:noreply, put_parents(state, [data])}
-
-  defp handle_dispatch(state, "MESSAGE_CREATE", data) do
-    parent = Map.fetch(state.parents, data["channel_id"])
-    run(state, fn -> Dispatch.message(state.channel, data, bot: state.bot, parent: parent) end)
-  end
-
-  defp handle_dispatch(state, "INTERACTION_CREATE", data),
-    do: run(state, fn -> Dispatch.interaction(state.channel, data, bot: state.bot) end)
-
-  defp handle_dispatch(state, _type, _data), do: {:noreply, state}
-
-  defp put_parents(state, places) do
-    parents = Map.new(places, &read_parent/1)
-    %{state | parents: Map.merge(state.parents, parents)}
-  end
-
-  defp read_parent(%{"id" => id, "type" => type, "parent_id" => parent}) when type in @threads,
-    do: {id, parent}
-
-  defp read_parent(%{"id" => id}), do: {id, nil}
+  defp run(state, nil), do: {:noreply, state}
 
   defp run(state, work) do
     tasks = WardrikDiscord.tasks(state.channel)

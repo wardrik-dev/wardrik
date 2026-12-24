@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A Discord channel takes `signing_secret` and `api_url`, so a relay can send it Discord's events
+  over HTTP and serve Discord's API. See `wardrik_discord`.
+
 ## 0.1.25 (2026-12-24)
 
 - The daemon exports traces over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` or

@@ -23,13 +23,14 @@ defmodule WardrikDiscord.API do
       WardrikDiscord.API.request(:get, "/users/@me", token: token)
 
   `:body` is sent as JSON. `:req_options` are merged into the request. `[]` unless set.
+  `:api_url` is where Discord's API is served, `#{@api}` unless set.
   """
   @spec request(atom(), String.t(), keyword()) :: {:ok, term()} | {:error, error()}
   def request(method, path, args) do
     options =
       [
         method: method,
-        url: @api <> path,
+        url: Keyword.get(args, :api_url, @api) <> path,
         headers: [{"authorization", "Bot " <> Keyword.fetch!(args, :token)}]
       ] ++ build_body(args) ++ @retried ++ Keyword.get(args, :req_options, [])
 
@@ -56,7 +57,7 @@ defmodule WardrikDiscord.API do
   defp read_reply({:ok, %Req.Response{status: status}}), do: {:error, {:status, status}}
   defp read_reply({:error, reason}), do: {:error, reason}
 
-  @doc "Like `request/3`, with the bot token and `:req_options` of `workspace`."
+  @doc "Like `request/3`, with the bot token, `:api_url` and `:req_options` of `workspace`."
   @spec request_in(Wardrik.Chat.Workspace.t(), atom(), String.t(), keyword()) ::
           {:ok, term()} | {:error, error()}
   def request_in(
@@ -65,10 +66,13 @@ defmodule WardrikDiscord.API do
         path,
         args \\ []
       ) do
+    %Wardrik.Chat.Channel{options: options} = channel
+    api_url = Keyword.get(options, :api_url, @api)
+
     request(
       method,
       path,
-      [token: installation.token, req_options: req_options(channel)] ++ args
+      [token: installation.token, api_url: api_url, req_options: req_options(channel)] ++ args
     )
   end
 

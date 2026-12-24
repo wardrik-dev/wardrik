@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- With `signing_secret`, a Discord channel takes Discord's events from a relay over HTTP, at
+  `/v1/channels/NAME/events`, in place of the gateway, and registers its slash commands in each
+  server the relay sends it. `api_url` sets where the bot calls Discord's API. A relay can share
+  one bot among many deployments this way.
+
 ## 0.1.0 (2026-12-23)
 
 - Agents answer in Discord: in a server's channels, in threads started from the messages they

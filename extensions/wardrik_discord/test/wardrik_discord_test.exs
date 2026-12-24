@@ -44,8 +44,9 @@ defmodule WardrikDiscordTest do
              1 + 512 + 4_096
   end
 
-  test "takes nothing over HTTP" do
-    assert %{status: 404} = WardrikDiscord.request(%{}, [])
+  test "takes nothing over HTTP without a signing secret", context do
+    request = %{path: "events", body: "{}", headers: %{}}
+    assert %{status: 404} = WardrikDiscord.Relay.request(context.channel, request)
   end
 
   describe "rooms" do

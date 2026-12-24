@@ -16,7 +16,8 @@ defmodule WardrikDiscord.Commands do
   Operations that stream, and those that only other services call, aren't offered.
 
   The bot registers the commands with Discord when it connects, and again only when they change.
-  Discord shows new commands within a few minutes.
+  A bot whose events come from a relay registers them in each server the relay sends it. Discord
+  shows new commands within a few minutes.
   """
 
   alias Wardrik.Chat.Workspace
@@ -48,9 +49,23 @@ defmodule WardrikDiscord.Commands do
 
   @doc "Registers the commands of `list/0` for the bot's app `application`, if they changed."
   @spec register(Workspace.t(), String.t()) :: :ok | {:error, term()}
-  def register(%Workspace{channel: channel} = workspace, application) do
+  def register(workspace, application),
+    do: put_changed(workspace, "/applications/#{application}/commands", [application])
+
+  @doc """
+  Registers the commands of `list/0` in the server `guild` alone, for the bot's app
+  `application`, if they changed. A bot whose events come from a relay registers them this way,
+  because the relay's other deployments share the app.
+  """
+  @spec register_in(Workspace.t(), String.t(), String.t()) :: :ok | {:error, term()}
+  def register_in(workspace, application, guild) do
+    path = "/applications/#{application}/guilds/#{guild}/commands"
+    put_changed(workspace, path, [application, guild])
+  end
+
+  defp put_changed(%Workspace{channel: channel} = workspace, path, names) do
     commands = list()
-    key = store_key(workspace, application)
+    key = build_key(workspace, names)
 
     hash =
       :sha256
@@ -59,21 +74,19 @@ defmodule WardrikDiscord.Commands do
 
     case Wardrik.Store.get(channel.store, key) do
       %{"hash" => ^hash} -> :ok
-      _changed -> put_commands(workspace, {application, commands}, {key, hash})
+      _changed -> put_commands(workspace, {path, commands}, {key, hash})
     end
   end
 
-  defp put_commands(workspace, {application, commands}, {key, hash}) do
-    path = "/applications/#{application}/commands"
-
+  defp put_commands(workspace, {path, commands}, {key, hash}) do
     with {:ok, _registered} <- API.request_in(workspace, :put, path, body: commands) do
       {:ok, _vsn} = Wardrik.Store.put(workspace.channel.store, key, %{"hash" => hash})
       :ok
     end
   end
 
-  defp store_key(%Workspace{channel: channel, installation: installation}, application),
-    do: Enum.join(["commands", channel.name, installation.workspace, application], "/")
+  defp build_key(%Workspace{channel: channel, installation: installation}, names),
+    do: Enum.join(["commands", channel.name, installation.workspace | names], "/")
 
   defp hidden?(operation) do
     [subject | _verb] = String.split(operation.id, ".", parts: 2)
