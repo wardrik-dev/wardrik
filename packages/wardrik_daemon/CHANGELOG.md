@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The daemon exports traces over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` or
+  `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set, and reads the other standard `OTEL_*` variables.
+  The traces cover HTTP requests and Postgres queries. Without an endpoint, the daemon starts no
+  exporter. See "Export telemetry" in the docs.
+
 ## 0.1.24 (2026-12-24)
 
 - Chat messages show the time they were sent, in the reader's own time zone. A wide table in an
