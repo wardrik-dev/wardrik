@@ -591,7 +591,11 @@ defmodule WardrikWeb.Timeline do
     %{title: "Connect #{server}", need: "The agent needs your #{server} account."}
   end
 
-  @doc "The box to write a message in. Enter sends it; Shift+Enter starts a new line. It empties once the message is sent."
+  @doc """
+  The box to write a message in. Enter sends it and Shift+Enter starts a new line. On a
+  touchscreen, Enter starts a new line and the Send button sends it. The box empties once the
+  message is sent.
+  """
   attr :placeholder, :string, default: "Send a message"
 
   @spec composer(map()) :: Phoenix.LiveView.Rendered.t()

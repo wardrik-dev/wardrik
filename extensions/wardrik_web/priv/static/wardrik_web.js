@@ -25,11 +25,15 @@
         this.grown.disconnect()
       }
     },
-    // Sends the composer's form on Enter; Shift+Enter makes a new line. Empties it once sent.
+    // Sends the composer's form on Enter; Shift+Enter makes a new line. On a touchscreen Enter
+    // makes a new line and the Send button sends. Empties it once sent.
     SendOnEnter: {
       mounted() {
+        const touch = window.matchMedia("(pointer: coarse)")
         this.el.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); this.el.form.requestSubmit() }
+          if (e.key !== "Enter" || e.shiftKey || e.isComposing || touch.matches) return
+          e.preventDefault()
+          this.el.form.requestSubmit()
         })
         this.handleEvent("composer:sent", () => { this.el.value = "" })
         // A message the agent didn't get comes back, unless a new one is being written.

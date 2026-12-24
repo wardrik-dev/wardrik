@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- On a touchscreen, Enter in the message box starts a new line, and the Send button sends the
+  message. On a computer, Enter still sends and Shift+Enter starts a new line. Enter no longer
+  sends while an input method is still composing a word.
+
 ## 0.1.17 (2026-12-23)
 
 - The dashboard takes `:title`, its name, which the browser's tab and the top of the sidebar show.
