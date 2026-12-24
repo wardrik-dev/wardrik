@@ -50,11 +50,11 @@ defmodule WardrikDiscord.Commands do
   @spec register(Workspace.t(), String.t()) :: :ok | {:error, term()}
   def register(%Workspace{channel: channel} = workspace, application) do
     commands = list()
-    key = store_key(workspace)
+    key = store_key(workspace, application)
 
     hash =
       :sha256
-      |> :crypto.hash(:erlang.term_to_binary({application, commands}))
+      |> :crypto.hash(:erlang.term_to_binary(commands))
       |> Base.encode16()
 
     case Wardrik.Store.get(channel.store, key) do
@@ -72,8 +72,8 @@ defmodule WardrikDiscord.Commands do
     end
   end
 
-  defp store_key(%Workspace{channel: channel, installation: installation}),
-    do: Enum.join(["commands", channel.name, installation.workspace], "/")
+  defp store_key(%Workspace{channel: channel, installation: installation}, application),
+    do: Enum.join(["commands", channel.name, installation.workspace, application], "/")
 
   defp hidden?(operation) do
     [subject | _verb] = String.split(operation.id, ".", parts: 2)
