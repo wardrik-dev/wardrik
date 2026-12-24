@@ -246,7 +246,14 @@ defmodule WardrikWeb.ChatLive do
           names={@agent_names}
           dashboard={@dashboard}
         />
-        <Timeline.composer placeholder={"Message #{@name}"} />
+        <Timeline.composer placeholder={"Message #{@name}"}>
+          <:link
+            :for={{label, path} <- WardrikWeb.AgentLive.links(@dashboard, @agent, @conversation)}
+            navigate={path}
+          >
+            {label}
+          </:link>
+        </Timeline.composer>
       </div>
       <div
         id="waiting-notify"

@@ -82,6 +82,20 @@ defmodule WardrikWeb.ChatTest do
     assert html =~ "Open an issue?"
     assert has_element?(view, ~s(a[href="/ops/agents/triage"]), "Details")
 
+    assert has_element?(
+             view,
+             ~s(#composer-details a[href="/ops/agents/triage?tab=files"]),
+             "Files"
+           )
+
+    assert has_element?(
+             view,
+             ~s(#composer-details a[href="/ops/agents/triage?tab=triggers"]),
+             "Triggers"
+           )
+
+    refute has_element?(view, "#composer-details a", "Timeline")
+
     sending =
       view
       |> form(".composer", %{"content" => "Any news?"})

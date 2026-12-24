@@ -591,13 +591,45 @@ defmodule WardrikWeb.Timeline do
     %{title: "Connect #{server}", need: "The agent needs your #{server} account."}
   end
 
-  @doc "The box to write a message in. Enter sends it; Shift+Enter starts a new line. It empties once the message is sent."
+  @doc """
+  The box to write a message in. Enter sends it and Shift+Enter starts a new line. On a
+  touchscreen, Enter starts a new line and the Send button sends it. The box empties once the
+  message is sent.
+
+  Each `:link` slot is a link in a Details menu on the box's line, such as the agent's runs or
+  files, so they are a tap away while chatting. The menu shows only when there are links.
+  """
   attr :placeholder, :string, default: "Send a message"
+
+  slot :link, doc: "a link in the Details menu" do
+    attr :navigate, :string, required: true
+  end
 
   @spec composer(map()) :: Phoenix.LiveView.Rendered.t()
   def composer(assigns) do
     ~H"""
     <form class="composer" phx-submit="ask">
+      <button
+        :if={@link != []}
+        type="button"
+        class="btn composer-details"
+        popovertarget="composer-details"
+        aria-label="Details"
+        title="Details"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle
+            cx="19"
+            cy="12"
+            r="2"
+          />
+        </svg>
+      </button>
+      <nav :if={@link != []} id="composer-details" class="composer-menu" popover aria-label="Details">
+        <.link :for={link <- @link} navigate={link.navigate}>
+          {render_slot(link)}
+        </.link>
+      </nav>
       <textarea
         name="content"
         placeholder={@placeholder}

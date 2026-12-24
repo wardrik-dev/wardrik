@@ -259,6 +259,20 @@ defmodule WardrikWeb.AgentLive do
     end
   end
 
+  @doc """
+  The agent's tabs other than its timeline, each as a label and the path to it, for a chat to link
+  to. A chat's conversation keeps the runs and calls to that chat.
+  """
+  @spec links(WardrikWeb.Dashboard.t(), String.t(), String.t() | nil) :: [
+          {String.t(), String.t()}
+        ]
+  def links(dashboard, agent, conversation) do
+    conversation
+    |> tabs()
+    |> List.keydelete("timeline", 0)
+    |> Enum.map(fn {tab, label} -> {label, tab_path(dashboard, agent, conversation, tab)} end)
+  end
+
   # Older servers don't have agent.resolved.
   defp tabs(conversation) do
     @tabs
@@ -353,7 +367,7 @@ defmodule WardrikWeb.AgentLive do
 
     <div :if={@error} class="flash error">{@error}</div>
 
-    <nav class="tabs" aria-label="Agent">
+    <nav class="tabs sticky" aria-label="Agent">
       <.link
         :for={{tab, label} <- @tabs}
         patch={tab_path(@dashboard, @agent, @conversation, tab)}
