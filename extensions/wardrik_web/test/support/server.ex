@@ -374,15 +374,27 @@ defmodule WardrikWeb.Test.Server do
          "cursor" => "c1",
          "more" => true,
          "items" => [
-           %{"id" => "m1", "kind" => "user", "text" => "File the flaky test", "sender" => "ana"},
+           %{
+             "id" => "m1",
+             "kind" => "user",
+             "text" => "File the flaky test",
+             "sender" => "ana",
+             "at" => "2026-11-10T18:00:00Z"
+           },
            %{
              "id" => "r1",
              "kind" => "run",
              "status" => "waiting",
              "model" => "zai:glm",
              "cost_micro_usd" => 1200,
+             "started_at" => "2026-11-10T18:00:05Z",
              "steps" => [
-               %{"id" => "s1", "type" => "text", "text" => "Opening an issue.", "live" => false},
+               %{
+                 "id" => "s1",
+                 "type" => "text",
+                 "text" => "Opening an issue.\n\n| Test | Fails |\n| --- | --- |\n| sync | 3 |",
+                 "live" => false
+               },
                %{
                  "id" => "s2",
                  "type" => "tool",

@@ -529,6 +529,38 @@ defmodule WardrikWeb.Components do
   defp percent_text(percent) when percent > 0 and percent < 1, do: "<1%"
   defp percent_text(percent), do: "#{round(percent)}%"
 
+  @doc """
+  An ISO 8601 time, shown in the reader's own time zone: the time of day for today, and the date
+  with it for an older day. The full date and time shows on hover. The page shows the time in UTC
+  until its script has run, and nothing for a `nil` time.
+  """
+  attr :id, :string, required: true
+  attr :at, :string, required: true, doc: "The ISO 8601 time, or `nil`."
+  attr :class, :string, default: nil
+
+  @spec local_time(map()) :: Phoenix.LiveView.Rendered.t()
+  def local_time(%{at: nil} = assigns), do: ~H""
+
+  def local_time(assigns) do
+    ~H"""
+    <time
+      id={@id}
+      class={@class}
+      datetime={@at}
+      title={@at}
+      phx-hook="LocalTime"
+      phx-update="ignore"
+    >{write_utc(@at)}</time>
+    """
+  end
+
+  defp write_utc(time) do
+    case DateTime.from_iso8601(time) do
+      {:ok, at, _offset} -> Calendar.strftime(at, "%b %-d, %H:%M UTC")
+      {:error, _reason} -> time
+    end
+  end
+
   @doc "An ISO 8601 time, shown as time ago, for example `5m ago`."
   @spec ago(String.t() | nil, DateTime.t()) :: String.t()
   def ago(time, now \\ DateTime.utc_now())
