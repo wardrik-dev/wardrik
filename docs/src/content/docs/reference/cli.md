@@ -291,7 +291,7 @@ which serves every org. See [Save a Slack app while Wardrik runs](/build/slack/#
 | Command | Does |
 | --- | --- |
 | `channel ls` | lists the owner's chat apps, and the agents that list each |
-| `channel save NAME [--type slack] [--token SECRET] [--signing-secret SECRET] [--app-token SECRET] [--domain DOMAIN=ORG] [--member ID=user:ORG/@NAME] [--direct AGENT]` | saves a chat app and starts it, or replaces the owner's chat app with that name; agents use it with `channels: [NAME]` |
+| `channel save NAME [--type slack|discord] [--token SECRET] [--signing-secret SECRET] [--app-token SECRET] [--domain DOMAIN=ORG] [--member ID=user:ORG/@NAME] [--direct AGENT]` | saves a chat app and starts it, or replaces the owner's chat app with that name; agents use it with `channels: [NAME]` |
 | `channel rm NAME` | stops and removes a chat app that no agent lists |
 
 `SECRET` is the name of the owner's secret in the vault. You can give `--domain` and `--member` more

@@ -10,9 +10,9 @@ defmodule WardrikDaemon.Config.Channels do
           domains: {acme.com: acme}
 
     * The name is lower-case letters, digits and `-`. `shell`, `ssh`, `terminal` and `oauth` are taken.
-    * `type` is required. `slack` is the only type.
-    * It takes `Wardrik.Chat`'s and `WardrikSlack`'s options, except `owner`, `installations`
-      and `identities`.
+    * `type` is required: `slack` or `discord`.
+    * It takes `Wardrik.Chat`'s options and those of its type's adapter, `WardrikSlack` or
+      `WardrikDiscord`, except `owner`, `installations` and `identities`.
     * `domains` maps email domains to orgs, and `members` member IDs to users. See
       `WardrikDaemon.ChannelMembers`.
     * `prompts` lists the prompts suggested when a member starts a conversation with the app, as
@@ -25,7 +25,7 @@ defmodule WardrikDaemon.Config.Channels do
 
   alias WardrikDaemon.Config.Options
 
-  @types %{"slack" => WardrikSlack}
+  @types %{"slack" => WardrikSlack, "discord" => WardrikDiscord}
   @managed [:owner, :installations, :identities, :agents, :prompts]
 
   @members [
@@ -98,7 +98,7 @@ defmodule WardrikDaemon.Config.Channels do
   end
 
   defp channel(name, _channel, _org),
-    do: {:error, "channels.#{name}.type: is the kind of channel: slack"}
+    do: {:error, "channels.#{name}.type: is the kind of channel: slack or discord"}
 
   defp schema(adapter),
     do:
@@ -142,7 +142,7 @@ defmodule WardrikDaemon.Config.Channels do
   defp resolve_type(type, path) do
     case Map.fetch(@types, type) do
       {:ok, adapter} -> {:ok, adapter}
-      :error -> {:error, "#{path}.type: is the kind of channel: slack"}
+      :error -> {:error, "#{path}.type: is the kind of channel: slack or discord"}
     end
   end
 end

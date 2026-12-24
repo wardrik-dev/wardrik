@@ -111,6 +111,23 @@ defmodule WardrikSlack do
   end
 
   @doc """
+  Says how the channel takes Slack's events, for a check of the deployment's settings.
+
+      WardrikSlack.describe(app_token: "xapp-...")
+      #=> {:ok, "takes Slack's events over Socket Mode"}
+
+  Returns an error when the channel has neither `:app_token` nor `:signing_secret`.
+  """
+  @spec describe(keyword()) :: {:ok, String.t()} | {:error, String.t()}
+  def describe(opts) do
+    cond do
+      opts[:app_token] -> {:ok, "takes Slack's events over Socket Mode"}
+      opts[:signing_secret] -> {:ok, "takes Slack's events over HTTP"}
+      true -> {:error, "takes nothing from Slack; give it signing_secret or app_token"}
+    end
+  end
+
+  @doc """
   Checks a channel's tokens with Slack.
 
       WardrikSlack.check(token: "xoxb-...", app_token: "xapp-...")

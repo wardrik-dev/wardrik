@@ -504,8 +504,8 @@ channels:
 
 | Key | Description |
 | --- | --- |
-| `type` | required; `slack` |
-| `token` | the bot token; without it, Wardrik stores one token per workspace in the vault |
+| `type` | required; `slack` or `discord` |
+| `token` | the bot token; required for Discord. Without it, a Slack channel stores one token per workspace in the vault |
 | `signing_secret` | verifies Slack's requests at `/v1/channels/NAME/` |
 | `app_token` | an app-level token, to receive events over Socket Mode instead of at `/v1/channels/NAME/` |
 | `client_id`, `client_secret`, `redirect_uri` | for a Slack app installed in many workspaces |
@@ -515,6 +515,7 @@ channels:
 | `offering`, `deciding` | the messages shown in a room with no agent, and to a member who can't approve a call |
 | `reasoning` | whether a thread shows the model's reasoning while the agent works; `true` unless set |
 | `prompts` | the prompts suggested when a member starts a conversation with the app, such as when Slack's Messages tab opens. Slack shows the first four. Default: Wardrik's own prompts; `[]` for none |
+| `message_content` | Discord only: whether the bot reads the text of every message, which needs **Message Content Intent** on the bot; `true` unless set |
 
 - A channel's name is lower-case letters, digits and `-`. `shell`, `ssh`, `terminal` and `oauth` are reserved.
 - Members without a `domains` or `members` mapping receive an access-denied message.
@@ -523,7 +524,7 @@ channels:
 The channels here change only when Wardrik restarts. To save a chat app while Wardrik runs, for an
 org or the deployment, see [Save a Slack app while Wardrik runs](/build/slack/#save-a-slack-app-while-wardrik-runs).
 
-See [Slack](/build/slack/).
+See [Slack](/build/slack/) and [Discord](/build/discord/).
 
 ## notify
 

@@ -1,0 +1,222 @@
+defmodule WardrikDiscord do
+  @schema NimbleOptions.new!(
+            message_content: [
+              type: :boolean,
+              default: true,
+              doc: """
+              Whether the bot reads the text of every message in a server, which Discord calls the
+              Message Content intent. Turn it on under **Bot** in the app's settings too. Without it,
+              the bot reads only messages that mention it and direct messages, so replies in a thread
+              must mention the bot, and a room can't answer every message.
+              """
+            ],
+            req_options: [
+              type: :keyword_list,
+              default: [],
+              doc: "Merged into every request to Discord."
+            ]
+          )
+
+  # The moduledoc lists the options from the schema above.
+  # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
+  @moduledoc """
+  Discord for Wardrik. Agents answer in threads, and ask there with Approve and Deny buttons.
+
+      config :my_app, MyApp.AgentRuntime,
+        channels: [
+          discord:
+            {WardrikDiscord,
+             token: "MTA...",
+             owner: "acme",
+             identities: {MyApp.ChatMembers, []}}
+        ]
+
+  The bot connects to Discord's gateway, so it needs no public address. See
+  `WardrikDiscord.Gateway`.
+
+  ## Options
+
+  Takes `Wardrik.Chat`'s options, with the bot's token as `:token`, and these:
+
+  #{NimbleOptions.docs(@schema)}
+
+  ## Where agents answer
+
+    * In a server's channels: the first time someone mentions the bot in a channel, the channel is
+      bound to an agent. See `WardrikDiscord.Rooms`.
+    * In threads: each conversation has a thread of its own, started from the message that began
+      it.
+    * In direct messages to the bot: the agent the channel's `:agents` names answers. A member's
+      direct messages are one conversation.
+
+  Discord names every channel and thread with an ID unique across servers, so the channel has a
+  single workspace, `#{inspect("app")}`, for every server the bot is in.
+
+  ## In the thread
+
+    * While an agent works, the thread shows each step it takes in one message, edited as the run
+      goes on. See `WardrikDiscord.Progress`.
+    * A reply longer than one Discord message is posted in several.
+    * A reply offers the questions its run suggested as buttons. See `WardrikDiscord.NextSteps`.
+    * Each reply has thumbs up and down buttons. A press is recorded as `wardrik.run.rated` in
+      the conversation's log. See `WardrikDiscord.Feedback`.
+    * A message the agent takes gets 👀, then ✅ once answered.
+  """
+
+  use Wardrik.Chat
+
+  alias Wardrik.Chat.Channel
+  alias Wardrik.Chat.Outbound
+  alias Wardrik.Chat.Workspace
+  alias WardrikDiscord.API
+  alias WardrikDiscord.Components
+  alias WardrikDiscord.Messages
+  alias WardrikDiscord.NextSteps
+  alias WardrikDiscord.Progress
+  alias WardrikDiscord.Text
+  alias WardrikDiscord.Threads
+
+  @workspace "app"
+  @permissions 1_024 + 2_048 + 64 + 65_536 + 34_359_738_368 + 274_877_906_944
+
+  @doc "Returns the options it takes beyond `Wardrik.Chat`'s, as a `NimbleOptions` schema."
+  @spec schema() :: NimbleOptions.t()
+  def schema, do: @schema
+
+  @doc """
+  Answers a request sent to the channel over HTTP with `404`. Discord sends the bot everything
+  over its gateway.
+  """
+  @impl Wardrik.Channel
+  def request(_request, _opts),
+    do: %{status: 404, headers: %{}, body: "This channel takes nothing over HTTP."}
+
+  @impl Wardrik.Chat
+  def children(%Channel{options: options} = channel) do
+    NimbleOptions.validate!(options, @schema)
+    [{Task.Supervisor, name: tasks(channel)}, {WardrikDiscord.Gateway, channel}]
+  end
+
+  @doc "Returns the channel's one workspace, in which every server the bot is in is reached."
+  @spec workspace(Channel.t()) :: {:ok, Workspace.t()} | :error
+  def workspace(channel), do: Wardrik.Chat.workspace(channel, @workspace)
+
+  @doc "Returns the name of the task supervisor that handles what Discord sends the channel."
+  @spec tasks(Channel.t()) :: atom()
+  def tasks(%Channel{wardrik: wardrik, name: name}),
+    do: Module.concat([wardrik, "Channels", name, "Tasks"])
+
+  @doc """
+  Checks the bot's token with Discord, and returns the link that adds the bot to a server.
+
+      WardrikDiscord.check(token: "MTA...")
+      #=> {:ok, "posts as @Helper; add it to a server at https://discord.com/oauth2/authorize?..."}
+
+      WardrikDiscord.check(token: "wrong")
+      #=> {:error, "Discord refused its token: 401: Unauthorized (0)"}
+  """
+  @spec check(keyword()) :: {:ok, String.t()} | {:error, String.t()}
+  def check(opts) do
+    req_options = [retry: false] ++ Keyword.get(opts, :req_options, [])
+
+    case API.request(:get, "/users/@me", token: opts[:token] || "", req_options: req_options) do
+      {:ok, %{"id" => id, "username" => name}} ->
+        {:ok, "posts as @#{name}; add it to a server at #{invite_url(id)}"}
+
+      {:error, why} ->
+        {:error, "Discord refused its token: #{API.describe_error(why)}"}
+    end
+  end
+
+  @doc """
+  Returns the link that adds the bot with ID `bot` to a server, with the permissions it uses: to
+  see channels, read their history, send messages, start and post in threads, and react.
+  """
+  @spec invite_url(String.t()) :: String.t()
+  def invite_url(bot) do
+    query = URI.encode_query(%{client_id: bot, scope: "bot", permissions: @permissions})
+    "https://discord.com/oauth2/authorize?" <> query
+  end
+
+  @doc "Says how the channel takes what Discord sends, for a check of the deployment's settings."
+  @spec describe(keyword()) :: {:ok, String.t()}
+  def describe(_opts), do: {:ok, "takes Discord's events over its gateway"}
+
+  @impl Wardrik.Chat
+  def deliver(%Outbound{} = outbound, channel) do
+    {:ok, workspace} = workspace(channel)
+
+    if shown?(workspace, outbound),
+      do: {:skip, "but its turn was in a Discord thread, which shows it"},
+      else: post_status(workspace, outbound)
+  end
+
+  defp shown?(workspace, %Outbound{body: {:notice, notice}}),
+    do: Workspace.thread?(workspace, notice.conversation)
+
+  defp shown?(_workspace, _outbound), do: false
+
+  defp post_status(workspace, %Outbound{body: {:progress, _steps}} = outbound),
+    do: Progress.show(workspace, outbound)
+
+  defp post_status(workspace, %Outbound{body: {:stopped, answering}} = outbound),
+    do: Messages.mark_stopped(workspace, outbound, answering)
+
+  defp post_status(workspace, %Outbound{body: {:reply, text, answering}} = outbound) do
+    with :ok <- post_reply(workspace, outbound, text),
+         do: Messages.mark_answered(workspace, outbound, answering)
+  end
+
+  defp post_status(workspace, %Outbound{body: {:waiting, calls}} = outbound) do
+    heading = "Waiting for someone to #{WardrikDiscord.Waiting.describe_asks(calls)}."
+
+    workspace
+    |> WardrikDiscord.Waiting.messages(calls, heading: heading)
+    |> post_all(workspace, outbound)
+  end
+
+  defp post_status(workspace, %Outbound{body: {:failed, reason}} = outbound) do
+    content = Text.clip("⚠️ It stopped with an error: " <> Text.escape(reason), 2_000)
+    post_all([%{content: content}], workspace, outbound)
+  end
+
+  defp post_status(workspace, %Outbound{body: {:notice, notice}, room: room}),
+    do: WardrikDiscord.Notices.post(workspace, notice, room: room)
+
+  defp post_status(workspace, %Outbound{body: {:said, said}} = outbound),
+    do: post_all([%{content: "-# " <> Text.escape(said)}], workspace, outbound)
+
+  defp post_status(_workspace, %Outbound{body: {:surface, _id, _messages}}),
+    do: {:skip, "Discord doesn't show surfaces yet"}
+
+  defp post_reply(workspace, outbound, text) do
+    {first, [last]} =
+      text
+      |> fill_reply()
+      |> Text.split()
+      |> Enum.split(-1)
+
+    rows = NextSteps.rows(workspace, outbound) ++ feedback(workspace, outbound)
+    messages = Enum.map(first, &%{content: &1}) ++ [%{content: last, components: rows}]
+    post_all(messages, workspace, outbound)
+  end
+
+  defp fill_reply(""), do: "*It answered nothing.*"
+  defp fill_reply(text), do: text
+
+  defp feedback(_workspace, %Outbound{run: nil}), do: []
+
+  defp feedback(workspace, outbound) do
+    buttons = WardrikDiscord.Feedback.buttons(workspace, outbound)
+    [Components.row(buttons)]
+  end
+
+  defp post_all(messages, workspace, outbound) do
+    Enum.reduce_while(messages, :ok, fn message, :ok ->
+      case Threads.post(workspace, message, room: outbound.room, thread: outbound.thread) do
+        {:ok, _posted} -> {:cont, :ok}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+end

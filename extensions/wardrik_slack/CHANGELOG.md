@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikSlack.describe/1` says how a channel takes Slack's events, or that it takes none.
+
 ## 0.1.3 (2026-12-22)
 
 - A `ChoicePicker` without a `variant` takes one option, as A2UI says, and a `filterable` one is

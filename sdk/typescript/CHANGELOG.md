@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A channel's `type` is `slack` or `discord`.
+
 ## 0.1.17 (2026-12-23)
 
 - Suggestions: `suggestions.list`, `suggestions.get`, `suggestions.put`, `suggestions.accept` and

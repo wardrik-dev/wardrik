@@ -5090,9 +5090,9 @@ export interface ChannelInput {
   /**
    * The kind of channel.
    */
-  type: "slack";
+  type: "slack" | "discord";
   /**
-   * The name of the owner's secret that holds the bot token, xoxb-..., in the one workspace the channel reaches. Without it, the channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
+   * The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord bot's token. A Discord channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
    */
   token?: string;
   /**
@@ -5176,9 +5176,9 @@ export interface Channel {
   /**
    * The kind of channel.
    */
-  type: "slack";
+  type: "slack" | "discord";
   /**
-   * The name of the owner's secret that holds the bot token, xoxb-..., in the one workspace the channel reaches. Without it, the channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
+   * The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord bot's token. A Discord channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
    */
   token?: string;
   /**

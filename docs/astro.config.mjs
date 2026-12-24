@@ -112,6 +112,7 @@ export default defineConfig({
 										'build/accounts',
 										'build/vault',
 										'build/slack',
+										'build/discord',
 										{
 											label: 'Tools in your app',
 											items: ['build/tool-workers', 'build/first-tool', 'build/write-tools', 'build/host-tools'],
