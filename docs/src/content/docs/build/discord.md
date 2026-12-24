@@ -103,6 +103,19 @@ permissions. See [built-in rules](/run/orgs/#built-in-rules).
 - When someone replies in a notice's thread, or uses Discord's **Reply** on the notice, the agent
   that sent the notice answers in the notice's thread.
 
+## Surfaces
+
+A surface, a small UI that an agent shows with its tool `show`, posts in its thread as one message.
+When the agent changes the surface, the message changes.
+
+- Text, tables, charts and labeled values show as the message's text, and images under it.
+- A choice shows as a menu. A checkbox shows as a menu of Yes and No.
+- Text, number and date inputs show their values, and **Fill in** opens a form to change them.
+- A button sends the agent what was chosen and filled in, as a click on the dashboard does. The
+  thread shows who clicked what.
+- A message holds at most five rows of menus and buttons, so a larger surface loses its last
+  rows.
+
 ## Direct messages
 
 `direct` names the agent that answers direct messages to the bot. A member's direct messages with

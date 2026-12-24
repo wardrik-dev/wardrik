@@ -31,6 +31,10 @@ defmodule WardrikDiscord.Components do
       custom_id: custom_id
     }
 
+  @doc "Returns a button that opens `url`."
+  @spec link(String.t(), String.t()) :: map()
+  def link(label, url), do: %{type: 2, style: 5, label: Text.clip(label, @label), url: url}
+
   @doc """
   Returns a menu that sends `custom_id` with the chosen option's value. Each option is
   `{label, value}`. Discord shows at most 25.

@@ -30,6 +30,10 @@ defmodule WardrikDiscord.Interaction do
     %Member{id: user["id"], name: name}
   end
 
+  @doc "Answers `interaction` with nothing to show, leaving the message as it is."
+  @spec acknowledge(Workspace.t(), map()) :: :ok
+  def acknowledge(workspace, interaction), do: respond(workspace, interaction, %{type: 6})
+
   @doc "Answers `interaction` with `text`, which only the person who pressed sees."
   @spec tell(Workspace.t(), map(), String.t()) :: :ok
   def tell(workspace, interaction, text),

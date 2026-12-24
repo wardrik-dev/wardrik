@@ -21,6 +21,30 @@ defmodule WardrikDiscord.Payloads do
     key
   end
 
+  @doc """
+  Keeps `payload` under `key`, in place of what was kept there. A button that's drawn again,
+  such as on a surface that changes, keeps its payload under the same key, from `key_for/1`.
+  """
+  @spec put(Workspace.t(), String.t(), map()) :: :ok
+  def put(%Workspace{channel: channel} = workspace, key, payload) do
+    {:ok, _vsn} = Wardrik.Store.put(channel.store, store_key(workspace, key), payload)
+    :ok
+  end
+
+  @doc """
+  Returns a short key made from `parts`, the same for the same parts.
+
+      WardrikDiscord.Payloads.key_for(["discord.app.C1.100", "order", "fill"])
+  """
+  @spec key_for([String.t()]) :: String.t()
+  def key_for(parts) do
+    digest = :crypto.hash(:sha256, Enum.join(parts, "\n"))
+
+    digest
+    |> Base.url_encode64(padding: false)
+    |> binary_part(0, 22)
+  end
+
   @doc "Returns the payload kept under `key`, or `:error` if there's none."
   @spec fetch(Workspace.t(), String.t()) :: {:ok, map()} | :error
   def fetch(%Workspace{channel: channel} = workspace, key) do
