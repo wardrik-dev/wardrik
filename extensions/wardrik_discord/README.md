@@ -70,6 +70,13 @@ at once. When several do, the bot asks which one should.
 - In direct messages to the bot, the agent the channel's `:agents` names answers. A member's
   direct messages are one conversation.
 
+## Slash commands
+
+Each of Wardrik's operations is a slash command, such as `/agents list` and
+`/connections connect`. A command runs as the member who used it, through `Wardrik.run/3`, and
+only they see its answer. `/help` says what the bot does, as the bot says when it joins a server.
+See `WardrikDiscord.Commands`.
+
 ## Notices
 
 Post to a channel when an agent finishes, fails or waits on someone:

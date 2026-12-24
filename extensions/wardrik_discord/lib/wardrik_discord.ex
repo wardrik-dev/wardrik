@@ -130,11 +130,18 @@ defmodule WardrikDiscord do
 
   @doc """
   Returns the link that adds the bot with ID `bot` to a server, with the permissions it uses: to
-  see channels, read their history, send messages, start and post in threads, and react.
+  see channels, read their history, send messages, start and post in threads, and react. It also
+  adds the bot's slash commands.
   """
   @spec invite_url(String.t()) :: String.t()
   def invite_url(bot) do
-    query = URI.encode_query(%{client_id: bot, scope: "bot", permissions: @permissions})
+    query =
+      URI.encode_query(%{
+        client_id: bot,
+        scope: "bot applications.commands",
+        permissions: @permissions
+      })
+
     "https://discord.com/oauth2/authorize?" <> query
   end
 

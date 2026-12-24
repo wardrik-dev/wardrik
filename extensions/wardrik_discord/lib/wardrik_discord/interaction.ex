@@ -39,6 +39,37 @@ defmodule WardrikDiscord.Interaction do
   def tell(workspace, interaction, text),
     do: respond(workspace, interaction, %{type: 4, data: %{content: text, flags: @private}})
 
+  @doc "Answers `interaction` with `message`, a message's content and components, which only the person who pressed sees."
+  @spec show(Workspace.t(), map(), map()) :: :ok
+  def show(workspace, interaction, message) do
+    data =
+      message
+      |> put_quiet()
+      |> Map.put(:flags, @private)
+
+    respond(workspace, interaction, %{type: 4, data: data})
+  end
+
+  @doc """
+  Answers `interaction` that its answer will follow, which only the person who used it sees. Give
+  the answer with `follow/3` within 15 minutes.
+  """
+  @spec defer(Workspace.t(), map()) :: :ok
+  def defer(workspace, interaction),
+    do: respond(workspace, interaction, %{type: 5, data: %{flags: @private}})
+
+  @doc "Gives the answer to `interaction` that `defer/2` promised: `message`'s content and components."
+  @spec follow(Workspace.t(), map(), map()) :: :ok
+  def follow(workspace, %{"application_id" => app, "token" => token}, message) do
+    path = "/webhooks/#{app}/#{token}/messages/@original"
+
+    with {:error, reason} <- API.request_in(workspace, :patch, path, body: put_quiet(message)) do
+      Logger.warning("Discord didn't take an answer to a command: #{API.describe_error(reason)}")
+    end
+
+    :ok
+  end
+
   @doc "Answers `interaction` by replacing the message its button is on with `message`."
   @spec update(Workspace.t(), map(), map()) :: :ok
   def update(workspace, interaction, message),

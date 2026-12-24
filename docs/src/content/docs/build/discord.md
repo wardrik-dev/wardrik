@@ -55,7 +55,10 @@ events to one connection only.
 - To copy a user ID, turn on **Developer Mode** under **User Settings › Advanced** in Discord,
   then right-click the user and choose **Copy User ID**. Quote the ID in `config.yaml`.
 - The link asks for the permissions the bot uses: to see channels and read their history, send
-  messages, start threads and post in them, and add reactions.
+  messages, start threads and post in them, and add reactions. It also adds the bot's slash
+  commands.
+- When the bot joins a server, it posts what it does in the server's system channel, or in its
+  first text channel when it has none.
 - `discord` is the channel's name in `config.yaml`: lower-case letters, digits and `-`.
 - See all settings in [config.yaml › channels](/reference/config/#channels).
 
@@ -103,6 +106,32 @@ permissions. See [built-in rules](/run/orgs/#built-in-rules).
 - When someone replies in a notice's thread, or uses Discord's **Reply** on the notice, the agent
   that sent the notice answers in the notice's thread.
 
+## Slash commands
+
+The deployment's operations are slash commands. Type `/` in Discord to see them.
+
+| Command | Does |
+| ------- | ---- |
+| `/help` | Says what the bot does |
+| `/agents list` | Lists the agents you can reach |
+| `/interrupts list` | Lists the calls waiting on someone |
+| `/connections list` | Lists the accounts you can connect |
+| `/connections connect provider:github` | Starts a sign-in, with a button that opens it |
+| `/agent read agent:acme/triage` | Shows an agent's state |
+| `/agent-trigger set` | Sets an agent's trigger |
+
+- Each operation's subject is a command, and its verb a subcommand, as in the
+  [HTTP API](/reference/http-api/). A verb of two words moves its first word to the command:
+  `agent.trigger_set` is `/agent-trigger set`.
+- A command runs as the member who used it, so it does only what their user may do. Only they see
+  its answer.
+- A list of plain values takes them separated by commas. Any other list, or an object, takes
+  JSON.
+- Operations that stream, such as an agent's events, aren't commands.
+- The bot registers its commands each time they change, and Discord shows them within a few
+  minutes. A server the bot joined before it had commands needs the bot added again, with the link
+  that `wardrik doctor` prints.
+
 ## Surfaces
 
 A surface, a small UI that an agent shows with its tool `show`, posts in its thread as one message.
@@ -126,7 +155,9 @@ the bot are one conversation, which the agent answers without a mention. As in S
 ## Approvals
 
 A pending call shows its tool, the policy message and its arguments, with **Approve**, **Deny**,
-**Approve with a note** and **Deny with a note**. A note button opens a form for the note. Once
+**Approve with a note** and **Deny with a note**. A note button opens a form for the note. A call
+that waits on a sign-in shows **Show link**, which gives only the member who pressed it a
+**Sign in** button. The call goes on once they've signed in. Once
 resolved, the buttons are replaced with the result:
 
 > -# Denied `deploy` by @jon: Deploy to staging first, and show me the diff.

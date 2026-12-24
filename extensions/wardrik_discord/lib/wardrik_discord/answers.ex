@@ -6,12 +6,14 @@ defmodule WardrikDiscord.Answers do
       of the buttons.
     * Approve with a note and Deny with a note open a form for the note first. The note goes to
       the agent with the decision.
-    * Show link tells only the person who pressed it where to sign in.
+    * Show link gives only the person who pressed it a Sign in button, and the code for a
+      device sign-in. The call goes on once they've signed in.
   """
 
   alias Wardrik.Chat.Answer
   alias Wardrik.Chat.Workspace
   alias Wardrik.Error
+  alias WardrikDiscord.Components
   alias WardrikDiscord.Interaction
   alias WardrikDiscord.Payloads
   alias WardrikDiscord.Text
@@ -57,9 +59,9 @@ defmodule WardrikDiscord.Answers do
     member = Interaction.member(interaction)
 
     with {:ok, scope} <- Workspace.member_scope(workspace, member),
-         {:ok, %Wardrik.Authorization{url: url}} <-
+         {:ok, %Wardrik.Authorization{} = authorization} <-
            Wardrik.Agent.authorization(scope, describe_call(button)) do
-      Interaction.tell(workspace, interaction, "Sign in at #{url}")
+      Interaction.show(workspace, interaction, sign_in(authorization))
     else
       {:error, %Error{message: message}} -> Interaction.tell(workspace, interaction, message)
       {:error, why} -> Interaction.tell(workspace, interaction, why)
@@ -112,4 +114,18 @@ defmodule WardrikDiscord.Answers do
 
     %{content: Text.clip(content <> "\n" <> line, 2_000), components: []}
   end
+
+  defp sign_in(%Wardrik.Authorization{url: url, code: code}) do
+    %{
+      content: describe_sign_in(code),
+      components: [Components.row([Components.link("Sign in", url)])]
+    }
+  end
+
+  defp describe_sign_in(nil),
+    do: "Sign in, and the call goes on once you're done. Only you see this."
+
+  defp describe_sign_in(code),
+    do:
+      "Sign in with the code #{Text.code(code)}, and the call goes on once you're done. Only you see this."
 end

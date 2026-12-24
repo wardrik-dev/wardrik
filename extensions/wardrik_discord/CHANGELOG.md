@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The deployment's operations are slash commands, such as `/agents list` and
+  `/connections connect`. Each runs as the member who used it, and only they see its answer.
+- The bot welcomes a server it joins with what it does, and `/help` says it again.
+- **Show link** on a call that waits on a sign-in gives a **Sign in** button, with the code for a
+  device sign-in.
+- The link that adds the bot asks for its slash commands too. Open it again to add them to a
+  server the bot is in already.
 - A surface an agent shows with `show` posts in its thread as one message, which changes when
   the agent changes the surface. Choices are menus, and **Fill in** opens a form for text,
   numbers and dates. A button sends the agent what was chosen and filled in.
