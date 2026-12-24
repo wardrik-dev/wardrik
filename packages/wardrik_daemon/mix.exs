@@ -58,6 +58,7 @@ defmodule WardrikDaemon.MixProject do
     [
       wardrikd: [
         include_executables_for: [:unix],
+        applications: [opentelemetry_exporter: :load, opentelemetry: :load],
         steps: [:assemble, :tar]
       ]
     ]
@@ -104,6 +105,12 @@ defmodule WardrikDaemon.MixProject do
       {:libcluster, "~> 3.6"},
       {:owl, "~> 0.13"},
       {:telemetry, "~> 1.0"},
+      {:opentelemetry, "~> 1.7", runtime: false},
+      {:opentelemetry_api, "~> 1.5"},
+      {:opentelemetry_exporter, "~> 1.11", runtime: false},
+      {:opentelemetry_bandit, "~> 0.3.0"},
+      {:opentelemetry_phoenix, "~> 2.0"},
+      {:opentelemetry_ecto, "~> 1.2"},
       {:mimic, "~> 2.5", only: :test},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},

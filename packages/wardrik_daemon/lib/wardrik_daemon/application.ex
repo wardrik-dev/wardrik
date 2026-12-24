@@ -6,8 +6,14 @@ defmodule WardrikDaemon.Application do
   @impl Application
   def start(_type, _args) do
     env = System.get_env()
-    serving = if env["WARDRIK_SERVE"] == "1", do: [{WardrikDaemon.Server, env: env}], else: []
-    children = [WardrikDaemon.ULID | serving]
+    children = [WardrikDaemon.ULID | serve(env)]
     Supervisor.start_link(children, strategy: :one_for_one, name: WardrikDaemon.Supervisor)
   end
+
+  defp serve(%{"WARDRIK_SERVE" => "1"} = env) do
+    WardrikDaemon.OpenTelemetry.start(env)
+    [{WardrikDaemon.Server, env: env}]
+  end
+
+  defp serve(_env), do: []
 end
