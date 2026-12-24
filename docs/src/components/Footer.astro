@@ -1,0 +1,31 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const splash = Astro.locals.starlightRoute.entry.data.template === 'splash';
+---
+
+<Default><slot /></Default>
+{
+	!splash && (
+		<nav class="legal-links" aria-label="Legal">
+			<a href="https://cloud.wardrik.tech/terms">Terms</a>
+			<a href="https://cloud.wardrik.tech/privacy">Privacy</a>
+		</nav>
+	)
+}
+
+<style>
+	.legal-links {
+		display: flex;
+		gap: 1.25rem;
+		margin-top: 1.5rem;
+		font-size: var(--sl-text-sm);
+	}
+	.legal-links a {
+		color: var(--sl-color-gray-3);
+		text-decoration: none;
+	}
+	.legal-links a:hover {
+		color: var(--sl-color-white);
+	}
+</style>
