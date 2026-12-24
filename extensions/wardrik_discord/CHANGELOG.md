@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A surface an agent shows with `show` posts in its thread as one message, which changes when
+  the agent changes the surface. Choices are menus, and **Fill in** opens a form for text,
+  numbers and dates. A button sends the agent what was chosen and filled in.
+
 ## 0.1.0
 
 - Agents answer in Discord: in a server's channels, in threads started from the messages they

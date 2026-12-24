@@ -9,10 +9,12 @@ defmodule WardrikDiscord.Dispatch do
   | a waiting call's button, or a note | `WardrikDiscord.Answers`    |
   | a reply's feedback button          | `WardrikDiscord.Feedback`   |
   | a reply's question button          | `WardrikDiscord.NextSteps`  |
+  | a surface's button, menu or form   | `WardrikDiscord.Clicks`     |
   """
 
   alias Wardrik.Chat.Channel
   alias WardrikDiscord.Answers
+  alias WardrikDiscord.Clicks
   alias WardrikDiscord.Feedback
   alias WardrikDiscord.Interaction
   alias WardrikDiscord.Messages
@@ -41,6 +43,7 @@ defmodule WardrikDiscord.Dispatch do
 
   def interaction(_channel, _interaction, _opts), do: :ignored
 
+  defp find_handler("wardrik_a2ui" <> _rest), do: Clicks
   defp find_handler("wardrik_room" <> _rest), do: Rooms
   defp find_handler("wardrik_feedback" <> _rest), do: Feedback
   defp find_handler("wardrik_prompt" <> _rest), do: NextSteps

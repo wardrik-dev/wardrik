@@ -186,8 +186,53 @@ defmodule WardrikDiscord do
   defp post_status(workspace, %Outbound{body: {:said, said}} = outbound),
     do: post_all([%{content: "-# " <> Text.escape(said)}], workspace, outbound)
 
-  defp post_status(_workspace, %Outbound{body: {:surface, _id, _messages}}),
-    do: {:skip, "Discord doesn't show surfaces yet"}
+  defp post_status(workspace, %Outbound{body: {:surface, _id, messages}} = outbound) do
+    case WardrikDiscord.Surfaces.build(messages) do
+      {:ok, surface} -> show_surface(workspace, outbound, surface)
+      :deleted -> delete_surface(workspace, outbound)
+      :error -> {:skip, "its messages don't make a surface"}
+    end
+  end
+
+  defp show_surface(workspace, outbound, surface) do
+    place = %{agent: outbound.agent, conversation: outbound.conversation, room: outbound.room}
+    dashboard = workspace.channel.dashboard
+    shown = WardrikDiscord.Surfaces.message(workspace, surface, place, dashboard: dashboard)
+    change_or_post(workspace, outbound, shown)
+  end
+
+  defp change_or_post(workspace, %Outbound{shown: nil} = outbound, message) do
+    with {:ok, %{"id" => id}} <-
+           Threads.post(workspace, message, room: outbound.room, thread: outbound.thread),
+         do: {:ok, id}
+  end
+
+  defp change_or_post(workspace, %Outbound{shown: shown} = outbound, message) do
+    place = Threads.locate(outbound.room, outbound.thread)
+
+    case API.edit_message(workspace, place, shown, message) do
+      {:ok, _edited} ->
+        {:ok, shown}
+
+      {:error, {:discord, 10_008, _message}} ->
+        change_or_post(workspace, %{outbound | shown: nil}, message)
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp delete_surface(_workspace, %Outbound{shown: nil}), do: :ok
+
+  defp delete_surface(workspace, %Outbound{shown: shown} = outbound) do
+    place = Threads.locate(outbound.room, outbound.thread)
+
+    case API.request_in(workspace, :delete, "/channels/#{place}/messages/#{shown}") do
+      {:ok, _deleted} -> :ok
+      {:error, {:discord, 10_008, _message}} -> :ok
+      {:error, reason} -> {:error, reason}
+    end
+  end
 
   defp post_reply(workspace, outbound, text) do
     {first, [last]} =

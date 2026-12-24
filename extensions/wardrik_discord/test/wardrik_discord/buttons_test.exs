@@ -230,6 +230,6 @@ defmodule WardrikDiscord.ButtonsTest do
     assert_receive {:discord, "DELETE", "/channels/100/messages/101/reactions/" <> _, _}
 
     surface = outbound(body: {:surface, "s1", []})
-    assert {:skip, _why} = WardrikDiscord.deliver(surface, channel)
+    assert {:skip, "its messages don't make a surface"} = WardrikDiscord.deliver(surface, channel)
   end
 end
