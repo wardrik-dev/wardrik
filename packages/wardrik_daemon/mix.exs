@@ -19,7 +19,7 @@ defmodule WardrikDaemon.MixProject do
       aliases: aliases(),
       releases: releases(),
       dialyzer: [
-        plt_add_apps: [:mix, :ex_unit],
+        plt_add_apps: [:mix, :ex_unit, :opentelemetry],
         plt_core_path: "priv/plts",
         plt_local_path: "priv/plts",
         # Sibling packages are path deps, which mix.lock leaves out. They're analysed with this one

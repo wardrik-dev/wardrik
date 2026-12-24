@@ -21,3 +21,10 @@ config :req_llm, :finch,
 # Local, fine-tuned and endpoint models are often missing from ReqLLM's catalog, which would
 # otherwise print a warning with a stack trace on every call to one.
 config :req_llm, warn_unverified_models: false
+
+# Spans for agents' turns and steps take the IDs that the turn's traceparent publishes.
+config :opentelemetry, id_generator: WardrikDaemon.OpenTelemetry.IDs
+
+if config_env() == :test do
+  config :opentelemetry, processors: [{:otel_simple_processor, %{}}]
+end
