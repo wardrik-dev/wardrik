@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.18 (2026-12-23)
 
 - A channel's `type` is `slack` or `discord`.
 

@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.23 (2026-12-23)
 
 - A channel in `config.yaml` takes `type: discord`, with the bot's token as `token`. Agents
   answer in Discord threads and direct messages, and ask there before a call they can't make
-  alone. See `WardrikDiscord`.
+  alone. They show surfaces there, the deployment's operations are slash commands, and notices
+  can ping `@here`, a role or a user. See `wardrik_discord` 0.1.0.
 - `wardrik doctor` asks each channel's adapter how it takes its chat app's events.
+- A workflow run that runs again just after it ended no longer waits forever. See `wardrik`
+  0.1.17.
 
 ## 0.1.22 (2026-12-23)
 

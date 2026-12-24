@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.17 (2026-12-23)
 
 - Running a workflow run again just after it ended no longer leaves the rerun waiting forever:
   the rerun waits for the ended run to stop first.
