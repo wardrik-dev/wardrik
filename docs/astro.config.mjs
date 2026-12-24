@@ -35,6 +35,7 @@ export default defineConfig({
 			components: {
 				SiteTitle: './src/components/SiteTitle.astro',
 				Hero: './src/components/HomeHero.astro',
+				Footer: './src/components/Footer.astro',
 			},
 			customCss: ['./src/styles/brand.css'],
 			expressiveCode: {
