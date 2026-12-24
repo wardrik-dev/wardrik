@@ -9,6 +9,9 @@
 - With OTLP export on, each turn is an `invoke_agent` span, with a span for each model call and
   tool call. The spans take the IDs of the turn's `traceparent` and carry IDs and token counts,
   never content.
+- The daemon exports its logs over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` or
+  `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` is set. A crash's log record carries `exception.type`,
+  `exception.message` and `exception.stacktrace`.
 
 ## 0.1.24 (2026-12-24)
 

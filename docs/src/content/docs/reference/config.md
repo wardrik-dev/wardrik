@@ -670,6 +670,9 @@ New agents start on the node with the most available capacity. See
 | `WARDRIK_ENV_FILE` | `env` in the config directory | extra environment variables |
 | `WARDRIK_NODE` | none | which node of a [cluster](/run/cluster/) this is |
 
+The daemon also reads the standard OpenTelemetry variables, such as `OTEL_EXPORTER_OTLP_ENDPOINT`,
+to export traces and logs. See [Export telemetry](/run/opentelemetry/).
+
 The defaults follow `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME`.
 
 ```sh

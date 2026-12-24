@@ -30,6 +30,8 @@ ok    agents         2 agent files and 1 policy read
   checks that the server answers.
 - Under systemd, the log is `journalctl --user -u wardrik -f`. Under `wardrik serve`, it's the
   terminal.
+- To send the log, with traces of each request and turn, to an observability backend, see
+  [Export telemetry](/run/opentelemetry/).
 
 ## Common problems
 
