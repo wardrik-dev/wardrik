@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.22 (2026-12-23)
+
+- The dashboard is `wardrik_web` 0.1.18: on a touchscreen, Enter in the message box starts a new
+  line, the chat page has a Details menu beside the message box, and the agent page's tabs stay
+  at the top while its runs or timeline scroll.
+
 ## 0.1.21 (2026-12-23)
 
 - Roles take the kind `suggestion`. The built-in `workers` and `maintainer` roles read and make
