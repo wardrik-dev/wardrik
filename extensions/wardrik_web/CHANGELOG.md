@@ -5,6 +5,10 @@
 - On a touchscreen, Enter in the message box starts a new line, and the Send button sends the
   message. On a computer, Enter still sends and Shift+Enter starts a new line. Enter no longer
   sends while an input method is still composing a word.
+- The chat page has a Details menu on the message box's line, with links to the agent's runs,
+  files, triggers and its other tabs. `Timeline.composer` takes the menu's links as `:link`
+  slots.
+- The agent page's tabs stay at the top while its runs or timeline scroll.
 
 ## 0.1.17 (2026-12-23)
 
