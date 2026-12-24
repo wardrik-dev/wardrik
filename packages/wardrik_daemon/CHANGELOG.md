@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.25 (2026-12-24)
 
 - The daemon exports traces over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` or
   `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set, and reads the other standard `OTEL_*` variables.
