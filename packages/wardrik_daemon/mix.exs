@@ -19,7 +19,7 @@ defmodule WardrikDaemon.MixProject do
       aliases: aliases(),
       releases: releases(),
       dialyzer: [
-        plt_add_apps: [:mix, :ex_unit, :opentelemetry],
+        plt_add_apps: [:mix, :ex_unit, :opentelemetry, :opentelemetry_experimental],
         plt_core_path: "priv/plts",
         plt_local_path: "priv/plts",
         # Sibling packages are path deps, which mix.lock leaves out. They're analysed with this one
@@ -58,7 +58,11 @@ defmodule WardrikDaemon.MixProject do
     [
       wardrikd: [
         include_executables_for: [:unix],
-        applications: [opentelemetry_exporter: :load, opentelemetry: :load],
+        applications: [
+          opentelemetry_exporter: :load,
+          opentelemetry: :load,
+          opentelemetry_experimental: :load
+        ],
         steps: [:assemble, :tar]
       ]
     ]
@@ -108,6 +112,7 @@ defmodule WardrikDaemon.MixProject do
       {:opentelemetry, "~> 1.7", runtime: false},
       {:opentelemetry_api, "~> 1.5"},
       {:opentelemetry_exporter, "~> 1.11", runtime: false},
+      {:opentelemetry_experimental, "~> 0.6.0", runtime: false},
       {:opentelemetry_bandit, "~> 0.3.0"},
       {:opentelemetry_phoenix, "~> 2.0"},
       {:opentelemetry_ecto, "~> 1.2"},
