@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.18 (2026-12-23)
 
 - On a touchscreen, Enter in the message box starts a new line, and the Send button sends the
   message. On a computer, Enter still sends and Shift+Enter starts a new line. Enter no longer
