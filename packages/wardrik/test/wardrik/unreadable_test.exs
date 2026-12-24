@@ -45,27 +45,28 @@ defmodule Wardrik.UnreadableTest do
   end
 
   test "refuses to start an agent whose saved state can't be read, and says why", context do
-    save_as_gone(context, "acme/old")
+    key = save_as_gone(context, "acme/refused")
 
     log =
       capture_log(fn ->
         assert {:error, %Wardrik.Error{type: :conflict, message: message}} =
                  Wardrik.run(context.scope, "agent.ask", %{
-                   "agent" => "acme/old",
+                   "agent" => "acme/refused",
                    "content" => "Hi"
                  })
 
         assert message ==
-                 "acme/old can't start, as its saved state can't be read: #{@why}. Define it again to start it over; its definition, files and events stay."
+                 "acme/refused can't start, as its saved state can't be read: #{@why}. Define it again to start it over; its definition, files and events stay."
 
         assert assert_refused(context.scope, "agent.ask", %{
-                 "agent" => "acme/old",
+                 "agent" => "acme/refused",
                  "content" => "Hi"
                }) ==
                  :conflict
       end)
 
-    assert [_once] = Regex.scan(~r/The saved state .* can't be read/, log)
+    assert [_once] =
+             Regex.scan(~r/The saved state #{Regex.escape(to_string(key))} can't be read/, log)
   end
 
   test "lists the agent as unreadable, with why", context do
