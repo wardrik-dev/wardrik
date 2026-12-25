@@ -4,6 +4,8 @@
 
 - The assistant gives a worker a computer by adding a computer that already exists, such as
   `linux`, to the worker's tools, and saves a new computer only when the work needs other software.
+- A channel takes `joining`, the message shown to a member it doesn't map to a user, such as where
+  to link their account, in `config.yaml` and over the HTTP API.
 
 ## 0.1.28 (2026-12-24)
 

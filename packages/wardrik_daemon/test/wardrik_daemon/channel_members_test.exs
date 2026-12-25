@@ -48,6 +48,11 @@ defmodule WardrikDaemon.ChannelMembersTest do
     assert {:error, why} = ChannelMembers.identify(request, members: %{}, domains: domains)
     assert why =~ "channels.slack.members"
 
+    joining = "Link your account at https://example.com/link."
+
+    assert {:error, ^joining} =
+             ChannelMembers.identify(request, members: %{}, domains: domains, joining: joining)
+
     assert {:ok, %Principal{id: "acme/@ana", attributes: %{name: "Stranger"}}} =
              ChannelMembers.identify(request, members: members, domains: domains)
 

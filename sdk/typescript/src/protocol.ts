@@ -5157,6 +5157,10 @@ export interface ChannelInput {
    */
   offering?: string;
   /**
+   * What a member who isn't mapped to a user is told, such as where to link their account. To ask an admin unless set.
+   */
+  joining?: string;
+  /**
    * What a member who may not decide is told.
    */
   deciding?: string;
@@ -5246,6 +5250,10 @@ export interface Channel {
    * What a room with no agent is told.
    */
   offering?: string;
+  /**
+   * What a member who isn't mapped to a user is told, such as where to link their account. To ask an admin unless set.
+   */
+  joining?: string;
   /**
    * What a member who may not decide is told.
    */

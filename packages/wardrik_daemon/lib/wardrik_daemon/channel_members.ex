@@ -14,7 +14,8 @@ defmodule WardrikDaemon.ChannelMembers do
     * `members` maps a member ID to a user, and wins over `domains`. A user is a person in an org,
       as `user:acme/@ana`, or `user:admin`.
     * A member acts as their user, with that user's bindings.
-    * Anyone else is refused and told to ask an admin.
+    * Anyone else is refused. `joining` is what they're told, such as where to link their account.
+      Unless set, they're told to ask an admin.
   """
 
   @behaviour Wardrik.Chat.Identities
@@ -31,10 +32,13 @@ defmodule WardrikDaemon.ChannelMembers do
         {:ok, %Principal{id: user, attributes: put_name(request)}}
 
       :error ->
-        {:error,
-         "You aren't mapped to a user here. Ask an admin to add you to channels.#{request.channel}.members."}
+        {:error, Keyword.get_lazy(opts, :joining, fn -> describe_joining(request) end)}
     end
   end
+
+  defp describe_joining(request),
+    do:
+      "You aren't mapped to a user here. Ask an admin to add you to channels.#{request.channel}.members."
 
   defp map(%Request{member: member, email: email}, members, domains) do
     with :error <- Map.fetch(members, member), do: by_email(email, domains)

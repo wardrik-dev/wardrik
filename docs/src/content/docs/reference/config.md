@@ -519,6 +519,7 @@ channels:
 | `members` | maps member IDs to users; takes precedence over `domains` |
 | `direct` | the agent, by name, that answers direct messages to the app, or `{agent: NAME, per: member}` for an agent per member made from it; none unless set |
 | `offering`, `deciding` | the messages shown in a room with no agent, and to a member who can't approve a call |
+| `joining` | the message shown to a member that `members` and `domains` don't map, such as where to link their account; unless set, it says to ask an admin |
 | `reasoning` | whether a thread shows the model's reasoning while the agent works; `true` unless set |
 | `prompts` | the prompts suggested when a member starts a conversation with the app, such as when Slack's Messages tab opens. Slack shows the first four. Default: Wardrik's own prompts; `[]` for none |
 | `message_content` | Discord only: whether the bot reads the text of every message, which needs **Message Content Intent** on the bot; `true` unless set |

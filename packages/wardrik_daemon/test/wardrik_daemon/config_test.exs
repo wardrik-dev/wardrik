@@ -1030,6 +1030,7 @@ defmodule WardrikDaemon.ConfigTest do
         signing_secret: s
         offering: Ask for @triage here.
         deciding: Ask @maria.
+        joining: Link your account first.
         req_options: {receive_timeout: 5000}
     """
 
@@ -1062,6 +1063,8 @@ defmodule WardrikDaemon.ConfigTest do
     assert slack[:installations] == :stored
     assert slack[:offering] == "Ask for @triage here."
     assert slack[:deciding] == "Ask @maria."
+    assert {WardrikDaemon.ChannelMembers, identities} = slack[:identities]
+    assert identities[:joining] == "Link your account first."
     assert slack[:req_options] == [receive_timeout: 5000]
   end
 

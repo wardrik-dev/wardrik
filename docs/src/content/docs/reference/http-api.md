@@ -1625,6 +1625,7 @@ secrets for the owner first. A name that `config.yaml` or another owner uses ret
 | `direct` | string or object | the agent that answers direct messages, or `{"agent": NAME, "per": "member"}` |
 | `prompts` | array of strings | the prompts suggested when a member starts a conversation with the app |
 | `offering`, `deciding` | string | what a room with no agent, and a member who may not decide, are told |
+| `joining` | string | what a member who isn't mapped to a user is told |
 | `reasoning` | boolean | whether a thread shows the end of the model's reasoning while the agent works |
 
 ```sh

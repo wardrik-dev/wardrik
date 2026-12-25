@@ -3539,6 +3539,10 @@
             "type": "string",
             "description": "What a room with no agent is told."
           },
+          "joining": {
+            "type": "string",
+            "description": "What a member who isn't mapped to a user is told, such as where to link their account. To ask an admin unless set."
+          },
           "deciding": {
             "type": "string",
             "description": "What a member who may not decide is told."
@@ -3688,6 +3692,10 @@
           "offering": {
             "type": "string",
             "description": "What a room with no agent is told."
+          },
+          "joining": {
+            "type": "string",
+            "description": "What a member who isn't mapped to a user is told, such as where to link their account. To ask an admin unless set."
           },
           "deciding": {
             "type": "string",
