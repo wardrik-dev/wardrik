@@ -175,7 +175,7 @@ no tools yet as `missing`.
   these names within 64 characters.
 - A command inherits the daemon's environment, plus its `env`. The systemd service has a minimal
   `PATH`, so use the program's full path.
-- In Docker, the program must be in the image. Build `FROM ghcr.io/wardrik-dev/wardrik:0.1.29`.
+- In Docker, the program must be in the image. Build `FROM ghcr.io/wardrik-dev/wardrik:0.1.30`.
 - `prefix`, `timeout`, `max_result_bytes` and `cost` are in [`config.yaml` › mcp](/reference/config/#mcp).
 - Tools from an unavailable server cannot be called. The daemon keeps reconnecting, and waits up
   to a minute between attempts.
