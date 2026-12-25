@@ -38,15 +38,18 @@ defmodule Wardrik.Setup do
       retention: opts[:retention],
       backend: opts[:backend] || backend(store, opts[:discovery_interval_ms]),
       agents: opts[:agents],
-      policy: policy(opts[:policy]),
+      policy: policy(opts[:policy], timezone: opts[:timezone]),
       capabilities:
         Map.new(opts[:capabilities], fn {name, entry} -> {to_string(name), entry} end),
       tool_sets: Map.new(opts[:tool_sets], fn {name, tools} -> {to_string(name), tools} end),
       policies:
-        Map.new(opts[:policies], fn {name, rules} -> {to_string(name), policy(rules)} end),
+        Map.new(opts[:policies], fn {name, rules} ->
+          {to_string(name), policy(rules, timezone: opts[:timezone])}
+        end),
       middleware: opts[:middleware],
       idle_timeout: opts[:idle_timeout],
       approval_timeout: opts[:approval_timeout],
+      timezone: opts[:timezone],
       trusted_workers: opts[:trusted_workers],
       egress: opts[:egress],
       prices:
@@ -134,11 +137,15 @@ defmodule Wardrik.Setup do
   def governing(%Wardrik{} = wardrik, policy),
     do: Enum.reject([wardrik.policy | policies(policy)], &is_nil/1)
 
-  @doc "Builds a policy from its rules."
-  @spec policy(Wardrik.Policy.t() | keyword() | map() | nil) :: Wardrik.Policy.t() | nil
-  def policy(nil), do: nil
-  def policy(%Wardrik.Policy{} = policy), do: policy
-  def policy(rules), do: Wardrik.Policy.new!(rules)
+  @doc """
+  Builds a policy from its rules. Takes `Wardrik.Policy.new!/2`'s options, such as `:timezone`.
+  """
+  @spec policy(Wardrik.Policy.t() | keyword() | map() | nil, keyword()) ::
+          Wardrik.Policy.t() | nil
+  def policy(rules, opts \\ [])
+  def policy(nil, _opts), do: nil
+  def policy(%Wardrik.Policy{} = policy, _opts), do: policy
+  def policy(rules, opts), do: Wardrik.Policy.new!(rules, opts)
 
   defp declare_workflow({name, fields}) do
     name = to_string(name)

@@ -37,6 +37,7 @@ defmodule Wardrik.Definition do
       digest: "digest",
       max_iterations: {"max_iterations", :infinity},
       keep_reasoning: "keep_reasoning",
+      timezone: "timezone",
       retries: "retries",
       model_options: "model_options",
       compaction: "compaction",

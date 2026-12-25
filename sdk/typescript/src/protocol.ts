@@ -619,12 +619,16 @@ export interface AgentDefinition {
    */
   keep_reasoning?: boolean;
   /**
+   * The IANA time zone the agent works in, such as America/Los_Angeles. The agent is told the local date and time in this zone, and its triggers without a timezone of their own read their times in it. Defaults to the deployment's timezone.
+   */
+  timezone?: string;
+  /**
    * Whether the agent opens large groups of tools, such as an MCP server's, when it needs them. Until it opens them, the model sees only each group's name and a list of its tools, so model calls use fewer tokens. If false, every model call has the definitions of all the agent's tools. Defaults to true.
    */
   tools_on_demand?: boolean;
 }
 /**
- * A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. Add timezone for cron expressions and times outside UTC. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared, standard or hmac. It receives requests at POST /v1/hooks/{agent}/{trigger}. agent.trigger_pause stops a trigger without removing it, and agent.trigger_resume starts it again. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.
+ * A trigger, with a prompt or a prompt_file. agent.trigger_set and agent.trigger_remove return it with its name. A scheduled trigger has every. A one-off trigger has at, runs once, and is then removed. A cron expression or at reads in the agent's time zone unless the trigger sets timezone. A feed trigger has feed, with one or more RSS or Atom feeds. A webhook trigger has webhook instead of every. Set its secret as ${NAME} and verify to shared, standard or hmac. It receives requests at POST /v1/hooks/{agent}/{trigger}. agent.trigger_pause stops a trigger without removing it, and agent.trigger_resume starts it again. The defaults are overlap settle (queue for at and webhooks), missed run_once and jitter 0.
  */
 export interface TriggerDefinition {
   /**
@@ -640,7 +644,7 @@ export interface TriggerDefinition {
    */
   at?: string;
   /**
-   * The IANA time zone for a cron expression in every, or for at, such as Europe/Berlin. Defaults to Etc/UTC. Not used with an interval.
+   * The IANA time zone for a cron expression in every, or for at, such as Europe/Berlin. Defaults to the agent's timezone, which defaults to the deployment's. Not used with an interval.
    */
   timezone?: string;
   /**
@@ -4282,6 +4286,10 @@ export interface ConfigInput {
    * The seconds a turn waits for a person's decision before its pending calls are rejected. 259200, which is 3 days, unless set.
    */
   approval_timeout?: ANumber1 | Never1;
+  /**
+   * The deployment's IANA time zone, such as America/Los_Angeles. Etc/UTC unless set. Agents work in it unless an agent sets its own timezone, and triggers, workflow schedules and budgets without a timezone read their times in it. The dashboard shows times in it.
+   */
+  timezone?: string;
   /**
    * The days to keep events. 30 unless set.
    */

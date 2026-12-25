@@ -387,11 +387,17 @@ defmodule WardrikWeb.AgentLive do
 
     <div :if={@tab != "files"} class="layout">
       <div>
-        <Timeline.timeline :if={@tab == "timeline" && @data} items={@streams.items} more={@more} />
+        <Timeline.timeline
+          :if={@tab == "timeline" && @data}
+          items={@streams.items}
+          more={@more}
+          timezone={@timezone}
+        />
         <.live_component :if={@tab == "timeline"} module={WardrikWeb.Drafts} id="drafts" />
         <Timeline.composer :if={@tab == "timeline"} />
         <.runs
           :if={@tab == "runs" && @data}
+          timezone={@timezone}
           runs={@data["runs"]}
           totals={@data["totals"]}
           run={@run}
@@ -455,6 +461,7 @@ defmodule WardrikWeb.AgentLive do
         />
         <.events
           :if={@tab == "events" && @data}
+          timezone={@timezone}
           events={@data["events"]}
           open={&event_run_path(@dashboard, @agent, @conversation, &1)}
         />
@@ -557,6 +564,7 @@ defmodule WardrikWeb.AgentLive do
   attr :started_by, :any, required: true, doc: "Returns the path of a trigger's runs."
   attr :trigger, :string, default: nil, doc: "The trigger whose runs these are, if only its."
   attr :everything, :string, required: true, doc: "The path of all the runs."
+  attr :timezone, :string, required: true, doc: "The deployment's time zone."
 
   defp runs(assigns) do
     days = count_days(assigns.runs, Date.utc_today())
@@ -585,7 +593,7 @@ defmodule WardrikWeb.AgentLive do
         <span>tokens</span>
       </div>
       <div class="stat">
-        <b title={@totals["last_at"]}>{ago(@totals["last_at"])}</b><span>last run</span>
+        <b title={write_full(@totals["last_at"], @timezone)}>{ago(@totals["last_at"])}</b><span>last run</span>
       </div>
     </div>
     <div :if={@runs != []} class="card" id="trend">
@@ -629,7 +637,7 @@ defmodule WardrikWeb.AgentLive do
         </thead>
         <tbody>
           <tr :for={run <- @runs} :key={run["id"]} class={run["id"] == @run_id && "on"}>
-            <td class="lead" title={run["started_at"]}>
+            <td class="lead" title={write_full(run["started_at"], @timezone)}>
               <.link patch={@open.(run)} class="when">{ago(run["started_at"])}</.link>
               <div class="sub">
                 <code :if={run["model"]}>{run["model"]}</code>

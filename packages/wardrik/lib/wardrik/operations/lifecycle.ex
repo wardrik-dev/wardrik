@@ -81,11 +81,13 @@ defmodule Wardrik.Operations.Lifecycle do
   defp save(wardrik, id, definition) do
     triggers = Map.get(definition, "triggers", [])
 
+    zone = Wardrik.Resolution.timezone(wardrik, definition)
+
     with :ok <- Definitions.put(wardrik, id, definition),
          :ok <-
            wardrik
            |> Wardrik.triggers()
-           |> Wardrik.Triggers.put(id, triggers) do
+           |> Wardrik.Triggers.put(id, triggers, timezone: zone) do
       :ok
     else
       {:error, reason} ->

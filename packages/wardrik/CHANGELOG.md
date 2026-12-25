@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Wardrik's `:timezone` option sets the deployment's time zone, `"Etc/UTC"` unless set. An agent
+  works in its definition's `timezone`, or in the deployment's.
+- A trigger without a `timezone` reads its times in its agent's time zone, and a workflow's
+  schedule or a budget without one reads them in the deployment's. As Wardrik starts, it moves the
+  triggers that inherit a zone to the zone they now inherit.
+- Each turn tells the agent today's date in its time zone, in one line of its instructions.
+  `Wardrik.Today` is the middleware that adds it.
+- `Wardrik.Triggers.put/4`, `Wardrik.Triggers.set/4`, `Wardrik.Triggers.Trigger.decode/2`,
+  `Wardrik.Policy.decode/2` and `Wardrik.Policy.Budget.decode/2` take `:timezone`, the zone for
+  what doesn't set one.
+
 ## 0.1.17 (2026-12-23)
 
 - Running a workflow run again just after it ended no longer leaves the rerun waiting forever:

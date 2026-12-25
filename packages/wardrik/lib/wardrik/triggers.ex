@@ -105,11 +105,17 @@ defmodule Wardrik.Triggers do
     * A trigger whose `every` and `timezone` are unchanged keeps its next run.
     * A paused trigger stays paused.
     * An invalid trigger returns `{:error, message}` and changes nothing.
-    * A failed store write returns `{:error, reason}` part way. Call `put/3` again to finish.
+    * A failed store write returns `{:error, reason}` part way. Call `put/4` again to finish.
+
+  ## Options
+
+    * `:timezone` - the zone of each trigger without a `"timezone"` of its own, such as the
+      agent's. Defaults to `"Etc/UTC"`.
   """
-  @spec put(atom(), String.t(), [map()]) :: :ok | {:error, String.t() | term()}
-  def put(triggers, agent_id, fields) do
-    with {:ok, decoded} <- decode_all(triggers, fields),
+  @spec put(atom(), String.t(), [map()], timezone: String.t()) ::
+          :ok | {:error, String.t() | term()}
+  def put(triggers, agent_id, fields, opts \\ []) do
+    with {:ok, decoded} <- decode_all(triggers, fields, opts),
          :ok <- set_all(triggers, agent_id, decoded),
          do: remove_others(triggers, agent_id, Enum.map(decoded, & &1.name))
   end
@@ -123,11 +129,13 @@ defmodule Wardrik.Triggers do
           "prompt" => "Hi"
         })
 
-  An `at` that's past returns `{:error, message}`. `put/3` keeps one, and never runs it.
+  An `at` that's past returns `{:error, message}`. `put/4` keeps one, and never runs it. Takes
+  `put/4`'s options.
   """
-  @spec set(atom(), String.t(), map()) :: {:ok, Trigger.t()} | {:error, String.t() | term()}
-  def set(triggers, agent_id, fields) do
-    with {:ok, trigger} <- decode_trigger(triggers, fields),
+  @spec set(atom(), String.t(), map(), timezone: String.t()) ::
+          {:ok, Trigger.t()} | {:error, String.t() | term()}
+  def set(triggers, agent_id, fields, opts \\ []) do
+    with {:ok, trigger} <- decode_trigger(triggers, fields, opts),
          :ok <- ahead(trigger, DateTime.utc_now()) do
       triggers
       |> scheduler()
@@ -364,10 +372,11 @@ defmodule Wardrik.Triggers do
               __STACKTRACE__
   end
 
-  defp decode_trigger(triggers, fields, opts \\ []) do
+  defp decode_trigger(triggers, fields, opts) do
     %{sources: sources} = settings(triggers)
     index = Keyword.get(opts, :index, 1)
-    Trigger.decode(fields, sources: sources, index: index)
+    zone = Keyword.get(opts, :timezone, "Etc/UTC")
+    Trigger.decode(fields, sources: sources, index: index, timezone: zone)
   end
 
   defp ahead(%Trigger{clock: {:at, _at} = clock, timezone: timezone} = trigger, now) do
@@ -381,10 +390,12 @@ defmodule Wardrik.Triggers do
   defp format_zone(%Trigger{clock: clock, timezone: timezone}),
     do: if(Clock.instant?(clock), do: "", else: " " <> timezone)
 
-  defp decode_all(triggers, fields) do
+  defp decode_all(triggers, fields, opts) do
     fields
     |> Enum.with_index(1)
-    |> Enum.map(fn {trigger, index} -> decode_trigger(triggers, trigger, index: index) end)
+    |> Enum.map(fn {trigger, index} ->
+      decode_trigger(triggers, trigger, Keyword.put(opts, :index, index))
+    end)
     |> Enum.reduce({:ok, []}, &collect/2)
     |> reverse()
   end

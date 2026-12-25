@@ -28,6 +28,18 @@ defmodule Wardrik.Triggers.TriggerTest do
            }
   end
 
+  test "reads a trigger without a timezone in the zone it's given, and keeps its own" do
+    fields = %{"every" => "0 9 * * *", "prompt" => "Go."}
+
+    assert {:ok, %Trigger{timezone: "America/Los_Angeles"}} =
+             Trigger.decode(fields, timezone: "America/Los_Angeles")
+
+    assert {:ok, %Trigger{timezone: "Europe/Berlin"}} =
+             fields
+             |> Map.put("timezone", "Europe/Berlin")
+             |> Trigger.decode(timezone: "America/Los_Angeles")
+  end
+
   test "reads a feed, a webhook, and what each sets" do
     assert {:ok,
             %Trigger{

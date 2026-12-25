@@ -15,7 +15,7 @@ defmodule WardrikWeb.DeploymentLive do
   ]
 
   @sections [
-    %{id: "deployment", title: "Deployment", fields: ~w(name)},
+    %{id: "deployment", title: "Deployment", fields: ~w(name timezone)},
     %{
       id: "capacity",
       title: "Capacity",
@@ -244,6 +244,7 @@ defmodule WardrikWeb.DeploymentLive do
 
     <PageChat.toggle chat={@chat} open={@chat_open} />
     <PageChat.drawer
+      timezone={@timezone}
       chat={@chat}
       open={@chat_open}
       items={@streams.items}

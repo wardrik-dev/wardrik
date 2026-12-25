@@ -132,6 +132,7 @@ defmodule Wardrik.Resolution do
            got.workspace[:middleware] ++
              [
                {Wardrik.Workspace.Conventions, shared},
+               {Wardrik.Today, timezone: timezone(wardrik, definition)},
                {Wardrik.MCP.Loader, mcp: Wardrik.mcp(wardrik)}
              ] ++ got.compaction,
          retries: retries(definition["retries"]),
@@ -194,6 +195,17 @@ defmodule Wardrik.Resolution do
     with {:ok, definition} <- Running.definition(wardrik, agent),
          {:ok, opts} <- resolve(wardrik, agent, definition),
          do: Running.bring(wardrik, Running.put_conversation(opts, conversation))
+  end
+
+  @doc """
+  Returns the time zone the agent `definition` works in: its `"timezone"`, the one in Wardrik's
+  `:defaults`, or Wardrik's `:timezone`.
+  """
+  @spec timezone(Wardrik.t(), map()) :: String.t()
+  def timezone(wardrik, definition) do
+    wardrik.defaults
+    |> Map.merge(definition)
+    |> Map.get("timezone", wardrik.timezone)
   end
 
   @doc "Returns `:ok` if the trigger in `fields` is valid for the agent `definition`."
@@ -493,8 +505,8 @@ defmodule Wardrik.Resolution do
     end
   end
 
-  defp policy(_wardrik, rules) do
-    case Wardrik.Policy.decode(rules) do
+  defp policy(wardrik, rules) do
+    case Wardrik.Policy.decode(rules, timezone: wardrik.timezone) do
       {:ok, policy} ->
         {:ok, policy}
 

@@ -26,7 +26,7 @@ defmodule Wardrik.Children do
         [mcp_spec(wardrik), workers(wardrik), notifier(wardrik)]
 
     followers =
-      [triggers(wardrik), sleeper(wardrik)] ++
+      [triggers(wardrik), {Wardrik.Operations.TriggerZones, wardrik}, sleeper(wardrik)] ++
         channels(wardrik) ++
         [{Wardrik.Channels.Slots, wardrik}] ++
         listeners(wardrik) ++

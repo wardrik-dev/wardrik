@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A channel takes `api_url`, where a Discord channel calls Discord's API.
+- `AgentDefinition` has `timezone`, the IANA time zone the agent works in.
 
 ## 0.1.18 (2026-12-23)
 

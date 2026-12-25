@@ -110,6 +110,9 @@ Wardrik.Agent.trigger_remove(scope, agent: "agt_digest", trigger: "daily")
 ```
 
 - Defining the agent again replaces all its triggers.
+- A trigger without a `timezone` reads `every` and `at` in the agent's time zone: the definition's
+  `timezone`, or Wardrik's `:timezone` option. If either changes, the trigger moves to the new
+  zone when Wardrik starts or the agent is defined again.
 - A trigger whose `every`, `at` and `timezone` stay keeps its next run.
 - It answers with `next_at`, the next run in the trigger's time zone.
 - In a cluster, each run is claimed in the store, so it runs once.

@@ -53,6 +53,7 @@ defmodule WardrikWeb.AuditLive do
     <.head title="Audit" lead="The audit log. The oldest entries are at the top." />
     <div :if={@error} class="flash error">{@error}</div>
     <.event_stream
+      timezone={@timezone}
       events={@streams.events}
       empty="No audit events yet."
       dashboard={@dashboard}

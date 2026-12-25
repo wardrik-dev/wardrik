@@ -90,7 +90,7 @@ budget:
 | `usd` | | limit in US dollars |
 | `tokens` | | limit in tokens, input and output together |
 | `per` | `day` | `turn`, `day`, `week`, `month` or `total` |
-| `timezone` | `Etc/UTC` | time zone for day, week and month boundaries; weeks start Monday |
+| `timezone` | the deployment's `timezone` | time zone for day, week and month boundaries; weeks start Monday |
 | `grant` | one more limit | the amount an approval adds, as `{usd: 2.00}` |
 | `price` | | `{input: 0.60, output: 2.20}` per million tokens, for a model with no known price |
 | `on_exhausted` | `ask` | `ask` for approval, or `deny` |

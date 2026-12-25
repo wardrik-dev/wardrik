@@ -346,7 +346,7 @@ on:
 | Schedule key | Description |
 | --- | --- |
 | `cron` | A cron expression, such as `"0 9 * * 1-5"`, or a name such as `"@daily"`. |
-| `timezone` | The time zone that the cron expression is read in. Default: `Etc/UTC`. |
+| `timezone` | The time zone that the cron expression is read in. Default: the deployment's `timezone`. |
 
 | Webhook key | Description |
 | --- | --- |

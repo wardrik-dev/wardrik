@@ -864,3 +864,6 @@ dialog.confirm::backdrop { background: rgb(0 0 0 / 0.45); }
 .timeline.chat .md th, .timeline.chat .md td { padding: 6px 10px; font-size: 0.93em; line-height: 1.45; }
 .timeline.chat .step .tool, .timeline.chat details > summary { font-size: 13px; }
 .timeline.chat .md > :first-child { margin-top: 0; }
+
+time .zone { display: none; }
+time.away .zone { display: inline; }

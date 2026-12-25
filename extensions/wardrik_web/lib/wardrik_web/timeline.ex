@@ -10,7 +10,7 @@ defmodule WardrikWeb.Timeline do
 
       def mount(_params, _session, socket), do: {:ok, socket |> WardrikWeb.Timeline.init() |> load()}
 
-      <WardrikWeb.Timeline.timeline items={@streams.items} more={@more} />
+      <WardrikWeb.Timeline.timeline items={@streams.items} more={@more} timezone={@timezone} />
       <.live_component module={WardrikWeb.Drafts} id="drafts" />
 
   The items are a LiveView stream: the server doesn't keep them, and the browser updates only the
@@ -491,6 +491,11 @@ defmodule WardrikWeb.Timeline do
   attr :items, :any, required: true, doc: "The page's `@streams.items`."
   attr :more, :boolean, default: false, doc: "Whether older items remain: the page's `@more`."
   attr :chat, :boolean, default: false
+
+  attr :timezone, :string,
+    default: "Etc/UTC",
+    doc: "The deployment's time zone: the page's `@timezone`."
+
   attr :empty, :string, default: "No messages yet."
 
   @spec timeline(map()) :: Phoenix.LiveView.Rendered.t()
@@ -502,7 +507,7 @@ defmodule WardrikWeb.Timeline do
       phx-update="stream"
       phx-viewport-top={@more && "older"}
     >
-      <.item :for={{id, item} <- @items} id={id} item={item} chat={@chat} />
+      <.item :for={{id, item} <- @items} id={id} item={item} chat={@chat} timezone={@timezone} />
       <div class="card empty" id="timeline-empty">{@empty}</div>
     </div>
     <div id="timeline-end" phx-hook="FollowEnd" hidden></div>
@@ -513,16 +518,21 @@ defmodule WardrikWeb.Timeline do
   attr :id, :string, required: true
   attr :item, :map, required: true
   attr :chat, :boolean, required: true
+  attr :timezone, :string, default: "Etc/UTC"
 
   @spec item(map()) :: Phoenix.LiveView.Rendered.t()
   def item(%{item: %{"kind" => "user"}} = assigns) do
     ~H"""
     <article id={@id} class={["msg user", @item["sending"] && "sending"]}>
       <header :if={!@chat}>
-        <b>{@item["sender"] || "user"}</b><.local_time id={"#{@id}-at"} at={@item["at"]} />
+        <b>{@item["sender"] || "user"}</b><.local_time
+          id={"#{@id}-at"}
+          at={@item["at"]}
+          zone={@timezone}
+        />
       </header>
       <div class="text">{@item["text"]}</div>
-      <.local_time :if={@chat} id={"#{@id}-at"} at={@item["at"]} class="when" />
+      <.local_time :if={@chat} id={"#{@id}-at"} at={@item["at"]} zone={@timezone} class="when" />
     </article>
     """
   end
@@ -534,7 +544,7 @@ defmodule WardrikWeb.Timeline do
         <span><b>Run</b> <span :if={@item["model"]} class="mono">{@item["model"]}</span></span>
         <span class="actions">
           <span>{micro_usd(@item["cost_micro_usd"])}</span>
-          <.local_time id={"#{@id}-at"} at={@item["started_at"]} />
+          <.local_time id={"#{@id}-at"} at={@item["started_at"]} zone={@timezone} />
           <.status value={@item["status"]} />
         </span>
       </header>
@@ -553,7 +563,13 @@ defmodule WardrikWeb.Timeline do
         :if={@item["status"] == "waiting"}
         interrupt={interrupt}
       />
-      <.local_time :if={@chat} id={"#{@id}-at"} at={@item["started_at"]} class="when" />
+      <.local_time
+        :if={@chat}
+        id={"#{@id}-at"}
+        at={@item["started_at"]}
+        zone={@timezone}
+        class="when"
+      />
     </article>
     """
   end

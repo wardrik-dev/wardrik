@@ -17,7 +17,7 @@ defmodule Wardrik.Workflow.Triggers do
 
     * `schedule` - a list of times to start a run. Each has `cron`, a cron expression such as
       `"0 9 * * 1-5"` or `"@daily"`, and an optional `timezone` that the expression is read in,
-      `"Etc/UTC"` unless set. A scheduled run's `event` is `{schedule: CRON}`.
+      the deployment's time zone unless set. A scheduled run's `event` is `{schedule: CRON}`.
     * `webhook` - starts a run for each request sent to the workflow's webhook URL that verifies.
       `secret` names the signing secret, as `${NAME}`. `verify` is `shared` (default), `standard`
       or `hmac`, with `header` and `prefix` as `Wardrik.Triggers.Trigger` describes them. With

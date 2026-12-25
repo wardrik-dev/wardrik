@@ -80,6 +80,16 @@ defmodule Wardrik.Policy.BudgetTest do
       assert {:day, ~D[2026-10-22]} = Budget.period(budget, ~U[2026-10-21 23:30:00Z])
     end
 
+    test "reads a budget without a timezone in the zone it's given" do
+      assert {:ok, %Budget{timezone: "America/Los_Angeles"}} =
+               Budget.decode(%{"usd" => 1}, timezone: "America/Los_Angeles")
+
+      assert {:ok, %Budget{timezone: "Europe/Berlin"}} =
+               Budget.decode(%{"usd" => 1, "timezone" => "Europe/Berlin"},
+                 timezone: "America/Los_Angeles"
+               )
+    end
+
     test "says when a timezone isn't one" do
       assert_raise ArgumentError, "budget timezone Mars/Olympus is not a time zone", fn ->
         Budget.period(%Budget{usd: 1, timezone: "Mars/Olympus"}, ~U[2026-10-21 23:30:00Z])

@@ -55,7 +55,9 @@ defmodule Wardrik.DefinitionsTest do
 
   defp system(messages) do
     assert [%{role: :system, content: [%{text: text}]} | _rest] = messages
-    text
+    [instructions, today] = String.split(text, "\n\nToday is ")
+    assert today =~ ~r/^\w+day, \w+ \d+, \d{4}, in the .+ time zone \(.+\)\.$/
+    instructions
   end
 
   setup do
@@ -77,6 +79,47 @@ defmodule Wardrik.DefinitionsTest do
       assert_receive {:prompted, messages}
       assert system(messages) == "Be brief."
       until("wardrik.run.completed")
+    end
+
+    test "tells the agent today's date in its own time zone", %{scope: scope} do
+      answers([answer("Nothing.")])
+
+      define(scope, "acme/triage", %{
+        "model" => @model,
+        "instructions" => "Be brief.",
+        "timezone" => "America/Los_Angeles"
+      })
+
+      run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Hi"})
+      assert_receive {:prompted, [%{role: :system, content: [%{text: text}]} | _rest]}
+      assert text =~ "in the America/Los_Angeles time zone (P"
+      until("wardrik.run.completed")
+    end
+
+    test "moves triggers without a timezone when the deployment's zone changes", %{
+      scope: scope
+    } do
+      triggers = [
+        %{"name" => "daily", "every" => "0 9 * * *", "prompt" => "Go."},
+        %{
+          "name" => "berlin",
+          "every" => "0 9 * * *",
+          "timezone" => "Europe/Berlin",
+          "prompt" => "Go."
+        }
+      ]
+
+      define(scope, "acme/triage", %{"model" => @model, "triggers" => triggers})
+      wardrik = %{Wardrik.Instance.fetch!(scope.wardrik) | timezone: "America/Los_Angeles"}
+      :ok = Wardrik.Operations.TriggerZones.sync(wardrik)
+
+      zones =
+        wardrik
+        |> Wardrik.triggers()
+        |> Wardrik.Triggers.list("acme/triage")
+        |> Map.new(fn {trigger, _next_at} -> {trigger.name, trigger.timezone} end)
+
+      assert zones == %{"daily" => "America/Los_Angeles", "berlin" => "Europe/Berlin"}
     end
 
     test "brings a running agent to its new definition from its next turn", %{scope: scope} do

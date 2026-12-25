@@ -175,6 +175,15 @@ defmodule Wardrik do
               set, or `:infinity` to wait for as long as it takes.
               """
             ],
+            timezone: [
+              type: {:custom, Wardrik.Triggers.Clock, :check_zone, []},
+              default: "Etc/UTC",
+              doc: """
+              The deployment's IANA time zone, as `"America/Los_Angeles"`. An agent works in this
+              zone unless its definition sets `timezone`. A trigger, a workflow's schedule or a
+              budget without a `timezone` of its own reads its times in it.
+              """
+            ],
             channels: [
               type: @named,
               default: [],
@@ -408,6 +417,7 @@ defmodule Wardrik do
     :middleware,
     :idle_timeout,
     :approval_timeout,
+    :timezone,
     :trusted_workers,
     :egress,
     :prices,
@@ -459,6 +469,7 @@ defmodule Wardrik do
           middleware: [Wardrik.Context.entry()],
           idle_timeout: number() | :infinity,
           approval_timeout: pos_integer() | :infinity,
+          timezone: String.t(),
           trusted_workers: boolean(),
           egress: (String.t() -> :ok | {:error, String.t()}),
           prices: %{String.t() => WardrikCore.price()},

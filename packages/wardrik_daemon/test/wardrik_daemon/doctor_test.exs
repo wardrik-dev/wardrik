@@ -286,6 +286,23 @@ defmodule WardrikDaemon.DoctorTest do
              find_check(checks, "checkout based")
   end
 
+  test "suggests the time zone that every trigger names, while the deployment has none",
+       context do
+    trigger = "triggers: [{every: '0 9 * * *', timezone: America/Denver, prompt: Go.}]"
+
+    write(
+      context,
+      "agents/digest.md",
+      "---\nmodel: anthropic:claude-haiku-4-5\n#{trigger}\n---\nGo.\n"
+    )
+
+    assert [{:warn, "every trigger that sets a time zone uses America/Denver" <> _rest}] =
+             find_check(run(context.env), "timezone")
+
+    write(context, "config.yaml", "timezone: America/Denver\n")
+    assert find_check(run(context.env), "timezone") == []
+  end
+
   test "reads an agent file that lists a computer", context do
     write(context, "config.yaml", "sprites: {token: t0k}\ncomputers: {app: {image: node}}\n")
 
