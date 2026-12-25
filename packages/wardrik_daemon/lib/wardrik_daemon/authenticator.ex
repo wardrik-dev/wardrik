@@ -1,10 +1,14 @@
 defmodule WardrikDaemon.Authenticator do
   @moduledoc """
-  Says who sent each HTTP request, from its `Authorization: Bearer` token. It's the daemon's
-  `Wardrik.HTTP.Authenticator`.
+  Says who sent each HTTP request, from its token. It's the daemon's `Wardrik.HTTP.Authenticator`.
 
       {Wardrik.HTTP, wardrik: name, authenticator: {WardrikDaemon.Authenticator, store}}
 
+    * The request sends the token as `Authorization: Bearer TOKEN`, or as `Authorization: Basic`.
+      Basic credentials carry the token as the password, with any name, or as the name, with no
+      password. So a client that reads a URL with the token in it, as
+      `https://wdk_...@agents.example.com` or `https://:wdk_...@agents.example.com`, sends the token
+      the way curl and most HTTP libraries send a URL's credentials.
     * A `user:` token acts as that user, as `user:acme/@ana`, with its groups.
     * An `agent:` token acts as that agent, as its own tools do.
     * An `app:` token acts for a person in its org. Each request names the person in the
@@ -31,14 +35,55 @@ defmodule WardrikDaemon.Authenticator do
   def authenticate(%Request{conn: conn, wardrik: wardrik}, store) do
     people = Plug.Conn.get_req_header(conn, "wardrik-user")
 
-    with ["Bearer " <> secret] <- Plug.Conn.get_req_header(conn, "authorization"),
+    with {:ok, secret} <- read_secret(conn),
          {:ok, token} <- Tokens.verify(store, secret) do
       scope(store, wardrik, token, people)
     else
       _refused ->
-        {:error, Error.new(:unauthorized, "Send a token that works, as Authorization: Bearer.")}
+        {:error,
+         Error.new(
+           :unauthorized,
+           "Send a token that works, as Authorization: Bearer, or in the URL before the @."
+         )}
     end
   end
+
+  defp read_secret(conn) do
+    case Plug.Conn.get_req_header(conn, "authorization") do
+      [header] -> read_header(header)
+      _none_or_several -> :error
+    end
+  end
+
+  defp read_header(header) do
+    case String.split(header, " ", parts: 2) do
+      [scheme, credentials] ->
+        scheme
+        |> String.downcase()
+        |> read_credentials(String.trim(credentials))
+
+      _bare ->
+        :error
+    end
+  end
+
+  defp read_credentials("bearer", ""), do: :error
+  defp read_credentials("bearer", secret), do: {:ok, secret}
+
+  defp read_credentials("basic", encoded) do
+    with {:ok, pair} <- Base.decode64(encoded),
+         [name, password] <- String.split(pair, ":", parts: 2) do
+      pick_secret(name, password)
+    else
+      _malformed -> :error
+    end
+  end
+
+  defp read_credentials(_scheme, _credentials), do: :error
+
+  defp pick_secret("", ""), do: :error
+  defp pick_secret(name, ""), do: {:ok, name}
+  defp pick_secret(_name, password), do: {:ok, password}
 
   @doc "Returns the scope for a token `secret`. The dashboard stores this secret in its session."
   @spec for_secret(Wardrik.Store.t(), atom(), String.t()) :: {:ok, Wardrik.Scope.t()} | :error

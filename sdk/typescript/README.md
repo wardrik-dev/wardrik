@@ -36,8 +36,10 @@ const wardrik = new Wardrik();
 * `url` defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`.
 * `token` defaults to the token in the URL, then `WARDRIK_TOKEN`. It is sent as
   `Authorization: Bearer`, and the client calls the URL without it.
+* The token in a URL is its password, with any name before it, as in
+  `https://:wdk_...@agents.example.com`, or its name if it has no password.
 * Without a token, `new Wardrik()` throws a `TypeError`. It also throws one if the URL carries a
-  token and `token` or `WARDRIK_TOKEN` gives another, or if the URL carries a name and a password.
+  token and `token` or `WARDRIK_TOKEN` gives another.
 
 ## Agents
 

@@ -13,9 +13,21 @@ export WARDRIK_URL=http://127.0.0.1:4747
 curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
+- One variable can carry both the URL and the token, as `DATABASE_URL` does for a database:
+
+  ```sh
+  export WARDRIK_URL=https://wdk_...@agents.example.com
+  curl $WARDRIK_URL/v1/agents
+  ```
+
+  The token is the URL's password, with any name before it, as in
+  `https://:wdk_...@agents.example.com`, or its name if it has no password. Clients send a URL's
+  name and password as `Authorization: Basic`, and the daemon reads the token from it. The
+  `wardrik` command and the TypeScript SDK read `WARDRIK_URL` the same way.
 - The daemon listens on `127.0.0.1:4747`. Set [`http`](/reference/config/#http) in `config.yaml` to change it.
-- Authenticated API routes require `Authorization: Bearer <token>`. Webhooks and chat apps
-  authenticate with their integration secrets or signatures instead. See [`wardrik token create`](/reference/cli/#tokens).
+- Authenticated API routes take the token as `Authorization: Bearer <token>`, or in the URL before
+  the `@`. Webhooks and chat apps authenticate with their integration secrets or signatures
+  instead. See [`wardrik token create`](/reference/cli/#tokens).
 - Bodies are JSON, up to 8 MB. Webhook and chat app routes accept bodies in any format.
 - Responses include a `request-id` header. If the request includes one, the server returns the same value.
 - `GET /v1/openapi.json` returns an OpenAPI 3.1 document for the agent routes. It doesn't cover

@@ -14,7 +14,7 @@ export const version = "0.1.20";
 export interface WardrikOptions {
   /**
    * The server's URL. Defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`. The URL can carry
-   * the token, as in `https://wdk_...@agents.example.com`.
+   * the token, as in `https://wdk_...@agents.example.com` or `https://:wdk_...@agents.example.com`.
    */
   url?: string;
   /** Sent as `Authorization: Bearer`. Defaults to the token in the URL, then `WARDRIK_TOKEN`. */
@@ -34,18 +34,13 @@ const env = (name: string): string | undefined =>
   (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[name];
 
 /**
- * Returns the URL without its token, and the token to send. `fetch` refuses a URL that carries
+ * Returns the URL without its token, and the token to send. The token is the URL's password, with
+ * any name before it, or its name if it has no password. `fetch` refuses a URL that carries
  * credentials, so the token moves to the `Authorization` header.
  */
 const connect = (url: string, token: string | undefined): { url: string; token: string } => {
   const parsed = new URL(url);
-  if (parsed.password) {
-    throw new TypeError(
-      "The URL carries a name and a password. Put the token alone before the @, as in https://wdk_...@agents.example.com",
-    );
-  }
-
-  const carried = decodeURIComponent(parsed.username);
+  const carried = decodeURIComponent(parsed.password || parsed.username);
   if (carried && token) {
     throw new TypeError("The URL and the token option or WARDRIK_TOKEN both carry a token. Remove one of them");
   }
@@ -54,6 +49,7 @@ const connect = (url: string, token: string | undefined): { url: string; token: 
   if (!sent) throw new TypeError("Wardrik needs a token: pass token, put it in the URL, or set WARDRIK_TOKEN");
 
   parsed.username = "";
+  parsed.password = "";
   return { url: carried ? parsed.toString() : url, token: sent };
 };
 

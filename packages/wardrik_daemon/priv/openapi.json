@@ -13,6 +13,9 @@
   "security": [
     {
       "bearer": []
+    },
+    {
+      "basic": []
     }
   ],
   "tags": [
@@ -1365,6 +1368,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "A token from WardrikDaemon.Tokens."
+      },
+      "basic": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "The token as the password, with any name, or as the name, with no password. Clients send this for a URL with the token in it, as https://wdk_...@agents.example.com."
       }
     },
     "schemas": {

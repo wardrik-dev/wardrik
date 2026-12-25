@@ -89,8 +89,10 @@ defmodule WardrikDaemon.CLI.Context do
   @doc """
   Returns the client that reaches the daemon:
 
-    1. If `WARDRIK_URL` carries a token, as in `https://wdk_...@agents.example.com`, the client
-       sends that token. `WARDRIK_TOKEN` must not be set too.
+    1. If `WARDRIK_URL` carries a token, the client sends that token. The token is the URL's
+       password, as in `https://:wdk_...@agents.example.com`, with any name before it. If the URL
+       has no password, the token is its name, as in `https://wdk_...@agents.example.com`.
+       `WARDRIK_TOKEN` must not be set too.
     2. If `WARDRIK_URL` and `WARDRIK_TOKEN` are both set, the client sends `WARDRIK_TOKEN` to
        `WARDRIK_URL`.
     3. Otherwise the client uses the URL and token in `cli_token`.
@@ -117,13 +119,14 @@ defmodule WardrikDaemon.CLI.Context do
        "WARDRIK_URL and WARDRIK_TOKEN both carry a token. Unset WARDRIK_TOKEN, or remove the token from WARDRIK_URL."}
 
   defp read_userinfo(%URI{userinfo: userinfo} = uri) do
-    secret = URI.decode(userinfo)
+    {:ok, %Client{url: URI.to_string(%{uri | userinfo: nil}), secret: pick_secret(userinfo)}}
+  end
 
-    if String.contains?(secret, ":") do
-      {:error,
-       "WARDRIK_URL carries a name and a password. Put the token alone before the @, as in https://wdk_...@agents.example.com."}
-    else
-      {:ok, %Client{url: URI.to_string(%{uri | userinfo: nil}), secret: secret}}
+  defp pick_secret(userinfo) do
+    case String.split(userinfo, ":", parts: 2) do
+      [name, ""] -> URI.decode(name)
+      [_name, password] -> URI.decode(password)
+      [name] -> URI.decode(name)
     end
   end
 

@@ -40,9 +40,15 @@ defmodule WardrikDaemon.CLI.ContextTest do
              )
   end
 
-  test "refuses a name and a password", %{tmp_dir: tmp_dir} do
-    assert {:error, "WARDRIK_URL carries a name and a password." <> _how} =
-             client(%{"WARDRIK_URL" => "https://me:wdk_abc@agents.example.com"}, tmp_dir)
+  test "reads the token as the password, with any name, or as the name", %{tmp_dir: tmp_dir} do
+    for url <- [
+          "https://:wdk_abc@agents.example.com",
+          "https://me:wdk_abc@agents.example.com",
+          "https://wdk_abc:@agents.example.com"
+        ] do
+      assert {:ok, %Client{url: "https://agents.example.com", secret: "wdk_abc"}} =
+               client(%{"WARDRIK_URL" => url}, tmp_dir)
+    end
   end
 
   test "uses cli_token for a URL without a token", %{tmp_dir: tmp_dir} do

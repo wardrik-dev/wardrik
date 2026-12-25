@@ -168,7 +168,7 @@ describe("requests", () => {
     else process.env.WARDRIK_TOKEN = previous;
   });
 
-  test("take the token from the URL, and send it as the bearer token", async () => {
+  test("take the token from the URL, as its password or else its name, and send it as the bearer token", async () => {
     server.on("GET", path, (_request, response) =>
       json(response, 200, snapshot("c3")),
     );
@@ -184,14 +184,17 @@ describe("requests", () => {
       () => new Wardrik({ url: carried.toString(), token: "wardrik_secret" }),
       /both carry a token/,
     );
-    carried.password = "secret";
-    assert.throws(() => new Wardrik({ url: carried.toString() }), /a name and a password/);
+    carried.username = "me";
+    carried.password = "wdk_password";
+    await new Wardrik({ url: carried.toString() }).agent(id).read();
+    carried.username = "";
+    await new Wardrik({ url: carried.toString() }).agent(id).read();
 
     if (previous !== undefined) process.env.WARDRIK_TOKEN = previous;
 
     assert.deepEqual(
       server.received.map((request) => request.headers.authorization),
-      ["Bearer wdk_url", "Bearer wdk_url"],
+      ["Bearer wdk_url", "Bearer wdk_url", "Bearer wdk_password", "Bearer wdk_password"],
     );
   });
 

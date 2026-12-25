@@ -2,9 +2,12 @@
 
 ## Unreleased
 
-- The `wardrik` command takes the token from `WARDRIK_URL`, as in
-  `https://wdk_...@agents.example.com`, so one variable points it at another daemon. If
-  `WARDRIK_TOKEN` gives a token too, the command stops and says which to remove.
+- A URL can carry the token, as in `https://wdk_...@agents.example.com` or
+  `https://:wdk_...@agents.example.com`, so one `WARDRIK_URL` reaches the daemon. The HTTP API
+  takes the token as `Authorization: Basic` too, as the password with any name or as the name
+  with no password, so `curl $WARDRIK_URL/v1/agents` works without a header. The `wardrik` command
+  reads the token from `WARDRIK_URL` the same way. If `WARDRIK_TOKEN` gives a token too, the
+  command stops and says which to remove.
 - `POST /v1/owners/{owner}/computers/{name}/prepare` runs a computer's setup now, so that each
   computer an agent starts from it starts in seconds. If a setup command fails, the request returns
   `503` with what the command printed. `wardrik computer save` prepares the computer after saving it,
