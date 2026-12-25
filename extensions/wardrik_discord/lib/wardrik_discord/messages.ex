@@ -6,7 +6,9 @@ defmodule WardrikDiscord.Messages do
     * A message the agent takes gets 👀, then ✅ once it's answered.
     * A message the agent couldn't take gets a reply saying why.
     * When a message mentions the bot in a channel where no agent answers, the channel is bound
-      to an agent first, as `WardrikDiscord.Rooms` shows.
+      to an agent first, as `WardrikDiscord.Rooms` shows. A mention of the role that Discord
+      gives the bot in a server counts as a mention of the bot, because Discord offers both
+      under the bot's name.
     * When someone uses Discord's Reply on a message that started a conversation, such as a
       notice, the reply goes to that conversation.
 
@@ -58,19 +60,16 @@ defmodule WardrikDiscord.Messages do
 
   defp build_inbound(workspace, message, opts) do
     bot = opts[:bot]
-    content = message["content"]
     {room, thread} = locate(workspace, message, opts[:parent])
+    roles = find_roles(workspace, message, bot)
 
     inbound = %Inbound{
       room: room,
       thread: thread,
       id: message["id"],
       sender: Interaction.author(message),
-      text:
-        content
-        |> String.replace(~r/<@!?#{bot}>/, "")
-        |> String.trim(),
-      mentioned?: mentions?(message, bot),
+      text: strip_mentions(message["content"], bot, roles),
+      mentioned?: mentions?(message, bot) or roles != [],
       direct?: direct?(message)
     }
 
@@ -89,6 +88,33 @@ defmodule WardrikDiscord.Messages do
       {:ok, %{"type" => type, "parent_id" => parent}} when type in @threads -> {parent, place}
       _room -> {place, nil}
     end
+  end
+
+  defp find_roles(
+         workspace,
+         %{"guild_id" => guild, "mention_roles" => [_role | _rest] = mentioned},
+         bot
+       ) do
+    case API.request_in(workspace, :get, "/guilds/#{guild}/roles") do
+      {:ok, roles} -> pick_roles(roles, mentioned, bot)
+      {:error, _reason} -> []
+    end
+  end
+
+  defp find_roles(_workspace, _message, _bot), do: []
+
+  defp pick_roles(roles, mentioned, bot) do
+    roles
+    |> Enum.filter(&(&1["id"] in mentioned and get_in(&1, ["tags", "bot_id"]) == bot))
+    |> Enum.map(& &1["id"])
+  end
+
+  defp strip_mentions(content, bot, roles) do
+    stripped = String.replace(content, ~r/<@!?#{bot}>/, "")
+
+    roles
+    |> Enum.reduce(stripped, &String.replace(&2, "<@&#{&1}>", ""))
+    |> String.trim()
   end
 
   defp mentions?(message, bot) do
