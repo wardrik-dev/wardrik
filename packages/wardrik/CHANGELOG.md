@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.20 (2026-12-25)
 
 - Wardrik keeps each failure that had no plain words for an hour, in memory, by the key its message
   gave, with values that look like secrets removed. `failures.get` reads one, and the action is
