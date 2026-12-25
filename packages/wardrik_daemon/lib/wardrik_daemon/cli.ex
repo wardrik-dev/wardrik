@@ -7,7 +7,7 @@ defmodule WardrikDaemon.CLI do
       wardrik approval approve triage CALL --json
 
     * Each command calls the daemon's HTTP API with the token in `cli_token`.
-      `WARDRIK_URL` and `WARDRIK_TOKEN` point it at another daemon.
+      `WARDRIK_URL`, with the token in it or in `WARDRIK_TOKEN`, points it at another daemon.
     * Every command takes `--json`.
     * An agent is a name: `triage` in the deployment's org, or `growth/triage` in another.
     * Commands on an agent take `--conversation ID`.

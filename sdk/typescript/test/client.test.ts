@@ -168,6 +168,36 @@ describe("requests", () => {
     else process.env.WARDRIK_TOKEN = previous;
   });
 
+  test("take the token from the URL, as its password or else its name, and send it as the bearer token", async () => {
+    server.on("GET", path, (_request, response) =>
+      json(response, 200, snapshot("c3")),
+    );
+
+    const carried = new URL(server.url);
+    carried.username = "wdk_url";
+    const previous = process.env.WARDRIK_TOKEN;
+    delete process.env.WARDRIK_TOKEN;
+
+    await new Wardrik({ url: carried.toString() }).agent(id).read();
+    await new Wardrik({ url: carried.toString() }).as("cust_42").agent(id).read();
+    assert.throws(
+      () => new Wardrik({ url: carried.toString(), token: "wardrik_secret" }),
+      /both carry a token/,
+    );
+    carried.username = "me";
+    carried.password = "wdk_password";
+    await new Wardrik({ url: carried.toString() }).agent(id).read();
+    carried.username = "";
+    await new Wardrik({ url: carried.toString() }).agent(id).read();
+
+    if (previous !== undefined) process.env.WARDRIK_TOKEN = previous;
+
+    assert.deepEqual(
+      server.received.map((request) => request.headers.authorization),
+      ["Bearer wdk_url", "Bearer wdk_url", "Bearer wdk_password", "Bearer wdk_password"],
+    );
+  });
+
   test("run any operation by its id, with one input", async () => {
     server.on("POST", path + "/messages", (_request, response) =>
       json(response, 202, { message: { id: "m1", cursor: "c4" } }),

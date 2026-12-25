@@ -78,6 +78,30 @@ defmodule WardrikDaemon.TokensTest do
     assert {:error, %Wardrik.Error{type: :unauthorized}} = authenticate(store, bearer(secret))
   end
 
+  test "takes the token from Basic credentials, as the password or else the name", %{store: store} do
+    {:ok, %{secret: secret}} = create(store, "user:payments/@ana")
+    basic = &[{"authorization", "Basic " <> Base.encode64(&1)}]
+
+    for headers <- [
+          basic.(secret <> ":"),
+          basic.(":" <> secret),
+          basic.("ana:" <> secret),
+          [{"authorization", "bearer " <> secret}]
+        ] do
+      assert {:ok, %{principal: %{id: "payments/@ana"}}} = authenticate(store, headers)
+    end
+
+    for headers <- [
+          basic.(":"),
+          basic.(secret),
+          basic.(secret <> ":wrong"),
+          [{"authorization", "Basic not-base64"}],
+          [{"authorization", "Bearer "}]
+        ] do
+      assert {:error, %Wardrik.Error{type: :unauthorized}} = authenticate(store, headers)
+    end
+  end
+
   test "spends a token once, also when it's spent from many places at once", %{store: store} do
     {:ok, %{token: token, secret: secret}} = create(store, "user:payments/@ana")
 

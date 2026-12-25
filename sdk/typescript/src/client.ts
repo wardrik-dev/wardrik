@@ -12,9 +12,12 @@ export const version = "0.1.20";
 
 /** Options for `new Wardrik()`. */
 export interface WardrikOptions {
-  /** The server's URL. Defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`. */
+  /**
+   * The server's URL. Defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`. The URL can carry
+   * the token, as in `https://wdk_...@agents.example.com` or `https://:wdk_...@agents.example.com`.
+   */
   url?: string;
-  /** Sent as `Authorization: Bearer`. Defaults to `WARDRIK_TOKEN`. */
+  /** Sent as `Authorization: Bearer`. Defaults to the token in the URL, then `WARDRIK_TOKEN`. */
   token?: string;
   /**
    * The person an app token acts for, by their ID in your app, as `"cust_42"`. Sent as the
@@ -31,6 +34,26 @@ const env = (name: string): string | undefined =>
   (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[name];
 
 /**
+ * Returns the URL without its token, and the token to send. The token is the URL's password, with
+ * any name before it, or its name if it has no password. `fetch` refuses a URL that carries
+ * credentials, so the token moves to the `Authorization` header.
+ */
+const connect = (url: string, token: string | undefined): { url: string; token: string } => {
+  const parsed = new URL(url);
+  const carried = decodeURIComponent(parsed.password || parsed.username);
+  if (carried && token) {
+    throw new TypeError("The URL and the token option or WARDRIK_TOKEN both carry a token. Remove one of them");
+  }
+
+  const sent = carried || token;
+  if (!sent) throw new TypeError("Wardrik needs a token: pass token, put it in the URL, or set WARDRIK_TOKEN");
+
+  parsed.username = "";
+  parsed.password = "";
+  return { url: carried ? parsed.toString() : url, token: sent };
+};
+
+/**
  * A client for one Wardrik server.
  *
  * ```ts
@@ -43,9 +66,10 @@ const env = (name: string): string | undefined =>
  * }
  * ```
  *
- * Set `WARDRIK_URL` and `WARDRIK_TOKEN` for a running server before using this example.
+ * Set `WARDRIK_URL` for a running server before using this example, with the token in it, as in
+ * `https://wdk_...@agents.example.com`, or in `WARDRIK_TOKEN`.
  * The server must have the model provider key configured.
- * Throws a `TypeError` without a token.
+ * Throws a `TypeError` without a token, or with a token in both the URL and `WARDRIK_TOKEN`.
  */
 export class Wardrik extends Operations {
   readonly #options: WardrikOptions;
@@ -54,10 +78,10 @@ export class Wardrik extends Operations {
   readonly #worker: Worker;
 
   constructor(options: WardrikOptions = {}) {
-    const token = options.token ?? env("WARDRIK_TOKEN");
-    if (!token) throw new TypeError("Wardrik needs a token: pass token, or set WARDRIK_TOKEN");
-
-    const url = options.url ?? env("WARDRIK_URL") ?? "http://127.0.0.1:4747";
+    const { url, token } = connect(
+      options.url ?? env("WARDRIK_URL") ?? "http://127.0.0.1:4747",
+      options.token ?? env("WARDRIK_TOKEN"),
+    );
     const http = new Http(url, { token, user: options.user }, options.fetch ?? globalThis.fetch);
     const runner = new Runner(http);
 

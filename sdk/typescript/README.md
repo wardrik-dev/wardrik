@@ -18,7 +18,12 @@ export WARDRIK_URL=http://127.0.0.1:4747
 export WARDRIK_TOKEN="$(cat "${WARDRIK_DATA_HOME:-$HOME/.local/share/wardrik}/cli_token")"
 ```
 
-For a remote server, use a token issued by that server.
+For a remote server, use a token issued by that server. One variable can carry both, with the
+token before the `@`:
+
+```sh
+export WARDRIK_URL=https://wdk_...@agents.example.com
+```
 
 Save the connection and agent examples below in `agent.ts`, then run `node agent.ts` on Node 22.18+.
 
@@ -29,8 +34,12 @@ const wardrik = new Wardrik();
 ```
 
 * `url` defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`.
-* `token` defaults to `WARDRIK_TOKEN`. It is sent as `Authorization: Bearer`.
-* Without a token, `new Wardrik()` throws a `TypeError`.
+* `token` defaults to the token in the URL, then `WARDRIK_TOKEN`. It is sent as
+  `Authorization: Bearer`, and the client calls the URL without it.
+* The token in a URL is its password, with any name before it, as in
+  `https://:wdk_...@agents.example.com`, or its name if it has no password.
+* Without a token, `new Wardrik()` throws a `TypeError`. It also throws one if the URL carries a
+  token and `token` or `WARDRIK_TOKEN` gives another.
 
 ## Agents
 

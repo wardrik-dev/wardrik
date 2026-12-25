@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `new Wardrik()` takes the token from the URL, as in `https://wdk_...@agents.example.com` or
+  `https://:wdk_...@agents.example.com`, so `WARDRIK_URL` alone reaches a server. The token is
+  sent as `Authorization: Bearer`.
 - `computers.prepare(owner, name)` runs a computer's setup now, so that agents' computers start in
   seconds.
 
