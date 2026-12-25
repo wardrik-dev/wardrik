@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.18 (2026-12-24)
 
 - Wardrik's `:timezone` option sets the deployment's time zone, `"Etc/UTC"` unless set. An agent
   works in its definition's `timezone`, or in the deployment's.

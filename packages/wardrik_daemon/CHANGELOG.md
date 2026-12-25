@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.27 (2026-12-24)
+
+- `timezone` in `config.yaml` sets the deployment's time zone, `Etc/UTC` unless set. People can also
+  change it on the Settings page, with `wardrik config save` or over HTTP. Agents work in it unless
+  an agent file sets `timezone`, and triggers, workflow schedules and budgets without a `timezone`
+  read their times in it. Installing a pack offers it as the pack's time zone.
+- `wardrik doctor` suggests a `timezone` when the deployment has none and every trigger that sets a
+  time zone sets the same one.
+- The dashboard shows times in the deployment's time zone, with the zone's abbreviation beside
+  each time for a reader whose browser is in another zone.
+
 ## 0.1.26 (2026-12-24)
 
 - A Discord channel takes `signing_secret` and `api_url`, so a relay can send it Discord's events
@@ -9,12 +20,6 @@
   `config.yaml`'s `computers` replaces it. Saving a new computer named `linux` is refused, because
   the name is taken. A computer named `linux` that an owner saved before keeps working for that
   owner's agents.
-- `timezone` in `config.yaml` sets the deployment's time zone, `Etc/UTC` unless set. People can also
-  change it on the Settings page, with `wardrik config save` or over HTTP. Agents work in it unless
-  an agent file sets `timezone`, and triggers, workflow schedules and budgets without a `timezone`
-  read their times in it. Installing a pack offers it as the pack's time zone.
-- `wardrik doctor` suggests a `timezone` when the deployment has none and every trigger that sets a
-  time zone sets the same one.
 
 ## 0.1.25 (2026-12-24)
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.16 (2026-12-24)
 
 - An agent definition takes `timezone`, the IANA time zone the agent works in. A trigger without a
   `timezone` of its own reads its times in the agent's time zone, which defaults to the deployment's.
