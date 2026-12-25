@@ -21,6 +21,11 @@ defmodule Wardrik.MCP.ResultTest do
              Result.answer({:error, %Error{code: -32_601, message: "Method not found"}})
 
     assert {:error, "closed"} = Result.answer({:error, :closed})
+
+    closed =
+      Error.transport(:send_failure, %{original_reason: %Mint.TransportError{reason: :closed}})
+
+    assert Result.describe(closed) == "Send Failure: socket closed"
   end
 
   test "answers a refused request with what the server said, and doesn't call it passing" do

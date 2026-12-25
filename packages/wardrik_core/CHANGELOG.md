@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `Wardrik.Reason.message/1` gives a failed `GenServer.call/3`'s exit the words of why the call
+  failed.
+
 ## 0.1.10 (2026-12-23)
 
 - A reason with no words is described as "It failed for an unknown reason." Messages that people

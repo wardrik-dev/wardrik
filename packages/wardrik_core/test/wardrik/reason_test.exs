@@ -20,6 +20,9 @@ defmodule Wardrik.ReasonTest do
   test "an exit or a crash is shown its exception's message" do
     assert Reason.message({:exit, :econnrefused}) == "connection refused"
     assert Reason.message({%RuntimeError{message: "boom"}, []}) == "boom"
+
+    assert Reason.message({{:error, :econnrefused}, {GenServer, :call, [:c, :ready, 5000]}}) ==
+             "connection refused"
   end
 
   test "an HTTP status is shown as one" do

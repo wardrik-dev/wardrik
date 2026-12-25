@@ -36,6 +36,8 @@ defmodule Wardrik.Reason do
   To choose the words for a reason of your own, make it an exception, or a struct or map with a
   `message` string.
 
+  A call to a process that failed, as `GenServer.call/3` exits, gets the words of why it failed.
+
   A reason with no words, such as an unknown tuple, gets a general sentence. The reason itself is
   logged as a warning, for whoever runs the deployment.
   """
@@ -73,6 +75,7 @@ defmodule Wardrik.Reason do
   def message({:error, reason}), do: message(reason)
   def message({:exit, reason}), do: message(reason)
   def message({:shutdown, reason}), do: message(reason)
+  def message({reason, {GenServer, :call, args}}) when is_list(args), do: message(reason)
 
   def message({%{__exception__: true} = exception, stacktrace}) when is_list(stacktrace),
     do: Exception.message(exception)

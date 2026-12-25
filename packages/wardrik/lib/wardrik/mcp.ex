@@ -27,6 +27,8 @@ defmodule Wardrik.MCP do
       it's read-only.
     * A transient failure raises `Wardrik.MCP.UnavailableError`, so the tool runner can retry.
     * An error the tool returns reaches the model as the call's error.
+    * An HTTP connection that sat idle for 10 seconds isn't reused, because proxies and servers
+      close idle connections, and a request sent on a closed one fails.
 
   ## Telemetry
 
@@ -34,10 +36,13 @@ defmodule Wardrik.MCP do
       down). Metadata: `:mcp`, `:server`.
   """
   @behaviour Wardrik.Capability
+
   use Supervisor
 
   alias Wardrik.MCP.Connection
   alias Wardrik.MCP.Servers
+
+  @idle :timer.seconds(10)
 
   @options NimbleOptions.new!(
              name: [
@@ -166,7 +171,9 @@ defmodule Wardrik.MCP do
     children = [
       {Finch,
        name: Connection.finch(opts.name),
-       pools: %{default: [conn_opts: [transport_opts: [inet6: true]]]}},
+       pools: %{
+         default: [conn_max_idle_time: @idle, conn_opts: [transport_opts: [inet6: true]]]
+       }},
       {Registry, keys: :unique, name: Connection.registry(opts.name)},
       {DynamicSupervisor, name: Connection.supervisor(opts.name)},
       {Servers, settings}

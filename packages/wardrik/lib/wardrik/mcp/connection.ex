@@ -323,6 +323,7 @@ defmodule Wardrik.MCP.Connection do
       page(client, [], [])
     end
   catch
+    :exit, {{:error, reason}, {GenServer, :call, _args}} -> {:error, reason}
     :exit, reason -> {:error, reason}
   end
 
