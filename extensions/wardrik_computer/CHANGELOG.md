@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `WardrikComputer.prepare/2` runs a template's setup now, so that the next computer starts in
+  seconds. If the setup fails, the error says which command failed and what it printed.
 - `WardrikComputer.Sprites.base_template/0` gives a template that can build and check most projects
   from scratch: the Sprites base image, plus Postgres, Redis, Docker, ffmpeg, cmake, pnpm, and
   Playwright with Chromium.

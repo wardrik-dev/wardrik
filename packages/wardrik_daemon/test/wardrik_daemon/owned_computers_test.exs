@@ -79,6 +79,9 @@ defmodule WardrikDaemon.OwnedComputersTest do
 
   defp list(client, owner), do: Client.run(client, "computers.list", %{"owner" => owner})
 
+  defp prepare(client, owner, name),
+    do: Client.run(client, "computers.prepare", %{"owner" => owner, "name" => name})
+
   defp remove(client, owner, name),
     do: Client.run(client, "computers.remove", %{"owner" => owner, "name" => name})
 
@@ -223,6 +226,25 @@ defmodule WardrikDaemon.OwnedComputersTest do
     seal(context, "deployment", "SPRITES_TOKEN", "t0k")
     assert {:error, _refused} = run_command(context, "call_2")
     assert_received {:asked, ["Bearer t0k"]}
+  end
+
+  test "prepares a saved computer or one in config.yaml, as one who may save it", context do
+    admin = client(context, "user:admin")
+    bo = client(context, "user:payments/@bo")
+    {:ok, _saved} = save(admin, "payments", %{"setup" => ["npm i -g pnpm"]})
+
+    assert {:error, "unavailable", message} = prepare(bo, "payments", "api")
+    assert message =~ "there's no SPRITES_TOKEN"
+    assert {:error, "not_found", message} = prepare(bo, "payments", "web")
+    assert message == "payments has no computer called web."
+    assert {:error, "not_found", _message} = prepare(bo, "deployment", "app")
+
+    seal(context, "deployment", "SPRITES_TOKEN", "t0k")
+
+    for {owner, name} <- [{"payments", "api"}, {"deployment", "app"}, {"deployment", "linux"}] do
+      assert {:error, "unavailable", _refused} = prepare(admin, owner, name)
+      assert_received {:asked, ["Bearer t0k"]}
+    end
   end
 
   test "a role decides who saves and removes an org's computers", context do

@@ -37,9 +37,11 @@ defmodule WardrikDaemon.CLI.OwnersTest do
     assert {0, "Removed notes.\n"} = wardrik(context, ~w(api rm notes))
   end
 
-  test "saves, lists and removes a computer", context do
+  test "saves, prepares, lists and removes a computer", context do
     argv = ~w(computer save app --image node:24 --cpus 4 --network github.com)
-    assert {0, "Saved app. Agents use it with tools: [app].\n"} = wardrik(context, argv)
+    assert failing(context, argv) =~ "Saved app, but it couldn't be prepared. Computers can't run"
+    assert failing(context, ~w(computer prepare app)) =~ "there's no SPRITES_TOKEN"
+    assert failing(context, ~w(computer prepare web)) =~ "has no computer called web"
 
     argv = ~w(computer ls)
     assert {0, listed} = wardrik(context, argv)
