@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.19 (2026-12-25)
 
 - A server reached over HTTP no longer fails with "socket closed" after it sat idle: a connection
   idle for 10 seconds isn't reused. When a server can't connect, the error says why, such as

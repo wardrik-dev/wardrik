@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.11 (2026-12-25)
 
 - `Wardrik.Reason.message/1` gives a failed `GenServer.call/3`'s exit the words of why the call
   failed.
