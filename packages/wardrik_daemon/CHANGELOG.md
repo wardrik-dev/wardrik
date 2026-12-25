@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.31 (2026-12-25)
+
+- An MCP server reached over HTTP, such as one a connected account gives, no longer fails with
+  "socket closed" after it sat idle, and a server that can't connect says why. See wardrik 0.1.19.
+
 ## 0.1.30 (2026-12-24)
 
 - A channel takes `joining`, the message shown to a member it doesn't map to a user, such as where
