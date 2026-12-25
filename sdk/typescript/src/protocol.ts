@@ -5096,13 +5096,17 @@ export interface ChannelInput {
    */
   token?: string;
   /**
-   * The name of the owner's secret that holds the app's signing secret. With it, the channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, sealed for signing_secret. The channel reads it each time it uses it.
+   * The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord channel takes Discord's events from a relay at /v1/channels/{name}/events in place of the gateway. The channel reads it each time it uses it.
    */
   signing_secret?: string;
   /**
    * The name of the owner's secret that holds an app-level token, xapp-..., with connections:write. With it, the channel takes Slack's requests over Socket Mode, with no public address, sealed for api_key. The channel reads it each time it uses it.
    */
   app_token?: string;
+  /**
+   * Where a Discord channel calls Discord's API. https://discord.com/api/v10 unless set. A relay that serves the API sets it.
+   */
+  api_url?: string;
   /**
    * The app's client ID, to add one app to many workspaces, with client_secret.
    */
@@ -5182,13 +5186,17 @@ export interface Channel {
    */
   token?: string;
   /**
-   * The name of the owner's secret that holds the app's signing secret. With it, the channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, sealed for signing_secret. The channel reads it each time it uses it.
+   * The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord channel takes Discord's events from a relay at /v1/channels/{name}/events in place of the gateway. The channel reads it each time it uses it.
    */
   signing_secret?: string;
   /**
    * The name of the owner's secret that holds an app-level token, xapp-..., with connections:write. With it, the channel takes Slack's requests over Socket Mode, with no public address, sealed for api_key. The channel reads it each time it uses it.
    */
   app_token?: string;
+  /**
+   * Where a Discord channel calls Discord's API. https://discord.com/api/v10 unless set. A relay that serves the API sets it.
+   */
+  api_url?: string;
   /**
    * The app's client ID, to add one app to many workspaces, with client_secret.
    */

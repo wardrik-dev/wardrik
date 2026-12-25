@@ -30,7 +30,8 @@ end
 defmodule WardrikDiscord.Test.Discord do
   @moduledoc """
   Starts a Wardrik with a Discord channel for a test, in front of a fake Discord that sends the
-  test each request it takes, as `{:discord, method, path, body}`.
+  test each request it takes, as `{:discord, method, path, body}`, and the host it was sent to,
+  as `{:discord_host, host, path}`.
 
   The fake Discord knows the channels `C1` and `D1`, the thread `T9` of `C1`, and the threads it
   was asked to start. Posting in any other channel fails with Unknown Channel. Each message it
@@ -86,6 +87,8 @@ defmodule WardrikDiscord.Test.Discord do
     if gateway_url == nil, do: start_session(gateway)
     %{wardrik: name, owner: owner, channel: channel, gateway: gateway}
   end
+
+  defp start_session(:undefined), do: :ok
 
   defp start_session(gateway) do
     send(
@@ -211,6 +214,7 @@ defmodule WardrikDiscord.Test.Discord do
     parts = Enum.drop(conn.path_info, 2)
     path = Enum.map_join(parts, &("/" <> &1))
     send(test, {:discord, conn.method, path, params})
+    send(test, {:discord_host, conn.host, path})
     {status, reply} = reply_as(conn, parts, params, {places, gateway_url})
     send_reply(conn, status, reply)
   end

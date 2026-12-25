@@ -14,6 +14,22 @@ defmodule WardrikDiscord do
               type: :keyword_list,
               default: [],
               doc: "Merged into every request to Discord."
+            ],
+            signing_secret: [
+              type: {:or, [:string, nil]},
+              doc: """
+              Takes Discord's events from a relay over HTTP, at `/v1/channels/{channel}/events`, in
+              place of the gateway. The relay signs each event with this secret. See
+              `WardrikDiscord.Relay`.
+              """
+            ],
+            api_url: [
+              type: :string,
+              doc: """
+              Where the bot calls Discord's API. `https://discord.com/api/v10` unless set. A relay
+              that serves the API sets it, and gives the bot a token of its own in place of the
+              bot's.
+              """
             ]
           )
 
@@ -32,7 +48,8 @@ defmodule WardrikDiscord do
         ]
 
   The bot connects to Discord's gateway, so it needs no public address. See
-  `WardrikDiscord.Gateway`.
+  `WardrikDiscord.Gateway`. With `:signing_secret`, the bot takes its events from a relay over
+  HTTP instead. See `WardrikDiscord.Relay`.
 
   ## Options
 
@@ -84,17 +101,26 @@ defmodule WardrikDiscord do
   def schema, do: @schema
 
   @doc """
-  Answers a request sent to the channel over HTTP with `404`. Discord sends the bot everything
-  over its gateway.
+  Answers a request sent to the channel over HTTP. Only a relay sends one, to a channel with
+  `:signing_secret`. See `WardrikDiscord.Relay`.
   """
   @impl Wardrik.Channel
-  def request(_request, _opts),
-    do: %{status: 404, headers: %{}, body: "This channel takes nothing over HTTP."}
+  def request(request, opts) do
+    __MODULE__
+    |> Wardrik.Chat.channel(opts)
+    |> WardrikDiscord.Relay.request(request)
+  end
 
   @impl Wardrik.Chat
   def children(%Channel{options: options} = channel) do
     NimbleOptions.validate!(options, @schema)
-    [{Task.Supervisor, name: tasks(channel)}, {WardrikDiscord.Gateway, channel}]
+    [{Task.Supervisor, name: tasks(channel)}, {receiver(options), channel}]
+  end
+
+  defp receiver(options) do
+    if Keyword.get(options, :signing_secret),
+      do: WardrikDiscord.Relay,
+      else: WardrikDiscord.Gateway
   end
 
   @doc "Returns the channel's one workspace, in which every server the bot is in is reached."
@@ -118,8 +144,9 @@ defmodule WardrikDiscord do
   @spec check(keyword()) :: {:ok, String.t()} | {:error, String.t()}
   def check(opts) do
     req_options = [retry: false] ++ Keyword.get(opts, :req_options, [])
+    args = [token: opts[:token] || "", req_options: req_options] ++ Keyword.take(opts, [:api_url])
 
-    case API.request(:get, "/users/@me", token: opts[:token] || "", req_options: req_options) do
+    case API.request(:get, "/users/@me", args) do
       {:ok, %{"id" => id, "username" => name}} ->
         {:ok, "posts as @#{name}; add it to a server at #{invite_url(id)}"}
 
@@ -147,7 +174,11 @@ defmodule WardrikDiscord do
 
   @doc "Says how the channel takes what Discord sends, for a check of the deployment's settings."
   @spec describe(keyword()) :: {:ok, String.t()}
-  def describe(_opts), do: {:ok, "takes Discord's events over its gateway"}
+  def describe(opts) do
+    if Keyword.get(opts, :signing_secret),
+      do: {:ok, "takes Discord's events from a relay over HTTP"},
+      else: {:ok, "takes Discord's events over its gateway"}
+  end
 
   @impl Wardrik.Chat
   def deliver(%Outbound{} = outbound, channel) do

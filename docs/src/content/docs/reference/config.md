@@ -506,7 +506,7 @@ channels:
 | --- | --- |
 | `type` | required; `slack` or `discord` |
 | `token` | the bot token; required for Discord. Without it, a Slack channel stores one token per workspace in the vault |
-| `signing_secret` | verifies Slack's requests at `/v1/channels/NAME/` |
+| `signing_secret` | verifies Slack's requests at `/v1/channels/NAME/`. On a Discord channel, verifies the events a relay sends to `/v1/channels/NAME/events`, in place of the gateway |
 | `app_token` | an app-level token, to receive events over Socket Mode instead of at `/v1/channels/NAME/` |
 | `client_id`, `client_secret`, `redirect_uri` | for a Slack app installed in many workspaces |
 | `domains` | maps email domains to orgs; the member `ana@acme.com` acts as `user:acme/@ana` |
@@ -516,6 +516,7 @@ channels:
 | `reasoning` | whether a thread shows the model's reasoning while the agent works; `true` unless set |
 | `prompts` | the prompts suggested when a member starts a conversation with the app, such as when Slack's Messages tab opens. Slack shows the first four. Default: Wardrik's own prompts; `[]` for none |
 | `message_content` | Discord only: whether the bot reads the text of every message, which needs **Message Content Intent** on the bot; `true` unless set |
+| `api_url` | Discord only: where the bot calls Discord's API; `https://discord.com/api/v10` unless set. A relay that serves the API sets it, with `signing_secret` |
 
 - A channel's name is lower-case letters, digits and `-`. `shell`, `ssh`, `terminal` and `oauth` are reserved.
 - Members without a `domains` or `members` mapping receive an access-denied message.
