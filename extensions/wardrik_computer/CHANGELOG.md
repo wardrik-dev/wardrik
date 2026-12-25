@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikComputer.Sprites.base_template/0` gives a template that can build and check most projects
+  from scratch: the Sprites base image, plus Postgres, Redis, Docker, ffmpeg, cmake, pnpm, and
+  Playwright with Chromium.
+
 ## 0.1.3 (2026-12-23)
 
 - A failed share says to tell the person who runs the deployment.

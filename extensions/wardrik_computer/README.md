@@ -100,6 +100,14 @@ templates: [
 
 All options are in `WardrikComputer.Template`.
 
+`WardrikComputer.Sprites.base_template/0` gives a template that can build and check most projects
+from scratch. It starts from the Sprites base image, and adds Postgres, Redis, Docker and Playwright
+with Chromium:
+
+```elixir
+templates: [linux: WardrikComputer.Sprites.base_template()]
+```
+
 To run computers from templates that you keep elsewhere, such as in a database, pass a
 `WardrikComputer.Template` to `WardrikComputer.build_tools/3` from a capability of your own.
 

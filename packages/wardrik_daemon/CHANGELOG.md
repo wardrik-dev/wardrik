@@ -4,6 +4,11 @@
 
 - A Discord channel takes `signing_secret` and `api_url`, so a relay can send it Discord's events
   over HTTP and serve Discord's API. See `wardrik_discord`.
+- Every deployment has a built-in computer named `linux`, which can build and check most projects
+  from scratch. An agent gets it when its `tools` list `linux`. An entry named `linux` in
+  `config.yaml`'s `computers` replaces it. Saving a new computer named `linux` is refused, because
+  the name is taken. A computer named `linux` that an owner saved before keeps working for that
+  owner's agents.
 
 ## 0.1.25 (2026-12-24)
 

@@ -22,6 +22,30 @@ wardrik vault put SPRITES_TOKEN --for api_key
 Agents use the new token from their next call. You don't need to restart Wardrik. All computers use
 this one token, whoever saved them.
 
+## Use the built-in computer
+
+Every deployment has a computer named `linux`. Add it to an agent's `tools`, and the agent can start
+most projects from scratch:
+
+```yaml title="~/.config/wardrik/agents/builder.md"
+---
+tools: [linux]
+---
+You build small web apps. Check each page in a browser before you say it works.
+```
+
+- The computer starts from the Sprites base image: Ubuntu, and a user named `sprite` who can use
+  `sudo`. The image has git, `gh`, mise, Node, Bun, Deno, Python with uv, Go, Rust, Ruby, Java,
+  Erlang and Elixir, and C and C++ compilers.
+- Its setup adds Postgres, Redis and Docker, which run as services, and ffmpeg, cmake, pnpm, and
+  Playwright with Chromium.
+- An agent installs another version of a language with mise. For example, `mise use node@24`.
+- Postgres answers on `localhost` to the user `postgres` with the password `postgres`.
+- Commands run in `/home/sprite/workspace`. The computer has 4 CPUs and 8 GB of memory.
+- The first computer takes about two minutes to prepare. Each computer after that starts in seconds.
+- To change it, save a computer or add an entry named `linux` in `config.yaml`'s
+  [`computers`](/reference/config/#computers). Your `linux` replaces the built-in one.
+
 ## Save a computer
 
 ```sh

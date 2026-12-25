@@ -505,6 +505,19 @@ defmodule WardrikDaemon.ConfigTest do
              Wardrik.OAuth.Apps.reference(%{owner: Wardrik.Owned.deployment(), name: "github"})
   end
 
+  test "has the built-in computer linux unless computers declares one of its own", context do
+    assert {:ok, config} = read(context, "")
+    assert [{"linux", linux}] = config.computers.templates
+    assert linux[:image] =~ "ghcr.io/superfly/s2-default@sha256:"
+    assert linux[:directory] == "/home/sprite/workspace"
+    assert Enum.any?(linux[:setup], &(&1 =~ "playwright install --with-deps chromium"))
+    assert linux[:secrets] == %{}
+
+    assert {:ok, config} = read(context, "computers: {linux: {image: alpine}}")
+    assert [{"linux", declared}] = config.computers.templates
+    assert declared[:image] == "alpine"
+  end
+
   test "reads runners, each on a computer or on this machine", context do
     computers = "computers: {app: {image: alpine}}\n"
 

@@ -155,14 +155,17 @@ defmodule WardrikDaemon.OwnedComputersTest do
        context do
     admin = client(context, "user:admin")
 
-    assert {:ok, %{"computers" => [app]}} = list(admin, "deployment")
+    assert {:ok, %{"computers" => [linux, app]}} = list(admin, "deployment")
+
+    assert %{"name" => "linux", "source" => "config", "directory" => "/home/sprite/workspace"} =
+             linux
 
     assert %{"name" => "app", "source" => "config", "image" => "node:24", "network" => "open"} =
              app
 
     assert app["secrets"] == [%{"name" => "GH_TOKEN", "credential" => "github"}]
 
-    for name <- ["app", "files", "web_search"] do
+    for name <- ["app", "linux", "files", "web_search"] do
       assert {:error, "conflict", message} = save(admin, "payments", %{"name" => name})
       assert message =~ "Use another name, such as #{name}-2."
     end
