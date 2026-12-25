@@ -55,6 +55,14 @@ wardrik computer save app --image node:24-bookworm --setup "npm install -g pnpm"
 You can also save computers on the dashboard's Computers page, over the
 [HTTP API](/reference/http-api/#computers), or by asking the [assistant](/build/assistant/).
 
+After `wardrik computer save` saves the computer, it prepares the computer: the setup runs once,
+and each computer that an agent starts afterwards starts from the result in seconds. If a setup
+command fails, the command shows what it printed. Fix the `--setup`, and save the computer again.
+To prepare a computer that you saved another way, run `wardrik computer prepare app`. A computer in
+`config.yaml`, such as the built-in `linux`, is the deployment's: run
+`wardrik computer prepare linux --org deployment`. If nobody prepares a computer, the first agent
+that uses it waits while the setup runs.
+
 Add the computer's name to the agent's `tools`:
 
 ```yaml title="~/.config/wardrik/agents/builder.md"

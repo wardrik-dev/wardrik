@@ -1465,6 +1465,26 @@ curl -X PUT $WARDRIK_URL/v1/owners/acme/computers/app -H "Authorization: Bearer 
  "secrets": [{"name": "GH_TOKEN", "credential": "github"}], "agents": []}
 ```
 
+### Prepare a computer
+
+`POST /v1/owners/{owner}/computers/{name}/prepare`
+
+Runs the computer's setup now, so that each computer an agent starts from it starts in seconds.
+The request waits while the setup runs, which can take a few minutes. It needs the `put` verb on the
+`computer` kind, and it works for the deployment's computers in `config.yaml` too.
+
+- If a setup command fails, the request returns `503` with a message that says which command failed
+  and what it printed. Fix the computer's `setup`, save it, and prepare it again.
+- If the computer is already prepared, the request returns at once.
+- If the setup is already running, the request waits for the same setup. A client that times out can
+  send the request again.
+
+```sh
+curl -X POST $WARDRIK_URL/v1/owners/acme/computers/app/prepare -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+The request returns the computer, as [List computers](#list-computers) shows it.
+
 ### Remove a computer
 
 `DELETE /v1/owners/{owner}/computers/{name}`

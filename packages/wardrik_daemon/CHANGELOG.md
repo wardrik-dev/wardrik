@@ -13,6 +13,10 @@
 
 ## 0.1.26 (2026-12-24)
 
+- `POST /v1/owners/{owner}/computers/{name}/prepare` runs a computer's setup now, so that each
+  computer an agent starts from it starts in seconds. If a setup command fails, the request returns
+  `503` with what the command printed. `wardrik computer save` prepares the computer after saving it,
+  and `wardrik computer prepare NAME` prepares one that was saved another way.
 - A Discord channel takes `signing_secret` and `api_url`, so a relay can send it Discord's events
   over HTTP and serve Discord's API. See `wardrik_discord`.
 - Every deployment has a built-in computer named `linux`, which can build and check most projects

@@ -66,6 +66,21 @@ defmodule WardrikDaemon.CLI.Context do
     with {:ok, client} <- client(cx), do: format_result(Client.run(client, id, input))
   end
 
+  @doc """
+  Runs the operation `id` on the daemon, and waits for its answer however long it takes. Use it for
+  an operation that can take minutes, such as `computers.prepare`.
+  """
+  @spec await(t(), String.t(), map()) :: {:ok, map() | nil} | {:error, String.t()}
+  def await(cx, id, input) do
+    with {:ok, client} <- client(cx) do
+      options = Keyword.put(client.req_options, :receive_timeout, :infinity)
+
+      %{client | req_options: options}
+      |> Client.run(id, input)
+      |> format_result()
+    end
+  end
+
   @doc "Returns an operation's answer, with its error as a message."
   @spec format_result({:ok, term()} | Client.error()) :: {:ok, term()} | {:error, String.t()}
   def format_result({:ok, answer}), do: {:ok, answer}

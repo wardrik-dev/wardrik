@@ -62,6 +62,7 @@ defmodule WardrikComputer do
   @behaviour Wardrik.Capability
   use Supervisor
 
+  alias WardrikComputer.Computer
   alias WardrikComputer.Sweep
   alias WardrikComputer.Template
   alias WardrikComputer.Tools
@@ -181,6 +182,27 @@ defmodule WardrikComputer do
     computers
     |> fetch_settings()
     |> Tools.new(template, prefix)
+  end
+
+  @doc """
+  Prepares the computers of `template`, so that the next one starts in seconds. The first
+  computer of a template otherwise prepares them, and waits while the setup runs.
+
+      template = WardrikComputer.Template.new!("api", image: "node:24-bookworm", setup: ["npm i -g pnpm"])
+      WardrikComputer.prepare(MyApp.Computers, template)
+      #=> :ok
+
+  If the setup fails, the error says which command failed and what it printed. Preparing a
+  template that is already prepared returns `:ok` at once. If two callers prepare the same
+  template, both wait for the same setup.
+  """
+  @spec prepare(atom(), Template.t()) :: :ok | {:error, String.t()}
+  def prepare(computers, %Template{} = template) do
+    %{adapter: {module, opts}} = fetch_settings(computers)
+    computer = Computer.for_machine("prepare", template)
+
+    with :ok <- module.open(computer, opts),
+         do: module.delete(computer.id, opts)
   end
 
   @doc """

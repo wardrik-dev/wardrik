@@ -943,6 +943,13 @@ export const operations = {
     query: ["url"],
     body: false,
   },
+  "computers.prepare": {
+    method: "POST",
+    path: "/v1/owners/{owner}/computers/{name}/prepare",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+  },
 } as const;
 
 /** An operation's id, as `agent.ask`. */
@@ -1562,6 +1569,12 @@ export interface Inputs {
     /** The page's URL, as docs.search gave it. */
     url: string;
   };
+  "computers.prepare": {
+    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    owner: string;
+    /** The computer's name. */
+    name: string;
+  };
 }
 
 /** What each operation answers, an answer of one property being that property. */
@@ -1680,6 +1693,7 @@ export interface Outputs {
   "health.check": Health;
   "docs.search": DocsPages["pages"];
   "docs.read": DocsPage;
+  "computers.prepare": Computer;
 }
 
 /** The `agent.*` operations. */
@@ -3312,6 +3326,21 @@ export class ComputersOperations {
     options: CallOptions = {},
   ): Promise<Outputs["computers.remove"]> {
     return this.#runner.call("computers.remove", { owner, name }, options);
+  }
+
+  /**
+   * Prepare a computer.
+   *
+   * Runs the computer's setup now, so that each computer an agent starts from it starts in seconds. The call waits while the setup runs, which can take minutes. If the setup fails, the request returns 503 with a message that says which command failed and what it printed. Preparing a computer again returns at once. Calling it again while the setup runs waits for the same setup, so a client that times out can call it again.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  prepare(
+    owner: string,
+    name: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["computers.prepare"]> {
+    return this.#runner.call("computers.prepare", { owner, name }, options);
   }
 }
 

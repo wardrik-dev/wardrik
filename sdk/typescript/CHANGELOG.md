@@ -6,6 +6,8 @@
 
 ## 0.1.19 (2026-12-24)
 
+- `computers.prepare(owner, name)` runs a computer's setup now, so that agents' computers start in
+  seconds.
 - A channel takes `api_url`, where a Discord channel calls Discord's API.
 
 ## 0.1.18 (2026-12-23)

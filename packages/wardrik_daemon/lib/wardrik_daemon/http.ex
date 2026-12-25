@@ -20,6 +20,7 @@ defmodule WardrikDaemon.HTTP do
   | `POST /v1/owners/{owner}/packs/preview`, `POST /v1/owners/{owner}/packs` | shows what a pack does; installs it; see `WardrikDaemon.Packs` |
   | `GET /v1/owners/{owner}/computers` | the computers an owner's agents work in |
   | `PUT`, `DELETE /v1/owners/{owner}/computers/{name}` | saves or removes one; see `WardrikDaemon.OwnedComputers` |
+  | `POST /v1/owners/{owner}/computers/{name}/prepare` | runs a computer's setup now, so agents' computers start in seconds |
   | `GET /v1/owners/{owner}/apis` | the HTTP APIs an owner's agents call |
   | `PUT`, `DELETE /v1/owners/{owner}/apis/{name}` | saves or removes one; see `WardrikDaemon.OwnedAPIs` |
   | `GET /v1/owners/{owner}/channels` | the chat apps an org or the deployment saved |
@@ -160,6 +161,10 @@ defmodule WardrikDaemon.HTTP do
 
   put "/v1/owners/:owner/computers/:name" do
     run_operation(conn, "computers.put", %{"owner" => owner, "name" => name})
+  end
+
+  post "/v1/owners/:owner/computers/:name/prepare" do
+    run_operation(conn, "computers.prepare", %{"owner" => owner, "name" => name})
   end
 
   delete "/v1/owners/:owner/computers/:name" do

@@ -4,6 +4,7 @@ defmodule WardrikDaemon.CLI.Computers do
   alias WardrikDaemon.CLI.Command
   alias WardrikDaemon.CLI.Context
   alias WardrikDaemon.CLI.Table
+  alias WardrikDaemon.CLI.Terminal
 
   @group "Computers"
   @owner [org: :string, user: :string]
@@ -43,10 +44,25 @@ defmodule WardrikDaemon.CLI.Computers do
           "Each command the agent runs gets an environment variable for each --key VAR=SECRET and",
           "--credential VAR=APP. SECRET is the owner's secret in the vault, sealed for api_key.",
           "APP is an OAuth app, and gives a token of the person the agent works for.",
+          "Once it is saved, the command prepares it: the setup runs now, so each computer an",
+          "agent starts from it starts in seconds.",
           "To give an agent the computer, add NAME to its tools. Computers need a Sprites token:",
           "seal one with vault put SPRITES_TOKEN --for api_key."
         ],
         run: &save/3
+      },
+      %Command{
+        name: "computer prepare",
+        group: @group,
+        arguments: "NAME",
+        switches: @owner,
+        count: 1,
+        summary: "run a computer's setup now, and show what failed",
+        details: [
+          "Each computer an agent starts from NAME then starts in seconds. The first time can take",
+          "a few minutes. If a setup command fails, the command shows what it printed."
+        ],
+        run: &prepare/3
       },
       %Command{
         name: "computer rm",
@@ -94,9 +110,32 @@ defmodule WardrikDaemon.CLI.Computers do
   defp save([_name], _flags, _cx), do: {:error, "Give the computer's --image."}
 
   defp put(name, input, cx) do
-    with {:ok, answer} <- Context.call(cx, "computers.put", input),
-         do:
-           Context.report_done(cx, answer, "Saved #{name}. Agents use it with tools: [#{name}].")
+    with {:ok, _saved} <- Context.call(cx, "computers.put", input) do
+      cx
+      |> await_prepared(input)
+      |> report_saved(name, cx)
+    end
+  end
+
+  defp report_saved({:ok, answer}, name, cx),
+    do: Context.report_done(cx, answer, "Saved #{name}. Agents use it with tools: [#{name}].")
+
+  defp report_saved({:error, message}, name, _cx),
+    do: {:error, "Saved #{name}, but it couldn't be prepared. #{message}"}
+
+  defp prepare([name], flags, cx) do
+    input = %{"owner" => Context.owner(cx, flags, cx.org), "name" => name}
+
+    with {:ok, answer} <- await_prepared(cx, input),
+         do: Context.report_done(cx, answer, "Prepared #{name}. Its computers start in seconds.")
+  end
+
+  defp await_prepared(cx, %{"owner" => owner, "name" => name}) do
+    input = %{"owner" => owner, "name" => name}
+
+    Terminal.spinning(cx.terminal, "Preparing #{name}", fn ->
+      Context.await(cx, "computers.prepare", input)
+    end)
   end
 
   defp read_secrets(flags, source) do

@@ -45,6 +45,7 @@ defmodule WardrikDaemon.OwnedComputers do
 
   @use {"computer.use", :computer}
   @fields ~w(image setup directory cpus memory_gb network secrets)
+  @prepared ~w(image setup directory cpus memory_gb network)
 
   @impl Wardrik.Owned
   def kind, do: "computers"
@@ -105,6 +106,40 @@ defmodule WardrikDaemon.OwnedComputers do
       {:ok, SavedTools.show(tools, computer)}
     end
   end
+
+  @doc """
+  Prepares the owner's computer `"name"` in `input`, so that an agent's first command on it starts
+  in seconds. It waits while the computer's setup runs, which can take minutes. Returns the computer
+  as `list/2` shows it. If the setup fails, the error says which command failed and what it printed.
+  Preparing it again returns at once, and a second call while one runs waits for the same setup.
+  """
+  @spec prepare(Operations.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def prepare(%Operations{} = operations, %{"owner" => owner, "name" => name}) do
+    wardrik =
+      __MODULE__
+      |> SavedTools.new(operations)
+      |> SavedTools.fetch_wardrik()
+
+    computers = Computers.name(wardrik.name)
+
+    with {:ok, %{"computers" => listed}} <- list(operations, owner),
+         {:ok, computer} <- find_listed(listed, owner, name),
+         {:ok, template} <- read_template(name, Map.take(computer, @prepared)) do
+      computers
+      |> WardrikComputer.prepare(template)
+      |> show_prepared(computer)
+    end
+  end
+
+  defp find_listed(listed, owner, name) do
+    case Enum.find(listed, &(&1["name"] == name)) do
+      nil -> {:error, Error.new(:not_found, "#{owner} has no computer called #{name}.")}
+      computer -> {:ok, computer}
+    end
+  end
+
+  defp show_prepared(:ok, computer), do: {:ok, computer}
+  defp show_prepared({:error, message}, _computer), do: {:error, Error.new(:unavailable, message)}
 
   @impl SavedTools
   @doc "Removes one of the owner's computers, unless an agent uses it. Returns the computer as it was."

@@ -154,6 +154,11 @@ defmodule WardrikDaemon.Operations do
                         {verb, permission} <- @verbs,
                         into: %{},
                         do: {"#{kind}.#{verb}", {module, verb, permission}}
+  @saved_operations Map.put(
+                      @saved_operations,
+                      "computers.prepare",
+                      {OwnedComputers, "prepare", "put"}
+                    )
   @deployment ~w(config.read config.save health.check)
 
   @doc "Returns the daemon's operations for `daemon`, run in `scope`."
@@ -296,6 +301,7 @@ defmodule WardrikDaemon.Operations do
 
   defp run_saved(operations, {module, "put"}, input), do: module.put(operations, input)
   defp run_saved(operations, {module, "remove"}, input), do: module.remove(operations, input)
+  defp run_saved(operations, {module, "prepare"}, input), do: module.prepare(operations, input)
 
   defp perform_deployment(%{daemon: daemon, scope: scope}, "config.read", _input) do
     with :ok <- Allowed.check_authorized(scope, "config.read", {:deployment, "config"}),
