@@ -475,7 +475,7 @@ defmodule WardrikDaemon.ConfigTest do
                oauth:
                  providers:
                    github: {issuer: https://github.com/login/oauth, client_id: x, flow: device}
-               sprites: {token: "${SPRITES_TOKEN}", prefix: acme}
+               sprites: {token: "${SPRITES_TOKEN}", prefix: acme, registries: {ghcr.io: GHCR}}
                computers:
                  app:
                    image: node:24
@@ -489,7 +489,13 @@ defmodule WardrikDaemon.ConfigTest do
              )
 
     assert {WardrikComputer.Sprites, sprites} = config.computers.adapter
-    assert Map.new(sprites) == %{token: "t0k", prefix: "acme"}
+
+    assert Map.new(sprites) == %{
+             token: "t0k",
+             prefix: "acme",
+             registries: %{"ghcr.io" => "GHCR"}
+           }
+
     assert config.computers.storage == nil
     computers = Map.new(config.computers.templates)
     app = computers["app"]

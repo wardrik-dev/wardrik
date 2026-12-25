@@ -19,6 +19,12 @@ defmodule WardrikComputer.Sprites do
                doc:
                  "What its Sprites' names start with: up to 16 lowercase letters, digits and single hyphens. Every Sprite whose name starts with it is deleted when it's unused, so give each deployment in an organization its own."
              ],
+             registries: [
+               type: {:map, :string, :string},
+               default: %{},
+               doc:
+                 "The private registries that images come from, as each registry's host and the name of the key that holds its login, such as `%{\"ghcr.io\" => \"GHCR_LOGIN\"}`. The key's value is `USER:TOKEN`. Each Sprite that a template prepares from an image on that host asks `:keys` for the key, so a new login works at once. Docker Hub's host is `docker.io`. Requires `:keys`."
+             ],
              wait: [
                type: :pos_integer,
                default: :timer.minutes(1),
@@ -61,8 +67,8 @@ defmodule WardrikComputer.Sprites do
     * Sprites takes at most 8 KB in one argument, so a longer command is sent in pieces that `sh`
       joins. Linux still limits a command to about 128 KB.
     * A URL from `computer_serve` opens only for admins of the Fly organization who are signed in.
-    * Docker Hub serves image layers from another host, so a template with `:network` rules must
-      also name that host to pull images.
+    * A template with `:network` rules also reaches the hosts that its image's registry serves
+      the image from, so its computers can pull the image again.
 
   ## Options
 
@@ -80,6 +86,7 @@ defmodule WardrikComputer.Sprites do
   alias WardrikComputer.Output
   alias WardrikComputer.Service
   alias WardrikComputer.Sprites.Client
+  alias WardrikComputer.Template
   alias WardrikComputer.Unavailable
 
   @token %Key{name: "SPRITES_TOKEN", option: :token, when_missing: "Computers can't run"}
@@ -90,6 +97,11 @@ defmodule WardrikComputer.Sprites do
   @piece 2_048
   @linux_limit 131_072
   @setup_timeout :timer.minutes(30)
+  @docker_hub "docker.io"
+  @image_hosts %{
+    "docker.io" => ["*.docker.io", "production.cloudflare.docker.com"],
+    "ghcr.io" => ["ghcr.io", "pkg-containers.githubusercontent.com"]
+  }
 
   @base_image "ghcr.io/superfly/s2-default@sha256:9548be14359ba28b35de72836bfdc3cbb0d7b767c23310f357d7e3cf12813cf6"
   @base_setup [
@@ -318,29 +330,74 @@ defmodule WardrikComputer.Sprites do
   defp check_fork(result), do: drop_result(result)
 
   defp prepare(client, prepared, template, opts) do
-    with :ok <- create_sprite(client, prepared, template),
+    with :ok <- create_sprite(client, prepared, template, opts),
          :ok <- set_up(client, prepared, template, opts),
-         :ok <- limit_network(client, prepared, template.network) do
+         :ok <- limit_network(client, prepared, template) do
       client
       |> Client.stream(sprite_path(client, prepared) <> "/checkpoint", %{id: @checkpoint})
       |> accept("checkpoint_already_exists")
     end
   end
 
-  defp create_sprite(client, prepared, template) do
-    body = %{
-      name: name_sprite(client, prepared),
-      config: %{
-        image_url: template.image,
-        max_cpus: template.cpus,
-        max_ram_gb: template.memory_gb,
-        auto_idle: "suspend"
-      }
+  defp create_sprite(client, prepared, template, opts) do
+    config = %{
+      image_url: template.image,
+      max_cpus: template.cpus,
+      max_ram_gb: template.memory_gb,
+      auto_idle: "suspend"
     }
 
-    client
-    |> Client.post("/v1/sprites", body)
-    |> accept("already_exists")
+    with {:ok, config} <- log_in(config, template.image, opts) do
+      client
+      |> Client.post("/v1/sprites", %{name: name_sprite(client, prepared), config: config})
+      |> check_created(client, prepared)
+    end
+  end
+
+  defp check_created({:error, {"already_exists", _message}}, client, prepared) do
+    case Client.get(client, sprite_path(client, prepared)) do
+      {:ok, sprite} -> check_status(sprite)
+      {:error, {"not_found", _message}} -> :busy
+      {:error, {_code, message}} -> {:error, message}
+    end
+  end
+
+  defp check_created(result, _client, _prepared), do: drop_result(result)
+
+  defp log_in(config, image, opts) do
+    registry = find_registry(image)
+
+    found =
+      opts
+      |> Keyword.get(:registries, %{})
+      |> Map.fetch(registry)
+
+    case found do
+      {:ok, name} -> fetch_login(config, image, name, opts)
+      :error -> {:ok, config}
+    end
+  end
+
+  defp fetch_login(config, image, name, opts) do
+    key = %Key{name: name, option: :login, when_missing: "The image #{image} can't be pulled"}
+
+    case Key.fetch(key, Keyword.take(opts, [:keys, :principal])) do
+      {:ok, login} -> {:ok, Map.put(config, :image_auth, Base.encode64(login))}
+      {:error, reason} -> {:error, Key.explain(key, reason)}
+    end
+  end
+
+  defp find_registry(image) do
+    case String.split(image, "/", parts: 2) do
+      [host, _path] -> read_host(host)
+      [_name] -> @docker_hub
+    end
+  end
+
+  defp read_host(host) do
+    if host == "localhost" or String.contains?(host, [".", ":"]),
+      do: host,
+      else: @docker_hub
   end
 
   defp set_up(client, prepared, template, opts) do
@@ -377,9 +434,12 @@ defmodule WardrikComputer.Sprites do
   defp describe({:lost, text}), do: "The computer restarted while it ran:\n\n#{text}"
   defp describe({:error, message}), do: message
 
-  defp limit_network(_client, _prepared, :open), do: :ok
+  defp limit_network(_client, _prepared, %Template{network: :open}), do: :ok
 
-  defp limit_network(client, prepared, domains) do
+  defp limit_network(client, prepared, template) do
+    registry = find_registry(template.image)
+    hosts = Map.get(@image_hosts, registry, [registry])
+    domains = Enum.uniq(template.network ++ hosts)
     rules = for domain <- domains, do: %{domain: domain, action: "allow"}
 
     case Client.post(client, sprite_path(client, prepared) <> "/policy/network", %{rules: rules}) do

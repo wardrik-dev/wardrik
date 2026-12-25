@@ -7,6 +7,7 @@ defmodule WardrikDaemon.RequiredSecrets do
       its `compaction` or a judge names, unless `models.endpoints` serves the model;
     * `BRAVE_API_KEY`, when an agent has `web_search` and `config.yaml` gives it no key;
     * `SPRITES_TOKEN`, when `config.yaml` names `computers` and gives them no `sprites.token`;
+    * the login of each registry that `sprites.registries` names;
     * the keys of `media`, when it gives none. See `WardrikDaemon.Config.Media`;
     * `EVENTS_SECRET`, when `events` gives no `secret`. See `WardrikDaemon.EventWebhook`.
 
@@ -49,6 +50,7 @@ defmodule WardrikDaemon.RequiredSecrets do
       list_model_secrets(config, agents, policies),
       list_search_secrets(config, agents),
       list_computer_secrets(config),
+      list_registry_secrets(config),
       list_media_secrets(config),
       list_event_secrets(config)
     ]
@@ -252,6 +254,19 @@ defmodule WardrikDaemon.RequiredSecrets do
   end
 
   defp list_computer_secrets(_config), do: []
+
+  defp list_registry_secrets(%{"sprites" => %{"registries" => %{} = registries}}) do
+    for {host, name} <- registries do
+      %Secret{
+        name: name,
+        purpose: "api_key",
+        uses: ["computers' images from #{host}"],
+        ask: "The login for #{host}, as USER:TOKEN, so computers can pull its images."
+      }
+    end
+  end
+
+  defp list_registry_secrets(_config), do: []
 
   defp list_media_secrets(config) do
     case Config.Media.read(config["media"]) do

@@ -1,9 +1,15 @@
 # Changelog
 
-## 0.1.4 (2026-12-24)
+## Unreleased
 
 - `WardrikComputer.prepare/2` runs a template's setup now, so that the next computer starts in
   seconds. If the setup fails, the error says which command failed and what it printed.
+- `WardrikComputer.Sprites` takes `:registries`: the private registries that images come from, each
+  with the name of the key that holds its login. A template with `:network` rules also reaches the
+  hosts that its image's registry serves the image from.
+
+## 0.1.4 (2026-12-24)
+
 - `WardrikComputer.Sprites.base_template/0` gives a template that can build and check most projects
   from scratch: the Sprites base image, plus Postgres, Redis, Docker, ffmpeg, cmake, pnpm, and
   Playwright with Chromium.
