@@ -140,6 +140,11 @@ defmodule WardrikDaemon.RestTest do
           ])
 
         assert offer(context, capabilities, "growth") == []
+
+        :ok =
+          context.wardrik
+          |> WardrikDaemon.Rest.name()
+          |> GenServer.call(:await_read)
       end)
 
     assert log =~
