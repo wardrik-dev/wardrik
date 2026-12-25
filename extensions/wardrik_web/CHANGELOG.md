@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Computers page offers "Give an agent a computer" in the chat beside it, so a person gives an
+  agent a computer with one click, and the assistant adds the computer to the agent's tools.
+
 ## 0.1.22 (2026-12-24)
 
 - A settings page offers the schema's `"examples"` as starting points: **Start from** fills in the

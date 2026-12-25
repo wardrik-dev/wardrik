@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The assistant gives a worker a computer by adding a computer that already exists, such as
+  `linux`, to the worker's tools, and saves a new computer only when the work needs other software.
+
 ## 0.1.28 (2026-12-24)
 
 - A URL can carry the token, as in `https://wdk_...@agents.example.com` or
