@@ -2260,6 +2260,48 @@
         }
       }
     },
+    "/v1/deployment/failures/{key}": {
+      "get": {
+        "operationId": "failures.get",
+        "summary": "Read a failure",
+        "description": "Returns a failure that had no plain words, by the key its message gave, such as fail_k3m9q2x7v4bnq5r. Each failure is kept in memory for an hour, on the node where it happened. Anyone who holds the key may read it: the key is shown only where the failure was.",
+        "tags": [
+          "Deployment"
+        ],
+        "x-wardrik-action": "failure.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "deployment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/failure_key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The failure: when it happened, and its reason with secrets removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:failure"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/deployment/runtime": {
       "get": {
         "operationId": "deployment.runtime",
@@ -5757,6 +5799,16 @@
         "description": "Only the suggestions that this agent or principal made.",
         "schema": {
           "type": "string"
+        }
+      },
+      "failure_key": {
+        "name": "key",
+        "in": "path",
+        "required": true,
+        "description": "The failure's key, as the message that showed it gave it.",
+        "schema": {
+          "type": "string",
+          "pattern": "^fail_[a-z2-7]{15}$"
         }
       }
     },

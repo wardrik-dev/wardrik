@@ -53,6 +53,7 @@ import type {
   DocsPage,
   DocsPages,
   Events,
+  Failure,
   Forgotten,
   Health,
   Interrupts,
@@ -458,6 +459,13 @@ export const operations = {
     method: "GET",
     path: "/v1/deployment/nodes",
     path_params: [],
+    query: [],
+    body: false,
+  },
+  "failures.get": {
+    method: "GET",
+    path: "/v1/deployment/failures/{key}",
+    path_params: ["key"],
     query: [],
     body: false,
   },
@@ -1233,6 +1241,10 @@ export interface Inputs {
   };
   "deployment.activity": {};
   "deployment.nodes": {};
+  "failures.get": {
+    /** The failure's key, as the message that showed it gave it. */
+    key: string;
+  };
   "deployment.runtime": {
     /** The number of agents to return. Defaults to 20. */
     limit?: number | undefined;
@@ -1624,6 +1636,7 @@ export interface Outputs {
   "deployment.reload": Reloaded;
   "deployment.activity": DeploymentActivity;
   "deployment.nodes": Nodes;
+  "failures.get": Failure;
   "deployment.runtime": Runtime;
   "prices.list": Prices["prices"];
   "prices.put": Price;
@@ -2533,6 +2546,25 @@ export class DeploymentOperations {
     options: CallOptions = {},
   ): Promise<Outputs["deployment.runtime"]> {
     return this.#runner.call("deployment.runtime", { ...input }, options);
+  }
+}
+
+/** The `failures.*` operations. */
+export class FailuresOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * Read a failure.
+   *
+   * Returns a failure that had no plain words, by the key its message gave, such as fail_k3m9q2x7v4bnq5r. Each failure is kept in memory for an hour, on the node where it happened. Anyone who holds the key may read it: the key is shown only where the failure was.
+   */
+  get(key: string, options: CallOptions = {}): Promise<Outputs["failures.get"]> {
+    return this.#runner.call("failures.get", { key }, options);
   }
 }
 
@@ -3609,6 +3641,8 @@ export class Operations {
   readonly audit: AuditOperations;
   /** The `deployment.*` operations. */
   readonly deployment: DeploymentOperations;
+  /** The `failures.*` operations. */
+  readonly failures: FailuresOperations;
   /** The `prices.*` operations. */
   readonly prices: PricesOperations;
   /** The `secrets.*` operations. */
@@ -3658,6 +3692,7 @@ export class Operations {
     this.events = new EventsOperations(runner);
     this.audit = new AuditOperations(runner);
     this.deployment = new DeploymentOperations(runner);
+    this.failures = new FailuresOperations(runner);
     this.prices = new PricesOperations(runner);
     this.secrets = new SecretsOperations(runner);
     this.providers = new ProvidersOperations(runner);

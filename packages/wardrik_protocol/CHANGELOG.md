@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `failures.get` (`GET /v1/deployment/failures/{key}`) reads a failure that had no plain words, by
+  the key its message gave, with `Wardrik.Failures.get/2` and `Wardrik.Failure`. The action is
+  `failure.read` on the deployment.
+
 ## 0.1.16 (2026-12-24)
 
 - An agent definition takes `timezone`, the IANA time zone the agent works in. A trigger without a

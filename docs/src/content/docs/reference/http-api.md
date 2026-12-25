@@ -959,6 +959,29 @@ curl $WARDRIK_URL/v1/deployment/nodes -H "Authorization: Bearer $WARDRIK_TOKEN"
  "running": 5, "idle": 14, "parked": 2, "asleep": 40}
 ```
 
+### Read a failure
+
+`GET /v1/deployment/failures/{key}`
+
+Returns a failure that had no plain words, by its key. When the daemon can't describe why
+something failed, its message says "It failed for an unknown reason" and gives a key, such as
+`fail_k3m9q2x7v4bnq5r`. The daemon keeps the failure in memory for an hour, on the node where it
+happened, and a restart forgets it. `reason` is the failure as the code gave it, shortened, with
+values that look like secrets removed.
+
+Anyone signed in may read a failure, because only its key reads it, and the key is shown only where
+the failure was. If the daemon no longer keeps the failure, the request returns `404`. The
+assistant reads failures with its `failures_get` tool.
+
+```sh
+curl $WARDRIK_URL/v1/deployment/failures/fail_k3m9q2x7v4bnq5r -H "Authorization: Bearer $WARDRIK_TOKEN"
+```
+
+```json
+{"key": "fail_k3m9q2x7v4bnq5r", "at": "2026-12-25T22:03:23Z",
+ "reason": "{{:error, %Anubis.MCP.Error{reason: :send_failure, ...}}, {GenServer, :call, ...}}"}
+```
+
 ### Read what the deployment is doing
 
 `GET /v1/deployment/activity`

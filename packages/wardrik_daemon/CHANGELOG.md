@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- When the daemon can't describe why something failed, the message gives a key, such as
+  `fail_k3m9q2x7v4bnq5r`. `wardrik failure KEY`, `GET /v1/deployment/failures/{key}` and the
+  assistant's `failures_get` tool read the failure for an hour after it happened. Anyone signed in
+  may read a failure, because only its key reads it.
+
 ## 0.1.31 (2026-12-25)
 
 - An MCP server reached over HTTP, such as one a connected account gives, no longer fails with

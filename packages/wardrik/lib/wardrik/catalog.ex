@@ -7,6 +7,7 @@ defmodule Wardrik.Catalog do
   alias Wardrik.Operations.Channels
   alias Wardrik.Operations.Connections
   alias Wardrik.Operations.Deployment
+  alias Wardrik.Operations.Failures
   alias Wardrik.Operations.Files
   alias Wardrik.Operations.Knowledge
   alias Wardrik.Operations.Lifecycle
@@ -82,6 +83,7 @@ defmodule Wardrik.Catalog do
         "deployment.reload" => &Deployment.reload/2,
         "deployment.activity" => &Deployment.activity/2,
         "deployment.nodes" => &Deployment.nodes/2,
+        "failures.get" => &Failures.get/2,
         "deployment.runtime" => &Runtime.deployment/2,
         "agent.runtime" => &Runtime.agent/2,
         "agent.resolved" => &Resolved.agent/2,

@@ -77,6 +77,17 @@ defmodule WardrikDaemon.CLI.Admin do
         group: "Daemon",
         summary: "what people changed, oldest first",
         run: &audit/3
+      },
+      %Command{
+        name: "failure",
+        group: "Daemon",
+        arguments: "KEY",
+        count: {1, 1},
+        summary: "why something failed, by the key its message gave",
+        details: [
+          "A failure with no plain words gives a key, as in \"Its details are kept as fail_k3m9q2x7v4bnq5r for an hour.\""
+        ],
+        run: &failure/3
       }
     ]
   end
@@ -114,6 +125,16 @@ defmodule WardrikDaemon.CLI.Admin do
     rows = for node <- nodes, do: [node["name"], node["agents"]]
     Table.print(cx, header: ["NODE", "AGENTS"], rows: rows, empty: "No nodes answer.")
     Context.puts(cx, Owl.Data.tag("#{asleep} asleep", :light_black))
+  end
+
+  defp failure([key], _flags, cx) do
+    with {:ok, answer} <- Context.call(cx, "failures.get", %{"key" => key}),
+         do: Context.show(cx, answer, &show_failure(cx, &1))
+  end
+
+  defp show_failure(cx, %{"at" => at, "reason" => reason}) do
+    Context.puts(cx, Owl.Data.tag("It failed at #{at}:", :light_black))
+    Context.puts(cx, reason)
   end
 
   defp completion([shell], _flags, _cx) do

@@ -46,4 +46,29 @@ defmodule Wardrik.ReasonTest do
 
     assert log =~ "%URI{"
   end
+
+  test "a reason with no words gets a key, which the log and telemetry carry too" do
+    test = self()
+    handler = "reason-#{inspect(test)}"
+
+    :telemetry.attach(
+      handler,
+      [:wardrik, :reason, :unknown],
+      fn _event, _measurements, metadata, _config -> send(test, {:unknown, metadata}) end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+
+    log = capture_log(fn -> send(test, {:message, Reason.message({"x", 1})}) end)
+
+    assert_received {:message, message}
+    assert [key] = Regex.run(~r/fail_[a-z2-7]{15}/, message)
+
+    assert message ==
+             "It failed for an unknown reason. Its details are kept as #{key} for an hour."
+
+    assert_received {:unknown, %{key: ^key, reason: {"x", 1}}}
+    assert log =~ "(#{key}): {\"x\", 1}"
+  end
 end

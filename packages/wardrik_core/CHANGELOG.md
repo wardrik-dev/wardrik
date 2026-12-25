@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A reason `Wardrik.Reason.message/1` has no words for gets a key in its message, such as
+  `fail_k3m9q2x7v4bnq5r`, and goes to `:telemetry` as `[:wardrik, :reason, :unknown]` with that key.
+
 ## 0.1.11 (2026-12-25)
 
 - `Wardrik.Reason.message/1` gives a failed `GenServer.call/3`'s exit the words of why the call
