@@ -2719,7 +2719,30 @@
               }
             }
           }
-        }
+        },
+        "examples": [
+          {
+            "name": "node",
+            "image": "node:24-bookworm",
+            "setup": [
+              "corepack enable"
+            ]
+          },
+          {
+            "name": "python",
+            "image": "python:3.14-bookworm",
+            "setup": [
+              "pip install uv"
+            ]
+          },
+          {
+            "name": "debian",
+            "image": "debian:trixie-slim",
+            "setup": [
+              "apt-get update && apt-get install -y git curl ca-certificates"
+            ]
+          }
+        ]
       },
       "apis": {
         "title": "An owner's APIs",

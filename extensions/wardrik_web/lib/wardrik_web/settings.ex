@@ -61,6 +61,9 @@ defmodule WardrikWeb.Settings do
 
   `c:columns/1` names the other keys to show.
 
+  When the schema has `"examples"`, the form offers each one as a starting point, named by its
+  `"name"`. Choosing one fills in the form.
+
   On the model prices page, `"name"` is the model, and `c:owners/2` can return `[]`: the owner is
   then `nil`.
 
@@ -121,5 +124,18 @@ defmodule WardrikWeb.Settings do
   """
   @callback save_tool(opts()) :: String.t() | nil
 
-  @optional_callbacks common: 1, save_tool: 1
+  @doc """
+  Returns the label of the button that tests an item, such as `"Test"`, or `nil` for none. Each
+  item gets the button, and saving an item also tests it. The button calls `c:test/4`.
+  """
+  @callback test_label(opts()) :: String.t() | nil
+
+  @doc """
+  Tests the owner's item `name`, such as by preparing a computer, and returns a message that says
+  what worked. The page runs the test in its own process and shows the message or the error.
+  """
+  @callback test(Wardrik.Scope.t(), owner :: String.t() | nil, name :: String.t(), opts()) ::
+              {:ok, String.t()} | error()
+
+  @optional_callbacks common: 1, save_tool: 1, test_label: 1, test: 4
 end

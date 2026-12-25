@@ -10,6 +10,9 @@
   each with the deployment's secret that holds its login, so a computer can start from a private
   image. `wardrik vault setup` asks for each login. A computer with `network` rules also reaches the
   hosts that its image's registry serves the image from.
+- The dashboard's Computers page starts a computer from Node, Python or a small Debian, prepares
+  each computer it saves, and has a **Test** button that prepares a computer again. The input that
+  saves a computer lists those starters as `examples`.
 
 ## 0.1.27 (2026-12-24)
 

@@ -106,6 +106,32 @@ defmodule WardrikWeb.SettingsTest do
     assert has_element?(view, "#owner-select option[value=acme]", "acme (3)")
   end
 
+  test "fills the form from a starter, and tests what it saves", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/servers")
+
+    view
+    |> element("button[phx-click=start][phx-value-name=tracker]")
+    |> render_click()
+
+    assert has_element?(view, "#f-setting-name[value=tracker]")
+    assert has_element?(view, "input[name='input[url]'][value='https://tracker.test/mcp']")
+
+    html =
+      view
+      |> form("#settings-form")
+      |> render_submit()
+
+    assert html =~ "Saved tracker."
+    assert render_async(view) =~ "tracker answers."
+
+    view
+    |> element("button[phx-click=test][phx-value-name=search]")
+    |> render_click()
+
+    assert render_async(view) =~ "search: search didn&#39;t answer."
+    assert has_element?(view, "button[phx-click=test][phx-value-name=crm]:not([disabled])")
+  end
+
   test "changes a server in place, and copies one it can't change", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/servers")
 

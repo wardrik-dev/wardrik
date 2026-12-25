@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A settings page offers the schema's `"examples"` as starting points: **Start from** fills in the
+  form with one. A `WardrikWeb.Settings` can give each item a test with the new optional
+  `c:WardrikWeb.Settings.test_label/1` and `c:WardrikWeb.Settings.test/4`. The page runs the test
+  when a person presses the item's button and after it saves the item.
+
 ## 0.1.21 (2026-12-24)
 
 - Pages show times in the deployment's time zone, which a resolver gives with its new optional
