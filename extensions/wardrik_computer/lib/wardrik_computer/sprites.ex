@@ -91,6 +91,45 @@ defmodule WardrikComputer.Sprites do
   @linux_limit 131_072
   @setup_timeout :timer.minutes(30)
 
+  @base_image "ghcr.io/superfly/s2-default@sha256:9548be14359ba28b35de72836bfdc3cbb0d7b767c23310f357d7e3cf12813cf6"
+  @base_setup [
+    "sudo apt-get update && sudo apt-get install -y postgresql redis-server ffmpeg docker.io docker-compose-v2 cmake",
+    "sudo usermod -aG docker sprite",
+    "sudo -u postgres psql -c \"ALTER USER postgres PASSWORD 'postgres'\" -c 'CREATE ROLE sprite SUPERUSER LOGIN' && sudo -u postgres createdb -O sprite sprite",
+    "npm install -g pnpm",
+    "cd ~ && npm install playwright && npx playwright install --with-deps chromium"
+  ]
+
+  @doc """
+  Returns the options of a template for a computer that can build and check most projects from
+  scratch, for `WardrikComputer.Template.new!/2`.
+
+  The computer starts from the Sprites base image: Ubuntu with systemd, and a user named `sprite`
+  who can use `sudo`. The image has git, `gh`, mise, Node, Bun, Deno, Python with uv, Go, Rust, Ruby,
+  Java, Erlang and Elixir, and C and C++ compilers. The template's setup adds Postgres, Redis and
+  Docker, which run as services, and ffmpeg, cmake, pnpm, and Playwright with Chromium, so
+  `wardrik-app-screenshot` and `wardrik-app-record` work. Commands run in `/home/sprite/workspace`.
+  An agent installs another version of a language with mise, such as `mise use node@24`.
+
+  Postgres answers on `localhost` to the user `postgres` with the password `postgres`, and to
+  `sprite`, who has a database of the same name, without one. Playwright is installed in
+  `/home/sprite`, so a script anywhere in that folder finds it whichever Node it runs on.
+
+  Preparing the template takes about two minutes. Each computer after that starts in seconds.
+
+      templates: [linux: WardrikComputer.Sprites.base_template()]
+  """
+  @spec base_template() :: keyword()
+  def base_template do
+    [
+      image: @base_image,
+      setup: @base_setup,
+      directory: "/home/sprite/workspace",
+      cpus: 4,
+      memory_gb: 8
+    ]
+  end
+
   @impl true
   def open(%Computer{} = computer, opts) do
     with {:ok, client} <- new_client(opts),

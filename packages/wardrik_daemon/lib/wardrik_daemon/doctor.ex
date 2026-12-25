@@ -123,9 +123,12 @@ defmodule WardrikDaemon.Doctor do
   end
 
   defp sprites(%Config.Computers{adapter: {adapter, sprites}, templates: templates}, opts) do
+    declared = List.delete(templates, Config.Computers.build_linux())
+    held? = "SPRITES_TOKEN" in Keyword.get(opts, :held, [])
+
     if Keyword.has_key?(sprites, :token),
       do: check_token(adapter, [req_options: req_options(opts)] ++ sprites),
-      else: check_saved_token(templates, "SPRITES_TOKEN" in Keyword.get(opts, :held, []))
+      else: check_saved_token(declared, held?)
   end
 
   defp check_saved_token(_templates, true), do: [{:ok, "sprites", "computers have a token"}]

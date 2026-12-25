@@ -24,6 +24,9 @@ defmodule WardrikDaemon.Config.Computers do
       `SPRITES_TOKEN`, sealed `--for api_key`. See `WardrikComputer.Sprites`.
     * Owners can also save computers while the daemon runs. See `WardrikDaemon.OwnedComputers`.
     * A computer no entry in `orgs` lists is the deployment's org's.
+
+  One computer is built in: `linux`, from `WardrikComputer.Sprites.base_template/0`. It can build and
+  check most projects from scratch. An entry named `linux` in `computers` replaces it.
   """
 
   alias WardrikComputer.Template
@@ -55,14 +58,28 @@ defmodule WardrikDaemon.Config.Computers do
   """
   @spec read(map(), keyword(), {module(), keyword()} | nil) :: {:ok, t()} | {:error, String.t()}
   def read(section, sprites, storage) do
-    with {:ok, templates} <- Options.each(section, &read_template/2) do
+    with {:ok, declared} <- Options.each(section, &read_template/2) do
       {:ok,
        %__MODULE__{
          adapter: {WardrikComputer.Sprites, sprites},
-         templates: templates,
+         templates: add_built_in(declared),
          storage: storage
        }}
     end
+  end
+
+  defp add_built_in(declared) do
+    if List.keymember?(declared, "linux", 0),
+      do: declared,
+      else: [build_linux() | declared]
+  end
+
+  @doc "Returns the built-in computer `linux`, by name, as `templates` holds it."
+  @spec build_linux() :: {String.t(), keyword()}
+  def build_linux do
+    template = WardrikComputer.Sprites.base_template()
+    schema = Template.schema()
+    {"linux", NimbleOptions.validate!(template, schema)}
   end
 
   @doc "Returns the name of each computer."

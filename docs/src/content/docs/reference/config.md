@@ -345,6 +345,10 @@ computers:
 Agents reference a computer by its name, as `tools: [app]`. Orgs and users add their own with
 [`wardrik computer save`](/reference/cli/#computers). See [Give agents computers](/build/computers/).
 
+One computer is built in: `linux`, which can build and check most projects from scratch. An entry
+named `linux` in `computers` replaces it. See
+[Use the built-in computer](/build/computers/#use-the-built-in-computer).
+
 ## runners
 
 ```yaml
