@@ -183,6 +183,14 @@ defmodule WardrikDaemon.Config do
                   type: :string,
                   doc: "Where the Sprites API is. `https://api.sprites.dev` unless set."
                 ],
+                registries: [
+                  type: {:map, :string, :string},
+                  doc:
+                    "The private registries that computers' images come from, as each " <>
+                      "registry's host and the name of the deployment's secret that holds its " <>
+                      "login, `USER:TOKEN`, sealed for `api_key`, such as " <>
+                      "`{ghcr.io: GHCR_LOGIN}`. Docker Hub's host is `docker.io`."
+                ],
                 prefix: [
                   type: :string,
                   default: "wardrik",

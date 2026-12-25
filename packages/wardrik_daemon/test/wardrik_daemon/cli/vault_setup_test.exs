@@ -159,6 +159,21 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
     refute Enum.any?(secrets, &(&1.name == "SPRITES_TOKEN"))
   end
 
+  test "lists the login of each registry that sprites names", context do
+    dirs = Dirs.new(context.env)
+
+    write(
+      context,
+      "config.yaml",
+      "sprites: {token: t, registries: {ghcr.io: GHCR_LOGIN}}\ncomputers: {app: {image: node}}\n"
+    )
+
+    assert %Secret{purpose: "api_key", uses: ["computers' images from ghcr.io"]} =
+             dirs
+             |> RequiredSecrets.list()
+             |> Enum.find(&(&1.name == "GHCR_LOGIN"))
+  end
+
   test "says when nothing is missing", context do
     context
     |> config_path("agents/scout.md")

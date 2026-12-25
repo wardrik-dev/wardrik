@@ -153,12 +153,99 @@ defmodule WardrikComputer.SpritesTest do
       assert_received {"POST", "/v1/sprites/wardrik-prepared/policy/network", body, _conn}
 
       assert JSON.decode!(body) == %{
-               "rules" => [%{"domain" => "github.com", "action" => "allow"}]
+               "rules" => [
+                 %{"domain" => "github.com", "action" => "allow"},
+                 %{"domain" => "*.docker.io", "action" => "allow"},
+                 %{"domain" => "production.cloudflare.docker.com", "action" => "allow"}
+               ]
              }
 
       assert_received {"POST", "/v1/sprites/wardrik-prepared/fork", body, _conn}
       name = "wardrik-" <> context.computer.id
       assert JSON.decode!(body) == %{"id" => "ready", "new_sprite_name" => name}
+    end
+
+    test "logs in to an image's registry, and lets the computer reach its hosts", context do
+      fork = answer_in_turn([refuse(404, "checkpoint_not_found"), accept_fork()])
+
+      answer(context, fn
+        "GET", _path -> none()
+        "POST", "/v1/sprites" -> {201, %{}}
+        "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, "finished 0\n")
+        "POST", "/v1/sprites/wardrik-prepared/fork" -> fork.()
+        "POST", _path -> {200, [%{type: "complete"}]}
+      end)
+
+      template = %{context.computer.template | image: "ghcr.io/acme/app:1"}
+      computer = %{context.computer | template: template}
+      vault = {WardrikComputer.Test.Vault, %{"GHCR_LOGIN" => {:ok, "bot:s3cret"}}}
+
+      opts =
+        context.opts ++
+          [
+            registries: %{"ghcr.io" => "GHCR_LOGIN"},
+            keys: vault,
+            principal: %Wardrik.Principal{id: "acme"}
+          ]
+
+      assert Sprites.open(computer, opts) == :ok
+
+      assert_received {"POST", "/v1/sprites", body, _conn}
+      assert %{"config" => %{"image_auth" => auth}} = JSON.decode!(body)
+      assert Base.decode64!(auth) == "bot:s3cret"
+
+      assert_received {"POST", "/v1/sprites/wardrik-prepared/policy/network", body, _conn}
+      domains = for rule <- JSON.decode!(body)["rules"], do: rule["domain"]
+      assert domains == ["github.com", "ghcr.io", "pkg-containers.githubusercontent.com"]
+    end
+
+    test "sends no login for another registry, and lets the computer reach its host", context do
+      fork = answer_in_turn([refuse(404, "checkpoint_not_found"), accept_fork()])
+
+      answer(context, fn
+        "GET", _path -> none()
+        "POST", "/v1/sprites" -> {201, %{}}
+        "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, "finished 0\n")
+        "POST", "/v1/sprites/wardrik-prepared/fork" -> fork.()
+        "POST", _path -> {200, [%{type: "complete"}]}
+      end)
+
+      template = %{context.computer.template | image: "registry.acme.dev:5000/app:1"}
+      computer = %{context.computer | template: template}
+      opts = context.opts ++ [registries: %{"ghcr.io" => "GHCR_LOGIN"}]
+
+      assert Sprites.open(computer, opts) == :ok
+
+      assert_received {"POST", "/v1/sprites", body, _conn}
+      refute Map.has_key?(JSON.decode!(body)["config"], "image_auth")
+
+      assert_received {"POST", "/v1/sprites/wardrik-prepared/policy/network", body, _conn}
+      domains = for rule <- JSON.decode!(body)["rules"], do: rule["domain"]
+      assert domains == ["github.com", "registry.acme.dev:5000"]
+    end
+
+    test "says which image can't be pulled when its registry's login is missing", context do
+      answer(context, fn
+        "GET", _path -> none()
+        "POST", _fork -> refuse(404, "checkpoint_not_found")
+      end)
+
+      vault = {WardrikComputer.Test.Vault, %{"HUB_LOGIN" => {:error, :not_found}}}
+
+      opts =
+        context.opts ++
+          [
+            registries: %{"docker.io" => "HUB_LOGIN"},
+            keys: vault,
+            principal: %Wardrik.Principal{id: "acme"}
+          ]
+
+      assert Sprites.open(context.computer, opts) ==
+               {:error,
+                "The image node:24 can't be pulled, because there's no HUB_LOGIN. " <>
+                  "Ask a person to save one. It works at once."}
+
+      refute "POST /v1/sprites" in requests()
     end
 
     test "does nothing for a computer that's there, and forks a prepared one", context do
@@ -222,6 +309,9 @@ defmodule WardrikComputer.SpritesTest do
         ])
 
       answer(context, fn
+        "GET", "/v1/sprites/wardrik-prepared" ->
+          {200, %{status: "running"}}
+
         "GET", _path ->
           none()
 
@@ -248,6 +338,24 @@ defmodule WardrikComputer.SpritesTest do
                "POST /v1/sprites/wardrik-prepared/checkpoint",
                "POST /v1/sprites/wardrik-prepared/fork"
              ]
+    end
+
+    test "waits while the Sprite of a preparation that failed is deleted", context do
+      prepared = answer_in_turn([{200, %{status: "deleting"}}])
+      fork = answer_in_turn([none(), none(), accept_fork()])
+      created = answer_in_turn([refuse(409, "already_exists"), {201, %{}}])
+
+      answer(context, fn
+        "GET", "/v1/sprites/wardrik-prepared" -> prepared.()
+        "GET", _path -> none()
+        "POST", "/v1/sprites" -> created.()
+        "POST", "/v1/sprites/wardrik-prepared/exec" -> exec(0, "finished 0\n")
+        "POST", "/v1/sprites/wardrik-prepared/fork" -> fork.()
+        "POST", _path -> {200, [%{type: "complete"}]}
+      end)
+
+      assert Sprites.open(context.computer, context.opts) == :ok
+      assert Enum.count(requests(), &(&1 == "POST /v1/sprites")) == 2
     end
 
     test "a template open to every domain sets no rules", context do

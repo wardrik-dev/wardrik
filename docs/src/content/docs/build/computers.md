@@ -117,6 +117,26 @@ the computer's owner.
 
 An agent can read every secret that its commands get. Use narrow credentials that expire soon.
 
+## Use an image from a private registry
+
+Name the registry in `config.yaml`, with the deployment's secret that holds its login:
+
+```yaml
+sprites:
+  registries: {ghcr.io: GHCR_LOGIN}
+```
+
+Seal the login as `USER:TOKEN`, such as a GitHub user name and a token that can read packages:
+
+```sh
+wardrik vault put GHCR_LOGIN --for api_key
+```
+
+Each computer whose image comes from `ghcr.io` then pulls with that login, such as
+`--image ghcr.io/acme/app:1`. Docker Hub's host is `docker.io`. A new login works at once, but you
+can't add a registry while Wardrik runs, because `sprites` is read from `config.yaml` when Wardrik
+starts.
+
 ## Let agents share screenshots and videos
 
 Say where to keep the files, and each agent with a computer also gets a tool such as `app__share`.
@@ -246,7 +266,8 @@ A computer can reach every domain unless you list the ones it needs:
 wardrik computer save app --image node:24-bookworm --network github.com --network registry.npmjs.org
 ```
 
-`--setup` commands can always reach every domain.
+`--setup` commands can always reach every domain. The computer can also reach the hosts that its image's registry serves the
+image from, so you don't list those.
 
 ## Choose who can use it
 

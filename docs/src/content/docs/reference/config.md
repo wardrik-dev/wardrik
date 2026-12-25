@@ -342,6 +342,7 @@ computers:
 | `token` | the access token; default: the deployment's secret `SPRITES_TOKEN`, sealed `--for api_key` |
 | `prefix` | how the names of this deployment's computers start; default `wardrik` |
 | `base_url` | the URL of the Sprites API, such as a proxy of your own |
+| `registries` | private registries that images come from, as each registry's host and the deployment's secret that holds its login, `USER:TOKEN`, such as `{ghcr.io: GHCR_LOGIN}`. Docker Hub's host is `docker.io`. |
 
 Agents reference a computer by its name, as `tools: [app]`. Orgs and users add their own with
 [`wardrik computer save`](/reference/cli/#computers). See [Give agents computers](/build/computers/).

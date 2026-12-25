@@ -22,6 +22,9 @@ defmodule WardrikDaemon.Config.Computers do
       `WardrikDaemon.Keys`.
     * They run on `sprites`. Without a `token` there, they use the deployment's secret
       `SPRITES_TOKEN`, sealed `--for api_key`. See `WardrikComputer.Sprites`.
+    * An image from a private registry needs the registry in `sprites.registries`, such as
+      `{ghcr.io: GHCR_LOGIN}`, and the deployment's secret it names, `USER:TOKEN`, sealed
+      `--for api_key`.
     * Owners can also save computers while the daemon runs. See `WardrikDaemon.OwnedComputers`.
     * A computer no entry in `orgs` lists is the deployment's org's.
 
