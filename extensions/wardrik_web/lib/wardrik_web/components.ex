@@ -164,6 +164,10 @@ defmodule WardrikWeb.Components do
   attr :agent, :boolean, default: false
   attr :open, :any, default: nil
 
+  attr :timezone, :string,
+    default: "Etc/UTC",
+    doc: "The deployment's time zone, for each row's time."
+
   @spec events(map()) :: Phoenix.LiveView.Rendered.t()
   def events(assigns) do
     ~H"""
@@ -177,6 +181,7 @@ defmodule WardrikWeb.Components do
         dashboard={@dashboard}
         agent={@agent}
         run={@open && @open.(event)}
+        timezone={@timezone}
       />
     </div>
     """
@@ -200,6 +205,10 @@ defmodule WardrikWeb.Components do
   attr :agent, :boolean, default: false
   attr :names, :map, default: %{}, doc: "Names of agents and people by ID."
 
+  attr :timezone, :string,
+    default: "Etc/UTC",
+    doc: "The deployment's time zone, for each row's time."
+
   @spec event_stream(map()) :: Phoenix.LiveView.Rendered.t()
   def event_stream(assigns) do
     ~H"""
@@ -212,6 +221,7 @@ defmodule WardrikWeb.Components do
         dashboard={@dashboard}
         agent={@agent}
         names={@names}
+        timezone={@timezone}
       />
     </div>
     """
@@ -227,12 +237,13 @@ defmodule WardrikWeb.Components do
   attr :agent, :boolean, required: true
   attr :names, :map, default: %{}
   attr :run, :string, default: nil, doc: "The path of the event's run."
+  attr :timezone, :string, required: true
 
   defp event_row(assigns) do
     ~H"""
     <details class="row" id={@id}>
       <summary>
-        <span class="when" title={@event["time"]}>{ago(@event["time"])}</span>
+        <span class="when" title={write_full(@event["time"], @timezone)}>{ago(@event["time"])}</span>
         <code class="type">{String.replace_prefix(@event["type"] || "", "wardrik.", "")}</code>
         <.link
           :if={@agent && @dashboard && @event["agent"]}
@@ -530,34 +541,83 @@ defmodule WardrikWeb.Components do
   defp percent_text(percent), do: "#{round(percent)}%"
 
   @doc """
-  An ISO 8601 time, shown in the reader's own time zone: the time of day for today, and the date
-  with it for an older day. The full date and time shows on hover. The page shows the time in UTC
-  until its script has run, and nothing for a `nil` time.
+  An ISO 8601 time, shown in the deployment's time zone `zone`: the time of day for today,
+  "Yesterday" and the time for yesterday, and the date with the time for an older day. The full
+  date, time and zone show on hover. A person whose browser is in another zone also sees the zone's
+  abbreviation beside the time, such as "PST". Nothing shows for a `nil` time.
   """
   attr :id, :string, required: true
   attr :at, :string, required: true, doc: "The ISO 8601 time, or `nil`."
+  attr :zone, :string, default: "Etc/UTC", doc: "The deployment's IANA time zone."
   attr :class, :string, default: nil
 
   @spec local_time(map()) :: Phoenix.LiveView.Rendered.t()
   def local_time(%{at: nil} = assigns), do: ~H""
 
   def local_time(assigns) do
+    assigns = assign(assigns, :shown, show_time(assigns.at, assigns.zone, DateTime.utc_now()))
+
     ~H"""
     <time
       id={@id}
       class={@class}
       datetime={@at}
-      title={@at}
+      title={@shown.full}
+      data-zone={@zone}
       phx-hook="LocalTime"
       phx-update="ignore"
-    >{write_utc(@at)}</time>
+    >{@shown.short}<span class="zone">{" " <> @shown.zone}</span></time>
     """
   end
 
-  defp write_utc(time) do
-    case DateTime.from_iso8601(time) do
-      {:ok, at, _offset} -> Calendar.strftime(at, "%b %-d, %H:%M UTC")
-      {:error, _reason} -> time
+  @doc """
+  Returns how `local_time/1` shows the ISO 8601 time `at` in `zone` at `now`: `:short`, `:full`
+  and the zone's abbreviation as `:zone`.
+
+      iex> WardrikWeb.Components.show_time("2026-12-24T18:48:00Z", "America/Los_Angeles", ~U[2026-12-24 20:00:00Z])
+      %{short: "10:48 AM", full: "Thursday, December 24, 2026, 10:48 AM PST (America/Los_Angeles)", zone: "PST"}
+  """
+  @spec show_time(String.t(), String.t(), DateTime.t()) :: %{
+          short: String.t(),
+          full: String.t(),
+          zone: String.t()
+        }
+  def show_time(at, zone, now) do
+    {:ok, utc, _offset} = DateTime.from_iso8601(at)
+    local = DateTime.shift_zone!(utc, zone, Tz.TimeZoneDatabase)
+    today = DateTime.shift_zone!(now, zone, Tz.TimeZoneDatabase)
+    clock = Calendar.strftime(local, "%-I:%M %p")
+
+    %{
+      short: write_day(DateTime.to_date(local), DateTime.to_date(today), local) <> clock,
+      full:
+        Calendar.strftime(local, "%A, %B %-d, %Y, ") <> clock <> " #{local.zone_abbr} (#{zone})",
+      zone: local.zone_abbr
+    }
+  end
+
+  @doc """
+  Returns the ISO 8601 time `at` in full in `zone`, for a hover title, or `nil` for a `nil` time.
+
+      iex> WardrikWeb.Components.write_full("2026-12-24T18:48:00Z", "America/Los_Angeles")
+      "Thursday, December 24, 2026, 10:48 AM PST (America/Los_Angeles)"
+  """
+  @spec write_full(String.t() | nil, String.t()) :: String.t() | nil
+  def write_full(nil, _zone), do: nil
+
+  def write_full(at, zone) do
+    at
+    |> show_time(zone, DateTime.utc_now())
+    |> Map.fetch!(:full)
+  end
+
+  defp write_day(date, date, _local), do: ""
+
+  defp write_day(date, today, local) do
+    cond do
+      Date.diff(today, date) == 1 -> "Yesterday "
+      date.year == today.year -> Calendar.strftime(local, "%b %-d, ")
+      true -> Calendar.strftime(local, "%b %-d, %Y, ")
     end
   end
 

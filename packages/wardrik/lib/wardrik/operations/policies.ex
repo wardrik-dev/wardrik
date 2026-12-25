@@ -112,7 +112,7 @@ defmodule Wardrik.Operations.Policies do
 
     for {name, named} <- Enum.group_by(kept, & &1.name),
         %{fields: fields} <- [Owned.choose(wardrik, principal, named, @use)],
-        {:ok, policy} <- [Wardrik.Policy.decode(fields, name: name)],
+        {:ok, policy} <- [Wardrik.Policy.decode(fields, name: name, timezone: wardrik.timezone)],
         into: %{},
         do: {name, policy}
   end

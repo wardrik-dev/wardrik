@@ -324,6 +324,10 @@ defmodule WardrikWeb.PageChat do
   attr :working, :boolean, required: true
   attr :prompts, :list, required: true
 
+  attr :timezone, :string,
+    default: "Etc/UTC",
+    doc: "The deployment's time zone: the page's `@timezone`."
+
   attr :hint, :string,
     default: "The assistant sees this page. Ask it to add or change something here."
 
@@ -358,7 +362,7 @@ defmodule WardrikWeb.PageChat do
               {prompt}
             </button>
           </div>
-          <Timeline.timeline items={@items} more={@more} chat={true} empty="" />
+          <Timeline.timeline items={@items} more={@more} chat={true} timezone={@timezone} empty="" />
           <.live_component module={WardrikWeb.Drafts} id="drafts" chat={true} />
           <div :if={@working} id="page-chat-working" class="working" role="status">
             <span class="dot-pulse" aria-hidden="true"></span> Working…

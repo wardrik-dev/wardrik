@@ -199,7 +199,7 @@ defmodule Wardrik.Operations.Workflows do
 
     wardrik
     |> Engine.triggers()
-    |> Wardrik.Triggers.put(Owned.reference(owner, name), triggers)
+    |> Wardrik.Triggers.put(Owned.reference(owner, name), triggers, timezone: wardrik.timezone)
   end
 
   defp list_triggers(entry) do

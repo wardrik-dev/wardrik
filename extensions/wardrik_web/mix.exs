@@ -80,6 +80,7 @@ defmodule WardrikWeb.MixProject do
       {:mdex_native, "~> 0.5"},
       {:yaml_elixir, "~> 2.12"},
       {:ymlr, "~> 5.1"},
+      {:tz, "~> 0.28"},
       {:lazy_html, "~> 0.1", only: :test},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},

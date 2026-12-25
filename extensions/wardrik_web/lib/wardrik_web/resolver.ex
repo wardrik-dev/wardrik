@@ -66,5 +66,14 @@ defmodule WardrikWeb.Resolver do
   """
   @callback models(Request.t(), opts :: term()) :: [{name :: String.t(), id :: String.t()}]
 
-  @optional_callbacks names: 3, models: 2
+  @doc """
+  Returns the deployment's IANA time zone, such as `"America/Los_Angeles"`. Pages show times in it,
+  and name the zone beside each time for a person whose browser is in another zone. Optional:
+  without it, pages show times in `"Etc/UTC"`.
+
+      def timezone(_request, _opts), do: "America/Los_Angeles"
+  """
+  @callback timezone(Request.t(), opts :: term()) :: String.t()
+
+  @optional_callbacks names: 3, models: 2, timezone: 2
 end

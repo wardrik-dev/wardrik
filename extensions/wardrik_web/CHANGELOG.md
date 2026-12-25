@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Pages show times in the deployment's time zone, which a resolver gives with its new optional
+  `c:WardrikWeb.Resolver.timezone/2`. A person whose browser is in another zone sees the zone's
+  abbreviation beside each time, such as "PST", and every time's hover text names the zone in full.
+- The Settings page has a field for the deployment's time zone.
+- `WardrikWeb.Timeline.timeline/1`, `WardrikWeb.PageChat.drawer/1` and the event lists take
+  `timezone`.
+
 ## 0.1.20 (2026-12-24)
 
 - Each message in a chat shows the time it was sent, quietly, in the reader's own time zone: the

@@ -130,6 +130,27 @@ defmodule Wardrik.TriggersTest do
       assert Wardrik.Triggers.list(triggers, @agent) == []
     end
 
+    test "reads triggers without a timezone in the agent's, and moves them when it changes", %{
+      triggers: triggers
+    } do
+      fields = [%{"name" => "a", "every" => "0 9 * * *", "prompt" => "Go."}]
+      :ok = Wardrik.Triggers.put(triggers, @agent, fields, timezone: "America/Los_Angeles")
+
+      assert [{%Trigger{timezone: "America/Los_Angeles"}, la}] =
+               Wardrik.Triggers.list(triggers, @agent)
+
+      assert %DateTime{hour: 9} =
+               DateTime.shift_zone!(la, "America/Los_Angeles", Tz.TimeZoneDatabase)
+
+      :ok = Wardrik.Triggers.put(triggers, @agent, fields, timezone: "Europe/Berlin")
+
+      assert [{%Trigger{timezone: "Europe/Berlin"}, berlin}] =
+               Wardrik.Triggers.list(triggers, @agent)
+
+      assert %DateTime{hour: 9} =
+               DateTime.shift_zone!(berlin, "Europe/Berlin", Tz.TimeZoneDatabase)
+    end
+
     test "sets and removes one trigger, and says what doesn't read", %{triggers: triggers} do
       assert {:ok, %Trigger{name: "hook"}} =
                Wardrik.Triggers.set(triggers, @agent, %{

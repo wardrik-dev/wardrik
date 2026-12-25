@@ -29,7 +29,8 @@ defmodule Wardrik.Triggers.Trigger do
     * `prompt` - what the agent is asked.
     * `prompt_file` - a file the agent is told to read and follow.
     * `name` - no `/`, `:` or whitespace. Defaults to `trigger-1`, `trigger-2`, ... by position.
-    * `timezone` - the zone a cron expression or `at` is read in. Defaults to `"Etc/UTC"`.
+    * `timezone` - the zone a cron expression or `at` is read in. Defaults to `decode/2`'s
+      `:timezone`.
     * `overlap` - what a run does while the agent is busy. `"skip"` leaves it alone, `"queue"` asks
       anyway, and `"settle"` cancels a turn waiting on an answer nobody gave, then asks, and skips
       otherwise. Defaults to `"skip"`, or `"queue"` for `at` or a webhook.
@@ -111,14 +112,21 @@ defmodule Wardrik.Triggers.Trigger do
     * `:sources` - the `Wardrik.Triggers.Source`s a trigger may poll, each as `{module, opts}`
       and read by its key. Defaults to `[{Wardrik.Triggers.Feed, []}]`.
     * `:index` - the trigger's position, for its default name. Defaults to `1`.
+    * `:timezone` - the zone for a trigger without a `"timezone"` of its own, such as its agent's.
+      Defaults to `"Etc/UTC"`.
   """
-  @spec decode(map(), sources: [{module(), keyword()}], index: pos_integer()) ::
+  @spec decode(map(),
+          sources: [{module(), keyword()}],
+          index: pos_integer(),
+          timezone: String.t()
+        ) ::
           {:ok, t()} | {:error, String.t()}
   def decode(fields, opts \\ [])
 
   def decode(fields, opts) when is_map(fields) do
     sources = Keyword.get(opts, :sources, [{Feed, []}])
     index = Keyword.get(opts, :index, 1)
+    zone = Keyword.get(opts, :timezone, "Etc/UTC")
 
     with :ok <- check_keys(fields, sources),
          {:ok, name} <- name(Map.get(fields, "name", "trigger-#{index}")),
@@ -141,7 +149,7 @@ defmodule Wardrik.Triggers.Trigger do
          prompt_file: fields["prompt_file"],
          webhook: webhook,
          ask_in: fields["ask_in"],
-         timezone: Map.get(fields, "timezone", "Etc/UTC"),
+         timezone: Map.get(fields, "timezone", zone),
          overlap: overlap,
          missed: missed,
          jitter: Map.get(fields, "jitter", 0),

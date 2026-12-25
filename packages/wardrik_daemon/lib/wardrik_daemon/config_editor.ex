@@ -1,7 +1,7 @@
 defmodule WardrikDaemon.ConfigEditor do
   @moduledoc """
   Reads and saves the settings that people can change while the daemon runs: how much each node
-  takes on, timeouts, the model gateway, model endpoints, the defaults for agents, where computers run,
+  takes on, timeouts, the time zone, the model gateway, model endpoints, the defaults for agents, where computers run,
   where the files that agents share are kept, where events are posted, the orgs and what their
   agents get, and which agents' workspaces others mount.
 

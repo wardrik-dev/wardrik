@@ -52,17 +52,36 @@ defmodule WardrikDaemon.Doctor.Agents do
     failures = Enum.flat_map(read, &unread(&1, records, wardrik, schema))
     :ok = Supervisor.stop(running)
 
-    case failures do
-      [] ->
-        [
-          {:ok, "agents",
-           "#{pluralize(length(files), "agent file")} and #{pluralize(map_size(policies), "policy")} read"}
-        ]
-
-      failures ->
-        failures
-    end
+    report(failures, files, policies) ++ suggest_zone(config, read)
   end
+
+  defp report([], files, policies),
+    do: [
+      {:ok, "agents",
+       "#{pluralize(length(files), "agent file")} and #{pluralize(map_size(policies), "policy")} read"}
+    ]
+
+  defp report(failures, _files, _policies), do: failures
+
+  defp suggest_zone(config, read) do
+    zones =
+      for {_path, {:ok, _record, definition}} <- read,
+          %{"timezone" => zone} <- Map.get(definition, "triggers", []),
+          uniq: true,
+          do: zone
+
+    config.wardrik
+    |> Keyword.get(:timezone, "Etc/UTC")
+    |> describe_zones(zones)
+  end
+
+  defp describe_zones("Etc/UTC", [zone]) when zone != "Etc/UTC",
+    do: [
+      {:warn, "timezone",
+       "every trigger that sets a time zone uses #{zone}, but the deployment's is Etc/UTC. Set timezone: #{zone} in config.yaml or on the dashboard's Settings page, so agents, the triggers that set none and the dashboard use it too"}
+    ]
+
+  defp describe_zones(_timezone, _zones), do: []
 
   # Each file has a name of its own, so none is taken.
   defp record(records, {:ok, agent, definition}) do

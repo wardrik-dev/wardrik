@@ -4,6 +4,36 @@ defmodule WardrikWeb.ComponentsTest do
   import Phoenix.LiveViewTest
   import WardrikWeb.Components
 
+  doctest WardrikWeb.Components, only: [show_time: 3, write_full: 2]
+
+  test "shows a time in the deployment's zone, with the day when it isn't today" do
+    now = ~U[2026-12-24 20:00:00Z]
+    zone = "America/Los_Angeles"
+
+    assert %{short: "Yesterday 4:30 PM", zone: "PST"} =
+             show_time("2026-12-24T00:30:00Z", zone, now)
+
+    assert %{short: "Dec 3, 9:05 AM"} = show_time("2026-12-03T17:05:00Z", zone, now)
+
+    assert %{short: "Jul 4, 2025, 9:05 AM", zone: "PDT"} =
+             show_time("2025-07-04T16:05:00Z", zone, now)
+
+    assert %{short: "8:00 PM", zone: "UTC"} = show_time("2026-12-24T20:00:00Z", "Etc/UTC", now)
+  end
+
+  test "marks a time with its zone, for the script to show to a reader in another zone" do
+    html =
+      render_component(&local_time/1,
+        id: "t",
+        at: "2026-12-24T18:48:00Z",
+        zone: "America/Los_Angeles"
+      )
+
+    assert html =~ ~s(data-zone="America/Los_Angeles")
+    assert html =~ ~s(phx-hook="LocalTime")
+    assert html =~ ~s(<span class="zone"> PST</span>)
+  end
+
   test "names the deployment and the signed-in person in the owner picker, with counts" do
     html =
       render_component(&owner_picker/1,

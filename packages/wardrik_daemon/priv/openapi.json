@@ -1867,6 +1867,10 @@
             ],
             "description": "The seconds a turn waits for a person's decision before its pending calls are rejected. 259200, which is 3 days, unless set."
           },
+          "timezone": {
+            "type": "string",
+            "description": "The deployment's IANA time zone, such as America/Los_Angeles. Etc/UTC unless set. Agents work in it unless an agent sets its own timezone, and triggers, workflow schedules and budgets without a timezone read their times in it. The dashboard shows times in it."
+          },
           "retention": {
             "oneOf": [
               {

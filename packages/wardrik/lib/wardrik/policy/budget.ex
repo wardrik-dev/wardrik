@@ -33,8 +33,8 @@ defmodule Wardrik.Policy.Budget do
     * `:usd` - the limit in US dollars.
     * `:tokens` - the limit in tokens, input and output together.
     * `:per` - `:turn`, `:day`, `:week`, `:month` or `:total`. `:day` by default.
-    * `:timezone` - where a day, week or month begins. Weeks begin on Monday. `"Etc/UTC"` by
-      default.
+    * `:timezone` - where a day, week or month begins. Weeks begin on Monday. Defaults to the
+      deployment's time zone, Wardrik's `:timezone`.
     * `:grant` - how much more an approval allows, as `[usd: 2.00]`. Another limit's worth by
       default.
     * `:price` - dollars per million tokens, as `[input: 0.60, output: 2.20]`, for calls that report
@@ -83,9 +83,18 @@ defmodule Wardrik.Policy.Budget do
   @amounts %{"usd" => :usd, "tokens" => :tokens}
   @prices %{"input" => :input, "output" => :output}
 
-  @doc "Reads a budget from a map with string keys, such as one parsed from YAML."
-  @spec decode(map()) :: {:ok, t()} | {:error, String.t()}
-  def decode(fields) when is_map(fields) do
+  @doc """
+  Reads a budget from a map with string keys, such as one parsed from YAML.
+
+  ## Options
+
+    * `:timezone` - the budget's time zone when `fields` has no `"timezone"`. Defaults to
+      `"Etc/UTC"`.
+  """
+  @spec decode(map(), timezone: String.t()) :: {:ok, t()} | {:error, String.t()}
+  def decode(fields, opts \\ [])
+
+  def decode(fields, opts) when is_map(fields) do
     with :ok <- Read.check_known(fields, @fields, "a budget"),
          {:ok, per} <- Read.choice(fields, "per", @periods, :day),
          {:ok, on_exhausted} <- Read.choice(fields, "on_exhausted", @exhausted, :ask),
@@ -96,7 +105,7 @@ defmodule Wardrik.Policy.Budget do
          usd: fields["usd"],
          tokens: fields["tokens"],
          per: per,
-         timezone: Map.get(fields, "timezone", "Etc/UTC"),
+         timezone: Map.get(fields, "timezone", Keyword.get(opts, :timezone, "Etc/UTC")),
          grant: grant || [],
          price: price,
          on_exhausted: on_exhausted
@@ -104,7 +113,7 @@ defmodule Wardrik.Policy.Budget do
     end
   end
 
-  def decode(_fields), do: {:error, "a budget is a map of #{Enum.join(@fields, ", ")}"}
+  def decode(_fields, _opts), do: {:error, "a budget is a map of #{Enum.join(@fields, ", ")}"}
 
   @doc "Encodes a budget as the map `decode/1` reads. Leaves out what the budget doesn't set."
   @spec to_json(t()) :: map()

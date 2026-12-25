@@ -139,6 +139,7 @@ defmodule WardrikWeb.OperationLive do
           <header>Events <.live live={@live} stopped={@stopped} /></header>
           <div class="body">
             <.event_stream
+              timezone={@timezone}
               events={@streams.events}
               empty="Waiting for events."
               dashboard={@dashboard}

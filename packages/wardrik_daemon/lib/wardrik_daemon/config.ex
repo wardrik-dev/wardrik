@@ -22,6 +22,7 @@ defmodule WardrikDaemon.Config do
     :deployment,
     :idle_timeout,
     :approval_timeout,
+    :timezone,
     :retention,
     :triggers,
     :agents,

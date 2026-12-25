@@ -92,6 +92,7 @@ notify:
 | `deployment` | `local` | the deployment name in each event's `source` |
 | `idle_timeout` | `900` | the seconds an agent stays idle before it sleeps, or `infinity` |
 | `approval_timeout` | `259200` | the seconds a turn waits for a person's decision before its pending calls are rejected, or `infinity`. See [When nobody answers](/concepts/approvals/#when-nobody-answers) |
+| `timezone` | `Etc/UTC` | the deployment's IANA time zone, such as `America/Los_Angeles`. Agents work in it unless an agent file sets `timezone`, triggers, workflow schedules and budgets without a `timezone` read their times in it, and the dashboard shows times in it. People can also change it on the dashboard's Settings page, with `wardrik config save`, or over HTTP |
 | `retention` | `30` | days to keep events, or `infinity` |
 | `triggers` | `{}` | trigger options, such as `req_options` for fetching feeds |
 | [`cluster`](#cluster) | one node | the nodes that run as one |

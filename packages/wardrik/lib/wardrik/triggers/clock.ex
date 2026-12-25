@@ -56,6 +56,17 @@ defmodule Wardrik.Triggers.Clock do
   def instant?({:at, %DateTime{}}), do: true
   def instant?(_clock), do: false
 
+  @doc """
+  Returns `{:ok, timezone}` if `timezone` names a time zone, as `Europe/Berlin`, or
+  `{:error, message}`. Wardrik's `:timezone` option is checked with it.
+  """
+  @spec check_zone(term()) :: {:ok, String.t()} | {:error, String.t()}
+  def check_zone(timezone) do
+    if is_binary(timezone) and zone?(timezone),
+      do: {:ok, timezone},
+      else: {:error, "#{inspect(timezone)} is not a time zone, such as America/Los_Angeles"}
+  end
+
   @doc "Returns whether `timezone` names a time zone, as `Europe/Berlin`."
   @spec zone?(String.t()) :: boolean()
   def zone?(timezone), do: match?({:ok, _now}, DateTime.now(timezone, Tz.TimeZoneDatabase))

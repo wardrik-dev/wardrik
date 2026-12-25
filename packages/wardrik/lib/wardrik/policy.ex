@@ -115,6 +115,8 @@ defmodule Wardrik.Policy do
   ## Options
 
     * `:name` - names the policy in each `Wardrik.Policy.Decision`.
+    * `:timezone` - where the budget's days, weeks and months begin when the budget doesn't set
+      `timezone`. Defaults to `"Etc/UTC"`.
   """
   @spec new!(keyword() | map(), keyword()) :: t()
   def new!(fields, opts \\ []) do
@@ -139,7 +141,7 @@ defmodule Wardrik.Policy do
   def decode(fields, opts \\ [])
 
   def decode(fields, opts) when is_map(fields) do
-    opts = Keyword.validate!(opts, [:name])
+    opts = Keyword.validate!(opts, [:name, timezone: "Etc/UTC"])
 
     with :ok <- Read.check_known(fields, @keys, "a policy"),
          {:ok, rules} <- Rules.decode(fields),
@@ -147,7 +149,7 @@ defmodule Wardrik.Policy do
            fields
            |> Map.get("default", :allow)
            |> Default.decode(),
-         {:ok, budget} <- handle_decode(Budget, fields["budget"]),
+         {:ok, budget} <- decode_budget(fields["budget"], opts[:timezone]),
          {:ok, judge} <- handle_decode(Judge, fields["judge"]) do
       {:ok,
        %__MODULE__{
@@ -251,6 +253,9 @@ defmodule Wardrik.Policy do
 
   defp handle_decode(_module, nil), do: {:ok, nil}
   defp handle_decode(module, fields), do: module.decode(fields)
+
+  defp decode_budget(nil, _timezone), do: {:ok, nil}
+  defp decode_budget(fields, timezone), do: Budget.decode(fields, timezone: timezone)
 
   defp budget(budget) do
     budget

@@ -76,8 +76,10 @@ defmodule WardrikDaemon.Packs do
   end
 
   defp plan(operations, %{"owner" => owner, "files" => files} = input) do
+    wardrik = Wardrik.Instance.fetch!(operations.daemon.wardrik)
+
     with {:ok, read} <- read_pack(files),
-         values = build_values(read, owner, input),
+         values = build_values(read, {owner, wardrik.timezone}, input),
          {:ok, pack} <- render_pack(read, values, input),
          {:ok, existing} <- list_existing(operations, owner, pack) do
       {:ok,
@@ -89,7 +91,7 @@ defmodule WardrikDaemon.Packs do
          existing: existing,
          servers: list_servers(operations.daemon, owner, pack),
          config: operations.daemon.config,
-         wardrik: Wardrik.Instance.fetch!(operations.daemon.wardrik)
+         wardrik: wardrik
        )}
     end
   end
@@ -110,7 +112,7 @@ defmodule WardrikDaemon.Packs do
     end
   end
 
-  defp build_values(pack, owner, input) do
+  defp build_values(pack, {owner, timezone}, input) do
     defaults =
       for %{"name" => name, "default" => default} <- Map.get(pack.manifest, "inputs", []),
           into: %{},
@@ -123,7 +125,7 @@ defmodule WardrikDaemon.Packs do
 
     org = Owners.org(owner)
 
-    %{"timezone" => "Etc/UTC", "org" => org}
+    %{"timezone" => timezone, "org" => org}
     |> Map.merge(defaults)
     |> Map.merge(accounts)
     |> Map.merge(Map.get(input, "answers", %{}))

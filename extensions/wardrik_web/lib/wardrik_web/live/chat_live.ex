@@ -237,6 +237,7 @@ defmodule WardrikWeb.ChatLive do
         items={@streams.items}
         more={@more}
         chat={true}
+        timezone={@timezone}
         empty={"Ask #{@name} anything."}
       />
       <.live_component module={WardrikWeb.Drafts} id="drafts" chat={true} doing={doing(@read)} />

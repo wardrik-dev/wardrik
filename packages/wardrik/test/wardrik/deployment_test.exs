@@ -81,7 +81,8 @@ defmodule Wardrik.DeploymentTest do
       Wardrik.Testing.Model.answer(fake, fn request ->
         [system | _messages] = Wardrik.Testing.Model.messages(request)
         %ReqLLM.Message{role: :system, content: [part | _rest]} = system
-        send(test, {:instructions, part.text})
+        [instructions | _today] = String.split(part.text, "\n\nToday is ")
+        send(test, {:instructions, instructions})
         answer("Done.")
       end)
 

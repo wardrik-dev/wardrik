@@ -383,7 +383,7 @@ defmodule Wardrik.WorkflowsTest do
     assert %JobRun{outputs: %{"said" => "Looks good."}, steps: [step]} = run.jobs["review"]
     assert %{"input_tokens" => 120, "output_tokens" => 8, "micro_usd" => _cost} = step.usage
     assert DateTime.compare(step.started_at, step.finished_at) in [:lt, :eq]
-    assert_received {:asked, [%{content: content}]}
+    assert_received {:asked, [%{role: :system}, %{content: content}]}
     assert Enum.map_join(content, & &1.text) =~ "Review change 42."
 
     hooked = start(context, fields, inputs: %{"change" => "43"}, trigger: "webhook")
@@ -923,12 +923,12 @@ defmodule Wardrik.WorkflowsTest do
     run!(context.scope, "agent.define", definition)
 
     Wardrik.Testing.Model.answer(context.fake, fn request ->
-      [%{content: content} | _rest] = Wardrik.Testing.Model.messages(request)
+      [%{role: :system}, %{content: content} | _rest] = Wardrik.Testing.Model.messages(request)
       prompt = Enum.map_join(content, & &1.text)
       [area] = Regex.run(~r/Review (\w+)/, prompt, capture: :all_but_first)
 
       case Wardrik.Testing.Model.messages(request) do
-        [_asked] ->
+        [_system, _asked] ->
           calling([call("c-#{area}", "workflow_result", %{"score" => String.length(area)})])
 
         _called ->

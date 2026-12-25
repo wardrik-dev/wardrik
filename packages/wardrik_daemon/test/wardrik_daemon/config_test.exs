@@ -699,6 +699,7 @@ defmodule WardrikDaemon.ConfigTest do
       {"nope: 1", "unknown options [:nope], valid options are: [:name, :org,"},
       {"org: 1", "invalid value for :org option: expected string"},
       {"deployment_keys: maybe", "invalid value for :deployment_keys option: expected boolean"},
+      {"timezone: Mars/Olympus", "\"Mars/Olympus\" is not a time zone"},
       {"mcp: {a: {url: x, command: y}}", "mcp.a: has a url or a command, not both"},
       {"mcp: {a: {url: x, owner: acme}}", "mcp.a.owner: is the daemon's to set"},
       {"mcp: {a: {url: x, credential_name: x}}", "mcp.a.credential_name: is written credential"},
@@ -1003,6 +1004,7 @@ defmodule WardrikDaemon.ConfigTest do
     deployment_keys: false
     idle_timeout: infinity
     approval_timeout: 3600
+    timezone: America/Los_Angeles
     retention: 90
     triggers: {reconcile: 60000, req_options: {receive_timeout: 5000}}
     agents: {max_per_node: 500, max_memory: 80, max_cpu: 90, hibernate_after: 60}
@@ -1035,6 +1037,7 @@ defmodule WardrikDaemon.ConfigTest do
              deployment: "acme-prod",
              idle_timeout: :infinity,
              retention: 90,
+             timezone: "America/Los_Angeles",
              triggers: [reconcile: 60_000, req_options: [receive_timeout: 5000]]
            ]
 

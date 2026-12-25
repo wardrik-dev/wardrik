@@ -52,5 +52,11 @@ defmodule WardrikDaemon.Web.Resolver do
     end
   end
 
+  @impl true
+  def timezone(%Request{endpoint: endpoint}, _opts) do
+    %{wardrik: wardrik} = endpoint.config(:daemon)
+    Wardrik.Instance.fetch!(wardrik).timezone
+  end
+
   defp sign_out, do: {:error, Error.new(:unauthorized, "Sign in with wardrik web.")}
 end

@@ -516,6 +516,7 @@ defmodule WardrikWeb.SettingsLive do
 
     <PageChat.toggle chat={@chat} open={@chat_open} />
     <PageChat.drawer
+      timezone={@timezone}
       chat={@chat}
       open={@chat_open}
       items={@streams.items}

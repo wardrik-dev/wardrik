@@ -25,7 +25,7 @@ defmodule Wardrik.Operations.Triggers do
 
     with {:ok, definition} <- Running.definition(wardrik, id),
          :ok <- Wardrik.Resolution.trigger(wardrik, definition, fields, 1),
-         {:ok, trigger} <- set_trigger(wardrik, id, fields),
+         {:ok, trigger} <- set_trigger(wardrik, id, definition, fields),
          :ok <- save(wardrik, id, Map.put(definition, "triggers", replace(definition, fields))) do
       Changes.record(scope,
         type: "trigger.set",
@@ -211,10 +211,11 @@ defmodule Wardrik.Operations.Triggers do
     end
   end
 
-  defp set_trigger(wardrik, id, fields) do
+  defp set_trigger(wardrik, id, definition, fields) do
     triggers = Wardrik.triggers(wardrik)
+    zone = Wardrik.Resolution.timezone(wardrik, definition)
 
-    case Wardrik.Triggers.set(triggers, id, fields) do
+    case Wardrik.Triggers.set(triggers, id, fields, timezone: zone) do
       {:ok, trigger} ->
         {:ok, trigger}
 

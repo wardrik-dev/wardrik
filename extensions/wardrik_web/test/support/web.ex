@@ -18,6 +18,9 @@ defmodule WardrikWeb.Test.Resolver do
       {"Z.AI: GLM-5", "zai:glm-5"},
       {"Anthropic: Claude Haiku 4.5", "anthropic:claude-haiku-4-5"}
     ]
+
+  @impl true
+  def timezone(_request, _server), do: "America/Los_Angeles"
 end
 
 defmodule WardrikWeb.Test.Extension do

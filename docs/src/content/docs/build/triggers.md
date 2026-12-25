@@ -41,7 +41,7 @@ Trigger messages are added to the agent’s conversation history. See all settin
 ## On a schedule
 
 ```yaml
-every: "*/15 * * * *"    # cron, quoted; UTC unless timezone is set
+every: "*/15 * * * *"    # cron, quoted; in the agent's time zone unless timezone is set
 every: "@daily"          # also @hourly, @weekly, @monthly, @yearly
 every: 2h                # an interval: s, m, h or d, at least a minute
 ```
@@ -61,8 +61,11 @@ triggers:
     prompt: Publish the post in drafts/launch.md.
 ```
 
-- Wardrik reads `at` in `timezone`. Without `timezone`, give `at` an offset, such as
-  `2026-11-17T17:00:00Z`.
+- Wardrik reads `at` in `timezone`. Without `timezone`, Wardrik reads `at` in the agent's time
+  zone: the agent file's `timezone`, or the deployment's `timezone` in `config.yaml`. To give an
+  exact moment instead, give `at` an offset, such as `2026-11-17T17:00:00Z`, and no `timezone`.
+- If the deployment's or the agent's time zone changes, each trigger without a `timezone` moves to
+  the new zone.
 - The trigger runs once, and then Wardrik removes it from the agent.
 - If the agent is busy, the run waits until the agent is free. A run missed while the daemon was
   down runs when the daemon starts. Set `missed: skip` to drop it.

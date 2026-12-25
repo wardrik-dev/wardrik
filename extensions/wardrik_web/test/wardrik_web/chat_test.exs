@@ -82,8 +82,14 @@ defmodule WardrikWeb.ChatTest do
 
     assert has_element?(
              view,
-             ~s(#item-m1 time.when[datetime="2026-11-10T18:00:00Z"][phx-hook="LocalTime"]),
-             "Nov 10, 18:00 UTC"
+             ~s(#item-m1 time.when[datetime="2026-11-10T18:00:00Z"][data-zone="America/Los_Angeles"]),
+             ~r/^Nov 10(, 2026)?, 10:00 AM PST$/
+           )
+
+    assert has_element?(
+             view,
+             ~s|#item-m1 time[title="Tuesday, November 10, 2026, 10:00 AM PST (America/Los_Angeles)"] .zone|,
+             "PST"
            )
 
     assert has_element?(view, ~s(#item-r1 time.when[datetime="2026-11-10T18:00:05Z"]))

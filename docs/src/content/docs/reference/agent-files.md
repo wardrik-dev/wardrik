@@ -49,6 +49,7 @@ issues need an engineer.
 | `base` | built-in instructions that come before the body, kept up to date by each release: `assistant`, the [assistant's](/build/assistant/#assistant-configuration) (files only) |
 | `model` | the model, as `provider:model`, or the name of one of `config.yaml`'s [`models.endpoints`](/reference/config/#models) |
 | [`tools`](#tools) | the tools it can call |
+| `timezone` | the IANA time zone the agent works in, such as `America/Los_Angeles`; default: the deployment's `timezone`. Each turn tells the agent today's date in this zone, and its triggers without a `timezone` read their times in it |
 | `keep_reasoning` | whether the history keeps the model's reasoning after each turn; default `false`, so a finished turn's reasoning is removed |
 | `tools_on_demand` | whether it opens [large groups of tools](/build/mcp/#servers-with-many-tools) when it needs them; default `true` |
 | [`workspace`](#workspace) | other agents' workspaces to mount |
@@ -261,7 +262,7 @@ triggers:
 | `name` | `trigger-1`, `trigger-2`... | the trigger's name |
 | `every` | | a cron expression, or an interval like `30m` |
 | `at` | | instead of `every`: a time to run once, like `2026-11-17T09:00`; removed after it runs |
-| `timezone` | `Etc/UTC` | the IANA time zone for `every` or `at` |
+| `timezone` | the agent's `timezone` | the IANA time zone for `every` or `at` |
 | `prompt` | | the message sent to the agent |
 | `prompt_file` | | instead of `prompt`, a workspace file to read the message from |
 | `overlap` | `skip` | what a run does while the agent is busy: `skip`, `queue` or `settle`; `at` and webhook triggers default to `queue`. `skip` leaves a turn that waits on a person waiting until someone answers or `approval_timeout` passes |
