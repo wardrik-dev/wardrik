@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.32 (2026-12-25)
 
 - When the daemon can't describe why something failed, the message gives a key, such as
   `fail_k3m9q2x7v4bnq5r`. `wardrik failure KEY`, `GET /v1/deployment/failures/{key}` and the

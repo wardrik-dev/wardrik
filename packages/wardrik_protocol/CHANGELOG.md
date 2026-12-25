@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.17 (2026-12-25)
 
 - `failures.get` (`GET /v1/deployment/failures/{key}`) reads a failure that had no plain words, by
   the key its message gave, with `Wardrik.Failures.get/2` and `Wardrik.Failure`. The action is

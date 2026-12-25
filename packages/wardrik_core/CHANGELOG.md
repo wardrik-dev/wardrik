@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.12 (2026-12-25)
 
 - A reason `Wardrik.Reason.message/1` has no words for gets a key in its message, such as
   `fail_k3m9q2x7v4bnq5r`, and goes to `:telemetry` as `[:wardrik, :reason, :unknown]` with that key.
