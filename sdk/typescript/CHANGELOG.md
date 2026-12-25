@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A channel takes `joining`, the message shown to a member it doesn't map to a user.
+
 ## 0.1.21 (2026-12-24)
 
 - `new Wardrik()` takes the token from the URL, as in `https://wdk_...@agents.example.com` or
