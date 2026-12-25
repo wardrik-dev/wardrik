@@ -7,6 +7,8 @@
 - `WardrikComputer.Sprites` takes `:registries`: the private registries that images come from, each
   with the name of the key that holds its login. A template with `:network` rules also reaches the
   hosts that its image's registry serves the image from.
+- `WardrikComputer.Devcontainer.read/1` turns a `devcontainer.json` into a template's options: its
+  `image`, and its `postCreateCommand` as `:setup`.
 
 ## 0.1.4 (2026-12-24)
 

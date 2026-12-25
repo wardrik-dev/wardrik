@@ -265,7 +265,7 @@ These apply to the deployment's org, or to `--org ORG` or `--user USER`. See
 | Command | Does |
 | --- | --- |
 | `computer ls` | lists the owner's computers, and the agents that use each |
-| `computer save NAME --image IMAGE [--setup COMMAND] [--directory PATH] [--cpus N] [--memory-gb N] [--network DOMAIN] [--key VAR=SECRET] [--credential VAR=APP]` | saves a computer, or replaces the owner's computer with that name, then prepares it; agents use it with `tools: [NAME]` |
+| `computer save NAME --image IMAGE [--devcontainer FILE] [--setup COMMAND] [--directory PATH] [--cpus N] [--memory-gb N] [--network DOMAIN] [--key VAR=SECRET] [--credential VAR=APP]` | saves a computer, or replaces the owner's computer with that name, then prepares it; agents use it with `tools: [NAME]`. `--devcontainer` takes the image and `postCreateCommand` from a `devcontainer.json` |
 | `computer prepare NAME` | runs the computer's setup now, so agents' computers start in seconds, and shows what a failed command printed |
 | `computer rm NAME` | removes a computer that no agent uses |
 

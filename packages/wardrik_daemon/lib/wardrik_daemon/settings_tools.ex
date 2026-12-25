@@ -47,7 +47,7 @@ defmodule WardrikDaemon.SettingsTools do
     {"oauth_app_save", "oauth_apps",
      "Add an OAuth app, such as Google or GitHub, that people connect their accounts with, or replace the owner's app with the same name."},
     {"computer_save", "computers",
-     "Save a computer that agents work in, to run commands, write code and serve apps, or replace the owner's computer with the same name. To give it to an agent, add its name to the agent's tools. Computers need a Sprites access token: if the deployment has none, call secret_request with name SPRITES_TOKEN, purpose api_key and owner deployment. Seal each key that secrets names first, with purpose api_key."},
+     "Save a computer that agents work in, to run commands, write code and serve apps, or replace the owner's computer with the same name. To give it to an agent, add its name to the agent's tools. Computers need a Sprites access token: if the deployment has none, call secret_request with name SPRITES_TOKEN, purpose api_key and owner deployment. Seal each key that secrets names first, with purpose api_key. If the project has a .devcontainer/devcontainer.json that names an image, use that image, and put its postCreateCommand in setup unless the command needs the project's files: setup runs before any repository is in the computer."},
     {"api_save", "apis",
      "Save an HTTP API that agents call, from the URL of its OpenAPI or Discovery description, or replace the owner's API with the same name. Each of its operations becomes a tool, named after the API. To give it to an agent, add its name to the agent's tools. Use only to offer the operations the agent needs. Seal each key that auth or headers names first, with purpose api_key."},
     {"channel_save", "channels",
