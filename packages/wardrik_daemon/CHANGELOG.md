@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.28 (2026-12-24)
 
 - A URL can carry the token, as in `https://wdk_...@agents.example.com` or
   `https://:wdk_...@agents.example.com`, so one `WARDRIK_URL` reaches the daemon. The HTTP API

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.22 (2026-12-24)
 
 - A settings page offers the schema's `"examples"` as starting points: **Start from** fills in the
   form with one. A `WardrikWeb.Settings` can give each item a test with the new optional
