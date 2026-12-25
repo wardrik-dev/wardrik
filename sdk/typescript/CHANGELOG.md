@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.19 (2026-12-24)
 
 - A channel takes `api_url`, where a Discord channel calls Discord's API.
 

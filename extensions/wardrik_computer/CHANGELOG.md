@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-24)
 
 - `WardrikComputer.Sprites.base_template/0` gives a template that can build and check most projects
   from scratch: the Sprites base image, plus Postgres, Redis, Docker, ffmpeg, cmake, pnpm, and

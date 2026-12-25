@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.26 (2026-12-24)
 
 - A Discord channel takes `signing_secret` and `api_url`, so a relay can send it Discord's events
   over HTTP and serve Discord's API. See `wardrik_discord`.
