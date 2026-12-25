@@ -82,7 +82,7 @@ defmodule WardrikDaemon.CLI.Admin do
         name: "failure",
         group: "Daemon",
         arguments: "KEY",
-        count: {1, 1},
+        count: 1,
         summary: "why something failed, by the key its message gave",
         details: [
           "A failure with no plain words gives a key, as in \"Its details are kept as fail_k3m9q2x7v4bnq5r for an hour.\""
