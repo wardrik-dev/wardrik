@@ -154,6 +154,7 @@ defmodule WardrikGatewayTest do
       fresh = :"#{gateway} #{held} #{inspect(headers)}"
       start_supervised!({WardrikGateway, name: fresh}, id: fresh)
       assert {:error, %{status: 429}} = generate(fresh, [{429, headers}])
+      _plan = GenServer.call(fresh, {:plan, @haiku})
       deadline = System.monotonic_time(:millisecond) + held
 
       assert {:go, @haiku, %{hold: hold}} = GenServer.call(fresh, {:admit, [@haiku], deadline})
