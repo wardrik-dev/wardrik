@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.21 (2026-12-24)
 
 - `computers.prepare(owner, name)` runs a computer's setup now, so that agents' computers start in
   seconds.

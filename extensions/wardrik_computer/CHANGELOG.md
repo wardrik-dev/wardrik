@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-24)
 
 - `WardrikComputer.prepare/2` runs a template's setup now, so that the next computer starts in
   seconds. If the setup fails, the error says which command failed and what it printed.

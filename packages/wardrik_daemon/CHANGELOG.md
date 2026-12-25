@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.28 (2026-12-24)
 
 - `POST /v1/owners/{owner}/computers/{name}/prepare` runs a computer's setup now, so that each
   computer an agent starts from it starts in seconds. If a setup command fails, the request returns
