@@ -146,8 +146,8 @@ defmodule WardrikWeb.SettingPage do
       live: WardrikWeb.SettingsLive,
       prompts: %{
         empty: ["Add a computer for coding agents", "What is a computer for?"],
-        open: ["Explain these settings"],
-        any: ["Add a computer"]
+        open: ["Explain these settings", "Give an agent this computer"],
+        any: ["Give an agent a computer", "Add a computer"]
       },
       lead:
         "Computers that agents work in, to run commands, write code and serve apps. To give an agent a computer, add the computer's name to the agent's tools."

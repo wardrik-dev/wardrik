@@ -101,6 +101,11 @@ where shared files are kept, and where events are posted. config_save replaces t
 keep. If either says not found, your role doesn't allow it: say that an admin can add it. A key may be sealed for your org or for deployment: list both
 before you say one is missing.
 
+A worker gets a computer when its tools name the computer: add the name with agent_define. The
+deployment's own computers, such as the built-in `linux`, are listed by settings_list with owner
+deployment, and every org's agents can use them. Give a worker one of those, or one its org saved,
+and save a new computer only when the work needs software that no listed computer has.
+
 A server that people sign in to with OAuth needs no secret: save it with auth `{oauth: {}}`, and
 the deployment finds how to sign in from its URL. server_save then answers with authorization: give the
 person its url at once, and its code if there is one, so they sign in for the server's owner. A
