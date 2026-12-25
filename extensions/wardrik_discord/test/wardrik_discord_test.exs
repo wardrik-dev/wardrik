@@ -78,6 +78,25 @@ defmodule WardrikDiscordTest do
                      1_000
     end
 
+    test "takes a mention of the bot's role as a mention of the bot", context do
+      define(context.owner, "acme/triage", channels: ["discord"])
+      answers([answer("Hello.")])
+      post(context, message("<@&R9> hi", "100", mention_roles: ["R9"]))
+
+      assert_receive {:discord, "POST", "/channels/C1/messages",
+                      %{"content" => "👋 **acme/triage** answers here now." <> _}},
+                     1_000
+
+      assert_receive {:discord, "POST", "/channels/100/messages", %{"content" => "Hello."}}, 1_000
+    end
+
+    test "ignores a mention of a role that isn't the bot's", context do
+      define(context.owner, "acme/triage", channels: ["discord"])
+      post(context, message("<@&R1> hi", "100", mention_roles: ["R1"]))
+
+      refute_receive {:discord, "POST", "/channels/C1/messages", _}, 300
+    end
+
     test "offers each agent to choose from, and says when there are none", context do
       post(context, message("<@999> hi", "100"))
 

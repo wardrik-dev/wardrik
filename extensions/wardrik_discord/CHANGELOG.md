@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A mention of the role that Discord gives the bot in a server counts as a mention of the bot,
+  because Discord offers both under the bot's name.
+
 ## 0.1.1 (2026-12-24)
 
 - With `signing_secret`, a Discord channel takes Discord's events from a relay over HTTP, at

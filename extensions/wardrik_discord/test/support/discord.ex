@@ -273,7 +273,13 @@ defmodule WardrikDiscord.Test.Discord do
     do: {200, %{id: id, type: 0, guild_id: "G1"}}
 
   defp reply("GET", ["guilds", "G1", "roles"], _params, _places),
-    do: {200, [%{id: "R1", name: "Oncall"}, %{id: "G1", name: "@everyone"}]}
+    do:
+      {200,
+       [
+         %{id: "R1", name: "Oncall"},
+         %{id: "R9", name: "Wardrik", managed: true, tags: %{bot_id: @bot}},
+         %{id: "G1", name: "@everyone"}
+       ]}
 
   defp reply("GET", ["channels", _room, "messages", _id], _params, _places),
     do: {200, %{content: "<@999> how much Barolo is left?"}}
