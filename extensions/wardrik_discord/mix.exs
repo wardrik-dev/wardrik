@@ -4,7 +4,7 @@ defmodule WardrikDiscord.MixProject do
   def project do
     [
       app: :wardrik_discord,
-      version: "0.1.1",
+      version: "0.1.2",
       elixir: "~> 1.20",
       description:
         "Wardrik in Discord: agents answer in threads, and ask there, with Approve and Deny, before a call they can't make alone.",

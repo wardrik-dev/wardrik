@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.29 (2026-12-24)
 
 - The assistant gives a worker a computer by adding a computer that already exists, such as
   `linux`, to the worker's tools, and saves a new computer only when the work needs other software.
