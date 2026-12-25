@@ -48,8 +48,16 @@ defmodule WardrikWeb.Test.Servers do
         "name" => %{"type" => "string"},
         "url" => %{"type" => "string"},
         "token" => %{"type" => "string", "writeOnly" => true}
-      }
+      },
+      "examples" => [%{"name" => "tracker", "url" => "https://tracker.test/mcp"}]
     }
+
+  @impl true
+  def test_label(_opts), do: "Test"
+
+  @impl true
+  def test(_scope, _owner, "search", _opts), do: {:error, "search didn't answer."}
+  def test(_scope, _owner, name, _opts), do: {:ok, "#{name} answers."}
 
   @impl true
   def put(_scope, _owner, %{"name" => "bad"}, _opts), do: {:error, "That name is taken."}

@@ -63,6 +63,11 @@ To prepare a computer that you saved another way, run `wardrik computer prepare 
 `wardrik computer prepare linux --org deployment`. If nobody prepares a computer, the first agent
 that uses it waits while the setup runs.
 
+On the dashboard's Computers page, **Start from** fills in the form with a computer for Node,
+Python or a small Debian, which you can change before you save it. Saving the computer there also
+prepares it, and each computer's **Test** button prepares it again and shows what the setup printed
+when it fails.
+
 Add the computer's name to the agent's `tools`:
 
 ```yaml title="~/.config/wardrik/agents/builder.md"

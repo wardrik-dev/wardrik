@@ -33,7 +33,10 @@ defmodule WardrikWeb.SettingsLive do
         saved: nil,
         error: nil,
         call: nil,
-        save_tool: nil
+        save_tool: nil,
+        starters: [],
+        test_label: nil,
+        testing: nil
       )
       |> PageChat.init()
 
@@ -52,13 +55,19 @@ defmodule WardrikWeb.SettingsLive do
       if function_exported?(module, :save_tool, 1),
         do: module.save_tool(opts)
 
+    test_label =
+      if function_exported?(module, :test_label, 1),
+        do: module.test_label(opts)
+
     assign(socket,
       model_choices: list_model_choices(socket),
       owners: module.owners(scope, opts),
       columns: module.columns(opts),
       schema: schema,
       common: common,
-      save_tool: save_tool
+      save_tool: save_tool,
+      starters: Map.get(schema, "examples", []),
+      test_label: test_label
     )
   end
 
@@ -105,6 +114,15 @@ defmodule WardrikWeb.SettingsLive do
     do: {:noreply, assign(socket, opened: :copy, name: socket.assigns.name <> "-2")}
 
   def handle_event("close", _params, socket), do: {:noreply, close(socket)}
+
+  def handle_event("start", %{"name" => name}, socket) do
+    %{starters: starters, schema: schema} = socket.assigns
+    starter = Enum.find(starters, &(&1["name"] == name))
+    values = Map.delete(starter, "name")
+    {:noreply, assign(socket, opened: nil, name: name, params: Form.params(schema, values))}
+  end
+
+  def handle_event("test", %{"name" => name}, socket), do: {:noreply, test(socket, name)}
 
   def handle_event("chat-open", _params, socket), do: {:noreply, PageChat.open(socket)}
   def handle_event("chat-close", _params, socket), do: {:noreply, PageChat.close(socket)}
@@ -156,7 +174,8 @@ defmodule WardrikWeb.SettingsLive do
        |> assign(saved: saved)
        |> clear_flash()
        |> put_flash(:info, "Saved #{name}.")
-       |> load()}
+       |> load()
+       |> test_saved(name)}
     else
       {:error, error} -> {:noreply, put_flash(socket, :error, message(error))}
     end
@@ -173,6 +192,25 @@ defmodule WardrikWeb.SettingsLive do
 
   def handle_event(event, value, socket),
     do: {:noreply, assign(socket, :params, Form.handle(event, value, socket.assigns.params))}
+
+  @impl true
+  def handle_async(:test, {:ok, {name, result}}, socket) do
+    socket = assign(socket, :testing, nil)
+
+    case result do
+      {:ok, message} -> {:noreply, put_flash(socket, :info, message)}
+      {:error, error} -> {:noreply, put_flash(socket, :error, "#{name}: #{message(error)}")}
+    end
+  end
+
+  def handle_async(:test, {:exit, _reason}, socket) do
+    name = socket.assigns.testing
+
+    {:noreply,
+     socket
+     |> assign(:testing, nil)
+     |> put_flash(:error, "The test of #{name} stopped before it finished. Try it again.")}
+  end
 
   @impl true
   def handle_info({WardrikWeb.Components, :flash, kind, message}, socket),
@@ -337,6 +375,19 @@ defmodule WardrikWeb.SettingsLive do
 
   defp close(socket), do: assign(socket, opened: nil, name: "", params: %{})
 
+  defp test_saved(%{assigns: %{test_label: nil}} = socket, _name), do: socket
+  defp test_saved(socket, name), do: test(socket, name)
+
+  defp test(%{assigns: %{testing: nil}} = socket, name) do
+    %{source: {module, opts}, scope: scope, owner: owner} = socket.assigns
+
+    socket
+    |> assign(:testing, name)
+    |> start_async(:test, fn -> {name, module.test(scope, owner, name, opts)} end)
+  end
+
+  defp test(socket, _name), do: socket
+
   defp changeable?(item, owner),
     do: item["source"] != "config" and (item["owner"] || owner) == owner
 
@@ -407,6 +458,15 @@ defmodule WardrikWeb.SettingsLive do
             <td :for={{label, key} <- @columns} data-label={label}>{cell(item[key])}</td>
             <td class="num">
               <span :if={item["source"] == "config"} class="sub">Set in configuration</span>
+              <button
+                :if={@test_label}
+                class="btn small"
+                phx-click="test"
+                phx-value-name={item["name"]}
+                disabled={@testing != nil}
+              >
+                {if @testing == item["name"], do: "Testing…", else: @test_label}
+              </button>
               <button class="btn small" phx-click="open" phx-value-name={item["name"]}>
                 {if changeable?(item, @owner), do: "Edit", else: "View"}
               </button>
@@ -424,6 +484,10 @@ defmodule WardrikWeb.SettingsLive do
         </tbody>
       </table>
       <div :if={@items == []} class="empty">No {@page.noun}s{@owner && " for #{@owner}"}.</div>
+      <div :if={@testing} class="sub" role="status">
+        <span class="dot-pulse" aria-hidden="true"></span>
+        Testing {@testing}. The first test of a {@page.noun} can take a few minutes.
+      </div>
     </div>
 
     <div :if={@saved} class="card">
@@ -460,6 +524,18 @@ defmodule WardrikWeb.SettingsLive do
             phx-click="discard"
           >
             Discard
+          </button>
+        </div>
+        <div :if={@starters != [] and @opened == nil} class="field">
+          <span class="sub">Start from</span>
+          <button
+            :for={starter <- @starters}
+            type="button"
+            class="btn small"
+            phx-click="start"
+            phx-value-name={starter["name"]}
+          >
+            {starter["name"]}
           </button>
         </div>
         <p :if={@opened == :view} class="sub">

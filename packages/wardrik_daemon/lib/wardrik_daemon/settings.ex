@@ -26,7 +26,7 @@ defmodule WardrikDaemon.Settings do
     "servers" => %{operation: "servers"},
     "notify_targets" => %{operation: "notify_targets", listed: "targets"},
     "oauth_apps" => %{operation: "providers"},
-    "computers" => %{operation: "computers"},
+    "computers" => %{operation: "computers", test: "prepare"},
     "apis" => %{operation: "apis"},
     "channels" => %{operation: "channels"}
   }
@@ -89,6 +89,29 @@ defmodule WardrikDaemon.Settings do
     %{operation: operation} = @kinds[kind]
     input = Map.put(input, "owner", owner)
     Operations.run(operations, operation <> ".put", input)
+  end
+
+  @doc """
+  Returns the label of the button that tests one of `kind`, or `nil` when `kind` has no test. A
+  computer's test prepares it.
+  """
+  @spec test_label(kind()) :: String.t() | nil
+  def test_label(kind) do
+    if Map.has_key?(@kinds[kind], :test), do: "Test"
+  end
+
+  @doc """
+  Tests the owner's `name` of `kind`, and returns what worked. Testing a computer prepares it, so
+  its computers start in seconds. If its setup fails, the error has what the setup printed.
+  """
+  @spec test(Operations.t(), kind(), String.t(), String.t()) ::
+          {:ok, String.t()} | {:error, Error.t()}
+  def test(operations, kind, owner, name) do
+    %{operation: operation, test: test} = @kinds[kind]
+    input = %{"owner" => owner, "name" => name}
+
+    with {:ok, _tested} <- Operations.run(operations, "#{operation}.#{test}", input),
+         do: {:ok, "#{name} works. Its computers start in seconds."}
   end
 
   @doc "Removes the owner's `name` of `kind`."

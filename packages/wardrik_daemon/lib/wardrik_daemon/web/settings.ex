@@ -44,6 +44,16 @@ defmodule WardrikDaemon.Web.Settings do
   end
 
   @impl true
+  def test_label(opts), do: Settings.test_label(opts[:kind])
+
+  @impl true
+  def test(scope, owner, name, opts) do
+    scope
+    |> build_operations()
+    |> Settings.test(opts[:kind], owner, name)
+  end
+
+  @impl true
   def remove(scope, owner, name, opts) do
     scope
     |> build_operations()
