@@ -91,7 +91,7 @@ npm install @wardrik/sdk@0.1.13 zod
 ```ts
 import { Wardrik } from "@wardrik/sdk";
 
-const wardrik = new Wardrik(); // reads WARDRIK_URL (default http://127.0.0.1:4747) and WARDRIK_TOKEN
+const wardrik = new Wardrik(); // reads WARDRIK_URL (default http://127.0.0.1:4747), with the token in it or in WARDRIK_TOKEN
 const agent = wardrik.agent(process.env.AGENT!);
 
 for await (const event of agent.stream("Which incidents need attention?")) {

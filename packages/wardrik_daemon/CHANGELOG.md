@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The `wardrik` command takes the token from `WARDRIK_URL`, as in
+  `https://wdk_...@agents.example.com`, so one variable points it at another daemon. If
+  `WARDRIK_TOKEN` gives a token too, the command stops and says which to remove.
 - `POST /v1/owners/{owner}/computers/{name}/prepare` runs a computer's setup now, so that each
   computer an agent starts from it starts in seconds. If a setup command fails, the request returns
   `503` with what the command printed. `wardrik computer save` prepares the computer after saving it,

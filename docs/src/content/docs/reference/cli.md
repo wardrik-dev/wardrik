@@ -16,7 +16,9 @@ wardrik approval approve triage toolu_01 --note "Only this once."
 - `rik` is an alias: `rik ls` is `wardrik ls`.
 - `wardrik help COMMAND`, or `COMMAND --help`, prints a command's usage.
 - Each command calls the daemon's [HTTP API](/reference/http-api/) with the admin token in `cli_token`.
-  Set `WARDRIK_URL` and `WARDRIK_TOKEN` to use another daemon.
+  To use another daemon, set `WARDRIK_URL` with the token in it, as in
+  `https://wdk_...@agents.example.com`, or set `WARDRIK_URL` and `WARDRIK_TOKEN`. If both carry a
+  token, the command stops and says which to remove.
 - Use `--json` to request JSON output from commands.
 - `AGENT` is a name: `triage` in the deployment's org, or `growth/triage` in another org.
 - Commands on an agent take `--conversation ID` to select a conversation.

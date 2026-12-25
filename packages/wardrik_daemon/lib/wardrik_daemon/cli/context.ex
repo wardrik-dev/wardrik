@@ -86,12 +86,48 @@ defmodule WardrikDaemon.CLI.Context do
   def format_result({:ok, answer}), do: {:ok, answer}
   def format_result({:error, _type, message}), do: {:error, message}
 
-  @doc "Returns the client that reaches the daemon: from `WARDRIK_URL` and `WARDRIK_TOKEN` if both are set, or from `cli_token`."
+  @doc """
+  Returns the client that reaches the daemon:
+
+    1. If `WARDRIK_URL` carries a token, as in `https://wdk_...@agents.example.com`, the client
+       sends that token. `WARDRIK_TOKEN` must not be set too.
+    2. If `WARDRIK_URL` and `WARDRIK_TOKEN` are both set, the client sends `WARDRIK_TOKEN` to
+       `WARDRIK_URL`.
+    3. Otherwise the client uses the URL and token in `cli_token`.
+  """
   @spec client(t()) :: {:ok, Client.t()} | {:error, String.t()}
-  def client(%__MODULE__{env: %{"WARDRIK_URL" => url, "WARDRIK_TOKEN" => secret}}),
+  def client(%__MODULE__{env: %{"WARDRIK_URL" => url} = env} = cx) do
+    url
+    |> URI.parse()
+    |> connect(url, env["WARDRIK_TOKEN"], cx)
+  end
+
+  def client(cx), do: read_cli_token(cx)
+
+  defp connect(%URI{userinfo: nil}, _url, nil, cx), do: read_cli_token(cx)
+
+  defp connect(%URI{userinfo: nil}, url, secret, _cx),
     do: {:ok, %Client{url: url, secret: secret}}
 
-  def client(cx) do
+  defp connect(uri, _url, nil, _cx), do: read_userinfo(uri)
+
+  defp connect(_uri, _url, _secret, _cx),
+    do:
+      {:error,
+       "WARDRIK_URL and WARDRIK_TOKEN both carry a token. Unset WARDRIK_TOKEN, or remove the token from WARDRIK_URL."}
+
+  defp read_userinfo(%URI{userinfo: userinfo} = uri) do
+    secret = URI.decode(userinfo)
+
+    if String.contains?(secret, ":") do
+      {:error,
+       "WARDRIK_URL carries a name and a password. Put the token alone before the @, as in https://wdk_...@agents.example.com."}
+    else
+      {:ok, %Client{url: URI.to_string(%{uri | userinfo: nil}), secret: secret}}
+    end
+  end
+
+  defp read_cli_token(cx) do
     path = Dirs.data_home(cx.dirs, "cli_token")
 
     case CLIToken.read(path) do

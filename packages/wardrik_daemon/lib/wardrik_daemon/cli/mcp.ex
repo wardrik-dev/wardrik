@@ -11,8 +11,8 @@ defmodule WardrikDaemon.CLI.MCP do
     * The daemon answers every message. It serves the same tools, checks access and records the
       audit entry as it does for a client connected over HTTP.
     * It reaches the daemon as the other commands do: with the token in `cli_token`, read again
-      for each message so a restarted daemon still answers, or with `WARDRIK_URL` and
-      `WARDRIK_TOKEN`.
+      for each message so a restarted daemon still answers, or with `WARDRIK_URL`, with the token
+      in it or in `WARDRIK_TOKEN`.
     * It relays up to 16 messages at once, so a long tool call doesn't hold up the others. Each
       relay runs under a `Task.Supervisor`. A relay that crashes is logged, and the others go on.
     * If the daemon isn't running, it answers each request with an error that says how to start
@@ -50,7 +50,7 @@ defmodule WardrikDaemon.CLI.MCP do
           "An MCP client runs it as a command:",
           "claude mcp add --scope user wardrik -- wardrik mcp serve",
           "The client can do everything the wardrik command can. To limit what it can do, set",
-          "WARDRIK_URL and WARDRIK_TOKEN to a token made with wardrik token create."
+          "WARDRIK_URL to the daemon's URL with a token made by wardrik token create in it."
         ],
         run: &serve/3
       }
