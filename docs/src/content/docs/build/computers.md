@@ -95,6 +95,25 @@ The agent gets these tools:
 - A computer that an agent doesn't use for 7 days is deleted, with its files. That includes the
   computers of an agent that was removed, and those started from a computer that was removed.
 
+## Start from a devcontainer.json
+
+If a repository has a `devcontainer.json`, save a computer from it:
+
+```sh
+wardrik computer save app --devcontainer .devcontainer/devcontainer.json
+```
+
+The computer starts from the file's `image`, and the file's `postCreateCommand` runs as the first
+setup command. `--image` replaces the file's image, and each `--setup` runs after the
+`postCreateCommand`. You can't use a `devcontainer.json` that builds its image from a Dockerfile or
+a Compose file: push the image to a registry, and name it in the file's `image`. Features and the
+file's other keys aren't used, so install those tools with `--setup`.
+
+Setup runs before any repository is in the computer. A `postCreateCommand` that needs the
+repository's files, such as `npm install`, fails there: leave it out of the file you save from, and
+tell the agent to run it after it clones the repository. The assistant reads a repository's
+`devcontainer.json` the same way when it saves a computer for you.
+
 ## Give it a GitHub token
 
 Connect an [OAuth app](/build/accounts/) named `github`, then pass its token to the computer as an

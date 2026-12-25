@@ -13,6 +13,9 @@
 - The dashboard's Computers page starts a computer from Node, Python or a small Debian, prepares
   each computer it saves, and has a **Test** button that prepares a computer again. The input that
   saves a computer lists those starters as `examples`.
+- `wardrik computer save --devcontainer FILE` takes a computer's image and first setup command
+  from a `devcontainer.json`. The assistant's `computer_save` tool says to start from a project's
+  `devcontainer.json` the same way.
 
 ## 0.1.27 (2026-12-24)
 

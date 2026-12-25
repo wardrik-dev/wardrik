@@ -62,6 +62,35 @@ defmodule WardrikDaemon.CLI.OwnersTest do
     assert {0, "Removed app.\n"} = wardrik(context, ~w(computer rm app))
   end
 
+  @tag :tmp_dir
+  test "saves a computer from a devcontainer.json", context do
+    path = Path.join(context.tmp_dir, "devcontainer.json")
+
+    File.write!(path, """
+    // The team's container.
+    {"image": "node:24-bookworm", "postCreateCommand": "corepack enable",}
+    """)
+
+    argv = ~w(computer save web --devcontainer #{path} --setup) ++ ["npm i -g tsx"]
+    assert failing(context, argv) =~ "Saved web, but it couldn't be prepared."
+
+    assert {0, json} = wardrik(context, ~w(computer ls --json))
+
+    assert %{"computers" => [%{"image" => "node:24-bookworm", "setup" => setup}]} =
+             JSON.decode!(json)
+
+    assert setup == ["corepack enable", "npm i -g tsx"]
+
+    argv = ~w(computer save web --devcontainer #{path} --image node:22)
+    assert failing(context, argv) =~ "Saved web"
+    assert {0, listed} = wardrik(context, ~w(computer ls))
+    assert listed =~ ~r/web\s+node:22/
+
+    missing = Path.join(context.tmp_dir, "none.json")
+    argv = ~w(computer save web --devcontainer #{missing})
+    assert failing(context, argv) =~ "Can't read #{missing}: no such file or directory."
+  end
+
   test "adds and removes an MCP server, and says which accounts are offered", context do
     assert {0, "Saved docs. Agents reach it as docs/*.\n"} =
              wardrik(context, ["server", "save", "docs", "--url", "http://127.0.0.1:1/mcp"])

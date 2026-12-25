@@ -1,6 +1,7 @@
 defmodule WardrikDaemon.CLI.Computers do
   @moduledoc false
 
+  alias WardrikComputer.Devcontainer
   alias WardrikDaemon.CLI.Command
   alias WardrikDaemon.CLI.Context
   alias WardrikDaemon.CLI.Table
@@ -27,6 +28,7 @@ defmodule WardrikDaemon.CLI.Computers do
         switches:
           [
             image: :string,
+            devcontainer: :string,
             setup: :keep,
             directory: :string,
             cpus: :integer,
@@ -39,6 +41,9 @@ defmodule WardrikDaemon.CLI.Computers do
         summary: "save a computer that starts from --image, or replace it",
         details: [
           "Each --setup is a shell command that prepares the computer. They run in order.",
+          "--devcontainer FILE reads a devcontainer.json: its image, unless --image is given, and",
+          "its postCreateCommand, which runs before each --setup. Setup runs before any",
+          "repository is in the computer, so a postCreateCommand that needs one fails.",
           "Each --network is a domain the computer can reach, such as github.com. Without one, it",
           "can reach every domain.",
           "Each command the agent runs gets an environment variable for each --key VAR=SECRET and",
@@ -91,6 +96,18 @@ defmodule WardrikDaemon.CLI.Computers do
   defp build_row(%{"name" => name, "image" => image, "agents" => agents}),
     do: [name, image, Enum.map_join(agents, ", ", & &1["name"])]
 
+  defp save(arguments, %{devcontainer: path} = flags, cx) do
+    with {:ok, opts} <- read_devcontainer(path) do
+      flags =
+        flags
+        |> Map.delete(:devcontainer)
+        |> Map.put_new(:image, opts[:image])
+        |> Map.update(:setup, opts[:setup], &(opts[:setup] ++ &1))
+
+      save(arguments, flags, cx)
+    end
+  end
+
   defp save([name], %{image: image} = flags, cx) do
     with {:ok, keys} <- read_secrets(flags, :key),
          {:ok, credentials} <- read_secrets(flags, :credential) do
@@ -108,6 +125,13 @@ defmodule WardrikDaemon.CLI.Computers do
   end
 
   defp save([_name], _flags, _cx), do: {:error, "Give the computer's --image."}
+
+  defp read_devcontainer(path) do
+    case File.read(path) do
+      {:ok, text} -> Devcontainer.read(text)
+      {:error, reason} -> {:error, "Can't read #{path}: #{:file.format_error(reason)}."}
+    end
+  end
 
   defp put(name, input, cx) do
     with {:ok, _saved} <- Context.call(cx, "computers.put", input) do
