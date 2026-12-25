@@ -14,14 +14,20 @@ defmodule Wardrik.MCP.Result do
 
   def answer({:ok, %Response{result: result}}), do: {:ok, text(result)}
 
-  def answer({:error, %Error{} = error}), do: {:error, message(error)}
+  def answer({:error, reason}), do: {:error, describe(reason)}
 
-  def answer({:error, reason}), do: {:error, Reason.message(reason)}
+  @doc "Returns the words for why a server failed: an MCP error's own, else `Wardrik.Reason`'s."
+  @spec describe(term()) :: String.t()
+  def describe(%Error{} = error), do: message(error)
+  def describe(reason), do: Reason.message(reason)
 
   @doc "Returns the error's message, with the server's answer for an HTTP error."
   @spec message(Error.t()) :: String.t()
   def message(%Error{message: message, data: %{original_reason: {:http_error, status, body}}}),
     do: "#{message}: HTTP #{status}: #{say(body)}"
+
+  def message(%Error{message: message, data: %{original_reason: reason}}),
+    do: "#{message}: #{Reason.message(reason)}"
 
   def message(%Error{message: message}), do: message
 

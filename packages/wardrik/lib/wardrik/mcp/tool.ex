@@ -5,7 +5,6 @@ defmodule Wardrik.MCP.Tool do
   alias Wardrik.MCP.Connection
   alias Wardrik.MCP.Result
   alias Wardrik.MCP.Server
-  alias Wardrik.Reason
 
   @hints [
     {"readOnlyHint", :read_only},
@@ -107,7 +106,7 @@ defmodule Wardrik.MCP.Tool do
 
       {:error, reason} ->
         raise Wardrik.MCP.UnavailableError,
-              "The MCP server #{server.name} isn't connected: #{Reason.message(reason)}"
+              "The MCP server #{server.name} isn't connected: #{Result.describe(reason)}"
     end
   end
 
@@ -133,7 +132,7 @@ defmodule Wardrik.MCP.Tool do
         {:park, authorization}
 
       {:error, reason} ->
-        {:error, "#{server.name} didn't connect: #{Reason.message(reason)}"}
+        {:error, "#{server.name} didn't connect: #{Result.describe(reason)}"}
     end
   end
 
