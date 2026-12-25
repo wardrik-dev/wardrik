@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `failures.get` reads a failure that had no plain words, by the key its message gave.
+
 ## 0.1.22 (2026-12-24)
 
 - A channel takes `joining`, the message shown to a member it doesn't map to a user.

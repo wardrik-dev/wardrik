@@ -347,6 +347,19 @@ defmodule WardrikDaemon.AuthorizerTest do
     end
   end
 
+  test "anyone may read a failure by its key, as a person or as an agent", %{access: access} do
+    read = [action: "failure.read", resource: {:deployment, "acme-prod"}]
+    assert decide(access, [principal: "payments/@dee"] ++ read) == :ok
+
+    assert decide(
+             access,
+             [principal: "payments/@dee", actor: {:agent, "payments/@dee/a"}] ++ read
+           ) == :ok
+
+    nodes = [action: "deployment.nodes", resource: {:deployment, "acme-prod"}]
+    refute decide(access, [principal: "payments/@dee"] ++ nodes) == :ok
+  end
+
   test "a role covers what its own person owns", %{access: access} do
     trust = [action: "mcp_server.trust", resource: {:mcp_server, "payments/@ana"}]
     assert decide(access, [principal: "payments/@ana"] ++ trust) == :ok

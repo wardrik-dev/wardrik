@@ -40,6 +40,8 @@ defmodule WardrikDaemon.Authorizer do
       person who saved the workflow last, and starts with actor `{:trigger, "OWNER:NAME"}`. A run of a workflow in `workflows/` acts as the
       deployment, and may do anything, because only the admin writes those files.
     * An agent the daemon has no record of is not found. See `WardrikDaemon.AgentRecords`.
+    * Everyone may read a failure, `failure.read`: only the key its message gave reads it, and that
+      message is shown only where the failure was.
 
   Returns `{:error, :not_found}` where no binding reaches the resource's org, and
   `{:error, :forbidden}` where one does but no rule allows the verb.
@@ -120,6 +122,8 @@ defmodule WardrikDaemon.Authorizer do
   end
 
   defp known?(owner, _opts), do: Owners.valid?(owner)
+
+  defp decide(%Request{action: "failure.read"}, _opts), do: :ok
 
   defp decide(%Request{actor: {:channel, _name}} = request, opts), do: member(request, opts)
 

@@ -92,10 +92,12 @@ Wardrik.Agent.read(sam, "agt_books")
 | Resource | Actions |
 | --- | --- |
 | `{:agent, id}` | `agent.read`, `agent.events`, `agent.ask`, `agent.cancel`, `agent.clear`, `agent.decide`, `agent.define`, `agent.spawn`, `agent.stop`, `agent.forget`, `agent.serve` |
-| `{:deployment, name}` | `deployment.audit`, `deployment.nodes`, `deployment.move`, `deployment.reload` |
+| `{:deployment, name}` | `deployment.audit`, `deployment.nodes`, `deployment.move`, `deployment.reload`, `failure.read` |
 
 - An agent's conversations are authorized as the agent.
 - `{:deployment, name}` names Wardrik's `:deployment`.
+- `failure.read` reads a failure by the key its message gave. The key is shown only where the
+  failure was, so your authorizer can allow it for everyone.
 
 ## Many agents
 

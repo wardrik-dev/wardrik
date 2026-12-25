@@ -15,6 +15,7 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.Definition
   alias Wardrik.DeploymentActivity
   alias Wardrik.Event
+  alias Wardrik.Failure
   alias Wardrik.Forgotten
   alias Wardrik.Interrupt
   alias Wardrik.KnowledgeFile
@@ -60,6 +61,7 @@ defmodule Wardrik.Operations.Types do
     "agents.forget" => Forgotten,
     "deployment.activity" => DeploymentActivity,
     "deployment.nodes" => Nodes,
+    "failures.get" => Failure,
     "deployment.runtime" => Runtime,
     "agent.runtime" => AgentRuntime,
     "agent.resolved" => AgentResolved,

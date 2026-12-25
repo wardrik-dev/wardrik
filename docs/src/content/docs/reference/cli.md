@@ -375,6 +375,7 @@ wardrik token revoke mzxw6ytboi
 | `config show` | shows the [settings](/run/dashboard/#change-settings) saved while the daemon runs, as JSON |
 | `config save FILE` | replaces the saved settings with those in FILE, and restarts Wardrik to use them |
 | `audit` | prints the audit log, oldest first |
+| `failure KEY` | prints a failure that had no plain words, by the key its message gave, such as `fail_k3m9q2x7v4bnq5r`, for an hour after it happened |
 | `uninstall [--purge] [--yes]` | stops the daemon and removes what install.sh installed; keeps the config, keys and store unless `--purge` |
 
 ```sh

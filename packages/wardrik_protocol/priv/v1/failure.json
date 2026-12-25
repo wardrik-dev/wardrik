@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:failure",
+  "title": "A failure",
+  "description": "What failures.get answers: a failure that had no plain words, when it happened, and its reason as text, with secrets removed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "at",
+    "reason"
+  ],
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "The failure's key, as its message gave it."
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the failure happened."
+    },
+    "reason": {
+      "type": "string",
+      "description": "The reason, as the code that failed gave it, shortened, with values that look like secrets removed."
+    }
+  },
+  "examples": [
+    {
+      "key": "fail_k3m9q2x7v4bnq5r",
+      "at": "2026-12-25T22:03:23Z",
+      "reason": "%Finch.TransportError{reason: :closed}"
+    }
+  ]
+}

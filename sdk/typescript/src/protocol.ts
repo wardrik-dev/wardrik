@@ -1363,6 +1363,23 @@ export interface Events {
   next: string;
 }
 /**
+ * What failures.get answers: a failure that had no plain words, when it happened, and its reason as text, with secrets removed.
+ */
+export interface Failure {
+  /**
+   * The failure's key, as its message gave it.
+   */
+  key: string;
+  /**
+   * When the failure happened.
+   */
+  at: string;
+  /**
+   * The reason, as the code that failed gave it, shortened, with values that look like secrets removed.
+   */
+  reason: string;
+}
+/**
  * What agents.forget answers: the IDs removed, the IDs kept with the reason, and the IDs that couldn't be removed with the reason.
  */
 export interface Forgotten {

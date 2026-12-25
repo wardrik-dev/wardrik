@@ -5,7 +5,7 @@ defmodule Wardrik.Children do
 
       rest_for_one                the store, then everything else
         one_for_one Parts
-          one_for_one Services    the vault, OAuth, MCP servers, tool workers, notices
+          one_for_one Services    the vault, OAuth, MCP servers, tool workers, notices, failures
           rest_for_one Runtime    the event log, the agents, then Followers
             one_for_one Followers triggers, the sleeper, channels, added channels, listeners,
                                 delegation, the conversations' recorder, workflows
@@ -23,7 +23,12 @@ defmodule Wardrik.Children do
       vault(wardrik) ++
         oauth(wardrik) ++
         build_broker_children(wardrik) ++
-        [mcp_spec(wardrik), workers(wardrik), notifier(wardrik)]
+        [
+          mcp_spec(wardrik),
+          workers(wardrik),
+          notifier(wardrik),
+          {Wardrik.FailureStore, wardrik}
+        ]
 
     followers =
       [triggers(wardrik), {Wardrik.Operations.TriggerZones, wardrik}, sleeper(wardrik)] ++

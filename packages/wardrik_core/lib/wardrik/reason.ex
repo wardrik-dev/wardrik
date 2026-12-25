@@ -38,13 +38,16 @@ defmodule Wardrik.Reason do
 
   A call to a process that failed, as `GenServer.call/3` exits, gets the words of why it failed.
 
-  A reason with no words, such as an unknown tuple, gets a general sentence. The reason itself is
-  logged as a warning, for whoever runs the deployment.
+  A reason with no words, such as an unknown tuple, gets a general sentence with a key, such as
+  `fail_k3m9q2x7v4bn`. The reason itself is logged as a warning with the key, for whoever runs the
+  deployment, and sent to `:telemetry` as `[:wardrik, :reason, :unknown]`, with `key` and `reason`
+  as its metadata. Wardrik keeps it there for an hour, so whoever was shown the key can read the
+  failure: see `Wardrik.Failures`.
   """
 
   require Logger
 
-  @unknown "It failed for an unknown reason. The log has the details."
+  @unknown_event [:wardrik, :reason, :unknown]
   @refused_option ~r/\Ainvalid value for :(\w+) option: (.*?)(?: \(in options \[(.*)\]\))?\z/s
 
   @doc "Returns the words for `reason`."
@@ -94,8 +97,19 @@ defmodule Wardrik.Reason do
     do: words(reason)
 
   def message(reason) do
-    Logger.warning("No words describe this reason: #{inspect(reason)}")
-    @unknown
+    key = new_key()
+    Logger.warning("No words describe this reason (#{key}): #{inspect(reason)}")
+    :telemetry.execute(@unknown_event, %{}, %{key: key, reason: reason})
+    "It failed for an unknown reason. Its details are kept as #{key} for an hour."
+  end
+
+  defp new_key do
+    random =
+      9
+      |> :crypto.strong_rand_bytes()
+      |> Base.encode32(case: :lower, padding: false)
+
+    "fail_" <> random
   end
 
   defp describe_refusal(refused) do

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Wardrik keeps each failure that had no plain words for an hour, in memory, by the key its message
+  gave, with values that look like secrets removed. `failures.get` reads one, and the action is
+  `failure.read` on the deployment. See `Wardrik.FailureStore`.
+
 ## 0.1.19 (2026-12-25)
 
 - A server reached over HTTP no longer fails with "socket closed" after it sat idle: a connection
