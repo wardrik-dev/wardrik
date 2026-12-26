@@ -70,6 +70,8 @@ defmodule Wardrik.Credentials.Broker do
 
   Tokens are kept in memory only, for each agent, until `expires_in`.
 
+  The broker can also list MCP servers. See `list_servers/1`.
+
   ## Options
 
   #{NimbleOptions.docs(@options)}
@@ -79,6 +81,7 @@ defmodule Wardrik.Credentials.Broker do
 
   use GenServer
 
+  alias Wardrik.Credentials.Broker.Server
   alias Wardrik.Credentials.Endpoint
   alias Wardrik.Credentials.Request
   alias Wardrik.Policy.Name
@@ -149,6 +152,35 @@ defmodule Wardrik.Credentials.Broker do
     if answers?(wardrik, name),
       do: fetch_from_broker(request, wardrik),
       else: call_fallback(wardrik.broker.fallback, :resolve, request)
+  end
+
+  @doc """
+  Asks the broker for the MCP servers it lists, with a signed request whose body is
+  `{"type": "servers"}`. The broker answers `200` with each server by name, and the seconds
+  until Wardrik asks again:
+
+      {"servers": {"gmail_work": {"credential": "gmail_work", "url": "https://...", "trusted": false}},
+       "expires_in": 300}
+
+  Each server needs `credential`. `url` and `trusted` may be left out. A server without
+  `credential` is left out of the result. Without `expires_in`, or with less than 30 seconds,
+  the result gives 300.
+
+  Returns `{:error, message}` when the broker answers an error, answers no `servers`, or can't be
+  reached. A broker that doesn't list servers can answer `{"error": "..."}`.
+  """
+  @spec list_servers(Wardrik.t()) ::
+          {:ok, %{servers: [Server.t()], expires_in: pos_integer()}} | {:error, String.t()}
+  def list_servers(%Wardrik{broker: nil}),
+    do: {:error, "The deployment has no credential broker."}
+
+  def list_servers(%Wardrik{} = wardrik) do
+    body = JSON.encode!(%{type: "servers"})
+
+    with {:ok, secret} <- fetch_secret(wardrik),
+         {:ok, answer} <- post_to_broker(wardrik.broker, secret, body) do
+      read_servers(answer)
+    end
   end
 
   @impl Wardrik.Credentials
@@ -364,6 +396,35 @@ defmodule Wardrik.Credentials.Broker do
         {:error, "The credential broker can't be reached: #{Exception.message(exception)}"}
     end
   end
+
+  defp read_servers(%{"servers" => listed} = answer) when is_map(listed) do
+    servers =
+      for {name, %{"credential" => credential} = entry} <- listed,
+          is_binary(name) and is_binary(credential),
+          do: read_server(name, credential, entry)
+
+    seconds = read_seconds(answer["expires_in"])
+    {:ok, %{servers: servers, expires_in: seconds}}
+  end
+
+  defp read_servers(%{"error" => message}) when is_binary(message), do: {:error, message}
+
+  defp read_servers(_answer), do: {:error, "The credential broker lists no servers."}
+
+  defp read_server(name, credential, entry) do
+    %Server{
+      name: name,
+      credential: credential,
+      url: read_text(entry["url"]),
+      trusted: entry["trusted"] == true
+    }
+  end
+
+  defp read_text(text) when is_binary(text), do: text
+  defp read_text(_other), do: nil
+
+  defp read_seconds(seconds) when is_integer(seconds) and seconds >= 30, do: seconds
+  defp read_seconds(_other), do: 300
 
   defp fetch_secret(%Wardrik{broker: %{secret: secret}} = wardrik) do
     case Wardrik.Vault.Lookup.resolve_secrets(wardrik, "broker", secret: secret) do

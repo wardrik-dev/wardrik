@@ -505,6 +505,8 @@ broker:
   secret or any string.
 - `wardrik broker connect URL` writes this section for a broker that serves a link. See
   [Link to a broker](/build/accounts/#link-to-a-broker).
+- If the broker lists MCP servers, the daemon saves them as the deployment's servers. See
+  [Servers the broker lists](/build/accounts/#servers-the-broker-lists).
 - See [A credential broker](/build/accounts/#a-credential-broker).
 
 ## channels
