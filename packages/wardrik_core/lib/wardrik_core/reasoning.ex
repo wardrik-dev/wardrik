@@ -24,14 +24,15 @@ defmodule WardrikCore.Reasoning do
   def join(%Message{} = message), do: message
 
   @doc """
-  Removes a message's reasoning: its `reasoning_details`, and its thinking parts, which some
-  providers send in place of them. A message with nothing but thinking keeps its thinking parts,
+  Removes a message's reasoning: its `reasoning_details`, the provider's blocks that hold it, and its
+  thinking parts, which some providers send in place of them. A message with nothing but thinking keeps its thinking parts,
   because some providers refuse a message with no content.
   """
   @spec drop(Message.t()) :: Message.t()
   def drop(%Message{} = message) do
     content = Enum.reject(message.content, &thinking?/1)
-    %{message | reasoning_details: nil, content: keep_content(content, message)}
+    dropped = %{message | reasoning_details: nil, content: keep_content(content, message)}
+    WardrikCore.ContentBlocks.drop(dropped)
   end
 
   defp thinking?(%ContentPart{type: :thinking}), do: true

@@ -10,6 +10,7 @@ defmodule WardrikCore.Stored.Message do
   alias ReqLLM.Message.ContentPart
   alias ReqLLM.Message.ReasoningDetails
   alias Wardrik.Principal
+  alias WardrikCore.ContentBlocks
   alias WardrikCore.Stored.Term
 
   @roles %{"user" => :user, "assistant" => :assistant, "system" => :system, "tool" => :tool}
@@ -26,7 +27,7 @@ defmodule WardrikCore.Stored.Message do
   @part_types Map.new(@parts, fn {type, named} -> {named, type} end)
 
   @spec dump([Message.t()]) :: [Wardrik.Format.json()]
-  def dump(messages) when is_list(messages), do: Enum.map(messages, &message/1)
+  def dump(messages) when is_list(messages), do: Enum.map(messages, &dump_message/1)
 
   @doc "Reads messages back. Throws `{:unreadable, reason}`, as `WardrikCore.Stored.Term` does."
   @spec load_messages([Wardrik.Format.json()]) :: [Message.t()]
@@ -71,6 +72,12 @@ defmodule WardrikCore.Stored.Message do
     }
   end
 
+  defp dump_message(message) do
+    message
+    |> ContentBlocks.drop_snapshot()
+    |> message()
+  end
+
   defp message(%Message{} = message) do
     %{"role" => Atom.to_string(message.role), "parts" => Enum.map(message.content, &part/1)}
     |> put("name", message.name)
@@ -95,7 +102,9 @@ defmodule WardrikCore.Stored.Message do
       metadata: read_metadata(Map.get(message, "metadata", %{}))
     }
 
-    WardrikCore.Reasoning.join(read)
+    read
+    |> WardrikCore.Reasoning.join()
+    |> ContentBlocks.add_snapshot()
   end
 
   defp part_type(type, modality) do

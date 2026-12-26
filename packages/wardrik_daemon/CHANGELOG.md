@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- An agent whose Anthropic model answers with thinking keeps running. Before, the agent crashed as it
+  saved the answer, so it restarted and asked the model again.
+
 ## 0.1.34 (2026-12-26)
 
 - The dashboard's sidebar takes less room. Its groups, the recent chats and the agents are folded until
