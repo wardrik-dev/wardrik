@@ -24,6 +24,7 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.OwnedComputers
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Packs
+  alias WardrikDaemon.Password
   alias WardrikDaemon.Tokens
 
   @enforce_keys [:daemon, :scope]
@@ -159,7 +160,7 @@ defmodule WardrikDaemon.Operations do
                       "computers.prepare",
                       {OwnedComputers, "prepare", "put"}
                     )
-  @deployment ~w(config.read config.save health.check)
+  @deployment ~w(config.read config.save health.check password.set)
 
   @doc "Returns the daemon's operations for `daemon`, run in `scope`."
   @spec new(map(), Wardrik.Scope.t()) :: t()
@@ -316,6 +317,19 @@ defmodule WardrikDaemon.Operations do
   defp perform_deployment(%{daemon: daemon, scope: scope}, "health.check", _input) do
     with :ok <- Allowed.check_authorized(scope, "config.read", {:deployment, "config"}),
          do: {:ok, Health.check(daemon.health, scope)}
+  end
+
+  defp perform_deployment(%{daemon: daemon, scope: scope}, "password.set", %{
+         "password" => password
+       }) do
+    with :ok <- Allowed.check_authorized(scope, "token.create", {:token, "user:admin"}),
+         :ok <- set_password(daemon.store, password),
+         do: {:ok, nil}
+  end
+
+  defp set_password(store, password) do
+    with {:error, why} <- Password.set(store, password),
+         do: {:error, Error.new(:invalid_request, why)}
   end
 
   defp config_schema, do: Map.fetch!(@operations, "config.save").input

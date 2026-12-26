@@ -47,6 +47,8 @@ docker exec -it wardrik wardrik init
 
 `/config` is for your files. `/data` is for the store and keys. The image runs as uid 1000.
 
+To run it with Docker Compose, with no `init`, see [Connect your app](/getting-started/connect-your-app/).
+
 	</TabItem>
 </Tabs>
 
@@ -122,5 +124,5 @@ With Homebrew, run `brew services stop wardrik` if the service runs, then
 `brew uninstall wardrik`. Your config, keys and store stay in `~/.config/wardrik` and
 `~/.local/share/wardrik`.
 
-Next: the [Quickstart](/getting-started/quickstart/). Daemon commands are in the
+Next: the [Quickstart](/getting-started/quickstart/), or [connect your app](/getting-started/connect-your-app/). Daemon commands are in the
 [CLI reference](/reference/cli/#daemon). Secrets are in [the vault](/build/vault/).

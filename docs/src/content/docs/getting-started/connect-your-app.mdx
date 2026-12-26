@@ -1,0 +1,296 @@
+---
+title: Connect your app
+description: "Run Wardrik next to your app, connect with one URL, and send an agent a message from TypeScript, Python or any language that speaks HTTP."
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Your app connects to Wardrik with one URL, which holds the address and a password:
+
+```sh
+WARDRIK_URL=http://admin:PASSWORD@127.0.0.1:4747
+```
+
+## 1. Run Wardrik
+
+<Tabs syncKey="run">
+<TabItem label="Docker Compose">
+
+Add Wardrik to your `compose.yaml`, and give your app the URL:
+
+```yaml title="compose.yaml"
+services:
+  wardrik:
+    image: ghcr.io/wardrik-dev/wardrik:0.1.33
+    restart: unless-stopped
+    environment:
+      WARDRIK_PASSWORD: ${WARDRIK_PASSWORD}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+    ports:
+      - "127.0.0.1:4747:4747"
+    volumes:
+      - wardrik-config:/config
+      - wardrik-data:/data
+
+  app:
+    build: .
+    environment:
+      WARDRIK_URL: http://admin:${WARDRIK_PASSWORD}@wardrik:4747
+    depends_on:
+      wardrik:
+        condition: service_healthy
+
+volumes:
+  wardrik-config:
+  wardrik-data:
+```
+
+Put both values in `.env`, next to `compose.yaml`. Use only letters and digits in the password,
+because it goes in a URL:
+
+```sh
+echo "WARDRIK_PASSWORD=$(openssl rand -hex 24)" >> .env
+echo "ANTHROPIC_API_KEY=sk-ant-..." >> .env
+docker compose up -d
+```
+
+- `WARDRIK_PASSWORD` sets the admin's password the first time Wardrik starts. Changing the variable
+  later has no effect. Run `docker compose exec wardrik wardrik password` instead.
+- For another model provider, set its key, such as `OPENAI_API_KEY`.
+
+</TabItem>
+<TabItem label="On your machine">
+
+[Install Wardrik](/getting-started/install/), then set the admin's password:
+
+```sh
+wardrik password
+export WARDRIK_URL=http://admin:PASSWORD@127.0.0.1:4747
+```
+
+</TabItem>
+</Tabs>
+
+## 2. Send an agent a message
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```sh
+npm install @wardrik/sdk zod
+```
+
+This app gives the agent a function to call. The function runs in your app.
+
+```ts title="app.ts"
+import { Wardrik } from "@wardrik/sdk";
+import { z } from "zod";
+
+const wardrik = new Wardrik({ name: "shop" }); // reads WARDRIK_URL
+
+// Agents call this function, and it runs here, in your app.
+wardrik.tool({
+  name: "find_order",
+  description: "Find an order by its number.",
+  input: z.object({ number: z.string() }),
+  readOnly: true,
+  run: ({ number }) => ({ number, status: "shipped", arrives: "Tuesday" }),
+});
+
+const stop = new AbortController();
+process.on("SIGTERM", () => stop.abort());
+process.on("SIGINT", () => stop.abort());
+const working = wardrik.work({ signal: stop.signal });
+
+// The agent is created once. Later runs find it, with its conversations.
+const [found] = await wardrik.agents.find("default", { name: "support" });
+const { id } =
+  found ??
+  (await wardrik.agents.create("default", {
+    name: "support",
+    model: process.env.MODEL ?? "anthropic:claude-haiku-4-5",
+    instructions: "Answer questions about orders, in plain words.",
+    tools: ["workers/find_order"],
+  }));
+
+const reply = await wardrik.agent(id).reply("Where is order 1042?");
+console.log(reply.status === "completed" ? reply.text : reply);
+
+await working;
+```
+
+```text
+Order 1042 has shipped. It should arrive on Tuesday.
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```sh
+pip install httpx
+```
+
+There's no Python SDK yet, so this program calls the [HTTP API](/build/http-api/).
+
+```python title="ask.py"
+import json
+import os
+import sys
+
+import httpx
+
+wardrik = httpx.Client(base_url=os.environ["WARDRIK_URL"], timeout=60)
+
+
+def call(method, path, **options):
+    response = wardrik.request(method, path, **options)
+    if response.is_error:
+        raise SystemExit(response.json()["error"]["message"])
+    return response.json()
+
+
+def find_or_create(name, **definition):
+    found = call("GET", "/v1/owners/default/agents", params={"name": name})["agents"]
+    if found:
+        return found[0]["id"]
+    return call("POST", "/v1/owners/default/agents", json={"name": name, **definition})["id"]
+
+
+def events(agent, cursor):
+    """Yield the agent's events after a cursor, as they happen."""
+    with wardrik.stream(
+        "GET",
+        f"/v1/agents/{agent}/events",
+        params={"after": cursor},
+        headers={"accept": "text/event-stream"},
+        timeout=None,
+    ) as response:
+        response.raise_for_status()
+        for line in response.iter_lines():
+            if line.startswith("data: "):
+                yield json.loads(line.removeprefix("data: "))
+
+
+agent = find_or_create(
+    "helpdesk",
+    model=os.environ.get("MODEL", "anthropic:claude-haiku-4-5"),
+    instructions="Answer customers' questions in plain words. Save a note when asked to.",
+    tools=["files"],
+    policy={"ask": ["write_file"]},
+)
+
+question = sys.argv[1] if len(sys.argv) > 1 else "How do I reset my password?"
+sent = call("POST", f"/v1/agents/{agent}/messages", json={"content": question})
+
+for event in events(agent, sent["message"]["cursor"]):
+    match event["type"]:
+        case "wardrik.message.delta":
+            print(event["data"]["delta"], end="", flush=True)
+        case "wardrik.run.interrupted":
+            print("\nA tool call waits for a person. Run approve.py.")
+            break
+        case "wardrik.run.completed":
+            print()
+            break
+        case "wardrik.run.failed" | "wardrik.run.cancelled":
+            raise SystemExit(f"The run stopped: {event['data']}")
+```
+
+```sh
+python ask.py "How do I reset my password?"
+```
+
+</TabItem>
+<TabItem label="curl">
+
+```sh
+curl "$WARDRIK_URL/v1/owners/default/agents" --json '{
+  "name": "support",
+  "model": "anthropic:claude-haiku-4-5",
+  "instructions": "Answer questions in plain words."
+}'
+# {"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", ...}
+
+curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN/messages" \
+  --json '{"content": "How do I reset my password?"}'
+```
+
+[Use the HTTP API](/build/http-api/#stream-the-reply) shows how to stream the reply.
+
+</TabItem>
+</Tabs>
+
+- `default` is the org that owns the agent. Use your own org's name if `config.yaml` sets one.
+- An agent keeps its conversation. To talk with several people separately, give each one a
+  [conversation](/reference/http-api/#conversations).
+
+## 3. Approve a call
+
+A tool that changes something waits for a person unless your [policy](/concepts/policy/) allows it.
+In a terminal, `wardrik approval ls` lists the calls that wait. Your app can ask instead:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+const agent = wardrik.agent(id);
+const reply = await agent.reply("Refund order 1042.");
+
+if (reply.status === "waiting") {
+  for (const call of reply.interrupts) {
+    console.log(call.message, call.arguments);
+    await agent.approve(call.id); // or agent.deny(call.id, ...)
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python title="approve.py"
+import os
+
+import httpx
+
+wardrik = httpx.Client(base_url=os.environ["WARDRIK_URL"], timeout=60)
+
+
+def call(method, path, **options):
+    response = wardrik.request(method, path, **options)
+    if response.is_error:
+        raise SystemExit(response.json()["error"]["message"])
+    return response.json()
+
+
+for waiting in call("GET", "/v1/interrupts")["interrupts"]:
+    interrupt = waiting["interrupt"]
+    path = f"/v1/agents/{waiting['agent']['id']}/interrupts/{interrupt['id']}"
+
+    print(interrupt["message"], interrupt.get("arguments", ""))
+    if input("Approve it? [y/N] ").strip().lower() == "y":
+        call("POST", f"{path}/approve", json={})
+    else:
+        call("POST", f"{path}/deny", json={"reason": input("Why not? ")})
+```
+
+</TabItem>
+<TabItem label="curl">
+
+```sh
+curl "$WARDRIK_URL/v1/interrupts"
+curl "$WARDRIK_URL/v1/agents/AGENT_ID/interrupts/CALL_ID/approve" --json '{}'
+```
+
+</TabItem>
+</Tabs>
+
+## Before you go to production
+
+- The password gives full access. Give each app a [token](/run/orgs/#tokens) that can do only what
+  the app needs, and put it in the URL in place of the password.
+- Put a proxy that terminates TLS in front of Wardrik before you use it over a network. See
+  [Public address](/run/public-address/).
+- Keep a copy of the vault key. See [Upgrade and back up](/run/upgrade-and-back-up/#back-up).
+
+The complete examples are in
+[`examples/`](https://github.com/wardrik-dev/wardrik/tree/main/examples) on GitHub.

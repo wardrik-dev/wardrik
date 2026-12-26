@@ -1,0 +1,36 @@
+# Keeps Wardrik's store in Postgres. Run it on top of compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.postgres.yaml up
+services:
+  wardrik:
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/postgres
+    configs:
+      - source: wardrik
+        target: /config/config.yaml
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      start_interval: 1s
+      start_period: 30s
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+configs:
+  wardrik:
+    content: |
+      storage:
+        postgres:
+          url: $${DATABASE_URL}
+
+volumes:
+  postgres-data:

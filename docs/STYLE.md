@@ -17,7 +17,7 @@ Wardrik.
 - Keep installation commands, release versions, and examples consistent.
 
 The site covers the daemon, CLI, configuration, agent files, HTTP API, and TypeScript SDK.
-Write code examples for the site in TypeScript. Don't assume that readers know Elixir, and don't link to
+Write code examples for the site in TypeScript. A page about the HTTP API or about connecting an app can add Python and curl. Don't assume that readers know Elixir, and don't link to
 HexDocs: explain what they need on the page. Document Elixir embedding in HexDocs and package READMEs.
 
 For Elixir packages, use `MyApp.AgentRuntime` in examples, generate option documentation from

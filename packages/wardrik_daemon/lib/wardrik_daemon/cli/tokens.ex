@@ -4,6 +4,7 @@ defmodule WardrikDaemon.CLI.Tokens do
   alias WardrikDaemon.CLI.Command
   alias WardrikDaemon.CLI.Context
   alias WardrikDaemon.CLI.Table
+  alias WardrikDaemon.CLI.Terminal
 
   @units %{"s" => 1, "m" => 60, "h" => 3600, "d" => 86_400}
 
@@ -43,6 +44,17 @@ defmodule WardrikDaemon.CLI.Tokens do
         count: 1,
         summary: "stop a token working, at once",
         run: &revoke/3
+      },
+      %Command{
+        name: "password",
+        group: "Tokens",
+        summary: "set the admin's password, which apps connect with in WARDRIK_URL",
+        details: [
+          "The password is asked for, or read from stdin, so it isn't in your shell's history.",
+          "An app connects with it as http://admin:PASSWORD@HOST:4747, with full access.",
+          "The last password stops working at once. WARDRIK_PASSWORD sets only the first one."
+        ],
+        run: &password/3
       }
     ]
   end
@@ -116,6 +128,17 @@ defmodule WardrikDaemon.CLI.Tokens do
   end
 
   defp describe_subject(_names, subject), do: subject
+
+  defp password([], _flags, cx) do
+    case Terminal.secret(cx.terminal, "The new password, not shown as you type: ") do
+      nil ->
+        {:error, "Give the password on stdin, or type it when asked."}
+
+      password ->
+        with {:ok, answer} <- Context.call(cx, "password.set", %{"password" => password}),
+             do: Context.report_done(cx, answer, "Set the admin's password.")
+    end
+  end
 
   defp revoke([id], _flags, cx) do
     with {:ok, answer} <- Context.call(cx, "tokens.revoke", %{"id" => id}),

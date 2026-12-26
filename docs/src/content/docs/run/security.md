@@ -12,7 +12,7 @@ and use its credentials. Use a trusted host and a dedicated service account.
 
 | | Port | Interface | Access |
 | --- | --- | --- | --- |
-| The HTTP API | 4747 | loopback, or `http.ip` | requests with a [token](/run/orgs/#tokens), [dashboard](/run/dashboard/) sessions, and the [public paths](/run/public-address/#exposed-paths) |
+| The HTTP API | 4747 | loopback, or `http.ip` | requests with a [token](/run/orgs/#tokens), [dashboard](/run/dashboard/) sessions, and the [public paths](/run/public-address/#exposed-paths); `/health` and `/ready` answer anyone |
 | Erlang distribution | random | all | anyone with the cookie |
 | epmd | 4369 | all | anyone; returns the node name and port |
 
@@ -34,6 +34,8 @@ the file path.
   store. See [the vault](/build/vault/).
 - `~/.config/wardrik/env` contains keys. `wardrik doctor` fails if other users can read it.
 - `~/.local/share/wardrik/cli_token` is the admin token, with full access.
+- The admin's [password](/reference/config/#password) gives full access too. The store keeps only a
+  salted hash of it. Use a long random password, because the daemon doesn't limit attempts.
 - An MCP server run as a command runs as the daemon's user, with its environment. Run only trusted
   servers.
 

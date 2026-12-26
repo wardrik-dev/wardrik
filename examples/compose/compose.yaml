@@ -1,0 +1,25 @@
+# Wardrik and an app that uses it. Copy the wardrik service and the two volumes into your own file.
+services:
+  wardrik:
+    image: ghcr.io/wardrik-dev/wardrik:0.1.33
+    restart: unless-stopped
+    environment:
+      WARDRIK_PASSWORD: ${WARDRIK_PASSWORD:?Set WARDRIK_PASSWORD in .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY in .env}
+    ports:
+      - "127.0.0.1:4747:4747"
+    volumes:
+      - wardrik-config:/config
+      - wardrik-data:/data
+
+  app:
+    build: ./app
+    environment:
+      WARDRIK_URL: http://admin:${WARDRIK_PASSWORD}@wardrik:4747
+    depends_on:
+      wardrik:
+        condition: service_healthy
+
+volumes:
+  wardrik-config:
+  wardrik-data:

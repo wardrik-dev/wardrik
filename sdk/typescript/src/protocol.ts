@@ -4177,6 +4177,15 @@ export interface TokenInput {
   expires_in?: number;
 }
 /**
+ * The admin's new password.
+ */
+export interface PasswordInput {
+  /**
+   * The password. It can't start with wdk_, as tokens do. Use a long random one, because it gives full access.
+   */
+  password: string;
+}
+/**
  * A token the HTTP API is reached with. Never its secret.
  */
 export interface Token {

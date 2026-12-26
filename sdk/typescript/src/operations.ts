@@ -71,6 +71,7 @@ import type {
   PackInstalled,
   PackPreview,
   PairingInput,
+  PasswordInput,
   Policies,
   PolicyCheck,
   PolicyEntry,
@@ -933,6 +934,7 @@ export const operations = {
     body: true,
     unwrap: "url",
   },
+  "password.set": { method: "PUT", path: "/v1/password", path_params: [], query: [], body: true },
   "config.read": { method: "GET", path: "/v1/config", path_params: [], query: [], body: false },
   "config.save": { method: "PUT", path: "/v1/config", path_params: [], query: [], body: true },
   "health.check": { method: "GET", path: "/v1/health", path_params: [], query: [], body: false },
@@ -1570,6 +1572,7 @@ export interface Inputs {
     id: string;
   };
   "tokens.web": WebInput;
+  "password.set": PasswordInput;
   "config.read": {};
   "config.save": ConfigInput;
   "health.check": {};
@@ -1701,6 +1704,7 @@ export interface Outputs {
   "tokens.create": TokenCreated;
   "tokens.revoke": void;
   "tokens.web": WebLink["url"];
+  "password.set": void;
   "config.read": Config;
   "config.save": Config;
   "health.check": Health;
@@ -3530,6 +3534,27 @@ export class TokensOperations {
   }
 }
 
+/** The `password.*` operations. */
+export class PasswordOperations {
+  readonly #runner: Runner;
+
+  /** @internal */
+  constructor(runner: Runner) {
+    this.#runner = runner;
+  }
+
+  /**
+   * Set the admin's password.
+   *
+   * Sets the password that acts as user:admin, in place of the last one, which stops working at once. Only the admin may set it, as only the admin makes a token for user:admin. Only its salted hash is kept.
+   *
+   * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+   */
+  set(input: PasswordInput, options: CallOptions = {}): Promise<Outputs["password.set"]> {
+    return this.#runner.call("password.set", { ...input }, options);
+  }
+}
+
 /** The `config.*` operations. */
 export class ConfigOperations {
   readonly #runner: Runner;
@@ -3677,6 +3702,8 @@ export class Operations {
   readonly channels: ChannelsOperations;
   /** The `tokens.*` operations. */
   readonly tokens: TokensOperations;
+  /** The `password.*` operations. */
+  readonly password: PasswordOperations;
   /** The `config.*` operations. */
   readonly config: ConfigOperations;
   /** The `health.*` operations. */
@@ -3710,6 +3737,7 @@ export class Operations {
     this.apis = new ApisOperations(runner);
     this.channels = new ChannelsOperations(runner);
     this.tokens = new TokensOperations(runner);
+    this.password = new PasswordOperations(runner);
     this.config = new ConfigOperations(runner);
     this.health = new HealthOperations(runner);
     this.docs = new DocsOperations(runner);

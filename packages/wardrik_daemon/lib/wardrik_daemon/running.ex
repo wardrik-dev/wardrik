@@ -16,6 +16,8 @@ defmodule WardrikDaemon.Running do
         * A step that makes the token for the `wardrik` command and writes it to `cli_token`. Making
           a new token revokes the last, so it comes before the port opens. A command sent on the
           last token would lose its stream.
+        * `WardrikDaemon.Password`, if the environment gives a password. It sets the admin's first
+          password, also before the port opens.
         * `WardrikDaemon.HTTP`. Tool workers connected to it offer their tools to Wardrik. Nodes of
           a cluster share its port; see `WardrikDaemon.Cluster`.
         * A task that starts added MCP servers, defines the agents, and emits
@@ -40,6 +42,7 @@ defmodule WardrikDaemon.Running do
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
   alias WardrikDaemon.Health
+  alias WardrikDaemon.Password
   alias WardrikDaemon.Policies
   alias WardrikDaemon.SavedConfig
   alias WardrikDaemon.Workflows
@@ -68,6 +71,20 @@ defmodule WardrikDaemon.Running do
     :ok
   end
 
+  @doc """
+  Returns whether `daemon`, as `WardrikDaemon.HTTP` holds it, has defined its agents and can read
+  its store. A store that doesn't answer raises.
+  """
+  @spec ready?(%{wardrik: atom(), store: Wardrik.Store.t()}) :: boolean()
+  def ready?(%{wardrik: name, store: store}) do
+    _read = Wardrik.Store.lookup(store, "agent files")
+
+    name
+    |> Module.concat(Serving)
+    |> Supervisor.which_children()
+    |> Enum.any?(&match?({:started, :undefined, _type, _modules}, &1))
+  end
+
   @impl Supervisor
   def init(opts) do
     %{name: name, dirs: dirs, env: env, store: store, keys: keys, docs: docs} = Map.new(opts)
@@ -87,6 +104,8 @@ defmodule WardrikDaemon.Running do
     {config, policies, workflows} = started = WardrikDaemon.ok!(read.())
     orgs = %{org: config.org, orgs: config.orgs, policies: policies}
     gateway = gateway(name)
+    read_password = Password.read_env(env)
+    password = WardrikDaemon.ok!(read_password)
     web = if config.web[:enabled], do: WardrikDaemon.Web.key(keys)
     events = event_webhooks(name, {config.events, vault})
 
@@ -206,9 +225,10 @@ defmodule WardrikDaemon.Running do
         dashboard(web, own) ++
         [
           {CLIToken,
-           store: daemon, path: Dirs.data_home(dirs, "cli_token"), url: Config.url(config)},
-          {WardrikDaemon.HTTP, http}
-        ]
+           store: daemon, path: Dirs.data_home(dirs, "cli_token"), url: Config.url(config)}
+        ] ++
+        for(given <- password, do: {Password, store: daemon, password: given}) ++
+        [{WardrikDaemon.HTTP, http}]
 
     started = %{
       id: :started,

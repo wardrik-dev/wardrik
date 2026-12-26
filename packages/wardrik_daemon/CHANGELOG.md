@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `WARDRIK_PASSWORD` sets the admin's password the first time the daemon starts, so an app connects
+  with `http://admin:PASSWORD@HOST:4747` and no other setup. `WARDRIK_PASSWORD_FILE` reads it from a
+  file. `wardrik password` and `PUT /v1/password` change it.
+- `GET /health` answers while the daemon runs, and `GET /ready` once its agents are defined and its
+  store answers. Neither takes a token.
+- The Docker image reports that it's healthy within seconds of starting, not after 30, on Docker 25
+  or later.
+- The log no longer lists the internal steps of starting the daemon and each agent.
+
 ## 0.1.33 (2026-12-26)
 
 - The dashboard's sidebar lists its pages by what they are for: the work at the top, then what agents

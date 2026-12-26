@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `password.set` sets the admin's password.
+
 ## 0.1.23 (2026-12-25)
 
 - `failures.get` reads a failure that had no plain words, by the key its message gave.

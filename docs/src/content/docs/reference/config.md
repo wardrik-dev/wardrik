@@ -688,3 +688,16 @@ The defaults follow `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME`.
 ANTHROPIC_API_KEY=sk-ant-...
 export SLACK_BOT_TOKEN="xoxb-..."
 ```
+
+## Password
+
+| Variable | Contents |
+| --- | --- |
+| `WARDRIK_PASSWORD` | the admin's password, for `http://admin:PASSWORD@HOST:4747` |
+| `WARDRIK_PASSWORD_FILE` | a file that holds the password, such as a Docker secret; set one of the two |
+
+- The daemon reads the variable only when its store has no password. To change the password, run
+  [`wardrik password`](/reference/cli/#tokens).
+- Whoever has the password can do everything that the admin can.
+- A password can't start with `wdk_`, because tokens do. In a URL, percent-encode characters such as
+  `@` and `/`, or use only letters and digits.

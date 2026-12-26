@@ -30,10 +30,13 @@ defmodule WardrikDaemon.HTTP do
   | `GET /v1/health` | the checks of the deployment, and the secrets it needs; see `WardrikDaemon.Health` |
   | `GET`, `POST /v1/tokens`, `DELETE /v1/tokens/{id}` | tokens |
   | `POST /v1/tokens/web` | a sign-in link for the dashboard |
+  | `PUT /v1/password` | sets the admin's password; see `WardrikDaemon.Password` |
   | `GET /v1/docs`, `GET /v1/docs/page` | searches and reads Wardrik's documentation; see `WardrikDaemon.Docs` |
   | `POST /mcp` | Wardrik's operations and these, as MCP tools, with `priv/mcp_instructions.md` as the server's instructions; see `Wardrik.HTTP.MCP` |
   | `/web` | the dashboard; see `WardrikDaemon.Web` |
   | `GET /oauth/callback` | shows the code that finishes a browser sign-in |
+  | `GET /health` | answers `200` while the daemon runs; takes no token |
+  | `GET /ready` | answers `200` once the agents are defined and the store answers, else `503`; takes no token |
 
     * `priv/openapi.json` describes them. `WardrikDaemon.Operations` runs them.
     * `{owner}` is `acme`, `acme%2F%40jon` (a person) or `deployment`.
@@ -65,6 +68,7 @@ defmodule WardrikDaemon.HTTP do
   alias Wardrik.HTTP.Response
   alias WardrikDaemon.Connections
   alias WardrikDaemon.Operations
+  alias WardrikDaemon.Running
 
   @own [:wardrik, :authenticator, :store, :orgs, :config, :web, :docs, :editor, :health]
   @request_id Plug.RequestId.init(http_header: "request-id")
@@ -231,8 +235,22 @@ defmodule WardrikDaemon.HTTP do
     run_operation(conn, "tokens.web", %{})
   end
 
+  put "/v1/password" do
+    run_operation(conn, "password.set", %{})
+  end
+
   delete "/v1/tokens/:id" do
     run_operation(conn, "tokens.revoke", %{"id" => id})
+  end
+
+  get "/health" do
+    Response.json(conn, 200, %{"status" => "ok"})
+  end
+
+  get "/ready" do
+    if Running.ready?(conn.assigns.daemon),
+      do: Response.json(conn, 200, %{"status" => "ready"}),
+      else: Response.json(conn, 503, %{"status" => "starting"})
   end
 
   # Wardrik's operations and the daemon's, as tools.
