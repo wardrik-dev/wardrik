@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.26 (2026-12-26)
 
 - `agents.list`, `agent.read`, `interrupts.list` and `agents.find` give each agent's `display_name`.
 

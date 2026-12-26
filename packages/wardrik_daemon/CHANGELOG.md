@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.36 (2026-12-26)
 
+- The dashboard's chat page names the open agent and the open chat at its top, and each name opens a
+  menu that switches it. The sidebar no longer lists chats and agents. See wardrik_web 0.1.27.
 - `GET /v1/agents`, `GET /v1/agents/{agent}`, `GET /v1/interrupts` and
   `GET /v1/owners/{owner}/agents` give each agent's `display_name`, which is its name unless its
   definition sets one. The dashboard shows it, and `wardrik doctor` names an agent that can't start.

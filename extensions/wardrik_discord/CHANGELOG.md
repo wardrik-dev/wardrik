@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-26)
 
 - A slash command's answer shows an agent by its display name, with its ID.
 

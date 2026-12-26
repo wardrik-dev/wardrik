@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.23 (2026-12-26)
 
 - `agents.list`, `agent.read` and `interrupts.list` give each agent's `display_name`: its definition's, or else the
   one its `Wardrik.Resolver` gives.
