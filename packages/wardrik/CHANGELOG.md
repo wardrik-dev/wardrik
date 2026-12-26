@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.25 (2026-12-26)
 
+- A trigger takes `history`, `keep` (default) or `clear`. With `clear`, each run asks the agent in a
+  new conversation of its own, so the run starts with no history. A trigger with `history: clear`
+  has no `ask_in`.
 - `Wardrik.Credentials.Broker.list_servers/1` asks the credential broker for the MCP servers it lists.
 - While a call waits on a credential broker's `authorize` link, Wardrik asks the broker again every 30
   seconds, so a broker that can't reach Wardrik doesn't need to send `granted`.
@@ -14,9 +17,6 @@
   need at once, not key by key.
 - The `agents_list` tool gives each agent's `display_name`.
 - `agents.list` and `agent.read` give the `channels` an agent's definition names.
-- A trigger takes `history`, `keep` (default) or `clear`. With `clear`, each run asks the agent in a
-  new conversation of its own, so the run starts with no history. A trigger with `history: clear`
-  has no `ask_in`.
 
 ## 0.1.23 (2026-12-26)
 

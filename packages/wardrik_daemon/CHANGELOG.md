@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.38 (2026-12-26)
 
+- A trigger in an agent file takes `history: clear`, which starts each run in a new conversation
+  with no history. See wardrik 0.1.25.
 - A command whose output goes to a reader that stops early, such as `wardrik status | head`, now
   exits with status 0 and prints no error.
 - `wardrik trigger set` takes `--history keep` or `--history clear`.
