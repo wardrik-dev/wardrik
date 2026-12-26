@@ -15,6 +15,7 @@
 - On a phone, the menu stays open while a person searches the chats or opens a list in it.
 - The sidebar's groups are folded until a person opens them, and the group of the open page is always
   open. "Agents can use" is named "For agents", and the pages for developers have a group of their own.
+- The open page in the sidebar has a plain background, without the colored line at its left edge.
 - The Audit page shows the newest entries at the top. It needs a server whose `audit.list` takes `order`.
 
 ## 0.1.24 (2026-12-26)
