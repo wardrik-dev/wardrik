@@ -1,0 +1,7 @@
+contact_links:
+  - name: Ask a question or suggest a feature
+    url: https://github.com/wardrik-dev/wardrik/discussions
+    about: Discussions are the place for questions, ideas and help with a setup.
+  - name: Report a vulnerability
+    url: https://github.com/wardrik-dev/wardrik/security/advisories/new
+    about: Report a vulnerability privately. Only the maintainers see the report.

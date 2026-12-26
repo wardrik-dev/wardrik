@@ -1,6 +1,10 @@
 # WardrikDaemon
 
-Run Wardrik agents from Markdown files, configure the daemon with YAML, and send messages through the CLI or HTTP API.
+The open-source server for running agents. Install it once, and connect from any app.
+
+`wardrik_daemon` is the server, also called the daemon. Define agents in Markdown files or over HTTP,
+and send them messages from the CLI, the [TypeScript SDK](https://www.npmjs.com/package/@wardrik/sdk)
+or any HTTP client.
 
 ## Install
 

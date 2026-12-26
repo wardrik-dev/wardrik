@@ -85,7 +85,7 @@ curl -s -X POST -H "authorization: Bearer $TOKEN" -H "content-type: application/
 ## With the TypeScript SDK
 
 ```sh
-npm install @wardrik/sdk@0.1.13 zod
+npm install @wardrik/sdk zod
 ```
 
 ```ts
@@ -108,8 +108,8 @@ for await (const event of agent.stream("Which incidents need attention?")) {
 - The SDK example displays pending approvals. Review them with `wardrik approval`, or use the
   [approval endpoints](#approve-tool-calls) to add approval controls to your app.
 - `agent.reply("...")` resolves when the turn ends or pauses for approval.
-- The SDK doesn't cover `/v1/owners`, `/v1/connections` and `/v1/tokens`. Call those routes with
-  `fetch`.
+- `wardrik.agents.create`, `wardrik.agents.find` and `wardrik.tokens` cover the daemon's own routes,
+  such as `/v1/owners` and `/v1/tokens`.
 - The SDK also serves tools from your app. See [Tools in your app](/build/tool-workers/).
 
 Errors return `{"error": {"type": ..., "message": ...}}`. Cancel, stop, remove, triggers and every

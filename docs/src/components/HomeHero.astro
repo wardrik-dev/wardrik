@@ -15,7 +15,7 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
 			<div class="stack">
 				<div class="copy">
 					<p class="home-brand"><Wordmark /></p>
-					<a class="cloud-pill" href="https://cloud.wardrik.tech"><span class="cloud-pill-tag">Cloud</span>Wardrik Cloud hosts your agents.<span class="cloud-pill-cta"> Join the beta</span> <span aria-hidden="true">→</span></a>
+					<a class="cloud-pill" href="https://cloud.wardrik.tech"><span class="cloud-pill-tag">Cloud</span>Managed Wardrik.<span class="cloud-pill-cta"> Join the beta</span> <span aria-hidden="true">→</span></a>
 					<h1 id="_top" data-page-title>{title.split(/<br\s*\/?>/i).map((line) => <span class="hero-headline-line" set:html={line} />)}</h1>
 					{tagline && <div class="tagline" set:html={tagline} />}
 				</div>
@@ -27,13 +27,13 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
 						</LinkButton>
 					))}
 				</div>
-				<a class="hero-quickstart" href="/getting-started/quickstart/">Or run your first agent on your own server <span aria-hidden="true">→</span></a>
+				<a class="hero-quickstart" href="https://github.com/wardrik-dev/wardrik">Apache 2.0, on GitHub <span aria-hidden="true">→</span></a>
 			</div>
 			<div class="hero-html"><TurnReplay /></div>
 		</div>
 		<nav class="audience-grid home-audiences" aria-label="Explore Wardrik for your work">
-		<a href="/examples/enterprise/agents-for-every-team/"><span class="audience-label">Platform teams <span aria-hidden="true">↗</span></span><p>Let teams build agents within organization policies.</p></a>
 		<a href="/build/tool-workers/"><span class="audience-label">Developers <span aria-hidden="true">↗</span></span><p>Register your app’s functions as agent tools.</p></a>
+		<a href="/examples/enterprise/agents-for-every-team/"><span class="audience-label">Platform teams <span aria-hidden="true">↗</span></span><p>Let teams build agents within organization policies.</p></a>
 		<a href="/examples/enterprise/agents-for-every-team/"><span class="audience-label">Enterprise teams <span aria-hidden="true">↗</span></span><p>Control access, require approvals, and audit changes.</p></a>
 		<a href="/examples/you/home-lab/"><span class="audience-label">Individuals <span aria-hidden="true">↗</span></span><p>Watch your inbox, feeds, and home lab.</p></a>
 		</nav>

@@ -206,7 +206,7 @@ Wardrik.Agent.define(scope, "agt_builder",
 - [WardrikCore](https://hexdocs.pm/wardrik_core): the agent runtime.
 - `Wardrik.Policy`: rules, judges and budgets.
 - `Wardrik.MCP`: the tools of MCP servers.
-- [Wardrik](https://hexdocs.pm/wardrik): agents, governed.
+- [Wardrik](https://hexdocs.pm/wardrik): runs agents in your Elixir app.
 
 ## License
 

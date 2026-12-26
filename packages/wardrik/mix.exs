@@ -7,7 +7,8 @@ defmodule Wardrik.MixProject do
       version: "0.1.20",
       elixir: "~> 1.20",
       description:
-        "Agents, governed: rules the model can't rewrite, approvals, budgets, and a record of what they did.",
+        "Runs agents in your Elixir app, with policies, approvals, budgets and crash recovery. " <>
+          "The library that the Wardrik server is built on.",
       package: package(),
       docs: docs(),
       start_permanent: Mix.env() == :prod,

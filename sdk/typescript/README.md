@@ -1,9 +1,10 @@
 # Wardrik SDK for TypeScript
 
-Send messages to Wardrik agents over HTTP and run agent tools in your TypeScript process.
+The TypeScript client for [Wardrik](https://github.com/wardrik-dev/wardrik), the open-source server for
+running agents. Send agents messages, and let them call functions in your app.
 
 ```sh
-npm install @wardrik/sdk@0.1.13 zod
+npm install @wardrik/sdk zod
 ```
 
 Runs on Node 22.18+, Bun or Deno. `zod` 4 is a peer dependency, for tool inputs.
@@ -11,18 +12,16 @@ Runs on Node 22.18+, Bun or Deno. `zod` 4 is a peer dependency, for tool inputs.
 ## Connect
 
 Start a [Wardrik daemon](https://docs.wardrik.tech/getting-started/quickstart/) and configure its model provider key.
-For a local daemon, export the CLI token before running Node:
+Create a token for your app where the daemon runs. The command prints the token once:
 
 ```sh
-export WARDRIK_URL=http://127.0.0.1:4747
-export WARDRIK_TOKEN="$(cat "${WARDRIK_DATA_HOME:-$HOME/.local/share/wardrik}/cli_token")"
+wardrik token create my-app --subject user:default/@my-app
 ```
 
-For a remote server, use a token issued by that server. One variable can carry both, with the
-token before the `@`:
+Put the token in the server's URL, before the `@`:
 
 ```sh
-export WARDRIK_URL=https://wdk_...@agents.example.com
+export WARDRIK_URL=http://wdk_...@127.0.0.1:4747
 ```
 
 Save the connection and agent examples below in `agent.ts`, then run `node agent.ts` on Node 22.18+.
@@ -125,7 +124,7 @@ text.
 It needs version 7 of the `ai` package:
 
 ```sh
-npm install @wardrik/sdk@0.1.13 ai
+npm install @wardrik/sdk ai
 ```
 
 A Next.js route handler, in `app/api/chat/route.ts`:

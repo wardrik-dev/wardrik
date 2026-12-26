@@ -79,7 +79,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s \
   CMD wardrik status > /dev/null || exit 1
 
 LABEL org.opencontainers.image.title="wardrik" \
-      org.opencontainers.image.description="Wardrik as a daemon: agents from files, config.yaml, an HTTP API, and the wardrik command." \
+      org.opencontainers.image.description="The open-source server for running agents. Install it once, and connect from any app." \
       org.opencontainers.image.licenses="Apache-2.0"
 
 ENTRYPOINT ["tini", "--", "wardrik"]
