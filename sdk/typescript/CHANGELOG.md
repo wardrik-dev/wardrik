@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.27 (2026-12-26)
 
 - `agents.list` and `agent.read` give the `channels` an agent's definition names.
 

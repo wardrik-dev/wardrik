@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.24 (2026-12-26)
 
 - The rooms and pickers of a chat channel read the agents they offer in one list, not with one
   definition read for each agent.
