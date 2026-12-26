@@ -103,6 +103,23 @@ defmodule Wardrik.KeysTest do
     assert {:ok, _called} = WardrikCore.generate(context)
   end
 
+  test "asks for prompt caching where the provider caches only when a call asks" do
+    asks = [anthropic_prompt_cache: true, anthropic_cache_messages: true]
+    endpoint = [model: "anthropic:claude-haiku-4-5", base_url: "http://localhost:9931"]
+    context = %{context(%{}) | endpoints: %{"proxy" => endpoint}}
+    names = Keyword.keys(asks)
+
+    for model <- ["anthropic:claude-haiku-4-5", "proxy"] do
+      options = Context.model_options(context, model)
+      assert Keyword.take(options, names) == asks
+    end
+
+    for model <- ["openai:gpt-4o-mini", "no_such_provider_here:x"] do
+      options = Context.model_options(context, model)
+      assert Keyword.take(options, names) == []
+    end
+  end
+
   test "gives a model call the agent's model_options over the defaults" do
     stub(ReqLLM.StreamResponse, :process_stream, fn response, _opts -> {:ok, response} end)
 

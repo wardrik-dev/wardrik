@@ -329,7 +329,7 @@ defmodule Wardrik.EventLog.EncoderTest do
       measurements =
         800
         |> duration()
-        |> Map.merge(%{input_tokens: 120, output_tokens: 30, usd: 0.0015})
+        |> Map.merge(%{input_tokens: 120, output_tokens: 30, cache_read_tokens: 90, usd: 0.0015})
 
       assert %{
                "type" => "wardrik.message.completed",
@@ -345,7 +345,11 @@ defmodule Wardrik.EventLog.EncoderTest do
                    "model" => "claude-haiku-4-5",
                    "finish_reasons" => ["tool_calls"]
                  },
-                 "usage" => %{"input_tokens" => 120, "output_tokens" => 30},
+                 "usage" => %{
+                   "input_tokens" => 120,
+                   "output_tokens" => 30,
+                   "cache_read" => %{"input_tokens" => 90}
+                 },
                  "cost" => %{"micro_usd" => 1500, "source" => "catalog"}
                }
              } =

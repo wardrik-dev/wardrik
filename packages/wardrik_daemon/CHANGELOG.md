@@ -4,6 +4,10 @@
 
 - An agent whose Anthropic model answers with thinking keeps running. Before, the agent crashed as it
   saved the answer, so it restarted and asked the model again.
+- Agents' calls to Anthropic models ask Anthropic to cache the prompt, so an agent pays less for the
+  instructions, tools and messages that it sends again within five minutes. `usage.cache_read` in an
+  event says how many input tokens came from the cache. Token counts for Anthropic models include
+  cached tokens, so budgets in tokens count the whole prompt.
 
 ## 0.1.34 (2026-12-26)
 

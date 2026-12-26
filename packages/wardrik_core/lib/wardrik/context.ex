@@ -91,6 +91,8 @@ defmodule Wardrik.Context do
 
   @model_defaults [receive_timeout: 300_000, stream_idle_timeout: 300_000]
 
+  @prompt_caching %{anthropic: [anthropic_prompt_cache: true, anthropic_cache_messages: true]}
+
   # ReqLLM would otherwise send the provider's key from its config or the environment.
   @no_key "none"
 
@@ -110,8 +112,14 @@ defmodule Wardrik.Context do
   Returns what a call to `model` takes: the agent's `model_options` over the defaults, and the
   model's API key. An endpoint's call also takes its `base_url`, and only its own key.
 
-      Wardrik.Context.model_options(context, "anthropic:claude-haiku-4-5")
+      Wardrik.Context.model_options(context, "openai:gpt-5-mini")
       #=> [receive_timeout: 300_000, stream_idle_timeout: 300_000, api_key: "sk-..."]
+
+  Anthropic caches a prompt only when a call asks for caching, so a call to an Anthropic model asks
+  for it. Anthropic then charges less for the instructions, tools and messages that the agent sent
+  in the last five minutes, and more for the tokens that it stores. To turn prompt caching off, set
+  `provider_options: [anthropic: [anthropic_prompt_cache: false]]` in the agent's `model_options`.
+  A call to another provider's model fails with those options.
   """
   @spec model_options(t(), LLMDB.Model.t() | String.t()) :: keyword()
   def model_options(%__MODULE__{endpoints: endpoints} = context, model)
@@ -120,14 +128,30 @@ defmodule Wardrik.Context do
     key = endpoint_key(context, endpoint[:key])
 
     context
-    |> options()
+    |> options(model)
     |> Keyword.merge(base_url: endpoint[:base_url], api_key: key)
   end
 
   def model_options(%__MODULE__{} = context, model),
-    do: options(context) ++ Wardrik.Keys.model_options(context, model)
+    do: options(context, model) ++ Wardrik.Keys.model_options(context, model)
 
-  defp options(context), do: Keyword.merge(@model_defaults, context.model_options)
+  defp options(context, model) do
+    caching =
+      context
+      |> spec(model)
+      |> list_caching_options()
+
+    @model_defaults
+    |> Keyword.merge(caching)
+    |> Keyword.merge(context.model_options)
+  end
+
+  defp list_caching_options(spec) do
+    case ReqLLM.model(spec) do
+      {:ok, %{provider: provider}} -> Map.get(@prompt_caching, provider, [])
+      {:error, _reason} -> []
+    end
+  end
 
   defp endpoint_key(_context, nil), do: @no_key
 
@@ -166,8 +190,10 @@ defmodule Wardrik.Context do
 
       Context.measure(context, :usd, 0.01)
 
-  Measurements add up over the turn. Every model call measures `input_tokens`, `output_tokens`, and
-  `usd` if the model has a price, or else counts `unpriced_calls`.
+  Measurements add up over the turn. Every model call measures `input_tokens`, `output_tokens`,
+  `cache_read_tokens`, and `usd` if the model has a price, or else counts `unpriced_calls`.
+  `input_tokens` is the whole prompt, and `cache_read_tokens` is the part of the prompt that the
+  provider read from its cache.
   """
   @spec measure(t(), term(), number()) :: t()
   def measure(%__MODULE__{measurements: measurements} = context, key, amount),
@@ -184,6 +210,7 @@ defmodule Wardrik.Context do
   @reported %{
     input_tokens: :reported_input_tokens,
     output_tokens: :reported_output_tokens,
+    cache_read_tokens: :reported_cache_read_tokens,
     usd: :reported_usd
   }
 
