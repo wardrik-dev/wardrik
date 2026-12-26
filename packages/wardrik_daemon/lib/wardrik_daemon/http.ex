@@ -35,6 +35,7 @@ defmodule WardrikDaemon.HTTP do
   | `POST /mcp` | Wardrik's operations and these, as MCP tools, with `priv/mcp_instructions.md` as the server's instructions; see `Wardrik.HTTP.MCP` |
   | `/web` | the dashboard; see `WardrikDaemon.Web` |
   | `GET /oauth/callback` | shows the code that finishes a browser sign-in |
+  | `GET /v1/dump` | everything the store holds, for the admin alone; see `WardrikDaemon.Dump` |
   | `GET /health` | answers `200` while the daemon runs; takes no token |
   | `GET /ready` | answers `200` once the agents are defined and the store answers, else `503`; takes no token |
 
@@ -66,7 +67,9 @@ defmodule WardrikDaemon.HTTP do
   alias Wardrik.Error
   alias Wardrik.HTTP.MCP
   alias Wardrik.HTTP.Response
+  alias WardrikDaemon.Allowed
   alias WardrikDaemon.Connections
+  alias WardrikDaemon.Dump
   alias WardrikDaemon.Operations
   alias WardrikDaemon.Running
 
@@ -243,6 +246,18 @@ defmodule WardrikDaemon.HTTP do
     run_operation(conn, "tokens.revoke", %{"id" => id})
   end
 
+  get "/v1/dump" do
+    conn = Plug.RequestId.call(conn, @request_id)
+    daemon = conn.assigns.daemon
+
+    with {:ok, scope} <- authenticate(conn, daemon),
+         :ok <- Allowed.check_authorized(scope, "token.create", {:token, "user:admin"}) do
+      send_dump(conn, daemon.store)
+    else
+      {:error, %Error{} = error} -> Response.error(conn, error)
+    end
+  end
+
   get "/health" do
     Response.json(conn, 200, %{"status" => "ok"})
   end
@@ -312,6 +327,25 @@ defmodule WardrikDaemon.HTTP do
 
   match _ do
     Wardrik.HTTP.call(conn, conn.assigns.daemon.http)
+  end
+
+  defp send_dump(conn, store) do
+    conn =
+      conn
+      |> Plug.Conn.put_resp_content_type("application/x-ndjson")
+      |> Plug.Conn.send_chunked(200)
+
+    store
+    |> Dump.read()
+    |> Stream.chunk_every(100)
+    |> Enum.reduce_while(conn, &send_part/2)
+  end
+
+  defp send_part(lines, conn) do
+    case Plug.Conn.chunk(conn, lines) do
+      {:ok, conn} -> {:cont, conn}
+      {:error, _closed} -> {:halt, conn}
+    end
   end
 
   defp page(conn, status, title, body) do

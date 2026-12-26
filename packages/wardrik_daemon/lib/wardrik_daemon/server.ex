@@ -55,7 +55,7 @@ defmodule WardrikDaemon.Server do
     if why = Cluster.refusal(boot.cluster, node()), do: raise(ArgumentError, why)
 
     store =
-      Keyword.get_lazy(opts, :store, fn -> store(boot.storage, boot.cluster, name, dirs) end)
+      Keyword.get_lazy(opts, :store, fn -> build_store(boot.storage, boot.cluster, name, dirs) end)
 
     running = [
       name: name,
@@ -75,14 +75,20 @@ defmodule WardrikDaemon.Server do
     )
   end
 
-  defp store(nil, cluster, name, dirs),
+  @doc """
+  Builds the store that `storage` names, as `WardrikDaemon.Config.bootstrap/2` returns it: `nil` for
+  the data directory, shared with `cluster`'s nodes. Starts nothing.
+  """
+  @spec build_store(nil | {atom(), term()}, Cluster.t() | nil, module(), Dirs.t()) ::
+          Wardrik.Store.t()
+  def build_store(nil, cluster, name, dirs),
     do:
       Wardrik.Store.EKV.new(
         [name: Module.concat(name, Store), data_dir: dirs.data] ++ Cluster.store_options(cluster)
       )
 
-  defp store({:postgres, url}, _cluster, _name, _dirs), do: Wardrik.Store.Ecto.new(url: url)
-  defp store({:s3, opts}, _cluster, _name, _dirs), do: Wardrik.Store.S3.new(opts)
+  def build_store({:postgres, url}, _cluster, _name, _dirs), do: Wardrik.Store.Ecto.new(url: url)
+  def build_store({:s3, opts}, _cluster, _name, _dirs), do: Wardrik.Store.S3.new(opts)
 
   defp keys([_ | _] = keys, _dirs, _env), do: keys
   defp keys([], _dirs, %{"WARDRIK_VAULT_KEY" => key}), do: [key]

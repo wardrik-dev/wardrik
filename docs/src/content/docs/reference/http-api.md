@@ -2384,6 +2384,18 @@ curl $WARDRIK_URL/v1/health -H "Authorization: Bearer $WARDRIK_TOKEN"
 - [Save](#secrets) a missing secret under its `name`, with its `purpose`. `link` says where to get one.
 - `restart` is `true` when Wardrik uses the secret only after a restart.
 
+## Dump the store
+
+`GET /v1/dump`
+
+Streams everything the store holds, as lines of JSON. Only the admin can call it. `wardrik dump`
+uses it, and [`wardrik restore`](/run/upgrade-and-back-up/#back-up) reads the result. The last line
+is `{"end": true}`. If that line is missing, the dump isn't whole.
+
+```sh
+curl $WARDRIK_URL/v1/dump -H "Authorization: Bearer $WARDRIK_TOKEN" -o wardrik.dump
+```
+
 ## Password
 
 `PUT /v1/password`

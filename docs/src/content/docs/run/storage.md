@@ -56,7 +56,26 @@ existing secrets, configure the same vault key:
 - set the same `WARDRIK_VAULT_KEY`, or
 - list the key under `vault.keys`.
 
-There's no migration from a disk store to Postgres.
+## Move to another store
+
+`wardrik dump` copies everything the store holds to a file, and `wardrik restore` fills an empty
+store from it. The two stores can be of different kinds, so you can move from disk to Postgres, from
+Postgres to S3, or back:
+
+1. Stop the daemon with `wardrik stop`, so that nothing changes after the dump.
+2. Run `wardrik dump wardrik.dump`.
+3. Set `storage` in `config.yaml` to the new store.
+4. Run `wardrik restore wardrik.dump`, then `wardrik start`.
+
+Agents keep their IDs, conversations, files, schedules and tokens. A call that waits for approval
+still waits after the move.
+
+- `restore` refuses a store that holds anything. The old store isn't changed, so to go back, set
+  `storage` to it again.
+- The vault key isn't in the dump. On the same machine, the daemon keeps using its own. On a new
+  machine, configure the key as [Move to a new machine](#move-to-a-new-machine) describes.
+- For a cluster that keeps its store on disk, run `dump` while the cluster runs. You can't restore
+  into such a cluster, because each node holds a part of the store.
 
 ## Details
 
