@@ -1,9 +1,9 @@
 defmodule WardrikWeb.Extension do
   @moduledoc """
-  An extension adds pages and panels to the dashboard.
+  An extension adds pages, panels and tabs to the dashboard.
 
   A page is a LiveView with its own link in the navigation. A panel is a LiveComponent shown on
-  an existing page.
+  an existing page. A tab is a link that an existing page shows before its own tabs.
 
   List your extensions in `WardrikWeb.Router.wardrik_dashboard/2`:
 
@@ -22,6 +22,9 @@ defmodule WardrikWeb.Extension do
         @impl WardrikWeb.Extension
         def panels(:agents), do: [MyApp.BulkActions]
         def panels(_slot), do: []
+
+        @impl WardrikWeb.Extension
+        def tabs(:agent, %{agent: agent}), do: [{"Cost", "/costs/\#{agent}"}]
       end
 
   Every panel gets `@scope` and `@dashboard`. Each slot also passes these assigns:
@@ -33,6 +36,12 @@ defmodule WardrikWeb.Extension do
   | `:policy` | Below the policy editor | `@policy`: the policy as `policies.list` lists it, or `nil` for a new one. `@name`: the name it would be saved as. `@edited`: the edited rules, or `nil` while the YAML doesn't read |
   | `:servers`, `:secrets`, `:notify_targets`, `:oauth_apps`, `:computers`, `:apis`, `:channels`, `:prices` | Below the form on that settings page | `@owner`: whose settings the page shows |
   """
+
+  @typedoc "The page that shows a tab. `:agent` is an agent's page."
+  @type tab_slot() :: :agent
+
+  @typedoc "A tab's label, and the path that it links to."
+  @type tab() :: {String.t(), String.t()}
 
   @typedoc "Where a panel is shown."
   @type slot() ::
@@ -54,6 +63,14 @@ defmodule WardrikWeb.Extension do
   @doc "Returns the panels the extension adds to `slot`. Defaults to `[]`."
   @callback panels(slot()) :: [module()]
 
+  @doc """
+  Returns the tabs the extension adds before the page's own. Defaults to `[]`.
+
+  It gets the page's assigns. For `:agent`, `@agent` is the agent ID, and `@conversation` is the
+  conversation ID, or `nil` when the page shows all the agent's conversations.
+  """
+  @callback tabs(tab_slot(), assigns :: map()) :: [tab()]
+
   defmacro __using__(_opts) do
     quote do
       @behaviour WardrikWeb.Extension
@@ -64,7 +81,10 @@ defmodule WardrikWeb.Extension do
       @impl WardrikWeb.Extension
       def panels(_slot), do: []
 
-      defoverridable pages: 0, panels: 1
+      @impl WardrikWeb.Extension
+      def tabs(_slot, _assigns), do: []
+
+      defoverridable pages: 0, panels: 1, tabs: 2
     end
   end
 end

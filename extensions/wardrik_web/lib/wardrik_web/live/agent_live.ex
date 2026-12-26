@@ -4,23 +4,11 @@ defmodule WardrikWeb.AgentLive do
 
   import WardrikWeb.Components
 
+  alias WardrikWeb.AgentTabs
+  alias WardrikWeb.Dashboard
   alias WardrikWeb.Follow
   alias WardrikWeb.Timeline
   alias WardrikWeb.WaitingCall
-
-  @tabs [
-    {"runs", "Runs"},
-    {"timeline", "Timeline"},
-    {"conversations", "Conversations"},
-    {"waiting", "Waiting calls"},
-    {"calls", "Running calls"},
-    {"files", "Files"},
-    {"knowledge", "Knowledge"},
-    {"triggers", "Triggers"},
-    {"definition", "Definition"},
-    {"access", "Access"},
-    {"events", "Events"}
-  ]
 
   @in_runs ~w(wardrik.run. wardrik.tool_call. wardrik.step. wardrik.message.started
               wardrik.message.completed wardrik.message.retrying)
@@ -45,7 +33,7 @@ defmodule WardrikWeb.AgentLive do
         conversation: params["conversation"],
         input: input
       )
-      |> assign(tabs: tabs(params["conversation"]), tab: nil, file: nil, read: nil)
+      |> assign(tabs: AgentTabs.list(params["conversation"]), tab: nil, file: nil, read: nil)
       |> assign(data: nil, error: nil)
       |> assign(run_id: nil, run: nil, trigger: nil)
       |> Timeline.init()
@@ -268,20 +256,10 @@ defmodule WardrikWeb.AgentLive do
         ]
   def links(dashboard, agent, conversation) do
     conversation
-    |> tabs()
+    |> AgentTabs.list()
     |> List.keydelete("timeline", 0)
     |> Enum.map(fn {tab, label} -> {label, tab_path(dashboard, agent, conversation, tab)} end)
   end
-
-  # Older servers don't have agent.resolved.
-  defp tabs(conversation) do
-    @tabs
-    |> drop_tab("access", WardrikProtocol.operation("agent.resolved") == nil)
-    |> drop_tab("conversations", conversation != nil)
-  end
-
-  defp drop_tab(tabs, tab, true), do: List.keydelete(tabs, tab, 0)
-  defp drop_tab(tabs, _tab, false), do: tabs
 
   defp choose_tab(nil), do: "runs"
   defp choose_tab(_conversation), do: "timeline"
@@ -368,6 +346,7 @@ defmodule WardrikWeb.AgentLive do
     <div :if={@error} class="flash error">{@error}</div>
 
     <nav class="tabs sticky" aria-label="Agent">
+      <.link :for={{label, path} <- Dashboard.tabs(@dashboard, :agent, assigns)} href={path}>{label}</.link>
       <.link
         :for={{tab, label} <- @tabs}
         patch={tab_path(@dashboard, @agent, @conversation, tab)}

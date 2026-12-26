@@ -235,7 +235,7 @@ defmodule WardrikWeb.Layouts do
       <nav class="side" id="wardrik-nav" aria-label="Dashboard" phx-click={close_menu()}>
         <.top shell={assigns} />
         <div class="pages">
-          <.pages dashboard={@dashboard} here={@here} chats={@chats} />
+          <.list shell={assigns} />
         </div>
         <div class="foot"><.foot shell={assigns} /></div>
       </nav>
@@ -297,6 +297,19 @@ defmodule WardrikWeb.Layouts do
     """
   end
 
+  attr :shell, :map, required: true
+
+  defp list(%{shell: %{dashboard: %{sidebar_pages: {module, function}}} = shell}) do
+    page = assign(shell.page, :chats, shell.chats)
+    apply(module, function, [page])
+  end
+
+  defp list(assigns) do
+    ~H"""
+    <.pages dashboard={@shell.dashboard} here={@shell.here} chats={@shell.chats} />
+    """
+  end
+
   attr :dashboard, Dashboard, required: true
   attr :here, :string, required: true
   attr :chats, :list, required: true
@@ -307,26 +320,12 @@ defmodule WardrikWeb.Layouts do
     <div :if={@chats != []} class="chats">{render_slot(@chats)}</div>
     <.nav dashboard={@dashboard} here={@here} to={[]} label="Agents" also={["agents"]} />
     <.nav dashboard={@dashboard} here={@here} to={["approvals"]} label="Approvals" />
-    <.nav dashboard={@dashboard} here={@here} to={["audit"]} label="Audit" />
-    <.nav dashboard={@dashboard} here={@here} to={["nodes"]} label="Nodes" />
-    <.nav dashboard={@dashboard} here={@here} to={["operations"]} label="Operations" />
-    <div class="group">Settings</div>
-    <.nav
-      :for={page <- WardrikWeb.SettingPage.all()}
-      dashboard={@dashboard}
-      here={@here}
-      to={[page.path]}
-      label={page.label}
-      off={!Map.has_key?(@dashboard.settings, page.key)}
-    />
-    <div :if={@dashboard.deployment} class="group">Deployment</div>
-    <.nav
-      :if={@dashboard.deployment}
-      dashboard={@dashboard}
-      here={@here}
-      to={["health"]}
-      label="Health"
-    />
+    <.settings dashboard={@dashboard} here={@here} group="Work" />
+    <div class="group">Agents can use</div>
+    <.settings dashboard={@dashboard} here={@here} group="Agents can use" />
+    <div class="group">Rules and keys</div>
+    <.settings dashboard={@dashboard} here={@here} group="Rules and keys" />
+    <div class="group">Deployment</div>
     <.nav
       :if={@dashboard.deployment}
       dashboard={@dashboard}
@@ -334,6 +333,16 @@ defmodule WardrikWeb.Layouts do
       to={["settings"]}
       label="Settings"
     />
+    <.nav
+      :if={@dashboard.deployment}
+      dashboard={@dashboard}
+      here={@here}
+      to={["health"]}
+      label="Health"
+    />
+    <.nav dashboard={@dashboard} here={@here} to={["audit"]} label="Audit" />
+    <.nav dashboard={@dashboard} here={@here} to={["nodes"]} label="Nodes" />
+    <.nav dashboard={@dashboard} here={@here} to={["operations"]} label="Operations" />
     <div :if={Dashboard.pages(@dashboard) != []} class="group">More</div>
     <.nav
       :for={page <- Dashboard.pages(@dashboard)}
@@ -341,6 +350,23 @@ defmodule WardrikWeb.Layouts do
       here={@here}
       to={["x", page.path]}
       label={page.label}
+    />
+    """
+  end
+
+  attr :dashboard, Dashboard, required: true
+  attr :here, :string, required: true
+  attr :group, :string, required: true
+
+  defp settings(assigns) do
+    ~H"""
+    <.nav
+      :for={page <- WardrikWeb.SettingPage.list_group(@group)}
+      dashboard={@dashboard}
+      here={@here}
+      to={[page.path]}
+      label={page.label}
+      off={!Map.has_key?(@dashboard.settings, page.key)}
     />
     """
   end

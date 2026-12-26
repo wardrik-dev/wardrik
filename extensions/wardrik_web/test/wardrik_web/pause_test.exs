@@ -32,6 +32,25 @@ defmodule WardrikWeb.PauseTest do
     assert has_element?(view, ~s(a.nav[href="/projects/acme/ops/chat/digest"]))
   end
 
+  test "shows the host's list of pages in place of its own", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/projects/acme/ops/audit")
+    assert has_element?(view, "#wardrik-nav .pages .here", "/projects/acme/ops/audit")
+    refute has_element?(view, "#wardrik-nav .pages a.nav")
+    refute has_element?(view, "#wardrik-nav .own-chats")
+  end
+
+  test "gives the host's list the chats, and keeps them current", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @chat)
+    assert has_element?(view, ".own-chats a.thread")
+
+    view
+    |> element(".own-chats #chat-search")
+    |> render_change(%{"search" => "nothing"})
+
+    refute has_element?(view, ".own-chats a.thread")
+    assert has_element?(view, ".own-chats .none", "No chat matches.")
+  end
+
   test "a paused page asks the server for nothing", %{conn: conn} do
     {:ok, view, _html} = live(conn, @chat)
     assert pause(view) =~ "Updates are paused"
