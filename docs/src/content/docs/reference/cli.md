@@ -377,7 +377,7 @@ wardrik token revoke mzxw6ytboi
 | `config save FILE` | replaces the saved settings with those in FILE, and restarts Wardrik to use them |
 | `dump [FILE]` | copies everything the store holds to FILE, or to standard output, while the daemon runs or is stopped; only the admin can |
 | `restore FILE` | fills an empty store from a dump, while the daemon is stopped; `-` reads standard input |
-| `audit` | prints the audit log, oldest first |
+| `audit [--limit N] [--before N]` | prints the audit log, newest first, 100 changes at a time; the last line gives the command that prints the older ones |
 | `failure KEY` | prints a failure that had no plain words, by the key its message gave, such as `fail_k3m9q2x7v4bnq5r`, for an hour after it happened |
 | `uninstall [--purge] [--yes]` | stops the daemon and removes what install.sh installed; keeps the config, keys and store unless `--purge` |
 

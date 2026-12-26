@@ -10,6 +10,8 @@ defmodule WardrikDaemon.CLI.Admin do
   alias WardrikDaemon.Client
   alias WardrikDaemon.Doctor
 
+  @changes 100
+
   @doc "Returns the commands that set Wardrik up and run the daemon."
   @spec commands() :: [Command.t()]
   def commands do
@@ -75,7 +77,12 @@ defmodule WardrikDaemon.CLI.Admin do
       %Command{
         name: "audit",
         group: "Daemon",
-        summary: "what people changed, oldest first",
+        switches: [limit: :integer, before: :integer],
+        summary: "what people changed, newest first",
+        details: [
+          "--limit sets how many to list, #{@changes} by default. When older changes remain, the last line",
+          "gives the command that lists them, with --before."
+        ],
         run: &audit/3
       },
       %Command{
@@ -166,15 +173,28 @@ defmodule WardrikDaemon.CLI.Admin do
         do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "The deployment ", problem])
   end
 
-  defp audit([], _flags, cx) do
-    with {:ok, %{"events" => events} = answer} <- Context.call(cx, "audit.list", %{}) do
-      Table.show(cx, answer,
-        header: ["WHEN", "WHAT", "WHO", "ON"],
-        rows: for(event <- events, do: change(event)),
-        empty: "Nothing has changed yet."
-      )
-    end
+  defp audit([], flags, cx) do
+    limit = flags[:limit] || @changes
+
+    input =
+      Context.put(%{"order" => "newest", "limit" => limit}, "ending_before", flags[:before])
+
+    with {:ok, answer} <- Context.call(cx, "audit.list", input),
+         do: Context.show(cx, answer, &print_changes(cx, &1, limit))
   end
+
+  defp print_changes(cx, %{"events" => events, "next" => next}, limit) do
+    Table.print(cx,
+      header: ["WHEN", "WHAT", "WHO", "ON"],
+      rows: Enum.map(events, &change/1),
+      empty: "Nothing has changed yet."
+    )
+
+    if next > 1, do: say_older(cx, "#{cx.program} audit --limit #{limit} --before #{next}")
+  end
+
+  defp say_older(cx, command),
+    do: Context.puts(cx, Owl.Data.tag("Older changes: #{command}", :light_black))
 
   defp change(event),
     do: [event["time"], event["type"], get_in(event, ["data", "actor", "id"]), event["subject"]]
