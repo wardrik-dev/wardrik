@@ -13,6 +13,7 @@ defmodule WardrikWeb.ApprovalsLive do
     socket =
       socket
       |> assign(page_title: "Approvals", interrupts: [], suggestions: [], error: nil)
+      |> assign(:shown_names, %{})
       |> load()
       |> Follow.agents()
 
@@ -46,6 +47,20 @@ defmodule WardrikWeb.ApprovalsLive do
     socket
     |> assign(:suggestions, SuggestionCard.list(socket))
     |> load_interrupts()
+    |> put_names()
+  end
+
+  defp put_names(%{assigns: assigns} = socket) do
+    waiting = Enum.flat_map(assigns.interrupts, &[&1["agent"]["id"], &1["asked"]])
+    suggested = Enum.flat_map(assigns.suggestions, &[&1["made_by"], &1["owner"]])
+
+    names =
+      (waiting ++ suggested)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+      |> assigns.names.()
+
+    assign(socket, :shown_names, names)
   end
 
   defp load_interrupts(socket) do
@@ -68,12 +83,14 @@ defmodule WardrikWeb.ApprovalsLive do
       :key={{waiting["agent"]["id"], waiting["conversation"], waiting["interrupt"]["id"]}}
       waiting={waiting}
       dashboard={@dashboard}
+      names={@shown_names}
     />
     <h2 :if={@suggestions != []}>Suggestions</h2>
     <SuggestionCard.card
       :for={suggestion <- @suggestions}
       :key={{suggestion["owner"], suggestion["name"]}}
       suggestion={suggestion}
+      names={@shown_names}
     />
     """
   end

@@ -48,6 +48,7 @@ defmodule WardrikWeb.WaitingCall do
   attr :waiting, :map, required: true
   attr :dashboard, :any, required: true
   attr :agent, :boolean, default: true
+  attr :names, :map, default: %{}, doc: "Names of agents and people by ID."
 
   @spec card(map()) :: Phoenix.LiveView.Rendered.t()
   def card(assigns) do
@@ -62,7 +63,11 @@ defmodule WardrikWeb.WaitingCall do
     <div class="card waiting-call">
       <header>
         <span>
-          <.link :if={@agent} navigate={WardrikWeb.path(@dashboard, ["agents", @id])}>{@id}</.link>
+          <.link :if={@agent} navigate={WardrikWeb.path(@dashboard, ["agents", @id])} title={@id}>{Map.get(
+            @names,
+            @id,
+            @id
+          )}</.link>
           <span :if={@conversation} class="sub" title={@conversation}>
             {if @agent, do: " · "}{@waiting["title"] || @conversation}
           </span>
@@ -79,7 +84,11 @@ defmodule WardrikWeb.WaitingCall do
         </div>
         <div class="sub">
           <code>{@interrupt["name"]}</code>
-          <span :if={@waiting["asked"]}> · asked by {@waiting["asked"]}</span>
+          <span :if={@waiting["asked"]}> · asked by {Map.get(
+            @names,
+            @waiting["asked"],
+            @waiting["asked"]
+          )}</span>
           <span :for={label <- @interrupt["labels"] || []} class="tag">{label}</span>
         </div>
         <div class="links">

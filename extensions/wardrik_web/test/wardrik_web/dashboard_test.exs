@@ -128,6 +128,8 @@ defmodule WardrikWeb.DashboardTest do
     {:ok, view, html} = live(conn, "/ops/approvals")
     assert html =~ "Total your invoices each week."
     assert html =~ "38 of the 96 emails I sorted were invoices."
+    assert html =~ "for Ana Silva"
+    assert has_element?(view, ~s(.suggestion [title="triage"]), "Suggested by Triage desk")
 
     html =
       view
@@ -358,6 +360,7 @@ defmodule WardrikWeb.DashboardTest do
     {:ok, view, html} = live(conn, "/ops/approvals")
 
     assert html =~ "asked by ana"
+    assert has_element?(view, ~s(.waiting-call header a[title="triage"]), "Triage desk")
     assert has_element?(view, ~s(a[href="/ops/agents/triage?run=r1&tab=runs"]), "See its run")
 
     view
@@ -440,6 +443,7 @@ defmodule WardrikWeb.DashboardTest do
     assert html =~ "WardrikCore.Agent"
     assert html =~ "No application"
     assert html =~ "data-tip="
+    assert has_element?(view, ~s(td a[title="triage"]), "Triage desk")
 
     send(view.pid, :refresh)
     html = render(view)

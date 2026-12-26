@@ -202,13 +202,20 @@ defmodule WardrikDaemon.Agents do
 
     case Wardrik.run(scope, "agent.forget", %{"agent" => id}) do
       {:error, %Wardrik.Error{type: type} = error} when type != :not_found ->
-        "didn't forget #{id}, whose file is gone: #{error.message}"
+        "didn't forget #{read_name(opts, id)}, whose file is gone: #{error.message}"
 
       _forgotten ->
         with {:ok, record} <- AgentRecords.fetch(opts[:store], id),
              do: AgentRecords.delete(opts[:store], record)
 
         :ok
+    end
+  end
+
+  defp read_name(opts, id) do
+    case AgentRecords.fetch(opts[:store], id) do
+      {:ok, record} -> record.name
+      :error -> id
     end
   end
 end

@@ -184,9 +184,11 @@ defmodule WardrikDaemon.CLI.Admin do
   end
 
   defp print_changes(cx, %{"events" => events, "next" => next}, limit) do
+    names = if events == [], do: %{}, else: Context.names(cx)
+
     Table.print(cx,
       header: ["WHEN", "WHAT", "WHO", "ON"],
-      rows: Enum.map(events, &change/1),
+      rows: Enum.map(events, &change(&1, names)),
       empty: "Nothing has changed yet."
     )
 
@@ -196,6 +198,13 @@ defmodule WardrikDaemon.CLI.Admin do
   defp say_older(cx, command),
     do: Context.puts(cx, Owl.Data.tag("Older changes: #{command}", :light_black))
 
-  defp change(event),
-    do: [event["time"], event["type"], get_in(event, ["data", "actor", "id"]), event["subject"]]
+  defp change(event, names) do
+    who = get_in(event, ["data", "actor", "id"])
+    [event["time"], event["type"], name_agent(who, names), name_subject(event["subject"], names)]
+  end
+
+  defp name_subject("agents/" <> id, names), do: "agents/" <> name_agent(id, names)
+  defp name_subject(subject, _names), do: subject
+
+  defp name_agent(id, names), do: get_in(names, [id, "shown"]) || id
 end
