@@ -146,6 +146,11 @@ When a credential changes, the broker posts a signed request to
   that wait for that credential.
 - `{"type": "revoked", ...}` makes the daemon forget the token and close MCP connections that use it.
 
+While a call waits on an `authorize` link, the daemon asks the broker again every 30 seconds with
+the same request. When the broker answers a token or an error, the call carries on. A broker that
+can't reach the daemon, such as one on another network, can leave out `granted`. The daemon
+stops asking when `approval_timeout` has passed.
+
 Notes:
 
 - Requests are signed in both directions with `secret`, as

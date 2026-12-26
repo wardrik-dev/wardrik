@@ -132,6 +132,40 @@ defmodule Wardrik.Credentials.BrokerTest do
            ] = asked.()
   end
 
+  test "asks the broker again while a call waits on its link, and carries on once it gives a token",
+       %{wardrik: wardrik, scope: scope, answering: answering, asked: asked} do
+    stub_models([calling([call("call_1", "mail", %{})]), answer("Done.")])
+
+    answering.([
+      %{authorize: "https://broker.test/connect/mail"},
+      %{authorize: "https://broker.test/connect/mail"},
+      %{token: "tok", expires_in: 60}
+    ])
+
+    {:ok, _agent} =
+      Wardrik.start_agent(wardrik,
+        agent_id: "acme/@maria/mail",
+        model: "anthropic:claude-haiku-4-5",
+        principal: maria(),
+        capabilities: [Wardrik.Test.Mail]
+      )
+
+    Wardrik.Agent.ask(scope, "acme/@maria/mail", "Read my mail")
+    assert_receive {Wardrik.EventLog, _log, %{"type" => "wardrik.run.interrupted"}}, 5_000
+
+    assert :ok = Broker.ask_again(wardrik)
+    refute_received {Wardrik.EventLog, _log, %{"type" => "wardrik.tool_call.completed"}}
+
+    assert :ok = Broker.ask_again(wardrik)
+    assert %{"data" => %{"status" => "ok"}} = until("wardrik.tool_call.completed")
+    until("wardrik.run.completed")
+
+    assert [%{"call" => "call_1"}, %{"call" => "call_1"}, %{"call" => "call_1"}] = asked.()
+
+    assert :ok = Broker.ask_again(wardrik)
+    assert [_first, _second, _third] = asked.()
+  end
+
   test "keeps a token until it expires, for each agent", %{
     wardrik: wardrik,
     answering: answering,

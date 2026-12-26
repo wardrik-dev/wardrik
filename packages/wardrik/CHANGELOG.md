@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- While a call waits on a credential broker's `authorize` link, Wardrik asks the broker again every 30
+  seconds, so a broker that can't reach Wardrik doesn't need to send `granted`.
+
 ## 0.1.24 (2026-12-26)
 
 - The rooms and pickers of a chat channel read the agents they offer in one list, not with one
