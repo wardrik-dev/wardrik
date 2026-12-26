@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- An agent whose Anthropic model answers with thinking keeps running. Before, the agent crashed as it
+  saved the answer, so it restarted and asked the model again.
+
 ## 0.1.12 (2026-12-25)
 
 - A reason `Wardrik.Reason.message/1` has no words for gets a key in its message, such as
