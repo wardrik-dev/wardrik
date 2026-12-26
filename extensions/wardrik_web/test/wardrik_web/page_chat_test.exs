@@ -66,6 +66,14 @@ defmodule WardrikWeb.PageChatTest do
     assert has_element?(view, "#page-chat[data-open=true]")
     assert has_element?(view, "#page-chat-prompts .prompt", "Add an MCP server from its URL")
 
+    assert has_element?(
+             view,
+             "#page-chat .composer-menu a[href*='/ops/chat/assistant']",
+             "Full page"
+           )
+
+    assert has_element?(view, "#page-chat .composer-menu a[href*='tab=files']", "Files")
+
     view
     |> element(".prompt", "Add an MCP server from its URL")
     |> render_click()

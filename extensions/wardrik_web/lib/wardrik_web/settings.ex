@@ -61,8 +61,8 @@ defmodule WardrikWeb.Settings do
 
   `c:columns/1` names the other keys to show.
 
-  When the schema has `"examples"`, the form offers each one as a starting point, named by its
-  `"name"`. Choosing one fills in the form.
+  When the schema has `"examples"`, the form offers each one that has a `"name"` as a starting
+  point, under that name. Choosing one fills in the form.
 
   On the model prices page, `"name"` is the model, and `c:owners/2` can return `[]`: the owner is
   then `nil`.

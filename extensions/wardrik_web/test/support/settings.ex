@@ -49,7 +49,10 @@ defmodule WardrikWeb.Test.Servers do
         "url" => %{"type" => "string"},
         "token" => %{"type" => "string", "writeOnly" => true}
       },
-      "examples" => [%{"name" => "tracker", "url" => "https://tracker.test/mcp"}]
+      "examples" => [
+        %{"name" => "tracker", "url" => "https://tracker.test/mcp"},
+        %{"url" => "https://unnamed.test/mcp"}
+      ]
     }
 
   @impl true

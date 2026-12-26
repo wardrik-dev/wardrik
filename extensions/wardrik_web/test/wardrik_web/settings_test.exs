@@ -109,6 +109,8 @@ defmodule WardrikWeb.SettingsTest do
   test "fills the form from a starter, and tests what it saves", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/servers")
 
+    refute has_element?(view, "button[phx-click=start]:not([phx-value-name=tracker])")
+
     view
     |> element("button[phx-click=start][phx-value-name=tracker]")
     |> render_click()
