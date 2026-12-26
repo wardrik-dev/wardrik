@@ -4,6 +4,8 @@
 
 - The Settings page no longer says that each saved change restarts the deployment, because a change to
   only model settings doesn't.
+- The Approvals and Nodes pages, an agent's Access tab and the question before an agent is deleted
+  show agents by the names that the resolver's `names/3` returns, not by ID.
 
 ## 0.1.25 (2026-12-26)
 

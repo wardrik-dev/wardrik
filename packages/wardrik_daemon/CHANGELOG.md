@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Slack and Discord show an agent without a `display_name` by its name, not by its ID, where a person
+  picks who answers in a channel and in Slack's Home tab.
+- `wardrik audit` shows agents by name.
+- The dashboard shows agents by name in approvals, suggestions and nodes.
 - An agent whose Anthropic model answers with thinking keeps running. Before, the agent crashed as it
   saved the answer, so it restarted and asked the model again.
 - Agents' calls to Anthropic models ask Anthropic to cache the prompt, so an agent pays less for the

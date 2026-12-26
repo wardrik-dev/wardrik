@@ -56,6 +56,7 @@ defmodule WardrikWeb.SuggestionCard do
 
   @doc "A card for one open suggestion."
   attr :suggestion, :map, required: true
+  attr :names, :map, default: %{}, doc: "Names of agents and people by ID."
 
   @spec card(map()) :: Phoenix.LiveView.Rendered.t()
   def card(assigns) do
@@ -64,7 +65,7 @@ defmodule WardrikWeb.SuggestionCard do
       <header>
         <span>
           {@suggestion["title"]}
-          <span class="sub"> · for {@suggestion["owner"]}</span>
+          <span class="sub"> · for {Map.get(@names, @suggestion["owner"], @suggestion["owner"])}</span>
         </span>
         <span class="actions">
           <span class="sub">suggested {ago(@suggestion["made_at"])}</span>
@@ -73,7 +74,9 @@ defmodule WardrikWeb.SuggestionCard do
       </header>
       <div class="body">
         <div style="margin-bottom: 4px">{@suggestion["reason"]}</div>
-        <div class="sub">Suggested by <code>{@suggestion["made_by"]}</code></div>
+        <div class="sub" title={@suggestion["made_by"]}>
+          Suggested by {Map.get(@names, @suggestion["made_by"], @suggestion["made_by"])}
+        </div>
         <details style="margin-top: 8px">
           <summary>Accepting it runs {length(@suggestion["steps"])} step(s)</summary>
           <div :for={step <- @suggestion["steps"]} style="margin-top: 6px">

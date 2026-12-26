@@ -96,8 +96,9 @@ defmodule Wardrik.Chat.Workspace do
   defp identify_member(workspace, member), do: identify(workspace, member)
 
   @doc """
-  Returns an offer for `agent`, with its ID, name and description, as a room shows it. The agent
-  doesn't have to list the channel.
+  Returns an offer for `agent`, with its ID, name and description, as a room shows it. The name is
+  its definition's `display_name`, or else the one its `Wardrik.Resolver` gives. The agent doesn't
+  have to list the channel.
   """
   @spec describe_agent(t(), String.t()) :: Offer.t()
   def describe_agent(workspace, agent) do
@@ -105,10 +106,22 @@ defmodule Wardrik.Chat.Workspace do
 
     case Wardrik.Agent.definition(scope, agent) do
       {:ok, %Wardrik.Definition{} = definition, _missing} ->
-        %Offer{agent: agent, name: definition.display_name, description: definition.description}
+        build_offer(scope, agent, definition)
 
       _unreadable ->
         %Offer{agent: agent}
+    end
+  end
+
+  defp build_offer(scope, agent, definition) do
+    name = definition.display_name || read_default_name(scope, agent)
+    %Offer{agent: agent, name: name, description: definition.description}
+  end
+
+  defp read_default_name(scope, agent) do
+    case Wardrik.Agent.resolved(scope, agent) do
+      {:ok, %Wardrik.AgentResolved{defaults: defaults}} -> defaults["display_name"]
+      {:error, _error} -> nil
     end
   end
 
@@ -156,9 +169,7 @@ defmodule Wardrik.Chat.Workspace do
       {:ok, %Wardrik.Definition{channels: channels} = definition, _missing}
       when is_list(channels) ->
         if channel.name in channels,
-          do: [
-            %Offer{agent: id, name: definition.display_name, description: definition.description}
-          ],
+          do: [build_offer(scope, id, definition)],
           else: []
 
       _undefined ->

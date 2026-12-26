@@ -20,6 +20,8 @@ defmodule WardrikDaemon.CLI.AuditTest do
 
     assert {0, printed} = wardrik(context, ["audit"])
     refute printed =~ "Older changes"
+    assert printed =~ "agents/three"
+    refute printed =~ "agt_"
   end
 
   defp list_sequences(context, argv) do

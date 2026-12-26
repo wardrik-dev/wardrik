@@ -34,7 +34,7 @@ defmodule WardrikWeb.AgentLive do
         input: input
       )
       |> assign(tabs: AgentTabs.list(params["conversation"]), tab: nil, file: nil, read: nil)
-      |> assign(data: nil, error: nil)
+      |> assign(data: nil, error: nil, shown_names: %{})
       |> assign(run_id: nil, run: nil, trigger: nil)
       |> Timeline.init()
       |> assign(runtime: nil, runtime_at: nil, work: nil)
@@ -91,7 +91,7 @@ defmodule WardrikWeb.AgentLive do
       {:ok, _answer} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Deleted #{socket.assigns.agent}.")
+         |> put_flash(:info, "Deleted #{socket.assigns.name}.")
          |> push_navigate(to: WardrikWeb.path(socket.assigns.dashboard, []))}
 
       {:error, error} ->
@@ -154,6 +154,26 @@ defmodule WardrikWeb.AgentLive do
     socket
     |> assign(:data, data)
     |> assign(:run, read_run(socket.assigns, id))
+  end
+
+  defp put_data(%{assigns: %{tab: "access", names: names}} = socket, data) do
+    shown =
+      data["workspaces"]
+      |> Map.keys()
+      |> names.()
+
+    assign(socket, data: data, run: nil, shown_names: shown)
+  end
+
+  defp put_data(%{assigns: %{tab: "waiting", names: names}} = socket, data) do
+    shown =
+      data["waiting"]
+      |> Enum.map(& &1["asked"])
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+      |> names.()
+
+    assign(socket, data: data, run: nil, shown_names: shown)
   end
 
   defp put_data(socket, data), do: assign(socket, data: data, run: nil)
@@ -338,7 +358,7 @@ defmodule WardrikWeb.AgentLive do
           :if={!@conversation && @source != "config"}
           class="btn danger"
           phx-click="forget"
-          data-confirm={"Delete #{@agent}? Its definition, history and triggers are deleted. This can't be undone."}
+          data-confirm={"Delete #{@name}? Its definition, history and triggers are deleted. This can't be undone."}
         >Delete</button>
       </:actions>
     </.head>
@@ -403,6 +423,7 @@ defmodule WardrikWeb.AgentLive do
             waiting={waiting}
             dashboard={@dashboard}
             agent={false}
+            names={@shown_names}
           />
         </div>
         <.calls
@@ -444,7 +465,12 @@ defmodule WardrikWeb.AgentLive do
           events={@data["events"]}
           open={&event_run_path(@dashboard, @agent, @conversation, &1)}
         />
-        <.access :if={@tab == "access" && @data} access={@data} dashboard={@dashboard} />
+        <.access
+          :if={@tab == "access" && @data}
+          access={@data}
+          dashboard={@dashboard}
+          names={@shown_names}
+        />
       </div>
 
       <aside>
@@ -710,6 +736,7 @@ defmodule WardrikWeb.AgentLive do
 
   attr :access, :map, required: true
   attr :dashboard, :any, required: true
+  attr :names, :map, required: true
 
   defp access(assigns) do
     ~H"""
@@ -810,7 +837,11 @@ defmodule WardrikWeb.AgentLive do
           <%= for {agent, mode} <- Enum.sort(@access["workspaces"]) do %>
             <dt>Workspace</dt>
             <dd>
-              <.link navigate={WardrikWeb.path(@dashboard, ["agents", agent])}>{agent}</.link>
+              <.link navigate={WardrikWeb.path(@dashboard, ["agents", agent])} title={agent}>{Map.get(
+                @names,
+                agent,
+                agent
+              )}</.link>
               <span class="sub">{if mode == "write", do: "read and write", else: "read only"}</span>
             </dd>
           <% end %>

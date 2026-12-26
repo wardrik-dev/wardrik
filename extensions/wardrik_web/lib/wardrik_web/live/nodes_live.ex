@@ -25,6 +25,7 @@ defmodule WardrikWeb.NodesLive do
      socket
      |> assign(page_title: "Nodes", nodes: [], asleep: 0, states: nil, runtime: nil, history: %{})
      |> assign(agents: [], last: %{}, rates: %{}, error: nil, runtime_error: nil)
+     |> assign(:shown_names, %{})
      |> load()
      |> PageChat.attach(&describe_chat/1)}
   end
@@ -67,10 +68,30 @@ defmodule WardrikWeb.NodesLive do
       |> assign(runtime: runtime, runtime_error: nil)
       |> assign(history: record(socket.assigns.history, runtime["nodes"]))
       |> rates(runtime["agents"])
+      |> name_new_agents()
     else
       nil -> socket
       {:error, error} -> assign(socket, runtime_error: error.message)
     end
+  end
+
+  defp name_new_agents(%{assigns: %{agents: agents, shown_names: shown}} = socket) do
+    unnamed =
+      agents
+      |> Enum.map(& &1["agent"])
+      |> Enum.uniq()
+      |> Enum.reject(&is_map_key(shown, &1))
+
+    assign(socket, :shown_names, look_up(shown, unnamed, socket.assigns.names))
+  end
+
+  defp look_up(shown, [], _names), do: shown
+
+  defp look_up(shown, unnamed, names) do
+    unnamed
+    |> Map.new(&{&1, &1})
+    |> Map.merge(names.(unnamed))
+    |> Map.merge(shown)
   end
 
   # Older servers count only the agents on each node.
@@ -130,7 +151,7 @@ defmodule WardrikWeb.NodesLive do
       "The person is writing from the dashboard's Nodes page. It shows the nodes in the cluster, their resource use, and the agents that use the most memory. It refreshes every 5 seconds.",
       describe_states(assigns.states, assigns.asleep),
       describe_nodes(assigns.runtime, assigns.nodes),
-      describe_agents(assigns.agents, assigns.rates)
+      describe_agents(assigns.agents, assigns.rates, assigns.shown_names)
     ]
     |> Enum.reject(&is_nil/1)
     |> Enum.join("\n\n")
@@ -167,19 +188,19 @@ defmodule WardrikWeb.NodesLive do
     |> then(&", disks: #{&1}")
   end
 
-  defp describe_agents([], _rates), do: nil
+  defp describe_agents([], _rates, _names), do: nil
 
-  defp describe_agents(agents, rates) do
+  defp describe_agents(agents, rates, names) do
     agents
     |> Enum.take(@described)
-    |> Enum.map(&describe_agent(&1, rates))
+    |> Enum.map(&describe_agent(&1, rates, names[&1["agent"]]))
     |> PageChat.describe_list("The agents that use the most memory:")
   end
 
-  defp describe_agent(agent, rates) do
+  defp describe_agent(agent, rates, name) do
     rate = rate(rates[{agent["agent"], agent["conversation"]}])
 
-    "- #{agent["agent"]} in #{agent["title"] || agent["conversation"] || "no conversation"} on #{agent["node"]}: memory #{bytes(agent["memory_bytes"])}, mailbox #{number(agent["message_queue"])}, work per second #{rate}"
+    "- #{name} (#{agent["agent"]}) in #{agent["title"] || agent["conversation"] || "no conversation"} on #{agent["node"]}: memory #{bytes(agent["memory_bytes"])}, mailbox #{number(agent["message_queue"])}, work per second #{rate}"
   end
 
   defp cpu(value), do: "#{round(value * 100)}%"
@@ -499,12 +520,15 @@ defmodule WardrikWeb.NodesLive do
         <tbody>
           <tr :for={agent <- @agents}>
             <td class="lead">
-              <.link navigate={
-                WardrikWeb.path(@dashboard, ["agents", agent["agent"]], %{
-                  "conversation" => agent["conversation"]
-                })
-              }>
-                {agent["agent"]}
+              <.link
+                title={agent["agent"]}
+                navigate={
+                  WardrikWeb.path(@dashboard, ["agents", agent["agent"]], %{
+                    "conversation" => agent["conversation"]
+                  })
+                }
+              >
+                {Map.get(@shown_names, agent["agent"], agent["agent"])}
               </.link>
               <div :if={agent["conversation"]} class="sub" title={agent["conversation"]}>
                 {agent["title"] || agent["conversation"]}

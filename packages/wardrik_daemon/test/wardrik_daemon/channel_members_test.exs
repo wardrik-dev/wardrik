@@ -5,6 +5,7 @@ defmodule WardrikDaemon.ChannelMembersTest do
 
   alias Wardrik.Chat.Identities.Request
   alias Wardrik.Chat.Member
+  alias Wardrik.Chat.Offer
   alias Wardrik.Chat.Workspace
   alias Wardrik.Principal
   alias WardrikDaemon.ChannelMembers
@@ -29,7 +30,14 @@ defmodule WardrikDaemon.ChannelMembersTest do
       slack: {type: slack, token: xoxb-1, signing_secret: s, members: {U1: user:acme/@ana}, domains: {acme.com: acme}}
     """)
 
-    write(context, "agents/triage.md", "Triages.\n")
+    write(context, "agents/triage.md", "---\nchannels: [slack]\n---\nTriages.\n")
+
+    write(
+      context,
+      "agents/books.md",
+      "---\nchannels: [slack]\ndisplay_name: Bookkeeper\n---\nKeeps the books.\n"
+    )
+
     start_daemon(context)
   end
 
@@ -84,5 +92,19 @@ defmodule WardrikDaemon.ChannelMembersTest do
     assert {:error, why} = Workspace.member_scope(slack, @stranger)
     assert why =~ "Ask an admin"
     assert Wardrik.Chat.Workspace.list_offered_agents(slack, @stranger) == []
+  end
+
+  test "offers agents by their display names, or else by their names", context do
+    slack = workspace(context, "slack")
+    triage = id(context, "acme", "triage")
+    books = id(context, "acme", "books")
+
+    offered =
+      slack
+      |> Workspace.list_offered_agents(@ana)
+      |> Map.new(&{&1.agent, &1.name})
+
+    assert offered == %{triage => "triage", books => "Bookkeeper"}
+    assert %Offer{name: "triage"} = Workspace.describe_agent(slack, triage)
   end
 end
