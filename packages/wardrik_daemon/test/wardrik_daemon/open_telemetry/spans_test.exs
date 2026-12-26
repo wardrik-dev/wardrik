@@ -29,7 +29,13 @@ defmodule WardrikDaemon.OpenTelemetry.SpansTest do
     :telemetry.execute(
       [:wardrik_core, :step, :stop],
       %{duration: 1_000, input_tokens: 120, output_tokens: 30},
-      Map.merge(ids, %{span: generate, step: :generate, model: "anthropic:claude", status: :ok})
+      Map.merge(ids, %{
+        span: generate,
+        step: :generate,
+        model: "anthropic:claude",
+        called_model: "openai:gpt",
+        status: :ok
+      })
     )
 
     :telemetry.execute(
@@ -61,7 +67,8 @@ defmodule WardrikDaemon.OpenTelemetry.SpansTest do
       |> :otel_attributes.map()
 
     assert chat_attributes["gen_ai.request.model"] == "claude"
-    assert chat_attributes["gen_ai.provider.name"] == "anthropic"
+    assert chat_attributes["gen_ai.response.model"] == "gpt"
+    assert chat_attributes["gen_ai.provider.name"] == "openai"
     assert chat_attributes["gen_ai.usage.input_tokens"] == 120
     assert chat_attributes["gen_ai.agent.id"] == "assistant"
 

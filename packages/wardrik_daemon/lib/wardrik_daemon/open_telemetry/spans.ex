@@ -81,12 +81,16 @@ defmodule WardrikDaemon.OpenTelemetry.Spans do
       "wardrik.turn.outcome" => to_string(metadata[:outcome])
     }
 
-  defp step_attributes(:step, %{step: :generate, model: model}),
-    do: %{
+  defp step_attributes(:step, %{step: :generate, model: model} = metadata) do
+    called = Map.get(metadata, :called_model, model)
+
+    %{
       "gen_ai.operation.name" => "chat",
       "gen_ai.request.model" => model_id(model),
-      "gen_ai.provider.name" => model_provider(model)
+      "gen_ai.response.model" => model_id(called),
+      "gen_ai.provider.name" => model_provider(called)
     }
+  end
 
   defp step_attributes(:step, %{step: {:tool_call, call}}),
     do: %{

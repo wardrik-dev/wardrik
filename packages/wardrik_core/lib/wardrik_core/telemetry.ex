@@ -21,7 +21,9 @@ defmodule WardrikCore.Telemetry do
     * `[:wardrik_core, :step, :stop]` - `step`, `span`, `status`, `attributes`, and `response` or
       `reason`. Measures `duration` and what the step measured, less what its own steps' events
       report (`Wardrik.Context.add_reported/2`). A `WardrikCore.evaluate/2` call is the step
-      `{:evaluate, model}`, with its answers as `response`.
+      `{:evaluate, model}`, with its answers as `response`. A `:generate` step that finished has
+      `called_model`, the model that answered, which differs from `model` if `model` names an
+      endpoint or middleware moved the call to another model.
     * `[:wardrik_core, :step, :exception]` - `step`, `span`, `kind`, `reason`, `stacktrace`.
     * `[:wardrik_core, :subagent, :started]` - `span`, `agent`, `prompt`.
     * `[:wardrik_core, :subagent, :progress]` - `span`, `agent`, `call`, `tool_calls`.
@@ -63,7 +65,9 @@ defmodule WardrikCore.Telemetry do
         context,
         [:wardrik_core, :step, :stop],
         measured,
-        Map.merge(start, finish(result))
+        start
+        |> Map.merge(finish(result))
+        |> Map.merge(describe_call(step, result))
       )
 
       result
@@ -111,6 +115,11 @@ defmodule WardrikCore.Telemetry do
     }
 
   defp finish({:error, reason}), do: %{status: :error, reason: reason, attributes: %{}}
+
+  defp describe_call(:generate, {:ok, context}),
+    do: %{called_model: Context.spec(context, context.model)}
+
+  defp describe_call(_step, _result), do: %{}
 
   defp measure({:ok, after_step}, before), do: compute_gain(after_step, before)
   defp measure({:park, _reason, after_step}, before), do: compute_gain(after_step, before)

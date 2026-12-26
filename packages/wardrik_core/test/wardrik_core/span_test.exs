@@ -98,6 +98,23 @@ defmodule WardrikCore.SpanTest do
     assert_receive {:stop, %{usd: 0.27, input_tokens: 20}, %{step: :turn}}
   end
 
+  test "a model call reports the model that answered", %{context: context} do
+    endpoint = [model: "openai:gpt-4o-mini", base_url: "http://localhost:9931/v1"]
+    context = %{context | endpoints: %{"local" => endpoint}}
+
+    assert {:ok, _context} =
+             Context.run(context, :generate, fn context ->
+               {:ok, %{context | model: "local"}}
+             end)
+
+    assert_receive {:stop, _measurements,
+                    %{
+                      step: :generate,
+                      model: "anthropic:claude-haiku-4-5",
+                      called_model: "openai:gpt-4o-mini"
+                    }}
+  end
+
   test "a step that fails reports why", %{context: context} do
     assert {:error, :nope} = Context.run(context, :generate, fn _context -> {:error, :nope} end)
     assert_receive {:stop, _measurements, %{step: :generate, status: :error, reason: :nope}}

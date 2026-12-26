@@ -345,6 +345,7 @@ defmodule Wardrik.EventLog.EncoderTest do
                    "model" => "claude-haiku-4-5",
                    "finish_reasons" => ["tool_calls"]
                  },
+                 "provider" => %{"name" => "anthropic"},
                  "usage" => %{
                    "input_tokens" => 120,
                    "output_tokens" => 30,
@@ -360,6 +361,8 @@ defmodule Wardrik.EventLog.EncoderTest do
                      step: :generate,
                      span: step,
                      status: :ok,
+                     model: "smart",
+                     called_model: "anthropic:claude-haiku-4-5",
                      response: response(answer, finish_reason: :tool_calls)
                    },
                    measurements

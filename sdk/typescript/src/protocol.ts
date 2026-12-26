@@ -3408,6 +3408,12 @@ export interface MessageCompletedData {
     id?: string;
     finish_reasons?: string[];
   };
+  /**
+   * The provider of the model that answered. It differs from the provider in message.started if the call moved to another model.
+   */
+  provider?: {
+    name: string;
+  };
   usage?: Usage;
   /**
    * What the call cost, if the model answered. null when the model has no price, which isn't the same as zero.

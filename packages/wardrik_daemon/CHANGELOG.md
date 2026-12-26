@@ -10,6 +10,10 @@
   cached tokens, so budgets in tokens count the whole prompt.
 - A change to only the settings under `models` applies while the daemon runs, both when someone saves
   it and when `wardrik reload` finds it in `config.yaml`. Before, the daemon restarted.
+- `wardrik.message.completed` names the provider of the model that answered in `provider.name`, so an
+  agent whose `model` is an endpoint, or whose call moved to a fallback, shows the model it used.
+- A model call's span has `gen_ai.response.model`, and its `gen_ai.provider.name` is the provider of
+  the model that answered.
 
 ## 0.1.34 (2026-12-26)
 

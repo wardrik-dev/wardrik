@@ -6,6 +6,8 @@
   of the input tokens the provider read from its cache.
 - `Wardrik.configure/2` replaces the `:prices`, `:model_options` or `:endpoints` of an instance while it
   runs. Running agents use the new values from their next turn.
+- `wardrik.message.completed` names the provider of the model that answered in `provider.name`, so an
+  agent whose `model` is an endpoint, or whose call moved to a fallback, shows the model it used.
 
 ## 0.1.21 (2026-12-26)
 
