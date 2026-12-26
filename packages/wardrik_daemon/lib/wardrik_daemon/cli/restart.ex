@@ -1,11 +1,10 @@
 defmodule WardrikDaemon.CLI.Restart do
   @moduledoc """
   Has the running daemon read what a command changed in the config directory, and waits for it to
-  restart when the change needs one. `wardrik init` and `wardrik pack install` use it.
+  restart when the change needs one. `wardrik init`, `wardrik pack install` and
+  `wardrik broker connect` use it.
 
-      token = WardrikDaemon.CLI.Restart.read_token(cx)
-      {:ok, answer} = WardrikDaemon.CLI.Context.call(cx, "deployment.reload", %{})
-      :ok = WardrikDaemon.CLI.Restart.await(cx, token)
+      :ok = WardrikDaemon.CLI.Restart.reload(cx, wrote)
 
   A reload that finds `config.yaml` or a policy changed restarts the daemon after it answers.
   The daemon makes a new CLI token as it starts, so a token other than the one read before the
@@ -16,6 +15,22 @@ defmodule WardrikDaemon.CLI.Restart do
   alias WardrikDaemon.CLI.Terminal
   alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Dirs
+
+  @doc """
+  Has the daemon read the config directory again, after a command wrote the paths `wrote`. Says
+  each problem the daemon found, and waits for the daemon to restart when the change needs one.
+  """
+  @spec reload(Context.t(), [Path.t()]) :: :ok | {:error, String.t()}
+  def reload(cx, wrote) do
+    token = read_token(cx)
+
+    with {:ok, answer} <- Context.call(cx, "deployment.reload", %{}) do
+      for problem <- Map.get(answer, "problems", []),
+          do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "The deployment ", problem])
+
+      if restarts?(cx, wrote), do: await(cx, token), else: :ok
+    end
+  end
 
   @doc "Returns whether a reload restarts the daemon after `wrote`, the paths a command wrote."
   @spec restarts?(Context.t(), [Path.t()]) :: boolean()

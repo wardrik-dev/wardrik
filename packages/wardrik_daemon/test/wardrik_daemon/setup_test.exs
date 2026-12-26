@@ -170,6 +170,51 @@ defmodule WardrikDaemon.SetupTest do
     assert message =~ "writes bindings on one line. Add this under it by hand:\n\n  - org: acme\n"
   end
 
+  test "sets a top-level section, and replaces one written on one line or on several", context do
+    dirs = Dirs.new(context.env)
+    section = [{:section, "config.yaml", "broker", "url: https://b.example\ncredentials: [x]\n"}]
+    broker = %{"url" => "https://b.example", "credentials" => ["x"]}
+
+    write(context, "config.yaml", "org: acme")
+    assert {:ok, [{:wrote, _path}]} = Setup.apply(section, dirs)
+    assert read_config(context) == %{"org" => "acme", "broker" => broker}
+
+    write(
+      context,
+      "config.yaml",
+      "org: acme\nbroker: {url: https://old.example}\nhttp: {port: 1}\n"
+    )
+
+    assert {:ok, [{:wrote, _path}]} = Setup.apply(section, dirs)
+
+    assert read_config(context) == %{
+             "org" => "acme",
+             "broker" => broker,
+             "http" => %{"port" => 1}
+           }
+
+    write(context, "config.yaml", """
+    broker:
+      url: https://old.example
+      secret: old
+
+    http: {port: 1}
+    """)
+
+    assert {:ok, [{:wrote, _path}]} = Setup.apply(section, dirs)
+    assert read_config(context) == %{"broker" => broker, "http" => %{"port" => 1}}
+    assert config(context, "config.yaml") =~ "credentials: [x]\n\nhttp:"
+  end
+
+  defp read_config(context) do
+    {:ok, read} =
+      context
+      |> config("config.yaml")
+      |> YamlElixir.read_from_string()
+
+    read
+  end
+
   test "adds the claude harness and the coding policy, and shows how to install the adapter",
        context do
     install(context, "claude")

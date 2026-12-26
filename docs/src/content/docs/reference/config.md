@@ -503,6 +503,8 @@ broker:
   vault gives the rest.
 - `secret` signs requests in both directions, as Standard Webhooks specifies. Use a `whsec_`
   secret or any string.
+- `wardrik broker connect URL` writes this section for a broker that serves a link. See
+  [Link to a broker](/build/accounts/#link-to-a-broker).
 - See [A credential broker](/build/accounts/#a-credential-broker).
 
 ## channels

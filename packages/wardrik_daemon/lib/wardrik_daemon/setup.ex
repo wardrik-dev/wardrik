@@ -13,6 +13,9 @@ defmodule WardrikDaemon.Setup do
     * `{:item, path, section, text}` - adds the YAML `text` as an item of the list under the
       top-level `section`, unless an equal item is there. A list written on one line, as
       `bindings: []`, takes no item: `apply/2` says to add it by hand.
+    * `{:section, path, key, text}` - sets the top-level `key` of a YAML file in the config
+      directory to the YAML `text`. It replaces what `key` holds, if anything, written on one line
+      or on several.
     * `{:command, command, why}` - a command for a person to run. Setup never runs one: it
       changes Wardrik's directories alone.
   """
@@ -26,6 +29,7 @@ defmodule WardrikDaemon.Setup do
           {:write, Path.t(), String.t()}
           | {:entry, Path.t(), String.t(), String.t(), String.t()}
           | {:item, Path.t(), String.t(), String.t()}
+          | {:section, Path.t(), String.t(), String.t()}
           | {:command, String.t(), String.t()}
 
   @typedoc "What `apply/2` did with a change."
@@ -139,6 +143,19 @@ defmodule WardrikDaemon.Setup do
       else: write_change(path, insert_item(written, section, lines), section, list_item(lines, 0))
   end
 
+  defp make({:section, name, key, text}, dirs) do
+    path = config(dirs, name)
+    section = key <> ":\n" <> indent(text)
+
+    path
+    |> File.read!()
+    |> String.split(~r/(?<=\n)/)
+    |> replace_section(key, section)
+    |> then(&File.write!(path, &1))
+
+    {:wrote, path}
+  end
+
   defp make({:command, command, why}, _dirs), do: {:command, command, why}
 
   defp write_change(path, {:ok, text}, _section, _entry) do
@@ -151,6 +168,29 @@ defmodule WardrikDaemon.Setup do
       {:error,
        "#{path} writes #{section} on one line. Add this under it by hand:\n\n" <>
          indent(entry)}
+
+  defp replace_section(lines, key, section) do
+    header = ~r/^#{Regex.escape(key)}:/
+    {before, rest} = Enum.split_while(lines, &(not Regex.match?(header, &1)))
+
+    case rest do
+      [] ->
+        text = Enum.join(before)
+        text <> finish(text) <> "\n" <> section
+
+      [_header | after_header] ->
+        {block, tail} = Enum.split_while(after_header, &continues_block?/1)
+
+        blank =
+          block
+          |> Enum.reverse()
+          |> Enum.take_while(&(String.trim(&1) == ""))
+
+        IO.iodata_to_binary([before, section, blank, tail])
+    end
+  end
+
+  defp continues_block?(line), do: String.trim(line) == "" or String.match?(line, ~r/^[ \t]/)
 
   defp read_section(read, keys) do
     Enum.reduce(keys, read, fn

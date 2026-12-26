@@ -317,6 +317,20 @@ wardrik connection connect github
 wardrik connection pair linear BCDF-GHJK
 ```
 
+## Brokers
+
+| Command | Does |
+| --- | --- |
+| `broker connect URL [--name NAME] [--yes]` | links the deployment to a credential broker that you approve in your browser; see [Link to a broker](/build/accounts/#link-to-a-broker) |
+
+- The command seals the broker's secret as `BROKER_SECRET`, writes `broker` in `config.yaml`, and restarts the daemon.
+- The broker lists the deployment by the machine's name, unless you give `--name`.
+- If `config.yaml` already has a broker, the command asks before it replaces it. `--yes` replaces it without asking.
+
+```sh
+wardrik broker connect https://broker.example.com/link
+```
+
 ## Vault
 
 | Command | Does |
