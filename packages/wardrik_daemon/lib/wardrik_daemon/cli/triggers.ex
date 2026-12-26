@@ -7,7 +7,7 @@ defmodule WardrikDaemon.CLI.Triggers do
   alias WardrikDaemon.CLI.Table
 
   @group "Triggers"
-  @fields [:every, :at, :timezone, :prompt, :prompt_file, :feed, :overlap]
+  @fields [:every, :at, :timezone, :prompt, :prompt_file, :feed, :overlap, :history]
 
   @doc "Returns the commands on triggers."
   @spec commands() :: [Command.t()]
@@ -33,6 +33,7 @@ defmodule WardrikDaemon.CLI.Triggers do
           "--timezone. --at runs it once, as 2026-11-17T09:00, and removes it. --prompt is what it asks, or --prompt-file a file of the agent's to follow.",
           "--feed watches an RSS or Atom feed. --overlap is skip, queue or settle.",
           "--max-failures pauses it after that many failed runs in a row.",
+          "--history clear starts each run in a new conversation with no history; keep, the default, doesn't.",
           "An agent a file declares keeps its file's triggers on the next reload."
         ],
         run: &set/3
