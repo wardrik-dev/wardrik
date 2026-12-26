@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `endpoints` lists the names of the endpoints that agents use as models. `fallbacks` and
+  `max_concurrency` can name those endpoints. Before, the gateway refused to start with an
+  endpoint's name in either setting.
+
 ## 0.1.1 (2026-12-16)
 
 - `max_per_provider`: the most concurrent calls to any one provider, over all its models. Calls over

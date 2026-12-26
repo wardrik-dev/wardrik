@@ -6,75 +6,87 @@ defmodule WardrikGateway.Settings do
            tokens_per_minute: [type: :pos_integer, doc: "Input and output tokens a minute."]
          )
 
-  @schema NimbleOptions.new!(
-            fallbacks: [
-              type: {:custom, __MODULE__, :fallbacks, []},
-              default: %{},
-              doc: """
-              Models to call, in order, when a call to the key's model fails or the model is
-              full.
-              """
-            ],
-            max_concurrency: [
-              type: {:custom, __MODULE__, :max_concurrency, []},
-              default: %{},
-              doc: """
-              The most concurrent calls to each model, by model. A call to a full model goes
-              to the next model in `fallbacks` at once, and waits only while no model can take it.
-              Models not listed are unlimited.
-              """
-            ],
-            max_per_provider: [
-              type: {:or, [:pos_integer, {:in, [:infinity]}]},
-              default: :infinity,
-              doc: """
-              The most concurrent calls to any one provider, over all its models. A call to a full
-              provider does as a call to a full model does. Your HTTP client needs as many
-              connections for each provider's host.
-              """
-            ],
-            limits: [
-              type: {:custom, __MODULE__, :limits, []},
-              default: %{},
-              doc: """
-              `requests_per_minute` and `tokens_per_minute`, by provider, as `"anthropic"`.
-              Providers not listed are unlimited.
-              """
-            ],
-            breaker: [
-              type: :keyword_list,
-              default: [],
-              doc: "When a model is skipped.",
-              keys: [
-                failures: [type: :pos_integer, default: 5, doc: "Failures that open it."],
-                within: [
-                  type: :non_neg_integer,
-                  default: 30_000,
-                  doc: "Milliseconds the failures fall within."
-                ],
-                open_for: [
-                  type: :non_neg_integer,
-                  default: 30_000,
-                  doc: "Milliseconds before one call is let through to test the model."
-                ]
-              ]
-            ],
-            wait: [
-              type: :non_neg_integer,
-              default: :timer.minutes(10),
-              doc:
-                "The longest a call waits, in milliseconds, for room or for a model to come back."
-            ]
-          )
-
-  @doc "Returns the schema of the gateway's settings."
-  @spec schema() :: NimbleOptions.t()
-  def schema, do: @schema
+  @doc "Returns the schema of the gateway's settings, which can name `endpoints` as models."
+  @spec schema([String.t()]) :: NimbleOptions.t()
+  def schema(endpoints) do
+    NimbleOptions.new!(
+      endpoints: [
+        type: {:list, :string},
+        default: [],
+        doc: """
+        The names of the endpoints that agents' `:model` can name, as in Wardrik's `:endpoints`. The
+        other settings can name an endpoint wherever they name a model or a provider.
+        """
+      ],
+      fallbacks: [
+        type: {:custom, __MODULE__, :fallbacks, [endpoints]},
+        default: %{},
+        doc: """
+        Models to call, in order, when a call to the key's model fails or the model is
+        full.
+        """
+      ],
+      max_concurrency: [
+        type: {:custom, __MODULE__, :max_concurrency, [endpoints]},
+        default: %{},
+        doc: """
+        The most concurrent calls to each model, by model. A call to a full model goes
+        to the next model in `fallbacks` at once, and waits only while no model can take it.
+        Models not listed are unlimited.
+        """
+      ],
+      max_per_provider: [
+        type: {:or, [:pos_integer, {:in, [:infinity]}]},
+        default: :infinity,
+        doc: """
+        The most concurrent calls to any one provider, over all its models. A call to a full
+        provider does as a call to a full model does. Your HTTP client needs as many
+        connections for each provider's host.
+        """
+      ],
+      limits: [
+        type: {:custom, __MODULE__, :limits, []},
+        default: %{},
+        doc: """
+        `requests_per_minute` and `tokens_per_minute`, by provider, as `"anthropic"`.
+        Providers not listed are unlimited.
+        """
+      ],
+      breaker: [
+        type: :keyword_list,
+        default: [],
+        doc: "When a model is skipped.",
+        keys: [
+          failures: [type: :pos_integer, default: 5, doc: "Failures that open it."],
+          within: [
+            type: :non_neg_integer,
+            default: 30_000,
+            doc: "Milliseconds the failures fall within."
+          ],
+          open_for: [
+            type: :non_neg_integer,
+            default: 30_000,
+            doc: "Milliseconds before one call is let through to test the model."
+          ]
+        ]
+      ],
+      wait: [
+        type: :non_neg_integer,
+        default: :timer.minutes(10),
+        doc: "The longest a call waits, in milliseconds, for room or for a model to come back."
+      ]
+    )
+  end
 
   @doc "Returns the settings `opts` give. Raises `NimbleOptions.ValidationError` on a bad one."
   @spec new!(keyword()) :: map()
   def new!(opts) do
-    opts = NimbleOptions.validate!(opts, @schema)
+    schema =
+      opts
+      |> Keyword.get(:endpoints, [])
+      |> schema()
+
+    opts = NimbleOptions.validate!(opts, schema)
 
     %{
       fallbacks: opts[:fallbacks],
@@ -87,11 +99,12 @@ defmodule WardrikGateway.Settings do
   end
 
   @doc false
-  @spec fallbacks(term()) :: {:ok, %{String.t() => [String.t()]}} | {:error, String.t()}
-  def fallbacks(fallbacks) when is_map(fallbacks) do
+  @spec fallbacks(term(), [String.t()]) ::
+          {:ok, %{String.t() => [String.t()]}} | {:error, String.t()}
+  def fallbacks(fallbacks, endpoints) when is_map(fallbacks) do
     Enum.reduce_while(fallbacks, {:ok, %{}}, fn
       {model, rest}, {:ok, done} when is_binary(model) and is_list(rest) ->
-        case specs([model | rest]) do
+        case specs([model | rest], endpoints) do
           {:ok, [model | rest]} -> {:cont, {:ok, Map.put(done, model, rest)}}
           error -> {:halt, error}
         end
@@ -101,14 +114,16 @@ defmodule WardrikGateway.Settings do
     end)
   end
 
-  def fallbacks(other), do: {:error, "fallbacks is a map of models, got: #{inspect(other)}"}
+  def fallbacks(other, _endpoints),
+    do: {:error, "fallbacks is a map of models, got: #{inspect(other)}"}
 
   @doc false
-  @spec max_concurrency(term()) :: {:ok, %{String.t() => pos_integer()}} | {:error, String.t()}
-  def max_concurrency(max_concurrency) when is_map(max_concurrency) do
+  @spec max_concurrency(term(), [String.t()]) ::
+          {:ok, %{String.t() => pos_integer()}} | {:error, String.t()}
+  def max_concurrency(max_concurrency, endpoints) when is_map(max_concurrency) do
     Enum.reduce_while(max_concurrency, {:ok, %{}}, fn
       {model, most}, {:ok, done} when is_binary(model) and is_integer(most) and most > 0 ->
-        case specs([model]) do
+        case specs([model], endpoints) do
           {:ok, [model]} -> {:cont, {:ok, Map.put(done, model, most)}}
           error -> {:halt, error}
         end
@@ -120,7 +135,7 @@ defmodule WardrikGateway.Settings do
     end)
   end
 
-  def max_concurrency(other),
+  def max_concurrency(other, _endpoints),
     do: {:error, "max_concurrency is a map of models, got: #{inspect(other)}"}
 
   @doc false
@@ -136,14 +151,23 @@ defmodule WardrikGateway.Settings do
 
   def limits(other), do: {:error, "limits is a map of providers, got: #{inspect(other)}"}
 
-  # The agent's model arrives as the catalog spells it, so fallbacks and max_concurrency are keyed
-  # the same way.
-  defp specs(models) do
-    found = Enum.map(models, &{&1, ReqLLM.model(&1)})
+  defp specs(models, endpoints) do
+    found = Enum.map(models, &{&1, find_spec(&1, endpoints)})
 
-    case Enum.find(found, &match?({_model, {:error, _reason}}, &1)) do
-      nil -> {:ok, Enum.map(found, fn {_model, {:ok, model}} -> LLMDB.Model.spec(model) end)}
-      {unknown, _error} -> {:error, "#{inspect(unknown)} isn't a model the catalog knows"}
+    case List.keyfind(found, :error, 1) do
+      nil -> {:ok, Enum.map(found, fn {_model, {:ok, spec}} -> spec end)}
+      {unknown, :error} -> {:error, "#{inspect(unknown)} isn't a model the catalog knows"}
+    end
+  end
+
+  defp find_spec(model, endpoints) do
+    if model in endpoints, do: {:ok, model}, else: find_catalog_spec(model)
+  end
+
+  defp find_catalog_spec(model) do
+    case ReqLLM.model(model) do
+      {:ok, model} -> {:ok, LLMDB.Model.spec(model)}
+      {:error, _reason} -> :error
     end
   end
 end

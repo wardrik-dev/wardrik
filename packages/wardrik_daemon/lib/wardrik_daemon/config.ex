@@ -675,7 +675,7 @@ defmodule WardrikDaemon.Config do
          {:ok, prices} <- prices(opts[:models][:prices]),
          {:ok, model_options} <- model_options(opts[:models][:options]),
          {:ok, endpoints} <- endpoints(opts[:models][:endpoints]),
-         {:ok, gateway} <- gateway(opts[:models][:gateway]),
+         {:ok, gateway} <- gateway(opts[:models][:gateway], Map.keys(endpoints)),
          {:ok, cluster} <- Cluster.new(opts[:cluster]),
          {:ok, storage} <- storage(opts[:storage]) do
       config = %__MODULE__{
@@ -865,13 +865,14 @@ defmodule WardrikDaemon.Config do
   @limit [requests_per_minute: [], tokens_per_minute: []]
 
   # YAML gives seconds and maps; the gateway takes milliseconds and keyword lists.
-  defp gateway(yaml) do
-    schema = WardrikGateway.schema().schema
+  defp gateway(yaml, endpoints) do
+    schema = WardrikGateway.schema(endpoints).schema
+    settings = Keyword.delete(schema, :endpoints)
 
     with {:ok, opts} <-
            yaml
            |> Map.drop(["limits", "breaker"])
-           |> Options.convert(schema, @gateway),
+           |> Options.convert(settings, @gateway),
          {:ok, limits} <-
            yaml
            |> Map.get("limits", %{})
@@ -883,6 +884,7 @@ defmodule WardrikDaemon.Config do
       opts =
         opts
         |> Keyword.update(:wait, nil, &milliseconds/1)
+        |> Keyword.put(:endpoints, endpoints)
         |> Keyword.put(:limits, Map.new(limits))
         |> Keyword.put(:breaker, Enum.map(breaker, &breaker_setting/1))
         |> Enum.reject(fn {_key, value} -> is_nil(value) end)

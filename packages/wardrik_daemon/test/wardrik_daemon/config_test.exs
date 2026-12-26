@@ -57,8 +57,8 @@ defmodule WardrikDaemon.ConfigTest do
         local: {model: zai:glm-5.1, base_url: "http://localhost:9931/v1"}
         proxy: {model: zai:glm-5.1, base_url: "https://proxy.acme.test/v1", key: PROXY_KEY}
       gateway:
-        fallbacks: {anthropic:claude-haiku-4-5: [zai:glm-5.1]}
-        max_concurrency: {anthropic:claude-haiku-4-5: 20}
+        fallbacks: {anthropic:claude-haiku-4-5: [zai:glm-5.1], proxy: [local]}
+        max_concurrency: {anthropic:claude-haiku-4-5: 20, local: 2}
         limits: {anthropic: {requests_per_minute: 4000}}
         breaker: {failures: 3, open_for: 60}
         wait: 900
@@ -140,9 +140,10 @@ defmodule WardrikDaemon.ConfigTest do
 
     assert Enum.sort(config.gateway) == [
              breaker: [failures: 3, open_for: 60_000],
-             fallbacks: %{"anthropic:claude-haiku-4-5" => ["zai:glm-5.1"]},
+             endpoints: ["local", "proxy"],
+             fallbacks: %{"anthropic:claude-haiku-4-5" => ["zai:glm-5.1"], "proxy" => ["local"]},
              limits: %{"anthropic" => [requests_per_minute: 4000]},
-             max_concurrency: %{"anthropic:claude-haiku-4-5" => 20},
+             max_concurrency: %{"anthropic:claude-haiku-4-5" => 20, "local" => 2},
              wait: 900_000
            ]
 
@@ -830,6 +831,7 @@ defmodule WardrikDaemon.ConfigTest do
       {"models: {gateway: {breaker: {failures: 0}}}",
        "models.gateway.breaker: invalid value for :failures"},
       {"models: {gateway: {colour: red}}", "models.gateway: unknown options [:colour]"},
+      {"models: {gateway: {endpoints: [local]}}", "models.gateway: unknown options [:endpoints]"},
       {"roles: {r: {rules: [{verbs: [read], kinds: [agnt]}]}}",
        "roles.r.rules.0: invalid list in :kinds option"},
       {"roles: {r: {rules: [{verbs: [read]}]}}", "roles.r.rules.0: required :kinds option"},
