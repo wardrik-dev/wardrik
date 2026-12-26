@@ -30,12 +30,14 @@ wardrik ask assistant "What can you do?"
 
 ## Connect your app
 
-Create a token for your app, and put it in one URL:
+Set the admin's password, and give your app one URL:
 
 ```sh
-wardrik token create my-app --subject user:default/@my-app
-export WARDRIK_URL=http://wdk_...@127.0.0.1:4747
+wardrik password
+export WARDRIK_URL=http://admin:PASSWORD@127.0.0.1:4747
 ```
+
+In Docker Compose, `WARDRIK_PASSWORD` sets it. See the [Compose example](examples/compose).
 
 Then create an agent and send it a message:
 
@@ -44,7 +46,7 @@ import { Wardrik } from "@wardrik/sdk";
 
 const wardrik = new Wardrik(); // reads WARDRIK_URL
 
-const { id } = await wardrik.agents.create("me", {
+const { id } = await wardrik.agents.create("default", {
   name: "support",
   model: "anthropic:claude-haiku-4-5",
   instructions: "Answer customers' questions in plain words.",
@@ -54,8 +56,8 @@ const reply = await wardrik.agent(id).reply("How do I reset my password?");
 if (reply.status === "completed") console.log(reply.text);
 ```
 
-TypeScript has an [SDK](sdk/typescript#readme). Any other language can call the
-[HTTP API](https://docs.wardrik.tech/build/http-api/), which has an OpenAPI description at
+TypeScript has an [SDK](sdk/typescript#readme). The [Python examples](examples/python) and any other
+language call the [HTTP API](https://docs.wardrik.tech/build/http-api/), which has an OpenAPI description at
 `/v1/openapi.json`.
 
 ## Learn more

@@ -10,6 +10,9 @@ lists every route.
 
 ## Create an API token
 
+An app can connect as the admin with a [password](/getting-started/connect-your-app/). A token
+gives it only the access it needs:
+
 ```sh
 wardrik token create jon-laptop --subject user:acme/@jon
 export TOKEN=wdk_...

@@ -10,6 +10,7 @@ defmodule WardrikDaemon.CorpusTest do
   alias Wardrik.Store.Format
   alias WardrikDaemon.AgentRecords
   alias WardrikDaemon.OwnedComputers
+  alias WardrikDaemon.Password
   alias WardrikDaemon.SavedConfig
   alias WardrikDaemon.Tokens
 
@@ -18,6 +19,7 @@ defmodule WardrikDaemon.CorpusTest do
   @formats %{
     "wardrik_daemon" => Format.JSON,
     "wardrik_daemon/tokens" => Tokens,
+    "wardrik_daemon/passwords" => Password,
     "wardrik_daemon/agent_records" => AgentRecords,
     "wardrik_owned/computers" => OwnedComputers
   }
@@ -80,6 +82,8 @@ defmodule WardrikDaemon.CorpusTest do
         groups: ["eng"],
         expires: ~U[2027-01-01 00:00:00Z]
       )
+
+    :ok = Password.set_first(daemon, "correct horse")
 
     {:ok, record} = AgentRecords.create(daemon, owner: "acme", name: "triage", source: :file)
     {:ok, _vsn} = Wardrik.Store.put(daemon, "agent files", %{"triage.md" => record.id})

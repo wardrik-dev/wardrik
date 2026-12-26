@@ -85,6 +85,7 @@ export default defineConfig({
 									items: [
 										{ label: 'Install', slug: 'getting-started/install' },
 										{ label: 'Quickstart', slug: 'getting-started/quickstart' },
+										{ label: 'Connect your app', slug: 'getting-started/connect-your-app' },
 									],
 								},
 								{

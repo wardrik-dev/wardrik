@@ -6,7 +6,8 @@ sidebar:
 ---
 
 The daemon exposes a JSON API for agents, messages, approvals, and configuration.
-Create an API token with `wardrik token create`, then set `WARDRIK_TOKEN` to the returned value.
+Create an API token with `wardrik token create`, then set `WARDRIK_TOKEN` to the returned value. The
+admin's [password](/reference/config/#password) works in place of a token.
 
 ```sh
 export WARDRIK_URL=http://127.0.0.1:4747
@@ -2347,6 +2348,22 @@ work return `400` with the reason, and nothing changes.
 
 ## Health
 
+### Check that Wardrik runs
+
+`GET /health` returns `200` while the daemon runs. `GET /ready` returns `200` once the daemon has
+started its agents and reaches its store, and `503` until then. Neither takes a token. Use them for a container's
+or a load balancer's checks.
+
+```sh
+curl $WARDRIK_URL/ready
+```
+
+```json
+{"status": "ready"}
+```
+
+### Check the deployment
+
 `GET /v1/health`
 
 Runs the checks that [`wardrik doctor`](/reference/cli/) runs, and lists the secrets that the
@@ -2366,6 +2383,18 @@ curl $WARDRIK_URL/v1/health -H "Authorization: Bearer $WARDRIK_TOKEN"
 - `status` is `ok`, `warn` or `fail`.
 - [Save](#secrets) a missing secret under its `name`, with its `purpose`. `link` says where to get one.
 - `restart` is `true` when Wardrik uses the secret only after a restart.
+
+## Password
+
+`PUT /v1/password`
+
+Sets the admin's password. The last one stops working at once. Only the admin can call it. Returns
+`204`.
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/password -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"password": "a long random password"}'
+```
 
 ## Tokens
 

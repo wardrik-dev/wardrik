@@ -1,0 +1,9 @@
+{
+  "name": "wardrik-compose-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@wardrik/sdk": "^0.1.23",
+    "zod": "^4.0.0"
+  }
+}

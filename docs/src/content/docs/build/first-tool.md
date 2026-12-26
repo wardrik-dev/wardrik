@@ -63,6 +63,10 @@ await wardrik.work({ signal: stop.signal });
 
 ## 3. Connect the tool worker
 
+If `WARDRIK_URL` holds the [admin's password](/getting-started/connect-your-app/), run
+`node statuspage.ts` and go to the next step. To give the app only the access it needs, use a token
+of its own instead:
+
 Allow the user `default/@statuspage` to serve tools to the org's agents:
 
 ```yaml title="~/.config/wardrik/config.yaml"

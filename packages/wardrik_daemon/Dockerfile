@@ -7,7 +7,8 @@
 #   docker build -t wardrik .                                        the image
 #   docker build --target tarball --output type=local,dest=dist .    the tarball, in dist/
 #
-#   docker run -d --name wardrik -p 127.0.0.1:4747:4747 -v wardrik-config:/config -v wardrik:/data wardrik
+#   docker run -d --name wardrik -p 127.0.0.1:4747:4747 -e WARDRIK_PASSWORD=... -e ANTHROPIC_API_KEY=... \
+#     -v wardrik-config:/config -v wardrik:/data wardrik
 #   docker exec -it wardrik wardrik init
 #
 # The builder is hexpm/elixir's image of these versions on the Ubuntu below,
@@ -75,7 +76,7 @@ WORKDIR /home/wardrik
 VOLUME /config /data
 EXPOSE 4747
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --start-interval=2s \
   CMD wardrik status > /dev/null || exit 1
 
 LABEL org.opencontainers.image.title="wardrik" \

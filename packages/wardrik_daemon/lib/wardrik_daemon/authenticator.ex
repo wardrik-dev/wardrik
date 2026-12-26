@@ -9,6 +9,8 @@ defmodule WardrikDaemon.Authenticator do
       password. So a client that reads a URL with the token in it, as
       `https://wdk_...@agents.example.com` or `https://:wdk_...@agents.example.com`, sends the token
       the way curl and most HTTP libraries send a URL's credentials.
+    * The admin's password works in place of a token, as `http://admin:PASSWORD@127.0.0.1:4747`,
+      and acts as `user:admin`. See `WardrikDaemon.Password`.
     * A `user:` token acts as that user, as `user:acme/@ana`, with its groups.
     * An `agent:` token acts as that agent, as its own tools do.
     * An `app:` token acts for a person in its org. Each request names the person in the
@@ -25,9 +27,12 @@ defmodule WardrikDaemon.Authenticator do
   alias Wardrik.Error
   alias Wardrik.HTTP.Authenticator.Request
   alias Wardrik.Principal
+  alias WardrikDaemon.Config.Access
   alias WardrikDaemon.Owners
+  alias WardrikDaemon.Password
   alias WardrikDaemon.Tokens
-  alias WardrikDaemon.Tokens.Token
+
+  @password %{subject: "user:" <> Access.admin(), groups: []}
 
   @impl Wardrik.HTTP.Authenticator
   @spec authenticate(Request.t(), Wardrik.Store.t()) ::
@@ -36,16 +41,21 @@ defmodule WardrikDaemon.Authenticator do
     people = Plug.Conn.get_req_header(conn, "wardrik-user")
 
     with {:ok, secret} <- read_secret(conn),
-         {:ok, token} <- Tokens.verify(store, secret) do
-      scope(store, wardrik, token, people)
+         {:ok, subject} <- find_subject(store, secret) do
+      scope(store, wardrik, subject, people)
     else
-      _refused ->
+      :error ->
         {:error,
          Error.new(
            :unauthorized,
            "Send a token that works, as Authorization: Bearer, or in the URL before the @."
          )}
     end
+  end
+
+  defp find_subject(store, secret) do
+    with :error <- Tokens.verify(store, secret),
+         do: if(Password.valid?(store, secret), do: {:ok, @password}, else: :error)
   end
 
   defp read_secret(conn) do
@@ -96,17 +106,17 @@ defmodule WardrikDaemon.Authenticator do
     end
   end
 
-  defp scope(_store, wardrik, %Token{subject: "user:" <> id, groups: groups}, []),
+  defp scope(_store, wardrik, %{subject: "user:" <> id, groups: groups}, []),
     do: {:ok, Wardrik.as(wardrik, %Principal{id: id, attributes: %{groups: groups}})}
 
-  defp scope(store, wardrik, %Token{subject: "agent:" <> id}, []) do
+  defp scope(store, wardrik, %{subject: "agent:" <> id}, []) do
     case Owners.owner(store, id) do
       {:ok, owner} -> {:ok, Wardrik.as(wardrik, owner, actor: {:agent, id})}
       :error -> {:error, Error.new(:unauthorized, "The token's agent is gone.")}
     end
   end
 
-  defp scope(_store, wardrik, %Token{subject: "app:" <> org} = token, [person]) do
+  defp scope(_store, wardrik, %{subject: "app:" <> org} = token, [person]) do
     user = Owners.person(org, person)
 
     if Owners.user?(user),
@@ -114,11 +124,11 @@ defmodule WardrikDaemon.Authenticator do
       else: {:error, Error.new(:unauthorized, "Wardrik-User takes a person's ID, as cust_42.")}
   end
 
-  defp scope(_store, _wardrik, %Token{subject: "app:" <> _org}, _people),
+  defp scope(_store, _wardrik, %{subject: "app:" <> _org}, _people),
     do:
       {:error,
        Error.new(:unauthorized, "An app token acts for a person. Name them in Wardrik-User.")}
 
-  defp scope(_store, _wardrik, %Token{}, _people),
+  defp scope(_store, _wardrik, _subject, _people),
     do: {:error, Error.new(:unauthorized, "Only an app token names a person in Wardrik-User.")}
 end

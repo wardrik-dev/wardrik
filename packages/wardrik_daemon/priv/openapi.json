@@ -968,6 +968,47 @@
         }
       }
     },
+    "/v1/password": {
+      "put": {
+        "operationId": "password.set",
+        "summary": "Set the admin's password",
+        "description": "Sets the password that acts as user:admin, in place of the last one, which stops working at once. Only the admin may set it, as only the admin makes a token for user:admin. Only its salted hash is kept.",
+        "tags": [
+          "Tokens"
+        ],
+        "x-wardrik-action": "token.create",
+        "x-wardrik-effect": "change",
+        "x-wardrik-resource": "token",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/password_input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The password is set."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/config": {
       "get": {
         "operationId": "config.read",
@@ -1607,6 +1648,28 @@
               "payments-eng"
             ],
             "expires_in": 2592000
+          }
+        ]
+      },
+      "password_input": {
+        "title": "A password to set",
+        "description": "The admin's new password.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "description": "The password. It can't start with wdk_, as tokens do. Use a long random one, because it gives full access."
+          }
+        },
+        "examples": [
+          {
+            "password": "a-long-random-password"
           }
         ]
       },

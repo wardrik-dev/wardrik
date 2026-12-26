@@ -344,6 +344,7 @@ echo "$ANTHROPIC_API_KEY" | wardrik vault put ANTHROPIC_API_KEY --for api_key --
 | `token create NAME --subject SUBJECT [--groups G,H] [--expires 30d]` | creates a token; prints the secret once |
 | `token ls` | lists tokens, never their secrets |
 | `token revoke ID` | revokes a token immediately |
+| `password` | sets the admin's password, asked for or read from stdin; the last one stops working at once |
 
 - `--subject` is a user, as `user:acme/@ana`, an agent, as `agent:triage` or
   `agent:growth/triage`, or an app, as `app:shop-customers`. An app token acts for the people of
