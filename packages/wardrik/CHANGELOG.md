@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.22 (2026-12-26)
 
 - A chat app offers an agent without a `display_name` by the name its `Wardrik.Resolver` gives, not
   by its ID.

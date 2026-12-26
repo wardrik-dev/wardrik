@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.35 (2026-12-26)
 
 - Slack and Discord show an agent without a `display_name` by its name, not by its ID, where a person
   picks who answers in a channel and in Slack's Home tab.

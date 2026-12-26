@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.25 (2026-12-26)
 
 - The description of `config.save` says which changed settings restart the deployment.
 - `wardrik.message.completed` names the provider of the model that answered in `provider.name`, so an

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.26 (2026-12-26)
 
 - The Settings page no longer says that each saved change restarts the deployment, because a change to
   only model settings doesn't.

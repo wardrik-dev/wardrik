@@ -4,7 +4,7 @@ defmodule WardrikCore.MixProject do
   def project do
     [
       app: :wardrik_core,
-      version: "0.1.12",
+      version: "0.1.13",
       elixir: "~> 1.20",
       description:
         "The agent processes that Wardrik is built on. Agents survive a crash, wait for a person, " <>
