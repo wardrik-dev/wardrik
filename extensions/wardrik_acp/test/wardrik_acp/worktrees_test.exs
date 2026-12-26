@@ -63,7 +63,10 @@ defmodule WardrikACP.WorktreesTest do
   @tag harness: [command: "true"]
   test "refuses a checkout that isn't a git repository", %{acp: acp} do
     acp_dir =
-      Path.join(System.tmp_dir!(), "wardrik_acp_plain_#{System.unique_integer([:positive])}")
+      Path.join(
+        System.tmp_dir!(),
+        "wardrik_acp_plain_#{System.pid()}_#{System.unique_integer([:positive])}"
+      )
 
     File.mkdir_p!(acp_dir)
     on_exit(fn -> File.rm_rf!(acp_dir) end)

@@ -29,7 +29,10 @@ defmodule WardrikDaemon.RestTest do
     start_supervised!({Wardrik.Store, store})
     store = Wardrik.Store.scope(store, "wardrik_daemon")
     wardrik = Module.concat(__MODULE__, "W#{System.unique_integer([:positive])}")
-    dir = Path.join(System.tmp_dir!(), "rest_#{System.unique_integer([:positive])}")
+
+    dir =
+      Path.join(System.tmp_dir!(), "rest_#{System.pid()}_#{System.unique_integer([:positive])}")
+
     File.mkdir_p!(dir)
     notes = Path.join(dir, "notes.json")
     File.write!(notes, JSON.encode!(@document))

@@ -32,7 +32,10 @@ defmodule WardrikDaemon.CLI.SecretsTest do
   test "takes a message written in the editor, or a secret typed unseen", context do
     # $VISUAL goes to the shell as it's set, so its path has no space, as the test's root does.
     editor =
-      Path.join(System.tmp_dir!(), "wardrik-editor-#{System.unique_integer([:positive])}")
+      Path.join(
+        System.tmp_dir!(),
+        "wardrik-editor-#{System.pid()}_#{System.unique_integer([:positive])}"
+      )
 
     on_exit(fn -> File.rm(editor) end)
     File.write!(editor, "#!/bin/sh\nprintf 'How many?\\n%s' \"$(cat \"$1\")\" > \"$1\"\n")

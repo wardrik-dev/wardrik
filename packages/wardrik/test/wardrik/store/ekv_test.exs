@@ -3,7 +3,12 @@ defmodule Wardrik.Store.EKVTest do
   use Wardrik.Store.Conformance
 
   setup_all do
-    dir = Path.join(System.tmp_dir!(), "wardrik_store_ekv_#{System.unique_integer([:positive])}")
+    dir =
+      Path.join(
+        System.tmp_dir!(),
+        "wardrik_store_ekv_#{System.pid()}_#{System.unique_integer([:positive])}"
+      )
+
     on_exit(fn -> File.rm_rf!(dir) end)
 
     store = Wardrik.Store.EKV.new(name: :wardrik_store_test, data_dir: dir, log: false)

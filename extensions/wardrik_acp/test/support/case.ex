@@ -28,7 +28,12 @@ defmodule WardrikACP.Case do
   end
 
   setup tags do
-    dir = Path.join(System.tmp_dir!(), "wardrik_acp_#{System.unique_integer([:positive])}")
+    dir =
+      Path.join(
+        System.tmp_dir!(),
+        "wardrik_acp_#{System.pid()}_#{System.unique_integer([:positive])}"
+      )
+
     repo = Path.join(dir, "repo")
     gitconfig = Path.join(dir, "gitconfig")
     log = Path.join(dir, "peer.log")
