@@ -399,7 +399,7 @@ defmodule WardrikWeb.Test.Server do
                  "id" => "s2",
                  "type" => "tool",
                  "name" => "github__search",
-                 "status" => "failed",
+                 "status" => "error",
                  "error" => "Rate limited.",
                  "arguments" => %{"q" => "flaky"},
                  "result" => nil
@@ -422,9 +422,9 @@ defmodule WardrikWeb.Test.Server do
                },
                %{
                  "id" => "s3",
-                 "type" => "delegate",
+                 "type" => "subagent",
                  "name" => "research",
-                 "status" => "completed",
+                 "status" => "ok",
                  "tools" => 3,
                  "answer" => "Found two reports."
                },

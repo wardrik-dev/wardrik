@@ -874,6 +874,45 @@ dialog.confirm::backdrop { background: rgb(0 0 0 / 0.45); }
 .timeline.chat .md hr { border: 0; border-top: 1px solid var(--line); margin: 1.2em 0; }
 .timeline.chat .md th, .timeline.chat .md td { padding: 6px 10px; font-size: 0.93em; line-height: 1.45; }
 .timeline.chat .step .tool, .timeline.chat details > summary { font-size: 13px; }
+
+/* The agent's work folds into one quiet line between the pieces of its answer, and opens to a row for each step. */
+.timeline.chat .work > details > summary { width: fit-content; max-width: 100%; color: var(--muted); }
+.timeline.chat .work > .sub { padding-left: 19px; color: var(--bad); }
+.timeline.chat .work > p.sub { color: var(--muted); }
+.calls { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-raised); overflow: hidden; }
+.call + .call { border-top: 1px solid var(--line); }
+.call > summary { padding: 7px 12px; }
+.call > summary:hover { background: var(--bg-sunk); }
+.call > summary .name { min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+.call > summary .pill { margin-left: auto; }
+.call[open] > summary { margin-bottom: 0; border-bottom: 1px solid var(--line); }
+.call > .text { padding: 10px 12px; font-size: 13px; white-space: pre-wrap; }
+.call > .thought { color: var(--muted); }
+.call > pre { margin: 0; border: 0; border-radius: 0; }
+.call.plain { padding: 7px 12px; color: var(--muted); font-size: 13px; }
+
+/* Under an answer: when it was given, and what the reader can do with it. */
+.said-at { display: flex; align-items: center; gap: 12px; margin-top: 2px; font-size: 11.5px; line-height: 1.4; }
+.timeline.chat .said-at .when { margin-top: 0; }
+.copy { padding: 0; border: 0; background: transparent; color: var(--faint); font: inherit; cursor: pointer; }
+.said-at .to-run { color: var(--faint); text-decoration: none; }
+.copy:hover, .said-at .to-run:hover { color: var(--accent); }
+.copy:focus-visible, .said-at .to-run:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.code-block { position: relative; margin: 0 0 10px; }
+.code-block > pre { margin: 0; }
+.code-block > .copy { position: absolute; top: 6px; right: 8px; padding: 2px 7px; border-radius: 4px; background: var(--code-bg); color: var(--code-text); font: 11.5px/1.5 var(--font); opacity: 0; transition: opacity 0.12s; }
+.code-block:hover > .copy, .code-block > .copy:focus-visible { opacity: 0.85; }
+@media (hover: none) { .code-block > .copy { opacity: 0.7; } }
+
+/* The way back to the newest message, above the message box of a chat. */
+.jump { display: none; }
+:is(.dock, .page-chat) .jump:not([hidden]) {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); display: block;
+  padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--bg-raised);
+  color: var(--text); font: 500 12.5px/1.4 var(--font); white-space: nowrap; box-shadow: 0 4px 14px rgb(0 0 0 / 0.14); cursor: pointer;
+}
+:is(.dock, .page-chat) .jump:hover { border-color: var(--accent); }
+.page-chat .composer { position: relative; }
 .timeline.chat .md > :first-child { margin-top: 0; }
 
 time .zone { display: none; }

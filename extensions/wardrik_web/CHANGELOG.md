@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A chat folds the agent's thinking and tool calls into one line, such as "Used 2 tools:
+  github/search, notes/save", which opens to a row for each step. The answer, failed calls, surfaces
+  and calls that wait for a person always show. The new attribute `:run_path` of
+  `WardrikWeb.Timeline.timeline/1` adds a link from each answer to its whole run.
+- A chat can copy an answer as Markdown, and every block of code has a copy button.
+- A chat shows a button that scrolls to the newest message while the reader is further up.
+- A message that isn't sent yet stays in the message box when the page loads again in the same
+  browser tab.
 - The chat page's sidebar takes less room. The recent chats and the agents are folded until a person
   opens them, each chat takes one line, and **New chat** starts a chat with the open agent.
 - On a phone, the menu stays open while a person searches the chats or opens a list in it.

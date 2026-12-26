@@ -139,6 +139,33 @@ defmodule WardrikWeb.ChatTest do
              last("agent.approve")
   end
 
+  test "folds the agent's work, and shows what failed, with a link to the run", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage")
+
+    assert has_element?(view, "#item-r1 .work > details > summary", "github/search failed")
+    assert has_element?(view, "#item-r1 .work > .sub", "Rate limited.")
+    assert has_element?(view, "#item-r1 .work > details > summary", "Used research")
+    assert has_element?(view, "#item-r1 .work .call summary", "3 tool calls")
+    assert has_element?(view, "#item-r1 .work .call.plain", "Ana approved github/search.")
+    assert has_element?(view, "#item-r1 .work .call.plain .said", "Only open issues.")
+    assert has_element?(view, "#item-r1 .step.decision.expired", "Nobody answered in time")
+
+    assert has_element?(
+             view,
+             ~s(#item-r1 a[href="/ops/agents/triage?run=r1&tab=runs"]),
+             "Open the run"
+           )
+
+    assert has_element?(view, "#item-r1 button[data-copy^='Opening an issue.']", "Copy")
+  end
+
+  test "the agent page shows every step in the open", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?conversation=main&tab=timeline")
+
+    refute has_element?(view, ".work")
+    assert has_element?(view, "#timeline .step .tool code", "github__search")
+  end
+
   test "starts a new chat, which reads as empty until its first message", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/chat/triage")
 
