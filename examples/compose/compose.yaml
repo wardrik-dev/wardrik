@@ -1,7 +1,7 @@
 # Wardrik and an app that uses it. Copy the wardrik service and the two volumes into your own file.
 services:
   wardrik:
-    image: ghcr.io/wardrik-dev/wardrik:0.1.33
+    image: ghcr.io/wardrik-dev/wardrik:0.1
     restart: unless-stopped
     environment:
       WARDRIK_PASSWORD: ${WARDRIK_PASSWORD:?Set WARDRIK_PASSWORD in .env}

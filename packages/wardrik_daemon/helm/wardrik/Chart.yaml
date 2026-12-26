@@ -1,0 +1,10 @@
+apiVersion: v2
+name: wardrik
+description: The open-source server for running agents. Install it once, and connect from any app.
+type: application
+# The release workflow sets both versions to the server's.
+version: 0.0.0
+appVersion: "0.0.0"
+home: https://wardrik.tech
+sources:
+  - https://github.com/wardrik-dev/wardrik
