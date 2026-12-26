@@ -211,7 +211,7 @@ defmodule WardrikDaemon.Test do
 
   def start_daemon(context) do
     name = :"wardrik #{context.test}"
-    store = store(context)
+    store = Map.get_lazy(context, :store, fn -> store(context) end)
     docs = docs()
     ref = :telemetry_test.attach_event_handlers(self(), [[:wardrik_daemon, :started]])
 

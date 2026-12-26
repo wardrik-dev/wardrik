@@ -49,6 +49,13 @@ defmodule WardrikDaemon.Resolver do
     end
   end
 
+  @impl true
+  def names(ids, opts) do
+    opts.store
+    |> AgentRecords.fetch_many(ids)
+    |> Map.new(fn {id, record} -> {id, record.name} end)
+  end
+
   defp record(store, id) do
     case AgentRecords.fetch(store, id) do
       {:ok, record} -> {:ok, record}

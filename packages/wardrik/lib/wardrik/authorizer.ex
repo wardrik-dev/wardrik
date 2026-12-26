@@ -24,7 +24,8 @@ defmodule Wardrik.Authorizer do
     * `{:error, :not_found}` - the principal can't see the resource.
     * `{:error, :forbidden}` - they see it, but may not take the action.
 
-  Operations over many agents ask once per agent.
+  Operations over many agents make one request per agent, and pass them to `c:authorize_many/2`
+  together.
   """
 
   alias Wardrik.Authorizer.Request
@@ -32,6 +33,18 @@ defmodule Wardrik.Authorizer do
 
   @doc "Decides the request."
   @callback authorize(Request.t(), opts :: term()) :: :ok | {:error, :forbidden | :not_found}
+
+  @doc """
+  Decides each of `requests`. Returns the decisions in the same order.
+
+  Optional. Without it, Wardrik calls `c:authorize/2` for each request. Implement it when one read
+  finds what many requests need, such as the owners of a list of agents.
+  """
+  @callback authorize_many([Request.t()], opts :: term()) :: [
+              :ok | {:error, :forbidden | :not_found}
+            ]
+
+  @optional_callbacks authorize_many: 2
 
   @doc """
   Asks the authorizer whether `scope` may take `:action` on `:resource`.
@@ -42,27 +55,54 @@ defmodule Wardrik.Authorizer do
   """
   @spec authorize(Scope.t(), keyword()) :: :ok | {:error, :forbidden | :not_found}
   def authorize(%Scope{wardrik: %{authorizer: {module, opts}}} = scope, fields) do
-    {context, fields} = Keyword.pop(fields, :context, %{})
-
-    request =
-      struct!(
-        Request,
-        [
-          principal: scope.principal,
-          actor: scope.actor,
-          scope: scope,
-          context: Map.merge(scope.context, context)
-        ] ++ fields
-      )
-
-    module.authorize(request, opts)
+    scope
+    |> build_request(fields)
+    |> module.authorize(opts)
   end
 
   def authorize(%Scope{wardrik: instance} = scope, fields),
     do: authorize(%{scope | wardrik: Wardrik.Instance.fetch!(instance)}, fields)
 
+  defp build_request(scope, fields) do
+    {context, fields} = Keyword.pop(fields, :context, %{})
+
+    struct!(
+      Request,
+      [
+        principal: scope.principal,
+        actor: scope.actor,
+        scope: scope,
+        context: Map.merge(scope.context, context)
+      ] ++ fields
+    )
+  end
+
   @doc "Returns whether the operation running in `scope` may act on `resource`."
   @spec allows?(Scope.t(), Request.resource()) :: boolean()
   def allows?(%Scope{operation: %{action: action}} = scope, resource),
     do: authorize(scope, action: action, resource: resource) == :ok
+
+  @doc "Returns those of `resources` that the operation running in `scope` may act on."
+  @spec filter_allowed(Scope.t(), [Request.resource()]) :: [Request.resource()]
+  def filter_allowed(%Scope{operation: %{action: action}} = scope, resources),
+    do: filter_allowed(scope, resources, action)
+
+  @doc "Returns those of `resources` that `scope` may take `action` on."
+  @spec filter_allowed(Scope.t(), [Request.resource()], String.t()) :: [Request.resource()]
+  def filter_allowed(_scope, [], _action), do: []
+
+  def filter_allowed(%Scope{wardrik: %{authorizer: {module, opts}}} = scope, resources, action) do
+    requests = Enum.map(resources, &build_request(scope, action: action, resource: &1))
+    decisions = decide(module, requests, opts)
+    for {resource, :ok} <- Enum.zip(resources, decisions), do: resource
+  end
+
+  def filter_allowed(%Scope{wardrik: instance} = scope, resources, action),
+    do: filter_allowed(%{scope | wardrik: Wardrik.Instance.fetch!(instance)}, resources, action)
+
+  defp decide(module, requests, opts) do
+    if Code.ensure_loaded?(module) and function_exported?(module, :authorize_many, 2),
+      do: module.authorize_many(requests, opts),
+      else: Enum.map(requests, &module.authorize(&1, opts))
+  end
 end

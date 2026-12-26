@@ -2,8 +2,10 @@ defmodule Wardrik.Operations.Snapshot do
   @moduledoc false
 
   alias Wardrik.Error
+  alias Wardrik.EventLog.Encoder.Value
   alias Wardrik.Operations.Conversations
   alias Wardrik.Operations.Running
+  alias Wardrik.Operations.Snapshot.Batch
   alias Wardrik.Scope
 
   @pressing ~w(unreadable parked running idle asleep)
@@ -32,35 +34,45 @@ defmodule Wardrik.Operations.Snapshot do
     do: Enum.filter(doing, &(&1["type"] == "wardrik.run.interrupted"))
 
   @doc """
-  Returns the agent `key`'s `"status"`: its activity's while it runs, else `"asleep"`, or
-  `"unreadable"` with the `"problem"` while its saved state can't be read.
-
-  With `check_crashed: true`, a sleeping agent that crashed for good is `"crashed"`, with the
-  `"problem"` and `"crashed_at"`. That reads the agent's whole saved state, so lists leave it out.
+  Returns the `"status"` of each agent and conversation in `activities`, by its key: its activity's
+  while it runs, else `"asleep"`, or `"unreadable"` with the `"problem"` while its saved state can't
+  be read. `activities` has what each one is doing, by its key.
   """
-  @spec standing(Wardrik.t(), Running.key(), map(), keyword()) :: map()
-  def standing(wardrik, key, activity, opts \\ []) do
-    case Running.whereis(wardrik, key) do
-      nil -> asleep(wardrik, key, opts)
-      _pid -> %{"status" => status(activity)}
-    end
+  @spec list_standings(Wardrik.t(), %{Running.key() => map()}) :: %{Running.key() => map()}
+  def list_standings(wardrik, activities) do
+    {asleep, awake} = Enum.split_with(activities, &asleep?(wardrik, &1))
+    unreadable = Running.list_unreadable(wardrik, Enum.map(asleep, &elem(&1, 0)))
+    running = Map.new(awake, fn {key, activity} -> {key, %{"status" => status(activity)}} end)
+
+    asleep
+    |> Map.new(fn {key, _activity} -> {key, describe_asleep(unreadable[key])} end)
+    |> Map.merge(running)
   end
 
-  defp asleep(wardrik, key, opts) do
-    case Running.unreadable(wardrik, key) do
-      {:ok, reason} -> %{"status" => "unreadable", "problem" => reason}
-      :error -> asleep_or_crashed(wardrik, key, opts[:check_crashed])
-    end
+  defp asleep?(wardrik, {key, _activity}), do: Running.whereis(wardrik, key) == nil
+
+  defp describe_asleep(nil), do: %{"status" => "asleep"}
+  defp describe_asleep(reason), do: %{"status" => "unreadable", "problem" => reason}
+
+  @doc """
+  Returns the agent `key`'s `"status"`, as `list_standings/2` does. A sleeping agent that crashed for
+  good is `"crashed"`, with the `"problem"` and `"crashed_at"`. That reads the agent's whole saved
+  state, so lists leave it out.
+  """
+  @spec read_standing(Wardrik.t(), Running.key(), map()) :: map()
+  def read_standing(wardrik, key, activity) do
+    standings = list_standings(wardrik, %{key => activity})
+    check_crashed(wardrik, key, Map.fetch!(standings, key))
   end
 
-  defp asleep_or_crashed(wardrik, key, true) do
+  defp check_crashed(wardrik, key, %{"status" => "asleep"} = standing) do
     case Running.fetch_crash(wardrik, key) do
       {:ok, crashed} -> describe_crash(crashed)
-      :error -> %{"status" => "asleep"}
+      :error -> standing
     end
   end
 
-  defp asleep_or_crashed(_wardrik, _key, _check_crashed), do: %{"status" => "asleep"}
+  defp check_crashed(_wardrik, _key, standing), do: standing
 
   defp describe_crash(%{reason: reason, at: at}) do
     problem =
@@ -80,28 +92,28 @@ defmodule Wardrik.Operations.Snapshot do
 
   @doc "Returns the agent `key`'s summary, as lists show it."
   @spec summary(Wardrik.t(), Running.key()) :: map()
-  def summary(wardrik, {agent, _conversation} = key),
-    do: summarize(wardrik, key, next_run(wardrik, agent), Wardrik.Spending.today(wardrik, agent))
+  def summary(wardrik, key) do
+    batch = Batch.read(wardrik, [key])
+    summarize(wardrik, key, batch)
+  end
 
   @doc """
   Returns one summary for each agent in `agents`, as `agents.list` lists them. Each entry of
-  `agents` is the agent's ID and the keys of its conversations. The triggers, spending and
-  conversation records of all the agents are read once.
+  `agents` is the agent's ID and the keys of its conversations. What the summaries need is read once
+  for all the agents.
 
     * `"status"` - the most pressing status of the agent's conversations: `"unreadable"`, then
       `"parked"`, `"running"`, `"idle"` and `"asleep"`.
     * `"pending"` - the number of messages queued in all of the agent's conversations.
     * `"node"` - the node that runs one of the agent's conversations, checking the main
       conversation first.
+    * `"display_name"` - see `Wardrik.Resolution.read_display_names/2`.
     * `"conversations"` and `"last_message_at"` - see
       `Wardrik.Operations.Conversations.summarize_agent/1`.
   """
   @spec summarize_agents(Wardrik.t(), [{String.t(), [Running.key()]}]) :: [map()]
   def summarize_agents(wardrik, agents) do
-    ids = Enum.map(agents, &elem(&1, 0))
-    triggers = Wardrik.triggers(wardrik)
-    next_runs = Wardrik.Triggers.next_runs(triggers, ids)
-    spent = Wardrik.Spending.by_agent(wardrik, ids)
+    batch = Batch.read(wardrik, Enum.flat_map(agents, &elem(&1, 1)))
 
     records =
       wardrik
@@ -109,16 +121,13 @@ defmodule Wardrik.Operations.Snapshot do
       |> Enum.group_by(& &1.agent)
 
     for {agent, keys} <- agents do
-      summaries =
-        for key <- keys,
-            do: summarize(wardrik, key, iso8601(next_runs[agent]), Map.fetch!(spent, agent))
-
       conversations =
         records
         |> Map.get(agent, [])
         |> Conversations.summarize_agent()
 
-      summaries
+      keys
+      |> Enum.map(&summarize(wardrik, &1, batch))
       |> combine()
       |> Map.merge(conversations)
     end
@@ -136,35 +145,40 @@ defmodule Wardrik.Operations.Snapshot do
 
   defp rank(%{"status" => status}), do: Enum.find_index(@pressing, &(&1 == status))
 
-  defp summarize(wardrik, {agent, conversation} = key, next_run, spent) do
-    events = Wardrik.events(wardrik)
-    activity = Wardrik.EventLog.activity(events, key)
+  defp summarize(wardrik, {agent, conversation} = key, batch) do
+    activity = Map.fetch!(batch.activities, key)
+    definition = Map.get(batch.definitions, agent, %{})
 
     %{
       "id" => agent,
       "node" => find_node(wardrik, key),
       "pending" => activity["pending"],
-      "next_run" => next_run,
-      "spent_today" => spent
+      "next_run" => iso8601(batch.next_runs[agent]),
+      "spent_today" => Map.fetch!(batch.spent, agent)
     }
-    |> Map.merge(describe(wardrik, agent))
-    |> Map.merge(standing(wardrik, key, activity))
+    |> Map.merge(describe_definition(wardrik, definition))
+    |> Map.merge(Map.fetch!(batch.standings, key))
+    |> Value.put("display_name", batch.names[agent])
     |> conversation(conversation)
   end
 
   @doc """
-  Returns the agent's `"description"` and `"model"`, from its definition, where it has them. The
-  model falls back to the deployment's.
+  Returns the agent's `"description"` and `"model"`, from its definition, where it has them, and its
+  `"display_name"`. The model falls back to the deployment's.
   """
   @spec describe(Wardrik.t(), String.t()) :: map()
   def describe(wardrik, agent) do
-    definition =
-      case Wardrik.Definitions.fetch(wardrik, agent) do
-        {:ok, definition} -> Map.merge(wardrik.defaults, definition)
-        :error -> wardrik.defaults
-      end
+    definitions = Wardrik.Definitions.fetch_many(wardrik, [agent])
+    names = Wardrik.Resolution.read_display_names(wardrik, definitions)
 
-    definition
+    wardrik
+    |> describe_definition(Map.get(definitions, agent, %{}))
+    |> Value.put("display_name", names[agent])
+  end
+
+  defp describe_definition(wardrik, definition) do
+    wardrik.defaults
+    |> Map.merge(definition)
     |> Map.take(["description", "model"])
     |> Map.reject(fn {_key, value} -> is_nil(value) end)
   end

@@ -9,17 +9,24 @@ defmodule WardrikDaemon.ChannelMembersTest do
   alias Wardrik.Chat.Workspace
   alias Wardrik.Principal
   alias WardrikDaemon.ChannelMembers
+  alias WardrikDaemon.Client
+  alias WardrikDaemon.Tokens
 
   @ana %Member{id: "U1", name: "Ana"}
   @li %Member{id: "U7", name: "Li", email: "Li@Acme.com"}
   @stranger %Member{id: "U9", name: "Stranger", email: "stranger@globex.com"}
 
   setup context do
-    context = dirs(context)
+    port = free_port()
+
+    context =
+      context
+      |> dirs()
+      |> Map.put(:url, "http://127.0.0.1:#{port}")
 
     write(context, "config.yaml", """
     org: acme
-    http: {port: #{free_port()}}
+    http: {port: #{port}}
     web: {enabled: false}
     defaults: {model: #{model()}}
     roles:
@@ -106,5 +113,27 @@ defmodule WardrikDaemon.ChannelMembersTest do
 
     assert offered == %{triage => "triage", books => "Bookkeeper"}
     assert %Offer{name: "triage"} = Workspace.describe_agent(slack, triage)
+  end
+
+  test "lists agents by their display names, or else their names", context do
+    {:ok, %{secret: secret}} =
+      Tokens.create(context.daemon_store,
+        name: "names",
+        subject: "user:acme/@ana",
+        expires: DateTime.add(DateTime.utc_now(), 1, :hour)
+      )
+
+    ana = %Client{url: context.url, secret: secret}
+    {:ok, %{"agents" => listed}} = Client.run(ana, "agents.list", %{})
+    {:ok, %{"agents" => found}} = Client.run(ana, "agents.find", %{"owner" => "acme"})
+
+    for agents <- [listed, found] do
+      names =
+        agents
+        |> Enum.map(& &1["display_name"])
+        |> Enum.sort()
+
+      assert names == ["Bookkeeper", "triage"]
+    end
   end
 end

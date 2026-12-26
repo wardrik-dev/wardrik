@@ -264,6 +264,33 @@ defmodule Wardrik.Resolution do
     files?(wardrik, definition) and Map.get(definition, "digest", true)
   end
 
+  @doc """
+  Returns the names that people see for agents, by ID. `definitions` has the agents' definitions, by
+  ID. An agent's name is its definition's `"display_name"`, or else the one that its
+  `Wardrik.Resolver` or Wardrik's `:defaults` give. An agent that has none is left out.
+  """
+  @spec read_display_names(Wardrik.t(), %{String.t() => map()}) :: %{String.t() => String.t()}
+  def read_display_names(wardrik, definitions) do
+    own = for {id, %{"display_name" => name}} <- definitions, into: %{}, do: {id, name}
+
+    unnamed =
+      definitions
+      |> Map.drop(Map.keys(own))
+      |> Map.keys()
+
+    wardrik
+    |> list_default_names(unnamed)
+    |> Map.merge(own)
+  end
+
+  defp list_default_names(_wardrik, []), do: %{}
+
+  defp list_default_names(%{defaults: defaults} = wardrik, ids) do
+    shared = for %{"display_name" => name} <- [defaults], id <- ids, into: %{}, do: {id, name}
+    names = Resolver.list_names(wardrik, ids)
+    Map.merge(shared, names)
+  end
+
   defp setting(wardrik, id, definition, key, default),
     do: Map.get(definition, key, Map.get(defaults(wardrik, id, definition), key, default))
 

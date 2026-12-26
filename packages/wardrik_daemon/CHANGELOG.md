@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `GET /v1/agents`, `GET /v1/agents/{agent}`, `GET /v1/interrupts` and
+  `GET /v1/owners/{owner}/agents` give each agent's `display_name`, which is its name unless its
+  definition sets one. The dashboard shows it, and `wardrik doctor` names an agent that can't start.
+- Lists of agents, conversations and waiting calls make the same number of queries for many agents as
+  for a few. With 300 agents in Postgres, `GET /v1/agents` makes 9 queries. Before, each agent took
+  several.
+
 ## 0.1.35 (2026-12-26)
 
 - Slack and Discord show an agent without a `display_name` by its name, not by its ID, where a person

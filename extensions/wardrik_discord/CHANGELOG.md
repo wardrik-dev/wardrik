@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A slash command's answer shows an agent by its display name, with its ID.
+
 ## 0.1.2 (2026-12-24)
 
 - A mention of the role that Discord gives the bot in a server counts as a mention of the bot,

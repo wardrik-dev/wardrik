@@ -27,7 +27,8 @@ defmodule Wardrik.DefinitionsTest do
         middleware: [{Wardrik.Test.Tell, self()}],
         mcp: Map.get(context, :mcp, []),
         idle_timeout: Map.get(context, :idle_timeout, 900),
-        model_options: Map.get(context, :model_options, [])
+        model_options: Map.get(context, :model_options, []),
+        defaults: Map.get(context, :defaults, %{})
       )
 
     start_supervised!({Wardrik.Store, store})
@@ -277,6 +278,17 @@ defmodule Wardrik.DefinitionsTest do
 
       assert %{"description" => "Sorts the queue.", "model" => @model} =
                run!(scope, "agent.read", %{"agent" => "acme/triage"})
+    end
+
+    @tag defaults: %{"display_name" => "Helper"}
+    test "lists each agent by its own display name, or else the deployment's", %{scope: scope} do
+      define(scope, "acme/triage", %{"model" => @model, "display_name" => "Triage desk"})
+      define(scope, "acme/scout", %{"model" => @model})
+
+      assert [
+               %{"id" => "acme/scout", "display_name" => "Helper"},
+               %{"id" => "acme/triage", "display_name" => "Triage desk"}
+             ] = run!(scope, "agents.list", %{})["agents"]
     end
 
     @tag mcp: [{"down", [transport: {:stdio, command: "no-such-mcp-server"}]}]

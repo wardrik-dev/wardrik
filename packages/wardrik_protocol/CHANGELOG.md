@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `agents.list`, `agent.read` and `interrupts.list` give each agent's `display_name`, as `Wardrik.Agent`'s
+  `:display_name` and `Wardrik.Interrupt`'s `:agent_name`.
+
 ## 0.1.19 (2026-12-26)
 
 - `wardrik.message.completed` names the provider of the model that answered in `provider.name`, so an

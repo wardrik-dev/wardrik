@@ -138,12 +138,17 @@ defmodule Wardrik.Operations.Running do
   end
 
   @doc """
-  Returns why the agent `key`'s saved state can't be read, once a read found it so, or
-  `:error`.
+  Returns why the saved states of those of `keys` that can't be read can't be, by key, once a read
+  found it so. The others are left out.
   """
-  @spec unreadable(Wardrik.t(), key()) :: {:ok, String.t()} | :error
-  def unreadable(wardrik, key),
-    do: Durable.fetch_unreadable_reason(wardrik.store, save_key(wardrik, key))
+  @spec list_unreadable(Wardrik.t(), [key()]) :: %{key() => String.t()}
+  def list_unreadable(_wardrik, []), do: %{}
+
+  def list_unreadable(wardrik, keys) do
+    saved = Map.new(keys, &{save_key(wardrik, &1), &1})
+    reasons = Durable.list_unreadable_reasons(wardrik.store, Map.keys(saved))
+    Map.new(reasons, fn {saved_key, reason} -> {Map.fetch!(saved, saved_key), reason} end)
+  end
 
   @doc """
   Returns what kind of crash stopped the agent `key` for good, and when, or `:error` if none did.

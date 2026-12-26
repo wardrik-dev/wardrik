@@ -35,6 +35,35 @@ defmodule Wardrik.Resolver do
   @callback resolve(Request.t(), opts :: term()) :: {:ok, Resolved.t()} | {:error, term()}
 
   @doc """
+  Returns the names that people see for the agents `ids`, by ID. Leave out the agents that have none.
+
+  Optional. Lists of agents ask for all their names at once. Without this callback, Wardrik resolves
+  each agent and takes `"display_name"` from its `:defaults`. Implement it when one read finds many
+  names.
+
+      @impl true
+      def names(ids, _opts), do: MyApp.Agents.list_names(ids)
+  """
+  @callback names(ids :: [String.t()], opts :: term()) :: %{String.t() => String.t()}
+
+  @optional_callbacks names: 2
+
+  @doc "Returns the names that the resolver gives the agents `ids`, by ID."
+  @spec list_names(Wardrik.t(), [String.t()]) :: %{String.t() => String.t()}
+  def list_names(%Wardrik{resolver: {module, opts}} = wardrik, ids) do
+    if Code.ensure_loaded?(module) and function_exported?(module, :names, 2),
+      do: module.names(ids, opts),
+      else: resolve_names(wardrik, ids)
+  end
+
+  defp resolve_names(wardrik, ids) do
+    for id <- ids,
+        {:ok, %Resolved{defaults: %{"display_name" => name}}} <- [resolve_current(wardrik, id)],
+        into: %{},
+        do: {id, name}
+  end
+
+  @doc """
   Returns what the request's agent gets, with each policy built, or an error.
   """
   @spec resolve(Wardrik.t(), Request.t()) :: {:ok, Resolved.t()} | {:error, Error.t()}

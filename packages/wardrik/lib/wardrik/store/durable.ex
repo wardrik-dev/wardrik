@@ -296,18 +296,36 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     """
     @spec fetch_unreadable_reason(Wardrik.Store.t(), String.t()) :: {:ok, String.t()} | :error
     def fetch_unreadable_reason(store, key) do
-      durable = durable(store)
-      notes = notes(durable)
-
-      with {%{"reason" => reason, "state" => state}, _note_vsn} <-
-             Wardrik.Store.lookup(notes, key),
-           {value, _vsn} <- Wardrik.Store.lookup(durable, key),
-           ^state <- fingerprint(value) do
-        {:ok, reason}
-      else
-        _none -> :error
-      end
+      store
+      |> list_unreadable_reasons([key])
+      |> Map.fetch(key)
     end
+
+    @doc """
+    Returns why each of the saved states `keys` that can't be read can't be, by key, as
+    `fetch_unreadable_reason/2` returns it. The others are left out. It reads the notes of all the
+    keys at once, and then only the states that have one.
+    """
+    @spec list_unreadable_reasons(Wardrik.Store.t(), [String.t()]) :: %{String.t() => String.t()}
+    def list_unreadable_reasons(store, keys) do
+      durable = durable(store)
+
+      noted =
+        durable
+        |> notes()
+        |> Wardrik.Store.lookup_many(keys)
+
+      states = lookup_states(durable, Map.keys(noted))
+
+      for {key, {%{"reason" => reason, "state" => state}, _note_vsn}} <- noted,
+          {value, _vsn} <- [states[key]],
+          fingerprint(value) == state,
+          into: %{},
+          do: {key, reason}
+    end
+
+    defp lookup_states(_durable, []), do: %{}
+    defp lookup_states(durable, keys), do: Wardrik.Store.lookup_many(durable, keys)
 
     @doc """
     Reads the saved state `key`. Returns `:ok` if it's readable or there's none, or why it

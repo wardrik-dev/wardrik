@@ -8,9 +8,9 @@ defmodule Wardrik.Interrupt do
   `reason` is `:tool_approval`, `:model_approval`, `:ceiling_approval`, `:authorization` or
   `:in_doubt`. `name` and `arguments` are the call the person decides on. `tool_call_id` is the
   call to answer. `agent` and `conversation` say where it waits. Given as `interrupt:`, it names
-  them for you. From `interrupts.list`, it also has the ID of the `run` that waits, `since` when
-  the run has waited, and who `asked`: whoever sent the message the run answers. `title` is the
-  conversation's title, or `nil` for the agent's main conversation.
+  them for you. From `interrupts.list`, it also has the agent's display name as `agent_name`, the ID
+  of the `run` that waits, `since` when the run has waited, and who `asked`: whoever sent the message
+  the run answers. `title` is the conversation's title, or `nil` for the agent's main conversation.
   """
 
   use Wardrik.Type,
@@ -26,6 +26,7 @@ defmodule Wardrik.Interrupt do
       tool_call_id: "tool_call_id",
       labels: "labels",
       agent: nil,
+      agent_name: nil,
       conversation: nil,
       title: nil,
       run: nil,
@@ -35,10 +36,11 @@ defmodule Wardrik.Interrupt do
 
   @doc "Builds one from an `interrupts.list` item, with its `agent` and `conversation`."
   @spec from_listed(map()) :: t()
-  def from_listed(%{"agent" => %{"id" => agent}, "interrupt" => interrupt} = listed) do
+  def from_listed(%{"agent" => %{"id" => id} = agent, "interrupt" => interrupt} = listed) do
     %{
       from_json(interrupt)
-      | agent: agent,
+      | agent: id,
+        agent_name: agent["display_name"],
         conversation: listed["conversation"],
         title: listed["title"],
         run: listed["run"],

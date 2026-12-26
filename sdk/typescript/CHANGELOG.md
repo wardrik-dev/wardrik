@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `agents.list`, `agent.read`, `interrupts.list` and `agents.find` give each agent's `display_name`.
+
 ## 0.1.25 (2026-12-26)
 
 - The description of `config.save` says which changed settings restart the deployment.

@@ -21,6 +21,17 @@ defmodule Wardrik.Definitions do
     end
   end
 
+  @doc "Returns the definitions of the agents `ids`, by ID, in one read. Agents without one are left out."
+  @spec fetch_many(Wardrik.t(), [String.t()]) :: %{String.t() => map()}
+  def fetch_many(wardrik, ids) do
+    keys = Enum.map(ids, &(@prefix <> &1))
+
+    wardrik
+    |> definitions_store()
+    |> Wardrik.Store.lookup_many(keys)
+    |> Map.new(fn {@prefix <> id, {definition, _vsn}} -> {id, definition} end)
+  end
+
   @doc "Removes the agent `id`'s definition and boundary."
   @spec delete(Wardrik.t(), String.t()) :: :ok | {:error, term()}
   def delete(wardrik, id) do

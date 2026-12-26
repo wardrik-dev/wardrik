@@ -81,7 +81,7 @@
       "get": {
         "operationId": "agents.find",
         "summary": "Find the agents of an owner's org, by name",
-        "description": "The agents in the owner's org that the caller may read, each with its ID, name, org and owner. A name is unique in its org, so name finds one at most. An agent the caller may not read, or one forgotten, isn't listed.",
+        "description": "The agents in the owner's org that the caller may read, each with its ID, name, display name, org and owner. A name is unique in its org, so name finds one at most. An agent the caller may not read, or one forgotten, isn't listed.",
         "tags": [
           "Agents"
         ],
@@ -1464,6 +1464,10 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
             "description": "Its name, unique in its org: letters, digits, _, . and -."
           },
+          "display_name": {
+            "type": "string",
+            "description": "Its name for people to read: its definition's display_name, or else its name."
+          },
           "org": {
             "type": "string",
             "description": "The org it's in."
@@ -1476,6 +1480,7 @@
           {
             "id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN",
             "name": "notes",
+            "display_name": "notes",
             "org": "acme",
             "owner": "acme/@jon"
           }

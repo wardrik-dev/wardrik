@@ -27,12 +27,14 @@ defmodule WardrikDaemon.Web.Resolver do
 
   @impl true
   def names(%Request{endpoint: endpoint}, ids, _opts) do
-    %{store: store} = endpoint.config(:daemon)
+    %{store: store, wardrik: wardrik} = endpoint.config(:daemon)
 
-    for id <- ids,
-        {:ok, record} <- [AgentRecords.fetch(store, id)],
-        into: %{},
-        do: {id, record.name}
+    records =
+      store
+      |> AgentRecords.fetch_many(ids)
+      |> Map.values()
+
+    WardrikDaemon.Agents.read_display_names(wardrik, records)
   end
 
   @impl true

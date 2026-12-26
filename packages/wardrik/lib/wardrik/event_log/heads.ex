@@ -35,6 +35,15 @@ defmodule Wardrik.EventLog.Heads do
       else: handle_update(heads, key, initial, fun)
   end
 
+  @doc "Returns `{:ok, value}` for `key`, or `:error` when it has no value."
+  @spec fetch(atom(), term()) :: {:ok, term()} | :error
+  def fetch(heads, key) do
+    case :ets.lookup(heads, key) do
+      [{^key, _version, value}] -> {:ok, value}
+      [] -> :error
+    end
+  end
+
   defp current(heads, key, initial) do
     case :ets.lookup(heads, key) do
       [{^key, version, value}] -> {version, value}

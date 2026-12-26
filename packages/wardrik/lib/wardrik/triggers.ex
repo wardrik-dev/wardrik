@@ -266,8 +266,9 @@ defmodule Wardrik.Triggers do
   @spec next_runs(atom(), [String.t()]) :: %{String.t() => DateTime.t()}
   def next_runs(triggers, agent_ids) do
     wanted = MapSet.new(agent_ids)
+    %{store: store} = settings(triggers)
 
-    for %{"agent_id" => agent_id} = record <- Records.records(settings(triggers).store),
+    for %{"agent_id" => agent_id} = record <- read_records(store, agent_ids),
         agent_id in wanted,
         next_at <- [Records.next_at(record)],
         next_at != nil,
@@ -275,6 +276,9 @@ defmodule Wardrik.Triggers do
       runs -> Map.update(runs, agent_id, next_at, &Enum.min([&1, next_at], DateTime))
     end
   end
+
+  defp read_records(store, [agent_id]), do: Records.records(store, agent_id)
+  defp read_records(store, _agent_ids), do: Records.records(store)
 
   @doc """
   Returns when the next trigger runs, of every agent's, or `nil` if none runs on a schedule.

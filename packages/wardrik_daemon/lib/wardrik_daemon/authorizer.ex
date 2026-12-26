@@ -88,15 +88,44 @@ defmodule WardrikDaemon.Authorizer do
 
   @impl Wardrik.Authorizer
   @spec authorize(Request.t(), opts()) :: :ok | {:error, :forbidden | :not_found}
-  def authorize(%Request{actor: {kind, _id}, principal: %{id: "deployment"}}, _opts)
-      when kind in [:workflow, :trigger],
-      do: :ok
+  def authorize(%Request{} = request, opts) do
+    [decision] = authorize_many([request], opts)
+    decision
+  end
 
-  def authorize(%Request{actor: {kind, _id}} = request, opts) when kind in [:workflow, :trigger],
-    do: authorize(%{request | actor: nil}, opts)
+  @impl Wardrik.Authorizer
+  @spec authorize_many([Request.t()], opts()) :: [:ok | {:error, :forbidden | :not_found}]
+  def authorize_many(requests, opts) do
+    opts = Map.put(opts, :records, read_records(opts.store, requests))
+    Enum.map(requests, &check(&1, opts))
+  end
 
-  def authorize(%Request{resource: {:agent, id}} = request, opts) do
-    case AgentRecords.fetch(opts.store, id) do
+  defp read_records(store, requests) do
+    acting = for %Request{actor: {:agent, id}} <- requests, uniq: true, do: id
+    acted_on = for %Request{resource: {:agent, id}} <- requests, uniq: true, do: id
+    records = AgentRecords.fetch_many(store, Enum.uniq(acting ++ acted_on))
+
+    originals =
+      for id <- acting,
+          %{from: from} <- [records[id]],
+          from != nil,
+          not is_map_key(records, from),
+          do: from
+
+    store
+    |> AgentRecords.fetch_many(originals)
+    |> Map.merge(records)
+  end
+
+  defp check(%Request{actor: {kind, _id}, principal: %{id: "deployment"}}, _opts)
+       when kind in [:workflow, :trigger],
+       do: :ok
+
+  defp check(%Request{actor: {kind, _id}} = request, opts) when kind in [:workflow, :trigger],
+    do: check(%{request | actor: nil}, opts)
+
+  defp check(%Request{resource: {:agent, id}} = request, opts) do
+    case Map.fetch(opts.records, id) do
       {:ok, record} -> decide(request, Map.put(opts, :record, record))
       :error -> {:error, :not_found}
     end
@@ -104,13 +133,13 @@ defmodule WardrikDaemon.Authorizer do
 
   # What an owner holds is only found for an owner the daemon knows: the deployment, an org it
   # runs, or a person in one.
-  def authorize(%Request{resource: {kind, owner}} = request, opts) when kind in @held do
+  defp check(%Request{resource: {kind, owner}} = request, opts) when kind in @held do
     if known?(owner, opts),
       do: decide(request, Map.put(opts, :record, nil)),
       else: {:error, :not_found}
   end
 
-  def authorize(%Request{} = request, opts), do: decide(request, Map.put(opts, :record, nil))
+  defp check(%Request{} = request, opts), do: decide(request, Map.put(opts, :record, nil))
 
   defp known?("deployment", _opts), do: true
 
@@ -191,7 +220,7 @@ defmodule WardrikDaemon.Authorizer do
   defp owns?(_request, _opts), do: false
 
   defp bind(request, %{access: %{roles: roles, bindings: bindings}} = opts) do
-    org = Owners.org_of(opts.store, request.resource)
+    org = find_org(request, opts)
     private = private?(request, opts.record)
 
     reaching =
@@ -208,6 +237,9 @@ defmodule WardrikDaemon.Authorizer do
       true -> {:error, :forbidden}
     end
   end
+
+  defp find_org(%Request{resource: {:agent, _id}}, opts), do: opts.record.org
+  defp find_org(%Request{resource: resource}, opts), do: Owners.org_of(opts.store, resource)
 
   defp private?(%Request{resource: {:agent, _id}} = request, record),
     do: another_person?(record.owner, request.principal)
@@ -231,7 +263,7 @@ defmodule WardrikDaemon.Authorizer do
   defp bind_in(org, _opts), do: org
 
   defp subjects(%Request{actor: {:agent, id}}, org, opts) do
-    case AgentRecords.fetch(opts.store, id) do
+    case Map.fetch(opts.records, id) do
       {:ok, %{org: ^org, name: name, from: from}} ->
         ["agent:" <> name | name_original(opts, from)]
 
@@ -251,7 +283,7 @@ defmodule WardrikDaemon.Authorizer do
   defp name_original(_opts, nil), do: []
 
   defp name_original(opts, from) do
-    case AgentRecords.fetch(opts.store, from) do
+    case Map.fetch(opts.records, from) do
       {:ok, %{name: name}} -> ["agent:" <> name]
       :error -> []
     end

@@ -316,6 +316,38 @@ defmodule Wardrik.EventLog do
   end
 
   @doc """
+  Returns what each of `agents` is doing now, by log. The number of reads doesn't grow with the number
+  of agents, except for the agents whose logs moved on since this node last read them.
+
+      Wardrik.EventLog.activities(MyApp.Events, [{"agt_1", nil}, {"agt_1", "C1"}])
+      #=> %{{"agt_1", nil} => %{"doing" => [], ...}, {"agt_1", "C1"} => %{"doing" => [], ...}}
+  """
+  @spec activities(atom(), [agent()]) :: %{log() => map()}
+  def activities(events, agents) do
+    settings = settings(events)
+    logs = Enum.map(agents, &log/1)
+
+    cached =
+      for log <- logs,
+          {:ok, folded} <- [Heads.fetch(settings.heads, {:activity, log})],
+          into: %{},
+          do: {log, folded}
+
+    positions = for {log, {sequence, _activity}} <- cached, do: {log, sequence}
+    newer = Log.list_newer(settings.store, positions)
+    current = Map.drop(cached, newer)
+
+    Map.new(logs, fn log -> {log, read_activity(settings, log, current)} end)
+  end
+
+  defp read_activity(_settings, log, current) when is_map_key(current, log) do
+    {_sequence, activity} = Map.fetch!(current, log)
+    activity
+  end
+
+  defp read_activity(settings, log, _current), do: load(settings, log)
+
+  @doc """
   Folds a log's kept events into a `Wardrik.EventLog.View`. Returns its state and the cursor after.
 
       {timeline, cursor} = Wardrik.EventLog.view(MyApp.Events, "agt_1", Wardrik.EventLog.Timeline)

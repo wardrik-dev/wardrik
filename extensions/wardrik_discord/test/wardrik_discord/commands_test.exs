@@ -130,6 +130,14 @@ defmodule WardrikDiscord.CommandsTest do
     assert %{content: "**acme/triage** · status: idle"} =
              Results.message(%{"agents" => [%{"id" => "acme/triage", "status" => "idle"}]})
 
+    agent = %{"id" => "agt_1", "display_name" => "Triage"}
+
+    assert %{content: "**Triage** · id: agt\\_1 · status: idle"} =
+             Results.message(%{"agents" => [Map.put(agent, "status", "idle")]})
+
+    assert %{content: "agent: Triage (`agt_1`) · run: r1"} =
+             Results.message(%{"interrupts" => [%{"agent" => agent, "run" => "r1"}]})
+
     assert %{content: content, components: [%{components: [%{url: "https://sign.in/x"}]}]} =
              Results.message(%{"url" => "https://sign.in/x", "code" => "AB-12", "n" => nil})
 
