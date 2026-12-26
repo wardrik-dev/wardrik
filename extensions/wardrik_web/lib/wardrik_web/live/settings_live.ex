@@ -66,9 +66,15 @@ defmodule WardrikWeb.SettingsLive do
       schema: schema,
       common: common,
       save_tool: save_tool,
-      starters: Map.get(schema, "examples", []),
+      starters: list_starters(schema),
       test_label: test_label
     )
+  end
+
+  defp list_starters(schema) do
+    schema
+    |> Map.get("examples", [])
+    |> Enum.filter(&Map.has_key?(&1, "name"))
   end
 
   @impl true
