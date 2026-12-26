@@ -2348,7 +2348,8 @@ curl -X PUT $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN" \
   --json '{"agents": {"max_per_node": 200}, "models": {"gateway": {"max_per_provider": 128}}}'
 ```
 
-If a setting changed, Wardrik restarts on every node, which takes a few seconds. Settings that don't
+If only settings under `models` changed, every node applies them while it runs. If another setting
+changed, Wardrik restarts on every node, which takes a few seconds. Settings that don't
 work return `400` with the reason, and nothing changes.
 
 ## Health

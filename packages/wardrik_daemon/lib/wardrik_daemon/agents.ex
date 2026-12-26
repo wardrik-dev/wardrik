@@ -4,7 +4,8 @@ defmodule WardrikDaemon.Agents do
 
   On reload:
 
-    * if `config.yaml`, `policies/` or a saved setting changed, the daemon restarts.
+    * if only settings under `models` changed, the daemon applies them.
+    * if another setting in `config.yaml` or a saved one, or `policies/`, changed, the daemon restarts.
     * if `config.yaml` or a policy doesn't read, the daemon keeps what it read at start, and the
       reload's problems say why.
     * a changed file's agent gets its new definition and keeps its ID.
@@ -23,7 +24,8 @@ defmodule WardrikDaemon.Agents do
     * `:wardrik` - the Wardrik.
     * `:dir` - the `agents/` directory.
     * `:config` - the `WardrikDaemon.Config`.
-    * `:restart` - restarts the daemon if its configuration changed. Returns `{:ok, :restarting}` if
+    * `:restart` - restarts the daemon if its configuration changed other than under `models`, whose
+      settings it applies. Returns `{:ok, :restarting}` if
       it does, `{:ok, :unchanged}`, or `{:error, why}` if the configuration doesn't read.
     * `:store` - where it keeps agents' records.
   """

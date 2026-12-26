@@ -23,6 +23,7 @@ defmodule Wardrik.Resolution do
           {:ok, keyword()} | {:error, Error.t()}
   def resolve(wardrik, id, definition, opts \\ []) do
     replacing = Keyword.get(opts, :policies, %{})
+    wardrik = Wardrik.Instance.read_model_settings(wardrik)
 
     with {:ok, resolved} <- Resolver.resolve(wardrik, %Request{agent: id, definition: definition}),
          :ok <- record_use(wardrik, resolved),

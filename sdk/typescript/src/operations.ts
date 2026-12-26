@@ -3586,7 +3586,7 @@ export class ConfigOperations {
   /**
    * Save the settings.
    *
-   * Saves the settings in place of those saved before, so send every setting you want to keep. A setting in config.yaml wins over a saved one. If a setting changed, the deployment restarts on every node to use it. This takes a few seconds.
+   * Saves the settings in place of those saved before, so send every setting you want to keep. A setting in config.yaml wins over a saved one. If only settings under models changed, every node applies them while it runs. If another setting changed, the deployment restarts on every node to use it. This takes a few seconds.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */

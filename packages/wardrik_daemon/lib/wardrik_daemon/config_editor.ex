@@ -13,8 +13,9 @@ defmodule WardrikDaemon.ConfigEditor do
   deployment keeps, or a channel's room. Wardrik can't define an agent whose route names a target
   that doesn't exist.
 
-  `WardrikDaemon.SavedConfig` keeps the settings, and `config.yaml` wins over them. Saving a change
-  restarts Wardrik on every node of the cluster, because Wardrik reads its settings as it starts.
+  `WardrikDaemon.SavedConfig` keeps the settings, and `config.yaml` wins over them. Every node of the
+  cluster applies a change to the settings under `models` while it runs. Any other change restarts
+  Wardrik on every node, because Wardrik reads those settings as it starts.
   """
 
   alias Wardrik.Error
@@ -27,6 +28,10 @@ defmodule WardrikDaemon.ConfigEditor do
   alias WardrikDaemon.Config
   alias WardrikDaemon.Running
   alias WardrikDaemon.SavedConfig
+
+  require Logger
+
+  @reload_timeout :timer.seconds(30)
 
   @enforce_keys [:wardrik, :store, :dirs, :read_config]
   defstruct @enforce_keys
@@ -58,8 +63,8 @@ defmodule WardrikDaemon.ConfigEditor do
   end
 
   @doc """
-  Saves `settings` in place of those saved before, and restarts Wardrik if they changed. Returns the
-  settings as `read/2` does.
+  Saves `settings` in place of those saved before, and has every node use them if they changed.
+  Returns the settings as `read/2` does.
   """
   @spec save(t(), Scope.t(), settings: SavedConfig.settings(), schema: map()) ::
           {:ok, map()} | {:error, Error.t()}
@@ -161,6 +166,19 @@ defmodule WardrikDaemon.ConfigEditor do
       data: %{"config" => %{"changed" => changed}}
     )
 
-    :erpc.multicast([node() | Node.list()], Running, :restart, [editor.wardrik])
+    nodes = [node() | Node.list()]
+
+    nodes
+    |> :erpc.multicall(Running, :reload, [editor.wardrik], @reload_timeout)
+    |> Enum.zip(nodes)
+    |> Enum.each(&log_failure/1)
+  end
+
+  defp log_failure({{:ok, _problems}, _node}), do: :ok
+
+  defp log_failure({{_class, reason}, node}) do
+    Logger.warning(
+      "#{node} didn't read the saved settings, and uses them once it restarts: #{inspect(reason)}"
+    )
   end
 end

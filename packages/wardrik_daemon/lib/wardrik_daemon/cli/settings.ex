@@ -58,7 +58,7 @@ defmodule WardrikDaemon.CLI.Settings do
            Context.report_done(
              cx,
              answer,
-             "Saved the settings. If one changed, the deployment is restarting to use it."
+             "Saved the settings. If one outside models changed, the deployment is restarting to use it."
            )
   end
 

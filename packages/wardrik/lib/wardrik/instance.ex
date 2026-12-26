@@ -3,6 +3,8 @@ defmodule Wardrik.Instance do
 
   use GenServer
 
+  @model_settings [:prices, :model_options, :endpoints]
+
   @doc """
   Starts the process that keeps the running `%Wardrik{}` in `:persistent_term`, under the
   instance's name.
@@ -14,7 +16,31 @@ defmodule Wardrik.Instance do
   stops.
   """
   @spec start_link(Wardrik.t()) :: GenServer.on_start()
-  def start_link(%Wardrik{} = wardrik), do: GenServer.start_link(__MODULE__, wardrik)
+  def start_link(%Wardrik{name: name} = wardrik),
+    do: GenServer.start_link(__MODULE__, wardrik, name: process(name))
+
+  @doc """
+  Replaces the model settings of the running `instance` with those in `settings`. Returns `:changed`,
+  or `:unchanged` if the instance had them.
+  """
+  @spec put_model_settings(atom(), map()) :: :changed | :unchanged
+  def put_model_settings(instance, settings) do
+    instance
+    |> process()
+    |> GenServer.call({:put_model_settings, Map.take(settings, @model_settings)})
+  end
+
+  @doc """
+  Returns `wardrik` with the model settings that its instance runs with now. A process that keeps
+  `wardrik` for as long as it runs would otherwise use those the instance started with.
+  """
+  @spec read_model_settings(Wardrik.t()) :: Wardrik.t()
+  def read_model_settings(%Wardrik{name: name} = wardrik) do
+    case fetch(name) do
+      {:ok, running} -> Map.merge(wardrik, Map.take(running, @model_settings))
+      :error -> wardrik
+    end
+  end
 
   @impl GenServer
   def init(%Wardrik{name: name} = wardrik) do
@@ -25,6 +51,22 @@ defmodule Wardrik.Instance do
     |> :persistent_term.put(wardrik)
 
     {:ok, name}
+  end
+
+  @impl GenServer
+  def handle_call({:put_model_settings, settings}, _from, name) do
+    running = fetch!(name)
+    {:reply, replace(running, Map.merge(running, settings)), name}
+  end
+
+  defp replace(running, running), do: :unchanged
+
+  defp replace(_running, %Wardrik{name: name} = wardrik) do
+    name
+    |> key()
+    |> :persistent_term.put(wardrik)
+
+    :changed
   end
 
   @impl GenServer
@@ -61,6 +103,8 @@ defmodule Wardrik.Instance do
   end
 
   defp key(instance), do: {__MODULE__, instance}
+
+  defp process(instance), do: Module.concat(instance, Instance)
 
   @doc "Returns `instance`'s name."
   @spec name(atom() | Wardrik.t()) :: atom()

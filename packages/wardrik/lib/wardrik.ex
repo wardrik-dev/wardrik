@@ -42,6 +42,8 @@ defmodule Wardrik do
   alias Wardrik.Scope
   alias Wardrik.Setup
 
+  require Logger
+
   @typedoc "A person, or whom an agent works for. Build one with `principal/2`."
   @type principal() :: Wardrik.Principal.t()
 
@@ -530,6 +532,45 @@ defmodule Wardrik do
     opts
     |> NimbleOptions.validate!(@schema)
     |> Setup.wardrik()
+  end
+
+  @model_settings @schema.schema
+                  |> Keyword.take([:prices, :model_options, :endpoints])
+                  |> Enum.map(fn {name, option} -> {name, Keyword.delete(option, :default)} end)
+                  |> NimbleOptions.new!()
+
+  @doc """
+  Replaces the `:prices`, `:model_options` or `:endpoints` of `instance` while it runs. Each is an
+  option of `start_link/1`, and an option you leave out keeps its value.
+
+      Wardrik.configure(MyApp.AgentRuntime,
+        endpoints: %{"local" => [model: "vllm:LFM3-1.7B", base_url: "http://localhost:9931/v1"]}
+      )
+
+  Running agents use the new values from their next turn. An agent whose definition can't work with
+  them, such as one whose `model` names an endpoint that is gone, keeps the old values until it
+  sleeps, and the log says why. It changes this node only, and a restart of `instance` brings back
+  the options that it started with. Raises `NimbleOptions.ValidationError` on a bad option.
+  """
+  @spec configure(atom(), keyword()) :: :ok
+  def configure(instance, opts) do
+    settings =
+      opts
+      |> NimbleOptions.validate!(@model_settings)
+      |> Setup.model_settings()
+
+    instance
+    |> Instance.put_model_settings(settings)
+    |> refresh_agents(instance)
+  end
+
+  defp refresh_agents(:unchanged, _instance), do: :ok
+
+  defp refresh_agents(:changed, instance) do
+    instance
+    |> Instance.fetch!()
+    |> Wardrik.Resolution.refresh(:all)
+    |> Enum.each(&Logger.warning("An agent keeps its old model settings. #{&1}"))
   end
 
   @doc "Returns `start_link/1`'s options as a `NimbleOptions` schema."

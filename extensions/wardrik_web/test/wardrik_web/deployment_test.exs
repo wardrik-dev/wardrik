@@ -52,8 +52,8 @@ defmodule WardrikWeb.DeploymentTest do
 
     limits = %{"0" => %{"provider" => "anthropic", "requests_per_minute" => "50"}}
     input = %{"retention" => "9", "limits" => limits}
-    assert render_submit(view, "save", %{"input" => input}) =~ "is restarting"
-    assert_patch(view, "/ops/settings?restarted=true")
+    assert render_submit(view, "save", %{"input" => input}) =~ "is applying the new settings"
+    assert_patch(view, "/ops/settings?saved=true")
     assert has_element?(view, "input[name='input[retention]'][value='9']")
     assert has_element?(view, "input[value='anthropic']")
     assert render_click(view, "reload", %{}) =~ "Read the files again"

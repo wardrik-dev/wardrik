@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Settings page no longer says that each saved change restarts the deployment, because a change to
+  only model settings doesn't.
+
 ## 0.1.25 (2026-12-26)
 
 - A chat folds the agent's thinking and tool calls into one line, such as "Used 2 tools:

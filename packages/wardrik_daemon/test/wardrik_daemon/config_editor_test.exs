@@ -110,6 +110,52 @@ defmodule WardrikDaemon.ConfigEditorTest do
     refute_receive {[:wardrik_daemon, :started], ^ref, _measurements, _metadata}, 200
   end
 
+  test "applies model settings while Wardrik runs, and keeps them when the gateway crashes",
+       context do
+    endpoint = %{"model" => "openai:gpt-5", "base_url" => "http://localhost:9931/v1"}
+
+    settings = %{
+      "models" => %{
+        "endpoints" => %{"smart" => endpoint, "spare" => endpoint},
+        "gateway" => %{"fallbacks" => %{"smart" => ["spare"]}}
+      }
+    }
+
+    gateway = Module.concat(context.wardrik, Gateway)
+    running = Process.whereis(context.wardrik)
+
+    assert {:ok, %{"saved" => ^settings}} = Client.run(context.client, "config.save", settings)
+    assert Wardrik.Instance.fetch!(context.wardrik).endpoints["smart"][:model] == "openai:gpt-5"
+    assert {["smart", "spare"], _wait} = GenServer.call(gateway, {:plan, "smart"})
+
+    pid = Process.whereis(gateway)
+    monitor = Process.monitor(pid)
+    Process.exit(pid, :kill)
+    assert_receive {:DOWN, ^monitor, :process, ^pid, :killed}
+    await_child(context.wardrik, WardrikDaemon.ModelGateway, pid)
+    assert {["smart", "spare"], _wait} = GenServer.call(gateway, {:plan, "smart"})
+
+    assert {:ok, %{"saved" => %{}}} = Client.run(context.client, "config.save", %{})
+    assert Wardrik.Instance.fetch!(context.wardrik).endpoints == %{}
+    assert {["smart"], _wait} = GenServer.call(gateway, {:plan, "smart"})
+
+    assert Process.whereis(context.wardrik) == running
+    ref = context.ref
+    refute_received {[:wardrik_daemon, :started], ^ref, _measurements, _metadata}
+  end
+
+  defp await_child(wardrik, id, killed) do
+    children =
+      wardrik
+      |> Module.concat(Extensions)
+      |> Supervisor.which_children()
+
+    case List.keyfind(children, id, 0) do
+      {^id, pid, _type, _modules} when is_pid(pid) and pid != killed -> :ok
+      _restarting -> await_child(wardrik, id, killed)
+    end
+  end
+
   test "refuses settings that don't work, and keeps those it has", context do
     for settings <- [
           %{"storage" => %{}},
@@ -169,15 +215,15 @@ defmodule WardrikDaemon.ConfigEditorTest do
 
     capture_log(fn ->
       assert render_submit(page, "save", %{"input" => %{"max_per_node" => "77"}}) =~
-               "The deployment is restarting"
+               "The deployment is applying the new settings"
 
       await_restart(context)
     end)
 
     {:ok, page, html} = live(conn, assert_patch(page))
     assert html =~ ~s(value="77")
-    assert html =~ "The deployment restarted"
-    refute render_change(page, "change", %{"input" => %{}}) =~ "The deployment restarted"
+    assert html =~ "The deployment uses the new settings"
+    refute render_change(page, "change", %{"input" => %{}}) =~ "The deployment uses the new"
   end
 
   test "the Settings page reloads the files, and shows what doesn't read", context do

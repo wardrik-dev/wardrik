@@ -233,6 +233,9 @@ models:
 - To turn prompt caching off, set `options: {provider_options: {anthropic: {anthropic_prompt_cache:
   false}}}`. You can't turn it off this way if some agents use another provider's models, because
   calls to that provider then fail.
+- To change `options`, `endpoints` or `gateway` without a restart, save them on the dashboard's
+  [Settings](/run/dashboard/#change-settings) page or with `wardrik config save`. If you change only
+  `models` in `config.yaml`, `wardrik reload` applies the change without a restart.
 - An endpoint takes `model`, a model spec; `base_url`, an OpenAI-compatible or provider URL; and
   optionally `key`, the name of a vault API key. An agent's `model` names an endpoint to use it.
 - A call to an endpoint sends only the key that `key` names, never the provider's key. Without
