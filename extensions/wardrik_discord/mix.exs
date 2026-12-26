@@ -4,7 +4,7 @@ defmodule WardrikDiscord.MixProject do
   def project do
     [
       app: :wardrik_discord,
-      version: "0.1.2",
+      version: "0.1.3",
       elixir: "~> 1.20",
       description:
         "Wardrik in Discord: agents answer in threads, and ask there, with Approve and Deny, before a call they can't make alone.",
@@ -79,7 +79,7 @@ defmodule WardrikDiscord.MixProject do
 
   defp deps do
     [
-      sibling(:wardrik, "~> 0.1.16"),
+      sibling(:wardrik, "~> 0.1.23"),
       sibling(:wardrik_a2ui, "~> 0.1.3"),
       {:nimble_options, "~> 1.1"},
       {:req, "~> 0.7"},

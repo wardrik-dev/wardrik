@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.27 (2026-12-26)
 
 - The chat page names the open agent and the open chat at its top, and each name opens a menu that
   switches it. The chat menu searches the person's chats and shows each chat's agent. The sidebar no
