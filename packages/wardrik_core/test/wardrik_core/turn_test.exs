@@ -170,6 +170,30 @@ defmodule WardrikCore.TurnTest do
     assert {:ok, %Context{measurements: %{usd: 0.5}}} = Turn.run(%{context | prices: prices})
   end
 
+  test "counts the whole prompt where the provider leaves out cached tokens", %{context: context} do
+    usage = %{
+      input_tokens: 100,
+      input_includes_cached: false,
+      cache_read_tokens: 700,
+      cache_write_tokens: 200,
+      output_tokens: 10
+    }
+
+    response = %{answer("hello") | usage: usage}
+    rates = [input: 1.0, output: 4.0, cache_read: 0.1, cache_write: 1.25]
+    prices = %{"zai_coding_plan:glm-5.3-flash" => rates}
+    expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, response} end)
+
+    assert {:ok, %Context{measurements: measurements, response: counted}} =
+             Turn.run(%{context | model: "zai_coding_plan:glm-5.3-flash", prices: prices})
+
+    assert %{input_tokens: 1_000, cache_read_tokens: 700, output_tokens: 10} = measurements
+    assert counted.usage.input_tokens == 1_000
+
+    dollars = (100 * 1.0 + 700 * 0.1 + 200 * 1.25 + 10 * 4.0) / 1_000_000
+    assert_in_delta measurements.usd, dollars, 1.0e-12
+  end
+
   test "offers the capabilities' tools to the model", %{context: context} do
     expect(ReqLLM, :stream_text, fn _model, _messages, opts ->
       assert [%ReqLLM.Tool{name: "echo"}] = opts[:tools]

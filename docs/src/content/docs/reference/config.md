@@ -227,6 +227,12 @@ models:
 - `options` accepts the keys of an agent's [`model_options`](/reference/agent-files/#model_options),
   and others such as `top_k`, `seed`, `stop`, `frequency_penalty`, `presence_penalty`, `max_retries`
   and `base_url`. Timeouts are in milliseconds. Agent-level [`model_options`](/reference/agent-files/#model_options) override these defaults.
+- Every agent's call to an Anthropic model asks Anthropic to cache the prompt. Anthropic then charges
+  less for the instructions, tools and messages that the agent sent in the last five minutes, and more
+  for the tokens that it stores. Other providers cache prompts without being asked, or don't cache.
+- To turn prompt caching off, set `options: {provider_options: {anthropic: {anthropic_prompt_cache:
+  false}}}`. You can't turn it off this way if some agents use another provider's models, because
+  calls to that provider then fail.
 - An endpoint takes `model`, a model spec; `base_url`, an OpenAI-compatible or provider URL; and
   optionally `key`, the name of a vault API key. An agent's `model` names an endpoint to use it.
 - A call to an endpoint sends only the key that `key` names, never the provider's key. Without

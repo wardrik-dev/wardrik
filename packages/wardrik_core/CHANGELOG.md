@@ -4,6 +4,12 @@
 
 - An agent whose Anthropic model answers with thinking keeps running. Before, the agent crashed as it
   saved the answer, so it restarted and asked the model again.
+- Calls to Anthropic models ask Anthropic to cache the prompt, so an agent pays less for the
+  instructions, tools and messages that it sends again within five minutes. To turn prompt caching
+  off, set `provider_options: [anthropic: [anthropic_prompt_cache: false]]` in `:model_options`.
+- A model call measures `cache_read_tokens`, the tokens of the prompt that the provider read from its
+  cache. `input_tokens` is the whole prompt for every provider. Before, it left out cached tokens for
+  Anthropic models.
 
 ## 0.1.12 (2026-12-25)
 

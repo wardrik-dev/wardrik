@@ -327,6 +327,7 @@ defmodule WardrikCore.Turn do
          {:ok, response} <- ReqLLM.StreamResponse.process_stream(streamed, on_chunk: on_chunk) do
       response =
         response
+        |> Usage.count_prompt()
         |> names_from_model(context.tools)
         |> join_reasoning()
 

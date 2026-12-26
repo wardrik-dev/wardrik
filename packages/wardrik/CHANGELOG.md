@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `wardrik.message.completed` and `wardrik.evaluation.completed` say in `usage.cache_read` how many
+  of the input tokens the provider read from its cache.
+
 ## 0.1.21 (2026-12-26)
 
 - `Wardrik.Store.Dump` copies everything a store holds to lines of text while the store is in use,

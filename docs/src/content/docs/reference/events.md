@@ -208,7 +208,7 @@ the item and when someone replaces it.
 | `decided` | `by` (`hook`, `person`, `default`, `ledger`, `timeout`), `hooks?` |
 | `decision` | `effect` (`allow`, `ask`, `deny`), `cause` (`rule`, `no_rule`, `judge`, `label`), `message?`, `rule?` (the rule's pattern, as the policy writes it), `policy?` (the policy's name) |
 | `error` | `type`, `message` |
-| `usage` | `input_tokens?`, `output_tokens?`, `cache_read?`, `reasoning?` |
+| `usage` | `input_tokens?`, `output_tokens?`, `cache_read?`, `reasoning?`. `input_tokens` counts the whole prompt, and `cache_read.input_tokens` counts the part of it that the provider read from its cache |
 | `cost` | `micro_usd` (1000000 is one dollar), `source` (`provider`, `catalog`, `tool`) |
 | `principal` | `id`, `name?` |
 | `assumed_by` | a list of `principal`, first to last |

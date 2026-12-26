@@ -33,10 +33,15 @@ defmodule Wardrik.EventLog.Encoder.Value do
 
   @doc "Encodes the tokens a model call read and wrote. Returns `nil` if there are none."
   @spec usage(map()) :: map() | nil
-  def usage(%{input_tokens: input, output_tokens: output}),
-    do: %{"input_tokens" => input, "output_tokens" => output}
+  def usage(%{input_tokens: input, output_tokens: output} = measurements) do
+    cache_read = cache_read(measurements)
+    put(%{"input_tokens" => input, "output_tokens" => output}, "cache_read", cache_read)
+  end
 
   def usage(_measurements), do: nil
+
+  defp cache_read(%{cache_read_tokens: tokens}), do: %{"input_tokens" => tokens}
+  defp cache_read(_measurements), do: nil
 
   @doc "Encodes a call's cost as whole micro-dollars. Returns `nil` if it isn't priced."
   @spec cost(map(), String.t()) :: map() | nil

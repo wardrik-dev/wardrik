@@ -37,10 +37,9 @@ defmodule WardrikCoreTest do
 
       response = %{answer("A summary.") | usage: %{input_tokens: 30, output_tokens: 5}}
 
-      expect(ReqLLM, :stream_text, fn "anthropic:claude-haiku-4-5",
-                                      [system, _user],
-                                      [tools: [], receive_timeout: _, stream_idle_timeout: _] ->
+      expect(ReqLLM, :stream_text, fn "anthropic:claude-haiku-4-5", [system, _user], opts ->
         assert %{role: :system} = system
+        assert opts[:tools] == []
         {:ok, response}
       end)
 

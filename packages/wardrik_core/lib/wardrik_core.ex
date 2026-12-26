@@ -505,7 +505,11 @@ defmodule WardrikCore do
              questions,
              Keyword.take(all, @evaluate_options)
            ) do
-      measured = WardrikCore.Usage.measurements(response, spec, context.prices)
+      measured =
+        response
+        |> WardrikCore.Usage.count_prompt()
+        |> WardrikCore.Usage.measurements(spec, context.prices)
+
       {:ok, %{Context.measure(context, measured) | response: {:ok, response.object}}}
     end
   end
