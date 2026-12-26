@@ -132,13 +132,13 @@ defmodule Wardrik.ConnectionsTest do
       |> URI.decode_query()
 
     # The sign-in ends just after the first read of the store.
-    stub(Wardrik.Store, :keys, &call_original(Wardrik.Store, :keys, [&1]))
+    stub(Wardrik.Store, :entries, &call_original(Wardrik.Store, :entries, [&1]))
 
-    expect(Wardrik.Store, :keys, fn store ->
-      keys = call_original(Wardrik.Store, :keys, [store])
+    expect(Wardrik.Store, :entries, fn store ->
+      entries = call_original(Wardrik.Store, :entries, [store])
       params = %{"state" => state, "code" => "c"}
       {:ok, _signed_in} = Wardrik.finish_sign_in(wardrik, params, as: ana.principal)
-      keys
+      entries
     end)
 
     assert {:ok, [_google, %Wardrik.Connection{provider: "linear"} = linear]} =

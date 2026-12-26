@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `agents.list` and `agent.read` give the `channels` an agent's definition names, as `Wardrik.Agent`'s
+  `:channels`.
+
 ## 0.1.20 (2026-12-26)
 
 - `Wardrik.Agents.list/2` gives the `:problem` of an agent that is `:unreadable`. It was always `nil`.

@@ -6,7 +6,7 @@ defmodule Wardrik.AgentTools do
 
   | Tool | What it does |
   | --- | --- |
-  | `agents_list` | Lists the agents it may read, with each one's description and status, and `"file": true` for one a file declares. |
+  | `agents_list` | Lists the agents it may read, with each one's name, description and status, and `"file": true` for one a file declares. |
   | `conversations_list` | Lists the conversations it may read by title, the one with the latest message first. |
   | `agent_read`, `self_read` | Reads an agent's status and what it waits on. |
   | `agent_definition_read`, `self_definition_read` | Reads a definition. |
@@ -58,7 +58,7 @@ defmodule Wardrik.AgentTools do
     [
       read(
         "agents_list",
-        "List the agents you may reach: each one's ID, description and status. \"file\": true marks one an agent file declares, which only a person changes, by editing its file.",
+        "List the agents you may reach: each one's ID, display name, description and status. \"file\": true marks one an agent file declares, which only a person changes, by editing its file.",
         [],
         fn _args ->
           list(me)
@@ -237,7 +237,8 @@ defmodule Wardrik.AgentTools do
          "agents" =>
            for(
              agent <- agents,
-             do: declare(wardrik, Map.take(agent, ["id", "status", "description"]))
+             do:
+               declare(wardrik, Map.take(agent, ["id", "display_name", "status", "description"]))
            )
        }}
     end

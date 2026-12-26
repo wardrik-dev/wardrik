@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The lists of saved computers, APIs and channels read every agent's definition once for each tool, not
+  one by one. `GET /v1/agents` and `GET /v1/agents/{agent}` give the `channels` an agent lists.
+
 ## 0.1.36 (2026-12-26)
 
 - The dashboard's chat page names the open agent and the open chat at its top, and each name opens a

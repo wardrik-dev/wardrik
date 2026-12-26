@@ -200,9 +200,13 @@ defmodule Wardrik.Testing.Server do
     %{offered: offered, held: held} = state(name)
 
     agents =
-      for offered <- offered,
-          id = elem(offered, 0),
-          do: %{"id" => id, "status" => pick_status(held, id)}
+      for {id, channels, description} <- Enum.map(offered, &describe_offered/1),
+          do: %{
+            "id" => id,
+            "status" => pick_status(held, id),
+            "channels" => channels,
+            "description" => description
+          }
 
     {:ok, %{"agents" => agents}}
   end
@@ -264,15 +268,17 @@ defmodule Wardrik.Testing.Server do
     end
   end
 
-  defp define({agent, channels}, agent), do: define({agent, channels, nil}, agent)
+  defp define(nil, agent), do: {:error, Error.new(:not_found, "There's no agent #{agent}.")}
 
-  defp define({agent, channels, description}, agent) do
-    described = description || "Answers #{agent}."
-    definition = %{"model" => "m", "channels" => channels, "description" => described}
+  defp define(offered, _agent) do
+    {_id, channels, description} = describe_offered(offered)
+    definition = %{"model" => "m", "channels" => channels, "description" => description}
     {:ok, %{"definition" => definition, "missing" => []}}
   end
 
-  defp define(nil, agent), do: {:error, Error.new(:not_found, "There's no agent #{agent}.")}
+  defp describe_offered({id, channels}), do: {id, channels, "Answers #{id}."}
+  defp describe_offered({id, channels, nil}), do: {id, channels, "Answers #{id}."}
+  defp describe_offered({_id, _channels, _description} = offered), do: offered
 
   defp quiet do
     receive do

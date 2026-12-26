@@ -460,6 +460,10 @@ export interface AgentSummary {
    */
   model?: string;
   /**
+   * Names of the chat channels the agent can reply in, from its definition. Absent when it names none.
+   */
+  channels?: string[];
+  /**
    * Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, or unable to start because its saved state can't be read. It's the most pressing status of its conversations: unreadable, then parked, running, idle and asleep.
    */
   status: "idle" | "running" | "parked" | "asleep" | "unreadable";
@@ -935,6 +939,10 @@ export interface AgentSnapshot {
    * The agent's model, from its definition or the deployment's default.
    */
   model?: string;
+  /**
+   * Names of the chat channels the agent can reply in, from its definition. Absent when it names none.
+   */
+  channels?: string[];
   /**
    * Whether the agent is waiting for a message, answering one, waiting for a person, asleep until a message arrives, unable to start because its saved state can't be read, or crashed too often to be restarted automatically.
    */

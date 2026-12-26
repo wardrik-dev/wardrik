@@ -32,6 +32,24 @@ defmodule Wardrik.Definitions do
     |> Map.new(fn {@prefix <> id, {definition, _vsn}} -> {id, definition} end)
   end
 
+  @doc "Returns every agent's definition, by ID, in one read."
+  @spec all(Wardrik.t()) :: %{String.t() => map()}
+  def all(wardrik) do
+    wardrik
+    |> definitions_store()
+    |> Wardrik.Store.entries(@prefix)
+    |> Map.new(fn {@prefix <> id, definition, _vsn} -> {id, definition} end)
+  end
+
+  @doc "Returns the name of the policy that bounds each agent that has one, by ID, in one read."
+  @spec boundaries(Wardrik.t()) :: %{String.t() => String.t() | map()}
+  def boundaries(wardrik) do
+    wardrik
+    |> store()
+    |> Wardrik.Store.entries("boundaries/")
+    |> Map.new(fn {"boundaries/" <> id, name, _vsn} -> {id, name} end)
+  end
+
   @doc "Removes the agent `id`'s definition and boundary."
   @spec delete(Wardrik.t(), String.t()) :: :ok | {:error, term()}
   def delete(wardrik, id) do

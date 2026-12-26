@@ -21,6 +21,8 @@ defmodule Wardrik.Agent do
       one your app's `Wardrik.Resolver` gives. `nil` when it has neither.
     * `:description` - what the agent is for, from its definition.
     * `:model` - the model it runs on, from its definition or the deployment's default.
+    * `:channels` - the names of the chat channels it can reply in, from its definition. `nil` when
+      it names none.
     * `:status` - `:idle`, `:running`, `:parked`, `:asleep`, `:unreadable` or `:crashed`.
       `:crashed` only comes from reading one agent, not from lists.
     * `:problem` - while it's `:unreadable`, why its saved state can't be read. Defining it again
@@ -52,6 +54,7 @@ defmodule Wardrik.Agent do
       display_name: "display_name",
       description: "description",
       model: "model",
+      channels: "channels",
       status: {"status", [:idle, :running, :parked, :asleep, :unreadable, :crashed]},
       problem: "problem",
       crashed_at: {"crashed_at", :datetime},

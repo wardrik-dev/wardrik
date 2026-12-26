@@ -18,7 +18,6 @@ defmodule WardrikDaemon.SavedTools do
   alias Wardrik.Principal
   alias Wardrik.Resolution
   alias WardrikDaemon.AgentRecords
-  alias WardrikDaemon.Allowed
   alias WardrikDaemon.Operations
   alias WardrikDaemon.SavedTool
 
@@ -161,9 +160,10 @@ defmodule WardrikDaemon.SavedTools do
   def list_agents(%__MODULE__{operations: %Operations{daemon: daemon}} = saved, name) do
     wardrik = fetch_wardrik(saved)
 
-    for id <- list_listing(wardrik, [name]),
-        {:ok, agent} <- [AgentRecords.fetch(daemon.store, id)],
-        do: agent
+    ids = list_listing(wardrik, [name])
+    records = AgentRecords.fetch_many(daemon.store, ids)
+
+    for id <- ids, is_map_key(records, id), do: records[id]
   end
 
   @doc "Applies a change to `name` to the running agents that list it, from their next turn."
@@ -178,8 +178,11 @@ defmodule WardrikDaemon.SavedTools do
   @doc "Returns `agents` by ID and name, of those the caller may read."
   @spec show_agents(t(), [AgentRecords.t()]) :: [map()]
   def show_agents(%__MODULE__{operations: %Operations{scope: scope}}, agents) do
+    resources = Enum.map(agents, &{:agent, &1.id})
+    allowed = Wardrik.Authorizer.filter_allowed(scope, resources, "agent.read")
+
     for agent <- agents,
-        Allowed.check_authorized(scope, "agent.read", {:agent, agent.id}) == :ok,
+        {:agent, agent.id} in allowed,
         do: %{"id" => agent.id, "name" => agent.name}
   end
 
@@ -204,8 +207,7 @@ defmodule WardrikDaemon.SavedTools do
   end
 
   defp list_listing(wardrik, tools) do
-    for id <- Definitions.ids(wardrik),
-        {:ok, definition} <- [Definitions.fetch(wardrik, id)],
+    for {id, definition} <- Definitions.all(wardrik),
         listed = Map.get(definition, "tools", []),
         Enum.any?(tools, &(&1 in listed)),
         do: id

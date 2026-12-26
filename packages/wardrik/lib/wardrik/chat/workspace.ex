@@ -154,25 +154,14 @@ defmodule Wardrik.Chat.Workspace do
     end
   end
 
-  defp offer_in(workspace, scope) do
+  defp offer_in(%__MODULE__{channel: channel}, scope) do
     case Wardrik.Agents.list(scope) do
       {:ok, agents} ->
-        Enum.flat_map(agents, &offer(scope, workspace, &1.id))
+        for %{channels: channels} = agent when is_list(channels) <- agents,
+            channel.name in channels,
+            do: %Offer{agent: agent.id, name: agent.display_name, description: agent.description}
 
       {:error, _error} ->
-        []
-    end
-  end
-
-  defp offer(scope, %__MODULE__{channel: channel}, id) do
-    case Wardrik.Agent.definition(scope, id) do
-      {:ok, %Wardrik.Definition{channels: channels} = definition, _missing}
-      when is_list(channels) ->
-        if channel.name in channels,
-          do: [build_offer(scope, id, definition)],
-          else: []
-
-      _undefined ->
         []
     end
   end
