@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `password.set` sets the admin's password.
+- `audit.list` takes `order`, `"oldest"` or `"newest"`, and `ending_before`.
 
 ## 0.1.23 (2026-12-25)
 

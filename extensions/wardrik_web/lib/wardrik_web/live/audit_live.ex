@@ -20,10 +20,8 @@ defmodule WardrikWeb.AuditLive do
   def handle_event("more", _params, socket), do: {:noreply, more(socket)}
 
   defp more(socket) do
-    input =
-      if socket.assigns.next,
-        do: %{"limit" => @page, "starting_after" => socket.assigns.next},
-        else: %{"limit" => @page}
+    newest = %{"limit" => @page, "order" => "newest"}
+    input = continue(newest, socket.assigns.next)
 
     case Wardrik.Scope.run(socket.assigns.scope, "audit.list", input) do
       {:ok, %{"events" => events} = page} ->
@@ -40,6 +38,9 @@ defmodule WardrikWeb.AuditLive do
     end
   end
 
+  defp continue(input, nil), do: input
+  defp continue(input, next), do: Map.put(input, "ending_before", next)
+
   defp list_ids(events) do
     events
     |> Enum.flat_map(&[&1["data"]["agent"]["id"], &1["data"]["actor"]["id"]])
@@ -50,7 +51,7 @@ defmodule WardrikWeb.AuditLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <.head title="Audit" lead="The audit log. The oldest entries are at the top." />
+    <.head title="Audit" lead="Who changed what. The newest entries are at the top." />
     <div :if={@error} class="flash error">{@error}</div>
     <.event_stream
       timezone={@timezone}
@@ -60,7 +61,7 @@ defmodule WardrikWeb.AuditLive do
       agent
       names={@shown_names}
     />
-    <button :if={!@done} class="btn" phx-click="more">Show more</button>
+    <button :if={!@done} class="btn" phx-click="more">Show older</button>
     """
   end
 end

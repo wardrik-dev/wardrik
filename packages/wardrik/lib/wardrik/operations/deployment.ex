@@ -8,17 +8,32 @@ defmodule Wardrik.Operations.Deployment do
   alias Wardrik.Reason
 
   @doc "Returns a page of the deployment's audit."
-  @spec audit(Wardrik.Scope.t(), map()) :: {:ok, map()}
+  @spec audit(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def audit(scope, input) do
-    opts = [after: input["starting_after"] || 0, limit: input["limit"] || 100]
+    with {:ok, opts} <- page_audit(input) do
+      %{events: events, next: next} =
+        scope.wardrik
+        |> Wardrik.events()
+        |> Wardrik.EventLog.audit([{:limit, input["limit"] || 100} | opts])
 
-    %{events: events, next: next} =
-      scope.wardrik
-      |> Wardrik.events()
-      |> Wardrik.EventLog.audit(opts)
-
-    {:ok, %{"events" => events, "next" => next}}
+      {:ok, %{"events" => events, "next" => next}}
+    end
   end
+
+  defp page_audit(%{"order" => "newest", "starting_after" => _after}) do
+    why = "Newest first reads before a sequence number, not after one. Use ending_before."
+    {:error, Error.new(:invalid_request, why)}
+  end
+
+  defp page_audit(%{"order" => "newest"} = input),
+    do: {:ok, [order: :newest, before: input["ending_before"]]}
+
+  defp page_audit(%{"ending_before" => _before}) do
+    why = "ending_before reads newest first; set order to newest."
+    {:error, Error.new(:invalid_request, why)}
+  end
+
+  defp page_audit(input), do: {:ok, [after: input["starting_after"] || 0]}
 
   @doc """
   Reloads declarations, updates running agents to their definitions, and reconciles servers and

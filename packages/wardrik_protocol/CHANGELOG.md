@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `audit.list` (`GET /v1/deployment/audit`) takes `order`, `oldest` or `newest`, and `ending_before`, the
+  sequence number to read before with `order=newest`.
+
 ## 0.1.17 (2026-12-25)
 
 - `failures.get` (`GET /v1/deployment/failures/{key}`) reads a failure that had no plain words, by

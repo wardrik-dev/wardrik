@@ -4,6 +4,7 @@
 
 - `Wardrik.Store.Dump` copies everything a store holds to lines of text while the store is in use,
   and writes them to an empty store of any kind.
+- `Wardrik.EventLog.audit/2` takes `order: :newest` and `:before`, to read the audit newest first.
 
 ## 0.1.20 (2026-12-25)
 

@@ -39,6 +39,25 @@ defmodule Wardrik.EventLog.Audit do
     |> Enum.map_reduce(at, fn {_log, sequence, event}, _at -> {event, sequence} end)
   end
 
+  @doc """
+  Returns up to `limit` changes before the sequence number `before`, or from the end for `nil`, newest
+  first, and the sequence number that the next page reads before.
+  """
+  @spec page_back(map(), non_neg_integer() | nil, pos_integer()) ::
+          {[CloudEvent.t()], non_neg_integer()}
+  def page_back(settings, before, limit) do
+    {entries, cursor} =
+      settings
+      |> reading()
+      |> Reader.page_back([@log], before: end_before(before), limit: limit)
+
+    events = Enum.map(entries, fn {_log, _sequence, event} -> event end)
+    {events, Map.get(cursor, @log, 0) + 1}
+  end
+
+  defp end_before(nil), do: nil
+  defp end_before(sequence), do: %{@log => sequence - 1}
+
   defp reading(settings) do
     %{
       store: settings.audit,

@@ -570,7 +570,7 @@ defmodule WardrikWeb.Test.Server do
                      agent.clear agent.spawn agent.kill),
        do: {:ok, input}
 
-  defp reply("audit.list", %{"starting_after" => _next}),
+  defp reply("audit.list", %{"ending_before" => _next}),
     do: {:ok, %{"events" => [], "next" => 0}}
 
   defp reply("audit.list", _input),

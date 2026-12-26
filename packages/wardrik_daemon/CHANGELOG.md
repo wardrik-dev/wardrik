@@ -13,6 +13,8 @@
 - The Docker image reports that it's healthy within seconds of starting, not after 30, on Docker 25
   or later.
 - The log no longer lists the internal steps of starting the daemon and each agent.
+- `GET /v1/deployment/audit` takes `order=newest` and `ending_before`, and the dashboard's Audit page shows
+  the newest entries at the top.
 
 ## 0.1.33 (2026-12-26)
 

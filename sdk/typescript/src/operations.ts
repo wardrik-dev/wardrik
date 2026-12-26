@@ -257,7 +257,7 @@ export const operations = {
     method: "GET",
     path: "/v1/deployment/audit",
     path_params: [],
-    query: ["starting_after", "limit"],
+    query: ["starting_after", "ending_before", "order", "limit"],
     body: false,
   },
   "agent.approve": {
@@ -1100,6 +1100,10 @@ export interface Inputs {
   "audit.list": {
     /** Return events after this sequence number. Use the next value from the previous page. */
     starting_after?: number | undefined;
+    /** With order newest, return events before this sequence number. Use the next value from the previous page. */
+    ending_before?: number | undefined;
+    /** oldest returns the oldest changes first, after starting_after; newest returns the newest first, before ending_before or from the end. Defaults to oldest. */
+    order?: "oldest" | "newest" | undefined;
     /** The maximum number to return. Defaults to 100. */
     limit?: number | undefined;
   };
@@ -2490,6 +2494,10 @@ export class AuditOperations {
     input: {
       /** Return events after this sequence number. Use the next value from the previous page. */
       starting_after?: number | undefined;
+      /** With order newest, return events before this sequence number. Use the next value from the previous page. */
+      ending_before?: number | undefined;
+      /** oldest returns the oldest changes first, after starting_after; newest returns the newest first, before ending_before or from the end. Defaults to oldest. */
+      order?: "oldest" | "newest" | undefined;
       /** The maximum number to return. Defaults to 100. */
       limit?: number | undefined;
     } = {},
