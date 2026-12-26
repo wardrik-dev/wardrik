@@ -42,8 +42,10 @@ defmodule WardrikWeb.SettingPage do
         }
 
   @work "Work"
-  @tools "Agents can use"
+  @tools "For agents"
+  @developers "For developers"
   @rules "Rules and keys"
+  @advanced "Advanced"
 
   @pages [
     %{
@@ -93,7 +95,7 @@ defmodule WardrikWeb.SettingPage do
       key: :servers,
       path: "servers",
       label: "MCP servers",
-      group: @tools,
+      group: @developers,
       noun: "server",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
@@ -109,7 +111,7 @@ defmodule WardrikWeb.SettingPage do
       key: :apis,
       path: "apis",
       label: "APIs",
-      group: @tools,
+      group: @developers,
       noun: "API",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
@@ -184,7 +186,7 @@ defmodule WardrikWeb.SettingPage do
       key: :oauth_apps,
       path: "oauth",
       label: "OAuth apps",
-      group: @rules,
+      group: @developers,
       noun: "OAuth app",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
@@ -200,7 +202,7 @@ defmodule WardrikWeb.SettingPage do
       key: :notify_targets,
       path: "notify",
       label: "Notify targets",
-      group: @rules,
+      group: @developers,
       noun: "notify target",
       behaviour: WardrikWeb.Settings,
       live: WardrikWeb.SettingsLive,
@@ -216,7 +218,7 @@ defmodule WardrikWeb.SettingPage do
       key: :prices,
       path: "prices",
       label: "Model prices",
-      group: @rules,
+      group: @advanced,
       noun: "price",
       named: "model",
       copies: false,

@@ -7,6 +7,18 @@
     el.classList.toggle("away", here !== el.dataset.zone)
   }
   const hooks = {
+    // A list in the sidebar that the person opened stays open from page to page, in this tab. The
+    // list of the open page is always open.
+    Fold: {
+      mounted() {
+        const key = `wardrik:${this.el.id}`
+        const page = this.el.querySelector(".nav.on:not(.sub, .thread)")
+        this.el.open = !!page || sessionStorage.getItem(key) === "open"
+        this.el.firstElementChild.addEventListener("click", () => {
+          sessionStorage.setItem(key, this.el.open ? "closed" : "open")
+        })
+      }
+    },
     LocalTime: { mounted() { markZone(this.el) } },
     // A timeline stays at its end while the reader is there, whatever makes it grow: a new message,
     // the composer box below it, an image that loads. Scrolling up stops it until they scroll back down.

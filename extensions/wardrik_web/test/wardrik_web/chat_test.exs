@@ -503,6 +503,9 @@ defmodule WardrikWeb.ChatTest do
     {:ok, view, html} = live(conn, "/ops/chat/triage")
     assert has_element?(view, ~s(.side a.thread[href="#{to}"]), "Digest for day 0")
     assert html =~ "2 older"
+    assert has_element?(view, "details#chat-recent:not([open]) a.thread")
+    assert has_element?(view, "details#chat-agents:not([open]) .agent")
+    assert has_element?(view, ".side button.start[phx-value-agent=triage]", "New chat")
 
     view
     |> element("#chat-search")

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The chat page's sidebar takes less room. The recent chats and the agents are folded until a person
+  opens them, each chat takes one line, and **New chat** starts a chat with the open agent.
+- On a phone, the menu stays open while a person searches the chats or opens a list in it.
+- The sidebar's groups are folded until a person opens them, and the group of the open page is always
+  open. "Agents can use" is named "For agents", and the pages for developers have a group of their own.
+
 ## 0.1.24 (2026-12-26)
 
 - The sidebar lists its pages by what they are for: the work at the top, then what agents can use,
