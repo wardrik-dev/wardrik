@@ -9,7 +9,13 @@ defmodule WardrikDaemon.HarnessesTest do
     start_supervised!({Wardrik.Store, store})
     store = Wardrik.Store.scope(store, "wardrik_daemon")
     wardrik = Module.concat(__MODULE__, "W#{System.unique_integer([:positive])}")
-    dir = Path.join(System.tmp_dir!(), "harnesses_#{System.unique_integer([:positive])}")
+
+    dir =
+      Path.join(
+        System.tmp_dir!(),
+        "harnesses_#{System.pid()}_#{System.unique_integer([:positive])}"
+      )
+
     on_exit(fn -> File.rm_rf!(dir) end)
 
     config = %Config{
@@ -54,7 +60,13 @@ defmodule WardrikDaemon.HarnessesTest do
 
   test "a harness without checkouts takes a task and a work name", context do
     acp = Module.concat(context.wardrik, NoCheckouts)
-    dir = Path.join(System.tmp_dir!(), "harnesses_#{System.unique_integer([:positive])}")
+
+    dir =
+      Path.join(
+        System.tmp_dir!(),
+        "harnesses_#{System.pid()}_#{System.unique_integer([:positive])}"
+      )
+
     on_exit(fn -> File.rm_rf!(dir) end)
 
     start_supervised!(

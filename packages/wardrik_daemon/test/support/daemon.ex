@@ -24,7 +24,12 @@ defmodule WardrikDaemon.Test do
   end
 
   def dirs(context) do
-    root = Path.join(System.tmp_dir!(), "wardrik_daemon #{System.unique_integer([:positive])}")
+    root =
+      Path.join(
+        System.tmp_dir!(),
+        "wardrik_daemon #{System.pid()}_#{System.unique_integer([:positive])}"
+      )
+
     File.rm_rf!(root)
     ExUnit.Callbacks.on_exit(fn -> File.rm_rf!(root) end)
 
@@ -56,7 +61,12 @@ defmodule WardrikDaemon.Test do
   no spaces, as `BROWSER` is a command.
   """
   def browser do
-    dir = Path.join(System.tmp_dir!(), "wardrik_browser_#{System.unique_integer([:positive])}")
+    dir =
+      Path.join(
+        System.tmp_dir!(),
+        "wardrik_browser_#{System.pid()}_#{System.unique_integer([:positive])}"
+      )
+
     File.mkdir_p!(dir)
     ExUnit.Callbacks.on_exit(fn -> File.rm_rf!(dir) end)
 

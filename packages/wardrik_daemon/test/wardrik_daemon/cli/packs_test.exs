@@ -230,7 +230,12 @@ defmodule WardrikDaemon.CLI.PacksTest do
   end
 
   defp tarball(entries) do
-    path = Path.join(System.tmp_dir!(), "packs-#{System.unique_integer([:positive])}.tar.gz")
+    path =
+      Path.join(
+        System.tmp_dir!(),
+        "packs-#{System.pid()}_#{System.unique_integer([:positive])}.tar.gz"
+      )
+
     files = for {name, text} <- entries, do: {String.to_charlist(name), text}
 
     :ok =
