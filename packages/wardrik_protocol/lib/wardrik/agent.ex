@@ -162,19 +162,9 @@ defmodule Wardrik.Agent do
 
   @doc "Builds an agent from one item of `agents.list`'s output."
   @spec from_summary(map()) :: t()
-  def from_summary(%{"id" => id} = summary),
-    do:
-      from_json(%{
-        "agent" => %{"id" => id},
-        "conversation" => summary["conversation"],
-        "description" => summary["description"],
-        "model" => summary["model"],
-        "status" => summary["status"],
-        "node" => summary["node"],
-        "pending" => summary["pending"],
-        "conversations" => summary["conversations"],
-        "last_message_at" => summary["last_message_at"],
-        "next_run" => summary["next_run"],
-        "spent_today" => summary["spent_today"]
-      })
+  def from_summary(%{"id" => id} = summary) do
+    summary
+    |> Map.put("agent", %{"id" => id})
+    |> from_json()
+  end
 end

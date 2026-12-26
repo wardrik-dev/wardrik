@@ -148,6 +148,23 @@ defmodule Wardrik.FunctionsTest do
     end
   end
 
+  test "reads a listed agent's name and problem" do
+    summary = %{
+      "id" => "agt_1",
+      "display_name" => "Triage",
+      "status" => "unreadable",
+      "problem" => "a later release saved it",
+      "pending" => 0
+    }
+
+    assert %Wardrik.Agent{
+             id: "agt_1",
+             display_name: "Triage",
+             status: :unreadable,
+             problem: "a later release saved it"
+           } = Wardrik.Agent.from_summary(summary)
+  end
+
   test "reads every property of the schema each type is of" do
     {:ok, modules} = :application.get_key(:wardrik_protocol, :modules)
     types = Enum.filter(modules, &function_exported?(Code.ensure_loaded!(&1), :__schema__, 0))
