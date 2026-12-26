@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.18 (2026-12-26)
 
 - `audit.list` (`GET /v1/deployment/audit`) takes `order`, `oldest` or `newest`, and `ending_before`, the
   sequence number to read before with `order=newest`.

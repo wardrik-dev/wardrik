@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.34 (2026-12-26)
 
+- The dashboard's sidebar takes less room. Its groups, the recent chats and the agents are folded until
+  a person opens them. On a phone, the menu stays open while a person uses it.
+- A chat folds the agent's thinking and tool calls into one line, and has buttons that copy an answer or
+  a block of code. See wardrik_web 0.1.25.
 - `wardrik dump` copies everything the store holds to a file while the daemon runs, and
   `wardrik restore` fills an empty store from it. Use them to back up, and to move between disk,
   Postgres and S3.

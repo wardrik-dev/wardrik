@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.25 (2026-12-26)
 
 - A chat folds the agent's thinking and tool calls into one line, such as "Used 2 tools:
   github/search, notes/save", which opens to a row for each step. The answer, failed calls, surfaces
