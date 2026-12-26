@@ -63,6 +63,11 @@ defmodule Wardrik.Credentials.Broker do
     * `{"type": "revoked", ...}` - Wardrik forgets the token and closes MCP connections that use
       it.
 
+  While a call waits on a link, Wardrik asks the broker again every 30 seconds, with the same
+  request. When the broker answers a token or an error, the call carries on. So a broker that
+  can't reach Wardrik, such as one on another network, doesn't need to send `granted`. Wardrik
+  stops asking when the agent's `approval_timeout` has passed.
+
   Tokens are kept in memory only, for each agent, until `expires_in`.
 
   ## Options
@@ -84,18 +89,47 @@ defmodule Wardrik.Credentials.Broker do
   @spec schema() :: keyword()
   def schema, do: @options
 
+  @ask_again_ms 30_000
+  @longest_wait 259_200
+
   @doc false
   @spec child_spec(Wardrik.t()) :: Supervisor.child_spec()
-  def child_spec(wardrik),
-    do: %{
+  def child_spec(wardrik) do
+    table = build_table_name(wardrik.name)
+
+    %{
       id: __MODULE__,
-      start: {GenServer, :start_link, [__MODULE__, build_table_name(wardrik.name)]}
+      start: {GenServer, :start_link, [__MODULE__, wardrik.name, [name: table]]}
     }
+  end
 
   @impl GenServer
-  def init(table) do
+  def init(instance) do
+    table = build_table_name(instance)
     :ets.new(table, [:named_table, :public, read_concurrency: true])
-    {:ok, table}
+    Process.send_after(self(), :ask_again, @ask_again_ms)
+    {:ok, instance}
+  end
+
+  @impl GenServer
+  def handle_info(:ask_again, instance) do
+    ask_waiting(instance)
+    Process.send_after(self(), :ask_again, @ask_again_ms)
+    {:noreply, instance}
+  end
+
+  @impl GenServer
+  def handle_call(:ask_again, _from, instance) do
+    ask_waiting(instance)
+    {:reply, :ok, instance}
+  end
+
+  @doc false
+  @spec ask_again(Wardrik.t()) :: :ok
+  def ask_again(%Wardrik{name: name}) do
+    name
+    |> build_table_name()
+    |> GenServer.call(:ask_again)
   end
 
   @doc "Returns whether `wardrik` has a broker that answers the credential `name`."
@@ -162,6 +196,7 @@ defmodule Wardrik.Credentials.Broker do
 
   defp apply_change(wardrik, {"granted", name, principal}) do
     forget_tokens(wardrik, name, principal)
+    forget_waiting(wardrik, name, principal)
     Wardrik.SignIns.resume_waiting(name, principal, Wardrik.agents(wardrik))
   end
 
@@ -174,6 +209,44 @@ defmodule Wardrik.Credentials.Broker do
   defp forget_tokens(wardrik, name, %Principal{id: id}) do
     table = build_table_name(wardrik.name)
     :ets.match_delete(table, {{name, id, :_}, :_, :_})
+  end
+
+  defp forget_waiting(wardrik, name, %Principal{id: id}) do
+    table = build_table_name(wardrik.name)
+    :ets.match_delete(table, {{:waiting, name, id, :_}, :_, :_})
+  end
+
+  defp ask_waiting(instance) do
+    case Wardrik.Instance.fetch(instance) do
+      {:ok, wardrik} -> ask_each_waiting(wardrik)
+      :error -> :ok
+    end
+  end
+
+  defp ask_each_waiting(wardrik) do
+    table = build_table_name(wardrik.name)
+    now = System.monotonic_time(:second)
+
+    table
+    |> :ets.match_object({{:waiting, :_, :_, :_}, :_, :_})
+    |> Enum.each(&ask_once_more(&1, wardrik, table, now))
+  end
+
+  defp ask_once_more({key, _call, until}, _wardrik, table, now) when until <= now,
+    do: :ets.delete(table, key)
+
+  defp ask_once_more({{:waiting, name, id, agent} = key, call, _until}, wardrik, table, now) do
+    principal = %Principal{id: id}
+    request = %Request{name: name, principal: principal, agent: agent, call: call}
+
+    case ask_broker(request, wardrik, table, now) do
+      {:authorize, _url} ->
+        :ok
+
+      _answered ->
+        :ets.delete(table, key)
+        Wardrik.SignIns.resume_waiting(name, principal, Wardrik.agents(wardrik))
+    end
   end
 
   defp fetch_from_broker(%Request{principal: nil}, _wardrik), do: {:error, :no_principal}
@@ -203,17 +276,21 @@ defmodule Wardrik.Credentials.Broker do
 
     with {:ok, secret} <- fetch_secret(wardrik),
          {:ok, answer} <- post_to_broker(wardrik.broker, secret, body) do
-      handle_answer(answer, request, table, now)
+      handle_answer(answer, request, wardrik, now)
     end
   end
 
-  defp handle_answer(%{"authorize" => url}, _request, _table, _now) when is_binary(url),
-    do: {:authorize, url}
+  defp handle_answer(%{"authorize" => url}, request, wardrik, now) when is_binary(url) do
+    keep_waiting(request, wardrik, now)
+    {:authorize, url}
+  end
 
-  defp handle_answer(%{"error" => message}, _request, _table, _now) when is_binary(message),
+  defp handle_answer(%{"error" => message}, _request, _wardrik, _now) when is_binary(message),
     do: {:error, message}
 
-  defp handle_answer(answer, request, table, now) do
+  defp handle_answer(answer, request, wardrik, now) do
+    table = build_table_name(wardrik.name)
+
     case build_credential(answer) do
       {:ok, credential} ->
         cache_credential(table, build_cache_key(request), credential, answer["expires_in"], now)
@@ -223,6 +300,16 @@ defmodule Wardrik.Credentials.Broker do
         {:error, "The credential broker's answer has no token, url, authorize or error."}
     end
   end
+
+  defp keep_waiting(%Request{principal: %Principal{id: id}} = request, wardrik, now) do
+    table = build_table_name(wardrik.name)
+    key = {:waiting, request.name, id, request.agent}
+    until = now + count_wait_seconds(wardrik.approval_timeout)
+    :ets.insert_new(table, {key, request.call, until})
+  end
+
+  defp count_wait_seconds(:infinity), do: @longest_wait
+  defp count_wait_seconds(seconds), do: seconds
 
   defp build_credential(answer) do
     endpoint = %Endpoint{

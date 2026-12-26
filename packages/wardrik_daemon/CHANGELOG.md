@@ -1,10 +1,15 @@
 # Changelog
 
-## 0.1.37 (2026-12-26)
+## Unreleased
 
 - `wardrik broker connect URL` links the deployment to a credential broker. You approve the link in
   your browser, and the command seals the broker's secret, writes `broker` in `config.yaml` and
   restarts the daemon. Any broker can serve the link; the accounts guide describes its steps.
+- While a call waits on the broker's `authorize` link, the daemon asks the broker again every 30
+  seconds, so a broker on another network doesn't need to reach the daemon.
+
+## 0.1.37 (2026-12-26)
+
 - The lists of saved computers, APIs and channels read every agent's definition once for each tool, not
   one by one. `GET /v1/agents` and `GET /v1/agents/{agent}` give the `channels` an agent lists.
 
