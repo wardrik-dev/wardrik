@@ -65,7 +65,8 @@ defmodule WardrikWeb.Layouts do
     * `@agent` and `@conversation` - the open chat.
     * `@waiting` - the calls that are waiting for a person.
 
-  Each agent and conversation shows how many calls are waiting in it. The first #{@recent}
+  The recent conversations and the agents are folded until the person opens them, and a list stays
+  open in the browser tab. Each agent and conversation shows how many calls are waiting in it. The first #{@recent}
   recent conversations are listed, and the others are folded under them.
   """
   @spec chat(map()) :: Phoenix.LiveView.Rendered.t()
@@ -73,53 +74,71 @@ defmodule WardrikWeb.Layouts do
     ~H"""
     <.shell dashboard={@dashboard} here={@here} flash={@flash} content={@inner_content} page={assigns}>
       <:chats>
-        <form id="chat-search" class="search" phx-change="search" phx-submit="search">
-          <input
-            type="search"
-            name="search"
-            value={@search}
-            placeholder="Find a chat"
-            aria-label="Find a chat"
-            phx-debounce="200"
+        <button class="nav sub start" type="button" phx-click="new" phx-value-agent={@agent}>
+          New chat
+        </button>
+        <.fold id="chat-recent" label="Recent">
+          <form id="chat-search" class="search" phx-change="search" phx-submit="search">
+            <input
+              type="search"
+              name="search"
+              value={@search}
+              placeholder="Find a chat"
+              aria-label="Find a chat"
+              phx-debounce="200"
+            />
+          </form>
+          <div :if={@recent == []} class="none">
+            {if @search == "", do: "No chats yet.", else: "No chat matches."}
+          </div>
+          <.recent
+            :if={@recent != []}
+            dashboard={@dashboard}
+            recent={@recent}
+            names={@agent_names}
+            agent={@agent}
+            open={@conversation}
+            waiting={@waiting}
           />
-        </form>
-        <div class="group">Recent</div>
-        <div :if={@recent == []} class="none">
-          {if @search == "", do: "No chats yet.", else: "No chat matches."}
-        </div>
-        <.recent
-          :if={@recent != []}
-          dashboard={@dashboard}
-          recent={@recent}
-          names={@agent_names}
-          agent={@agent}
-          open={@conversation}
-          waiting={@waiting}
-        />
-        <div class="group">Agents</div>
-        <div :for={chat <- @chats} class={["agent", chat.id == @agent && "open"]}>
-          <.link
-            class={["nav", "sub", chat.id == @agent && !@conversation && "on"]}
-            navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}
-            aria-current={chat.id == @agent && !@conversation && "page"}
-            title={chat.id}
-          >
-            <span class="name">{chat.name}</span>
-            <.waiting count={waits(@waiting, chat.id, nil)} />
-          </.link>
-          <button
-            class="new"
-            type="button"
-            phx-click="new"
-            phx-value-agent={chat.id}
-            title={"New chat with #{chat.name}"}
-            aria-label={"New chat with #{chat.name}"}
-          >
-            +
-          </button>
-        </div>
+        </.fold>
+        <.fold id="chat-agents" label="Agents">
+          <div :for={chat <- @chats} class={["agent", chat.id == @agent && "open"]}>
+            <.link
+              class={["nav", "sub", chat.id == @agent && !@conversation && "on"]}
+              navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}
+              aria-current={chat.id == @agent && !@conversation && "page"}
+              title={chat.id}
+            >
+              <span class="name">{chat.name}</span>
+              <.waiting count={waits(@waiting, chat.id, nil)} />
+            </.link>
+            <button
+              class="new"
+              type="button"
+              phx-click="new"
+              phx-value-agent={chat.id}
+              title={"New chat with #{chat.name}"}
+              aria-label={"New chat with #{chat.name}"}
+            >
+              +
+            </button>
+          </div>
+        </.fold>
       </:chats>
     </.shell>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :label, :string, required: true
+  slot :inner_block, required: true
+
+  defp fold(assigns) do
+    ~H"""
+    <details class="fold" id={@id} phx-hook="Fold" phx-mounted={JS.ignore_attributes(["open"])}>
+      <summary>{@label}</summary>
+      {render_slot(@inner_block)}
+    </details>
     """
   end
 
@@ -176,9 +195,9 @@ defmodule WardrikWeb.Layouts do
       class={["nav", "thread", @on && "on"]}
       navigate={WardrikWeb.path(@dashboard, ["chat", @agent], %{"conversation" => @id})}
       aria-current={@on && "page"}
-      title={@conversation["title"]}
+      title={"#{@conversation["title"]}, with #{@name}"}
     >
-      <span class="name">{@conversation["title"]}<small>{@name}</small></span>
+      <span class="name">{@conversation["title"]}</span>
       <.waiting count={waits(@waiting, @agent, @id)} />
     </.link>
     """
@@ -233,7 +252,7 @@ defmodule WardrikWeb.Layouts do
         <div :if={@dashboard.topbar} class="topbar-end"><.topbar shell={assigns} /></div>
       </header>
       <div class="scrim" phx-click={close_menu()} aria-hidden="true"></div>
-      <nav class="side" id="wardrik-nav" aria-label="Dashboard" phx-click={close_menu()}>
+      <nav class="side" id="wardrik-nav" aria-label="Dashboard">
         <.top shell={assigns} />
         <div class="pages">
           <.list shell={assigns} />
@@ -327,28 +346,37 @@ defmodule WardrikWeb.Layouts do
     <.nav dashboard={@dashboard} here={@here} to={[]} label="Agents" also={["agents"]} />
     <.nav dashboard={@dashboard} here={@here} to={["approvals"]} label="Approvals" />
     <.settings dashboard={@dashboard} here={@here} group="Work" />
-    <div class="group">Agents can use</div>
-    <.settings dashboard={@dashboard} here={@here} group="Agents can use" />
-    <div class="group">Rules and keys</div>
-    <.settings dashboard={@dashboard} here={@here} group="Rules and keys" />
-    <div class="group">Deployment</div>
-    <.nav
-      :if={@dashboard.deployment}
-      dashboard={@dashboard}
-      here={@here}
-      to={["settings"]}
-      label="Settings"
-    />
-    <.nav
-      :if={@dashboard.deployment}
-      dashboard={@dashboard}
-      here={@here}
-      to={["health"]}
-      label="Health"
-    />
-    <.nav dashboard={@dashboard} here={@here} to={["audit"]} label="Audit" />
-    <.nav dashboard={@dashboard} here={@here} to={["nodes"]} label="Nodes" />
-    <.nav dashboard={@dashboard} here={@here} to={["operations"]} label="Operations" />
+    <.fold id="menu-for-agents" label="For agents">
+      <.settings dashboard={@dashboard} here={@here} group="For agents" />
+    </.fold>
+    <.fold id="menu-for-developers" label="For developers">
+      <.settings dashboard={@dashboard} here={@here} group="For developers" />
+    </.fold>
+    <.fold id="menu-rules-and-keys" label="Rules and keys">
+      <.settings dashboard={@dashboard} here={@here} group="Rules and keys" />
+    </.fold>
+    <.fold id="menu-deployment" label="Deployment">
+      <.nav
+        :if={@dashboard.deployment}
+        dashboard={@dashboard}
+        here={@here}
+        to={["settings"]}
+        label="Settings"
+      />
+      <.nav
+        :if={@dashboard.deployment}
+        dashboard={@dashboard}
+        here={@here}
+        to={["health"]}
+        label="Health"
+      />
+      <.nav dashboard={@dashboard} here={@here} to={["audit"]} label="Audit" />
+    </.fold>
+    <.fold id="menu-advanced" label="Advanced">
+      <.settings dashboard={@dashboard} here={@here} group="Advanced" />
+      <.nav dashboard={@dashboard} here={@here} to={["nodes"]} label="Nodes" />
+      <.nav dashboard={@dashboard} here={@here} to={["operations"]} label="Operations" />
+    </.fold>
     <div :if={Dashboard.pages(@dashboard) != []} class="group">More</div>
     <.nav
       :for={page <- Dashboard.pages(@dashboard)}

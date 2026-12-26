@@ -23,8 +23,8 @@ defmodule WardrikWeb.DashboardTest do
     assert html =~ "triage"
     assert html =~ "Panel sees 2 agents"
     assert has_element?(view, "a.nav", "Extra")
-    assert has_element?(view, ".side .group", "Agents can use")
-    assert has_element?(view, ".side .group", "Rules and keys")
+    assert has_element?(view, ".side details#menu-for-agents:not([open]) .nav", "Knowledge")
+    assert has_element?(view, ".side details#menu-for-developers .nav", "MCP servers")
 
     for page <- WardrikWeb.SettingPage.all(),
         do: assert(has_element?(view, ~s(.side a.nav[href="/ops/#{page.path}"]), page.label))
