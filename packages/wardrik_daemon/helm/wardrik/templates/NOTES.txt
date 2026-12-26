@@ -1,0 +1,5 @@
+Your apps connect to {{ .Release.Name }} at:
+
+  WARDRIK_URL=http://admin:PASSWORD@{{ .Release.Name }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+
+PASSWORD is WARDRIK_PASSWORD in the Secret {{ .Values.existingSecret }}.

@@ -50,6 +50,20 @@ docker exec -it wardrik wardrik init
 To run it with Docker Compose, with no `init`, see [Connect your app](/getting-started/connect-your-app/).
 
 	</TabItem>
+	<TabItem label="Kubernetes">
+
+```sh
+kubectl create secret generic wardrik \
+  --from-literal=WARDRIK_PASSWORD="$(openssl rand -hex 24)" \
+  --from-literal=ANTHROPIC_API_KEY=sk-ant-...
+helm install wardrik oci://ghcr.io/wardrik-dev/charts/wardrik
+```
+
+The chart runs one server with a volume, and sets it up without `wardrik init`. Its `config` value
+is the contents of [`config.yaml`](/reference/config/). In the same namespace, apps connect to
+`http://admin:PASSWORD@wardrik:4747`. See [Connect your app](/getting-started/connect-your-app/).
+
+	</TabItem>
 </Tabs>
 
 ## 2. Configure Wardrik

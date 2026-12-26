@@ -1,0 +1,33 @@
+image:
+  repository: ghcr.io/wardrik-dev/wardrik
+  # The chart's appVersion unless set.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# A Secret whose keys become environment variables: WARDRIK_PASSWORD, the model provider's key, such
+# as ANTHROPIC_API_KEY, and any variable that config names. Create it before you install the chart.
+existingSecret: wardrik
+
+# The contents of config.yaml. http.ip must stay 0.0.0.0, so that the Service reaches the server.
+config:
+  http:
+    ip: 0.0.0.0
+
+# The volume for the store and the vault key. With the store in Postgres or S3, it holds only the
+# keys, so keep it.
+persistence:
+  size: 10Gi
+  storageClass: ""
+
+service:
+  type: ClusterIP
+  port: 4747
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
