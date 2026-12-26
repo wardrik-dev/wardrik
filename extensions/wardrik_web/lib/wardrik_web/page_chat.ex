@@ -287,7 +287,7 @@ defmodule WardrikWeb.PageChat do
     do: "The assistant couldn't save the #{noun}. #{why}"
 
   @doc """
-  The button at the lower right of the window that opens the chat. The button shows only when the
+  The round button at the lower right of the window that opens the chat. The button shows only when the
   person has an assistant, and it hides while the chat is open.
   """
   attr :chat, :boolean, required: true
@@ -305,8 +305,18 @@ defmodule WardrikWeb.PageChat do
       data-open={to_string(@open)}
       aria-controls="page-chat"
       aria-expanded={to_string(@open)}
+      title="Ask the assistant"
     >
-      Ask the assistant
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path
+          d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span class="page-chat-label">Ask the assistant</span>
     </button>
     """
   end
