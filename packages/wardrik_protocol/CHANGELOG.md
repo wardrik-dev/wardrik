@@ -1,11 +1,14 @@
 # Changelog
 
+## 0.1.22 (2026-12-26)
+
+- A trigger definition takes `history`, `keep` or `clear`. With `clear`, each run starts in a new
+  conversation with no history.
+
 ## 0.1.21 (2026-12-26)
 
 - `agents.list` and `agent.read` give the `channels` an agent's definition names, as `Wardrik.Agent`'s
   `:channels`.
-- A trigger definition takes `history`, `keep` or `clear`. With `clear`, each run starts in a new
-  conversation with no history.
 
 ## 0.1.20 (2026-12-26)
 
