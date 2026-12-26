@@ -52,6 +52,7 @@ See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime s
   the model's breaker, so a model that always answers 429 is skipped like a failing one.
 - A 5xx, a 529 or a timeout counts towards the model's breaker. The call goes to the next model.
 - After a fallback, the rest of the turn uses the fallback.
+- To name an endpoint in `fallbacks` or `max_concurrency`, list the endpoint's name in `:endpoints`.
 - A call is delayed at most `:wait`, 10 minutes by default. Then
   [`WardrikCore.Retry`](https://hexdocs.pm/wardrik_core/WardrikCore.Retry.html) applies.
 

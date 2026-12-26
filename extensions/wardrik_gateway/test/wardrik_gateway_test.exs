@@ -112,6 +112,11 @@ defmodule WardrikGatewayTest do
                      %{from: @haiku, to: @mini, agent_id: "acme/triage"}}
   end
 
+  @tag gateway: [endpoints: ["proxy"], fallbacks: %{@haiku => ["proxy"]}]
+  test "moves a failed call to an endpoint", %{gateway: gateway} do
+    assert {:ok, %Context{model: "proxy"}} = generate(gateway, [503, :ok])
+  end
+
   test "answers a failure a retry won't fix at once", %{gateway: gateway} do
     assert {:error, %ReqLLM.Error.API.Request{status: 400}} = generate(gateway, [400])
     refute_received {:called, @mini}

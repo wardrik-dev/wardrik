@@ -285,6 +285,25 @@ defmodule WardrikGateway.StateTest do
     end
   end
 
+  test "takes an endpoint's name as a model, and refuses a name that no endpoint has" do
+    assert %{
+             fallbacks: %{"proxy" => ["local", @haiku], @haiku => ["proxy"]},
+             max_concurrency: %{"local" => 3}
+           } =
+             Settings.new!(
+               endpoints: ["proxy", "local"],
+               fallbacks: %{
+                 "proxy" => ["local", "anthropic:claude-haiku-4-5"],
+                 "anthropic:claude-haiku-4-5" => ["proxy"]
+               },
+               max_concurrency: %{"local" => 3}
+             )
+
+    assert_raise NimbleOptions.ValidationError, ~r/"lcoal" isn't a model/, fn ->
+      Settings.new!(endpoints: ["proxy", "local"], fallbacks: %{"proxy" => ["lcoal"]})
+    end
+  end
+
   test "keys max_concurrency by the model's spec in the catalog, as fallbacks are" do
     assert %{max_concurrency: %{@haiku => 2}} =
              Settings.new!(max_concurrency: %{"anthropic:claude-haiku-4-5" => 2})

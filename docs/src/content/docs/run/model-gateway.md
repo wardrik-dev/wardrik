@@ -22,7 +22,7 @@ models:
 ```
 
 - `fallbacks` and `max_concurrency` are keyed by model. `limits` is keyed by provider.
-  An [endpoint](/reference/config/#models) is keyed by its name in both.
+  All three can name an [endpoint](/reference/config/#models) by its name.
 - When a model’s circuit breaker is open, Wardrik skips it and tries the next configured fallback.
 - A call to a model at its `max_concurrency`, or to a provider at `max_per_provider`, goes to the next
   fallback at once.

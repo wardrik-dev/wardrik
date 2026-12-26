@@ -15,6 +15,8 @@
 - The log no longer lists the internal steps of starting the daemon and each agent.
 - `GET /v1/deployment/audit` takes `order=newest` and `ending_before`, and the dashboard's Audit page shows
   the newest entries at the top.
+- `models.gateway`'s `fallbacks` and `max_concurrency` can name an endpoint from `models.endpoints`.
+  Before, the daemon refused a `config.yaml` that did.
 
 ## 0.1.33 (2026-12-26)
 
