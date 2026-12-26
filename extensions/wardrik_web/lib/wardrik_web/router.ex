@@ -95,8 +95,7 @@ defmodule WardrikWeb.Router do
               doc: """
               The function component that lists the pages in the sidebar in place of the dashboard's own
               list, as `{module, function}`. It gets the page's assigns, with the page's path in
-              `@here`. On the chat page, the `@chats` slot holds the person's conversations and the
-              agents to chat with. On the other pages, `@chats` is empty.
+              `@here`. `@chats` is always empty, because the chat page lists the chats itself.
               """
             ],
             topbar: [

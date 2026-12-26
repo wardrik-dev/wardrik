@@ -20,7 +20,7 @@ defmodule WardrikWeb.ChatTest do
         if(asked == id, do: input, else: last)
       end)
 
-  test "lists the agents to chat with, under the links to the other pages", %{conn: conn} do
+  test "lists the agents to chat with in a menu on the page, not in the sidebar", %{conn: conn} do
     bo = Plug.Test.init_test_session(build_conn(), %{"user" => "bo"})
     {:ok, view, html} = live(bo, "/ops/chat")
 
@@ -31,13 +31,15 @@ defmodule WardrikWeb.ChatTest do
     assert has_element?(view, ~s(.side a.nav[href="/ops/approvals"]), "Approvals")
 
     {:ok, chat, _html} = live(conn, "/ops/chat/triage")
-    assert has_element?(chat, ~s(.side a.nav.on[href="/ops/chat/triage"]))
-    refute has_element?(chat, ~s(.side a.nav.on[href="/ops/chat"]))
+    assert has_element?(chat, ~s(#agent-menu a[href="/ops/chat/triage"][aria-current]))
+    assert has_element?(chat, ~s{#agent-menu a[href="/ops/chat/digest"]:not([aria-current])})
+    refute has_element?(chat, ~s(.side a[href="/ops/chat/triage"]))
+    assert has_element?(chat, ~s(.side a.nav.on[href="/ops/chat"]))
     assert has_element?(chat, ~s(.side a.nav[href="/ops/audit"]), "Audit")
 
     {:ok, dashboard, _html} = live(conn, "/ops")
     assert has_element?(dashboard, ~s(a.nav[href="/ops/chat"]), "Chat")
-    refute has_element?(dashboard, ".side .chats")
+    refute has_element?(dashboard, ".picker")
   end
 
   test "sends a click on an agent's surface as the person's message", %{conn: conn} do
@@ -75,7 +77,7 @@ defmodule WardrikWeb.ChatTest do
     {:ok, view, html} = live(conn, "/ops/chat/triage")
 
     assert html =~ "File the flaky test"
-    assert html =~ "<h1>Triage desk"
+    assert has_element?(view, "h1 button.pick-agent", "Triage desk")
     assert html =~ ~s(placeholder="Message Triage desk")
     assert html =~ "<p>Opening an issue.</p>"
     assert html =~ ~s(<div class="table-scroll"><table>)
@@ -170,7 +172,7 @@ defmodule WardrikWeb.ChatTest do
     {:ok, view, _html} = live(conn, "/ops/chat/triage")
 
     view
-    |> element(".side .agent.open button.new")
+    |> element("button.pick-new")
     |> render_click()
 
     assert {path, _flash} = assert_redirect(view)
@@ -182,18 +184,18 @@ defmodule WardrikWeb.ChatTest do
     assert html =~ conversation
   end
 
-  test "counts the calls waiting for approval in the sidebar and the tab's title", %{conn: conn} do
+  test "counts the calls waiting for approval in the menus and the tab's title", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/chat/triage")
 
-    assert has_element?(view, ~s(.side a[href="/ops/chat/triage"] .count), "1")
-    refute has_element?(view, ~s(.side a[href="/ops/chat/digest"] .count))
+    assert has_element?(view, ~s(#agent-menu a[href="/ops/chat/triage"] .count), "1")
+    refute has_element?(view, ~s(#agent-menu a[href="/ops/chat/digest"] .count))
     assert page_title(view) =~ "(1) Triage desk"
 
     # The open chat shows its own call in line, not as a link to elsewhere.
     refute has_element?(view, ".elsewhere a")
 
     send(view.pid, :refresh)
-    assert has_element?(view, ~s(.side a[href="/ops/chat/triage"] .count), "1")
+    assert has_element?(view, ~s(#agent-menu a[href="/ops/chat/triage"] .count), "1")
   end
 
   test "links calls waiting in other chats", %{conn: conn} do
@@ -527,19 +529,22 @@ defmodule WardrikWeb.ChatTest do
     assert {:error, {:live_redirect, %{to: to}}} = live(conn, "/ops/chat")
     assert to == "/ops/chat/digest?conversation=#{latest}"
 
-    {:ok, view, html} = live(conn, "/ops/chat/triage")
-    assert has_element?(view, ~s(.side a.thread[href="#{to}"]), "Digest for day 0")
-    assert html =~ "2 older"
-    assert has_element?(view, "details#chat-recent:not([open]) a.thread")
-    assert has_element?(view, "details#chat-agents:not([open]) .agent")
-    assert has_element?(view, ".side button.start[phx-value-agent=triage]", "New chat")
+    {:ok, view, _html} = live(conn, "/ops/chat/triage")
+    assert has_element?(view, ~s(#chat-menu a.thread[href="#{to}"]), "Digest for day 0")
+    refute has_element?(view, ".side a.thread")
+
+    {:ok, view, _html} = live(conn, to)
+    assert has_element?(view, "button.pick-agent", "digest")
+    assert has_element?(view, "button.pick-chat", "Digest for day 0")
+    assert has_element?(view, ~s(#chat-menu a[href="#{to}"][aria-current="page"]))
 
     view
     |> element("#chat-search")
     |> render_change(%{"search" => "day 11"})
 
-    assert has_element?(view, ".side a.thread", "Digest for day 11")
-    refute has_element?(view, ~s(.side a.thread[href="#{to}"]))
+    assert has_element?(view, "#chat-menu a.thread", "Digest for day 11")
+    refute has_element?(view, ~s(#chat-menu a.thread[href="#{to}"]))
+    assert has_element?(view, "button.pick-chat", "Digest for day 0")
 
     html =
       view

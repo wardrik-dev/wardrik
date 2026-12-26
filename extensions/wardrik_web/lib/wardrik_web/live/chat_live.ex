@@ -5,6 +5,7 @@ defmodule WardrikWeb.ChatLive do
   import WardrikWeb.Components
 
   alias Wardrik.Error
+  alias WardrikWeb.ChatPicker
   alias WardrikWeb.Follow
   alias WardrikWeb.Timeline
 
@@ -20,18 +21,18 @@ defmodule WardrikWeb.ChatLive do
     socket =
       socket
       |> assign(agent: params["agent"], conversation: params["conversation"])
-      |> assign(read: nil, waiting: [], search: "")
+      |> assign(read: nil, waiting: [], search: "", title: "Chats")
       |> Timeline.init()
       |> refresh()
 
-    {:ok, open(socket), layout: {WardrikWeb.Layouts, :chat}}
+    {:ok, open(socket)}
   end
 
   # The agents to chat with, the calls waiting on a person, and the tab's title, which counts them.
   defp refresh(socket) do
     socket =
       socket
-      |> chats()
+      |> list_agents()
       |> list_recent()
       |> waiting()
 
@@ -57,7 +58,7 @@ defmodule WardrikWeb.ChatLive do
     push_navigate(socket, to: path)
   end
 
-  defp open(%{assigns: %{agent: nil, chats: [%{id: agent}]}} = socket),
+  defp open(%{assigns: %{agent: nil, agents: [%{id: agent}]}} = socket),
     do: push_navigate(socket, to: WardrikWeb.path(socket.assigns.dashboard, ["chat", agent]))
 
   defp open(%{assigns: %{agent: nil}} = socket), do: assign(socket, live: false, stopped: nil)
@@ -138,7 +139,7 @@ defmodule WardrikWeb.ChatLive do
 
   defp read(scope, input), do: Wardrik.Scope.run(scope, "agent.read", input)
 
-  defp chats(socket) do
+  defp list_agents(socket) do
     %{scope: scope, agent: agent} = socket.assigns
 
     case Wardrik.Scope.run(scope, "agents.list", %{}) do
@@ -149,16 +150,16 @@ defmodule WardrikWeb.ChatLive do
           |> add_open(agent)
 
         names = socket.assigns.names.(ids)
-        chats = for id <- ids, do: %{id: id, name: Map.get(names, id, id)}
+        agents = for id <- ids, do: %{id: id, name: Map.get(names, id, id)}
 
         socket
-        |> assign(:chats, Enum.sort_by(chats, & &1.name))
+        |> assign(:agents, Enum.sort_by(agents, & &1.name))
         |> assign(:agent_names, names)
         |> assign(:name, Map.get(names, agent, agent))
 
       {:error, error} ->
         socket
-        |> assign(chats: [], agent_names: %{}, name: agent)
+        |> assign(agents: [], agent_names: %{}, name: agent)
         |> put_flash(:error, error.message)
     end
   end
@@ -174,7 +175,9 @@ defmodule WardrikWeb.ChatLive do
 
     case Wardrik.Scope.run(scope, "conversations.list", input) do
       {:ok, %{"conversations" => conversations}} ->
-        assign(socket, :recent, conversations)
+        socket
+        |> assign(:recent, conversations)
+        |> name_chat()
 
       {:error, error} ->
         socket
@@ -183,6 +186,15 @@ defmodule WardrikWeb.ChatLive do
     end
   end
 
+  # A search lists other chats, so the open chat keeps the title it had.
+  defp name_chat(%{assigns: %{search: ""}} = socket) do
+    %{recent: recent, agent: agent, conversation: id} = socket.assigns
+    chat = Enum.find(recent, %{"title" => "Chats"}, &(&1["agent"] == agent and &1["id"] == id))
+    assign(socket, :title, chat["title"])
+  end
+
+  defp name_chat(socket), do: socket
+
   defp put_search(input, ""), do: input
   defp put_search(input, search), do: Map.put(input, "query", search)
 
@@ -190,15 +202,15 @@ defmodule WardrikWeb.ChatLive do
   def render(%{agent: nil} = assigns) do
     ~H"""
     <.head title="Chat" lead="Pick an agent to chat with." />
-    <div :if={@chats == []} class="card empty">
+    <div :if={@agents == []} class="card empty">
       There's no agent to chat with yet.
     </div>
-    <div :if={@chats != []} class="card">
+    <div :if={@agents != []} class="card">
       <table class="list pick">
         <tbody>
-          <tr :for={chat <- @chats}>
+          <tr :for={agent <- @agents}>
             <td class="lead">
-              <.link navigate={WardrikWeb.path(@dashboard, ["chat", chat.id])}>{chat.name}</.link>
+              <.link navigate={WardrikWeb.path(@dashboard, ["chat", agent.id])}>{agent.name}</.link>
             </td>
           </tr>
         </tbody>
@@ -210,9 +222,21 @@ defmodule WardrikWeb.ChatLive do
   def render(assigns) do
     ~H"""
     <div class="chat-page">
-      <.head title={@name} lead={@read && @read["description"]}>
-        <:badge :if={@read}><.status value={@read["status"]} /></:badge>
-        <:actions>
+      <header class="chat-head">
+        <ChatPicker.picker
+          dashboard={@dashboard}
+          agents={@agents}
+          agent={@agent}
+          name={@name}
+          names={@agent_names}
+          recent={@recent}
+          search={@search}
+          conversation={@conversation}
+          title={@title}
+          waiting={@waiting}
+        />
+        <div class="actions">
+          <.status :if={@read} value={@read["status"]} />
           <.live live={@live} stopped={@stopped} />
           <button
             id="notify-me"
@@ -231,8 +255,9 @@ defmodule WardrikWeb.ChatLive do
               WardrikWeb.path(@dashboard, ["agents", @agent], %{"conversation" => @conversation})
             }
           >Details</.link>
-        </:actions>
-      </.head>
+        </div>
+      </header>
+      <p :if={@read && @read["description"]} class="chat-lead">{@read["description"]}</p>
       <Timeline.timeline
         items={@streams.items}
         more={@more}
