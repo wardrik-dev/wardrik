@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.21 (2026-12-26)
 
 - `Wardrik.Store.Dump` copies everything a store holds to lines of text while the store is in use,
   and writes them to an empty store of any kind.

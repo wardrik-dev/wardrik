@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-26)
 
 - `endpoints` lists the names of the endpoints that agents use as models. `fallbacks` and
   `max_concurrency` can name those endpoints. Before, the gateway refused to start with an

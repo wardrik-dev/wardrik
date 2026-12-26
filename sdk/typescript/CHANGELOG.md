@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.24 (2026-12-26)
 
 - `password.set` sets the admin's password.
 - `audit.list` takes `order`, `"oldest"` or `"newest"`, and `ending_before`.
