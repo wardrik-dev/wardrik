@@ -287,6 +287,19 @@ defmodule WardrikWeb.PageChat do
     do: "The assistant couldn't save the #{noun}. #{why}"
 
   @doc """
+  Lists the links of the chat's Details menu, each as a label and a path: the conversation on the chat
+  page, then the assistant's tabs, as on the chat page. The `input` names the
+  assistant and the conversation. It's `nil`, and the list is empty, until the chat first opens.
+  """
+  @spec list_links(WardrikWeb.Dashboard.t(), map() | nil) :: [{String.t(), String.t()}]
+  def list_links(_dashboard, nil), do: []
+
+  def list_links(dashboard, %{"agent" => agent, "conversation" => conversation}) do
+    chat = WardrikWeb.path(dashboard, ["chat", agent], %{"conversation" => conversation})
+    [{"Full page", chat} | WardrikWeb.AgentLive.links(dashboard, agent, conversation)]
+  end
+
+  @doc """
   The round button at the lower right of the window that opens the chat. The button shows only when the
   person has an assistant, and it hides while the chat is open.
   """
@@ -333,6 +346,7 @@ defmodule WardrikWeb.PageChat do
   attr :shown, :list, required: true
   attr :working, :boolean, required: true
   attr :prompts, :list, required: true
+  attr :links, :list, required: true, doc: "The Details menu's links, from `list_links/2`."
 
   attr :timezone, :string,
     default: "Etc/UTC",
@@ -379,7 +393,9 @@ defmodule WardrikWeb.PageChat do
           </div>
         </div>
       </div>
-      <Timeline.composer placeholder="Ask the assistant" />
+      <Timeline.composer placeholder="Ask the assistant">
+        <:link :for={{label, path} <- @links} navigate={path}>{label}</:link>
+      </Timeline.composer>
     </aside>
     """
   end

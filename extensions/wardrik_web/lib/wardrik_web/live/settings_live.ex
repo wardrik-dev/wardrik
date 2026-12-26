@@ -599,6 +599,7 @@ defmodule WardrikWeb.SettingsLive do
       more={@more}
       shown={@shown}
       working={@chat_working}
+      links={PageChat.list_links(@dashboard, @input)}
       prompts={choose_prompts(@page.prompts, @items, @opened)}
     />
     """

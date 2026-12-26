@@ -8,7 +8,9 @@
   component, so that your app's pages and the dashboard's share one menu.
 - The new router option `:topbar` shows your own function component at the right end of the bar at the
   top of narrow screens, such as a button for notifications.
-- The button that opens the chat with the assistant is round, with an icon.
+- The chat beside a settings page has the chat page's Details menu, which opens the conversation on
+  the full page, and the assistant's runs, files and other tabs. The button that opens this chat is
+  round, with an icon.
 - An extension can add tabs to an agent's page with the new callback `c:WardrikWeb.Extension.tabs/2`,
   and `WardrikWeb.AgentTabs` lists the page's own tabs. An extension that doesn't
   `use WardrikWeb.Extension` must define `tabs/2`.

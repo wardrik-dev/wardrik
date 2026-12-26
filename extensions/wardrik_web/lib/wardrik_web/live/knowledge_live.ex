@@ -118,6 +118,7 @@ defmodule WardrikWeb.KnowledgeLive do
       more={@more}
       shown={@shown}
       working={@chat_working}
+      links={PageChat.list_links(@dashboard, @input)}
       prompts={Map.get(@page.prompts, :any, [])}
     />
     """

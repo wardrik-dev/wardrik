@@ -251,6 +251,7 @@ defmodule WardrikWeb.DeploymentLive do
       more={@more}
       shown={@shown}
       working={@chat_working}
+      links={PageChat.list_links(@dashboard, @input)}
       prompts={@prompts}
       hint="The assistant sees these settings. Ask it what one does or what to change."
     />

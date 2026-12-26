@@ -533,6 +533,7 @@ defmodule WardrikWeb.NodesLive do
       more={@more}
       shown={@shown}
       working={@chat_working}
+      links={PageChat.list_links(@dashboard, @input)}
       prompts={@prompts}
       hint="The assistant sees these nodes and agents. Ask it what the numbers mean."
     />
