@@ -416,11 +416,11 @@ details[open] > summary { margin-bottom: 6px; }
 .side .chats .none { padding: 5px 22px; font-size: 12px; color: #6b737e; }
 .side a.nav.thread { padding: 5px 10px 5px 22px; font-size: 13px; color: #8a929c; }
 .side a.nav.thread.on { color: var(--side-active); }
-.side .fold > summary { gap: 6px; padding: 14px 10px 6px; color: #7d8691; font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; }
+.side .fold > summary { padding: 14px 10px 6px; color: #e6e8eb; font-size: 14px; font-weight: 600; line-height: 21px; }
 .side .fold > summary:hover { color: #fff; }
 .side .fold[open] > summary { margin-bottom: 0; }
-.side .fold > summary::before { order: 1; width: 5px; height: 5px; margin: 0; border-width: 0 1.5px 1.5px 0; }
-.side .chats .fold > summary { padding: 8px 10px 4px 22px; }
+.side .fold > summary::before { order: 1; width: 6px; height: 6px; margin: 0 4px 0 auto; border-width: 0 1.5px 1.5px 0; border-color: var(--side-text); }
+.side .chats .fold > summary { padding: 6px 10px 4px 22px; font-size: 13px; line-height: 20px; }
 .side .chats .start { width: 100%; padding: 5px 10px 5px 22px; border: 0; border-radius: 6px; background: transparent; color: #8a929c; font: 13px var(--font); text-align: left; cursor: pointer; }
 .side .chats .start:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
 .side .chats .start:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
