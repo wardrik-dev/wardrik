@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- The sidebar lists its pages by what they are for: the work at the top, then what agents can use,
+  then rules and keys, then the deployment. Every page keeps its address.
+- The new router option `:sidebar_pages` replaces the sidebar's list of pages with your own function
+  component, so that your app's pages and the dashboard's share one menu.
+- An extension can add tabs to an agent's page with the new callback `c:WardrikWeb.Extension.tabs/2`,
+  and `WardrikWeb.AgentTabs` lists the page's own tabs. An extension that doesn't
+  `use WardrikWeb.Extension` must define `tabs/2`.
+
 ## 0.1.23 (2026-12-24)
 
 - The Computers page offers "Give an agent a computer" in the chat beside it, so a person gives an

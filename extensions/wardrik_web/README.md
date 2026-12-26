@@ -121,6 +121,7 @@ scope "/projects/:project" do
     resolver: {MyAppWeb.ProjectResolver, []},
     on_mount: [{MyAppWeb.UserAuth, :require_user}, MyAppWeb.ProjectHook],
     sidebar: {MyAppWeb.ProjectComponents, :sidebar},
+    sidebar_pages: {MyAppWeb.ProjectComponents, :pages},
     sidebar_footer: {MyAppWeb.ProjectComponents, :account},
     pause_after: :timer.minutes(25)
 end
@@ -128,6 +129,8 @@ end
 
 * `:sidebar` is the function component at the top of the sidebar. It takes the place of the
   Wardrik wordmark. Use it to link back to the rest of your app.
+* `:sidebar_pages` is the function component that lists the pages in the sidebar. It takes the place
+  of the dashboard's own list. Use it to show one menu for your app's pages and the dashboard's.
 * `:sidebar_footer` is the function component at the bottom of the sidebar. It takes the place of the
   link to the documentation. Use it to show who is signed in.
 * `:pause_after` is how long a page stays live when nobody uses it. After that time, the page
@@ -168,9 +171,9 @@ wardrik_dashboard "/wardrik",
 Your module is a `WardrikWeb.Deployment`. It has one function, which runs an operation of the daemon,
 for example over HTTP.
 
-## Add pages and panels
+## Add pages, panels and tabs
 
-Extensions add pages and panels to the dashboard. See `WardrikWeb.Extension`. Write a page
+Extensions add pages and panels to the dashboard, and tabs to an agent's page. See `WardrikWeb.Extension`. Write a page
 with `use WardrikWeb.Page`.
 
 ```elixir

@@ -18,6 +18,8 @@ defmodule WardrikWeb.Dashboard do
     * `:socket_path` - the path of the endpoint's LiveView socket.
     * `:sign_in` - where to redirect people the resolver refuses.
     * `:sidebar` - `{module, function}`, the function component at the top of the sidebar, or `nil`.
+    * `:sidebar_pages` - `{module, function}`, the function component that lists the pages in the
+      sidebar, or `nil`.
     * `:sidebar_footer` - `{module, function}`, the function component at the bottom of the sidebar, or
       `nil`.
     * `:assistant` - the `{module, function}` that returns the ID of the agent a person chats with
@@ -37,6 +39,7 @@ defmodule WardrikWeb.Dashboard do
     socket_path: "/live",
     sign_in: "/",
     sidebar: nil,
+    sidebar_pages: nil,
     sidebar_footer: nil,
     assistant: nil,
     pause_after: nil
@@ -53,6 +56,7 @@ defmodule WardrikWeb.Dashboard do
           socket_path: String.t(),
           sign_in: String.t(),
           sidebar: {module(), atom()} | nil,
+          sidebar_pages: {module(), atom()} | nil,
           sidebar_footer: {module(), atom()} | nil,
           assistant: {module(), atom()} | nil,
           pause_after: pos_integer() | nil
@@ -66,4 +70,9 @@ defmodule WardrikWeb.Dashboard do
   @spec panels(t(), WardrikWeb.Extension.slot()) :: [module()]
   def panels(%__MODULE__{extensions: extensions}, slot),
     do: Enum.flat_map(extensions, & &1.panels(slot))
+
+  @doc "Returns the tabs that the extensions add to `slot`, for the page with `assigns`."
+  @spec tabs(t(), WardrikWeb.Extension.tab_slot(), map()) :: [WardrikWeb.Extension.tab()]
+  def tabs(%__MODULE__{extensions: extensions}, slot, assigns),
+    do: Enum.flat_map(extensions, & &1.tabs(slot, assigns))
 end

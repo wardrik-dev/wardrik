@@ -35,6 +35,9 @@ defmodule WardrikWeb.Test.Extension do
   def panels(:agents), do: [WardrikWeb.Test.Panel]
   def panels(:secrets), do: [WardrikWeb.Test.OwnerPanel]
   def panels(_slot), do: []
+
+  @impl WardrikWeb.Extension
+  def tabs(:agent, %{agent: agent}), do: [{"Overview", "/overview/#{agent}"}]
 end
 
 defmodule WardrikWeb.Test.ExtraLive do
@@ -63,6 +66,13 @@ defmodule WardrikWeb.Test.Sidebar do
   use Phoenix.Component
 
   def top(assigns), do: ~H"<b>Project of {@scope.principal.id}</b>"
+
+  def pages(assigns) do
+    ~H"""
+    <b class="here">{@here}</b>
+    <div :if={@chats != []} class="own-chats">{render_slot(@chats)}</div>
+    """
+  end
 
   def account(assigns), do: ~H"<b>Signed in as {@scope.principal.id}</b>"
 end
@@ -110,6 +120,7 @@ defmodule WardrikWeb.Test.Router do
       resolver: {WardrikWeb.Test.Resolver, WardrikWeb.Test.Server},
       live_session: :project,
       sidebar: {WardrikWeb.Test.Sidebar, :top},
+      sidebar_pages: {WardrikWeb.Test.Sidebar, :pages},
       sidebar_footer: {WardrikWeb.Test.Sidebar, :account},
       pause_after: :timer.minutes(10)
     )
