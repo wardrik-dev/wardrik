@@ -19,6 +19,8 @@
   the newest entries at the top.
 - `models.gateway`'s `fallbacks` and `max_concurrency` can name an endpoint from `models.endpoints`.
   Before, the daemon refused a `config.yaml` that did.
+- `wardrik audit` lists the newest changes first, also with `--json`. `--limit` sets how many, 100 by
+  default, and `--before` lists the ones before them. It listed only the oldest 100 before.
 
 ## 0.1.33 (2026-12-26)
 
