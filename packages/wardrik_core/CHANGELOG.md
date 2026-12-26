@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.13 (2026-12-26)
 
 - An agent whose Anthropic model answers with thinking keeps running. Before, the agent crashed as it
   saved the answer, so it restarted and asked the model again.

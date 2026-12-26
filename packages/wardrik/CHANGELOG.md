@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.22 (2026-12-26)
 
 - `wardrik.message.completed` and `wardrik.evaluation.completed` say in `usage.cache_read` how many
   of the input tokens the provider read from its cache.

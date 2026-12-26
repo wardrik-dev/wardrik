@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.19 (2026-12-26)
 
 - `wardrik.message.completed` names the provider of the model that answered in `provider.name`, so an
   agent whose `model` is an endpoint, or whose call moved to a fallback, shows the model it used.
