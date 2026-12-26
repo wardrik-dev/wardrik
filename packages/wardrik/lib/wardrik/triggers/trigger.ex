@@ -41,6 +41,12 @@ defmodule Wardrik.Triggers.Trigger do
       `Wardrik.Triggers.resume/2`.
     * `feed` - an RSS or Atom feed URL, or a list of them. Asks only about new entries. See
       `Wardrik.Triggers.Feed`.
+    * `history` - what each run sees of the agent's earlier messages. `"keep"` (default) asks in
+      the agent's conversation, so each run sees the runs and messages before it. `"clear"` asks
+      each run in a conversation of its own, so each run starts with no history. A trigger with
+      `"clear"` has no `ask_in`.
+    * `ask_in` - the ID of the conversation each run asks in. Unset, runs ask in the agent's main
+      conversation.
 
   Every other source given to `decode/2` adds a key of its own. See `Wardrik.Triggers.Source`.
   """
@@ -67,6 +73,7 @@ defmodule Wardrik.Triggers.Trigger do
     timezone: "Etc/UTC",
     overlap: :skip,
     missed: :run_once,
+    history: :keep,
     jitter: 0
   ]
 
@@ -90,6 +97,7 @@ defmodule Wardrik.Triggers.Trigger do
           timezone: String.t(),
           overlap: :skip | :queue | :settle,
           missed: :run_once | :skip,
+          history: :keep | :clear,
           jitter: non_neg_integer()
         }
 
@@ -97,9 +105,10 @@ defmodule Wardrik.Triggers.Trigger do
   @type status() :: :asked | :nothing_new | :unmatched | :busy | :no_agent | :missed | :failed
 
   @keys ~w(name every at timezone prompt prompt_file overlap missed jitter max_failures webhook
-             ask_in)
+             ask_in history)
   @overlaps %{"skip" => :skip, "queue" => :queue, "settle" => :settle}
   @missed %{"run_once" => :run_once, "skip" => :skip}
+  @histories %{"keep" => :keep, "clear" => :clear}
   @verifies %{"shared" => :shared, "standard" => :standard, "hmac" => :hmac}
 
   @doc """
@@ -138,6 +147,8 @@ defmodule Wardrik.Triggers.Trigger do
          {:ok, missed} <- choice(fields, "missed", @missed, :run_once),
          {:ok, polled} <- read_source(fields, sources, clock),
          :ok <- ask_in(fields["ask_in"]),
+         {:ok, history} <- choice(fields, "history", @histories, :keep),
+         :ok <- check_history(history, fields["ask_in"]),
          :ok <- max_failures(fields["max_failures"]) do
       {:ok,
        %__MODULE__{
@@ -152,6 +163,7 @@ defmodule Wardrik.Triggers.Trigger do
          timezone: Map.get(fields, "timezone", zone),
          overlap: overlap,
          missed: missed,
+         history: history,
          jitter: Map.get(fields, "jitter", 0),
          max_failures: fields["max_failures"],
          polled: polled
@@ -176,7 +188,8 @@ defmodule Wardrik.Triggers.Trigger do
       "jitter" => if(trigger.jitter > 0, do: trigger.jitter),
       "max_failures" => trigger.max_failures,
       "webhook" => encode_webhook(trigger.webhook),
-      "ask_in" => trigger.ask_in
+      "ask_in" => trigger.ask_in,
+      "history" => encode_history(trigger.history)
     }
 
     source_fields = encode_source(trigger.polled)
@@ -250,6 +263,16 @@ defmodule Wardrik.Triggers.Trigger do
   defp ask_in(nil), do: :ok
   defp ask_in(conversation) when is_binary(conversation) and conversation != "", do: :ok
   defp ask_in(_conversation), do: {:error, "ask_in is a conversation's ID, as text"}
+
+  defp check_history(:clear, conversation) when is_binary(conversation),
+    do:
+      {:error,
+       "a trigger with history clear asks each run in a new conversation, so it has no ask_in"}
+
+  defp check_history(_history, _conversation), do: :ok
+
+  defp encode_history(:keep), do: nil
+  defp encode_history(:clear), do: "clear"
 
   defp max_failures(nil), do: :ok
   defp max_failures(count) when is_integer(count) and count > 0, do: :ok

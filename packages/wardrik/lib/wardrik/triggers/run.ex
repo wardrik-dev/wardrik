@@ -208,9 +208,17 @@ defmodule Wardrik.Triggers.Run do
       instructions: instructions,
       trigger: trigger.name,
       overlap: trigger.overlap,
-      conversation: trigger.ask_in
+      conversation: choose_conversation(trigger)
     }
   end
+
+  defp choose_conversation(%Trigger{history: :clear, name: name}) do
+    random = :crypto.strong_rand_bytes(5)
+    suffix = Base.encode32(random, case: :lower, padding: false)
+    name <> "-" <> suffix
+  end
+
+  defp choose_conversation(%Trigger{history: :keep, ask_in: conversation}), do: conversation
 
   defp add_outside(%Target.Ask{} = ask, outside),
     do: %{

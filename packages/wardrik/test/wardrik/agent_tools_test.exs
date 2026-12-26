@@ -284,6 +284,44 @@ defmodule Wardrik.AgentToolsTest do
     assert %{"conversation" => "C1"} = until("wardrik.run.completed")
   end
 
+  test "a trigger it sets from a conversation with history clear doesn't answer there", %{
+    fake: fake,
+    scope: scope
+  } do
+    model(fake, [
+      {"Check the queue every hour",
+       calling([
+         call("s1", "self_schedule", %{
+           "name" => "sweep",
+           "every" => "1h",
+           "prompt" => "Check the queue.",
+           "history" => "clear"
+         })
+       ])},
+      {"sweep", answer("Scheduled.")}
+    ])
+
+    define(scope, "acme/front", %{
+      "model" => @model,
+      "tools" => ["self/*"],
+      "policy" => %{"allow" => ["self_schedule"]}
+    })
+
+    run!(scope, "agent.ask", %{
+      "agent" => "acme/front",
+      "conversation" => "C1",
+      "content" => "Check the queue every hour"
+    })
+
+    until("wardrik.run.completed")
+
+    wardrik = Wardrik.Instance.fetch!(scope.wardrik)
+    triggers = Wardrik.triggers(wardrik)
+
+    assert [{%Wardrik.Triggers.Trigger{name: "sweep", history: :clear, ask_in: nil}, _next}] =
+             Wardrik.Triggers.list(triggers, "acme/front")
+  end
+
   test "brings back an answer that came while it wasn't running", %{fake: fake, scope: scope} do
     model(fake, [
       {"Ask the worker",

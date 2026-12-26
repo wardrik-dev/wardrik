@@ -8,6 +8,9 @@
   need at once, not key by key.
 - The `agents_list` tool gives each agent's `display_name`.
 - `agents.list` and `agent.read` give the `channels` an agent's definition names.
+- A trigger takes `history`, `keep` (default) or `clear`. With `clear`, each run asks the agent in a
+  new conversation of its own, so the run starts with no history. A trigger with `history: clear`
+  has no `ask_in`.
 
 ## 0.1.23 (2026-12-26)
 

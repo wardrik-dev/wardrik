@@ -284,6 +284,7 @@ defmodule Wardrik.AgentTools do
   # A trigger an agent sets itself from a conversation answers in that conversation, so a
   # follow-up asked for in a thread comes back in the thread.
   defp set_own(%{conversation: nil} = me, agent, args), do: set(me, agent, args)
+  defp set_own(me, agent, %{"history" => "clear"} = args), do: set(me, agent, args)
 
   defp set_own(%{conversation: conversation} = me, agent, args),
     do: set(me, agent, Map.put(args, "ask_in", conversation))

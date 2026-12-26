@@ -3,6 +3,8 @@
 ## Unreleased
 
 - `agents.list` and `agent.read` give the `channels` an agent's definition names.
+- `TriggerDefinition` has `history`, `"keep"` or `"clear"`. With `"clear"`, each run starts in a new
+  conversation with no history.
 
 ## 0.1.26 (2026-12-26)
 

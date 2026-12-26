@@ -8,7 +8,8 @@ defmodule Wardrik.Trigger do
     * when a service sends its `webhook` a request.
 
   Each run asks the agent in `ask_in`, a conversation of the agent's, or in the agent's own
-  conversation when it names none.
+  conversation when it names none. With `history` `:clear`, each run asks in a new conversation
+  of its own instead, so the run starts with no history.
 
   A paused trigger doesn't run. `paused` says when and why it was paused. A trigger with
   `max_failures` pauses itself after that many failed runs in a row.
@@ -30,6 +31,7 @@ defmodule Wardrik.Trigger do
       feed: "feed",
       webhook: {"webhook", Wardrik.Trigger.Webhook},
       ask_in: "ask_in",
+      history: {"history", [:keep, :clear]},
       next_at: {"next_at", :datetime},
       paused: {"paused", Wardrik.Trigger.Paused}
     ]
