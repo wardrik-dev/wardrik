@@ -77,6 +77,16 @@ defmodule WardrikDaemon.CLI.AgentsTest do
     assert listed =~ ~r/pushed\s+on a webhook\s+Look\./
   end
 
+  test "sets a trigger that starts each run with no history", context do
+    set = ["trigger", "set", "triage", "sweep", "--every", "30m", "--prompt", "Check."]
+
+    assert {0, said} = wardrik(context, set ++ ["--history", "clear"])
+    assert said =~ "Set sweep."
+
+    refused = failing(context, set ++ ["--history", "none"])
+    assert refused =~ ~s(at: "#/history")
+  end
+
   test "asks an agent, and says what it waits on", context do
     answers(context, [
       %{answer("Two cases.") | usage: %{input_tokens: 1_200, output_tokens: 34}}

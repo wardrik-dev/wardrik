@@ -4,6 +4,7 @@
 
 - A command whose output goes to a reader that stops early, such as `wardrik status | head`, now
   exits with status 0 and prints no error.
+- `wardrik trigger set` takes `--history keep` or `--history clear`.
 - `wardrik broker connect URL` links the deployment to a credential broker. You approve the link in
   your browser, and the command seals the broker's secret, writes `broker` in `config.yaml` and
   restarts the daemon. Any broker can serve the link; the accounts guide describes its steps.
