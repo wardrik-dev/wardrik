@@ -1,6 +1,10 @@
 # Wardrik
 
-Runs agents with tool policies, approval checks, spending limits, and event logs.
+Runs agents in your Elixir app, with tool policies, approvals, spending limits, and event logs.
+
+This is the library that the Wardrik server is built on. If your app isn't written in Elixir, or you
+want agents to run apart from your app, [install the server](https://docs.wardrik.tech/getting-started/install/)
+and connect to it over HTTP.
 
 ## Start in IEx
 

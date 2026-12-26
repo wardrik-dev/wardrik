@@ -31,7 +31,7 @@ linux_intel=$(sum linux-x86_64)
 
 cat <<FORMULA
 class Wardrik < Formula
-  desc "Runtime for AI agents that keep working, with approvals and budgets"
+  desc "Open-source server for running agents, with approvals and budgets"
   homepage "https://wardrik.tech"
   version "$version"
   license "Apache-2.0"

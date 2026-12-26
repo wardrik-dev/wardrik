@@ -41,6 +41,22 @@ A release reads everything that 0.1.0-rc.14 or a later release stored. Upgrading
 releases doesn't require emptying the store. The one exception is in
 [To 0.1.8](#to-018-the-knowledge-option-and-what-people-own).
 
+## What a release can change
+
+Wardrik is at 0.1. A release can still change `config.yaml`, agent files, the CLI and the HTTP API.
+
+- **What Wardrik stored:** each release is tested against data that earlier releases wrote, from
+  0.1.0-rc.14 on. You don't export or convert the store to upgrade, apart from the exception in
+  [To 0.1.8](#to-018-the-knowledge-option-and-what-people-own).
+- **Your configuration and your code:** when a release needs you to change something, this page has
+  a section that says what to change. The [changelog](https://github.com/wardrik-dev/wardrik/blob/main/packages/wardrik_daemon/CHANGELOG.md)
+  lists every change.
+- **Releases:** small releases come out often. You can skip releases, and take the steps between
+  yours and the new one together.
+- **In production:** name an exact version, such as the image tag `0.1.33`, and upgrade when you choose to.
+
+## Steps for some releases
+
 Some upgrades need a step of their own. Follow each one between your release and the new one.
 
 ### To 0.1.19: a webhook's `when`

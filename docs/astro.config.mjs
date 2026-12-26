@@ -21,7 +21,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Wardrik',
-			description: 'A self-hosted runtime for persistent AI agents, with tool permissions, approvals, and crash recovery.',
+			description: 'The open-source server for running agents. Install it once, and connect from any app.',
 			head: [
 				{
 					tag: 'script',

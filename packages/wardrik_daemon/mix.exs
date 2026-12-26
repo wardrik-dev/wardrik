@@ -7,7 +7,7 @@ defmodule WardrikDaemon.MixProject do
       version: "0.1.33",
       elixir: "~> 1.20",
       description:
-        "Wardrik as a daemon: agents from files, config.yaml, an HTTP API, and the wardrik command.",
+        "The open-source server for running agents. Install it once, and connect from any app.",
       package: package(),
       docs: [
         main: "readme",

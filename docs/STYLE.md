@@ -2,6 +2,11 @@
 
 Help developers understand Wardrik, run it, and build with it.
 
+Wardrik is the open-source server for running agents. People install it once, and connect from any app,
+in any language. Say so in these words wherever a page, a README or a package introduces Wardrik. Rules,
+approvals and recovery are the reasons to choose Wardrik, not what Wardrik is. Wardrik Cloud is managed
+Wardrik.
+
 - Lead with what the reader can accomplish, then explain how.
 - Use familiar technical terms and natural sentences. Keep the context needed to understand them.
 - Show runnable examples with prerequisites and expected results. Label partial examples and illustrative output.

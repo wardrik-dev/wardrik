@@ -7,8 +7,8 @@ defmodule WardrikCore.MixProject do
       version: "0.1.12",
       elixir: "~> 1.20",
       description:
-        "A durable agent runtime for Elixir. Agents survive a crash, wait for a person, and run " <>
-          "every call through your code.",
+        "The agent processes that Wardrik is built on. Agents survive a crash, wait for a person, " <>
+          "and run every call through your code.",
       package: package(),
       docs: docs(),
       start_permanent: Mix.env() == :prod,

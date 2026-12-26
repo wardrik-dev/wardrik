@@ -1,43 +1,83 @@
 # Wardrik
 
-Runs agents with tool policies, approval checks, spending limits, and event logs.
+**The open-source server for running agents. Install it once, and connect from any app.**
 
-- [Docs](https://docs.wardrik.tech)
-- [Install the daemon](packages/wardrik_daemon#readme)
-- [Wardrik Cloud](https://cloud.wardrik.tech), which hosts your agents for you
+Your app sends an agent a message over HTTP. Wardrik calls the model, runs the tools, and keeps the
+conversation, so that your app doesn't have to.
 
-## Layout
+- **Rules outside the prompt.** Wardrik checks every tool call against your policy before the call runs.
+- **Approvals.** A risky call waits until a person approves it, in Slack, the terminal or your app.
+- **Recovery.** An agent carries on after a crash or a restart, and doesn't repeat finished work.
+- **Budgets and records.** Each agent stops at its spending limit, and every call is logged.
 
-| Directory | What it holds |
-| --- | --- |
-| `packages/` | Wardrik itself: `wardrik`, `wardrik_core`, `wardrik_protocol` and `wardrik_daemon`, and `wardrik_a2ui`, which applies the UI that agents describe in A2UI. |
-| `extensions/` | Packages that add to Wardrik: channels, tools, harnesses, the gateway, the web dashboard. |
-| `sdk/typescript` | The TypeScript SDK, `@wardrik/sdk` on npm. |
-| `docs/` | The source of [docs.wardrik.tech](https://docs.wardrik.tech). |
+[Documentation](https://docs.wardrik.tech) · [Try it live](https://try.wardrik.tech) ·
+[Discussions](https://github.com/wardrik-dev/wardrik/discussions)
 
-Each Elixir package is its own Hex package, with its own version and CHANGELOG.
+## Install
 
-## Develop
-
-Each package takes the others from this repository. Run the gate in the package you change:
+On macOS or Linux:
 
 ```sh
-cd packages/wardrik
-mix deps.get
-mix precommit
+curl -fsSL https://wardrik.tech/install.sh | sh
 ```
 
-`WARDRIK_HEX=1` takes them from Hex instead, as publishing does.
+The script installs Wardrik, asks for a model provider and its API key, and starts the server on
+port 4747. [Install](https://docs.wardrik.tech/getting-started/install/) covers Homebrew and Docker.
 
-[AGENTS.md](AGENTS.md) holds the conventions for code, docs and pull requests.
+```sh
+wardrik ask assistant "What can you do?"
+```
 
-## Release
+## Connect your app
 
-`scripts/release.sh` publishes each package whose version isn't on Hex or npm yet, then tags it
-`<name>-v<version>`. A `wardrik_daemon-v*` tag builds the daemon's release. The Release workflow
-runs it when a release pull request merges, and waits for a maintainer to approve the run. Several
-release pull requests can merge before one approval releases them all.
+Create a token for your app, and put it in one URL:
+
+```sh
+wardrik token create my-app --subject user:default/@my-app
+export WARDRIK_URL=http://wdk_...@127.0.0.1:4747
+```
+
+Then create an agent and send it a message:
+
+```ts
+import { Wardrik } from "@wardrik/sdk";
+
+const wardrik = new Wardrik(); // reads WARDRIK_URL
+
+const { id } = await wardrik.agents.create("me", {
+  name: "support",
+  model: "anthropic:claude-haiku-4-5",
+  instructions: "Answer customers' questions in plain words.",
+});
+
+const reply = await wardrik.agent(id).reply("How do I reset my password?");
+if (reply.status === "completed") console.log(reply.text);
+```
+
+TypeScript has an [SDK](sdk/typescript#readme). Any other language can call the
+[HTTP API](https://docs.wardrik.tech/build/http-api/), which has an OpenAPI description at
+`/v1/openapi.json`.
+
+## Learn more
+
+- [Let agents call functions in your app](https://docs.wardrik.tech/build/tool-workers/)
+- [Write a policy](https://docs.wardrik.tech/concepts/policy/)
+- [Keep the store in Postgres or S3](https://docs.wardrik.tech/run/storage/)
+- [Choose a machine](https://docs.wardrik.tech/run/size-a-machine/), with measured numbers
+- [Run a cluster](https://docs.wardrik.tech/run/cluster/)
+
+[Wardrik Cloud](https://cloud.wardrik.tech) is managed Wardrik. It's in closed beta.
+
+## Embed it in an Elixir app
+
+Wardrik is written in Elixir. An Elixir app can run it in its own supervision tree instead of
+connecting to a server. See [`wardrik` on HexDocs](https://hexdocs.pm/wardrik).
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the repository's layout and how to run its checks.
+Report a vulnerability as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 
-Apache 2.0.
+[Apache 2.0](LICENSE).
