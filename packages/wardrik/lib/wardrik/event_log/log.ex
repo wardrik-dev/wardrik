@@ -8,6 +8,7 @@ defmodule Wardrik.EventLog.Log do
   @batch 100
   @settled_ms :timer.minutes(1)
   @lookahead 16
+  @logs_at_once 500
 
   @doc """
   Writes `event` at the log's next sequence number, counted in the table `:heads`. Returns the
@@ -58,6 +59,48 @@ defmodule Wardrik.EventLog.Log do
       do: {:dropped, oldest},
       else: {:ok, take(store, log, after_sequence + 1, limit)}
   end
+
+  @doc """
+  Returns the logs that moved on from the sequence number given with each: a later event was kept, or
+  retention dropped one. Reads up to #{@logs_at_once} logs at once.
+
+      Wardrik.EventLog.Log.list_newer(store, [{{"agt_1", nil}, 12}, {{"agt_2", nil}, 0}])
+      #=> [{"agt_1", nil}]
+  """
+  @spec list_newer(Wardrik.Store.t(), [{Wardrik.EventLog.log(), non_neg_integer()}]) ::
+          [Wardrik.EventLog.log()]
+  def list_newer(store, positions) do
+    positions
+    |> Enum.chunk_every(@logs_at_once)
+    |> Enum.flat_map(&find_newer(store, &1))
+  end
+
+  defp find_newer(store, positions) do
+    keys =
+      Enum.flat_map(positions, fn {log, sequence} ->
+        [index_key(log) | next_keys(log, sequence)]
+      end)
+
+    found = Wardrik.Store.lookup_many(store, keys)
+    for {log, sequence} <- positions, newer?(found, log, sequence), do: log
+  end
+
+  defp newer?(found, log, sequence),
+    do: dropped?(found[index_key(log)], sequence) or kept?(found, log, sequence)
+
+  defp dropped?({%{"dropped" => dropped}, _vsn}, sequence), do: sequence < dropped
+  defp dropped?(nil, _sequence), do: false
+
+  defp kept?(found, log, sequence) do
+    log
+    |> next_keys(sequence)
+    |> Enum.map(&Map.get(found, &1))
+    |> read_through()
+    |> Enum.any?()
+  end
+
+  defp next_keys(log, sequence),
+    do: for(next <- (sequence + 1)..(sequence + 1 + @lookahead)//1, do: key(log, next))
 
   @doc "Returns every log, or the logs of the agent `agent`: its own and its conversations'."
   @spec logs(Wardrik.Store.t(), String.t() | nil) :: [Wardrik.EventLog.log()]

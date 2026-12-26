@@ -22,7 +22,7 @@ defmodule Wardrik.Operations.Agent do
     with :ok <- Snapshot.check_known(scope.wardrik, key) do
       events = Wardrik.events(scope.wardrik)
       activity = Wardrik.EventLog.activity(events, key)
-      standing = Snapshot.standing(scope.wardrik, key, activity, check_crashed: true)
+      standing = Snapshot.read_standing(scope.wardrik, key, activity)
 
       {:ok,
        %{

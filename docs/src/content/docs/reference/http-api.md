@@ -95,10 +95,11 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
 ```json
-{"agents": [{"id": "agt_01JF8X5RQ2", "description": "Watches the incident queue.", "model": "anthropic:claude-sonnet-5", "status": "parked", "pending": 0, "node": "wardrik@box1", "conversations": 3, "last_message_at": "2026-12-20T14:09:52Z"}]}
+{"agents": [{"id": "agt_01JF8X5RQ2", "display_name": "Triage", "description": "Watches the incident queue.", "model": "anthropic:claude-sonnet-5", "status": "parked", "pending": 0, "node": "wardrik@box1", "conversations": 3, "last_message_at": "2026-12-20T14:09:52Z"}]}
 ```
 
-Each agent is listed once. It has `id`, `description`, `model`, `status`, `pending`, `node`,
+Each agent is listed once. `display_name` is its name for people to read: its definition's
+`display_name`, or else its name. It has `id`, `description`, `model`, `status`, `pending`, `node`,
 `next_run` and `spent_today`, as [Read an agent](#read-an-agent) describes them, with these
 differences:
 
@@ -168,6 +169,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WARDRIK_TO
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `display_name` | string | the agent's name for people to read: its definition's `display_name`, or its name |
 | `description` | string | what the agent is for, from its definition |
 | `model` | string | the model it runs on, from its definition or the deployment default |
 | `status` | string | `idle`, `running`, `parked` (a call is pending approval), `asleep`, `unreadable` or `crashed` (the agent crashed too often and isn't restarted automatically) |
@@ -463,7 +465,7 @@ curl $WARDRIK_URL/v1/interrupts -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
 ```json
-{"interrupts": [{"agent": {"id": "agt_01JF8X5RQ2"},
+{"interrupts": [{"agent": {"id": "agt_01JF8X5RQ2", "display_name": "Triage"},
                  "run": "0af7651916cd43dd8448eb211c80319c",
                  "since": "2026-12-19T09:00:00Z",
                  "asked": "Ana",
@@ -2119,7 +2121,7 @@ curl $WARDRIK_URL/v1/owners/acme%2F%40jon/agents -H "Authorization: Bearer $WARD
 ```
 
 ```json
-{"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", "name": "notes", "org": "acme", "owner": "acme/@jon"}
+{"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", "name": "notes", "display_name": "notes", "org": "acme", "owner": "acme/@jon"}
 ```
 
 In the definition, `workspace.shared` names other agents of the org by name. A name that is already in use returns `409`.
@@ -2148,7 +2150,7 @@ curl "$WARDRIK_URL/v1/owners/acme/agents?name=notes" -H "Authorization: Bearer $
 ```
 
 ```json
-{"agents": [{"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", "name": "notes", "org": "acme", "owner": "acme/@jon"}]}
+{"agents": [{"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", "name": "notes", "display_name": "notes", "org": "acme", "owner": "acme/@jon"}]}
 ```
 
 ## Ceilings

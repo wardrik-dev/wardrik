@@ -206,20 +206,23 @@ defmodule WardrikDaemon.Operations do
   defp perform(%{daemon: daemon, scope: scope}, "agents.find", %{"owner" => owner} = input) do
     with :ok <- Allowed.check_owner_name(owner),
          :ok <- Allowed.check_kept(owner, daemon.orgs) do
-      agents =
+      records =
         for record <- AgentRecords.in_org(daemon.store, Owners.org(owner)),
             input["name"] in [nil, record.name],
-            match?({:ok, _read}, Wardrik.run(scope, "agent.read", %{"agent" => record.id})),
-            do: encode_record(record)
+            do: record
 
-      {:ok, %{"agents" => agents}}
+      with {:ok, listed} <- list_readable(scope, records) do
+        {:ok, %{"agents" => encode_records(daemon, listed)}}
+      end
     end
   end
 
   defp perform(%{daemon: daemon, scope: scope}, "agents.create", %{"owner" => owner} = input) do
     with :ok <- Allowed.check_owned(daemon, scope, owner, {"agent.create", :agents}),
-         {:ok, record} <- CreateAgent.create(daemon, scope, {owner, Map.delete(input, "owner")}),
-         do: {:ok, encode_record(record)}
+         {:ok, record} <- CreateAgent.create(daemon, scope, {owner, Map.delete(input, "owner")}) do
+      [agent] = encode_records(daemon, [record])
+      {:ok, agent}
+    end
   end
 
   defp perform(operations, "packs.preview", input), do: Packs.preview(operations, input)
@@ -334,6 +337,26 @@ defmodule WardrikDaemon.Operations do
 
   defp config_schema, do: Map.fetch!(@operations, "config.save").input
 
-  defp encode_record(record),
-    do: %{"id" => record.id, "name" => record.name, "org" => record.org, "owner" => record.owner}
+  defp list_readable(scope, records) do
+    ids = Enum.map(records, & &1.id)
+
+    with {:ok, %{"agents" => agents}} <- Wardrik.run(scope, "agents.list", %{"agents" => ids}) do
+      listed = MapSet.new(agents, & &1["id"])
+      {:ok, Enum.filter(records, &(&1.id in listed))}
+    end
+  end
+
+  defp encode_records(%{wardrik: wardrik}, records) do
+    names = WardrikDaemon.Agents.read_display_names(wardrik, records)
+
+    for record <- records do
+      %{
+        "id" => record.id,
+        "name" => record.name,
+        "display_name" => Map.fetch!(names, record.id),
+        "org" => record.org,
+        "owner" => record.owner
+      }
+    end
+  end
 end

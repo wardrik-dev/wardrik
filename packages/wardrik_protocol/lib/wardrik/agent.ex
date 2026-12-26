@@ -17,6 +17,8 @@ defmodule Wardrik.Agent do
 
     * `:id` - the agent's ID, as your app chose it.
     * `:conversation` - the conversation's ID, or `nil` for the main one.
+    * `:display_name` - its name for people to read: its definition's `display_name`, or else the
+      one your app's `Wardrik.Resolver` gives. `nil` when it has neither.
     * `:description` - what the agent is for, from its definition.
     * `:model` - the model it runs on, from its definition or the deployment's default.
     * `:status` - `:idle`, `:running`, `:parked`, `:asleep`, `:unreadable` or `:crashed`.
@@ -47,6 +49,7 @@ defmodule Wardrik.Agent do
     fields: [
       id: "agent.id",
       conversation: "conversation",
+      display_name: "display_name",
       description: "description",
       model: "model",
       status: {"status", [:idle, :running, :parked, :asleep, :unreadable, :crashed]},

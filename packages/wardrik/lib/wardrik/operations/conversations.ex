@@ -99,16 +99,18 @@ defmodule Wardrik.Operations.Conversations do
     with {:ok, start} <- read_cursor(input["after"]) do
       filters = build_filters(scope, input)
 
+      records = list_wanted(wardrik, input)
+      visible = Visible.filter_agents(scope, %{}, Enum.map(records, & &1.agent))
+
       listed =
-        wardrik
-        |> list_wanted(input)
-        |> Enum.filter(&wanted?(scope, filters, &1))
+        records
+        |> Enum.filter(&wanted?(visible, filters, &1))
         |> Enum.sort_by(&rank/1, :desc)
         |> Enum.drop_while(&after?(&1, start))
         |> Enum.take(limit + 1)
 
       {page, next} = paginate(listed, limit)
-      {:ok, %{"conversations" => Enum.map(page, &describe(scope, &1)), "next" => next}}
+      {:ok, %{"conversations" => describe_page(scope, page), "next" => next}}
     end
   end
 
@@ -302,15 +304,22 @@ defmodule Wardrik.Operations.Conversations do
   defp shorten(text, length) when length <= @title_length, do: text
   defp shorten(text, _length), do: String.slice(text, 0, @title_length - 1) <> "…"
 
-  defp describe(%Scope{wardrik: wardrik} = scope, record) do
-    key = {record.agent, record.id}
+  defp describe_page(%Scope{wardrik: wardrik} = scope, page) do
+    keys = Enum.map(page, &{&1.agent, &1.id})
 
-    activity =
+    activities =
       wardrik
       |> Wardrik.events()
-      |> Wardrik.EventLog.activity(key)
+      |> Wardrik.EventLog.activities(keys)
 
-    %{"status" => status} = Snapshot.standing(wardrik, key, activity)
+    standings = Snapshot.list_standings(wardrik, activities)
+
+    for record <- page,
+        key = {record.agent, record.id},
+        do: describe(scope, record, {activities[key], standings[key]})
+  end
+
+  defp describe(scope, record, {activity, %{"status" => status}}) do
     waiting = Snapshot.interrupts(activity)
 
     %{
@@ -328,8 +337,8 @@ defmodule Wardrik.Operations.Conversations do
     |> Privacy.describe(scope, record.access)
   end
 
-  defp wanted?(scope, filters, record),
-    do: Visible.visible?(scope, %{}, record.agent) and Enum.all?(filters, & &1.(record))
+  defp wanted?(visible, filters, record),
+    do: record.agent in visible and Enum.all?(filters, & &1.(record))
 
   defp build_filters(scope, input) do
     input

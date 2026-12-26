@@ -448,6 +448,10 @@ export interface AgentSummary {
   id: AgentId;
   conversation?: ConversationId;
   /**
+   * The agent's name for people to read: its definition's display_name, or else the name the deployment gives it. Absent when it has neither.
+   */
+  display_name?: string;
+  /**
    * What the agent is for, from its definition.
    */
   description?: string;
@@ -919,6 +923,10 @@ export interface AgentSnapshot {
     id: AgentId;
   };
   conversation?: ConversationId;
+  /**
+   * The agent's name for people to read: its definition's display_name, or else the name the deployment gives it. Absent when it has neither.
+   */
+  display_name?: string;
   /**
    * What the agent is for, from its definition.
    */
@@ -1415,6 +1423,10 @@ export interface Interrupts {
   interrupts: {
     agent: {
       id: AgentId;
+      /**
+       * The agent's name for people to read: its definition's display_name, or else the name the deployment gives it. Absent when it has neither.
+       */
+      display_name?: string;
     };
     conversation?: ConversationId;
     /**
@@ -4104,6 +4116,10 @@ export interface AgentRecord {
    * Its name, unique in its org: letters, digits, _, . and -.
    */
   name: string;
+  /**
+   * Its name for people to read: its definition's display_name, or else its name.
+   */
+  display_name?: string;
   /**
    * The org it's in.
    */

@@ -28,6 +28,10 @@
             "properties": {
               "id": {
                 "$ref": "urn:wardrik:schema:v1:defs#/$defs/agent_id"
+              },
+              "display_name": {
+                "type": "string",
+                "description": "The agent's name for people to read: its definition's display_name, or else the name the deployment gives it. Absent when it has neither."
               }
             }
           },
@@ -63,7 +67,8 @@
       "interrupts": [
         {
           "agent": {
-            "id": "agt_01JF8X5RQ2"
+            "id": "agt_01JF8X5RQ2",
+            "display_name": "Triage"
           },
           "interrupt": {
             "id": "toolu_01",

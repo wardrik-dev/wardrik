@@ -1,6 +1,7 @@
 defmodule Wardrik.Operations.Agents do
   @moduledoc false
 
+  alias Wardrik.Definitions
   alias Wardrik.EventLog.Cursor
   alias Wardrik.EventLog.Encoder.Value
   alias Wardrik.EventLog.Runs
@@ -12,6 +13,7 @@ defmodule Wardrik.Operations.Agents do
   alias Wardrik.Operations.Running
   alias Wardrik.Operations.Snapshot
   alias Wardrik.Operations.Visible
+  alias Wardrik.Resolution
   alias Wardrik.Scope
 
   @doc "Lists the agents, each once. `conversations.list` lists their conversations."
@@ -72,37 +74,54 @@ defmodule Wardrik.Operations.Agents do
   """
   @spec interrupts(Scope.t(), map()) :: {:ok, map()}
   def interrupts(scope, input) do
-    events = Wardrik.events(scope.wardrik)
+    waiting = list_waiting(scope, input)
+    names = read_names(scope.wardrik, waiting)
 
     interrupts =
-      for key <- Visible.keys(scope, input),
-          Privacy.sees_calls?(scope, key),
-          parked = list_parked(events, key),
-          parked != [],
-          askers = find_askers(events, key),
+      for {{id, _conversation} = key, parked} <- waiting,
+          askers = find_askers(scope.wardrik, key),
+          agent = Value.put(%{"id" => id}, "display_name", names[id]),
           run <- parked,
           interrupt <- run["interrupts"],
-          do: describe_interrupt(scope, key, {run, interrupt, askers})
+          do: describe_interrupt(scope, {key, agent}, {run, interrupt, askers})
 
     {:ok, %{"interrupts" => interrupts}}
   end
 
-  defp list_parked(events, key) do
-    events
-    |> Wardrik.EventLog.activity(key)
-    |> Snapshot.list_parked()
+  defp list_waiting(%Scope{wardrik: wardrik} = scope, input) do
+    keys = Visible.keys(scope, input)
+
+    activities =
+      wardrik
+      |> Wardrik.events()
+      |> Wardrik.EventLog.activities(keys)
+
+    for key <- keys,
+        parked = Snapshot.list_parked(activities[key]),
+        parked != [],
+        Privacy.sees_calls?(scope, key),
+        do: {key, parked}
   end
 
-  defp find_askers(events, key) do
-    {runs, _cursor} = Wardrik.EventLog.view(events, key, Runs)
+  defp read_names(wardrik, waiting) do
+    ids = for {{id, _conversation}, _parked} <- waiting, uniq: true, do: id
+    definitions = Definitions.fetch_many(wardrik, ids)
+    Resolution.read_display_names(wardrik, definitions)
+  end
+
+  defp find_askers(wardrik, key) do
+    {runs, _cursor} =
+      wardrik
+      |> Wardrik.events()
+      |> Wardrik.EventLog.view(key, Runs)
 
     runs
     |> Runs.runs()
     |> Map.new(&{&1.id, &1.source})
   end
 
-  defp describe_interrupt(scope, {agent, conversation} = key, {run, interrupt, askers}) do
-    %{"agent" => %{"id" => agent}, "interrupt" => interrupt}
+  defp describe_interrupt(scope, {{_id, conversation} = key, agent}, {run, interrupt, askers}) do
+    %{"agent" => agent, "interrupt" => interrupt}
     |> Snapshot.conversation(conversation)
     |> Conversations.put_title(scope, key)
     |> Value.put("run", run["run"])
@@ -115,11 +134,12 @@ defmodule Wardrik.Operations.Agents do
   def events(scope, input) do
     with {:ok, opts} <- Snapshot.paging(input),
          {:ok, page} <- Snapshot.page(scope, Visible.logs(input), opts) do
+      visible = Visible.filter_agents(scope, input, Enum.map(page.events, &Visible.agent_id/1))
+
       events =
         page.events
         |> Enum.filter(fn event ->
-          Visible.visible?(scope, input, Visible.agent_id(event)) and
-            Snapshot.typed?(event, input["types"])
+          Visible.agent_id(event) in visible and Snapshot.typed?(event, input["types"])
         end)
         |> Privacy.filter_events(scope)
 
@@ -155,7 +175,9 @@ defmodule Wardrik.Operations.Agents do
 
   defp visible_cursor(scope, input, text) do
     {:ok, cursor} = Cursor.decode(text)
-    encode(cursor, &Visible.visible?(scope, input, &1))
+    agents = for {{agent, _conversation}, _sequence} <- cursor, do: agent
+    visible = Visible.filter_agents(scope, input, agents)
+    encode(cursor, &(&1 in visible))
   end
 
   defp encode(cursor, visible?),

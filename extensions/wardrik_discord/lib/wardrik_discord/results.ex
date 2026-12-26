@@ -2,10 +2,11 @@ defmodule WardrikDiscord.Results do
   @moduledoc """
   Shows what an operation returned, as the answer to a slash command.
 
-    * A result that holds one list shows each item on a line: its ID or name in bold, then its
+    * A result that holds one list shows each item on a line: its display name, ID or name in bold, then its
       other plain values. An empty list says so.
     * Any other result shows each plain value on a line, under its name.
-    * A value that is a list or an object shows as JSON.
+    * An agent shows as its display name and its ID.
+    * Any other value that is a list or an object shows as JSON.
     * A `url` gets a button that opens it, and a `code` shows for a device sign-in.
 
   The answer is clipped to one message.
@@ -14,7 +15,7 @@ defmodule WardrikDiscord.Results do
   alias WardrikDiscord.Components
   alias WardrikDiscord.Text
 
-  @labels ~w(id name provider agent title key)
+  @labels ~w(display_name id name provider agent title key)
   @max_item 300
 
   @doc """
@@ -69,6 +70,9 @@ defmodule WardrikDiscord.Results do
 
   defp describe_value(value) when is_binary(value), do: Text.escape(value)
   defp describe_value(nil), do: "-"
+
+  defp describe_value(%{"id" => id, "display_name" => name}),
+    do: "#{Text.escape(name)} (#{Text.code(id)})"
 
   defp describe_value(value) when is_map(value) or is_list(value) do
     value

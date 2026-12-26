@@ -44,10 +44,13 @@ defmodule Wardrik.Operations.Visible do
     saved = WardrikCore.list(agents)
     ids = Definitions.ids(wardrik)
 
-    (saved ++ Enum.map(ids, &{&1, nil}))
-    |> Enum.uniq()
-    |> Enum.sort()
-    |> Enum.filter(fn {agent, _conversation} -> visible?(scope, input, agent) end)
+    keys =
+      (saved ++ Enum.map(ids, &{&1, nil}))
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    allowed = filter_agents(scope, input, Enum.map(keys, &elem(&1, 0)))
+    Enum.filter(keys, fn {agent, _conversation} -> agent in allowed end)
   end
 
   defp paginate(keys, limit) when length(keys) > limit do
@@ -91,6 +94,19 @@ defmodule Wardrik.Operations.Visible do
   @spec visible?(Scope.t(), map(), String.t()) :: boolean()
   def visible?(scope, input, id),
     do: named?(input, id) and Wardrik.Authorizer.allows?(scope, {:agent, id})
+
+  @doc "Returns those of the agents `ids` that `input` names and `scope` may see."
+  @spec filter_agents(Scope.t(), map(), [String.t()]) :: MapSet.t(String.t())
+  def filter_agents(scope, input, ids) do
+    named =
+      for id <- Enum.uniq(ids),
+          named?(input, id),
+          do: {:agent, id}
+
+    scope
+    |> Wardrik.Authorizer.filter_allowed(named)
+    |> MapSet.new(fn {:agent, id} -> id end)
+  end
 
   @doc "Returns the ID of the agent whose log holds `event`."
   @spec agent_id(map()) :: String.t()

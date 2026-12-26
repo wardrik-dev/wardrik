@@ -18,6 +18,10 @@
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/conversation_id",
       "description": "In what agent.spawn and agent.stop answer for a conversation, its ID. Absent in agents.list, which lists each agent once."
     },
+    "display_name": {
+      "type": "string",
+      "description": "The agent's name for people to read: its definition's display_name, or else the name the deployment gives it. Absent when it has neither."
+    },
     "description": {
       "type": "string",
       "description": "What the agent is for, from its definition."
@@ -81,6 +85,7 @@
   "examples": [
     {
       "id": "agt_01JF8X5RQ2",
+      "display_name": "Triage",
       "status": "parked",
       "pending": 0
     }

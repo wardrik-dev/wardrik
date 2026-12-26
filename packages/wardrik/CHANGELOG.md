@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `agents.list`, `agent.read` and `interrupts.list` give each agent's `display_name`: its definition's, or else the
+  one its `Wardrik.Resolver` gives.
+- `Wardrik.Resolver` has an optional callback, `names/2`, which returns the display names of many agents
+  at once. Without it, a list resolves each agent that has no `display_name`.
+- `Wardrik.Authorizer` has an optional callback, `authorize_many/2`, which decides many requests at once.
+  Without it, a list calls `authorize/2` for each agent.
+- `agents.list`, `conversations.list`, `interrupts.list`, `events.list` and `deployment.nodes` read
+  what they need for all the agents at once, so the number of reads from the store doesn't grow with
+  the number of agents.
+
 ## 0.1.22 (2026-12-26)
 
 - A chat app offers an agent without a `display_name` by the name its `Wardrik.Resolver` gives, not

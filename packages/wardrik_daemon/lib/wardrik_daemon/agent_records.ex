@@ -57,6 +57,19 @@ defmodule WardrikDaemon.AgentRecords do
     end
   end
 
+  @doc "Returns the records of the agents `ids`, by ID, in one read. An agent without one is left out."
+  @spec fetch_many(Wardrik.Store.t(), [String.t()]) :: %{String.t() => t()}
+  def fetch_many(_store, []), do: %{}
+
+  def fetch_many(store, ids) do
+    keys = Enum.map(ids, &record_key/1)
+
+    store
+    |> records()
+    |> Wardrik.Store.lookup_many(keys)
+    |> Map.new(fn {_key, {record, _vsn}} -> {record.id, record} end)
+  end
+
   @doc "Returns the record of the agent called `name` in `org`, or `:error` if there's none."
   @spec fetch_by_name(Wardrik.Store.t(), String.t(), String.t()) :: {:ok, t()} | :error
   def fetch_by_name(store, org, name) do

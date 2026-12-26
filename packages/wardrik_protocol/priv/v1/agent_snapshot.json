@@ -29,6 +29,10 @@
     "conversation": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/conversation_id"
     },
+    "display_name": {
+      "type": "string",
+      "description": "The agent's name for people to read: its definition's display_name, or else the name the deployment gives it. Absent when it has neither."
+    },
     "description": {
       "type": "string",
       "description": "What the agent is for, from its definition."

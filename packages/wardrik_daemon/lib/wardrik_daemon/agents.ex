@@ -153,6 +153,23 @@ defmodule WardrikDaemon.Agents do
 
   defp same_file?(record, agent), do: AgentRecords.file?(record) and record.owner == agent.owner
 
+  @doc """
+  Returns the names that people see for the agents of `records`, by ID, in the Wardrik named
+  `wardrik`: each one's definition's `display_name`, or else its record's name.
+  """
+  @spec read_display_names(atom(), [AgentRecords.t()]) :: %{String.t() => String.t()}
+  def read_display_names(wardrik, records) do
+    definitions =
+      wardrik
+      |> Wardrik.Instance.fetch!()
+      |> Wardrik.Definitions.fetch_many(Enum.map(records, & &1.id))
+
+    Map.new(records, fn %{id: id, name: name} ->
+      definition = Map.get(definitions, id, %{})
+      {id, Map.get(definition, "display_name", name)}
+    end)
+  end
+
   @doc "Returns whether the agent of `record` is gone: forgotten, or never defined."
   @spec gone?(keyword(), AgentRecords.t()) :: boolean()
   def gone?(opts, record) do

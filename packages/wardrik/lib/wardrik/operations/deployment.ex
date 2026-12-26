@@ -83,14 +83,12 @@ defmodule Wardrik.Operations.Deployment do
 
     events = Wardrik.events(wardrik)
 
+    keys = for {key, _pid} <- WardrikCore.running(agents), do: key
+
     states =
-      agents
-      |> WardrikCore.running()
-      |> Enum.map(fn {key, _pid} ->
-        activity = Wardrik.EventLog.activity(events, key)
-        Snapshot.status(activity)
-      end)
-      |> Enum.frequencies()
+      events
+      |> Wardrik.EventLog.activities(keys)
+      |> Enum.frequencies_by(fn {_key, activity} -> Snapshot.status(activity) end)
 
     {:ok,
      %{
@@ -125,9 +123,10 @@ defmodule Wardrik.Operations.Deployment do
   defp running(wardrik) do
     agents = Wardrik.agents(wardrik)
     events = Wardrik.events(wardrik)
+    running = WardrikCore.running(agents)
+    activities = Wardrik.EventLog.activities(events, Enum.map(running, &elem(&1, 0)))
 
-    for {key, pid} <- WardrikCore.running(agents),
-        do: {pid, Wardrik.EventLog.activity(events, key)}
+    for {key, pid} <- running, do: {pid, Map.fetch!(activities, key)}
   end
 
   defp busy?(%{"pending" => pending}) when pending > 0, do: true

@@ -2321,7 +2321,7 @@ export class AgentsOperations {
   /**
    * Find the agents of an owner's org, by name.
    *
-   * The agents in the owner's org that the caller may read, each with its ID, name, org and owner. A name is unique in its org, so name finds one at most. An agent the caller may not read, or one forgotten, isn't listed.
+   * The agents in the owner's org that the caller may read, each with its ID, name, display name, org and owner. A name is unique in its org, so name finds one at most. An agent the caller may not read, or one forgotten, isn't listed.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
