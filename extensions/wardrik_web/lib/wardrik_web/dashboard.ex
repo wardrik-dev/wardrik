@@ -20,6 +20,8 @@ defmodule WardrikWeb.Dashboard do
     * `:sidebar` - `{module, function}`, the function component at the top of the sidebar, or `nil`.
     * `:sidebar_pages` - `{module, function}`, the function component that lists the pages in the
       sidebar, or `nil`.
+    * `:topbar` - `{module, function}`, the function component at the right end of the bar at the top of
+      narrow screens, or `nil`.
     * `:sidebar_footer` - `{module, function}`, the function component at the bottom of the sidebar, or
       `nil`.
     * `:assistant` - the `{module, function}` that returns the ID of the agent a person chats with
@@ -40,6 +42,7 @@ defmodule WardrikWeb.Dashboard do
     sign_in: "/",
     sidebar: nil,
     sidebar_pages: nil,
+    topbar: nil,
     sidebar_footer: nil,
     assistant: nil,
     pause_after: nil
@@ -57,6 +60,7 @@ defmodule WardrikWeb.Dashboard do
           sign_in: String.t(),
           sidebar: {module(), atom()} | nil,
           sidebar_pages: {module(), atom()} | nil,
+          topbar: {module(), atom()} | nil,
           sidebar_footer: {module(), atom()} | nil,
           assistant: {module(), atom()} | nil,
           pause_after: pos_integer() | nil

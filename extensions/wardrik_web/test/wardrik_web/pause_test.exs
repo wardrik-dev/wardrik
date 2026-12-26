@@ -37,6 +37,7 @@ defmodule WardrikWeb.PauseTest do
     assert has_element?(view, "#wardrik-nav .pages .here", "/projects/acme/ops/audit")
     refute has_element?(view, "#wardrik-nav .pages a.nav")
     refute has_element?(view, "#wardrik-nav .own-chats")
+    assert has_element?(view, ".topbar .topbar-end .bell", "Notifications for /projects/acme/ops")
   end
 
   test "gives the host's list the chats, and keeps them current", %{conn: conn} do

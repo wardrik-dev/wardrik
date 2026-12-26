@@ -230,6 +230,7 @@ defmodule WardrikWeb.Layouts do
           </svg>
         </button>
         <.wordmark dashboard={@dashboard} />
+        <div :if={@dashboard.topbar} class="topbar-end"><.topbar shell={assigns} /></div>
       </header>
       <div class="scrim" phx-click={close_menu()} aria-hidden="true"></div>
       <nav class="side" id="wardrik-nav" aria-label="Dashboard" phx-click={close_menu()}>
@@ -285,6 +286,11 @@ defmodule WardrikWeb.Layouts do
     <.wordmark dashboard={@shell.dashboard} />
     """
   end
+
+  attr :shell, :map, required: true
+
+  defp topbar(%{shell: %{dashboard: %{topbar: {module, function}}} = shell}),
+    do: apply(module, function, [shell.page])
 
   attr :shell, :map, required: true
 

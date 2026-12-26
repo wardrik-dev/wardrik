@@ -74,6 +74,12 @@ defmodule WardrikWeb.Test.Sidebar do
     """
   end
 
+  def bell(assigns) do
+    ~H"""
+    <button class="bell">Notifications for {@here}</button>
+    """
+  end
+
   def account(assigns), do: ~H"<b>Signed in as {@scope.principal.id}</b>"
 end
 
@@ -121,6 +127,7 @@ defmodule WardrikWeb.Test.Router do
       live_session: :project,
       sidebar: {WardrikWeb.Test.Sidebar, :top},
       sidebar_pages: {WardrikWeb.Test.Sidebar, :pages},
+      topbar: {WardrikWeb.Test.Sidebar, :bell},
       sidebar_footer: {WardrikWeb.Test.Sidebar, :account},
       pause_after: :timer.minutes(10)
     )

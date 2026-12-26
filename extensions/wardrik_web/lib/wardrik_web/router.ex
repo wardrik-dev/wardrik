@@ -99,6 +99,15 @@ defmodule WardrikWeb.Router do
               agents to chat with. On the other pages, `@chats` is empty.
               """
             ],
+            topbar: [
+              type: {:or, [{:tuple, [:atom, :atom]}, nil]},
+              default: nil,
+              doc: """
+              The function component to show at the right end of the bar at the top of narrow screens,
+              where the sidebar is a menu, as `{module, function}`. It gets the page's assigns. Use it
+              for what a person on a phone should see without opening the menu, such as notifications.
+              """
+            ],
             sidebar_footer: [
               type: {:or, [{:tuple, [:atom, :atom]}, nil]},
               default: nil,

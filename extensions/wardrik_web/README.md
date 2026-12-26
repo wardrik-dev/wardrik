@@ -131,6 +131,8 @@ end
   Wardrik wordmark. Use it to link back to the rest of your app.
 * `:sidebar_pages` is the function component that lists the pages in the sidebar. It takes the place
   of the dashboard's own list. Use it to show one menu for your app's pages and the dashboard's.
+* `:topbar` is the function component at the right end of the bar at the top of narrow screens, where
+  the sidebar is a menu. Use it for what a person on a phone should see without opening the menu.
 * `:sidebar_footer` is the function component at the bottom of the sidebar. It takes the place of the
   link to the documentation. Use it to show who is signed in.
 * `:pause_after` is how long a page stays live when nobody uses it. After that time, the page

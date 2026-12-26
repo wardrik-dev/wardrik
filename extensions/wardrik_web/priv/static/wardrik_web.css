@@ -467,6 +467,7 @@ details[open] > summary { margin-bottom: 6px; }
     padding: 8px 12px;
   }
   .topbar .wordmark { padding: 0; }
+  .topbar-end { margin-left: auto; }
   .menu {
     display: inline-flex;
     align-items: center;
