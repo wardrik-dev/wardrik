@@ -22,6 +22,7 @@ defmodule WardrikDaemon.CLI.Help do
     "Notify targets",
     "OAuth apps",
     "Connections",
+    "Brokers",
     "Vault",
     "Tokens",
     "Daemon"

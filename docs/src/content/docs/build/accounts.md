@@ -189,6 +189,46 @@ wardrik server save notion --url https://mcp.notion.com/mcp --broker team-notion
 - A glob also covers OAuth providers and secrets whose names match. The broker then gives those
   credentials too, so use a prefix that only the broker's credentials have.
 
+### Link to a broker
+
+Some brokers let you link the deployment from the command line instead of writing `broker` by
+hand. Run `wardrik broker connect` with the broker's link URL:
+
+```sh
+wardrik broker connect https://broker.example.com/link
+```
+
+1. The command shows a link and a code. If the machine has a browser, the command opens the link.
+2. Open the link, sign in to the broker, and check that the page shows the same code. Then approve
+   the deployment.
+3. The broker gives the deployment its settings. The command seals the broker's secret in the vault
+   as `BROKER_SECRET`, writes `broker` in `config.yaml`, and restarts the daemon.
+
+The broker lists the deployment by the machine's name. To use another name, give `--name NAME`.
+If `config.yaml` already has a broker, the command asks before it replaces it. `--yes` replaces it
+without asking.
+
+A broker serves the link at one URL, in these steps:
+
+1. The command posts `{"name": "laptop"}`. The broker answers `200` with a `device_code`, a
+   `user_code`, a `verification_uri`, the seconds until the link expires as `expires_in`, and the
+   seconds to wait between polls as `interval`. The broker may also give a
+   `verification_uri_complete`, a link that carries the user code. The command opens that link if
+   the broker gives it.
+2. Every `interval` seconds, the command posts `{"device_code": "..."}`. Until the person approves,
+   the broker answers `400` with an `error`:
+   - `authorization_pending` means that the person hasn't approved yet.
+   - `slow_down` asks the command to wait 5 more seconds between polls.
+   - `access_denied` means that the person refused the link. The command stops and changes nothing.
+   - `expired_token` means that the link expired. The command stops and changes nothing.
+3. Once the person approves, the broker answers `200` with the settings that `config.yaml`'s
+   `broker` takes:
+
+   ```json
+   {"broker": {"url": "https://broker.example.com/credentials", "secret": "whsec_...",
+    "credentials": ["team-*"]}}
+   ```
+
 ## Details
 
 - Browser sign-ins redirect to `{base_url}/oauth/callback`. Register that URL with the provider.

@@ -488,7 +488,7 @@ defmodule WardrikDaemon.CLI.Packs do
          {:ok, done} <- Setup.apply(changes, cx.dirs) do
       wrote = for {:wrote, path} <- done, do: path
       say_wrote(cx, wrote)
-      reload(cx, wrote)
+      Restart.reload(cx, wrote)
     end
   end
 
@@ -543,17 +543,6 @@ defmodule WardrikDaemon.CLI.Packs do
 
   defp say_wrote(cx, wrote),
     do: Context.puts(cx, "Added the pack's local settings to #{Enum.join(wrote, ", ")}.")
-
-  defp reload(cx, wrote) do
-    token = Restart.read_token(cx)
-
-    with {:ok, answer} <- Context.call(cx, "deployment.reload", %{}) do
-      for problem <- Map.get(answer, "problems", []),
-          do: Context.puts(cx, [Owl.Data.tag("! ", :yellow), "The deployment ", problem])
-
-      if Restart.restarts?(cx, wrote), do: Restart.await(cx, token), else: :ok
-    end
-  end
 
   defp show_installed(cx, preview, installed) do
     Context.show(cx, installed, fn _installed ->
