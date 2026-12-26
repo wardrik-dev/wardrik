@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `agents.list` and `agent.read` give the `channels` an agent's definition names.
+
 ## 0.1.26 (2026-12-26)
 
 - `agents.list`, `agent.read`, `interrupts.list` and `agents.find` give each agent's `display_name`.

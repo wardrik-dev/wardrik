@@ -172,6 +172,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WARDRIK_TO
 | `display_name` | string | the agent's name for people to read: its definition's `display_name`, or its name |
 | `description` | string | what the agent is for, from its definition |
 | `model` | string | the model it runs on, from its definition or the deployment default |
+| `channels` | array of strings | the chat channels it can reply in, from its definition |
 | `status` | string | `idle`, `running`, `parked` (a call is pending approval), `asleep`, `unreadable` or `crashed` (the agent crashed too often and isn't restarted automatically) |
 | `problem` | string | while `unreadable`, the reason its saved state can't be read; while `crashed`, the kind of its last crash |
 | `crashed_at` | string | while `crashed`, when the agent last crashed |

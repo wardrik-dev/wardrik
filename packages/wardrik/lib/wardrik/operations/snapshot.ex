@@ -163,8 +163,8 @@ defmodule Wardrik.Operations.Snapshot do
   end
 
   @doc """
-  Returns the agent's `"description"` and `"model"`, from its definition, where it has them, and its
-  `"display_name"`. The model falls back to the deployment's.
+  Returns the agent's `"description"`, `"model"` and `"channels"`, from its definition, where it has
+  them, and its `"display_name"`. The model falls back to the deployment's.
   """
   @spec describe(Wardrik.t(), String.t()) :: map()
   def describe(wardrik, agent) do
@@ -180,7 +180,8 @@ defmodule Wardrik.Operations.Snapshot do
     wardrik.defaults
     |> Map.merge(definition)
     |> Map.take(["description", "model"])
-    |> Map.reject(fn {_key, value} -> is_nil(value) end)
+    |> Map.merge(Map.take(definition, ["channels"]))
+    |> Map.reject(fn {_key, value} -> value in [nil, []] end)
   end
 
   @doc "Puts `conversation` in `output`, where it's one."

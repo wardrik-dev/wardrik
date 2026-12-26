@@ -292,9 +292,9 @@ defmodule Wardrik.Vault do
   def list(vault) do
     %{store: store} = settings(vault)
 
-    store
-    |> Wardrik.Store.keys()
-    |> Enum.flat_map(fn path -> handle_list(store, path) end)
+    for {path, %Sealed{kind: kind}, _vsn} <- Wardrik.Store.entries(store),
+        [id, name] <- [String.split(path, "/")],
+        do: {decode(id), decode(name), kind}
   end
 
   @doc "Returns a new key, base64-encoded, for `:keys`."
@@ -398,13 +398,6 @@ defmodule Wardrik.Vault do
 
   defp nothing_granted(:report_refusal), do: :ok
   defp nothing_granted(_renew_or_ask), do: {:error, :not_found}
-
-  defp handle_list(store, path) do
-    case {String.split(path, "/"), Wardrik.Store.lookup(store, path)} do
-      {[id, name], {%Sealed{kind: kind}, _vsn}} -> [{decode(id), decode(name), kind}]
-      _other -> []
-    end
-  end
 
   defp scope_store(store), do: Wardrik.Store.scope(store, "wardrik_vault", format: Sealed)
 

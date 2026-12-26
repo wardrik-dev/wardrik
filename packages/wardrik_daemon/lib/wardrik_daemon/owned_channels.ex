@@ -349,11 +349,16 @@ defmodule WardrikDaemon.OwnedChannels do
   defp list_agents(%Operations{daemon: daemon}, %{owner: owner, name: name}) do
     wardrik = Wardrik.Instance.fetch!(daemon.wardrik)
 
-    for id <- Definitions.ids(wardrik),
-        {:ok, definition} <- [Definitions.fetch(wardrik, id)],
-        name in Map.get(definition, "channels", []),
-        {:ok, agent} <- [AgentRecords.fetch(daemon.store, id)],
-        owner in ["deployment", agent.org],
+    ids =
+      for {id, %{"channels" => channels}} <- Definitions.all(wardrik),
+          name in channels,
+          do: id
+
+    records = AgentRecords.fetch_many(daemon.store, ids)
+
+    for id <- ids,
+        %{org: org} = agent <- [records[id]],
+        owner in ["deployment", org],
         do: agent
   end
 

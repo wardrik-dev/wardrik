@@ -30,6 +30,13 @@
       "type": "string",
       "description": "The agent's model, from its definition or the deployment's default."
     },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Names of the chat channels the agent can reply in, from its definition. Absent when it names none."
+    },
     "status": {
       "type": "string",
       "enum": [

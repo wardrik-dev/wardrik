@@ -80,9 +80,11 @@ defmodule Wardrik.Workspace.Files do
   @doc "Returns every file in `tree`, with its path and version."
   @spec list(Wardrik.Store.t(), String.t()) :: [{String.t(), File.t(), version()}]
   def list(store, tree) do
-    for path <- paths(store, tree),
-        {:ok, file, version} <- [read(store, tree: tree, path: path)],
-        do: {path, file, version}
+    prefix = tree <> "//"
+    scoped = scope_store(store)
+
+    for {key, file, vsn} <- Wardrik.Store.entries(scoped, prefix),
+        do: {String.replace_prefix(key, prefix, ""), file, version(vsn)}
   end
 
   defp scope_store(store),

@@ -17,36 +17,33 @@ defmodule Wardrik.Chat.Installations.Stored do
   alias Wardrik.Vault.Secret
 
   @impl Wardrik.Channel.Installations
-  def fetch(%Request{channel: channel, workspace: workspace}, config) do
+  def fetch(%Request{channel: channel, workspace: workspace} = request, config) do
     store = store(config)
 
-    with %{"owner" => owner} <- Wardrik.Store.get(store, key(channel, workspace)),
-         {:ok, token} <- handle_seal(config, owner, secret(channel, workspace)) do
-      {:ok,
-       %Installation{
-         channel: channel,
-         workspace: workspace,
-         owner: owner,
-         token: token
-       }}
-    else
-      _missing -> :error
+    case Wardrik.Store.get(store, key(channel, workspace)) do
+      %{"owner" => owner} -> open(%{request | owner: owner}, config)
+      nil -> :error
+    end
+  end
+
+  defp open(%Request{channel: channel, workspace: workspace, owner: owner}, config) do
+    case handle_seal(config, owner, secret(channel, workspace)) do
+      {:ok, token} ->
+        {:ok, %Installation{channel: channel, workspace: workspace, owner: owner, token: token}}
+
+      {:error, _reason} ->
+        :error
     end
   end
 
   @impl Wardrik.Channel.Installations
-  def list_installations(%Request{channel: channel, owner: owner}, config) do
+  def list_installations(%Request{channel: channel, owner: owner} = request, config) do
     prefix = key(channel, "")
     store = store(config)
 
-    for key <- Wardrik.Store.keys(store, prefix),
-        %{"owner" => ^owner} <- [Wardrik.Store.get(store, key)],
-        {:ok, installation} <- [
-          fetch(
-            %Request{channel: channel, workspace: String.replace_prefix(key, prefix, "")},
-            config
-          )
-        ],
+    for {key, %{"owner" => ^owner}, _vsn} <- Wardrik.Store.entries(store, prefix),
+        workspace = String.replace_prefix(key, prefix, ""),
+        {:ok, installation} <- [open(%{request | workspace: workspace}, config)],
         do: installation
   end
 

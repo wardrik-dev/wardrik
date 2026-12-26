@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The rooms and pickers of a chat channel read the agents they offer in one list, not with one
+  definition read for each agent.
+- `policies.list`, a workspace's file list, a vault's list and a channel's installations read what they
+  need at once, not key by key.
+- The `agents_list` tool gives each agent's `display_name`.
+- `agents.list` and `agent.read` give the `channels` an agent's definition names.
+
 ## 0.1.23 (2026-12-26)
 
 - `agents.list`, `agent.read` and `interrupts.list` give each agent's `display_name`: its definition's, or else the
