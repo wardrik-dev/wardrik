@@ -199,6 +199,18 @@ defmodule Wardrik.Store do
     end
   end
 
+  @doc false
+  @spec list_paths(t()) :: [{String.t(), vsn()}]
+  def list_paths(%__MODULE__{adapter: adapter, config: config} = store) do
+    if Code.ensure_loaded?(adapter) and function_exported?(adapter, :versions, 2),
+      do: adapter.versions(config, ""),
+      else: for({path, _text, vsn} <- list(store, ""), do: {path, vsn})
+  end
+
+  @doc false
+  @spec lookup_paths(t(), [String.t()]) :: [{String.t(), String.t(), vsn()}]
+  def lookup_paths(%__MODULE__{} = store, paths), do: many(store, paths)
+
   defp many(%__MODULE__{adapter: adapter, config: config}, paths) do
     if Code.ensure_loaded?(adapter) and function_exported?(adapter, :lookup_many, 2),
       do: adapter.lookup_many(config, paths),

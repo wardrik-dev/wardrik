@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `wardrik dump` copies everything the store holds to a file while the daemon runs, and
+  `wardrik restore` fills an empty store from it. Use them to back up, and to move between disk,
+  Postgres and S3.
 - `WARDRIK_PASSWORD` sets the admin's password the first time the daemon starts, so an app connects
   with `http://admin:PASSWORD@HOST:4747` and no other setup. `WARDRIK_PASSWORD_FILE` reads it from a
   file. `wardrik password` and `PUT /v1/password` change it.

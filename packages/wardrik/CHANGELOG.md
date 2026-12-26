@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `Wardrik.Store.Dump` copies everything a store holds to lines of text while the store is in use,
+  and writes them to an empty store of any kind.
+
 ## 0.1.20 (2026-12-25)
 
 - Wardrik keeps each failure that had no plain words for an hour, in memory, by the key its message

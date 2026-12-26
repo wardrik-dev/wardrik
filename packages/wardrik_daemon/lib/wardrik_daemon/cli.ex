@@ -23,6 +23,7 @@ defmodule WardrikDaemon.CLI do
   alias WardrikDaemon.CLI.Command
   alias WardrikDaemon.CLI.Computers
   alias WardrikDaemon.CLI.Context
+  alias WardrikDaemon.CLI.Dump
   alias WardrikDaemon.CLI.Files
   alias WardrikDaemon.CLI.Help
   alias WardrikDaemon.CLI.Knowledge
@@ -44,6 +45,7 @@ defmodule WardrikDaemon.CLI do
   def commands,
     do:
       Admin.commands() ++
+        Dump.commands() ++
         MCP.commands() ++
         Packs.commands() ++
         Agents.commands() ++

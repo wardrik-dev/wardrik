@@ -7,7 +7,7 @@ sidebar:
 
 ## Upgrade
 
-Install the release, restart the daemon, and check the running version:
+[Back up](#back-up) first. Then install the release, restart the daemon, and check the running version:
 
 ```sh
 curl -fsSL https://wardrik.tech/install.sh | sh
@@ -193,15 +193,40 @@ can't read, and says why.
 
 Back up the vault key separately from the store. Together they decrypt every secret.
 
-A store on disk:
+Copy the store to a file while the daemon runs:
+
+```sh
+wardrik dump wardrik-$(date +%F).dump
+```
+
+The dump is the store as it was at one moment, and it works the same for a store on disk, in
+Postgres and in S3. The command checks that the file is whole before it gives the file its name.
+
+To restore, use a machine with an empty store and the same vault key:
 
 ```sh
 wardrik stop
-tar -czf wardrik-store-$(date +%F).tar.gz -C ~/.local/share/wardrik store
+wardrik restore wardrik-2026-12-26.dump
 wardrik start
 ```
 
-To restore, stop the daemon, extract the archive, and start it. Back up Postgres with `pg_dump`, and a bucket with your provider's versioning or replication.
+In Docker Compose, stop only the daemon, and restore from standard input:
+
+```sh
+docker compose exec -T wardrik wardrik dump > wardrik.dump
+
+docker compose stop wardrik
+docker compose run --rm -T wardrik restore - < wardrik.dump
+docker compose up -d
+```
+
+- Without a file name, `dump` writes to standard output, so you can compress or upload it:
+  `wardrik dump | gzip > wardrik.dump.gz`.
+- `restore` refuses a store that holds anything, a file that isn't whole, and a dump from a later
+  release than the one that runs.
+- A dump holds conversations and files in plain text. Secrets in it stay encrypted.
+- For Postgres, `pg_dump` works too. For S3, so does your provider's versioning or replication.
+- To move to another kind of store, see [Move to another store](/run/storage/#move-to-another-store).
 
 ## Details
 

@@ -108,6 +108,40 @@ defmodule WardrikDaemon.Client do
   @spec cursor(Req.Response.t()) :: String.t() | nil
   def cursor(response), do: Req.Response.get_private(response, :cursor)
 
+  @doc """
+  Reads `GET /v1/dump`, calling `write` with each part as it arrives. Returns `:ok` once the answer
+  ends. It returns `"unavailable"` only if nothing answered, so `write` was never called then.
+  """
+  @spec dump(t(), (binary() -> term())) :: :ok | error()
+  def dump(client, write) do
+    opened =
+      client
+      |> request("get", "/v1/dump", %{})
+      |> Req.merge(into: :self, receive_timeout: :infinity)
+      |> Req.request()
+
+    with {:ok, response} <- handle_open(opened, client, nil), do: write_parts(response, write)
+  end
+
+  defp write_parts(response, write) do
+    receive do
+      message ->
+        response
+        |> Req.parse_message(message)
+        |> write_part(response, write)
+    end
+  end
+
+  defp write_part({:ok, chunks}, response, write) do
+    for {:data, data} <- chunks, do: write.(data)
+    if :done in chunks, do: :ok, else: write_parts(response, write)
+  end
+
+  defp write_part(:unknown, response, write), do: write_parts(response, write)
+
+  defp write_part({:error, _exception}, _response, _write),
+    do: {:error, "internal", "The connection to the daemon ended before the dump did."}
+
   @doc "Stops reading an opened stream."
   @spec close(Req.Response.t()) :: :ok
   def close(response) do
@@ -202,23 +236,30 @@ defmodule WardrikDaemon.Client do
   end
 
   defp handle_open({:ok, %Req.Response{} = response}, client, _cursor) do
-    body =
-      Enum.join(
-        for {:data, data} <- elem(Req.parse_message(response, receive_body()), 1), do: data
-      )
-
+    body = read_body(response, "")
     answer({:ok, %{response | body: decode(body)}}, client)
   end
 
   defp handle_open(other, client, _cursor), do: answer(other, client)
 
-  defp receive_body do
+  defp read_body(response, body) do
     receive do
-      message -> message
+      message ->
+        response
+        |> Req.parse_message(message)
+        |> join_body(response, body)
     after
-      5_000 -> nil
+      5_000 -> body
     end
   end
+
+  defp join_body({:ok, chunks}, response, body) do
+    body = for {:data, data} <- chunks, into: body, do: data
+    if :done in chunks, do: body, else: read_body(response, body)
+  end
+
+  defp join_body(:unknown, response, body), do: read_body(response, body)
+  defp join_body({:error, _exception}, _response, body), do: body
 
   defp decode(body) do
     case JSON.decode(body) do
