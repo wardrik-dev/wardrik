@@ -90,7 +90,7 @@ defmodule Wardrik.ChildrenTest do
         authorizer: {Wardrik.Test.Allow, []},
         resolver: {Wardrik.Test.Owned, :"placed #{test}"},
         name: :"placed #{test}",
-        agents: [max_per_node: 2, max_memory: 95, max_cpu: 400, hibernate_after: 1]
+        agents: [max_per_node: 2, max_memory: 95, max_cpu: 1_000_000, hibernate_after: 1]
       )
 
     start_supervised!({Wardrik, wardrik}, id: :placed)
@@ -101,7 +101,12 @@ defmodule Wardrik.ChildrenTest do
       |> Module.concat(Agents)
 
     assert %{total: %{limit: 2}} = DurableServer.Supervisor.current_capacity(agents)
-    assert %{hibernate_after: 1_000} = DurableServer.Supervisor.__get_config__(agents)
+
+    assert %{hibernate_after: 1_000, ets_table: table} =
+             DurableServer.Supervisor.__get_config__(agents)
+
+    assert [{:capacity_limits, %{max_cpu: 1_000_000, max_memory: 95}}] =
+             :ets.lookup(table, :capacity_limits)
 
     for name <- ["acme/one", "acme/two"] do
       assert {:ok, _agent} =
