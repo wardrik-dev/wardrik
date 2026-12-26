@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `Wardrik.Agents.list/2` gives the `:problem` of an agent that is `:unreadable`. It was always `nil`.
 - `agents.list`, `agent.read` and `interrupts.list` give each agent's `display_name`, as `Wardrik.Agent`'s
   `:display_name` and `Wardrik.Interrupt`'s `:agent_name`.
 
