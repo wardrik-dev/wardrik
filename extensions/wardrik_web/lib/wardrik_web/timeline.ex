@@ -54,6 +54,7 @@ defmodule WardrikWeb.Timeline do
   import WardrikWeb.Components
 
   alias Phoenix.LiveView.JS
+  alias WardrikWeb.Timeline.Chunk
   alias WardrikWeb.Timeline.Surfaces
 
   @basic WardrikA2UI.Catalog.basic().id
@@ -486,7 +487,9 @@ defmodule WardrikWeb.Timeline do
   @doc """
   The conversation's messages and runs, oldest first.
 
-  `chat` shows it as a chat: no run headers, costs or models, and thinking folded away.
+  `chat` shows it as a chat: no run headers, costs or models. The agent's thinking and tool calls
+  fold into one line between the pieces of its answer, as `WardrikWeb.Timeline.Chunk` groups them.
+  A call that failed, a surface and a call that waits for a person always show.
   """
   attr :items, :any, required: true, doc: "The page's `@streams.items`."
   attr :more, :boolean, default: false, doc: "Whether older items remain: the page's `@more`."
@@ -498,6 +501,10 @@ defmodule WardrikWeb.Timeline do
 
   attr :empty, :string, default: "No messages yet."
 
+  attr :run_path, :any,
+    default: nil,
+    doc: "In a chat, a function from a run's ID to the path of the page with the whole run."
+
   @spec timeline(map()) :: Phoenix.LiveView.Rendered.t()
   def timeline(assigns) do
     ~H"""
@@ -507,7 +514,14 @@ defmodule WardrikWeb.Timeline do
       phx-update="stream"
       phx-viewport-top={@more && "older"}
     >
-      <.item :for={{id, item} <- @items} id={id} item={item} chat={@chat} timezone={@timezone} />
+      <.item
+        :for={{id, item} <- @items}
+        id={id}
+        item={item}
+        chat={@chat}
+        timezone={@timezone}
+        run_path={@run_path}
+      />
       <div class="card empty" id="timeline-empty">{@empty}</div>
     </div>
     <div id="timeline-end" phx-hook="FollowEnd" hidden></div>
@@ -519,6 +533,7 @@ defmodule WardrikWeb.Timeline do
   attr :item, :map, required: true
   attr :chat, :boolean, required: true
   attr :timezone, :string, default: "Etc/UTC"
+  attr :run_path, :any, default: nil
 
   @spec item(map()) :: Phoenix.LiveView.Rendered.t()
   def item(%{item: %{"kind" => "user"}} = assigns) do
@@ -537,10 +552,39 @@ defmodule WardrikWeb.Timeline do
     """
   end
 
+  def item(%{item: %{"kind" => "run"}, chat: true} = assigns) do
+    steps = assigns.item["steps"] || []
+    assigns = assign(assigns, chunks: Chunk.list(steps), answer: Chunk.join_answer(steps))
+
+    ~H"""
+    <article id={@id} class="msg">
+      <.chunk
+        :for={[{_step, index} | _rest] = chunk <- @chunks}
+        :key={index}
+        id={"#{@id}-step-#{index}"}
+        item={@id}
+        chunk={chunk}
+      />
+      <.outcome item={@item} />
+      <footer class="said-at">
+        <.local_time id={"#{@id}-at"} at={@item["started_at"]} zone={@timezone} class="when" />
+        <button
+          :if={@answer != "" and @item["status"] != "running"}
+          type="button"
+          class="copy"
+          data-copy={@answer}
+          title="Copy the answer as Markdown"
+        >Copy</button>
+        <.link :if={@run_path} class="to-run" navigate={open_run(@run_path, @item)}>Open the run</.link>
+      </footer>
+    </article>
+    """
+  end
+
   def item(%{item: %{"kind" => "run"}} = assigns) do
     ~H"""
     <article id={@id} class="msg">
-      <header :if={!@chat}>
+      <header>
         <span><b>Run</b> <span :if={@item["model"]} class="mono">{@item["model"]}</span></span>
         <span class="actions">
           <span>{micro_usd(@item["cost_micro_usd"])}</span>
@@ -553,24 +597,31 @@ defmodule WardrikWeb.Timeline do
         :key={index}
         id={"#{@id}-step-#{index}"}
         step={step}
-        chat={@chat}
       />
-      <div :if={@item["error"]} class="step failure">
-        <span class="pill error">error</span> {@item["error"]}
-      </div>
-      <.ask
-        :for={interrupt <- @item["interrupts"] || []}
-        :if={@item["status"] == "waiting"}
-        interrupt={interrupt}
-      />
-      <.local_time
-        :if={@chat}
-        id={"#{@id}-at"}
-        at={@item["started_at"]}
-        zone={@timezone}
-        class="when"
-      />
+      <.outcome item={@item} />
     </article>
+    """
+  end
+
+  defp open_run(run_path, %{"id" => id}) do
+    id
+    |> String.replace_prefix("run-", "")
+    |> run_path.()
+  end
+
+  attr :item, :map, required: true
+
+  # The run's error, and the calls that wait for a person.
+  defp outcome(assigns) do
+    ~H"""
+    <div :if={@item["error"]} class="step failure">
+      <span class="pill error">error</span> {@item["error"]}
+    </div>
+    <.ask
+      :for={interrupt <- @item["interrupts"] || []}
+      :if={@item["status"] == "waiting"}
+      interrupt={interrupt}
+    />
     """
   end
 
@@ -613,7 +664,11 @@ defmodule WardrikWeb.Timeline do
   @doc """
   The box to write a message in. Enter sends it and Shift+Enter starts a new line. On a
   touchscreen, Enter starts a new line and the Send button sends it. The box empties once the
-  message is sent.
+  message is sent. A message that isn't sent yet stays in the box when the page loads again in the
+  same browser tab.
+
+  In a chat, a button above the box scrolls to the newest message. It shows while the reader is
+  further up.
 
   Each `:link` slot is a link in a Details menu on the box's line, such as the agent's runs or
   files, so they are a tap away while chatting. The menu shows only when there are links.
@@ -628,6 +683,14 @@ defmodule WardrikWeb.Timeline do
   def composer(assigns) do
     ~H"""
     <form class="composer" phx-submit="ask">
+      <button
+        type="button"
+        id="jump-to-end"
+        class="jump"
+        phx-hook="JumpToEnd"
+        phx-mounted={JS.ignore_attributes(["hidden"])}
+        hidden
+      >Jump to latest ↓</button>
       <button
         :if={@link != []}
         type="button"
@@ -664,7 +727,7 @@ defmodule WardrikWeb.Timeline do
 
   @doc """
   Markdown, as HTML. Raw HTML and unsafe links in it are dropped. A table wider than the page
-  scrolls sideways in its own box.
+  scrolls sideways in its own box, and a block of code has a button that copies it.
   """
   attr :text, :string, required: true
 
@@ -674,6 +737,7 @@ defmodule WardrikWeb.Timeline do
       assigns.text
       |> MDEx.to_html!(@markdown)
       |> scroll_tables()
+      |> add_copy_buttons()
 
     assigns = assign(assigns, :html, html)
 
@@ -688,22 +752,131 @@ defmodule WardrikWeb.Timeline do
     |> String.replace("</table>", "</table></div>")
   end
 
+  @copy_code ~s(<div class="code-block"><button type="button" class="copy" data-copy-code>Copy</button><pre)
+
+  defp add_copy_buttons(html) do
+    html
+    |> String.replace("<pre", @copy_code)
+    |> String.replace("</pre>", "</pre></div>")
+  end
+
+  attr :id, :string, required: true
+  attr :item, :string, required: true
+  attr :chunk, :list, required: true
+
+  # A chunk of a run in a chat: a piece of the answer, a rejected call, or work folded into a line.
+  defp chunk(%{chunk: [{%{"type" => "text"}, _index}]} = assigns), do: show_alone(assigns)
+
+  defp chunk(%{chunk: [{%{"type" => "decision", "decision" => decision}, _index}]} = assigns)
+       when decision != "approved",
+       do: show_alone(assigns)
+
+  defp chunk(assigns) do
+    ~H"""
+    <div class="step work">
+      <details id={@id} phx-mounted={JS.ignore_attributes(["open"])}>
+        <summary>{Chunk.describe(@chunk)}</summary>
+        <div class="calls">
+          <.call
+            :for={{step, index} <- @chunk}
+            :key={index}
+            id={"#{@item}-call-#{index}"}
+            step={step}
+          />
+        </div>
+      </details>
+      <.extras :for={{step, index} <- @chunk} :key={index} id={"#{@item}-step-#{index}"} step={step} />
+    </div>
+    """
+  end
+
+  defp show_alone(%{chunk: [{step, _index}]} = assigns) do
+    assigns = assign(assigns, :step, step)
+    ~H"<.step id={@id} step={@step} />"
+  end
+
   attr :id, :string, required: true
   attr :step, :map, required: true
-  attr :chat, :boolean, required: true
+
+  # One step of folded work, as a row that opens to its details.
+  defp call(%{step: %{"type" => "thinking"}} = assigns) do
+    ~H"""
+    <details class="call" id={@id} phx-mounted={JS.ignore_attributes(["open"])}>
+      <summary><span class="name">Thinking</span></summary>
+      <div class="text thought">{@step["text"]}</div>
+    </details>
+    """
+  end
+
+  defp call(%{step: %{"type" => "decision"}} = assigns) do
+    ~H"""
+    <div class="call plain">
+      {Chunk.describe_decision(@step)}
+      <div :if={@step["note"]} class="said">{@step["note"]}</div>
+    </div>
+    """
+  end
+
+  defp call(%{step: %{"type" => "tool"}} = assigns) do
+    ~H"""
+    <details class="call" id={@id} phx-mounted={JS.ignore_attributes(["open"])}>
+      <summary>
+        <code class="name">{Chunk.name_step(@step)}</code><.status value={@step["status"]} />
+      </summary>
+      <.json value={%{"arguments" => @step["arguments"], "result" => @step["result"]}} />
+    </details>
+    """
+  end
+
+  defp call(assigns) do
+    ~H"""
+    <details class="call" id={@id} phx-mounted={JS.ignore_attributes(["open"])}>
+      <summary>
+        <code class="name">{Chunk.name_step(@step)}</code><span class="sub">{@step["tools"]} tool calls</span><.status value={
+          @step["status"]
+        } />
+      </summary>
+      <div :if={@step["prompt"]} class="text">{@step["prompt"]}</div>
+      <div :if={@step["answer"]} class="text">{@step["answer"]}</div>
+    </details>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :step, :map, required: true
+
+  # What a step shows the person whether or not its details are open.
+  defp extras(assigns) do
+    assigns =
+      assign(assigns, :sign_in, describe_sign_in_surface(assigns.id, assigns.step["result"]))
+
+    ~H"""
+    <div :if={@step["error"]} class="sub">{@step["error"]}</div>
+    <.live_component
+      :if={@sign_in}
+      module={WardrikWeb.Surface}
+      id={"#{@id}-sign-in"}
+      messages={@sign_in}
+    />
+    <.live_component
+      :for={drawn <- Map.get(@step, "drawn", [])}
+      :key={drawn["id"]}
+      module={WardrikWeb.Surface}
+      id={drawn["id"]}
+      messages={drawn["messages"]}
+    />
+    <p :for={changed <- Map.get(@step, "changed", [])} :key={changed} class="sub">
+      Changed {changed} above.
+    </p>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :step, :map, required: true
 
   defp step(%{step: %{"type" => "text"}} = assigns) do
     ~H"""
     <div class="step"><.markdown text={@step["text"]} /></div>
-    """
-  end
-
-  defp step(%{step: %{"type" => "thinking"}, chat: true} = assigns) do
-    ~H"""
-    <details class="step thinking" id={@id} phx-mounted={JS.ignore_attributes(["open"])}>
-      <summary>Thinking</summary>
-      <div class="text">{@step["text"]}</div>
-    </details>
     """
   end
 
@@ -716,31 +889,12 @@ defmodule WardrikWeb.Timeline do
   end
 
   defp step(%{step: %{"type" => "tool"}} = assigns) do
-    sign_in = describe_sign_in_surface(assigns.id, assigns.step["result"])
-    assigns = assign(assigns, :sign_in, sign_in)
-
     ~H"""
     <div class="step">
       <div class="tool">
         <span class="sub">tool</span><code>{@step["name"]}</code><.status value={@step["status"]} />
       </div>
-      <div :if={@step["error"]} class="sub">{@step["error"]}</div>
-      <.live_component
-        :if={@sign_in}
-        module={WardrikWeb.Surface}
-        id={"#{@id}-sign-in"}
-        messages={@sign_in}
-      />
-      <.live_component
-        :for={drawn <- Map.get(@step, "drawn", [])}
-        :key={drawn["id"]}
-        module={WardrikWeb.Surface}
-        id={drawn["id"]}
-        messages={drawn["messages"]}
-      />
-      <p :for={changed <- Map.get(@step, "changed", [])} :key={changed} class="sub">
-        Changed {changed} above.
-      </p>
+      <.extras id={@id} step={@step} />
       <details id={"#{@id}-calls"} phx-mounted={JS.ignore_attributes(["open"])}>
         <summary>Arguments and result</summary>
         <.json value={%{"arguments" => @step["arguments"], "result" => @step["result"]}} />
@@ -755,7 +909,7 @@ defmodule WardrikWeb.Timeline do
     ~H"""
     <div class={"step decision #{@step["decision"]}"}>
       <div class="tool">
-        <span class="sub">{describe_decision(@step)}</span>
+        <span class="sub">{Chunk.describe_decision(@step)}</span>
       </div>
       <div :if={@said} class="said">{@said}</div>
     </div>
@@ -823,19 +977,6 @@ defmodule WardrikWeb.Timeline do
 
   defp ask_code(%{"code" => code}) when is_binary(code), do: " Enter the code `#{code}` there."
   defp ask_code(_authorization), do: ""
-
-  defp describe_decision(%{"decision" => "expired"} = step),
-    do: "Nobody answered in time, so #{name_call(step)} was rejected."
-
-  defp describe_decision(%{"decision" => decision} = step),
-    do: "#{decider(step["by"])} #{decision} #{name_call(step)}."
-
-  defp decider(%{"name" => name}) when is_binary(name), do: name
-  defp decider(%{"id" => id}), do: id
-  defp decider(_nobody), do: "Someone"
-
-  defp name_call(%{"name" => nil}), do: "the call"
-  defp name_call(%{"name" => name}), do: tool_name(name)
 
   # Arguments a person can read at a glance: a few short values, none of them nested.
   defp plain?(arguments) when is_map(arguments) and map_size(arguments) in 1..6,

@@ -44,6 +44,23 @@
         this.grown.disconnect()
       }
     },
+    // Shows a button while the reader is well above the timeline's end, and takes them there.
+    JumpToEnd: {
+      mounted() {
+        const end = document.getElementById("timeline-end")
+        const box = end && end.closest("[data-follow]")
+        const scroller = box || document.scrollingElement
+        this.scrolled = box || window
+        this.watch = () => {
+          this.el.hidden = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 400
+        }
+        this.scrolled.addEventListener("scroll", this.watch, { passive: true })
+        this.el.addEventListener("click", () => { scroller.scrollTop = scroller.scrollHeight })
+        this.watch()
+      },
+      destroyed() { this.scrolled.removeEventListener("scroll", this.watch) }
+    },
+
     // Sends the composer's form on Enter; Shift+Enter makes a new line. On a touchscreen Enter
     // makes a new line and the Send button sends. Empties it once sent.
     SendOnEnter: {
@@ -54,9 +71,20 @@
           e.preventDefault()
           this.el.form.requestSubmit()
         })
-        this.handleEvent("composer:sent", () => { this.el.value = "" })
+        // A message that isn't sent yet survives a reload of the tab, for each page on its own.
+        const draft = `composer:${location.pathname}${location.search}`
+        const keep = () => {
+          if (this.el.value) sessionStorage.setItem(draft, this.el.value)
+          else sessionStorage.removeItem(draft)
+        }
+        if (!this.el.value) this.el.value = sessionStorage.getItem(draft) || ""
+        this.el.addEventListener("input", keep)
+        this.handleEvent("composer:sent", () => { this.el.value = ""; keep() })
         // A message the agent didn't get comes back, unless a new one is being written.
-        this.handleEvent("composer:unsent", ({ content }) => { if (!this.el.value) this.el.value = content })
+        this.handleEvent("composer:unsent", ({ content }) => {
+          if (!this.el.value) this.el.value = content
+          keep()
+        })
       }
     },
     // Colors the YAML in a text box as it's typed: the box is transparent over a colored copy.
@@ -282,6 +310,32 @@
     const summary = e.target.closest("summary")
     if (summary && summary.parentElement.tagName === "DETAILS") summary.parentElement.dataset.toggled = "1"
   })
+  // Copies an answer or a block of code. Browsers offer the clipboard only over HTTPS and on
+  // localhost, so elsewhere a hidden text box copies.
+  const copyText = async (text) => {
+    if (navigator.clipboard) return navigator.clipboard.writeText(text)
+    const area = document.createElement("textarea")
+    area.value = text
+    area.style.cssText = "position: fixed; opacity: 0"
+    document.body.append(area)
+    area.select()
+    const copied = document.execCommand("copy")
+    area.remove()
+    if (!copied) throw new Error("The browser didn't copy the text.")
+  }
+
+  const say = (button, text) => {
+    button.textContent = text
+    setTimeout(() => { button.textContent = "Copy" }, 1500)
+  }
+
+  document.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-copy], [data-copy-code]")
+    if (!button) return
+    const text = button.dataset.copy ?? button.parentElement.querySelector("pre").textContent
+    copyText(text).then(() => say(button, "Copied"), () => say(button, "Not copied"))
+  })
+
   // An approval card whose decision didn't reach the agent can be used again.
   window.addEventListener("phx:timeline:undecided", (e) => {
     const card = document.querySelector(`.ask[data-interrupt="${CSS.escape(e.detail.interrupt)}"]`)

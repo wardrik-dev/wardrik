@@ -239,6 +239,7 @@ defmodule WardrikWeb.ChatLive do
         chat={true}
         timezone={@timezone}
         empty={"Ask #{@name} anything."}
+        run_path={&run_path(@dashboard, @agent, @conversation, &1)}
       />
       <.live_component module={WardrikWeb.Drafts} id="drafts" chat={true} doing={doing(@read)} />
       <div class="dock">
@@ -266,6 +267,14 @@ defmodule WardrikWeb.ChatLive do
       </div>
     </div>
     """
+  end
+
+  defp run_path(dashboard, agent, conversation, run) do
+    WardrikWeb.path(dashboard, ["agents", agent], %{
+      "conversation" => conversation,
+      "tab" => "runs",
+      "run" => run
+    })
   end
 
   # What the agent does while a run goes.
