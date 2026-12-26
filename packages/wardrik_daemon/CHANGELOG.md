@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.37 (2026-12-26)
 
 - The lists of saved computers, APIs and channels read every agent's definition once for each tool, not
   one by one. `GET /v1/agents` and `GET /v1/agents/{agent}` give the `channels` an agent lists.

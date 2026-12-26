@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.21 (2026-12-26)
 
 - `agents.list` and `agent.read` give the `channels` an agent's definition names, as `Wardrik.Agent`'s
   `:channels`.
