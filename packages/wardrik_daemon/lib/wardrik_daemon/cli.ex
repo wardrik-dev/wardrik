@@ -68,7 +68,8 @@ defmodule WardrikDaemon.CLI do
   Runs the command `argv` names, as `bin/wardrik` does, then halts the VM with its exit status.
 
   Logs go to standard error, since standard output carries what the command answers, such as
-  its JSON or, for `mcp serve`, its MCP messages.
+  its JSON or, for `mcp serve`, its MCP messages. If the reader of standard output closes it, as
+  `head` does, the log drops the line that says the output closed.
   """
   @spec halt([String.t()]) :: no_return()
   def halt(argv) do
@@ -78,13 +79,26 @@ defmodule WardrikDaemon.CLI do
     :ok =
       :logger.add_handler(:default, :logger_std_h, %{handler | config: %{type: :standard_error}})
 
+    :ok = :logger.add_handler_filter(:default, :closed_output, {&drop_closed_output/2, []})
+
     {:ok, _started} = Application.ensure_all_started([:req, :req_llm, :yaml_elixir, :owl])
     status = main(argv)
     System.halt(status)
   end
 
+  defp drop_closed_output(
+         %{meta: %{mfa: {:user_drv, _function, _arity}}, msg: {_format, [:epipe]}},
+         _extra
+       ),
+       do: :stop
+
+  defp drop_closed_output(event, _extra), do: event
+
   @doc """
   Runs the command `argv` names. Returns the exit status.
+
+  If standard output closes before the command finishes, as it does when `head` has read enough,
+  the command stops there and returns `0`, because the reader got what it asked for.
 
   ## Options
 
@@ -101,6 +115,8 @@ defmodule WardrikDaemon.CLI do
       :ok -> 0
       {:error, why} -> fail(cx, why)
     end
+  catch
+    :error, :terminated -> 0
   end
 
   defp fail(cx, why) do
