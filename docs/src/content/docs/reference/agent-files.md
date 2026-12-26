@@ -268,6 +268,7 @@ triggers:
 | `overlap` | `skip` | what a run does while the agent is busy: `skip`, `queue` or `settle`; `at` and webhook triggers default to `queue`. `skip` leaves a turn that waits on a person waiting until someone answers or `approval_timeout` passes |
 | `missed` | `run_once` | after runs were missed while the daemon was down: `run_once` runs the trigger once, `skip` drops the missed runs |
 | `jitter` | `0` | the maximum random delay before a run, in seconds |
+| `history` | `keep` | what each run sees: `keep` sends each run to the agent's main conversation, with its history; `clear` starts each run in a new conversation with no history. See [start each run with no history](/build/triggers/#start-each-run-with-no-history) |
 | `max_failures` | | pauses the trigger after this many failed runs in a row; see [pause a trigger](/build/triggers/#pause-a-trigger) |
 | `feed` | | RSS or Atom URLs; the trigger sends a message only when a feed has new entries |
 | `webhook` | | instead of `every`: `secret`, `verify` (`shared`, `standard` or `hmac`), `header` and `prefix` for [`hmac`](/build/triggers/#check-an-hmac-signature), and `when`, an [expression](/reference/expressions/) on the request body that must be true for the agent to receive the request |

@@ -189,6 +189,28 @@ defmodule Wardrik.Triggers.TriggerTest do
              Trigger.decode(%{fields | "ask_in" => 7})
   end
 
+  test "keeps whether each run starts with no history, and refuses that with ask_in" do
+    fields = %{"every" => "30m", "prompt" => "Go.", "history" => "clear"}
+
+    assert {:ok, %Trigger{history: :clear} = trigger} = Trigger.decode(fields)
+    assert %{"history" => "clear"} = Trigger.encode(trigger)
+
+    kept = Map.delete(fields, "history")
+    assert {:ok, %Trigger{history: :keep} = trigger} = Trigger.decode(kept)
+
+    encoded = Trigger.encode(trigger)
+    refute Map.has_key?(encoded, "history")
+
+    assert {:error, "history is one of clear, keep"} =
+             Trigger.decode(%{fields | "history" => "none"})
+
+    assert {:error,
+            "a trigger with history clear asks each run in a new conversation, so it has no ask_in"} =
+             fields
+             |> Map.put("ask_in", "C1")
+             |> Trigger.decode()
+  end
+
   test "keeps how many failed runs in a row pause it, and says when that isn't a count" do
     fields = %{"every" => "1h", "prompt" => "Go.", "max_failures" => 3}
 

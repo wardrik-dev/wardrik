@@ -319,6 +319,43 @@ defmodule Wardrik.TriggersTest do
                       [trigger: "follow-up", overlap: :queue, labels: [], conversation: "C1"]}
     end
 
+    test "asks each run in a new conversation when it clears history", %{
+      triggers: triggers,
+      store: store
+    } do
+      soon =
+        3600
+        |> ahead()
+        |> DateTime.to_iso8601()
+
+      fields = %{
+        "name" => "sweep",
+        "at" => soon,
+        "prompt" => "Check the queue.",
+        "history" => "clear"
+      }
+
+      assert {:ok, %Trigger{history: :clear}} = Wardrik.Triggers.set(triggers, @agent, fields)
+
+      due(store, triggers, "sweep", 5)
+
+      assert_receive {:asked, @agent, "Check the queue.", opts}
+      assert "sweep-" <> _suffix = first = Keyword.fetch!(opts, :conversation)
+
+      later =
+        7200
+        |> ahead()
+        |> DateTime.to_iso8601()
+
+      {:ok, _trigger} = Wardrik.Triggers.set(triggers, @agent, %{fields | "at" => later})
+
+      due(store, triggers, "sweep", 5)
+
+      assert_receive {:asked, @agent, "Check the queue.", opts}
+      assert "sweep-" <> _suffix = second = Keyword.fetch!(opts, :conversation)
+      assert first != second
+    end
+
     test "moves its run when its time changes", %{triggers: triggers} do
       launch_at =
         3600

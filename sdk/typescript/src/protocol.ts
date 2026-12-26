@@ -668,9 +668,13 @@ export interface TriggerDefinition {
    */
   prompt_file?: string;
   /**
-   * The conversation that each run sends its message to, as a conversation ID. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread.
+   * The conversation that each run sends its message to, as a conversation ID. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread. A trigger with history clear has no ask_in.
    */
   ask_in?: string;
+  /**
+   * What each run sees of the agent's earlier messages. keep sends each run to the agent's conversation, so the run sees the runs and messages before it. clear starts each run in a new conversation of its own, so the run starts with no history. The agent's instructions, files and knowledge are the same in both. Defaults to keep.
+   */
+  history?: "keep" | "clear";
   /**
    * What happens if the agent is busy when the trigger fires. skip skips the run. queue runs it after the current turn. settle cancels a turn that is waiting for an approval and runs. If the turn isn't waiting for an approval, settle skips the run.
    */

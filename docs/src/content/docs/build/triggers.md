@@ -35,7 +35,8 @@ digest   every 0 17 * * 1-5    in 3h 12m  Write up what happened today.
 sweep    every 30m             in 29m     Check the incident queue, and say what is new.
 ```
 
-Trigger messages are added to the agent’s conversation history. See all settings in
+Trigger messages are added to the agent’s conversation history. To start each run with no
+history, see [Start each run with no history](#start-each-run-with-no-history). See all settings in
 [Agent files](/reference/agent-files/#triggers).
 
 ## On a schedule
@@ -164,6 +165,33 @@ triggers:
   [`wardrik.trigger.fired`](/reference/events/) event has status `unmatched`.
 - A body that isn't JSON is read as `null`, so an expression such as `event.action == 'completed'`
   is false for it.
+
+## Start each run with no history
+
+By default, each run of a trigger sends its message to the agent's main conversation. The run sees
+every earlier run and every message that people sent there. Set `history: clear` to start each run
+in a new conversation of its own, with no earlier messages:
+
+```yaml
+triggers:
+  - name: sweep
+    every: 30m
+    prompt: Check the incident queue, and say what is new.
+    history: clear
+```
+
+- Each run's conversation ID starts with the trigger's name, such as `sweep-k3j9q2xa`. Its title
+  is the start of the trigger's prompt. List an agent's conversations with
+  `wardrik agent conversations triage` or
+  [`GET /v1/conversations`](/reference/http-api/#list-conversations).
+- The agent keeps its instructions, its [files](/concepts/files-and-memory/) and shared knowledge
+  in every run. To carry a finding from one run to the next, the agent writes it to a file.
+- The agent writes a [digest](/reference/agent-files/#digest) of each run's conversation before it
+  sleeps, unless the agent sets `digest: false`.
+- You can't set `history: clear` together with `ask_in`, because `ask_in` names one conversation
+  for every run. If a trigger has both, it is refused with a message that says to remove one.
+- When an agent sets a trigger with `history: clear` from a chat thread, the trigger has no
+  `ask_in`, and its runs don't answer in that thread.
 
 ## Change triggers
 
