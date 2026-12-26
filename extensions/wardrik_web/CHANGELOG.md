@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The chat page names the open agent and the open chat at its top, and each name opens a menu that
+  switches it. The chat menu searches the person's chats and shows each chat's agent. The sidebar no
+  longer lists chats and agents, so the `@chats` that a `:sidebar_pages` function gets is always empty.
+
 ## 0.1.26 (2026-12-26)
 
 - The Settings page no longer says that each saved change restarts the deployment, because a change to

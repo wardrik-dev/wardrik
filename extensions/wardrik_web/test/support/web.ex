@@ -70,7 +70,7 @@ defmodule WardrikWeb.Test.Sidebar do
   def pages(assigns) do
     ~H"""
     <b class="here">{@here}</b>
-    <div :if={@chats != []} class="own-chats">{render_slot(@chats)}</div>
+    <div class="own-chats">{length(@chats)}</div>
     """
   end
 
