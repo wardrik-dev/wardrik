@@ -52,6 +52,35 @@ defmodule Wardrik.EventLog.AuditTest do
     assert %{events: [], next: 3} = Wardrik.EventLog.audit(events, after: 3)
   end
 
+  test "pages back from the newest change", %{events: events} do
+    assert %{events: []} = Wardrik.EventLog.audit(events, order: :newest)
+
+    for agent <- ["agt_1", "agt_2", "agt_3"],
+        do: :ok = Wardrik.EventLog.record(events, forget(agent))
+
+    assert %{events: [third, second], next: 2} =
+             Wardrik.EventLog.audit(events, order: :newest, limit: 2)
+
+    assert %{"sequence" => "000000000003"} = valid!(third)
+    assert %{"sequence" => "000000000002"} = second
+
+    assert %{events: [%{"sequence" => "000000000001"}], next: 1} =
+             Wardrik.EventLog.audit(events, order: :newest, before: 2)
+
+    assert %{events: []} = Wardrik.EventLog.audit(events, order: :newest, before: 1)
+  end
+
+  test "stops at the oldest change kept when it pages back", %{events: events} do
+    :ok = Wardrik.EventLog.record(events, forget("agt_1"))
+    :ok = Wardrik.EventLog.trim(events, DateTime.add(DateTime.utc_now(), 1, :day))
+    :ok = Wardrik.EventLog.record(events, forget("agt_2"))
+
+    assert %{events: [%{"subject" => "agents/agt_2"}], next: next} =
+             Wardrik.EventLog.audit(events, order: :newest)
+
+    assert %{events: []} = Wardrik.EventLog.audit(events, order: :newest, before: next)
+  end
+
   test "keeps its numbers apart from an agent named audit", %{events: events} do
     emit_stop(events, "audit")
     :ok = Wardrik.EventLog.record(events, forget("audit"))

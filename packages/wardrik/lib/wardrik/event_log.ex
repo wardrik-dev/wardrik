@@ -392,14 +392,22 @@ defmodule Wardrik.EventLog do
   end
 
   @doc """
-  Returns a page of the audit, oldest first. `next` is the last change's sequence number.
+  Returns a page of the audit, oldest first, or newest first with `order: :newest`.
 
       %{events: changes, next: next} = Wardrik.EventLog.audit(MyApp.Events, limit: 100)
       %{events: more} = Wardrik.EventLog.audit(MyApp.Events, after: next)
 
+      %{events: latest, next: older} = Wardrik.EventLog.audit(MyApp.Events, order: :newest)
+      %{events: before} = Wardrik.EventLog.audit(MyApp.Events, order: :newest, before: older)
+
+  `next` is the sequence number to pass as `:after` for the next page, or as `:before` with
+  `order: :newest`.
+
   ## Options
 
-    * `:after` - the sequence number to read after. `0` unless set.
+    * `:order` - `:oldest` (default) or `:newest` first.
+    * `:after` - oldest first, the sequence number to read after. `0` unless set.
+    * `:before` - newest first, the sequence number to read before. The end unless set.
     * `:limit` - the most changes to return. `100` unless set, and never more than `500`.
   """
   @spec audit(atom(), keyword()) :: %{events: [map()], next: non_neg_integer()}
@@ -410,7 +418,13 @@ defmodule Wardrik.EventLog do
       |> min(@max_limit)
 
     settings = settings(events)
-    {changes, next} = Audit.page(settings, Keyword.get(opts, :after, 0), limit)
+
+    {changes, next} =
+      case Keyword.get(opts, :order, :oldest) do
+        :oldest -> Audit.page(settings, Keyword.get(opts, :after, 0), limit)
+        :newest -> Audit.page_back(settings, opts[:before], limit)
+      end
+
     %{events: changes, next: next}
   end
 

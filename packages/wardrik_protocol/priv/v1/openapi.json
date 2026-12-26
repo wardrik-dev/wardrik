@@ -869,12 +869,18 @@
             "$ref": "#/components/parameters/starting_after"
           },
           {
+            "$ref": "#/components/parameters/ending_before"
+          },
+          {
+            "$ref": "#/components/parameters/audit_order"
+          },
+          {
             "$ref": "#/components/parameters/limit"
           }
         ],
         "responses": {
           "200": {
-            "description": "The changes after the sequence, oldest first.",
+            "description": "The changes after the sequence, oldest first. With order newest, the changes before the sequence, newest first.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5555,6 +5561,29 @@
         "schema": {
           "type": "integer",
           "minimum": 0
+        }
+      },
+      "ending_before": {
+        "name": "ending_before",
+        "in": "query",
+        "required": false,
+        "description": "With order newest, return events before this sequence number. Use the next value from the previous page.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "audit_order": {
+        "name": "order",
+        "in": "query",
+        "required": false,
+        "description": "oldest returns the oldest changes first, after starting_after; newest returns the newest first, before ending_before or from the end. Defaults to oldest.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "oldest",
+            "newest"
+          ]
         }
       },
       "call": {

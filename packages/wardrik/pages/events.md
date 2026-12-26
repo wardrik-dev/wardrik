@@ -156,7 +156,8 @@ Wardrik.Audit.list(scope, limit: 50)
 #=>  }}
 ```
 
-Pass `next` as `starting_after:` to read on.
+Pass `next` as `starting_after:` to read on. To read the newest changes first, pass `order: :newest`,
+and then `next` as `ending_before:`.
 
 ## The event log on its own
 

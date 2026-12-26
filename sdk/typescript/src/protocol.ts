@@ -1042,12 +1042,12 @@ export interface Asked {
   };
 }
 /**
- * What audit.list answers: the changes people made across the deployment, oldest first.
+ * What audit.list answers: the changes people made across the deployment, oldest first, or newest first with order newest.
  */
 export interface Audit {
   events: CloudEvent[];
   /**
-   * The sequence after these changes, to continue reading from.
+   * The sequence to continue reading from: pass it as starting_after, or as ending_before with order newest.
    */
   next: number;
 }

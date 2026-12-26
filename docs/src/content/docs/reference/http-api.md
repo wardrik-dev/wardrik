@@ -1052,12 +1052,17 @@ curl -X POST $WARDRIK_URL/v1/deployment/reload -H "Authorization: Bearer $WARDRI
 
 `GET /v1/deployment/audit`
 
-Returns a page of the audit log, oldest first.
+Returns a page of the audit log, oldest first, or newest first with `order=newest`.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `starting_after` | integer | the sequence number to read after, such as a page's `next` |
+| `order` | string | `oldest` or `newest` first; `oldest` unless set |
+| `starting_after` | integer | oldest first, the sequence number to read after, such as a page's `next` |
+| `ending_before` | integer | newest first, the sequence number to read before, such as a page's `next` |
 | `limit` | integer | entries per page; 100 unless set |
+
+You can't combine `ending_before` with oldest first, or `starting_after` with newest first, because
+each reads in one direction. The request then returns `400`.
 
 ```sh
 curl "$WARDRIK_URL/v1/deployment/audit?starting_after=11" -H "Authorization: Bearer $WARDRIK_TOKEN"

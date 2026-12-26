@@ -233,12 +233,14 @@ defmodule WardrikWeb.DashboardTest do
     assert render_click(view, "run", %{"input" => %{"agents" => "triage"}}) =~ "Not in this test."
   end
 
-  test "shows the audit log and loads more", %{conn: conn} do
+  test "shows the newest audit entries first and loads older ones", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/audit")
     assert html =~ "agent.defined"
     assert has_element?(view, "#event-a1 .preview", "Ana Silva · Triage desk")
     render_click(view, "more", %{})
-    assert {"audit.list", %{"limit" => 100, "starting_after" => 1}} in Server.list_asks()
+    newest = %{"limit" => 100, "order" => "newest"}
+    assert {"audit.list", newest} in Server.list_asks()
+    assert {"audit.list", Map.put(newest, "ending_before", 1)} in Server.list_asks()
   end
 
   test "lists nodes and reloads definitions", %{conn: conn} do

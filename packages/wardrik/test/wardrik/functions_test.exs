@@ -53,6 +53,20 @@ defmodule Wardrik.FunctionsTest do
       assert {:ok, %Wardrik.Message{}} = Wardrik.Agent.ask(scope, "acme/triage", "Hi again")
     end
 
+    test "reads the audit in one direction at a time", %{scope: scope} do
+      assert {:ok, %Wardrik.Page{events: []}} = Wardrik.Audit.list(scope, order: :newest)
+
+      assert {:error, %Wardrik.Error{type: :invalid_request, message: after_newest}} =
+               Wardrik.Audit.list(scope, order: :newest, starting_after: 1)
+
+      assert after_newest =~ "Use ending_before."
+
+      assert {:error, %Wardrik.Error{type: :invalid_request, message: before_oldest}} =
+               Wardrik.Audit.list(scope, ending_before: 1)
+
+      assert before_oldest =~ "set order to newest"
+    end
+
     test "takes path parameters as arguments, never in input", %{scope: scope} do
       assert_raise ArgumentError, fn ->
         Wardrik.Agent.ask(scope, "acme/missing", content: "Hi", agent: "acme/triage")
