@@ -151,6 +151,31 @@ the same request. When the broker answers a token or an error, the call carries 
 can't reach the daemon, such as one on another network, can leave out `granted`. The daemon
 stops asking when `approval_timeout` has passed.
 
+### Servers the broker lists
+
+A broker can also list the MCP servers that it gives credentials for. Then `config.yaml` needs no
+`mcp` entry for each account, and a new account works within minutes, with nothing to restart.
+
+The daemon asks when it starts, with a signed request whose body is `{"type": "servers"}`. The
+broker answers `200` with each server by name:
+
+```json
+{"servers": {"gmail_work": {"credential": "gmail_work", "url": "https://broker.internal/mcp", "trusted": false}},
+ "expires_in": 300}
+```
+
+- Each server needs `credential`. Leave out `url` when the broker gives the URL with each
+  credential. `trusted` is `false` unless set.
+- The daemon saves each server as one of the deployment's servers, as the admin. A server that is
+  saved again keeps the `gated` and `except` names it has, which a pack may have added.
+- The daemon removes a deployment server that signs in with a credential the broker answers, when
+  the broker no longer lists it.
+- The daemon leaves alone a server that `config.yaml` declares, or that was saved with another
+  sign-in, and logs why.
+- The daemon asks again after `expires_in` seconds, which is 300 unless set. If the broker answers
+  an error, or no `servers`, nothing changes. A broker that doesn't list servers can answer
+  `{"error": "..."}`.
+
 Notes:
 
 - Requests are signed in both directions with `secret`, as

@@ -231,6 +231,43 @@ defmodule Wardrik.Credentials.BrokerTest do
              resolve(wardrik, "mail", "acme/@maria/third")
   end
 
+  test "lists the broker's servers, and what an answer without them means", %{
+    wardrik: wardrik,
+    answering: answering,
+    asked: asked
+  } do
+    answering.([
+      %{
+        servers: %{
+          "team-mail" => %{credential: "team-mail", url: "https://broker.test/mcp", trusted: true},
+          "wiki" => %{credential: "team-wiki"},
+          "broken" => %{url: "https://broker.test/mcp"}
+        },
+        expires_in: 120
+      },
+      %{servers: %{}, expires_in: 5},
+      %{error: "This broker lists no servers."},
+      %{token: "tok"}
+    ])
+
+    assert {:ok, %{servers: servers, expires_in: 120}} = Broker.list_servers(wardrik)
+
+    assert Enum.sort_by(servers, & &1.name) == [
+             %Broker.Server{
+               name: "team-mail",
+               credential: "team-mail",
+               url: "https://broker.test/mcp",
+               trusted: true
+             },
+             %Broker.Server{name: "wiki", credential: "team-wiki", url: nil, trusted: false}
+           ]
+
+    assert {:ok, %{servers: [], expires_in: 300}} = Broker.list_servers(wardrik)
+    assert {:error, "This broker lists no servers."} = Broker.list_servers(wardrik)
+    assert {:error, "The credential broker lists no servers."} = Broker.list_servers(wardrik)
+    assert [%{"type" => "servers"} | _rest] = asked.()
+  end
+
   test "answers every credential a glob covers", %{wardrik: wardrik, answering: answering} do
     answering.([%{token: "wiki's"}])
 

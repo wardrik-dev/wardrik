@@ -5,6 +5,8 @@
 - `wardrik broker connect URL` links the deployment to a credential broker. You approve the link in
   your browser, and the command seals the broker's secret, writes `broker` in `config.yaml` and
   restarts the daemon. Any broker can serve the link; the accounts guide describes its steps.
+- If the credential broker lists MCP servers, the daemon saves them as the deployment's servers when it
+  starts and after each `expires_in`, and removes those the broker no longer lists.
 - While a call waits on the broker's `authorize` link, the daemon asks the broker again every 30
   seconds, so a broker on another network doesn't need to reach the daemon.
 

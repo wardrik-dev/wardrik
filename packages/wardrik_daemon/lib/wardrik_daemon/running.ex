@@ -7,8 +7,9 @@ defmodule WardrikDaemon.Running do
     1. Extensions, each on its own: `WardrikBrave`, for `web_search`, `WardrikGateway`, which every
        model call goes through, `WardrikACP`,
        `WardrikDaemon.Rest`, which reads `rest`'s APIs, `WardrikComputer`, which runs the computers
-       agents work in, and `WardrikDaemon.EventWebhook`, if `events` is set. Agents look each up by
-       name, so one that crashes restarts alone.
+       agents work in, `WardrikDaemon.EventWebhook`, if `events` is set, and
+       `WardrikDaemon.BrokerServers`, if `broker` is set. Agents look each up by name, so one that
+       crashes restarts alone.
     2. Wardrik, with `WardrikDaemon.Authorizer`, and what restarts with it:
         * `WardrikDaemon.Pairings`.
         * `WardrikDaemon.Web.Endpoint`, the dashboard, unless `web.enabled` is `false`. Before it
@@ -208,7 +209,7 @@ defmodule WardrikDaemon.Running do
          dir: dirs.config,
          egress: WardrikDaemon.Egress.check(config)},
         WardrikDaemon.Computers.child(name, config, vault: vault)
-      ] ++ events
+      ] ++ events ++ build_broker_servers(config, name)
 
     http =
       [
@@ -253,6 +254,10 @@ defmodule WardrikDaemon.Running do
     ]
 
     Supervisor.init(children, strategy: :one_for_one)
+  end
+
+  defp build_broker_servers(%{wardrik: wardrik}, name) do
+    if wardrik[:broker], do: [{WardrikDaemon.BrokerServers, wardrik: name}], else: []
   end
 
   defp supervisor(name, part, children, strategy) do
