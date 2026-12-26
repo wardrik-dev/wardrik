@@ -232,10 +232,10 @@ defmodule Wardrik.EventLog.Encoder do
   defp delta_type(:thinking), do: "reasoning.delta"
 
   defp step_started(:generate, %{span: span, model: model}) do
-    {provider, name} = model_parts(model)
+    {_provider, name} = model_parts(model)
 
     started = %{"request" => %{"model" => name}, "decided" => default()}
-    data = Value.put(started, "provider", provider && %{"name" => provider})
+    data = Value.put(started, "provider", provider(model))
 
     [about_message("message.started", span, data)]
   end
@@ -262,6 +262,7 @@ defmodule Wardrik.EventLog.Encoder do
       %{"message" => answer(metadata, id), "duration_ms" => milliseconds(measurements)}
       |> status(metadata)
       |> Value.put("response", response(metadata[:response]))
+      |> Value.put("provider", provider(metadata[:called_model]))
       |> Value.put("usage", Value.usage(measurements))
       |> add_cost(metadata, measurements)
 
@@ -419,6 +420,13 @@ defmodule Wardrik.EventLog.Encoder do
   end
 
   defp message_id(%Span{id: id}), do: "msg_" <> id
+
+  defp provider(nil), do: nil
+
+  defp provider(model) do
+    {provider, _name} = model_parts(model)
+    provider && %{"name" => provider}
+  end
 
   defp model_parts(model) do
     case String.split(model, ":", parts: 2) do

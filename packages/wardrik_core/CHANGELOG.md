@@ -10,6 +10,7 @@
 - A model call measures `cache_read_tokens`, the tokens of the prompt that the provider read from its
   cache. `input_tokens` is the whole prompt for every provider. Before, it left out cached tokens for
   Anthropic models.
+- `[:wardrik_core, :step, :stop]` gives `called_model` for a model call, the model that answered.
 
 ## 0.1.12 (2026-12-25)
 

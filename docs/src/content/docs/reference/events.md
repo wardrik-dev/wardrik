@@ -116,7 +116,7 @@ The daemon sends each batch of events as a `POST` request:
 | `wardrik.message.delta` | `message`, `delta` | text as it streams. **Live** |
 | `wardrik.reasoning.delta` | `message`, `delta` | reasoning as it streams. **Live** |
 | `wardrik.message.retrying` | `message`, `attempt`, `attempts`, `wait_ms`, `error` | a model call failed and will be retried |
-| `wardrik.message.completed` | `message`, `status`, `duration_ms`, `response?`, `usage?`, `cost?`, `error?` | a model call returned (`ok`), failed (`error`) or was cancelled (`cancelled`) |
+| `wardrik.message.completed` | `message`, `status`, `duration_ms`, `response?`, `provider?`, `usage?`, `cost?`, `error?` | a model call returned (`ok`), failed (`error`) or was cancelled (`cancelled`). `response.model` and `provider.name` name the model that answered, which isn't the agent's if the model gateway moved the call to a fallback |
 | `wardrik.evaluation.completed` | `model`, `status`, `duration_ms`, `answers?`, `questions?`, `usage?`, `cost?`, `error?` | a judge model decided about a tool call or a finished turn. `questions` holds each question's text under the name that `answers` uses. The event's `parentspanid` is the span of the call or turn that it judged |
 | `wardrik.step.started` | `step` | a named step started |
 | `wardrik.step.completed` | `status`, `duration_ms`, `error?` | a named step ended |

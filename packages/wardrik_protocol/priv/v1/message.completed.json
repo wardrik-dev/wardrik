@@ -26,6 +26,19 @@
       },
       "additionalProperties": false
     },
+    "provider": {
+      "type": "object",
+      "description": "The provider of the model that answered. It differs from the provider in message.started if the call moved to another model.",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
     "usage": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/usage"
     },
