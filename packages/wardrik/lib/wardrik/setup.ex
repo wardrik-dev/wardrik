@@ -52,12 +52,26 @@ defmodule Wardrik.Setup do
       timezone: opts[:timezone],
       trusted_workers: opts[:trusted_workers],
       egress: opts[:egress],
-      prices:
-        Map.new(opts[:prices], fn {spec, price} -> {to_string(spec), price(spec, price)} end),
+      prices: read_prices(opts[:prices]),
       model_options: opts[:model_options],
-      endpoints: Map.new(opts[:endpoints], fn {name, endpoint} -> {to_string(name), endpoint} end)
+      endpoints: read_endpoints(opts[:endpoints])
     }
   end
+
+  @doc "Reads validated `Wardrik.configure/2` options into the fields of a `%Wardrik{}`."
+  @spec model_settings(keyword()) :: map()
+  def model_settings(opts) do
+    opts
+    |> Map.new()
+    |> Map.replace_lazy(:prices, &read_prices/1)
+    |> Map.replace_lazy(:endpoints, &read_endpoints/1)
+  end
+
+  defp read_prices(prices),
+    do: Map.new(prices, fn {spec, price} -> {to_string(spec), price(spec, price)} end)
+
+  defp read_endpoints(endpoints),
+    do: Map.new(endpoints, fn {name, endpoint} -> {to_string(name), endpoint} end)
 
   @doc """
   Returns the price of the model `spec`, in dollars per million tokens. Wardrik's `:prices` uses it.

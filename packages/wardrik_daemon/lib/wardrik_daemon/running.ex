@@ -42,14 +42,13 @@ defmodule WardrikDaemon.Running do
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
   alias WardrikDaemon.Health
+  alias WardrikDaemon.ModelGateway
   alias WardrikDaemon.Password
   alias WardrikDaemon.Policies
   alias WardrikDaemon.SavedConfig
   alias WardrikDaemon.Workflows
 
   require Logger
-
-  @max_per_provider 64
 
   @doc "Starts it, with the options `WardrikDaemon.Server` passes."
   @spec start_link(keyword()) :: Supervisor.on_start()
@@ -59,11 +58,18 @@ defmodule WardrikDaemon.Running do
   end
 
   @doc """
-  Restarts what runs for the daemon `name` on this node, so that it reads its configuration again.
-  Returns at once.
+  Has the daemon `name` on this node read its configuration and its agents' files again. If only the
+  settings under `models` changed, the daemon applies them as it runs. If another setting changed, it
+  restarts what runs, and returns at once.
   """
-  @spec restart(atom()) :: :ok
-  def restart(name) do
+  @spec reload(atom()) :: [String.t()]
+  def reload(name) do
+    name
+    |> Wardrik.Instance.fetch!()
+    |> Wardrik.Declarations.reload()
+  end
+
+  defp restart(name) do
     running = running(name)
     # It stops the tree that would supervise it.
     # credo:disable-for-next-line Wardrik.Credo.Check.SupervisedProcesses
@@ -190,8 +196,7 @@ defmodule WardrikDaemon.Running do
          name: WardrikDaemon.Capabilities.brave(name),
          api_key: config.brave,
          key_help: WardrikDaemon.Capabilities.brave_help()},
-        {WardrikGateway,
-         Keyword.merge([name: gateway, max_per_provider: @max_per_provider], config.gateway)},
+        {ModelGateway, name: gateway, read: read, config: config},
         {WardrikACP,
          name: WardrikDaemon.Harnesses.acp(name),
          worktrees: Dirs.data_home(dirs, "worktrees"),
@@ -321,9 +326,35 @@ defmodule WardrikDaemon.Running do
     end
   end
 
-  defp restart(_name, {:ok, same}, same), do: {:ok, :unchanged}
+  defp restart(name, {:ok, {config, _policies, _workflows} = now}, started) do
+    if drop_model_settings(now) == drop_model_settings(started),
+      do: configure_models(name, config),
+      else: restart_changed(name)
+  end
 
-  defp restart(name, {:ok, _changed}, _started) do
+  defp restart(_name, {:error, why}, _started),
+    do: {:error, "kept config.yaml, policies/ and workflows/ as they read at start. #{why}"}
+
+  defp drop_model_settings({config, policies, workflows}),
+    do: {Map.drop(config, [:prices, :model_options, :endpoints, :gateway]), policies, workflows}
+
+  defp configure_models(name, config) do
+    :ok =
+      name
+      |> gateway()
+      |> ModelGateway.configure(config)
+
+    :ok =
+      Wardrik.configure(name,
+        prices: config.prices,
+        model_options: config.model_options,
+        endpoints: config.endpoints
+      )
+
+    {:ok, :unchanged}
+  end
+
+  defp restart_changed(name) do
     Logger.info(
       "The deployment restarts to read config.yaml, policies/, workflows/ and saved settings as they are now."
     )
@@ -331,9 +362,6 @@ defmodule WardrikDaemon.Running do
     :ok = restart(name)
     {:ok, :restarting}
   end
-
-  defp restart(_name, {:error, why}, _started),
-    do: {:error, "kept config.yaml, policies/ and workflows/ as they read at start. #{why}"}
 
   defp link_dashboard(channels, dashboard) do
     for {name, {adapter, opts}} <- channels, do: {name, {adapter, opts ++ [dashboard: dashboard]}}
@@ -347,10 +375,7 @@ defmodule WardrikDaemon.Running do
   defp start(agents, config) do
     Enum.each(config.warnings, &Logger.warning("config.yaml: #{&1}"))
 
-    _problems =
-      agents
-      |> Keyword.delete(:restart)
-      |> Agents.reload()
+    _problems = Agents.reload(agents)
 
     :telemetry.execute([:wardrik_daemon, :started], %{}, %{wardrik: agents[:wardrik]})
   end

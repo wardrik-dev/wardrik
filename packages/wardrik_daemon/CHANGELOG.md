@@ -8,6 +8,8 @@
   instructions, tools and messages that it sends again within five minutes. `usage.cache_read` in an
   event says how many input tokens came from the cache. Token counts for Anthropic models include
   cached tokens, so budgets in tokens count the whole prompt.
+- A change to only the settings under `models` applies while the daemon runs, both when someone saves
+  it and when `wardrik reload` finds it in `config.yaml`. Before, the daemon restarted.
 
 ## 0.1.34 (2026-12-26)
 

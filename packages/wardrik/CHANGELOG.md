@@ -4,6 +4,8 @@
 
 - `wardrik.message.completed` and `wardrik.evaluation.completed` say in `usage.cache_read` how many
   of the input tokens the provider read from its cache.
+- `Wardrik.configure/2` replaces the `:prices`, `:model_options` or `:endpoints` of an instance while it
+  runs. Running agents use the new values from their next turn.
 
 ## 0.1.21 (2026-12-26)
 

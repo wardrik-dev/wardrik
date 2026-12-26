@@ -37,10 +37,11 @@ defmodule WardrikDaemon.Web.Resolver do
 
   @impl true
   def models(%Request{endpoint: endpoint} = request, opts) do
-    %{config: config, health: health} = endpoint.config(:daemon)
+    %{wardrik: wardrik, health: health} = endpoint.config(:daemon)
+    running = Wardrik.Instance.fetch!(wardrik)
 
     endpoints =
-      config.endpoints
+      running.endpoints
       |> Map.keys()
       |> Enum.map(&{&1, &1})
 

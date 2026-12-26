@@ -55,8 +55,8 @@ defmodule WardrikWeb.DeploymentLive do
   end
 
   @impl true
-  def handle_params(%{"restarted" => _}, _uri, %{assigns: %{notice: nil}} = socket) do
-    notice = {:info, "Saved. The deployment restarted, and uses the new settings."}
+  def handle_params(%{"saved" => _}, _uri, %{assigns: %{notice: nil}} = socket) do
+    notice = {:info, "Saved. The deployment uses the new settings."}
     {:noreply, assign(socket, notice: notice)}
   end
 
@@ -116,7 +116,7 @@ defmodule WardrikWeb.DeploymentLive do
       put_flash(
         socket,
         :info,
-        "Read the files again. If config.yaml or a policy changed, the deployment is restarting."
+        "Read the files again. If a policy or a setting outside models changed, the deployment is restarting."
       )
 
   defp show_reloaded(socket, {:ok, %{"problems" => problems}}),
@@ -130,11 +130,11 @@ defmodule WardrikWeb.DeploymentLive do
   defp save(socket, settings) do
     case run(socket, "config.save", settings) do
       {:ok, settings} ->
-        path = WardrikWeb.path(socket.assigns.dashboard, ["settings"], %{"restarted" => "true"})
+        path = WardrikWeb.path(socket.assigns.dashboard, ["settings"], %{"saved" => "true"})
 
         socket
         |> show(settings)
-        |> assign(notice: {:info, "Saved. The deployment is restarting to use the new settings."})
+        |> assign(notice: {:info, "Saved. The deployment is applying the new settings."})
         |> push_patch(to: path)
 
       {:error, error} ->
@@ -144,7 +144,7 @@ defmodule WardrikWeb.DeploymentLive do
 
   defp describe_chat(%{assigns: assigns}) do
     [
-      "The person is writing from the dashboard's Settings page. It shows how much this deployment takes on, how its agents call models, and where their computers keep what they share. Saving a change there restarts the deployment on every node.",
+      "The person is writing from the dashboard's Settings page. It shows how much this deployment takes on, how its agents call models, and where their computers keep what they share. Saving a change there restarts the deployment on every node, unless only model settings changed.",
       describe_problem(assigns.error, assigns.problem),
       describe_settings(
         "config.yaml sets these, and the page can't change them:",

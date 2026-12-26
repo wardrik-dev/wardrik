@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The description of `config.save` says which changed settings restart the deployment.
+
 ## 0.1.24 (2026-12-26)
 
 - `password.set` sets the admin's password.

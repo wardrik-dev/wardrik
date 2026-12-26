@@ -374,7 +374,7 @@ wardrik token revoke mzxw6ytboi
 | `web [AGENT]` | opens the [dashboard](/run/dashboard/)'s chat in your browser, signed in, with AGENT if given; `--print` only prints the link |
 | `reload [AGENT...]` | rereads agent files on every node |
 | `config show` | shows the [settings](/run/dashboard/#change-settings) saved while the daemon runs, as JSON |
-| `config save FILE` | replaces the saved settings with those in FILE, and restarts Wardrik to use them |
+| `config save FILE` | replaces the saved settings with those in FILE. Wardrik applies changed `models` settings while it runs, and restarts to use any other |
 | `dump [FILE]` | copies everything the store holds to FILE, or to standard output, while the daemon runs or is stopped; only the admin can |
 | `restore FILE` | fills an empty store from a dump, while the daemon is stopped; `-` reads standard input |
 | `audit [--limit N] [--before N]` | prints the audit log, newest first, 100 changes at a time; the last line gives the command that prints the older ones |

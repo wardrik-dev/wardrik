@@ -54,15 +54,17 @@ see [From another machine](#from-another-machine).
 | Settings | how many agents a node runs, timeouts, how long events are kept, the agents' default model and where their notifications go, the model gateway, model endpoints, where computers run and keep the files that agents share, and where events are posted. See [Change settings](#change-settings) |
 | Configuration | `config.yaml` as the daemon read it, with secrets hidden; edit the file to change it |
 
-Changes made on these pages apply at once, as they do through the HTTP API. Changes on the Settings
-page restart Wardrik first.
+Changes made on these pages apply at once, as they do through the HTTP API. Some changes on
+the Settings page restart Wardrik first.
 
 ### Change settings
 
 The Settings page changes a running deployment without editing `config.yaml`.
 
-- Saving a change restarts Wardrik on every node of the cluster, because Wardrik reads these settings
-  as it starts. It takes a few seconds. Agents then go on with their work.
+- Every node of the cluster applies a change to the model gateway or the model endpoints while it
+  runs. Running agents use the change from their next turn.
+- Any other change restarts Wardrik on every node, because Wardrik reads those settings as it starts.
+  It takes a few seconds. Agents then go on with their work.
 - A setting in `config.yaml` wins. The page shows it, and you change it in the file.
 - Saved settings are kept in the [store](/reference/config/#storage), so they're part of its backups.
 - If an edit to `config.yaml` makes the saved settings invalid, Wardrik starts without them. The page

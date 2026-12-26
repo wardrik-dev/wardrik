@@ -71,7 +71,11 @@ defmodule Wardrik.Operations.Running do
   """
   @spec bring(Wardrik.t(), keyword()) :: {:ok, pid()} | {:error, Error.t()}
   def bring(wardrik, opts) do
-    opts = Setup.agent(wardrik, opts)
+    opts =
+      wardrik
+      |> Wardrik.Instance.read_model_settings()
+      |> Setup.agent(opts)
+
     key = {Keyword.fetch!(opts, :agent_id), opts[:conversation]}
 
     case whereis(wardrik, key) do
