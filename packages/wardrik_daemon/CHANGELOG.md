@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.33 (2026-12-26)
+
+- The dashboard's sidebar lists its pages by what they are for: the work at the top, then what agents
+  can use, then rules and keys, then the deployment. Every page keeps its address.
+- The chat beside a settings page has a round button and a Details menu, which opens the conversation
+  on the full page, and a settings page no longer shows blank buttons beside **Start from**. See
+  wardrik_web 0.1.24.
+
 ## 0.1.32 (2026-12-25)
 
 - When the daemon can't describe why something failed, the message gives a key, such as

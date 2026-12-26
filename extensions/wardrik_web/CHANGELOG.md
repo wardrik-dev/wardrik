@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.24 (2026-12-26)
 
 - The sidebar lists its pages by what they are for: the work at the top, then what agents can use,
   then rules and keys, then the deployment. Every page keeps its address.
