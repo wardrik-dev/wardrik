@@ -779,6 +779,7 @@ defmodule WardrikCore.AgentTest do
 
   test "keeps each conversation apart from its agent, whatever its ids hold" do
     id = "acme/triage %2F/x"
+    on_exit(fn -> Enum.each([id, id <> "x"], &WardrikCore.delete/1) end)
     {^id, agent} = start_agent(agent_id: id)
     {^id, held} = start_agent(agent_id: id, conversation: "C1/1696.1234")
 
