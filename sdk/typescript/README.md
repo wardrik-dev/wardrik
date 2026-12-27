@@ -118,6 +118,25 @@ const { conversations } = await wardrik.conversations.list({ agent: "agt_support
 `sender` to list the conversations a person started, and `query` to find titles that contain some
 text.
 
+### Read a conversation
+
+`timeline` reads the newest 20 items of a conversation, oldest first. Each item is a message that
+someone sent or a run that answered:
+
+```ts
+const page = await chat.timeline();
+const older = page.more ? await chat.timeline({ before: page.items[0]!.id }) : undefined;
+
+for await (const each of chat.eachTimelinePage({ limit: 100 })) console.log(each.items.length);
+```
+
+* `limit` sets how many items a page holds.
+* `more` is `true` when the conversation has older items. `before`, the ID of a page's first item,
+  reads the page before it.
+* `eachTimelinePage` yields every page, newest first. It reads the next page only when the loop
+  asks for it.
+* `streamTimeline` starts from the newest page, then follows each change as it happens.
+
 ## Chat with the AI SDK
 
 `@wardrik/sdk/ai` connects a Wardrik agent to the `useChat` hook of the [AI SDK](https://ai-sdk.dev).
@@ -185,8 +204,9 @@ export default function Chat() {
   tool call is a `dynamic-tool` part.
 * When the agent's policy holds a tool call for approval, the tool call's part is in the
   `approval-requested` state. The route approves or denies the call with the route's own token.
-* `loadUIMessages(agent)` reads the conversation as messages for `useChat`, so that a reload shows
-  the conversation's history.
+* `loadUIMessages(agent)` reads the newest 20 messages as messages for `useChat`, so that a reload
+  shows the conversation's history. `loadUIMessages(agent, { before: messages[0]?.id })` loads the
+  messages before them.
 * The route's token can read every conversation of the agent. Before the route passes a chat ID to
   Wardrik, check that the signed-in person is allowed to use that chat.
 

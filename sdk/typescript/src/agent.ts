@@ -1,7 +1,22 @@
+import type { TimelineStream } from "./events.ts";
 import type { Http } from "./http.ts";
 import { AgentOperations } from "./operations.ts";
-import type { Ask, Interrupt, WardrikEvent } from "./protocol.ts";
-import { Runner } from "./runner.ts";
+import type { Ask, Interrupt, Timeline, WardrikEvent } from "./protocol.ts";
+import { type CallOptions, Runner, type StreamOptions } from "./runner.ts";
+
+/** The items that `timeline`, `streamTimeline` and `eachTimelinePage` read in one page when `limit` is left out. */
+const timelineLimit = 20;
+
+/** What `timeline` takes. */
+export type TimelineInput = Parameters<AgentOperations["timeline"]>[0];
+
+/** What `eachTimelinePage` takes. */
+export interface TimelinePageInput {
+  /** The most items in each page. Defaults to 20. */
+  limit?: number | undefined;
+  /** Start from the page before the item with this ID, instead of from the newest page. */
+  before?: string | undefined;
+}
 
 /** Options for `stream` and `reply`. */
 export interface StreamAskOptions {
@@ -35,6 +50,7 @@ export interface AgentOptions {
  * - Most methods make one request, to the `agent.*` operation of the same name.
  * - `stream` and `reply` also follow the run that answers a message.
  * - Methods that can act on a conversation act on `conversation`.
+ * - `timeline`, `streamTimeline` and `eachTimelinePage` read a conversation one page at a time.
  */
 export class Agent extends AgentOperations {
   readonly #runner: Runner;
@@ -44,6 +60,54 @@ export class Agent extends AgentOperations {
     const runner = new Runner(http);
     super(runner, agent, options.conversation);
     this.#runner = runner;
+  }
+
+  /**
+   * Reads one page of the conversation: the newest 20 items, oldest first. `limit` sets how many
+   * items the page holds. `more` is `true` when the conversation has older items. To read the page
+   * before, pass the ID of the page's first item as `before`.
+   *
+   * ```ts
+   * const page = await agent.timeline();
+   * const older = page.more ? await agent.timeline({ before: page.items[0]!.id }) : undefined;
+   * ```
+   *
+   * To read every page, use `eachTimelinePage`.
+   */
+  override timeline(input: TimelineInput = {}, options: CallOptions = {}): Promise<Timeline> {
+    return super.timeline({ ...input, limit: input.limit ?? timelineLimit }, options);
+  }
+
+  /**
+   * Like `timeline`, then follows each change as it happens: the newest page first, with 20 items
+   * unless `limit` sets how many, then the items each change touches. See `TimelineStream`.
+   */
+  override streamTimeline(
+    input: Parameters<AgentOperations["streamTimeline"]>[0] = {},
+    options: StreamOptions = {},
+  ): TimelineStream {
+    return super.streamTimeline({ ...input, limit: input.limit ?? timelineLimit }, options);
+  }
+
+  /**
+   * Yields each page of the conversation, newest page first, until the oldest. Each page holds 20
+   * items, oldest first, unless `limit` sets how many. It reads the next page only when the loop
+   * asks for it, so a loop that stops early reads no more pages.
+   *
+   * ```ts
+   * const pages: Timeline[] = [];
+   * for await (const page of agent.eachTimelinePage({ limit: 100 })) pages.unshift(page);
+   * const items = pages.flatMap((page) => page.items);
+   * ```
+   */
+  async *eachTimelinePage(input: TimelinePageInput = {}, options: CallOptions = {}): AsyncGenerator<Timeline> {
+    let page = await this.timeline(input, options);
+    yield page;
+
+    while (page.more) {
+      page = await this.timeline({ limit: input.limit, before: page.items[0]!.id }, options);
+      yield page;
+    }
   }
 
   /**

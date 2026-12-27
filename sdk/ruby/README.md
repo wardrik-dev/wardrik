@@ -138,6 +138,24 @@ conversation.reply("What's my name?").text  # => "Your name is Ana."
 Store the conversation's ID to continue it later. Methods that can act on a conversation act on
 it, and methods that act only on the agent, such as `define`, ignore it.
 
+### Read a conversation
+
+`timeline` reads the newest 20 items of a conversation, oldest first. Each item is a message that
+someone sent or a run that answered:
+
+```ruby
+page = conversation.timeline
+older = conversation.timeline(before: page.items.first.id) if page.more
+
+conversation.each_timeline_page(limit: 100) { |each| puts each.items.size }
+```
+
+- `limit:` sets how many items a page holds.
+- `more` is true when the conversation has older items. `before:`, the ID of a page's first item,
+  reads the page before it.
+- `each_timeline_page` yields every page, newest first. It reads the next page only when it needs
+  one, and returns an Enumerator without a block.
+
 ## Stream a reply
 
 `stream` sends a message and returns a stream of the run that answers it. `text` yields only

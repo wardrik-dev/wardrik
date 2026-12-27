@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Breaking: `agent.timeline` reads the newest 20 items of a conversation, not the whole
+  conversation. Pass `limit:` for another page size. `more` says whether older items exist, and
+  `before:`, the ID of a page's first item, reads the page before it. `agent.each_timeline_page`
+  yields every page, newest first, to read the whole conversation.
 - The reference for `calls` says that it returns an empty list while the agent is asleep, with
   wardrik_daemon 0.1.43 or later.
 - A request that the server answers with `503` and a `Retry-After` header, as when an agent is busy

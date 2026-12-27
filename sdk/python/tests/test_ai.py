@@ -71,6 +71,22 @@ def test_a_page_loads(server: Fake, case: dict[str, Any]) -> None:
     assert messages == asyncio.run(load()) == case["messages"]
 
 
+def test_older_messages_load_before_a_message(server: Fake, wardrik: Wardrik) -> None:
+    hello = {"id": "msg-m1", "kind": "user", "text": "Hello"}
+    server.on(
+        "GET", f"{PATH}/timeline", reply(200, {"items": [hello], "cursor": "c", "more": False})
+    )
+    agent = wardrik.agent("agt_1", conversation="chat_1")
+    assert load_ui_messages(agent, limit=50, before="msg-m2") == [
+        {"id": "msg-m1", "role": "user", "parts": [{"type": "text", "text": "Hello"}]}
+    ]
+    load_ui_messages(agent)
+    assert [each.path.removeprefix(PATH) for each in server.received] == [
+        "/timeline?limit=50&before=msg-m2",
+        "/timeline?limit=20",
+    ]
+
+
 def test_on_error_gives_the_text_the_browser_shows(
     server: Fake, wardrik: Wardrik, caplog: pytest.LogCaptureFixture
 ) -> None:

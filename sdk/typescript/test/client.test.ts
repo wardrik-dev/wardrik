@@ -486,6 +486,78 @@ describe("timeline", () => {
       if (options.end ?? true) response.end();
     }) satisfies Parameters<Fake["on"]>[2];
 
+  const item = (n: number) => ({ id: `msg-m${n}`, kind: "user", text: `Message ${n}` });
+
+  test("reads the newest 20 items unless limit says how many", async () => {
+    server.on("GET", path + "/timeline", (_request, response) =>
+      json(response, 200, { items: [item(2)], cursor: "c2", more: true }),
+    );
+
+    const page = await wardrik.agent(id).timeline();
+    await wardrik.agent(id).timeline({ limit: 5, before: "msg-m9" });
+
+    assert.equal(page.more, true);
+    assert.deepEqual(
+      server.received.map((request) => request.path),
+      [path + "/timeline?limit=20", path + "/timeline?limit=5&before=msg-m9"],
+    );
+  });
+
+  test("reads every page, newest first, before the first item of each", async () => {
+    server.on("GET", path + "/timeline", (_request, response) =>
+      json(response, 200, { items: [item(5), item(6)], cursor: "c6", more: true }),
+    );
+    server.on("GET", path + "/timeline", (_request, response) =>
+      json(response, 200, { items: [item(3), item(4)], cursor: "c6", more: true }),
+    );
+    server.on("GET", path + "/timeline", (_request, response) =>
+      json(response, 200, { items: [item(2)], cursor: "c6", more: false }),
+    );
+
+    const pages = [];
+    for await (const page of wardrik.agent(id).eachTimelinePage({ limit: 2 })) pages.push(page);
+
+    assert.deepEqual(
+      pages.map((page) => page.items.map((each) => each.id)),
+      [["msg-m5", "msg-m6"], ["msg-m3", "msg-m4"], ["msg-m2"]],
+    );
+    assert.deepEqual(
+      server.received.map((request) => request.path),
+      [
+        path + "/timeline?limit=2",
+        path + "/timeline?limit=2&before=msg-m5",
+        path + "/timeline?limit=2&before=msg-m3",
+      ],
+    );
+  });
+
+  test("reads no page after the loop stops", async () => {
+    server.on("GET", path + "/timeline", (_request, response) =>
+      json(response, 200, { items: [item(5)], cursor: "c5", more: true }),
+    );
+
+    for await (const page of wardrik.agent(id).eachTimelinePage()) {
+      assert.equal(page.more, true);
+      break;
+    }
+
+    assert.deepEqual(
+      server.received.map((request) => request.path),
+      [path + "/timeline?limit=20"],
+    );
+  });
+
+  test("follows from a newest page of 20 items unless limit says how many", async () => {
+    server.on("GET", path + "/timeline", changes([{ items: [], more: false }], { end: false }));
+
+    for await (const change of wardrik.agent(id).streamTimeline()) {
+      assert.deepEqual(change, { items: [], more: false });
+      break;
+    }
+
+    assert.equal(server.received[0]!.path, path + "/timeline?limit=20");
+  });
+
   test("follows the newest page and each change, and starts again from a fresh page", async () => {
     const asked = { id: "msg-m9", kind: "user", text: "Anything else?" };
     const page = { items: [], more: false };

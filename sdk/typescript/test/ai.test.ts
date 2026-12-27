@@ -252,6 +252,17 @@ describe("answered tool approvals", () => {
 });
 
 describe("loadUIMessages", () => {
+  test("loads older messages before a message's ID", async () => {
+    server.on("GET", path + "/timeline", (_request, response) =>
+      json(response, 200, { cursor: "c9", more: false, items: [{ id: "msg-m1", kind: "user", text: "Hello" }] }),
+    );
+
+    const older = await loadUIMessages(agent(), { limit: 50, before: "msg-m2" });
+
+    assert.deepEqual(older, [{ id: "msg-m1", role: "user", parts: [{ type: "text", text: "Hello" }] }]);
+    assert.equal(server.received.at(-1)!.path, path + "/timeline?limit=50&before=msg-m2");
+  });
+
   test("reads the conversation, with a waiting tool call ready to approve", async () => {
     server.on("GET", path + "/timeline", (_request, response) =>
       json(response, 200, {
@@ -274,7 +285,10 @@ describe("loadUIMessages", () => {
       }),
     );
 
-    assert.deepEqual(await loadUIMessages(agent()), [
+    const loaded = await loadUIMessages(agent());
+    assert.equal(server.received.at(-1)!.path, path + "/timeline?limit=20");
+
+    assert.deepEqual(loaded, [
       { id: "msg-m1", role: "user", parts: [{ type: "text", text: "Refund order 7" }] },
       {
         id: `run-${run}`,

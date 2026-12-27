@@ -269,6 +269,31 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 A tool call that still waits for approval loads in the `approval-requested` state. The person can
 answer the tool call after a reload, in the same way as before the reload.
 
+The page loads the newest 20 messages. A long conversation loads as fast as a short one, because
+the page doesn't read the older messages. To load older messages, such as when the person scrolls
+up, pass the ID of the first message that the page has as `before`. If the conversation has no
+older messages, the list is empty.
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+const older = await loadUIMessages(agent, { before: messages[0]?.id });
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+older = await load_ui_messages(agent, before=messages[0]["id"])
+```
+
+</TabItem>
+</Tabs>
+
+To load another number of messages, pass `limit`, as in `loadUIMessages(agent, { limit: 50 })` or
+`load_ui_messages(agent, limit=50)`.
+
 ## Try the chat
 
 For a chat route in Python, start the FastAPI app with `uvicorn main:app --port 8000`.

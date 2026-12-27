@@ -220,6 +220,68 @@ class TestStreams:
         ):
             next(events)
 
+    def test_read_the_newest_20_items_unless_limit_says(
+        self, server: Fake, wardrik: Wardrik
+    ) -> None:
+        server.on("GET", f"{AGENT}/timeline", reply(200, page([2], more=True)))
+        agent = wardrik.agent("agt_1")
+        assert agent.timeline()["more"] is True
+        agent.timeline(limit=5, before="msg-m9")
+        assert [each.path for each in server.received] == [
+            f"{AGENT}/timeline?limit=20",
+            f"{AGENT}/timeline?limit=5&before=msg-m9",
+        ]
+
+    def test_read_every_page_newest_first(self, server: Fake, wardrik: Wardrik) -> None:
+        server.on(
+            "GET",
+            f"{AGENT}/timeline",
+            reply(200, page([5, 6], more=True)),
+            reply(200, page([3, 4], more=True)),
+            reply(200, page([2], more=False)),
+        )
+        pages = list(wardrik.agent("agt_1").each_timeline_page(limit=2))
+        assert [[item["id"] for item in each["items"]] for each in pages] == [
+            ["msg-m5", "msg-m6"],
+            ["msg-m3", "msg-m4"],
+            ["msg-m2"],
+        ]
+        assert [each.path for each in server.received] == [
+            f"{AGENT}/timeline?limit=2",
+            f"{AGENT}/timeline?limit=2&before=msg-m5",
+            f"{AGENT}/timeline?limit=2&before=msg-m3",
+        ]
+
+    def test_read_every_page_of_an_async_agent(self, server: Fake) -> None:
+        server.on(
+            "GET",
+            f"{AGENT}/timeline",
+            reply(200, page([3], more=True)),
+            reply(200, page([2], more=False)),
+        )
+
+        async def run() -> list[Any]:
+            async with AsyncWardrik(server.url, token="wdk_secret") as wardrik:
+                return [each async for each in wardrik.agent("agt_1").each_timeline_page()]
+
+        assert len(asyncio.run(run())) == 2
+        assert [each.path for each in server.received] == [
+            f"{AGENT}/timeline?limit=20",
+            f"{AGENT}/timeline?limit=20&before=msg-m3",
+        ]
+
+    def test_read_no_page_after_the_loop_stops(self, server: Fake, wardrik: Wardrik) -> None:
+        server.on("GET", f"{AGENT}/timeline", reply(200, page([5], more=True)))
+        for _ in wardrik.agent("agt_1").each_timeline_page():
+            break
+        assert [each.path for each in server.received] == [f"{AGENT}/timeline?limit=20"]
+
+    def test_follow_from_a_newest_page_of_20(self, server: Fake, wardrik: Wardrik) -> None:
+        server.on("GET", f"{AGENT}/timeline", stream({"items": [], "more": False}))
+        with wardrik.agent("agt_1").stream_timeline() as changes:
+            assert next(changes) == {"items": [], "more": False}
+        assert server.received[0].path == f"{AGENT}/timeline?limit=20"
+
     def test_follow_a_timeline(self, server: Fake, wardrik: Wardrik) -> None:
         server.on("GET", f"{AGENT}/timeline", stream({"items": [], "more": False}))
         with wardrik.agent("agt_1").stream_timeline(limit=3) as changes:
@@ -227,6 +289,12 @@ class TestStreams:
 
 
 RUN = "b" * 32
+
+
+def page(numbers: list[int], *, more: bool) -> dict[str, Any]:
+    """A page of a timeline, with a message for each number."""
+    items = [{"id": f"msg-m{n}", "kind": "user", "text": f"Message {n}"} for n in numbers]
+    return {"items": items, "cursor": "c9", "more": more}
 
 
 def answer(server: Fake, *ending: Any) -> None:

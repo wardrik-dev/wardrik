@@ -81,10 +81,13 @@ memory, so leave memory for them.
 An app that reads the whole timeline of a long conversation on every page view spends most of a
 node's CPU on those reads. Read the newest page with `limit`, and read older pages with `before`
 when the person scrolls up. The [HTTP API reference](/reference/http-api/#read-a-timeline) describes
-both parameters. The SDKs take the same names: `agent.timeline({ limit: 20, before })` in
-TypeScript, `agent.timeline(limit=20, before=before)` in Python and
-`agent.timeline(limit: 20, before:)` in Ruby. The
-[Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
+both parameters.
+
+The SDKs read one page by default. `agent.timeline()` reads the newest 20 items in TypeScript,
+Python and Ruby, and `limit` sets another page size. A page's `more` is `true` when older items
+exist, and `before`, the ID of the page's first item, reads the page before it. To read every page,
+loop over `agent.eachTimelinePage()` in TypeScript or `agent.each_timeline_page()` in Python and
+Ruby. The [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
 reads 20 messages at a time and shows an Older messages link while `more` is `true`.
 
 | Timeline read, 32 at a time, on 8 CPUs | Reads a second | Median time |
