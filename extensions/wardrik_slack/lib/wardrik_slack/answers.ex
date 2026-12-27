@@ -2,7 +2,8 @@ defmodule WardrikSlack.Answers do
   @moduledoc """
   Handles presses of the buttons `WardrikSlack.Waiting` posts.
 
-    * Approve and Deny call `Wardrik.Chat.decide/2` with the typed note, then show who decided.
+    * Approve and Deny call `Wardrik.Chat.decide/2` with the typed note, and the typed phrase for a
+      call that asks for one, then show who decided.
     * Show link tells only the person who pressed it where to sign in.
   """
 
@@ -33,7 +34,8 @@ defmodule WardrikSlack.Answers do
 
   defp respond(workspace, payload, action, %{"i" => interrupt} = button) do
     member = Messages.sender(workspace, get_in(payload, ["user", "id"]))
-    reply = handle_press(action, workspace, member, button, note(payload, interrupt))
+    typed = {note(payload, interrupt), phrase(payload, interrupt)}
+    reply = handle_press(action, workspace, member, button, typed)
 
     API.respond(
       payload["response_url"],
@@ -42,7 +44,7 @@ defmodule WardrikSlack.Answers do
     )
   end
 
-  defp handle_press("wardrik_link", workspace, member, button, _note) do
+  defp handle_press("wardrik_link", workspace, member, button, _typed) do
     with {:ok, scope} <- Workspace.member_scope(workspace, member),
          {:ok, %Wardrik.Authorization{url: url}} <-
            Wardrik.Agent.authorization(scope, call(button) ++ hold(button)) do
@@ -53,14 +55,15 @@ defmodule WardrikSlack.Answers do
     end
   end
 
-  defp handle_press(action, workspace, member, button, note) do
+  defp handle_press(action, workspace, member, button, {note, phrase}) do
     answer = %Answer{
       member: member,
       agent: button["g"],
       conversation: button["c"],
       interrupt: button["i"],
       asked_by: button["a"],
-      decision: decision(action, note)
+      decision: decision(action, note),
+      phrase: phrase
     }
 
     case Wardrik.Chat.decide(workspace, answer) do
@@ -98,6 +101,7 @@ defmodule WardrikSlack.Answers do
   defp without_buttons(payload, interrupt, line) do
     buttons = Waiting.buttons_block(interrupt)
     note = Waiting.note_block(interrupt)
+    phrase = Waiting.phrase_block(interrupt)
 
     payload
     |> get_in(["message", "blocks"])
@@ -105,12 +109,20 @@ defmodule WardrikSlack.Answers do
     |> Enum.flat_map(fn
       %{"block_id" => ^buttons} -> [line]
       %{"block_id" => ^note} -> []
+      %{"block_id" => ^phrase} -> []
       block -> [block]
     end)
   end
 
   defp note(payload, interrupt) do
     case get_in(payload, ["state", "values", Waiting.note_block(interrupt), "note", "value"]) do
+      text when is_binary(text) -> present(String.trim(text))
+      _nothing -> nil
+    end
+  end
+
+  defp phrase(payload, interrupt) do
+    case get_in(payload, ["state", "values", Waiting.phrase_block(interrupt), "phrase", "value"]) do
       text when is_binary(text) -> present(String.trim(text))
       _nothing -> nil
     end

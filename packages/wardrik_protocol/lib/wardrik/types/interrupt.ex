@@ -5,8 +5,9 @@ defmodule Wardrik.Interrupt do
       {:waiting, [interrupt]} = Wardrik.Agent.reply(scope, "agt_1", "Refund order 1001.")
       Wardrik.Agent.approve(scope, interrupt: interrupt)
 
-  `reason` is `:tool_approval`, `:model_approval`, `:ceiling_approval`, `:authorization` or
-  `:in_doubt`. `name` and `arguments` are the call the person decides on. `tool_call_id` is the
+  `reason` is `:tool_approval`, `:tool_challenge`, `:model_approval`, `:ceiling_approval`,
+  `:authorization` or `:in_doubt`. A `:tool_challenge` gives the `phrase` that the person types to
+  approve the call. `name` and `arguments` are the call the person decides on. `tool_call_id` is the
   call to answer. `agent` and `conversation` say where it waits. Given as `interrupt:`, it names
   them for you. From `interrupts.list`, it also has the agent's display name as `agent_name`, the ID
   of the `run` that waits, `since` when the run has waited, and who `asked`: whoever sent the message
@@ -19,8 +20,16 @@ defmodule Wardrik.Interrupt do
       id: "id",
       reason:
         {"reason",
-         [:tool_approval, :model_approval, :ceiling_approval, :authorization, :in_doubt]},
+         [
+           :tool_approval,
+           :tool_challenge,
+           :model_approval,
+           :ceiling_approval,
+           :authorization,
+           :in_doubt
+         ]},
       message: "message",
+      phrase: "phrase",
       name: "name",
       arguments: "arguments",
       tool_call_id: "tool_call_id",

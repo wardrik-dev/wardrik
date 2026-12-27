@@ -160,7 +160,9 @@ the bot are one conversation, which the agent answers without a mention. As in S
 ## Approvals
 
 A pending call shows its tool, the policy message and its arguments, with **Approve**, **Deny**,
-**Approve with a note** and **Deny with a note**. A note button opens a form for the note. A call
+**Approve with a note** and **Deny with a note**. A note button opens a form for the note. For a
+call that asks the member to type a phrase, such as "DO IT!", **Approve** opens a form for the
+phrase and a note instead. A call
 that waits on a sign-in shows **Show link**, which gives only the member who pressed it a
 **Sign in** button. The call goes on once they've signed in. Once
 resolved, the buttons are replaced with the result:

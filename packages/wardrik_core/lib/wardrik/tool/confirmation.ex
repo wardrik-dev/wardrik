@@ -19,12 +19,14 @@ defmodule Wardrik.Tool.Confirmation do
   Code that a tool runs before it asks runs again on the confirmed run, so a tool asks before it
   changes anything. A policy still decides first. A tool can ask where a policy allows, but it
   can't skip a policy's ask or denial.
+
+  To have the person type a phrase before they approve, use `Wardrik.Tool.Challenge`.
   """
 
   @behaviour Wardrik.Format
 
   alias Wardrik.Context
-  alias Wardrik.Resume
+  alias Wardrik.Tool.Answer
   alias Wardrik.ToolCall
 
   @enforce_keys [:message]
@@ -43,38 +45,11 @@ defmodule Wardrik.Tool.Confirmation do
 
   @doc "Returns `true` when a person approved this tool call's confirmation."
   @spec confirmed?(Context.t()) :: boolean()
-  def confirmed?(%Context{step: {:tool_call, %ToolCall{} = call}} = context),
-    do:
-      context
-      |> read_answer(call)
-      |> approve?()
-
-  def confirmed?(%Context{}), do: false
+  def confirmed?(%Context{} = context), do: Answer.approve?(context, __MODULE__)
 
   @doc false
   @spec check(Context.t(), ToolCall.t()) :: :run | {:error, String.t()} | {:park, t()}
-  def check(%Context{resume: %Resume{reason: %__MODULE__{} = confirmation}} = context, call),
-    do:
-      context
-      |> read_answer(call)
-      |> handle_answer(confirmation)
-
-  def check(_context, _call), do: :run
-
-  defp read_answer(%Context{resume: %Resume{reason: %__MODULE__{}, input: input}}, call)
-       when is_map(input),
-       do: Map.get(input, call.id)
-
-  defp read_answer(_context, _call), do: nil
-
-  defp approve?(:approve), do: true
-  defp approve?({:approve, _note}), do: true
-  defp approve?(_answer), do: false
-
-  defp handle_answer(:approve, _confirmation), do: :run
-  defp handle_answer({:approve, _note}, _confirmation), do: :run
-  defp handle_answer({:deny, reason}, _confirmation), do: {:error, reason}
-  defp handle_answer(_unanswered, confirmation), do: {:park, confirmation}
+  def check(%Context{} = context, call), do: Answer.check(context, call, __MODULE__)
 
   @impl Wardrik.Format
   def type, do: "tool_confirmation"

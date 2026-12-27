@@ -22,9 +22,14 @@ defmodule WardrikDaemon.CLI.Decide do
            optional: true,
            cast: &answer/1
          ) do
-      :leave -> false
-      :approve -> decided?(cx, interrupt, "agent.approve", Keyword.fetch!(opts, :log), %{})
-      :deny -> decided?(cx, interrupt, "agent.deny", Keyword.fetch!(opts, :log), reason())
+      :leave ->
+        false
+
+      :approve ->
+        decided?(cx, interrupt, "agent.approve", Keyword.fetch!(opts, :log), approval(interrupt))
+
+      :deny ->
+        decided?(cx, interrupt, "agent.deny", Keyword.fetch!(opts, :log), reason())
     end
   end
 
@@ -34,7 +39,8 @@ defmodule WardrikDaemon.CLI.Decide do
     commands =
       for interrupt <- interrupts,
           verb <- ~w(approve deny),
-          do: "  #{cx.program} approval #{verb} #{decision(name, interrupt)}"
+          do:
+            "  #{cx.program} approval #{verb} #{decision(name, interrupt)}#{phrase(verb, interrupt)}"
 
     Context.puts(cx, Owl.Data.tag(Enum.join(["Decide with:" | commands], "\n"), :light_black))
   end
@@ -48,6 +54,11 @@ defmodule WardrikDaemon.CLI.Decide do
     end
   end
 
+  defp phrase("approve", %{"reason" => "tool_challenge", "phrase" => phrase}),
+    do: ~s( --phrase "#{phrase}")
+
+  defp phrase(_verb, _interrupt), do: ""
+
   defp answer(nil), do: {:ok, :leave}
 
   defp answer(answer) do
@@ -57,6 +68,15 @@ defmodule WardrikDaemon.CLI.Decide do
       _other -> {:error, "y approves it, n denies it, and Enter leaves it waiting"}
     end
   end
+
+  defp approval(%{"reason" => "tool_challenge", "phrase" => phrase}) do
+    case Owl.IO.input(label: "Type #{phrase} to approve it.", optional: true) do
+      nil -> %{}
+      typed -> %{"phrase" => typed}
+    end
+  end
+
+  defp approval(_interrupt), do: %{}
 
   defp reason do
     case Owl.IO.input(label: "Why? The model reads it. Enter gives no reason.", optional: true) do

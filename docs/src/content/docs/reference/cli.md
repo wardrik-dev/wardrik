@@ -102,7 +102,7 @@ wardrik agent kill triage toolu_01
 | --- | --- |
 | `approval` | prompts for each pending call in an interactive terminal; otherwise lists pending calls |
 | `approval ls` | lists calls pending approval, with the title of their conversation |
-| `approval approve AGENT CALL [--note NOTE]` | runs the call; the model receives the note |
+| `approval approve AGENT CALL [--note NOTE] [--phrase PHRASE]` | runs the call; the model receives the note; a call that asks you to type a phrase needs it as `--phrase` |
 | `approval deny AGENT CALL [--reason REASON]` | denies the call; the model receives the reason |
 
 ```sh

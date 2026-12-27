@@ -35,6 +35,10 @@
             "type": "string",
             "description": "For an approval, a note sent to the agent."
           },
+          "phrase": {
+            "type": "string",
+            "description": "For an approval of a call whose interrupt gives a phrase, the phrase the person typed."
+          },
           "reason": {
             "type": "string",
             "description": "For a rejection, the reason sent to the agent."

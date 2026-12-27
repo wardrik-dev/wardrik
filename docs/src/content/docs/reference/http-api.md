@@ -489,6 +489,11 @@ Approves one call. The call runs with the model's arguments.
 | Field | Type | Description |
 | --- | --- | --- |
 | `note` | string | text the model receives with the call's result |
+| `phrase` | string | the phrase the person typed, for a call whose interrupt is a `tool_challenge` |
+
+If the interrupt's `reason` is `tool_challenge`, the person must type the interrupt's `phrase` to
+approve the call. If `phrase` isn't exactly that phrase, the request returns `400` with a message
+that gives the phrase, and the call keeps waiting.
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/interrupts/toolu_01/approve \
@@ -529,6 +534,7 @@ Approves or denies several pending calls at once.
 | `decisions[].id` | string, required | the waiting call's ID |
 | `decisions[].decision` | string, required | `approve` or `reject` |
 | `decisions[].note` | string | for an approval, text the model receives with the call's result |
+| `decisions[].phrase` | string | for an approval of a `tool_challenge`, the phrase the person typed |
 | `decisions[].reason` | string | for a rejection, text the model receives instead of the call's result |
 
 ```sh

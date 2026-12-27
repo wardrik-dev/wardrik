@@ -14,6 +14,8 @@ defmodule Wardrik.Policy.Decision do
       * `:budget` - a model call reached the budget.
       * `:label` - a rule allowed a gated call, but the run had read labelled content.
       * `:tool` - the tool asked a person to confirm the call. See `Wardrik.Tool.Confirmation`.
+      * `:app` - an app policy that a worker serves asked a person about the call, or refused it.
+        See `Wardrik.Workers.Policies`.
   """
 
   @enforce_keys [:effect, :cause]
@@ -24,7 +26,7 @@ defmodule Wardrik.Policy.Decision do
           message: String.t() | nil,
           rule: String.t() | nil,
           policy: String.t() | nil,
-          cause: :rule | :no_rule | :judge | :budget | :label | :tool,
+          cause: :rule | :no_rule | :judge | :budget | :label | :tool | :app,
           measurements: %{optional(term()) => number()}
         }
 

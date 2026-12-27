@@ -15,11 +15,13 @@ defmodule Wardrik.HTTP.Worker do
     2. Wardrik sends `tools/list`. Send `notifications/tools/list_changed` to be listed again.
        Give a tool that takes longer than 60 seconds `_meta.timeoutMs`, in milliseconds. Give a
        tool whose answers need more than 64 KiB `_meta.maxResultBytes`.
+       To serve an app policy instead of a tool, list the patterns of the calls it decides as
+       `_meta.policy`. See "App policies" in `Wardrik.Workers`.
     3. Wardrik sends `tools/call` for each call. Answer with a `CallToolResult`, and its cost as
        `_meta.costUsd`. To ask a person to confirm the call first, answer with `isError: true` and
        the text the person reads as `_meta.confirmation`. If the person approves, Wardrik sends the
-       call again with the same `idempotencyKey` and `_meta.confirmed: true`. See
-       `Wardrik.Workers`.
+       call again with the same `idempotencyKey` and `_meta.confirmed: true`. To make the person
+       type a phrase as well, give it as `_meta.phrase`. See `Wardrik.Workers`.
     4. Wardrik sends `notifications/cancelled` when it stops waiting on a call.
     5. To stop, send `notifications/tools/list_changed`, answer the `tools/list` that follows
        with no tools, then send `ping`. Answer each call that arrives before Wardrik answers the

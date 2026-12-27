@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- `Wardrik.Chat.Answer` has `phrase`, what a member typed for a call that asks for a phrase.
+  `Wardrik.Chat.decide/2` sends it with the approval.
+- App policies: a worker can serve a policy for calls that it doesn't run, such as the calls to an
+  MCP server's tools. It offers the policy as a tool whose `_meta.policy` lists the patterns of the
+  calls it decides. When a policy holds a matching call for a person, the deployment calls the app
+  policy with the call's arguments, and the app policy sets the message the person reads, makes
+  them type a phrase, or refuses the call. An app policy can't let a call run. No agent gets the
+  tool. `Wardrik.Setup` adds the new `Wardrik.Workers.Policies` middleware to every agent. See
+  "App policies" in `Wardrik.Workers`.
+- A worker's confirmation can make the person type a phrase: give the result `_meta.phrase` beside
+  `_meta.confirmation`. The call waits on a `Wardrik.Tool.Challenge`.
+- Approving a call that waits on a `Wardrik.Tool.Challenge` takes the phrase as `phrase`. If the
+  phrase is missing or different, the approval returns `invalid_request` with a message that gives
+  the phrase, and the call keeps waiting.
+- A policy decision has a new cause, `:app`, for an app policy that asked a person about a call or
+  refused it.
 - Loading an agent's worker tools and routing a worker call no longer copy every connected worker
   or ask the authorizer once for each connection. Each node keeps an index of the workers' offers,
   `Wardrik.Workers.Index`, which it updates as workers connect and go, and the authorizer decides

@@ -8,12 +8,19 @@
   "properties": {
     "note": {
       "type": "string"
+    },
+    "phrase": {
+      "type": "string",
+      "description": "The phrase the person typed, for a call whose interrupt gives a phrase."
     }
   },
   "examples": [
     {},
     {
       "note": "Only staging."
+    },
+    {
+      "phrase": "DO IT!"
     }
   ]
 }
