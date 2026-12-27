@@ -351,13 +351,19 @@ defmodule WardrikCore do
   @spec stop(GenServer.server()) :: :ok
   def stop(agent), do: GenServer.call(agent, :stop)
 
-  @doc "Returns the names of the cluster nodes agents run on, sorted."
+  @doc """
+  Returns the names of the cluster nodes agents run on, sorted. A node that left the cluster isn't
+  listed, though its last heartbeat is still known.
+  """
   @spec nodes(atom()) :: [String.t()]
   def nodes(instance \\ __MODULE__) do
+    connected = Enum.map([node() | Node.list()], &Atom.to_string/1)
+
     instance
     |> agents()
     |> DurableServer.Supervisor.get_cluster_nodes()
     |> Map.keys()
+    |> Enum.filter(&(&1 in connected))
     |> Enum.sort()
   end
 
