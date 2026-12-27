@@ -21,6 +21,7 @@ defmodule WardrikDaemon.CLI.Command do
     * `:arguments` - its arguments in help, as `AGENT MESSAGE`.
     * `:details` - more lines for its own help.
     * `:switches` - its options, as `OptionParser` takes them.
+    * `:aliases` - one-letter names for its options, as `OptionParser` takes them, as `[o: :output]`.
     * `:count` - how many arguments: a number, or `{least, :any}`. `0` unless set.
     * `:shortcut` - a shorter name, as `ls`.
     * `:run` - takes the arguments, switches and `WardrikDaemon.CLI.Context`. `nil` for a
@@ -37,6 +38,7 @@ defmodule WardrikDaemon.CLI.Command do
     arguments: "",
     details: [],
     switches: [],
+    aliases: [],
     count: 0
   ]
 
@@ -52,6 +54,7 @@ defmodule WardrikDaemon.CLI.Command do
           arguments: String.t(),
           details: [String.t()],
           switches: keyword(),
+          aliases: keyword(),
           count: non_neg_integer() | {non_neg_integer(), :any}
         }
 

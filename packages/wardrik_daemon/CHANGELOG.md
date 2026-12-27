@@ -19,6 +19,13 @@
   workers were added, so 10,000 workers no longer run a 16 GB container out of memory. A worker's
   WebSocket and an event stream also no longer keep a copy of the daemon's options. See wardrik's
   changelog.
+- `wardrik person export PERSON` and `GET /v1/owners/{owner}/data` write everything the deployment
+  holds about one person, as lines of JSON. `wardrik person erase PERSON` and
+  `DELETE /v1/owners/{owner}/data` delete it: their tokens, agents, private conversations, secrets,
+  saved settings, knowledge, chat installations and workflow runs. Erasing says what it kept and
+  why, and writes `wardrik.person.erased` to the audit. The person can run both for themselves, and
+  so can an app acting for them; only an `admin` binding covers another person.
+  `WardrikDaemon.PersonalData` holds both operations.
 - Removing an agent with `wardrik agent rm`, `DELETE /v1/agents/{agent}` or an agent's tools also
   deletes the agent's events and its record, which held its name and owner. Before, the events
   stayed until retention dropped them. See wardrik 0.1.29.

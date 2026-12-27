@@ -3586,6 +3586,64 @@ export interface NotifyTargetRemovedData {
   assumed_by?: AssumedBy;
 }
 /**
+ * Someone erased what the deployment held about a person. The entry counts what was removed, and never says what it held.
+ */
+export interface PersonErasedData {
+  person: {
+    /**
+     * The person, as acme/@ana.
+     */
+    id: string;
+    /**
+     * How many of each kind of data was removed.
+     */
+    removed: {
+      /**
+       * The person's own agents, forgotten with their conversations and files.
+       */
+      agents: number;
+      /**
+       * The person's private conversations on other agents.
+       */
+      conversations: number;
+      /**
+       * The person's secrets and connections in the vault.
+       */
+      secrets: number;
+      /**
+       * The settings the person saved, such as MCP servers and policies.
+       */
+      owned: number;
+      /**
+       * The suggestions agents made for the person.
+       */
+      suggestions: number;
+      /**
+       * The person's knowledge files.
+       */
+      knowledge: number;
+      /**
+       * The workflow runs the person started or owned.
+       */
+      runs: number;
+      /**
+       * The chat installations the person added.
+       */
+      installations: number;
+      /**
+       * The API tokens that acted as the person.
+       */
+      tokens: number;
+      /**
+       * Always 0: the shared conversations the person started are kept.
+       */
+      shared: number;
+    };
+  };
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * Someone removed a policy an owner kept.
  */
 export interface PolicyRemovedData {
@@ -5463,6 +5521,43 @@ export interface PackInstalled {
    */
   kept: PackStep[];
 }
+/**
+ * What erasing a person removed and kept.
+ */
+export interface Erasure {
+  /**
+   * The person, as acme/@ana.
+   */
+  person: string;
+  /**
+   * How many of each kind of data erasing removed.
+   */
+  removed: {
+    agents: number;
+    conversations: number;
+    secrets: number;
+    owned: number;
+    suggestions: number;
+    knowledge: number;
+    runs: number;
+    installations: number;
+    tokens: number;
+    shared: number;
+  };
+  /**
+   * What erasing left, and why.
+   */
+  kept: {
+    /**
+     * What was left.
+     */
+    what: string;
+    /**
+     * Why it was left, and what to do about it.
+     */
+    reason: string;
+  }[];
+}
 
 /** Each event type, and the data its events carry. */
 export interface EventData {
@@ -5502,6 +5597,7 @@ export interface EventData {
   "wardrik.notice.held": NoticeHeldData;
   "wardrik.notify_target.added": NotifyTargetAddedData;
   "wardrik.notify_target.removed": NotifyTargetRemovedData;
+  "wardrik.person.erased": PersonErasedData;
   "wardrik.policy.removed": PolicyRemovedData;
   "wardrik.policy.saved": PolicySavedData;
   "wardrik.price.removed": PriceRemovedData;

@@ -93,6 +93,7 @@ older messages instead of the messages. To delete these, follow [Delete data](#d
 | an agent | `wardrik agent rm AGENT` |
 | a secret | `wardrik vault rm NAME` |
 | an API token | `wardrik token revoke ID` |
+| everything about one person | `wardrik person erase PERSON`; see [Delete one person's data](#delete-one-persons-data) |
 
 `wardrik agent rm` removes the agent's definition, its triggers, its files, its conversations, their
 records and their events. The audit keeps the entry that says who removed the agent until the
@@ -106,6 +107,59 @@ shorter `retention`.
 `wardrik dump` writes everything in the store to one file, including conversations and files.
 Secrets stay encrypted in a dump, because the vault key isn't in it. Keep dumps as private as the
 store, and delete them when you no longer need them.
+
+### Delete one person's data
+
+`wardrik person erase PERSON` deletes everything the store holds about one person, such as
+`acme/@ana`. The HTTP API's `DELETE /v1/owners/{owner}/data` does the same.
+`wardrik person export PERSON` writes what the store holds about the person first, if they asked
+for a copy. See [Personal data](/reference/http-api/#personal-data) for what each line of an export
+holds. The person can erase their own data, and so can an app token acting for them. Only an
+`admin` binding covers another person's data.
+
+Erasing a person does these things:
+
+1. It revokes the person's API tokens.
+2. It removes the person's agents, with their conversations, files, records and events.
+3. It removes the person's private conversations on other agents, with their records and events.
+4. It deletes the person's secrets and connections from the vault.
+5. It removes the settings that the person saved, such as MCP servers, notify targets and policies.
+6. It deletes the person's suggestions, shared knowledge, chat installations and workflow runs.
+7. It writes `wardrik.person.erased` to the audit, with how many of each it removed.
+
+When `person erase` returns, the store holds nothing of the person except these:
+
+- The audit keeps the entries where the person acted until the [retention](#retention) period
+  ends. Audit entries name who did what, never what anyone wrote. If you must delete a person's
+  data within a month, keep `retention` at 30 days or less.
+- An agent that a file in `agents/` declares stays, because the file defines the agent again. The
+  answer lists the agent under `kept`. Delete the file, run `wardrik reload`, and erase again.
+- A shared conversation that the person started stays, because other people read it. The answer
+  lists each one under `kept`. Clear it with `wardrik agent clear AGENT --conversation ID`.
+- Other people's records keep the person's ID where the person took part: a shared conversation's
+  first sender, and the author of a shared knowledge file that an org owns.
+
+Give the daemon an opaque ID for each person, such as `cust_42` in `Wardrik-User`, not an email
+address or a name. Then the ID that stays in the audit and in other people's records doesn't say
+who the person is.
+
+To erase a person:
+
+1. Stop acting for the person: stop sending their ID in `Wardrik-User`, and remove their bindings
+   from `config.yaml`. Otherwise new data arrives while you erase.
+2. Run `wardrik person erase PERSON`.
+3. Run it again. The second run must remove nothing. If it removes something, data arrived after
+   the first run, so go back to step 1.
+
+The store isn't the only place that holds data. These are the operator's to delete:
+
+- Dumps that `wardrik dump` wrote, and backups of the store.
+- Postgres's write-ahead log, point-in-time recovery archives and replicas, until they expire.
+- Earlier versions of objects in a versioned S3 bucket.
+- The daemon's logs in `~/.local/state/wardrik`, and the records sent to an OpenTelemetry backend.
+- What the deployment already sent to another service: event sinks that an embedding app adds,
+  webhooks, notify targets, chat channels, model providers, MCP servers, APIs, tool workers and a credential broker.
+  Each service keeps that data under its own terms.
 
 ## Ports
 

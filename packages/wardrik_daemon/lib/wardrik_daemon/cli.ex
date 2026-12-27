@@ -30,6 +30,7 @@ defmodule WardrikDaemon.CLI do
   alias WardrikDaemon.CLI.Knowledge
   alias WardrikDaemon.CLI.MCP
   alias WardrikDaemon.CLI.Packs
+  alias WardrikDaemon.CLI.People
   alias WardrikDaemon.CLI.Policies
   alias WardrikDaemon.CLI.Servers
   alias WardrikDaemon.CLI.Settings
@@ -62,7 +63,8 @@ defmodule WardrikDaemon.CLI do
         APIs.commands() ++
         Channels.commands() ++
         Broker.commands() ++
-        Settings.commands() ++ Access.commands() ++ VaultSetup.commands() ++ Tokens.commands()
+        Settings.commands() ++
+        Access.commands() ++ VaultSetup.commands() ++ Tokens.commands() ++ People.commands()
 
   @doc """
   Runs the command `argv` names, as `bin/wardrik` does, then halts the VM with its exit status.
@@ -162,7 +164,7 @@ defmodule WardrikDaemon.CLI do
 
   defp handle_run({:command, command, rest}, cx) do
     switches = command.switches ++ @always
-    {flags, args, invalid} = OptionParser.parse(rest, strict: switches)
+    {flags, args, invalid} = OptionParser.parse(rest, strict: switches, aliases: command.aliases)
     flags = flag(flags, switches)
     run(command, args, flags, invalid, %{cx | json?: Map.get(flags, :json, false)})
   end

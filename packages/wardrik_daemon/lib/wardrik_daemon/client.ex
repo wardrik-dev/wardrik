@@ -113,10 +113,22 @@ defmodule WardrikDaemon.Client do
   ends. It returns `"unavailable"` only if nothing answered, so `write` was never called then.
   """
   @spec dump(t(), (binary() -> term())) :: :ok | error()
-  def dump(client, write) do
+  def dump(client, write), do: read_parts(client, "/v1/dump", write)
+
+  @doc """
+  Reads `GET /v1/owners/{owner}/data`, the export of what the deployment holds about the person
+  `owner`, calling `write` with each part as it arrives. Returns `:ok` once the answer ends.
+  """
+  @spec export_data(t(), String.t(), (binary() -> term())) :: :ok | error()
+  def export_data(client, owner, write) do
+    encoded = URI.encode_www_form(owner)
+    read_parts(client, "/v1/owners/#{encoded}/data", write)
+  end
+
+  defp read_parts(client, path, write) do
     opened =
       client
-      |> request("get", "/v1/dump", %{})
+      |> request("get", path, %{})
       |> Req.merge(into: :self, receive_timeout: :infinity)
       |> Req.request()
 
@@ -140,7 +152,7 @@ defmodule WardrikDaemon.Client do
   defp write_part(:unknown, response, write), do: write_parts(response, write)
 
   defp write_part({:error, _exception}, _response, _write),
-    do: {:error, "internal", "The connection to the daemon ended before the dump did."}
+    do: {:error, "internal", "The connection to the daemon ended before the answer did."}
 
   @doc "Stops reading an opened stream."
   @spec close(Req.Response.t()) :: :ok

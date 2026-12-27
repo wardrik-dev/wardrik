@@ -122,7 +122,9 @@ module Wardrik
     "health.check" => {method: "GET", path: "/v1/health", conversation: nil, path_params: [], query: [], body: false, unwrap: nil, page: nil, stream: false}.freeze,
     "docs.search" => {method: "GET", path: "/v1/docs", conversation: nil, path_params: [], query: ["query"], body: false, unwrap: "pages", page: nil, stream: false}.freeze,
     "docs.read" => {method: "GET", path: "/v1/docs/page", conversation: nil, path_params: [], query: ["url"], body: false, unwrap: nil, page: nil, stream: false}.freeze,
-    "computers.prepare" => {method: "POST", path: "/v1/owners/{owner}/computers/{name}/prepare", conversation: nil, path_params: ["owner", "name"], query: [], body: false, unwrap: nil, page: nil, stream: false}.freeze
+    "computers.prepare" => {method: "POST", path: "/v1/owners/{owner}/computers/{name}/prepare", conversation: nil, path_params: ["owner", "name"], query: [], body: false, unwrap: nil, page: nil, stream: false}.freeze,
+    "person.export" => {method: "GET", path: "/v1/owners/{owner}/data", conversation: nil, path_params: ["owner"], query: [], body: false, unwrap: nil, page: nil, stream: false}.freeze,
+    "person.erase" => {method: "DELETE", path: "/v1/owners/{owner}/data", conversation: nil, path_params: ["owner"], query: [], body: false, unwrap: nil, page: nil, stream: false}.freeze
   }.freeze
 
   # One class for each group of operations.
@@ -1588,6 +1590,38 @@ module Wardrik
       end
     end
 
+    # The `person.*` operations. Reach them as `client.person`.
+    class Person
+      # @api private
+      def initialize(runner)
+        @runner = runner
+      end
+
+      # Export a person's data.
+      #
+      # Returns everything the deployment holds about one person, as lines of JSON. The first line is {"wardrik_personal_data": 1, "person": ..., "exported_at": ...}, and the last line is {"end": true}; an export without the last line isn't whole. Each line between has a type: token (its name and expiry), agent (with its definition), conversation (with its timeline), file, knowledge, secret (its name and kind, never its value), owned (the kind and name of a setting the person saved), suggestion, run, installation, shared_conversation (a reference to a shared conversation the person started) and audit (an entry where the person acted, or an app acted for them). The person may export their own data, and so may an app acting for them; only an admin may export another person's. The owner must be a person, as acme%2F%40ana, or me.
+      #
+      # Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+      #
+      # @param owner [String]
+      # @param input [Hash] the operation's other fields
+      def export(owner, **input)
+        @runner.call("person.export", input.merge(owner: owner))
+      end
+
+      # Erase a person's data.
+      #
+      # Deletes everything the deployment holds about one person: it revokes their tokens, forgets their agents with their conversations and files, forgets their private conversations on other agents, and deletes their secrets, connections, saved MCP servers, notify targets, policies, workflows, computers, APIs, chat apps, OAuth apps, suggestions, knowledge, chat installations and workflow runs. Then it writes wardrik.person.erased to the audit, with how many of each it removed. Returns how many of each it removed, and what it kept and why: an agent a file in agents/ declares, and the shared conversations the person started. Erasing again removes nothing more. The audit keeps who did what until the retention period ends. The person may erase their own data, and so may an app acting for them; only an admin may erase another person's. The owner must be a person, as acme%2F%40ana, or me.
+      #
+      # Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
+      #
+      # @param owner [String]
+      # @param input [Hash] the operation's other fields
+      def erase(owner, **input)
+        @runner.call("person.erase", input.merge(owner: owner))
+      end
+    end
+
     # A reader for each resource. Wardrik::Client includes it and supplies `runner`.
     module Catalog
       # @return [Wardrik::Resources::Agents] the `agents.*` operations
@@ -1728,6 +1762,11 @@ module Wardrik
       # @return [Wardrik::Resources::Docs] the `docs.*` operations
       def docs
         @docs ||= Resources::Docs.new(runner)
+      end
+
+      # @return [Wardrik::Resources::Person] the `person.*` operations
+      def person
+        @person ||= Resources::Person.new(runner)
       end
     end
   end

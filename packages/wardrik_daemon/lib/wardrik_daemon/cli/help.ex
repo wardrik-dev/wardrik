@@ -25,6 +25,7 @@ defmodule WardrikDaemon.CLI.Help do
     "Brokers",
     "Vault",
     "Tokens",
+    "People",
     "Daemon"
   ]
   @column 32

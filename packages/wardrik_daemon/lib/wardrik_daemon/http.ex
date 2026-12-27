@@ -25,6 +25,7 @@ defmodule WardrikDaemon.HTTP do
   | `PUT`, `DELETE /v1/owners/{owner}/apis/{name}` | saves or removes one; see `WardrikDaemon.OwnedAPIs` |
   | `GET /v1/owners/{owner}/channels` | the chat apps an org or the deployment saved |
   | `PUT`, `DELETE /v1/owners/{owner}/channels/{name}` | saves or removes one; see `WardrikDaemon.OwnedChannels` |
+  | `GET`, `DELETE /v1/owners/{owner}/data` | exports or erases what the deployment holds about a person; see `WardrikDaemon.PersonalData` |
   | `POST /v1/connections/{provider}/pair` | finishes a browser sign-in with its code |
   | `GET`, `PUT /v1/config` | the settings saved on the dashboard; see `WardrikDaemon.ConfigEditor` |
   | `GET /v1/health` | the checks of the deployment, and the secrets it needs; see `WardrikDaemon.Health` |
@@ -209,6 +210,14 @@ defmodule WardrikDaemon.HTTP do
     run_operation(conn, "channels.remove", %{"owner" => owner, "name" => name})
   end
 
+  get "/v1/owners/:owner/data" do
+    export_data(conn, owner)
+  end
+
+  delete "/v1/owners/:owner/data" do
+    run_operation(conn, "person.erase", %{"owner" => owner})
+  end
+
   post "/v1/connections/:provider/pair" do
     run_operation(conn, "connections.pair", %{"provider" => provider})
   end
@@ -350,13 +359,31 @@ defmodule WardrikDaemon.HTTP do
   end
 
   defp send_dump(conn, store) do
+    lines = Dump.read(store)
+    send_lines(conn, lines)
+  end
+
+  defp export_data(conn, owner) do
+    conn = Plug.RequestId.call(conn, @request_id)
+    daemon = conn.assigns.daemon
+
+    with {:ok, scope} <- authenticate(conn, daemon),
+         operations = Operations.new(daemon, scope),
+         {:ok, lines} <- Operations.run(operations, "person.export", %{"owner" => owner}) do
+      encoded = Stream.map(lines, &[JSON.encode!(&1), "\n"])
+      send_lines(conn, encoded)
+    else
+      {:error, %Error{} = error} -> Response.error(conn, error)
+    end
+  end
+
+  defp send_lines(conn, lines) do
     conn =
       conn
       |> Plug.Conn.put_resp_content_type("application/x-ndjson")
       |> Plug.Conn.send_chunked(200)
 
-    store
-    |> Dump.read()
+    lines
     |> Stream.chunk_every(100)
     |> Enum.reduce_while(conn, &send_part/2)
   end

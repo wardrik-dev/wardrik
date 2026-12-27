@@ -7,6 +7,8 @@
   connected. A module that still defines only `offer/2` keeps receiving offers through an adapter,
   without `since`, and the HTTP endpoint logs a warning when it starts. A later 0.x release
   removes `offer/2` and the adapter.
+- New event in the audit: `wardrik.person.erased`, when someone erases what the deployment held
+  about a person. It counts what was removed, and never says what it held.
 
 ## 0.1.24 (2026-12-27)
 

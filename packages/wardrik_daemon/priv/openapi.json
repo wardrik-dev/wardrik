@@ -74,6 +74,10 @@
     {
       "name": "Health",
       "description": "Whether the deployment's settings, secrets and services work."
+    },
+    {
+      "name": "Personal data",
+      "description": "What the deployment holds about one person, exported or erased."
     }
   ],
   "paths": {
@@ -1286,6 +1290,89 @@
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/owners/{owner}/data": {
+      "get": {
+        "operationId": "person.export",
+        "summary": "Export a person's data",
+        "description": "Returns everything the deployment holds about one person, as lines of JSON. The first line is {\"wardrik_personal_data\": 1, \"person\": ..., \"exported_at\": ...}, and the last line is {\"end\": true}; an export without the last line isn't whole. Each line between has a type: token (its name and expiry), agent (with its definition), conversation (with its timeline), file, knowledge, secret (its name and kind, never its value), owned (the kind and name of a setting the person saved), suggestion, run, installation, shared_conversation (a reference to a shared conversation the person started) and audit (an entry where the person acted, or an app acted for them). The person may export their own data, and so may an app acting for them; only an admin may export another person's. The owner must be a person, as acme%2F%40ana, or me.",
+        "tags": [
+          "Personal data"
+        ],
+        "x-wardrik-action": "person.export",
+        "x-wardrik-effect": "read",
+        "x-wardrik-resource": "person",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The person's data, one JSON object per line.",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "object",
+                  "description": "One line of the export."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "person.erase",
+        "summary": "Erase a person's data",
+        "description": "Deletes everything the deployment holds about one person: it revokes their tokens, forgets their agents with their conversations and files, forgets their private conversations on other agents, and deletes their secrets, connections, saved MCP servers, notify targets, policies, workflows, computers, APIs, chat apps, OAuth apps, suggestions, knowledge, chat installations and workflow runs. Then it writes wardrik.person.erased to the audit, with how many of each it removed. Returns how many of each it removed, and what it kept and why: an agent a file in agents/ declares, and the shared conversations the person started. Erasing again removes nothing more. The audit keeps who did what until the retention period ends. The person may erase their own data, and so may an app acting for them; only an admin may erase another person's. The owner must be a person, as acme%2F%40ana, or me.",
+        "tags": [
+          "Personal data"
+        ],
+        "x-wardrik-action": "person.erase",
+        "x-wardrik-effect": "destructive",
+        "x-wardrik-resource": "person",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What erasing removed and kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/erasure"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -3978,6 +4065,103 @@
             "description": "What the owner already had under the same name, kept as it was."
           }
         }
+      },
+      "erasure": {
+        "type": "object",
+        "description": "What erasing a person removed and kept.",
+        "properties": {
+          "person": {
+            "type": "string",
+            "description": "The person, as acme/@ana."
+          },
+          "removed": {
+            "type": "object",
+            "description": "How many of each kind of data erasing removed.",
+            "properties": {
+              "agents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "conversations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "secrets": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "owned": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "suggestions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "knowledge": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "runs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "installations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "shared": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "agents",
+              "conversations",
+              "secrets",
+              "owned",
+              "suggestions",
+              "knowledge",
+              "runs",
+              "installations",
+              "tokens",
+              "shared"
+            ],
+            "additionalProperties": false
+          },
+          "kept": {
+            "type": "array",
+            "description": "What erasing left, and why.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "what": {
+                  "type": "string",
+                  "description": "What was left."
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Why it was left, and what to do about it."
+                }
+              },
+              "required": [
+                "what",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "person",
+          "removed",
+          "kept"
+        ],
+        "additionalProperties": false
       }
     }
   }

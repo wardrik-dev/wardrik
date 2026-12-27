@@ -205,6 +205,9 @@ __all__ = [
     "DoingTool",
     "DoingToolCall",
     "DurationMs",
+    "Erasure",
+    "ErasureKeptItem",
+    "ErasureRemoved",
     "ErrorBody",
     "ErrorBodyError",
     "ErrorInfo",
@@ -307,6 +310,10 @@ __all__ = [
     "PairingInput",
     "Part",
     "PasswordInput",
+    "PersonErasedData",
+    "PersonErasedDataPerson",
+    "PersonErasedDataPersonRemoved",
+    "PersonErasedEvent",
     "Policies",
     "PolicyCheck",
     "PolicyEntry",
@@ -3619,6 +3626,56 @@ class NotifyTargetRemovedData(TypedDict):
     assumed_by: NotRequired[AssumedBy]
 
 
+class PersonErasedDataPersonRemoved(TypedDict):
+    """How many of each kind of data was removed."""
+
+    agents: int
+    """The person's own agents, forgotten with their conversations and files."""
+
+    conversations: int
+    """The person's private conversations on other agents."""
+
+    secrets: int
+    """The person's secrets and connections in the vault."""
+
+    owned: int
+    """The settings the person saved, such as MCP servers and policies."""
+
+    suggestions: int
+    """The suggestions agents made for the person."""
+
+    knowledge: int
+    """The person's knowledge files."""
+
+    runs: int
+    """The workflow runs the person started or owned."""
+
+    installations: int
+    """The chat installations the person added."""
+
+    tokens: int
+    """The API tokens that acted as the person."""
+
+    shared: int
+    """Always 0: the shared conversations the person started are kept."""
+
+
+class PersonErasedDataPerson(TypedDict):
+    id: str
+    """The person, as acme/@ana."""
+
+    removed: PersonErasedDataPersonRemoved
+    """How many of each kind of data was removed."""
+
+
+class PersonErasedData(TypedDict):
+    """Someone erased what the deployment held about a person. The entry counts what was removed, and never says what it held."""
+
+    person: PersonErasedDataPerson
+    actor: NotRequired[Principal]
+    assumed_by: NotRequired[AssumedBy]
+
+
 class PolicyRemovedDataPolicy(TypedDict):
     name: str
 
@@ -5227,6 +5284,42 @@ class PackInstalled(TypedDict):
     """What the owner already had under the same name, kept as it was."""
 
 
+class ErasureRemoved(TypedDict):
+    """How many of each kind of data erasing removed."""
+
+    agents: int
+    conversations: int
+    secrets: int
+    owned: int
+    suggestions: int
+    knowledge: int
+    runs: int
+    installations: int
+    tokens: int
+    shared: int
+
+
+class ErasureKeptItem(TypedDict):
+    what: str
+    """What was left."""
+
+    reason: str
+    """Why it was left, and what to do about it."""
+
+
+class Erasure(TypedDict):
+    """What erasing a person removed and kept."""
+
+    person: str
+    """The person, as acme/@ana."""
+
+    removed: ErasureRemoved
+    """How many of each kind of data erasing removed."""
+
+    kept: list[ErasureKeptItem]
+    """What erasing left, and why."""
+
+
 class EventEnvelope(TypedDict):
     """The fields every event has."""
 
@@ -5431,6 +5524,11 @@ class NotifyTargetAddedEvent(EventEnvelope):
 class NotifyTargetRemovedEvent(EventEnvelope):
     type: Literal["wardrik.notify_target.removed"]
     data: NotifyTargetRemovedData
+
+
+class PersonErasedEvent(EventEnvelope):
+    type: Literal["wardrik.person.erased"]
+    data: PersonErasedData
 
 
 class PolicyRemovedEvent(EventEnvelope):
@@ -6035,6 +6133,7 @@ WardrikEvent: TypeAlias = (
     | NoticeHeldEvent
     | NotifyTargetAddedEvent
     | NotifyTargetRemovedEvent
+    | PersonErasedEvent
     | PolicyRemovedEvent
     | PolicySavedEvent
     | PriceRemovedEvent
@@ -6118,6 +6217,7 @@ EventType: TypeAlias = Literal[
     "wardrik.notice.held",
     "wardrik.notify_target.added",
     "wardrik.notify_target.removed",
+    "wardrik.person.erased",
     "wardrik.policy.removed",
     "wardrik.policy.saved",
     "wardrik.price.removed",

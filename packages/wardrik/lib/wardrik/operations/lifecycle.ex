@@ -250,6 +250,29 @@ defmodule Wardrik.Operations.Lifecycle do
     end
   end
 
+  @doc """
+  Stops one of an agent's conversations and deletes all its data: its saved state, its record and
+  its event log. The agent and its other conversations stay.
+  """
+  @spec forget_conversation(Wardrik.t(), Wardrik.EventLog.log()) :: :ok | {:error, Error.t()}
+  def forget_conversation(wardrik, {agent, _id} = key) do
+    agents = Wardrik.agents(wardrik)
+    events = Wardrik.events(wardrik)
+
+    with :ok <- WardrikCore.delete(agents, key),
+         :ok <- Wardrik.Operations.Conversations.delete(wardrik, key),
+         :ok <- Wardrik.EventLog.delete(events, [key]) do
+      :ok
+    else
+      {:error, reason} ->
+        {:error,
+         Error.new(
+           :unavailable,
+           "A conversation of #{agent} wasn't forgotten: #{Reason.message(reason)}"
+         )}
+    end
+  end
+
   defp delete(wardrik, id) do
     agents = Wardrik.agents(wardrik)
 

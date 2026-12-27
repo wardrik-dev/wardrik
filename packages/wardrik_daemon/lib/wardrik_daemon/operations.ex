@@ -25,6 +25,8 @@ defmodule WardrikDaemon.Operations do
   alias WardrikDaemon.Owners
   alias WardrikDaemon.Packs
   alias WardrikDaemon.Password
+  alias WardrikDaemon.PersonalData
+  alias WardrikDaemon.PersonalData.Erasure
   alias WardrikDaemon.Tokens
 
   @enforce_keys [:daemon, :scope]
@@ -173,6 +175,7 @@ defmodule WardrikDaemon.Operations do
                       {OwnedComputers, "prepare", "put"}
                     )
   @deployment ~w(config.read config.save health.check password.set)
+  @personal ~w(person.export person.erase)
 
   @doc "Returns the daemon's operations for `daemon`, run in `scope`."
   @spec new(map(), Wardrik.Scope.t()) :: t()
@@ -186,10 +189,14 @@ defmodule WardrikDaemon.Operations do
   @spec get(String.t()) :: operation() | nil
   def get(id), do: Map.get(@operations, id)
 
-  @doc "Returns a `Wardrik.HTTP.MCP.Tool` for each operation."
+  @doc """
+  Returns a `Wardrik.HTTP.MCP.Tool` for each operation, except `person.export` and `person.erase`:
+  a model never reaches a person's data as a whole.
+  """
   @spec build_tools(t()) :: [Wardrik.HTTP.MCP.Tool.t()]
   def build_tools(%__MODULE__{} = operations) do
     for {id, operation} <- @operations,
+        id not in @personal,
         do: Wardrik.HTTP.MCP.Tool.new(operation, &run(operations, id, &1))
   end
 
@@ -264,6 +271,9 @@ defmodule WardrikDaemon.Operations do
          do: Connections.pair(daemon, scope.principal, {provider, code})
   end
 
+  defp perform(operations, id, input) when id in @personal,
+    do: perform_personal(operations, id, input)
+
   defp perform(operations, id, input) when id in @deployment,
     do: perform_deployment(operations, id, input)
 
@@ -298,6 +308,20 @@ defmodule WardrikDaemon.Operations do
   defp perform(%{daemon: daemon, scope: scope}, "tokens.web", input) do
     with {:ok, url} <- WardrikDaemon.Web.sign_in(daemon, scope, agent: input["agent"]),
          do: {:ok, %{"url" => url}}
+  end
+
+  defp perform_personal(%{daemon: daemon, scope: scope}, id, %{"owner" => owner}) do
+    with :ok <- PersonalData.check_person(owner),
+         :ok <- Allowed.check_owned(daemon, scope, owner, {id, :person}),
+         do: run_personal(daemon, id, owner, scope)
+  end
+
+  defp run_personal(daemon, "person.export", owner, scope),
+    do: PersonalData.export(daemon, owner, by: scope)
+
+  defp run_personal(daemon, "person.erase", owner, scope) do
+    with {:ok, erasure} <- PersonalData.erase(daemon, owner, by: scope),
+         do: {:ok, Erasure.json(erasure)}
   end
 
   defp perform_saved(

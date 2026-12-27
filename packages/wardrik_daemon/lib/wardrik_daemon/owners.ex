@@ -24,7 +24,8 @@ defmodule WardrikDaemon.Owners do
     :workflow,
     :suggestion,
     :connection,
-    :agents
+    :agents,
+    :person
   ]
 
   @doc """

@@ -2407,6 +2407,79 @@ is `{"end": true}`. If that line is missing, the dump isn't whole.
 curl $WARDRIK_URL/v1/dump -H "Authorization: Bearer $WARDRIK_TOKEN" -o wardrik.dump
 ```
 
+## Personal data
+
+You can export or erase everything the deployment holds about one person. The person can do it
+themselves, and so can an app token acting for them with `Wardrik-User`. Only an `admin` binding
+covers another person's data. The owner must be a person, such as `acme%2F%40ana`, or `me`. If the
+owner is an org or `deployment`, the request returns `400`. MCP clients and agents get no tool for
+these routes.
+
+### Export a person's data
+
+`GET /v1/owners/{owner}/data`
+
+Streams what the deployment holds about the person, as lines of JSON. The first line names the
+person and the time of the export, and the last line is `{"end": true}`. If that line is missing,
+the export isn't whole. Each line between has a `type`:
+
+| `type` | What the line holds |
+| --- | --- |
+| `token` | the name and expiry of an API token that acts as the person, never its secret |
+| `agent` | one of the person's agents, with its definition |
+| `conversation` | a conversation, with its timeline: the person's agents' conversations and the person's private conversations on other agents |
+| `file` | a file of one of the person's agents |
+| `knowledge` | one of the person's shared knowledge files |
+| `secret` | the name and kind of a secret or connection, never its value |
+| `owned` | the kind and name of a setting the person saved, such as an MCP server |
+| `suggestion` | a suggestion that an agent made for the person |
+| `run` | a workflow run that the person started or owns |
+| `installation` | a chat installation that the person added |
+| `shared_conversation` | a reference to a shared conversation that the person started on another agent |
+| `audit` | an audit entry where the person acted, or where an app acted for them |
+
+```sh
+curl $WARDRIK_URL/v1/owners/me/data -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  -H "Wardrik-User: cust_42" -o cust_42.ndjson
+```
+
+```json
+{"wardrik_personal_data": 1, "person": "shop-customers/@cust_42", "exported_at": "2026-12-27T09:00:00Z"}
+{"type": "secret", "name": "SHOP_KEY", "kind": "secret"}
+{"end": true}
+```
+
+### Erase a person's data
+
+`DELETE /v1/owners/{owner}/data`
+
+Deletes what the deployment holds about the person, in this order:
+
+1. It revokes the person's tokens.
+2. It forgets the person's agents, with their conversations, files and events.
+3. It forgets the person's private conversations on other agents.
+4. It deletes the person's secrets and connections.
+5. It removes the settings the person saved, as each setting's own remove route does.
+6. It deletes the person's suggestions, knowledge files, chat installations and workflow runs.
+7. It writes `wardrik.person.erased` to the audit, with how many of each it removed.
+
+The answer says how many of each it removed, and what it kept and why. It keeps an agent that a
+file in `agents/` declares, because the file defines the agent again on the next reload. It keeps
+the shared conversations that the person started, because other people read them. Erasing again
+removes nothing more, so every count is `0` once nothing of the person is left.
+
+```sh
+curl -X DELETE $WARDRIK_URL/v1/owners/me/data -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  -H "Wardrik-User: cust_42"
+```
+
+```json
+{"person": "shop-customers/@cust_42",
+ "removed": {"agents": 1, "conversations": 2, "secrets": 1, "owned": 0, "suggestions": 0,
+             "knowledge": 3, "runs": 0, "installations": 0, "tokens": 0, "shared": 0},
+ "kept": []}
+```
+
 ## Password
 
 `PUT /v1/password`

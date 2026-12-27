@@ -1059,4 +1059,22 @@ OPERATIONS: dict[str, Entry] = {
         body=False,
         unwrap=None,
     ),
+    "person.export": Entry(
+        method="GET",
+        path="/v1/owners/{owner}/data",
+        conversation=None,
+        path_params=("owner",),
+        query=(),
+        body=False,
+        unwrap=None,
+    ),
+    "person.erase": Entry(
+        method="DELETE",
+        path="/v1/owners/{owner}/data",
+        conversation=None,
+        path_params=("owner",),
+        query=(),
+        body=False,
+        unwrap=None,
+    ),
 }
