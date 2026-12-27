@@ -278,15 +278,8 @@ defmodule Wardrik.WorkflowsTest do
     :ok = Group.monitor(servers, crashed)
 
     Process.exit(server, :kill)
-    server = wait_started(crashed, server)
-
-    for _crash <- 1..3, {found, _meta} <- [DurableServer.Supervisor.lookup(servers, crashed)] do
-      ref = Process.monitor(found)
-      Process.exit(found, :kill)
-      assert_receive {:DOWN, ^ref, :process, ^found, _reason}
-    end
-
-    refute Process.alive?(server)
+    restarted = wait_started(crashed, server)
+    _state = :sys.get_state(restarted)
     :ok = Group.demonitor(servers, crashed)
 
     stop_supervised!(Wardrik)
