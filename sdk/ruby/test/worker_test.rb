@@ -72,4 +72,27 @@ class WorkerTest < Minitest::Test
 
     assert_equal "notifications/tools/list_changed", answer["method"]
   end
+
+  def test_stops_by_listing_no_tools_and_waits_until_the_server_sends_no_more_calls
+    draining = Thread.new { @session.drain(5) }
+    assert_equal "notifications/tools/list_changed", answer["method"]
+
+    @session.receive({"id" => 8, "method" => "tools/list"})
+    assert_equal({"tools" => []}, answer["result"])
+    assert_equal({"jsonrpc" => "2.0", "id" => "drained", "method" => "ping"}, answer)
+
+    @session.receive({"id" => 9, "method" => "tools/call", "params" => {"name" => "find_order", "arguments" => {"number" => "1042"}}})
+    assert_equal(-32_602, answer["error"]["code"])
+    assert draining.alive?
+
+    @session.receive({"jsonrpc" => "2.0", "id" => "drained", "result" => {}})
+    assert draining.join(2)
+  end
+
+  def test_waits_a_random_time_up_to_the_delay_before_it_connects_again
+    waits = 100.times.map { Wardrik::Worker.jitter(4.0) }
+
+    assert(waits.all? { |wait| wait >= 0 && wait < 4.0 })
+    assert_operator waits.uniq.size, :>, 90
+  end
 end

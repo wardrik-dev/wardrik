@@ -56,6 +56,7 @@ select = ["E", "F", "I", "B", "UP", "ASYNC", "RUF", "SIM"]
 "src/wardrik/_operations.py" = ["E501"]
 "scripts/generate.py" = ["E501"]
 "src/wardrik/_*/operations.py" = ["E501"]
+"src/wardrik/_async/client.py" = ["ASYNC109"]
 
 [tool.mypy]
 strict = true

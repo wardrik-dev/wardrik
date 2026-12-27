@@ -17,6 +17,9 @@ module Wardrik
     PING = 0x9
     PONG = 0xA
     CONTINUATION = 0x0
+    # Seconds to wait for a connection. A server node that has gone often never answers, and a
+    # short wait lets the worker try again sooner, which may reach a node that is up.
+    CONNECT_TIMEOUT = 3
 
     # Raised when the connection closes, or goes quiet for longer than the keepalive allows.
     class Closed < StandardError; end
@@ -33,7 +36,7 @@ module Wardrik
     end
 
     def self.connect(uri)
-      tcp = Socket.tcp(uri.host, uri.port, connect_timeout: 10)
+      tcp = Socket.tcp(uri.host, uri.port, connect_timeout: CONNECT_TIMEOUT)
       return tcp unless uri.scheme == "https"
 
       tls = OpenSSL::SSL::SSLSocket.new(tcp, OpenSSL::SSL::SSLContext.new.tap(&:set_params))

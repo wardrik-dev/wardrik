@@ -150,7 +150,18 @@ set `WARDRIK_URL=https://agents.acme.example` for the worker.
 ## Deploys and restarts
 
 - Agents see a tool only while a worker serves it. Run two instances and restart one at a time.
-- The SDK reconnects after a disconnect, and waits up to 30 seconds between attempts.
+- Stop a worker with `stop` before its process exits, so that no call is lost. The worker lists no
+  tools, so the daemon sends new calls to the other workers. The worker answers the calls that it is
+  running, waits up to the timeout for them, then disconnects. The timeout is 25 seconds by default.
+  In TypeScript, call `await wardrik.stop({ timeout: 25_000 })`. In Python, call
+  `wardrik.stop(timeout=25)`. In Ruby, call `client.stop(timeout: 25)`. A Rails app's `bin/tools`
+  and the Puma plugin call `stop` on SIGTERM.
+- If a worker refuses a call without running it, the daemon sends the call to another worker that
+  offers the tool, with the same idempotency key.
+- The SDK reconnects after a disconnect. Before each attempt it waits a random time of up to 0.5
+  seconds, doubling after each failed attempt to at most 10 seconds, so that workers that lost a
+  daemon node together don't all reconnect at once. Each attempt waits up to 3 seconds for a
+  connection, so an attempt that reaches a node that has gone fails quickly.
 - A rejected token makes `work` throw an error, so the process exits and its service manager reports the
   failure.
 - Revoke the token to disconnect a worker. Its connection closes within 15 seconds.

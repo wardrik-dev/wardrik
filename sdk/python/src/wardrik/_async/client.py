@@ -208,3 +208,11 @@ class AsyncWardrik(AsyncOperations):
         `work` reconnects after a drop. Raises a `WardrikError` if the server refuses the token.
         """
         await self._worker.work_async(self._http.server)
+
+    async def stop(self, timeout: float = 25) -> None:
+        """Stop `work`, from another task or thread.
+
+        `stop` lists no tools, so the server sends no new calls, waits up to `timeout` seconds for
+        the calls that are running, then disconnects.
+        """
+        await self._worker.stop_async(timeout)

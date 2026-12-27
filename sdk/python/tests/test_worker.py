@@ -17,6 +17,7 @@ from websockets.asyncio.server import ServerConnection, serve
 from websockets.http11 import Request, Response
 
 from wardrik import AsyncWardrik, ToolContext, UnauthorizedError, Wardrik
+from wardrik._worker import jitter
 
 
 class Peer:
@@ -308,6 +309,75 @@ def test_reconnects_when_a_starting_server_hangs_up(monkeypatch: pytest.MonkeyPa
                 working.cancel()
 
     asyncio.run(run())
+
+
+def test_stops_by_listing_no_tools_and_answering_its_running_calls() -> None:
+    started = asyncio.Event()
+    finish = asyncio.Event()
+
+    async def run() -> None:
+        async with host() as server, AsyncWardrik(server.url, token="wdk_secret") as wardrik:
+
+            @wardrik.tool()
+            async def slow() -> str:
+                started.set()
+                await finish.wait()
+                return "Done."
+
+            working = asyncio.create_task(wardrik.work())
+            peer = await server.meet()
+            await peer.list_tools()
+            await peer.send("tools/call", {"name": "slow", "arguments": {}}, id=50)
+            await asyncio.wait_for(started.wait(), 5)
+
+            stopping = asyncio.create_task(wardrik.stop(timeout=5))
+            assert (await peer.receive())["method"] == "notifications/tools/list_changed"
+            assert await peer.list_tools() == []
+            assert await peer.receive() == {"jsonrpc": "2.0", "id": "drained", "method": "ping"}
+
+            refused = await peer.request("tools/call", name="slow", arguments={})
+            assert refused["error"]["code"] == -32602
+            await peer.socket.send(json.dumps({"jsonrpc": "2.0", "id": "drained", "result": {}}))
+            await asyncio.sleep(0.05)
+            assert not stopping.done()
+
+            finish.set()
+            assert (await peer.receive())["result"] == {
+                "content": [{"type": "text", "text": "Done."}]
+            }
+            await asyncio.wait_for(stopping, 5)
+            await asyncio.wait_for(working, 5)
+
+    asyncio.run(run())
+
+
+def test_stops_a_blocking_worker_from_another_thread() -> None:
+    async def run() -> None:
+        async with host() as server:
+            with Wardrik(server.url, token="wdk_secret") as wardrik:
+                wardrik.tool(name="look")(lambda: None)
+                working = asyncio.create_task(asyncio.to_thread(wardrik.work))
+                peer = await server.meet()
+                await peer.list_tools()
+
+                stopping = asyncio.create_task(asyncio.to_thread(wardrik.stop, 5))
+                assert (await peer.receive())["method"] == "notifications/tools/list_changed"
+                assert (await peer.request("tools/list"))["result"] == {"tools": []}
+                assert (await peer.receive())["id"] == "drained"
+                await peer.socket.send(
+                    json.dumps({"jsonrpc": "2.0", "id": "drained", "result": {}})
+                )
+                await asyncio.wait_for(stopping, 5)
+                await asyncio.wait_for(working, 5)
+
+    asyncio.run(run())
+
+
+def test_waits_a_random_time_up_to_the_delay_before_it_connects_again() -> None:
+    waits = [jitter(4.0) for _ in range(100)]
+
+    assert all(0 <= wait < 4.0 for wait in waits)
+    assert len(set(waits)) > 90
 
 
 def test_stops_when_its_token_is_refused() -> None:

@@ -5,6 +5,14 @@
 - A tool that declares some arguments with `parameter` still lists the other keywords of
   `execute`, and a keyword without a default stays required. Before, declaring one argument left
   the others out, so the model didn't send them and the call failed with a missing keyword.
+- `Wardrik::Client#stop` lists no tools before it waits for the running calls, so the server sends
+  new calls to other workers instead of to the stopping worker, and a rolling deploy of workers
+  loses no call.
+- A worker waits a random time before it connects again, up to a delay that starts at 0.5 seconds
+  and doubles to at most 10 seconds, so that workers that lost a server node together don't all
+  connect again at once. Before, every worker waited the same delay, of up to 30 seconds.
+  Each attempt waits up to 3 seconds for a connection, not 10, so an attempt that reaches a node
+  that has gone fails sooner.
 - Breaking: `agent.timeline` reads the newest 20 items of a conversation, not the whole
   conversation. Pass `limit:` for another page size. `more` says whether older items exist, and
   `before:`, the ID of a page's first item, reads the page before it. `agent.each_timeline_page`

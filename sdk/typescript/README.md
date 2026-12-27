@@ -311,6 +311,9 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
 ```
 
 * `work` keeps a WebSocket open and answers calls until `signal` aborts. It reconnects on its own.
+* `await wardrik.stop({ timeout: 25_000 })` stops `work` without losing calls. The worker lists no
+  tools, so Wardrik sends new calls to other workers, waits up to `timeout` milliseconds for the
+  calls that are running, then closes the socket. Call it on `SIGTERM` before the process exits.
 * Agents whose `tools` include `workers/*` see the tool as `workers__order_status`.
 * Return an object or a string. Throw to fail the call.
 * A tool not marked `readOnly` waits for a person's approval, unless the agent's policy allows it.

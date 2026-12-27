@@ -21,6 +21,13 @@ defmodule Wardrik.HTTP.Worker do
        call again with the same `idempotencyKey` and `_meta.confirmed: true`. See
        `Wardrik.Workers`.
     4. Wardrik sends `notifications/cancelled` when it stops waiting on a call.
+    5. To stop, send `notifications/tools/list_changed`, answer the `tools/list` that follows
+       with no tools, then send `ping`. Answer each call that arrives before Wardrik answers the
+       `ping` with a JSON-RPC error, which sends the call to another worker. Wardrik sends no call
+       after it answers the `ping`. Answer the calls that are running, then close the connection.
+
+    * Wardrik sends a worker calls only for the tools in the worker's last `tools/list`. It sends a
+      call for any other tool to the next worker that offers it.
 
     * Each call's `_meta.principal` is what the authenticator's
       `c:Wardrik.HTTP.Authenticator.name_principal/2` returns for the principal the call acts for.
@@ -39,7 +46,17 @@ defmodule Wardrik.HTTP.Worker do
   @protocol "2025-06-18"
 
   @enforce_keys [:scope, :alive?, :keepalive, :name, :offer, :since]
-  defstruct [:scope, :alive?, :keepalive, :name, :offer, :since, next: 1, pending: %{}]
+  defstruct [
+    :scope,
+    :alive?,
+    :keepalive,
+    :name,
+    :offer,
+    :since,
+    next: 1,
+    pending: %{},
+    listed: MapSet.new()
+  ]
 
   @impl WebSock
   def init(%{scope: scope, alive?: alive?, keepalive: keepalive, name: name, offer: offer}) do
@@ -75,11 +92,10 @@ defmodule Wardrik.HTTP.Worker do
   def handle_in(_frame, state), do: {:ok, state}
 
   @impl WebSock
-  def handle_info({Wardrik.Workers, :call, {caller, _ref} = call, name, arguments, meta}, state) do
-    meta = Map.replace_lazy(meta, "principal", state.name)
-    params = %{"name" => name, "arguments" => arguments, "_meta" => meta}
-    {frame, state} = request(state, "tools/call", params, {call, Process.monitor(caller)})
-    {:push, frame, state}
+  def handle_info({Wardrik.Workers, :call, call, name, arguments, meta}, state) do
+    state.listed
+    |> MapSet.member?(name)
+    |> send_call(call, name, arguments, meta, state)
   end
 
   def handle_info({Wardrik.Workers, :cancel, call}, state),
@@ -96,6 +112,19 @@ defmodule Wardrik.HTTP.Worker do
   end
 
   def handle_info(_message, state), do: {:ok, state}
+
+  defp send_call(false, call, name, _arguments, _meta, state) do
+    refusal = %{"error" => %{"code" => -32_602, "message" => "The worker lists no tool #{name}."}}
+    :ok = state.scope.server.answer(call, refusal)
+    {:ok, state}
+  end
+
+  defp send_call(true, {caller, _ref} = call, name, arguments, meta, state) do
+    meta = Map.replace_lazy(meta, "principal", state.name)
+    params = %{"name" => name, "arguments" => arguments, "_meta" => meta}
+    {frame, state} = request(state, "tools/call", params, {call, Process.monitor(caller)})
+    {:push, frame, state}
+  end
 
   defp ping(state) do
     :erlang.garbage_collect()
@@ -134,7 +163,7 @@ defmodule Wardrik.HTTP.Worker do
     offer = %Wardrik.Server.Offer{scope: state.scope, tools: tools, since: state.since}
     {module, function, args} = state.offer
     :ok = apply(module, function, [offer | args])
-    {:ok, state}
+    {:ok, %{state | listed: list_names(tools)}}
   end
 
   defp answer(:list, _refused, state), do: {:ok, state}
@@ -144,6 +173,8 @@ defmodule Wardrik.HTTP.Worker do
     :ok = state.scope.server.answer(call, message)
     {:ok, state}
   end
+
+  defp list_names(tools), do: for(%{"name" => name} <- tools, into: MapSet.new(), do: name)
 
   defp cancel(state, call?, reason) do
     case Enum.find(state.pending, fn {_id, purpose} -> call?.(purpose) end) do

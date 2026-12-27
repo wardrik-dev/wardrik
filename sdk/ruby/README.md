@@ -479,8 +479,9 @@ two ways:
    plugin :wardrik
    ```
 
-The worker logs each call, and reconnects after a drop. On SIGTERM or SIGINT, the worker answers
-no new calls, waits up to `shutdown_timeout` seconds for the calls that are running, then stops.
+The worker logs each call, and reconnects after a drop. On SIGTERM or SIGINT, the worker lists no
+tools, so the server sends its new calls to other workers, waits up to `shutdown_timeout` seconds
+for the calls that are running, then stops.
 
 ### Without Rails
 

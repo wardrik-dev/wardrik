@@ -633,6 +633,7 @@ SYNC_WORDS = {
     "import asyncio": "import time",
     "AsyncWardrik": "Wardrik",
     "work_async": "work_sync",
+    "stop_async": "stop_sync",
 }
 
 

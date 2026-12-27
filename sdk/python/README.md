@@ -138,6 +138,10 @@ threading.Thread(target=wardrik.work, daemon=True).start()
 
 - `work` answers calls until the process stops, and reconnects after a drop. In a program that only
   runs tools, call `wardrik.work()` directly. With `AsyncWardrik`, run it as a task.
+- `wardrik.stop(timeout=25)`, from another thread, stops `work` without losing calls. The worker
+  lists no tools, so Wardrik sends new calls to other workers, waits up to `timeout` seconds for the
+  calls that are running, then disconnects. With `AsyncWardrik`, `await wardrik.stop()` from another
+  task. Call it on `SIGTERM` before the process exits.
 - Agents whose `tools` include `workers/*` or `workers/find_order` can call the function.
 - Return a string or any value that converts to JSON. Raise an exception to fail the call. The model
   reads the exception's message.

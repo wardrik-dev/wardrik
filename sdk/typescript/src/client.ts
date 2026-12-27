@@ -230,4 +230,12 @@ export class Wardrik extends Operations {
   work(options: WorkOptions = {}): Promise<void> {
     return this.#worker.work(this.#http, options);
   }
+
+  /**
+   * Stops `work`. It lists no tools, so Wardrik sends no new calls, waits up to `timeout`
+   * milliseconds for the calls that are running, then closes the socket. `timeout` defaults to `25_000`.
+   */
+  stop(options: { timeout?: number } = {}): Promise<void> {
+    return this.#worker.stop(options.timeout ?? 25_000);
+  }
 }

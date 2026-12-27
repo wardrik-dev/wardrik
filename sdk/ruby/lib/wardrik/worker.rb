@@ -15,8 +15,10 @@ module Wardrik
     METHOD_NOT_FOUND = -32_601
     INVALID_PARAMS = -32_602
     FIRST_DELAY = 0.5
-    LAST_DELAY = 30.0
+    LAST_DELAY = 10.0
+    RESET_AFTER = 30.0
     KEEPALIVE = 15.0
+    DRAINED = "drained"
 
     def initialize(name, logger: nil)
       @name = name
@@ -62,17 +64,22 @@ module Wardrik
           raise if e.is_a?(APIStatusError) && e.status < 500
           break if stopping?
 
-          delay = FIRST_DELAY if monotonic_now - started > LAST_DELAY
-          log(:warn) { "Lost the connection to #{url} (#{e.message}). Connecting again in #{delay} s." }
-          sleep(delay)
+          delay = FIRST_DELAY if monotonic_now - started > RESET_AFTER
+          wait = Worker.jitter(delay)
+          log(:warn) { "Lost the connection to #{url} (#{e.message}). Connecting again in #{wait.round(2)} s." }
+          sleep(wait)
           delay = [delay * 2, LAST_DELAY].min
         end
       end
       log(:info) { "Stopped." }
     end
 
-    # Stops #work: it answers no new calls, waits up to `timeout` seconds for the calls that are
-    # running, then closes the connection.
+    # Returns a random wait between 0 and `delay` seconds, so that workers that lost their
+    # connections together don't all connect again at the same moment.
+    def self.jitter(delay) = rand * delay
+
+    # Stops #work: it lists no tools, so the server sends it no new calls, answers no new calls,
+    # waits up to `timeout` seconds for the calls that are running, then closes the connection.
     def stop(timeout:)
       session = @lock.synchronize do
         @stopping = true
@@ -119,14 +126,21 @@ module Wardrik
         @calls = {}
         @threads = {}
         @closing = false
+        @drained = Queue.new
         @lock = Mutex.new
       end
 
       def running = @lock.synchronize { @calls.size }
 
+      # Lists no tools, and waits until the server sends no more calls: the server answers the
+      # `ping` sent after the empty list once it has sent its last call. Then waits for the running
+      # calls. It waits `timeout` seconds at most in all.
       def drain(timeout)
-        @lock.synchronize { @closing = true }
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+        @drained.clear
+        @lock.synchronize { @closing = true }
+        announce
+        @drained.pop(timeout: timeout)
         @lock.synchronize { @threads.values }.each do |thread|
           thread.join([deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max)
         end
@@ -142,9 +156,10 @@ module Wardrik
         case message["method"]
         when "initialize" then send_result(id, describe)
         when "ping" then send_result(id, {})
-        when "tools/list" then send_result(id, {"tools" => @read_tools.call.values.map(&:describe)})
+        when "tools/list" then list(id)
         when "tools/call" then start_call(id, params)
         when "notifications/cancelled" then cancel(params["requestId"])
+        when nil then @drained << true if id == DRAINED
         else
           send_error(id, METHOD_NOT_FOUND, "Method not found") if id && message["method"]
         end
@@ -159,6 +174,13 @@ module Wardrik
       end
 
       private
+
+      def list(id)
+        closing = @lock.synchronize { @closing }
+        tools = closing ? [] : @read_tools.call.values.map(&:describe)
+        send_result(id, {"tools" => tools})
+        deliver({"id" => DRAINED, "method" => "ping"}) if closing
+      end
 
       def describe
         {
