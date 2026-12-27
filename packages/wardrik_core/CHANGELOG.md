@@ -16,6 +16,10 @@
   as an SDK's reply, waited until its own timeout. A run now saves a checkpoint as it starts, so
   the agent comes back `:due` and carries the run on with `[:wardrik_core, :turn, :start]` of kind
   `:recover`.
+- `WardrikCore.configure/2` returns `{:error, :not_running}` for an agent that crashes before
+  it answers, as when its store drops a read while thousands of agents load at once. Before, the
+  call exited.
+
 - An agent stopped while a call that a person let run is running now says that it waits on that
   call again. The agent still asks for the call again when it starts, because the call may have
   run. Before, nothing showed the waiting call: lists showed the agent idle and its new messages

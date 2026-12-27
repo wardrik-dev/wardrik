@@ -240,8 +240,9 @@ defmodule WardrikCore do
   An agent loaded from a saved state reads it with them. If it can't, it keeps the state as it
   was, stops, and returns `{:error, {:unreadable, reason}}`.
 
-  An agent that stopped before it answered, as one just deleted that a lookup still found,
-  returns `{:error, :not_running}`.
+  An agent that stopped before it answered returns `{:error, :not_running}`. Such an agent was
+  just deleted and a lookup still found it, or its node went down, or it crashed, as when its
+  store dropped a read while thousands of agents loaded at once.
 
   An agent that doesn't answer within 30 seconds, as one still loading its state from a busy store,
   returns `{:error, :timeout}`. The agent still takes the settings once it answers.
@@ -254,10 +255,7 @@ defmodule WardrikCore do
     :exit, {:timeout, {GenServer, :call, _call}} ->
       {:error, :timeout}
 
-    :exit, {reason, {GenServer, :call, _call}} when reason in [:noproc, :normal, :shutdown] ->
-      {:error, :not_running}
-
-    :exit, {{:nodedown, _node}, {GenServer, :call, _call}} ->
+    :exit, {_reason, {GenServer, :call, _call}} ->
       {:error, :not_running}
   end
 

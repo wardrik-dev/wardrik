@@ -356,9 +356,9 @@ defmodule Wardrik.Operations.Agent do
 
       {:error, Error.new(:unavailable, why)}
 
-    :exit, {reason, {GenServer, :call, _call}} when reason in [:normal, :shutdown, :noproc] ->
+    :exit, {_reason, {GenServer, :call, _call}} ->
       why =
-        "#{Running.describe(key)} stopped before it took the message, as when it moves to another node. Send the message again."
+        "#{Running.describe(key)} stopped before it took the message, as when it moves to another node. Send it again with the same id."
 
       {:error, Error.new(:unavailable, why)}
   end

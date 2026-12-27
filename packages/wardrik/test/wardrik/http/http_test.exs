@@ -1,5 +1,6 @@
 defmodule Wardrik.HTTPTest do
   use ExUnit.Case, async: true
+  use Mimic
 
   import Plug.Conn
   import Plug.Test
@@ -120,6 +121,32 @@ defmodule Wardrik.HTTPTest do
 
       assert conn.status == 503
       assert get_resp_header(conn, "retry-after") == ["5"]
+    end
+
+    test "says to send a message again when its agent stops before it confirms it", context do
+      request(context, "PUT", @notes, %{"model" => "anthropic:claude-haiku-4-5"})
+
+      stub(WardrikCore, :ask, fn agent, _text, _metadata ->
+        exit({:killed, {GenServer, :call, [agent, :ask, 30_000]}})
+      end)
+
+      conn = request(context, "POST", @notes <> "/messages", %{"content" => "Hi", "id" => "m1"})
+
+      assert conn.status == 503
+      assert get_resp_header(conn, "retry-after") == ["5"]
+      assert body(conn)["error"]["message"] =~ "Send it again with the same id"
+    end
+
+    test "says to try again when an agent stops while it wakes", context do
+      request(context, "PUT", @notes, %{"model" => "anthropic:claude-haiku-4-5"})
+
+      stub(WardrikCore, :whereis, fn _instance, _agent -> nil end)
+      stub(WardrikCore, :start_agent, fn _instance, _opts -> {:error, :not_running} end)
+
+      conn = request(context, "POST", @notes <> "/messages", %{"content" => "Hi"})
+
+      assert conn.status == 503
+      assert body(conn)["error"]["message"] =~ "stopped while it started"
     end
 
     test "asks for credentials where none are sent, or the authenticator refuses them", context do
