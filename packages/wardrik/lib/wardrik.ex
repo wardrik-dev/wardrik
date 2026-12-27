@@ -364,6 +364,15 @@ defmodule Wardrik do
               Wardrik posts each tool call to the URL, signed. See `Wardrik.Workers.Endpoint`.
               """
             ],
+            http_hosts: [
+              type: {:list, :string},
+              default: [],
+              doc: """
+              Hosts that a worker's URL may reach over plain `http`, beyond private addresses and
+              cluster services, as `["tools.internal", "*.corp.example"]`. Restart the instance to
+              change them. See `Wardrik.HTTPHosts`.
+              """
+            ],
             egress: [
               type: {:fun, 1},
               default: &Wardrik.Egress.public/1,
@@ -549,7 +558,26 @@ defmodule Wardrik do
   def new(opts) do
     opts
     |> NimbleOptions.validate!(@schema)
+    |> check_http_hosts()
     |> Setup.wardrik()
+  end
+
+  defp check_http_hosts(opts) do
+    for {name, endpoint} <- opts[:workers] do
+      check_http_host(name, endpoint[:url], opts[:http_hosts])
+    end
+
+    opts
+  end
+
+  defp check_http_host(name, url, patterns) do
+    case Wardrik.HTTPHosts.check(url, patterns) do
+      {:ok, _url} ->
+        :ok
+
+      {:error, message} ->
+        raise NimbleOptions.ValidationError, key: [:workers, name, :url], message: message
+    end
   end
 
   @model_settings @schema.schema

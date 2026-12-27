@@ -5,7 +5,7 @@ defmodule Wardrik.Workers.Endpoint do
       required: true,
       doc: """
       Where your app serves its tools, as `"https://shop.example.com/wardrik/tools"`. It must be
-      `https`, or `http` at a loopback address such as `localhost`.
+      `https`, or `http` at a host that `Wardrik.HTTPHosts` allows.
       """
     ],
     secret: [
@@ -173,16 +173,11 @@ defmodule Wardrik.Workers.Endpoint do
 
   def check_url(url), do: {:error, "expected a URL, got: #{inspect(url)}"}
 
-  defp read_url(%URI{scheme: "https", host: host}, url) when host not in [nil, ""], do: {:ok, url}
-
-  defp read_url(%URI{scheme: "http", host: host}, url)
-       when host in ["localhost", "127.0.0.1", "[::1]", "::1"],
+  defp read_url(%URI{scheme: scheme, host: host}, url)
+       when scheme in ["http", "https"] and host not in [nil, ""],
        do: {:ok, url}
 
-  defp read_url(_uri, url),
-    do:
-      {:error,
-       "#{url} isn't an https URL. Only a loopback address, such as localhost, may use http."}
+  defp read_url(_uri, url), do: {:error, "#{url} isn't an http or https URL with a host."}
 
   @doc """
   Has each endpoint of `instance` on this node list its tools again, as after a change to the app.

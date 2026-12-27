@@ -524,15 +524,14 @@ defmodule Wardrik.Workers.EndpointTest do
     assert {:error, "its URL answered 401."} = Endpoint.list_tools(app.url, [@old])
   end
 
-  test "refuses a URL that isn't https, unless it's a loopback address", context do
+  test "refuses a URL on plain http at a public host, unless http_hosts names it", context do
     error =
       assert_raise NimbleOptions.ValidationError, fn ->
-        shop(context, "http://shop.internal/wardrik/tools", @new)
+        shop(context, "http://shop.example.com/wardrik/tools", @new)
       end
 
-    assert Exception.message(error) =~ "isn't an https URL"
-    assert {:ok, _url} = Endpoint.check_url("https://shop.example.com/tools")
-    assert {:ok, _url} = Endpoint.check_url("http://127.0.0.1:3000/tools")
+    assert Exception.message(error) =~ "add shop.example.com to http_hosts"
+    assert {:error, _message} = Endpoint.check_url("ftp://shop.example.com/tools")
   end
 
   defp kill_endpoint(wardrik) do
