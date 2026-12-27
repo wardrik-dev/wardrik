@@ -257,8 +257,18 @@ defmodule Wardrik.AgentTools do
 
     asker = {me.id, me.conversation}
 
-    with :ok <- Delegation.record_ask(me.wardrik, asker: asker, agent: agent, message: id),
-         do: run(me, "agent.ask", %{"agent" => agent, "content" => message, "id" => id})
+    with :ok <- Delegation.record_ask(me.wardrik, asker: asker, agent: agent, message: id) do
+      me
+      |> run("agent.ask", %{"agent" => agent, "content" => message, "id" => id})
+      |> forget_unsent(me.wardrik, agent, id)
+    end
+  end
+
+  defp forget_unsent({:ok, _output} = sent, _wardrik, _agent, _id), do: sent
+
+  defp forget_unsent({:error, _why} = unsent, wardrik, agent, id) do
+    :ok = Delegation.delete_ask(wardrik, agent: agent, message: id)
+    unsent
   end
 
   defp define(me, agent, definition) do

@@ -428,6 +428,35 @@ defmodule Wardrik.AgentToolsTest do
     assert_receive {:prompted,
                     "From agent acme/worker:\nIn answer to your message msg_1:\n4" <> _sent},
                    5_000
+
+    assert [] = delegation_keys(scope)
+  end
+
+  test "forgets a question it couldn't send", %{fake: fake, scope: scope} do
+    model(fake, [
+      {"Ask the missing agent",
+       calling([call("a1", "agent_ask", %{"agent" => "acme/missing", "content" => "Hello?"})])},
+      {"", answer("It isn't there.")}
+    ])
+
+    define(scope, "acme/front", %{
+      "model" => @model,
+      "tools" => ["agents/*"],
+      "policy" => %{"allow" => ["agent_ask"]}
+    })
+
+    run!(scope, "agent.ask", %{"agent" => "acme/front", "content" => "Ask the missing agent"})
+    until("wardrik.run.completed")
+
+    assert [] = delegation_keys(scope)
+  end
+
+  defp delegation_keys(scope) do
+    wardrik = Wardrik.Instance.fetch!(scope.wardrik)
+
+    wardrik.store
+    |> Wardrik.Store.scope("wardrik")
+    |> Wardrik.Store.keys("delegation/")
   end
 
   defp worker_event(type, run, data \\ %{}) do

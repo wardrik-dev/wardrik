@@ -48,6 +48,18 @@ bindings:
   - {org: acme, role: delegate, subjects: [agent:dispatch]}
 ```
 
+The asked agent sends its reply with its own permissions, as a message to the agent that asked.
+Give the asked agent the `ask` verb on that agent too, through a binding for its own name. If the
+asked agent may not send the message, the reply isn't sent, and the daemon logs a warning that
+names both agents:
+
+```yaml title="~/.config/wardrik/config.yaml"
+roles:
+  reply: {rules: [{verbs: [ask], kinds: [agent]}]}
+bindings:
+  - {org: acme, role: reply, subjects: [agent:reconciler]}
+```
+
 `define` lets an agent replace a whole definition, including its tools and policy. Each of these
 verbs lets an agent change one part of a definition and leaves the rest as it is:
 
