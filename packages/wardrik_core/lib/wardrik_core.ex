@@ -439,19 +439,31 @@ defmodule WardrikCore do
       WardrikCore.move("triage", to: "wardrik@10.0.0.2")
 
   Returns `{:error, :no_such_node}` or `{:error, :not_found}`.
+
+  If the move fails, an agent that was running starts again on the node it ran on, so a failed move
+  never leaves the agent stopped. The move still returns the reason it failed. An agent that was
+  asleep stays asleep.
   """
   @spec move(atom(), agent(), to: String.t()) :: {:ok, pid()} | {:error, term()}
   def move(instance \\ __MODULE__, agent, args) do
     with {:ok, target} <- node(Keyword.fetch!(args, :to), nodes(instance)),
          :ok <- save(instance, to_key(agent)) do
-      child = {WardrikCore.Agent, key: durable(agent), initial_state: %{}}
       supervisor = agents(instance)
+      child = {WardrikCore.Agent, key: durable(agent), initial_state: %{}}
+      source = DurableServer.Supervisor.lookup(supervisor, durable(agent))
 
-      case DurableServer.Supervisor.rehome_child(supervisor, child, target_node: target) do
+      case WardrikCore.Servers.rehome_child(supervisor, child, target_node: target) do
         {:ok, {pid, _meta}} -> {:ok, pid}
-        {:error, reason} -> {:error, reason}
+        {:error, reason} -> restore(supervisor, child, source, reason)
       end
     end
+  end
+
+  defp restore(_supervisor, _child, nil, reason), do: {:error, reason}
+
+  defp restore(supervisor, child, {pid, _meta}, reason) do
+    _restored = WardrikCore.Servers.rehome_child(supervisor, child, target_node: node(pid))
+    {:error, reason}
   end
 
   @doc "Stops the agent and deletes its saved state. Returns `:ok` if there's no such agent."

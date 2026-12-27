@@ -4,6 +4,7 @@ Logger.configure(level: :warning)
 Mimic.copy(ReqLLM)
 Mimic.copy(ReqLLM.StreamResponse)
 Mimic.copy(DurableServer.Supervisor)
+Mimic.copy(DurableServer)
 
 {:ok, _} =
   Supervisor.start_link(
