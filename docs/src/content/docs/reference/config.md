@@ -622,7 +622,7 @@ People and the assistant can also save `workspace.shared` while Wardrik runs, wi
 | --- | --- | --- |
 | `port` | `4747` | the port |
 | `ip` | `127.0.0.1` | the listen address: `0.0.0.0` listens on every IPv4 address, and `::` on every IPv6 address; default: `WARDRIK_HTTP_IP` |
-| `trusted_workers` | `false` | `true` disables the `outside` label on tool worker results |
+| `trusted_workers` | `true` | `false` labels every tool worker result `outside`; if `true`, only the results of tools that declare open world, and results that a tool labels itself, are labelled |
 
 ## web
 

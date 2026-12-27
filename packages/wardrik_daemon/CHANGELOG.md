@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Breaking: a tool worker's results are trusted by default. After a worker tool returns, calls
+  that the policy allows keep running without approval, where before every gated call asked a
+  person. This loosens a security gate. A worker tool that declares open world
+  (`openWorldHint: true`) still marks its results as untrusted content, and a worker can mark a
+  single result with `_meta.labels: ["outside"]`. `http.trusted_workers` now defaults to `true`. To
+  keep the old behaviour, set `http: {trusted_workers: false}` in `config.yaml`. See wardrik 0.1.28.
 - The Helm chart runs a cluster: set `replicas` above 1, and the nodes find each other through a
   headless Service. The chart also takes agent files, policies and workflows in `files`, more
   environment variables in `env` and `envFrom`, a PodDisruptionBudget, a ServiceAccount, and with

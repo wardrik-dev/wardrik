@@ -94,6 +94,9 @@ In a Rails app, put the class in `app/tools/refund_order.rb` and run `bin/tools`
 - Add `workers/*` to the agent’s tools, or `workers/refund_order` for this tool alone. Grant the
   tool worker’s token permission to `serve` tools.
 - The agent's policy checks each call first. A refund needs approval unless the policy allows it.
+- Your tools' results are trusted, so calls that the policy allows keep running without approval
+  after a tool returns. A tool that returns content from strangers, such as email, marks it as
+  [untrusted content](/concepts/outside-content/).
 - The TypeScript SDK requires Node 22.18+, Bun or Deno. The Python SDK requires Python 3.11 or later, and the Ruby SDK requires Ruby 3.2 or later.
 - In Python, the function's annotations describe its arguments, and the model reads its docstring.
 - In Ruby, `execute`'s keywords are the arguments, `parameter` describes one, and the model reads

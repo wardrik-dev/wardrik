@@ -345,8 +345,12 @@ defmodule Wardrik do
             ],
             trusted_workers: [
               type: :boolean,
-              default: false,
-              doc: "`true` to trust tool workers' answers, not label them `\"outside\"`."
+              default: true,
+              doc: """
+              `false` to label every answer of a tool worker `"outside"`. If `true`, only the
+              answers of tools annotated `openWorldHint: true`, and answers that a worker labels
+              itself, carry labels. See `Wardrik.Workers`.
+              """
             ],
             egress: [
               type: {:fun, 1},

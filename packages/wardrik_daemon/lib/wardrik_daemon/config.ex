@@ -298,8 +298,12 @@ defmodule WardrikDaemon.Config do
                 ],
                 trusted_workers: [
                   type: :boolean,
-                  default: false,
-                  doc: "`true` to treat tool workers' answers as the deployment's own."
+                  default: true,
+                  doc: """
+                  `false` to label every answer of a tool worker as content from outside. If
+                  `true`, only the answers of tools that declare open world, and answers that a
+                  worker labels itself, are labelled.
+                  """
                 ]
               ]
             ],
@@ -435,7 +439,7 @@ defmodule WardrikDaemon.Config do
             workspace: [],
             brave: nil,
             keys: [],
-            http: [port: 4747, ip: {127, 0, 0, 1}, trusted_workers: false],
+            http: [port: 4747, ip: {127, 0, 0, 1}, trusted_workers: true],
             web: [enabled: true, session_days: 30],
             storage: nil,
             cluster: nil,

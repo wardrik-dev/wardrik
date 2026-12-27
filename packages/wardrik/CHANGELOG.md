@@ -7,6 +7,13 @@
   ran. A trigger saved that way reads again after the upgrade and runs once, late.
 - A trigger that doesn't read no longer keeps its last next run, so the deployment doesn't report
   work as due when no work will run.
+- Breaking: a tool worker's results are trusted by default, so they no longer label the run
+  `"outside"`, and calls that the policy allows keep running without a person after a worker tool
+  returns. This loosens the gate on gated calls that follow a worker's result. A worker tool
+  annotated `openWorldHint: true` still labels every result `"outside"`, and a worker labels one
+  result with `_meta.labels`, such as `["outside"]`. `:trusted_workers` now defaults to `true`. To
+  keep labelling every worker result, set `trusted_workers: false`. With `trusted_workers: true`, a
+  tool annotated `openWorldHint: true` is now labelled, where it wasn't before.
 - A message to ask takes `metadata`, which the model doesn't read. A tool worker gets it with each
   call in the run that the message starts, as `_meta.metadata`.
 - A tool worker can ask a person to confirm a call: it answers with `_meta.confirmation`, and the call

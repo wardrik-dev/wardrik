@@ -29,7 +29,6 @@ defaults:
   model: anthropic:claude-sonnet-5
 http:
   port: 4848
-  trusted_workers: true
 roles:
   it:
     rules: [{verbs: [read, events, ask, cancel, serve], kinds: [agent], names: [onboarding]}]
@@ -37,7 +36,6 @@ bindings:
   - {org: default, role: it, subjects: [user:default/@it]}
 ```
 
-- `trusted_workers: true` marks the script's results as trusted, so later calls don't need approval.
 - The `it` role allows the script to message the agent, stream its events, and serve its tools.
 
 ```markdown title="~/plug/config/wardrik/agents/onboarding.md"
