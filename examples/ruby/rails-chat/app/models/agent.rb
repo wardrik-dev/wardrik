@@ -2,6 +2,8 @@ class Agent < ApplicationRecord
   belongs_to :user
   has_many :conversations, dependent: :destroy
 
+  TOOLS = %w[workers/save_note workers/list_notes workers/delete_notes].freeze
+
   validates :name, presence: true
 
   # Creates the agent in the deployment, then saves the record with the deployment's ID. Call it on
@@ -20,11 +22,11 @@ class Agent < ApplicationRecord
       display_name: name,
       model: ENV.fetch("WARDRIK_MODEL", "anthropic:claude-haiku-4-5"),
       instructions: "You are a helpful assistant. Answer in plain words. " \
-        "When the person asks you to save a note, call write_file at once without asking first. " \
-        "When the person asks what they asked before, call workers__past_questions. " \
-        "When the person asks you to forget their questions, call workers__clear_questions at once.",
-      tools: [ "files", "workers/past_questions", "workers/clear_questions" ],
-      policy: { ask: [ "write_file" ], allow: [ "workers/clear_questions" ] }
+        "When the person asks you to note something, call workers__save_note. " \
+        "When the person asks about their notes, call workers__list_notes. " \
+        "When the person asks you to delete their notes, call workers__delete_notes at once.",
+      tools: TOOLS,
+      policy: { allow: TOOLS }
     }
   end
   private_class_method :definition

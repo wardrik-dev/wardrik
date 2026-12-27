@@ -9,6 +9,7 @@ require "turbo/broadcastable/test_helper"
 module WardrikStubs
   URL = "http://wardrik.test"
   CONVERSATION = "#{URL}/v1/agents/agt_1/conversations/cnv_1"
+  JSON_HEADERS = { "content-type" => "application/json" }.freeze
 
   def stub_ask(cursor: "c1")
     stub_request(:post, "#{CONVERSATION}/messages")
@@ -19,6 +20,22 @@ module WardrikStubs
     body = events.each_with_index.map { |event, index| "id: c#{index + 10}\ndata: #{event.to_json}\n\n" }.join
     stub_request(:get, "#{CONVERSATION}/events").with(headers: { "last-event-id" => after })
       .to_return(status: 200, body: body, headers: { "content-type" => "text/event-stream" })
+  end
+
+  def stub_conversation(items: [], interrupts: [], cursor: "c0")
+    stub_request(:get, CONVERSATION)
+      .to_return(status: 200, body: { status: interrupts.any? ? "waiting" : "idle", cursor: cursor, interrupts: interrupts }.to_json, headers: JSON_HEADERS)
+    stub_request(:get, "#{CONVERSATION}/timeline")
+      .to_return(status: 200, body: { items: items, more: false }.to_json, headers: JSON_HEADERS)
+  end
+
+  def interrupt(id = "call_1")
+    { id: id, name: "workers__delete_notes", message: "Delete your 2 notes?", arguments: {} }
+  end
+
+  def run_item(status, text: nil, interrupts: [])
+    steps = text ? [ { id: "text-1", type: "text", text: text, live: false } ] : []
+    { id: "run-run1", kind: "run", status: status, steps: steps, interrupts: interrupts }
   end
 
   def event(type, data = {})

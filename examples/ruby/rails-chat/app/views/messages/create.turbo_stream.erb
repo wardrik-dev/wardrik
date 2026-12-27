@@ -1,3 +1,5 @@
-<%= turbo_stream.append "messages", @question %>
-<%= turbo_stream.append "messages", @answer %>
+<%= turbo_stream.append "timeline" do %>
+  <div class="message user"><div class="content"><%= @content %></div></div>
+<% end %>
+<%= turbo_stream.update "reply", "Thinking…" %>
 <%= turbo_stream.replace "message_form", partial: "form", locals: { conversation: @conversation } %>

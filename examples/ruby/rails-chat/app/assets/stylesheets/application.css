@@ -14,3 +14,4 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; 
 button, input[type="submit"] { font: inherit; padding: 0.4rem 0.9rem; cursor: pointer; }
 .deny { background: #fff0f0; }
 .alert { background: #fff0f0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; }
+#reply:empty { display: none; }

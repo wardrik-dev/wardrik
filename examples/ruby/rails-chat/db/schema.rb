@@ -30,17 +30,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000004) do
     t.index ["wardrik_id"], name: "index_conversations_on_wardrik_id", unique: true
   end
 
-  create_table "messages", force: :cascade do |t|
-    t.integer "conversation_id", null: false
-    t.string "role", null: false
-    t.text "content", default: "", null: false
-    t.string "status", default: "completed", null: false
-    t.string "run"
-    t.string "cursor"
-    t.json "interrupts", default: [], null: false
+  create_table "notes", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.text "body", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["conversation_id"], name: "index_messages_on_conversation_id"
+    t.index ["user_id"], name: "index_notes_on_user_id"
   end
 
   create_table "users", force: :cascade do |t|
@@ -52,5 +47,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000004) do
 
   add_foreign_key "agents", "users"
   add_foreign_key "conversations", "agents"
-  add_foreign_key "messages", "conversations"
+  add_foreign_key "notes", "users"
 end

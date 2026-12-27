@@ -342,45 +342,50 @@ if reply.status == "waiting":
 </TabItem>
 <TabItem label="Ruby">
 
-A Rails app saves the reply's interrupts on the message that waits, shows each one with Approve
-and Deny buttons, and answers through the agent of the message's conversation:
+A Rails app reads the waiting calls from the deployment, shows each one with Approve and Deny
+buttons, and answers through the conversation's agent. The app keeps only the deployment's agent
+and conversation IDs, so a call that someone answers in the dashboard or in Slack shows as
+answered on the next page load. An app can still save messages for its own needs, such as search,
+analytics or retention, but chat and approvals don't need them.
 
 ```erb
-<% message.interrupts.each do |interrupt| %>
-  <p><%= interrupt["message"] %></p>
-  <%= button_to "Approve", approve_message_interrupt_path(message, interrupt["id"]) %>
-  <%= button_to "Deny", deny_message_interrupt_path(message, interrupt["id"]) %>
+<% @conversation.wardrik.read.interrupts.each do |interrupt| %>
+  <p><%= interrupt.message %></p>
+  <%= button_to "Approve", approve_conversation_interrupt_path(@conversation, interrupt.id) %>
+  <%= button_to "Deny", deny_conversation_interrupt_path(@conversation, interrupt.id) %>
 <% end %>
 ```
 
 ```ruby
 class InterruptsController < ApplicationController
-  before_action :find_message
+  before_action :find_conversation
 
   def approve
-    @message.conversation.wardrik.approve(params[:id])
+    @conversation.wardrik.approve(params[:id])
     head :no_content
   end
 
   def deny
-    @message.conversation.wardrik.deny(params[:id], reason: "The person denied it.")
+    @conversation.wardrik.deny(params[:id], reason: "The person denied it.")
     head :no_content
   end
 
   private
 
-  def find_message
-    @message = current_user.messages.find(params[:message_id])
+  def find_conversation
+    @conversation = current_user.conversations.find(params[:conversation_id])
   end
 end
 ```
 
-`Conversation#wardrik` returns `client.agent(agent_id, conversation: conversation_id)` for the
-deployment's agent and conversation that the app's records keep.
+`Conversation#wardrik` returns `client.agent(agent.wardrik_id, conversation: wardrik_id)`, for the
+deployment's agent and conversation whose IDs the app's records keep.
 
-`reply.waiting?` says whether the reply waits. The
+The
 [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
-does this end to end, in `InterruptsController` and the `_message` partial.
+does this end to end: several agents for each person, a conversation's history and waiting calls
+read from the deployment, replies streamed with Turbo, the tool worker with a tool that confirms,
+and tests.
 
 </TabItem>
 </Tabs>

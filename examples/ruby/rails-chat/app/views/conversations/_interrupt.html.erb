@@ -1,0 +1,6 @@
+<div class="interrupt">
+  <p><%= interrupt.message %></p>
+  <pre><%= JSON.pretty_generate(interrupt.arguments.to_h) %></pre>
+  <%= button_to "Approve", approve_conversation_interrupt_path(conversation, interrupt.id) %>
+  <%= button_to "Deny", deny_conversation_interrupt_path(conversation, interrupt.id), class: "deny" %>
+</div>

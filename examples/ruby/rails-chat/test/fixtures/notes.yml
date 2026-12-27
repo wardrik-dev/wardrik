@@ -1,0 +1,9 @@
+groceries:
+  user: ana
+  body: Buy milk
+call:
+  user: ana
+  body: Call the bank
+bos:
+  user: bo
+  body: Bo's note

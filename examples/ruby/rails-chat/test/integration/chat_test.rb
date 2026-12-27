@@ -15,10 +15,10 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Bo's agent", count: 0
   end
 
-  test "creates an agent in the deployment" do
+  test "starts an agent in the deployment" do
     created = stub_request(:post, "#{WardrikStubs::URL}/v1/owners/me/agents")
       .with { |request| JSON.parse(request.body)["display_name"] == "Support" }
-      .to_return(status: 201, body: { id: "agt_9" }.to_json, headers: { "content-type" => "application/json" })
+      .to_return(status: 201, body: { id: "agt_9" }.to_json, headers: WardrikStubs::JSON_HEADERS)
 
     post agents_path, params: { name: "Support" }
 
@@ -28,7 +28,7 @@ class ChatTest < ActionDispatch::IntegrationTest
 
   test "saves no agent and shows the error when the deployment refuses" do
     stub_request(:post, "#{WardrikStubs::URL}/v1/owners/me/agents")
-      .to_return(status: 500, body: { error: { message: "The deployment is down." } }.to_json, headers: { "content-type" => "application/json" })
+      .to_return(status: 500, body: { error: { message: "The deployment is down." } }.to_json, headers: WardrikStubs::JSON_HEADERS)
 
     assert_no_difference -> { Agent.count } do
       post agents_path, params: { name: "Support" }
@@ -48,38 +48,64 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "shows the conversation and its waiting calls from the deployment" do
+    stub_conversation(
+      items: [ { id: "msg-1", kind: "user", text: "Delete my notes" }, run_item("waiting", text: "I'll ask you first.", interrupts: [ interrupt ]) ],
+      interrupts: [ interrupt ]
+    )
+
+    get conversation_path(conversations(:notes))
+
+    assert_select ".message.user", text: "Delete my notes"
+    assert_select ".message.assistant", text: /I'll ask you first/
+    assert_select ".interrupt p", text: "Delete your 2 notes?"
+    assert_select "form[action=?]", approve_conversation_interrupt_path(conversations(:notes), "call_1")
+  end
+
+  test "shows a call that someone approved elsewhere as answered on the next load" do
+    stub_conversation(items: [ { id: "msg-1", kind: "user", text: "Delete my notes" }, run_item("completed", text: "Deleted 2 notes.") ])
+
+    get conversation_path(conversations(:notes))
+
+    assert_select ".message.assistant", text: /Deleted 2 notes/
+    assert_select ".interrupt", count: 0
+  end
+
   test "sends a message and queues its reply" do
-    assert_enqueued_with(job: ReplyJob) do
+    assert_enqueued_with(job: ReplyJob, args: [ conversations(:notes), "Hi" ]) do
       post conversation_messages_path(conversations(:notes)), params: { content: "Hi" }, as: :turbo_stream
     end
 
     assert_response :success
-    assert_equal %w[user assistant], conversations(:notes).messages.ordered.last(2).map(&:role)
   end
 
-  test "approves a call through the conversation's agent and follows the run" do
+  test "approves the last waiting call through the conversation's agent and follows the run" do
+    stub_request(:get, WardrikStubs::CONVERSATION)
+      .to_return({ status: 200, body: { cursor: "c5", interrupts: [ interrupt ] }.to_json, headers: WardrikStubs::JSON_HEADERS },
+        { status: 200, body: { cursor: "c6", interrupts: [] }.to_json, headers: WardrikStubs::JSON_HEADERS })
     approve = stub_request(:post, "#{WardrikStubs::CONVERSATION}/interrupts/call_1/approve").to_return(status: 200, body: "{}")
 
-    assert_enqueued_with(job: FollowJob) do
-      post approve_message_interrupt_path(messages(:waiting), "call_1")
+    assert_enqueued_with(job: FollowJob, args: [ conversations(:notes), "c5" ]) do
+      post approve_conversation_interrupt_path(conversations(:notes), "call_1")
     end
 
     assert_requested approve
-    assert messages(:waiting).reload.streaming?
   end
 
-  test "denies a call" do
+  test "denies a call and waits for the run's other calls" do
+    stub_request(:get, WardrikStubs::CONVERSATION)
+      .to_return(status: 200, body: { cursor: "c5", interrupts: [ interrupt("call_2") ] }.to_json, headers: WardrikStubs::JSON_HEADERS)
     deny = stub_request(:post, "#{WardrikStubs::CONVERSATION}/interrupts/call_1/deny").to_return(status: 200, body: "{}")
 
-    post deny_message_interrupt_path(messages(:waiting), "call_1")
+    assert_no_enqueued_jobs(only: FollowJob) do
+      post deny_conversation_interrupt_path(conversations(:notes), "call_1")
+    end
 
     assert_requested deny
   end
 
-  test "can't answer another person's call" do
-    waiting = conversations(:bos).messages.create!(role: "assistant", status: "waiting", interrupts: [ { id: "call_2" } ])
-
-    post approve_message_interrupt_path(waiting, "call_2")
+  test "can't answer a call in another person's conversation" do
+    post approve_conversation_interrupt_path(conversations(:bos), "call_2")
 
     assert_response :not_found
   end
