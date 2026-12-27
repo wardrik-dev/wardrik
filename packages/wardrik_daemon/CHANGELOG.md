@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The daemon's schedulers sleep as soon as they run out of work instead of spinning first, so an
+  idle node uses less CPU. Three nodes with 10,000 connected tool workers used 0.22 cores instead
+  of 0.66. To spin again, start the daemon with
+  `ERL_FLAGS="+sbwt medium +sbwtdcpu short +sbwtdio short"`.
 - `wardrik dump` on a cluster that keeps its store on disk says that every write needs a majority
   of the nodes, instead of saying that each node keeps part of the store. Each node keeps a full
   copy.
