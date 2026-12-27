@@ -6,13 +6,13 @@ defmodule WardrikDaemon.Authenticator do
 
     * The request sends the token as `Authorization: Bearer TOKEN`, or as `Authorization: Basic`.
       Basic credentials carry the token as the password, with any name, or as the name, with no
-      password. So a client that reads a URL with the token in it, as
+      password. So a client that reads a URL with the token in it, such as
       `https://wdk_...@agents.example.com` or `https://:wdk_...@agents.example.com`, sends the token
       the way curl and most HTTP libraries send a URL's credentials.
     * The admin's password works in place of a token, as `http://admin:PASSWORD@127.0.0.1:4747`,
       and acts as `user:admin`. See `WardrikDaemon.Password`.
     * A `user:` token acts as that user, as `user:acme/@ana`, with its groups.
-    * An `agent:` token acts as that agent, as its own tools do.
+    * An `agent:` token acts as that agent.
     * An `app:` token acts for a person in its org. Each request names the person in the
       `Wardrik-User` header, by their ID in the org: `Wardrik-User: cust_42` with an `app:acme`
       token acts for `acme/@cust_42`. The app is the scope's actor, as `{:app, token_id}`.

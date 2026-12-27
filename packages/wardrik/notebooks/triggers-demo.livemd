@@ -85,8 +85,8 @@ end)
 
 ## Send a webhook
 
-The notebook plays the service. It signs the body and delivers it, as
-`POST /v1/hooks/agt_watcher/orders` would:
+The notebook plays the service. It signs the body and delivers it to the webhook route,
+`POST /v1/hooks/agt_watcher/orders`:
 
 ```elixir
 sign = fn body ->

@@ -52,8 +52,8 @@ bumps only the packages that changed.
 
 ## Releases
 
-Small releases come out often, usually several a week. Security fixes go into the newest release,
-as [SECURITY.md](SECURITY.md) describes.
+Small releases come out often, usually several a week. Security fixes go into the newest release.
+[SECURITY.md](SECURITY.md) describes how to report one.
 
 In production, name an exact version in your image tag or your install command, and upgrade when
 you choose to. Read the server's changelog from your version to the new one first, and look for **Breaking:**.

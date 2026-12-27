@@ -18,8 +18,8 @@ defmodule Wardrik.HTTP.Authenticator do
 
   It runs again now and then while an event stream or worker socket is open. An error closes it.
 
-  `use Wardrik.HTTP.Authenticator` declares the behaviour and names each principal by its ID, as
-  `c:name_principal/2` describes. Define `name_principal/2` to name principals another way.
+  `use Wardrik.HTTP.Authenticator` declares the behaviour and names each principal by its ID.
+  `c:name_principal/2` describes how. Define `name_principal/2` to name principals another way.
 
   An authenticator that declares the behaviour with `@behaviour` and doesn't define
   `name_principal/2` still works: its workers get each principal's ID, and the endpoint logs a

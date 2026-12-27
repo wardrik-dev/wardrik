@@ -79,7 +79,7 @@ defmodule Wardrik.Operations.Triggers do
   end
 
   @doc """
-  Resumes one of the agent's paused triggers. Returns the trigger with its next run, as
+  Resumes one of the agent's paused triggers. Returns the trigger with its next run, in
   `"next_at"`. Resuming a trigger that isn't paused changes nothing.
   """
   @spec resume(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}

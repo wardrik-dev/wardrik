@@ -44,7 +44,7 @@ defmodule WardrikDaemon.Client do
 
   @doc """
   Sends `message`, one MCP message as JSON text, to the daemon's `/mcp`. Returns the daemon's
-  answer as JSON text, or `nil` when the daemon answers nothing, as it does for a notification.
+  answer as JSON text, or `nil` when the daemon answers nothing, such as for a notification.
   """
   @spec mcp(t(), String.t()) :: {:ok, String.t() | nil} | error()
   def mcp(client, message) do

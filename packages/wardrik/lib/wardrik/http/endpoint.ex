@@ -64,7 +64,7 @@ defmodule Wardrik.HTTP.Endpoint do
 
   #{NimbleOptions.docs(@schema)}
 
-  As a child, it also takes Bandit's options, like `:port` and `:ip`.
+  As a child, it also takes Bandit's options, such as `:port` and `:ip`.
 
   ## Routes
 

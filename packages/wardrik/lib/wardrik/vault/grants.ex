@@ -1,6 +1,6 @@
 defmodule Wardrik.Vault.Grants do
   @moduledoc """
-  Refreshes and asks for credentials a user gives by signing in, like OAuth tokens.
+  Refreshes and asks for credentials a user gives by signing in, such as OAuth tokens.
   `Wardrik.OAuth` implements it.
 
       {Wardrik.Vault, name: MyApp.Vault, store: store, keys: keys, grants: {MyApp.OAuth, opts}}

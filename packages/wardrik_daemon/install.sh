@@ -63,11 +63,11 @@ platform() {
     return
   fi
 
-  # musl, as Alpine has, answers nothing here.
+  # musl, such as Alpine's, answers nothing here.
   libc=$(getconf GNU_LIBC_VERSION 2> /dev/null || true)
   case "$libc" in
     "glibc "*) ;;
-    *) die "the release needs glibc, and this Linux has another C library, as Alpine does; the Docker image runs here: $image" ;;
+    *) die "the release needs glibc, and this Linux has another C library, such as Alpine's musl; the Docker image runs here: $image" ;;
   esac
 
   version=${libc#glibc }
@@ -75,7 +75,7 @@ platform() {
   minor=${version#*.}
   minor=${minor%%.*}
   if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt 35 ]; }; then
-    die "the release needs glibc 2.35 or later, as Ubuntu 22.04 and Debian 12 have, and this Linux has $version; the Docker image runs here: $image"
+    die "the release needs glibc 2.35 or later, such as Ubuntu 22.04 or Debian 12, and this Linux has $version; the Docker image runs here: $image"
   fi
 
   echo "linux-$arch"

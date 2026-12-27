@@ -11,7 +11,7 @@ defmodule WardrikCore.Agent do
 
   require Logger
 
-  # Timers wait at most a day, then check again, as send_after takes no more than ~49 days.
+  # Timers wait at most a day, then check again, because send_after takes no more than ~49 days.
   @longest :timer.hours(24)
   @hour :timer.hours(1)
   @minute :timer.minutes(1)

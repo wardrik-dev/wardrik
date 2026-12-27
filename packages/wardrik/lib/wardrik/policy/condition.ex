@@ -20,7 +20,7 @@ defmodule Wardrik.Policy.Condition do
   @syntax "conditions go as name = value, name != value or name > number, comma-separated, as " <>
             "books/create_bill(amount > 500, account = Payroll)"
   @mixed "puts conditions beside what a call acts on; the parentheses hold one or the other: " <>
-           "what a call acts on, as write_file(notes/*), or #{@syntax}"
+           "what a call acts on, such as write_file(notes/*), or #{@syntax}"
 
   @spec parse(String.t()) :: {:ok, [t()]} | :resource | {:error, String.t()}
   def parse(text) do

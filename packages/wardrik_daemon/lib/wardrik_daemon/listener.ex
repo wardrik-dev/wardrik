@@ -11,7 +11,7 @@ defmodule WardrikDaemon.Listener do
   The port queues up to 4096 connections that aren't accepted yet, unless
   `:thousand_island_options` sets `:transport_options`' `:backlog`. When thousands of clients
   connect at the same moment to a node whose CPUs are busy, a shorter queue resets some of their
-  connections. The operating system can lower the queue further, as Linux does to
+  connections. The operating system can lower the queue further. Linux lowers it to
   `net.core.somaxconn`.
   """
 

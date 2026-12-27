@@ -92,8 +92,8 @@ defmodule Wardrik.Operations.Running do
   def put_conversation(opts, conversation), do: Keyword.put(opts, :conversation, conversation)
 
   @doc """
-  Gives an agent that loads by itself, as after a crash, its settings from its definition, as
-  waking it would. An agent started from code without one waits until it's started again.
+  Gives an agent that loads by itself, such as after a crash, its settings from its definition.
+  An agent started from code without one waits until it's started again.
   """
   @impl WardrikCore.Configure
   def configure({agent, conversation}, name) do

@@ -4345,7 +4345,7 @@ class PasswordInput(TypedDict):
     """The admin's new password."""
 
     password: str
-    """The password. It can't start with wdk_, as tokens do. Use a long random one, because it gives full access."""
+    """The password. It can't start with wdk_, because tokens start with it. Use a long random one, because it gives full access."""
 
 
 class Token(TypedDict):

@@ -46,7 +46,7 @@ defmodule WardrikDaemon.Config.Access do
   # The moduledoc lists the options from the schema above.
   # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
   @moduledoc """
-  Reads `config.yaml`'s `roles` and `bindings`: who may do what, as in Kubernetes RBAC.
+  Reads `config.yaml`'s `roles` and `bindings`, which say who may do what.
 
       roles:
         reader: {rules: [{verbs: [read, events], kinds: [agent]}]}
@@ -66,7 +66,7 @@ defmodule WardrikDaemon.Config.Access do
 
     * A verb is the part of an operation after the dot: `ask` for `agent.ask`.
     * Making an agent is `create` on `agent`. A rule with `names` doesn't allow it.
-    * Removing a secret, MCP server, webhook, OAuth app, connection or token is `delete`, as
+    * Removing a secret, MCP server, webhook, OAuth app, connection or token is `delete`, such as
       `secret.delete`. Adding one doesn't allow it.
     * `admin` is every verb on every kind. `user:admin`, the `wardrik` command, holds it in `"*"`.
       `roles` can't declare it.

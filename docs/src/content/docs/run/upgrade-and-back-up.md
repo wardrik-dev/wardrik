@@ -94,7 +94,7 @@ pages = agent.each_timeline_page(limit: 100).to_a
 items = pages.reverse.flat_map(&:items)
 ```
 
-To read a different number of items in each page, pass `limit`, as in `agent.timeline({ limit: 50 })`.
+To read a different number of items in each page, pass `limit`, such as `agent.timeline({ limit: 50 })`.
 
 ### To 0.1.41: tool workers are trusted
 

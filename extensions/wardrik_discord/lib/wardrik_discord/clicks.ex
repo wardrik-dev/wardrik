@@ -9,7 +9,7 @@ defmodule WardrikDiscord.Clicks do
       writes what the person chose and filled in into its data model, and builds the button's
       action as `WardrikA2UI.Action.build/3` builds it. A check that fails is shown to the person
       alone, and the agent gets nothing. Otherwise the thread gets a message saying who clicked
-      what, and the agent gets the action as that message, as a click on the dashboard sends it.
+      what, and the agent gets the action as that message.
 
   What a person chose or filled in is kept until a button sends it, for everyone in the thread.
   """

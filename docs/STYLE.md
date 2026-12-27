@@ -15,6 +15,7 @@ Wardrik.
 - State guarantees and limitations precisely, especially for approvals, budgets, security, and recovery.
 - Choose paragraphs, lists, and tables to suit the information. Optimize for understanding, not a word count.
 - Keep installation commands, release versions, and examples consistent.
+- Don't end a sentence with a comparison clause, such as ", as for X", ", as X does" or ", like X". State the fact on its own. If the comparison matters to the reader, give it its own sentence that names its subject. Introduce an example with "such as" or "for example".
 
 The site covers the daemon, CLI, configuration, agent files, HTTP API, and SDKs.
 Show each SDK example in TypeScript, Python and Ruby, in `<Tabs syncKey="language">` in that order. A page about the HTTP API or

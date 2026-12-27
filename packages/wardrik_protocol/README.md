@@ -45,7 +45,7 @@ data = JSV.build!(WardrikProtocol.schema("run.started"))
 * Schemas are in `priv/v1`, one JSON file each. `run.started.json` is the `data` of
   `wardrik.run.started`.
 * `WardrikProtocol.types/0` lists every event type.
-* Live events, like `message.delta`, are never stored. Their schemas set `"x-wardrik-live": true`.
+* Live events, such as `message.delta`, are never stored. Their schemas set `"x-wardrik-live": true`.
 
 ## Look up an operation
 
@@ -60,7 +60,7 @@ route
 {:ok, _input} = JSV.validate(%{"agent" => "agt_1", "content" => "Hi"}, JSV.build!(input))
 ```
 
-* `openapi.json` names each operation by its `operationId`, like `agent.ask`. HTTP, the CLI and
+* `openapi.json` names each operation by its `operationId`, such as `agent.ask`. HTTP, the CLI and
   agents' tools use the same IDs.
 * `input` is one schema for the path, query and body together.
 * `x-wardrik-action` is what the caller must be allowed to do. `x-wardrik-effect` is `read`,

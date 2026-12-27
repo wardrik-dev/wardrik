@@ -81,7 +81,7 @@ if Code.ensure_loaded?(Ecto.Migration) do
     end
 
     # Alters the value column only where it has the type `from`, so a version runs once however
-    # many repos run it over the table, as version 1's IF NOT EXISTS does.
+    # many repos run it over the table.
     defp alter_type(from, alteration) do
       execute("""
       DO $$

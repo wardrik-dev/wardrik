@@ -82,6 +82,6 @@ defmodule Wardrik.HTTP do
     do:
       raise(
         ArgumentError,
-        "Give Wardrik.HTTP the :wardrik option, as wardrik: MyApp.AgentRuntime."
+        "Give Wardrik.HTTP the :wardrik option, such as wardrik: MyApp.AgentRuntime."
       )
 end

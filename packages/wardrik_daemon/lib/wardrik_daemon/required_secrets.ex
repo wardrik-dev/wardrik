@@ -71,7 +71,7 @@ defmodule WardrikDaemon.RequiredSecrets do
     |> Enum.reject(&(&1.name in held))
   end
 
-  @doc "Returns whether the daemon reads `secret` only as it starts, as it does `config.yaml`'s."
+  @doc "Returns whether the daemon reads `secret` only as it starts."
   @spec read_at_start?(Secret.t()) :: boolean()
   def read_at_start?(%Secret{uses: uses}),
     do: Enum.any?(uses, &String.starts_with?(&1, "config.yaml"))

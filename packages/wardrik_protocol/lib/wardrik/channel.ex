@@ -1,6 +1,6 @@
 defmodule Wardrik.Channel do
   @moduledoc """
-  A behaviour for chat apps, like Slack, that people reach agents through.
+  A behaviour for chat apps, such as Slack, that people reach agents through.
 
       channels: [slack: {WardrikSlack, token: token, signing_secret: secret}]
 

@@ -20,8 +20,8 @@ defmodule WardrikDiscord.Notices do
 
   For example, `#ops @Oncall @123456789012345678`. Nothing else in a notice pings anyone.
 
-  Replies in the thread of the first message go to the notice's agent, as do replies made with
-  Discord's Reply on it. See `Wardrik.Chat.Rooms.start/2`.
+  Replies in the thread of the first message, and replies made with Discord's Reply on it, go to
+  the notice's agent. See `Wardrik.Chat.Rooms.start/2`.
   """
 
   alias Wardrik.Chat.Waiting

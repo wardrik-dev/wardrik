@@ -10,7 +10,7 @@ if Code.ensure_loaded?(EKV) do
 
     EKV refuses an unconditional write or delete over a key once it's written with `:if_vsn`.
     This adapter then reads the key's version and writes over that, so a key takes both kinds
-    of writes, as with every other adapter.
+    of writes.
     """
 
     @behaviour Wardrik.Store.Adapter

@@ -7,7 +7,7 @@ class Agent < ApplicationRecord
   validates :name, presence: true
 
   # Creates the agent in the deployment, then saves the record with the deployment's ID. Call it on
-  # a person's agents, as in `current_user.agents.start!(name: "Notes")`. If the deployment refuses,
+  # a person's agents, such as `current_user.agents.start!(name: "Notes")`. If the deployment refuses,
   # the Wardrik error propagates and no record is saved.
   def self.start!(name:)
     agent = new(name: name)

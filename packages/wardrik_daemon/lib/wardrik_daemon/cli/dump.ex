@@ -21,7 +21,7 @@ defmodule WardrikDaemon.CLI.Dump do
         summary: "copy everything the store holds to a file, also while the daemon runs",
         details: [
           "wardrik dump wardrik.dump",
-          "Without FILE, it writes to standard output, as for wardrik dump | gzip > wardrik.dump.gz.",
+          "Without FILE, it writes to standard output, such as for wardrik dump | gzip > wardrik.dump.gz.",
           "The daemon keeps working, and the dump is its store as it was at one moment. If the",
           "daemon is stopped, the command opens the store itself.",
           "Secrets stay sealed with the vault's key, which isn't in the dump. Keep it too."

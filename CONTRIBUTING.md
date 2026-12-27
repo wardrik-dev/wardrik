@@ -2,8 +2,8 @@
 
 Ask questions and suggest features in
 [Discussions](https://github.com/wardrik-dev/wardrik/discussions). Report bugs in
-[Issues](https://github.com/wardrik-dev/wardrik/issues). Report a vulnerability privately, as
-[SECURITY.md](SECURITY.md) describes.
+[Issues](https://github.com/wardrik-dev/wardrik/issues). Report a vulnerability privately.
+[SECURITY.md](SECURITY.md) describes how.
 
 Before you write a large change, or one that changes what users can do, open a discussion or an
 issue that describes the change. [AGENTS.md](AGENTS.md) holds the conventions for code, docs and
@@ -34,7 +34,7 @@ mix deps.get
 mix precommit
 ```
 
-`WARDRIK_HEX=1` takes the other packages from Hex instead, as publishing does.
+`WARDRIK_HEX=1` takes the other packages from Hex instead.
 
 For the TypeScript SDK, you need Node 22.18 or later:
 

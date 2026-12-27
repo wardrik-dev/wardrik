@@ -16,8 +16,8 @@ defmodule Wardrik.Operations.Conversations.Access do
     * A message sent for a person, by a scope whose context has `:acts_for`, starts a
       conversation private to that person.
     * A trigger or another agent starts a shared conversation.
-    * A person on a channel starts a private conversation when they ask for one, as a channel
-      does for a direct message, and a shared one otherwise.
+    * A person on a channel starts a private conversation when they ask for one, such as in a
+      direct message, and a shared one otherwise.
     * A person who sends the message directly, or through an app that acts for them, starts a
       private conversation.
   """

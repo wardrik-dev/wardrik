@@ -1,7 +1,7 @@
 defmodule WardrikDaemon.Authorizer do
   @moduledoc """
-  The daemon's `Wardrik.Authorizer`. It decides with `config.yaml`'s `roles` and `bindings`, as
-  Kubernetes RBAC does. See `WardrikDaemon.Config.Access`.
+  The daemon's `Wardrik.Authorizer`. It decides with `config.yaml`'s `roles` and
+  `bindings`, which say who may do what. See `WardrikDaemon.Config.Access`.
 
       Wardrik.start_link(
         name: MyAgents,
@@ -30,9 +30,8 @@ defmodule WardrikDaemon.Authorizer do
     * A chat member acts as the user `WardrikDaemon.ChannelMembers` maps them to. They may only
       `ask`, `read`, `events` and decide, on the agents of the workspace's owner. Whoever asked
       for a turn may always decide its calls, and stop it.
-    * An app acts for a person in its org, with everything that person owns, as they would
-      themselves. It never acts with a role a binding gives that person, and reaches nothing
-      else. See `WardrikDaemon.Authenticator`.
+    * An app acts for a person in its org, with everything that person owns. It never acts with a
+      role a binding gives that person, and reaches nothing else. See `WardrikDaemon.Authenticator`.
     * An app's worker, with no person named, may `agent.serve` the agents of every person in the
       app's org. It may do nothing else, and it serves no org's agent.
     * Tokens are in no org: only a binding in `"*"` on `token` reaches them. Only the admin makes
@@ -168,8 +167,8 @@ defmodule WardrikDaemon.Authorizer do
        when action in @own,
        do: :ok
 
-  # A token for the admin is the admin's alone to make, whatever else may make tokens, as
-  # Kubernetes' TokenRequest needs rights on the very account.
+  # A token for the admin is the admin's alone to make, whatever else may make tokens. Making a
+  # token for an account needs rights on that very account.
   defp decide(
          %Request{action: "token.create", resource: {:token, "user:" <> id}} = request,
          opts
@@ -320,7 +319,7 @@ defmodule WardrikDaemon.Authorizer do
   defp kind(:agents), do: "agent"
   defp kind(kind), do: Atom.to_string(kind)
 
-  # Agents are named by their names; making one names none, as Kubernetes' create.
+  # Agents are named by their names; making one names none.
   defp named?(nil, _kind, _named), do: true
   defp named?(_names, :agents, _owner), do: false
   defp named?(names, :agent, record), do: record.name in names

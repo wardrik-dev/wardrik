@@ -22,8 +22,8 @@ defmodule Wardrik.Triggers.Handoff do
       end
 
   When you're ready for the agent to answer, give the whole ask back to
-  `Wardrik.ask_handed_off/2`. The agent gets the trigger's name and labels, as it would have
-  without the handoff:
+  `Wardrik.ask_handed_off/2`. The agent gets the trigger's name and labels, the same ones it
+  gets without the handoff:
 
       for ask <- MyApp.Inbox.take_all(), do: Wardrik.ask_handed_off(MyApp.AgentRuntime, ask)
   """

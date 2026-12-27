@@ -9,7 +9,7 @@ defmodule WardrikSlack.Clicks do
       carries what the person entered. A check that fails is shown to the person alone, and the
       agent gets nothing.
     * The thread gets a message saying who clicked what, and the agent gets the action as that
-      message, as a click on the dashboard sends it.
+      message.
 
   A change to an input sends nothing on its own. Slack sends it with the next press.
   """

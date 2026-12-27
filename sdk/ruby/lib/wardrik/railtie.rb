@@ -5,7 +5,7 @@ module Wardrik
   # `WARDRIK_TOKEN`, or else from `wardrik.url` and `wardrik.token` in the app's credentials. The
   # worker is named for the app and logs to `Rails.logger`.
   #
-  # Each call runs inside the app's reloader, as a job does, so it returns its database connections
+  # Each call runs inside the app's reloader, so it returns its database connections
   # and resets `ActiveSupport::CurrentAttributes` when it ends. An exception that a tool doesn't
   # rescue is reported to `Rails.error`, with the call's ToolCall#to_h as its context.
   #

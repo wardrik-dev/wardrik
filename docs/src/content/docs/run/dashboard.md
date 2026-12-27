@@ -54,7 +54,7 @@ see [From another machine](#from-another-machine).
 | Settings | how many agents a node runs, timeouts, how long events are kept, the agents' default model and where their notifications go, the model gateway, model endpoints, where computers run and keep the files that agents share, and where events are posted. See [Change settings](#change-settings) |
 | Configuration | `config.yaml` as the daemon read it, with secrets hidden; edit the file to change it |
 
-Changes made on these pages apply at once, as they do through the HTTP API. Some changes on
+Changes made on these pages apply at once. Some changes on
 the Settings page restart Wardrik first.
 
 ### Change settings

@@ -175,7 +175,7 @@ defmodule WardrikWeb.PageChat do
 
   @doc """
   Shows a change that `WardrikWeb.Follow` passes to the page. Returns the socket and where the
-  assistant's call of `tool` stands, as `reload/2` does.
+  assistant's call of `tool` stands.
   """
   @spec put_change(map(), Phoenix.LiveView.Socket.t(), String.t() | nil) ::
           {Phoenix.LiveView.Socket.t(), progress()}

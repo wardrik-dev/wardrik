@@ -195,7 +195,7 @@ change = {"agent.forgotten", "agents/agt_1", %{"agent" => %{"id" => "agt_1"}}}
 
 - Events here are CloudEvent maps with string keys, as they're kept.
 - `"agt_1"` reads the agent and all its conversations. `{"agt_1", "C1"}` reads one.
-- The stream also carries live events, like `wardrik.message.delta`, which are never kept. No kept
+- The stream also carries live events, such as `wardrik.message.delta`, which are never kept. No kept
   event is missed or repeated as it moves from the log to live delivery.
 - `append/4` writes to an agent's log. `record/3` writes to the audit.
 - `subscribe(MyApp.Events, :all)` sends every agent's events, live ones too, to the calling

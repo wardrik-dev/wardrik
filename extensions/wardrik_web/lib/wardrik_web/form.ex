@@ -46,15 +46,15 @@ defmodule WardrikWeb.Form do
           | :json
           | :empty
 
-  @doc "Returns the kind of field for `schema`. Long text fields, like `instructions`, get a text area."
+  @doc "Returns the kind of field for `schema`. Long text fields, such as `instructions`, get a text area."
   @spec kind(map(), String.t() | nil) :: kind()
   def kind(schema, name \\ nil)
-  # The server checks a oneOf on an object with properties, like "content or parts".
+  # The server checks a oneOf on an object with properties, such as "content or parts".
   def kind(%{"type" => "object", "properties" => properties}, _name)
       when map_size(properties) > 0,
       do: :object
 
-  # An object with no properties, like {"none": {}}, has no fields.
+  # An object with no properties, such as {"none": {}}, has no fields.
   def kind(%{"type" => "object", "additionalProperties" => false} = schema, _name)
       when not is_map_key(schema, "properties"),
       do: :empty
@@ -235,7 +235,7 @@ defmodule WardrikWeb.Form do
 
   defp read(_kind, _schema, _params, _path), do: :none
 
-  # Send a required object with no properties, like {"none": {}}, as {}.
+  # Send a required object with no properties, such as {"none": {}}, as {}.
   defp read(:empty, _schema, _params, _path, true), do: {:ok, %{}}
   defp read(kind, schema, params, path, _required), do: read(kind, schema, params, path)
 

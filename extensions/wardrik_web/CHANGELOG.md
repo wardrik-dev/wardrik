@@ -4,6 +4,7 @@
 
 - A call that asks for a phrase shows a box for it on the approval card, in the timeline, on the
   Approvals page and on an agent's Waiting tab. Approve sends the phrase.
+- The Secrets page introduces its examples with "such as".
 - On a phone, the tabs of an agent's page wrap into even columns, so every tab shows without scrolling
   sideways.
 

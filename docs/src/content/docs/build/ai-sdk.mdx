@@ -267,7 +267,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 </Tabs>
 
 A tool call that still waits for approval loads in the `approval-requested` state. The person can
-answer the tool call after a reload, in the same way as before the reload.
+answer the tool call after a reload.
 
 The page loads the newest 20 messages. A long conversation loads as fast as a short one, because
 the page doesn't read the older messages. To load older messages, such as when the person scrolls
@@ -291,7 +291,7 @@ older = await load_ui_messages(agent, before=messages[0]["id"])
 </TabItem>
 </Tabs>
 
-To load another number of messages, pass `limit`, as in `loadUIMessages(agent, { limit: 50 })` or
+To load another number of messages, pass `limit`, such as `loadUIMessages(agent, { limit: 50 })` or
 `load_ui_messages(agent, limit=50)`.
 
 ## Try the chat
@@ -324,7 +324,7 @@ from the run's [events](/concepts/events/):
 | The agent suggests questions that the person might ask next. | A `data-prompts` part. The questions are in the part's `data.prompts`. |
 | The run fails. | The stream ends with an `error` chunk. `useChat` returns the error as `error`. |
 
-Pass `WardrikUIMessage` to `useChat` as its message type, as the chat component above does. With
+Pass `WardrikUIMessage` to `useChat` as its message type. With
 this type, TypeScript knows the shape of the `data-interrupt` part and the `data-prompts` part.
 
 ## Approvals

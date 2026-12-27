@@ -501,8 +501,8 @@ defmodule WardrikDaemon.CLI.Packs do
 
         {:error,
          "config.yaml has no harness #{harnesses}. A harness's command is a " <>
-           "path on this machine, so add it yourself, as #{cx.program} init does for Claude " <>
-           "Code, then install again."}
+           "path on this machine, so add it yourself, then install again. #{cx.program} init adds " <>
+           "one for Claude Code."}
 
       unknown = Enum.find(keys, &(not Map.has_key?(@local, &1))) ->
         {:error, "The pack needs the local setting #{unknown}, which #{cx.program} can't add."}

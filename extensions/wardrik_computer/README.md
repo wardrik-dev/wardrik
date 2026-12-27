@@ -200,7 +200,7 @@ files that earlier steps wrote.
 {WardrikComputer.Runner, name: MyApp.Computers, template: :app}
 ```
 
-A step runs once for each key, as the model's commands do. The template's secrets aren't given to
+A step runs once for each key. The template's secrets aren't given to
 steps. A step gets only the environment variables that the workflow gives it.
 
 ## Restarts and cleanup

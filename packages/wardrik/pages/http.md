@@ -16,7 +16,7 @@ children = [
 ]
 ```
 
-* It also takes Bandit's options, like `:ip`.
+* It also takes Bandit's options, such as `:ip`.
 * It serves plain HTTP. Put a TLS proxy in front of it.
 * In Phoenix, forward a path to it instead:
   `forward "/agents", Wardrik.HTTP, wardrik: MyApp.AgentRuntime, authenticator: {MyAppWeb.WardrikSession, []}`.
@@ -67,7 +67,7 @@ curl --fail-with-body -N -G "$WARDRIK_URL/v1/agents/agt_1/events" \
 ```
 
 * An agent ID is one percent-encoded path segment.
-* A conversation's routes add `conversations/{conversation}`, as
+* A conversation's routes add `conversations/{conversation}`, such as
   `/v1/agents/agt_1/conversations/C1/messages`.
 * An event stream resumes after `Last-Event-ID` or `?after=`. Without `text/event-stream`, the
   route returns a page of JSON.

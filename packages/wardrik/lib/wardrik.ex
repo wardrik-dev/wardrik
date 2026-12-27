@@ -172,9 +172,9 @@ defmodule Wardrik do
               type: {:or, [:pos_integer, {:in, [:infinity]}]},
               default: 259_200,
               doc: """
-              Seconds an agent waits on a person, as for an approval or a sign-in, before each
-              call still waiting is rejected and the agent goes on. `259_200` (72 hours) unless
-              set, or `:infinity` to wait for as long as it takes.
+              Seconds an agent waits on a person before each call still waiting is rejected and the
+              agent goes on. A person might need to approve a call or sign in. `259_200` (72 hours)
+              unless set, or `:infinity` to wait for as long as it takes.
               """
             ],
             timezone: [
@@ -230,7 +230,7 @@ defmodule Wardrik do
               type: {:fun, 0},
               default: &Wardrik.Channels.Slots.none/0,
               doc: """
-              Returns the chat apps added while Wardrik runs, as
+              Returns the chat apps added while Wardrik runs, such as
               `[{"support", {WardrikSlack, opts}}]`. Wardrik starts them after `:channels`, and
               again whenever they restart after a crash. `Wardrik.Channels.add/2` adds one more.
               """
@@ -687,8 +687,8 @@ defmodule Wardrik do
 
       :asked = Wardrik.ask_handed_off(MyApp.AgentRuntime, ask)
 
-  The agent gets the trigger's name and labels, as it would have without the handoff. The ask's
-  `:overlap` decides what happens when the agent is busy, as it does for a trigger. Returns
+  The agent gets the trigger's name and labels, the same ones it gets without the handoff. The
+  ask's `:overlap` decides what happens when the agent is busy. Returns
   `:busy` when the agent wasn't asked because of it. To ask after the agent's current turn
   instead, set `overlap: :queue` first. Returns `:no_agent` if the agent can't be started.
   """

@@ -14,7 +14,7 @@ export const version = "0.1.32";
 export interface WardrikOptions {
   /**
    * The server's URL. Defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`. The URL can carry
-   * the token, as in `https://wdk_...@agents.example.com` or `https://:wdk_...@agents.example.com`.
+   * the token, such as `https://wdk_...@agents.example.com` or `https://:wdk_...@agents.example.com`.
    */
   url?: string;
   /** Sent as `Authorization: Bearer`. Defaults to the token in the URL, then `WARDRIK_TOKEN`. */
@@ -71,7 +71,7 @@ const connect = (url: string, token: string | undefined): { url: string; token: 
  * }
  * ```
  *
- * Set `WARDRIK_URL` for a running server before using this example, with the token in it, as in
+ * Set `WARDRIK_URL` for a running server before using this example, with the token in it, such as
  * `https://wdk_...@agents.example.com`, or in `WARDRIK_TOKEN`.
  * The server must have the model provider key configured.
  * Throws a `TypeError` without a token, or with a token in both the URL and `WARDRIK_TOKEN`.

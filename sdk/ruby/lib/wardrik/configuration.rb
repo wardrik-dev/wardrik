@@ -29,7 +29,7 @@ module Wardrik
     # @return [Array<Class>] the tool classes the worker offers
     attr_writer :tools
 
-    # @return [#wrap, nil] what each call runs inside, as a job or a request does. In a Rails app,
+    # @return [#wrap, nil] what each call runs inside, such as a job or a request. In a Rails app,
     #   the app's reloader, so each call returns its database connections and resets
     #   `ActiveSupport::CurrentAttributes`.
     attr_accessor :executor

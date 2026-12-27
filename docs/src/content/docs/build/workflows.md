@@ -196,7 +196,7 @@ shows one job of a workflow's `jobs`, and needs a runner named `app`:
 | `run` | The shell script to run. A step has one of `run`, `uses`, or `agent` with `prompt`. |
 | `env` | Environment variables for a `run:` step, in addition to the job's and the workflow's. |
 | `working-directory` | The directory that a `run:` step starts in, relative to the machine's directory. |
-| `id` | The name that later steps and the job's `outputs` use for the step, as in `steps.ID.outputs.NAME`. Default: `step-1`, `step-2` and so on. |
+| `id` | The name that later steps and the job's `outputs` use for the step, such as `steps.ID.outputs.NAME`. Default: `step-1`, `step-2` and so on. |
 | `if` | The step runs only when this expression is true. |
 | `timeout-minutes` | The most minutes that the step can take. Default: the job's `timeout-minutes`. |
 | `continue-on-error` | When the step fails, the job continues and counts the step as succeeding. |
@@ -356,9 +356,9 @@ on:
 | `prefix` | With `verify: hmac`, the text before the signature in the header, such as `sha256=`. |
 | `when` | An expression on `event`, the request's JSON body. Only requests for which it is true start a run. |
 
-The service sends its requests to `POST /v1/owners/OWNER/workflows/NAME/hook`, as the
-[HTTP API](/reference/http-api/#deliver-a-webhook-to-a-workflow) describes. A request that is sent
-twice starts one run.
+The service sends its requests to `POST /v1/owners/OWNER/workflows/NAME/hook`. The
+[HTTP API](/reference/http-api/#deliver-a-webhook-to-a-workflow) describes the request. A
+request that is sent twice starts one run.
 
 These runs give no inputs, so each input takes its default. A workflow with a `schedule` or a
 `webhook` can't have a required input without a `default`.

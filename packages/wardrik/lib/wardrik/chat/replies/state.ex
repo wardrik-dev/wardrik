@@ -243,7 +243,8 @@ defmodule Wardrik.Chat.Replies.State do
 
   @doc """
   Notes the ID the adapter returned when it showed the surface `id` of `conversation`, or forgets
-  the surface when the adapter returned none, as for a surface that its messages delete.
+  the surface when the adapter returned none. The adapter returns none for a surface that its
+  messages delete.
   """
   @spec put_shown(t(), conversation(), String.t(), String.t() | nil) :: t()
   def put_shown(state, conversation, id, nil),

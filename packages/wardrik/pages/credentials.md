@@ -90,8 +90,7 @@ Wardrik.key_name("zai_coding_plan:glm-5.1")
 #=> "ZAI_API_KEY"
 ```
 
-Set `key_source: {MyApp.Keys, []}`. Without it, code finds its own, as ReqLLM reads the
-environment.
+Set `key_source: {MyApp.Keys, []}`. Without it, code finds its own in the environment.
 
 ## Secrets in config
 

@@ -18,6 +18,8 @@
   the phrase, and the call keeps waiting.
 - A policy decision has a new cause, `:app`, for an app policy that asked a person about a call or
   refused it.
+- Error messages introduce their examples with "such as", for example "what a call acts on, such
+  as write_file(notes/*)".
 - Loading an agent's worker tools and routing a worker call no longer copy every connected worker
   or ask the authorizer once for each connection. Each node keeps an index of the workers' offers,
   `Wardrik.Workers.Index`, which it updates as workers connect and go, and the authorizer decides

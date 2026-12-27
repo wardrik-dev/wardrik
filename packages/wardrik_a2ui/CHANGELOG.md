@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The catalog describes `weight` without comparing it to CSS: a component with a larger weight takes
+  a larger share of the space.
+
 ## 0.1.3 (2026-12-23)
 
 - The catalog's title is "Built-in catalog".

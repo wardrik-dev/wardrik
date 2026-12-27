@@ -35,7 +35,7 @@ client = Wardrik::Client.new
 - `url:` defaults to `ENV["WARDRIK_URL"]`, then `http://127.0.0.1:4747`.
 - `token:` defaults to the token in the URL, then `ENV["WARDRIK_TOKEN"]`. The client sends it as
   `Authorization: Bearer` and calls the URL without it.
-- The token in a URL is its password, as in `http://admin:PASSWORD@127.0.0.1:4747`, or its name if
+- The token in a URL is its password, such as `http://admin:PASSWORD@127.0.0.1:4747`, or its name if
   the URL has no password.
 - If there is no token, `Wardrik::Client.new` raises an `ArgumentError`. It also raises one if the
   URL carries a token and `token:` or `WARDRIK_TOKEN` gives another.
@@ -121,9 +121,9 @@ client.agents.forget(agents: ["support"])
 - Each operation of the [HTTP API](https://docs.wardrik.tech/reference/http-api/) is a method. The
   method takes the IDs in the operation's path by position, and the operation's other fields as
   keywords.
-- An answer is a `Wardrik::Record`. Read a field as a method, as in `agent.status`, or with `[]`, as
-  in `agent[:status]`. `to_h` returns a hash with symbol keys.
-- `"me"` names the caller as an owner, as in `client.agents.create("me", ...)`.
+- An answer is a `Wardrik::Record`. Read a field as a method, such as `agent.status`, or with `[]`,
+  such as `agent[:status]`. `to_h` returns a hash with symbol keys.
+- `"me"` names the caller as an owner, such as `client.agents.create("me", ...)`.
 
 ## Conversations
 
@@ -234,7 +234,7 @@ end
   when its `tools` include `workers/*` or `workers/order_status`.
 - `execute`'s keywords are the arguments. A required keyword is a required argument, and a
   keyword with a default is optional. `parameter` gives an argument a `type:` and a
-  `description:`, and `of:` gives the type of an array's items, as in
+  `description:`, and `of:` gives the type of an array's items, such as
   `parameter :ids, type: :array, of: :integer`. `parameters` takes a whole JSON Schema.
 - `execute` returns a String, a Hash, an Array or nil. Raise an exception to fail the call, and
   the model reads its message. `rescue_from` turns an exception into a result instead, and `halt`
@@ -437,7 +437,7 @@ otherwise.
 
 ### In a Rails app
 
-- Each call runs inside the app's reloader, as a job does, so it returns its database connections
+- Each call runs inside the app's reloader, so it returns its database connections
   and resets `ActiveSupport::CurrentAttributes` when it ends. In development, the call sees code
   you changed.
 - An exception that no `rescue_from` handler catches is reported to `Rails.error`, with

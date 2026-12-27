@@ -10,8 +10,8 @@ defmodule WardrikDaemon.CreateAgent do
       person's agents: they're private to the person, and work for them, also on a schedule.
     * `org_agent_create` makes a worker for the calling agent's org. It works for no one, so on a
       schedule it uses only what the org shares. An agent uses it only when a person asks for one.
-    * Either worker gets the calling agent's org and policy, and waits on a person, as
-      `agent_define` does, unless the policy allows it.
+    * Either worker gets the calling agent's org and policy, and waits on a person
+      unless the policy allows it.
     * Either is checked as `create` on `agent` for the new agent's owner. When the calling agent
       works for a person, `org_agent_create` is also checked as that person, so a person's own
       assistant makes the org's agents only for a person who may.
@@ -102,7 +102,7 @@ defmodule WardrikDaemon.CreateAgent do
 
   defp describe(:org),
     do:
-      "Make a worker for your whole org, with a name of its own, and define it, as agent_create does. It works for no one, so on a schedule it uses only what the org shares, and everyone in the org may reach it. Use it only when a person asks for an agent for their team or org. Answers its ID."
+      "Make a worker for your whole org, with a name of its own, and define it. It works for no one, so on a schedule it uses only what the org shares, and everyone in the org may reach it. Use it only when a person asks for an agent for their team or org. Answers its ID."
 
   defp make(_daemon, {id, nil}, _whose, _args),
     do: {:error, "#{id} acts for no one, so it can't make agents."}

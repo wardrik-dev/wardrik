@@ -10,7 +10,7 @@ module Wardrik
   #   puts reply.text if reply.completed?
   #
   # The URL defaults to `ENV["WARDRIK_URL"]`, then http://127.0.0.1:4747. The URL can carry the
-  # token, as in `https://wdk_...@agents.example.com`, or the token can come from `token:` or
+  # token, such as `https://wdk_...@agents.example.com`, or the token can come from `token:` or
   # `ENV["WARDRIK_TOKEN"]`.
   #
   # Each group of operations is a method that returns its resource, such as `client.agents`,

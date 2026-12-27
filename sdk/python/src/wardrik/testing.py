@@ -43,7 +43,9 @@ def call_tool(
     context: Mapping[str, Any] | None = None,
     **arguments: Any,
 ) -> ToolOutcome:
-    """Call a function that `tool` decorated, as a worker would, and return what the call came to.
+    """Call a function that `tool` decorated, and return what the call came to.
+
+    The call takes the same steps as a call from a worker.
 
     The arguments are checked against the function's annotations, then `before` and the function
     run. `confirmed=True` runs the call as it runs after a person approves its `confirm`. `context`

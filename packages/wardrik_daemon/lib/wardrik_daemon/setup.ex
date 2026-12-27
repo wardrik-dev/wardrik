@@ -11,7 +11,7 @@ defmodule WardrikDaemon.Setup do
       top-level key, or keys joined with dots, as `workspace.shared`. A section written on one
       line, as `harnesses: {}`, takes no entry: `apply/2` says to add it by hand.
     * `{:item, path, section, text}` - adds the YAML `text` as an item of the list under the
-      top-level `section`, unless an equal item is there. A list written on one line, as
+      top-level `section`, unless an equal item is there. A list written on one line, such as
       `bindings: []`, takes no item: `apply/2` says to add it by hand.
     * `{:section, path, key, text}` - sets the top-level `key` of a YAML file in the config
       directory to the YAML `text`. It replaces what `key` holds, if anything, written on one line

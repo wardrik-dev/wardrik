@@ -35,7 +35,7 @@ const wardrik = new Wardrik();
 * `url` defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`.
 * `token` defaults to the token in the URL, then `WARDRIK_TOKEN`. It is sent as
   `Authorization: Bearer`, and the client calls the URL without it.
-* The token in a URL is its password, with any name before it, as in
+* The token in a URL is its password, with any name before it, such as
   `https://:wdk_...@agents.example.com`, or its name if it has no password.
 * Without a token, `new Wardrik()` throws a `TypeError`. It also throws one if the URL carries a
   token and `token` or `WARDRIK_TOKEN` gives another.
@@ -56,7 +56,7 @@ const [support] = await wardrik.agents.find("acme", { name: "support" });
 ```
 
 * An agent's name is unique in its org. `display_name` is the name people see.
-* `"me"` names the caller as the owner, as in `wardrik.agents.create("me", ...)`.
+* `"me"` names the caller as the owner, such as `wardrik.agents.create("me", ...)`.
 * `agents.create` and `agents.find` are served by the Wardrik daemon and Wardrik Cloud. So are
   `tokens.*`, `ceilings.list` and `connections.pair`. An app that embeds Wardrik and serves its
   routes itself doesn't serve them.

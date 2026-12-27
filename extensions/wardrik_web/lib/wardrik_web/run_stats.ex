@@ -68,7 +68,7 @@ defmodule WardrikWeb.RunStats do
 
   @doc """
   Returns what a job's box says about the job's earlier runs: its median duration and how many of
-  its runs succeeded, as `median 12s, 92%`. Returns `""` when the job hasn't ended in any run.
+  its runs succeeded, such as `median 12s, 92%`. Returns `""` when the job hasn't ended in any run.
   """
   @spec say_usual(map() | nil) :: String.t()
   def say_usual(%{"duration_ms" => %{"p50" => median}} = job),

@@ -8,7 +8,7 @@ defmodule Wardrik.Workflows.Run do
     * `workflow` - the workflow as it was when the run started, and `source`, the fields it was
       read from. A run keeps both, so changing the workflow changes only later runs.
     * `principal` - whom the run acts for: whoever started it. A run keeps only the principal's
-      `id`, as sign-ins do, so after a restart it acts for a principal with no attributes.
+      `id`, so after a restart it acts for a principal with no attributes.
     * `inputs` and `event` - what `inputs` and `event` read in its expressions.
     * `trigger` - the trigger of the workflow's `on` that started it, as `schedule-1` or
       `webhook`, or `nil` for a run that someone started.

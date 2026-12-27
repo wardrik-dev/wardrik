@@ -8,7 +8,7 @@ defmodule WardrikLua.Tools do
       decides the model's calls, and the run's limits count it.
     * A call answers the value its tool answered, decoded from JSON, or raises its error. Catch
       an error with `pcall`.
-    * Later calls see the labels of what the run read before them, as they would in the turn.
+    * Later calls see the labels of what the run read before them.
   """
 
   alias Wardrik.Context

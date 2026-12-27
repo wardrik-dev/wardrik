@@ -125,8 +125,8 @@ The deployment's operations are slash commands. Type `/` in Discord to see them.
 | `/agent read agent:acme/triage` | Shows an agent's state |
 | `/agent-trigger set` | Sets an agent's trigger |
 
-- Each operation's subject is a command, and its verb a subcommand, as in the
-  [HTTP API](/reference/http-api/). A verb of two words moves its first word to the command:
+- Each operation's subject is a command, and its verb is a subcommand. A verb
+  of two words moves its first word to the command:
   `agent.trigger_set` is `/agent-trigger set`.
 - A command runs as the member who used it, so it does only what their user may do. Only they see
   its answer.
@@ -145,7 +145,7 @@ When the agent changes the surface, the message changes.
 - Text, tables, charts and labeled values show as the message's text, and images under it.
 - A choice shows as a menu. A checkbox shows as a menu of Yes and No.
 - Text, number and date inputs show their values, and **Fill in** opens a form to change them.
-- A button sends the agent what was chosen and filled in, as a click on the dashboard does. The
+- A button sends the agent what was chosen and filled in. The
   thread shows who clicked what.
 - A message holds at most five rows of menus and buttons, so a larger surface loses its last
   rows.

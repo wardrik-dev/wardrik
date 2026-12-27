@@ -25,7 +25,7 @@ storage:
 - The daemon creates its table on startup.
 - Use the primary, not a replica.
 - Add `?ssl=true` for TLS.
-- The daemon keeps 10 connections open unless the URL sets `pool_size`, as in
+- The daemon keeps 10 connections open unless the URL sets `pool_size`, such as
   `?pool_size=40`. A node that runs many agents at once writes faster with more connections. On
   a cluster of three nodes with 4 vCPUs each, 64 messages at once got 37 replies a second with 10
   connections per node, and 75 replies a second with 40. See
@@ -37,7 +37,7 @@ storage:
   `max_connections` on the database first, or run fewer, larger nodes.
 - When every connection is busy, a query waits for one. A query fails only after queries have
   waited longer than `queue_target` milliseconds throughout `queue_interval` milliseconds, and it
-  has waited twice `queue_target` itself. These are 1000 and 5000 unless the URL sets them, as in
+  has waited twice `queue_target` itself. These are 1000 and 5000 unless the URL sets them, such as
   `?queue_target=2000&queue_interval=10000`.
 - `${NAME}` here resolves from the environment or the env file, not the vault.
 

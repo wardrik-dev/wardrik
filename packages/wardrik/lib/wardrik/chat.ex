@@ -77,7 +77,7 @@ defmodule Wardrik.Chat do
 
   @doc """
   Posts `outbound` in its thread. `{:ok, progress}` names the message a run's progress is shown
-  in, for its later posts. `{:skip, why}` declines it, as for a notice its thread already shows.
+  in, for its later posts. `{:skip, why}` declines it, such as when its thread already shows a notice.
   An error has it tried again later, except for progress, which the next post brings up to date.
   """
   @callback deliver(Outbound.t(), Channel.t()) ::

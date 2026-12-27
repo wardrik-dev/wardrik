@@ -33,8 +33,7 @@ defmodule Wardrik.Operations.Lifecycle do
 
   @doc """
   Changes the fields of the agent's definition that `input` gives, and keeps the other fields.
-  The agent's policy boundary doesn't change. Brings the agent to its new definition, as
-  `define/2` does.
+  The agent's policy boundary doesn't change. Brings the agent to its new definition.
   """
   @spec revise(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def revise(%Scope{wardrik: wardrik} = scope, %{"agent" => id} = input) do

@@ -64,7 +64,7 @@ defmodule WardrikDaemon.CLI.Workflows do
         summary: "start a run of a workflow",
         details: [
           "--input NAME=VALUE gives one of the workflow's inputs, and can be given again.",
-          "--watch follows the run until it ends, as workflow watch does."
+          "--watch follows the run until it ends."
         ],
         run: &run/3
       },

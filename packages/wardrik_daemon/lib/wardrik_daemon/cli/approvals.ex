@@ -18,7 +18,7 @@ defmodule WardrikDaemon.CLI.Approvals do
         summary: "go through the calls agents wait on a person for, deciding each",
         details: [
           "At a terminal it shows each call and asks whether to approve it; Enter skips it.",
-          "Elsewhere, or with --json, it lists them, as approval ls does."
+          "Elsewhere, or with --json, it lists them in the form that approval ls prints."
         ],
         run: &handle_review/3
       },

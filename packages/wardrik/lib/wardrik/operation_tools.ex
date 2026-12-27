@@ -15,7 +15,7 @@ defmodule Wardrik.OperationTools do
   than 4 KB together, the agent opens the ones it needs. See `Wardrik.ToolGroups`.
 
     * Each acts for the agent's resolved principal, with actor `{:agent, id}`. Your authorizer
-      decides, as for `Wardrik.run/3`. An agent with no principal can use none of them.
+      decides each call. An agent with no principal can use none of them.
     * In a conversation private to one person, they also read that person's other private
       conversations. See `Wardrik.Operations.Privacy`.
     * Changes are gated: they ask a person unless the policy allows them by name.

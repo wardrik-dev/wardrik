@@ -70,8 +70,8 @@ defmodule WardrikDaemon.CLI do
   Runs the command `argv` names, as `bin/wardrik` does, then halts the VM with its exit status.
 
   Logs go to standard error, since standard output carries what the command answers, such as
-  its JSON or, for `mcp serve`, its MCP messages. If the reader of standard output closes it, as
-  `head` does, the log drops the line that says the output closed.
+  its JSON or, for `mcp serve`, its MCP messages. If the reader of standard output closes it, such as
+  `head`, the log drops the line that says the output closed.
   """
   @spec halt([String.t()]) :: no_return()
   def halt(argv) do
@@ -99,7 +99,7 @@ defmodule WardrikDaemon.CLI do
   @doc """
   Runs the command `argv` names. Returns the exit status.
 
-  If standard output closes before the command finishes, as it does when `head` has read enough,
+  If standard output closes before the command finishes, such as when `head` has read enough,
   the command stops there and returns `0`, because the reader got what it asked for.
 
   ## Options

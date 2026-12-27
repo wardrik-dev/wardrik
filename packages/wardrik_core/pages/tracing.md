@@ -1,6 +1,6 @@
 # Tracing
 
-A turn is a trace. Each model call and tool call is a span beneath it, as in OpenTelemetry.
+A turn is a trace. Each model call and tool call is a span beneath it.
 
 Run the [setup](running-agents.md#setup) in IEx first.
 

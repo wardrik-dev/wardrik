@@ -132,7 +132,7 @@
     },
     "Weight": {
       "type": "number",
-      "description": "The relative weight of this component within a Row or Column, like the CSS flex-grow property."
+      "description": "The relative weight of this component within a Row or Column. A component with a larger weight takes a larger share of the space."
     },
     "TableColumn": {
       "type": "object",

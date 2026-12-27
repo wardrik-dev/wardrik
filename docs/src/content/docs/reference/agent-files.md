@@ -90,7 +90,7 @@ tools: [web_search, files, github/*, agents/*]
 | `API` | the tools of the [HTTP API](/build/apis/) with that name, such as `github__issues_list` |
 | `servers/*` | every tool of every MCP server the agent's owner added |
 | `workers/*` | every tool that connected [tool workers](/build/tool-workers/) serve to the agent |
-| `workers/NAME` | the tool `NAME` that connected tool workers serve to the agent. `NAME` can contain `*`, as in `workers/ship_*` |
+| `workers/NAME` | the tool `NAME` that connected tool workers serve to the agent. `NAME` can contain `*`, such as `workers/ship_*` |
 | `self/*` | `self_read`, `self_definition_read`, `self_schedule`, `self_trigger_set`, `self_trigger_remove` |
 | `agents/*` | `agents_list`, `conversations_list`, `agent_read`, `agent_definition_read`, `agent_ask`, `agent_define`, `agent_schedule`, `agent_trigger_set`, `agent_trigger_remove` |
 | `ops/read` | every operation that only reads, as a tool named after it: `agent_runs`, `agent_timeline`, `agent_calls`, `agent_resolved`, `agent_runtime`, `interrupts_list`, `audit_list`, `deployment_nodes`, `deployment_runtime` and the rest |
@@ -213,7 +213,7 @@ compaction:
   summary while the history it would replace is no longer than `keep`. Once the prompt fills 90% of
   the window, Wardrik writes the summary however short that history is.
 - The summary's `model` receives the agent's instructions, tools and older history. Its provider
-  needs an API key, as the agent's does.
+  needs an API key.
 - If the provider rejects a prompt as too long, Wardrik summarises the history and calls the model
   once more.
 - If the summary fails, the agent carries on with its full history, and Wardrik tries again before
@@ -223,7 +223,7 @@ compaction:
 - Each summary is a model call, and counts towards the agent's budget.
 - When the model catalog lists a window above 200,000 tokens, Wardrik uses 200,000, because
   providers often accept less than the catalog lists. Set `window` to use more.
-- Set compaction for every agent with [`defaults`](/reference/config/#defaults), as
+- Set compaction for every agent with [`defaults`](/reference/config/#defaults), such as
   `defaults: {compaction: {at: 0.4}}`. An agent's own `compaction` replaces the default whole.
 
 ## digest
@@ -260,8 +260,8 @@ triggers:
 | Key | Default | Description |
 | --- | --- | --- |
 | `name` | `trigger-1`, `trigger-2`... | the trigger's name |
-| `every` | | a cron expression, or an interval like `30m` |
-| `at` | | instead of `every`: a time to run once, like `2026-11-17T09:00`; removed after it runs |
+| `every` | | a cron expression, or an interval such as `30m` |
+| `at` | | instead of `every`: a time to run once, such as `2026-11-17T09:00`; removed after it runs |
 | `timezone` | the agent's `timezone` | the IANA time zone for `every` or `at` |
 | `prompt` | | the message sent to the agent |
 | `prompt_file` | | instead of `prompt`, a workspace file to read the message from |

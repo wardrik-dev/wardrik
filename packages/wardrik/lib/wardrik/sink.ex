@@ -11,7 +11,7 @@ defmodule Wardrik.Sink do
 
   Give it to Wardrik as `sinks: [{MyApp.Shipper, queue: :events}]`.
 
-    * A sink gets each event once it's kept, and each change the audit records. Live events, like
+    * A sink gets each event once it's kept, and each change the audit records. Live events, such as
       `wardrik.message.delta`, aren't kept, so they don't come.
     * It runs in the process that wrote the event, often the agent's. Return quickly.
     * An event whose node stops before the sink takes it isn't sent. The agent's log still holds

@@ -65,8 +65,8 @@ or bytes at a boundary is where type checks belong.
 - When the same group of arguments travels through several calls, the group is a missing type.
   Make it a struct with `@enforce_keys` and a `t()`, named for what the group is. Build it once,
   where the group is first known.
-- Don't let options change what a function returns. Write separate functions instead, as
-  `GenServer.cast/2` and `GenServer.call/3` are separate.
+- Don't let options change what a function returns. Write separate functions instead,
+  such as `GenServer.cast/2` and `GenServer.call/3`.
 - A data transformation takes and returns the same type. A side effect returns the thing that
   resulted from it, or `:ok` for a removal. Return Elixir values, never `%Task{}` or other
   wrappers. A caller that wants a task makes one.
@@ -88,7 +88,7 @@ or bytes at a boundary is where type checks belong.
   packages define no protocols, and a seam never takes the whole host.
 - A setting that carries an endpoint, credentials or other trust is declared by name in
   `config.yaml`, and agent definitions refer to it only by that name. The list of names is the
-  allowlist, as for `mcp:`, `harnesses:` and `checkouts:`.
+  allowlist. For example, `mcp:`, `harnesses:` and `checkouts:` list names this way.
 - A setting that extensions use needs three entry points: a `config.yaml` key, a start option, and
   a way to change it while the daemon runs. Document all three.
 - Serialize only at the store's boundary. Each stored kind's `Wardrik.Store.Format` converts
@@ -166,6 +166,9 @@ error messages, CLI output and prompts for models:
   "If the policy is invalid, the request returns `400` with a message that says what to fix."
   Turn chains of "otherwise" into a numbered list.
 - Never write "Let's", "Notice", "Reach for", "we" or "To recap".
+- Don't end a sentence with a comparison clause, such as ", as for X", ", as X does" or ", like X".
+  State the fact on its own. If the comparison matters to the reader, give it its own sentence that
+  names its subject. Introduce an example with "such as" or "for example".
 - Use the module's own topic word. In `Wardrik.Notify`, an agent notifies; it doesn't tell.
 - Explain the code in place. Don't compare Wardrik to other projects, don't name the formats it
   copies ("as in …"), and don't refer to plans, demos or past conversations. Don't name the hosting
