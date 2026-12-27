@@ -26,6 +26,18 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_equal "agt_9", users(:ana).agents.find_by!(name: "Support").wardrik_id
   end
 
+  test "saves no agent and shows the error when the deployment refuses" do
+    stub_request(:post, "#{WardrikStubs::URL}/v1/owners/me/agents")
+      .to_return(status: 500, body: { error: { message: "The deployment is down." } }.to_json, headers: { "content-type" => "application/json" })
+
+    assert_no_difference -> { Agent.count } do
+      post agents_path, params: { name: "Support" }
+    end
+    follow_redirect!
+
+    assert_select "p.alert", /couldn't create the agent/
+  end
+
   test "starts a conversation with one of the person's agents, and never another person's" do
     assert_difference -> { agents(:research).conversations.count } do
       post agent_conversations_path(agents(:research))

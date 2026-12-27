@@ -4,17 +4,17 @@ class Agent < ApplicationRecord
 
   validates :name, presence: true
 
-  before_validation :create_in_deployment, on: :create
-
-  private
-
-  def create_in_deployment
-    return if wardrik_id.present? || name.blank?
-
-    self.wardrik_id = user.wardrik.agents.create("me", **definition).id
+  # Creates the agent in the deployment, then saves the record with the deployment's ID. Call it on
+  # a person's agents, as in `current_user.agents.start!(name: "Notes")`. If the deployment refuses,
+  # the Wardrik error propagates and no record is saved.
+  def self.start!(name:)
+    agent = new(name: name)
+    agent.validate!
+    agent.update!(wardrik_id: agent.user.wardrik.agents.create("me", **definition(name)).id)
+    agent
   end
 
-  def definition
+  def self.definition(name)
     {
       name: "#{name.parameterize}-#{SecureRandom.hex(4)}",
       display_name: name,
@@ -27,4 +27,5 @@ class Agent < ApplicationRecord
       policy: { ask: [ "write_file" ], allow: [ "workers/clear_questions" ] }
     }
   end
+  private_class_method :definition
 end
