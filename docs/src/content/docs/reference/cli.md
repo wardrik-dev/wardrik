@@ -21,7 +21,9 @@ wardrik approval approve triage toolu_01 --note "Only this once."
   `WARDRIK_URL` and `WARDRIK_TOKEN`. If both carry a token, the command stops and says which to
   remove.
 - Use `--json` to request JSON output from commands.
-- `AGENT` is a name: `triage` in the deployment's org, or `growth/triage` in another org.
+- `AGENT` is a name or an agent's ID. A name is `triage` in the deployment's org, or
+  `growth/triage` in another org. An ID is the `agt_...` value that `wardrik ls --json` shows.
+  If an agent's name looks like another agent's ID, the command acts on the agent with that name.
 - Commands on an agent take `--conversation ID` to select a conversation.
 - Shortcuts: `ls`, `ask` and `follow` for `agent ls`, `agent ask` and `agent follow`.
 - In an interactive terminal, commands identify pending approvals and show the approval command:
