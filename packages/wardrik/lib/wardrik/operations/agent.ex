@@ -355,6 +355,12 @@ defmodule Wardrik.Operations.Agent do
         "#{Running.describe(key)} is too busy to confirm the message, but may still answer it."
 
       {:error, Error.new(:unavailable, why)}
+
+    :exit, {reason, {GenServer, :call, _call}} when reason in [:normal, :shutdown, :noproc] ->
+      why =
+        "#{Running.describe(key)} stopped before it took the message, as when it moves to another node. Send the message again."
+
+      {:error, Error.new(:unavailable, why)}
   end
 
   defp find_cursor(wardrik, key, message) do
