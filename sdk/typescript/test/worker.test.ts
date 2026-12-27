@@ -149,9 +149,9 @@ test("offers its tools with their hints, and answers a call with the call's idem
   assert.deepEqual(
     tools.map((tool: any) => [tool.name, tool.annotations ?? {}]),
     [
-      ["refund_order", { idempotentHint: true }],
+      ["refund_order", { idempotentHint: true, openWorldHint: false }],
       ["look", { readOnlyHint: true, openWorldHint: true }],
-      ["fail", {}],
+      ["fail", { openWorldHint: false }],
     ],
   );
   assert.equal(tools[0].inputSchema.properties.orderId.type, "string");

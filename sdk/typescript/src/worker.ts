@@ -113,6 +113,7 @@ interface ToolFields<Input extends StandardSchemaWithJSON> {
   readOnly?: boolean;
   /**
    * `true` if every result holds content from outside your systems, such as web pages or email.
+   * Defaults to `false`, which the worker sends as `openWorldHint: false`.
    * After such a result, the agent's gated calls need a person's approval, unless the policy lists
    * them under `allow_after`. A tool that returns such content only sometimes calls
    * `context.label("outside")` on those results instead.
@@ -339,7 +340,7 @@ export class Worker {
     const annotations = {
       ...(tool.idempotent === undefined ? {} : { idempotentHint: tool.idempotent }),
       ...(tool.readOnly === undefined ? {} : { readOnlyHint: tool.readOnly }),
-      ...(tool.openWorld === undefined ? {} : { openWorldHint: tool.openWorld }),
+      openWorldHint: tool.openWorld ?? false,
     };
 
     server.registerTool(
