@@ -403,7 +403,10 @@ export class Worker {
   }
 
   async #open(outbound: (message: JSONRPCMessage) => Promise<void>): Promise<Session> {
-    const server = new McpServer({ name: this.#name, version: this.#version });
+    const server = new McpServer(
+      { name: this.#name, version: this.#version },
+      { capabilities: { tools: { listChanged: true } } },
+    );
     const tools = [...this.#tools.values()].map((tool) => this.#register(server, tool));
 
     const session = new Session(server, tools, outbound);

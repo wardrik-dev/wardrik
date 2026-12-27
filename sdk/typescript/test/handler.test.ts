@@ -173,3 +173,9 @@ test("reads its secret from WARDRIK_WORKER_SECRET, and needs one", async () => {
     delete process.env.WARDRIK_WORKER_SECRET;
   }
 });
+
+test("lists no tools when none are added", async () => {
+  const handle = new Wardrik({ token: "wardrik_secret" }).handler({ secret });
+  const answer = await read(await handle(post({ jsonrpc: "2.0", id: 1, method: "tools/list" })));
+  assert.deepEqual(answer.result, { tools: [] });
+});
