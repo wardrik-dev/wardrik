@@ -50,6 +50,20 @@ with wardrik.events.stream_list(
 Leave the loop to stop. The `with` block then closes the connection.
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby
+client.listen(agents: [ENV.fetch("AGENT")], types: ["wardrik.run.completed"], after: db.read_cursor("runs")) do |event, cursor|
+  db.transaction do |tx|
+    tx.insert_run(event.id, event.data.to_h)
+    tx.save_cursor("runs", cursor)
+  end
+end
+```
+
+`listen` yields one event at a time, until you `break`.
+
+</TabItem>
 </Tabs>
 
 - The SDK reconnects automatically after a drop, and resumes after the cursor.
@@ -84,6 +98,16 @@ with agent.stream_events(types=["wardrik.activity.changed"]) as events:
         if event["type"] == "wardrik.activity.changed":
             doing = event["data"]["activity"]["doing"]
             print(", ".join(each["type"] for each in doing) or "idle")
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+agent.stream_events(types: ["wardrik.activity.changed"]).each do |event|
+  doing = event.data.activity.doing.map(&:type)
+  puts doing.empty? ? "idle" : doing.join(", ")
+end
 ```
 
 </TabItem>

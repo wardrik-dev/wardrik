@@ -1,6 +1,6 @@
 ---
 title: Connect your app
-description: "Run Wardrik next to your app, connect with one URL, and send an agent a message from TypeScript, Ruby, Python or any language that speaks HTTP."
+description: "Run Wardrik next to your app, connect with one URL, and send an agent a message from TypeScript, Python, Ruby or any language that speaks HTTP."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -126,42 +126,6 @@ Order 1042 has shipped. It should arrive on Tuesday.
 ```
 
 </TabItem>
-<TabItem label="Ruby">
-
-```sh
-bundle add wardrik
-```
-
-```ruby title="ask.rb"
-require "wardrik"
-
-client = Wardrik::Client.new # reads WARDRIK_URL
-
-# The agent is created once. Later runs find it, with its conversations.
-helpdesk = client.agents.find("default", name: "helpdesk").first ||
-  client.agents.create("default",
-    name: "helpdesk",
-    model: ENV.fetch("MODEL", "anthropic:claude-haiku-4-5"),
-    instructions: "Answer customers' questions in plain words. Save a note when asked to.",
-    tools: ["files"],
-    policy: {ask: ["write_file"]})
-
-question = ARGV.first || "How do I reset my password?"
-stream = client.agent(helpdesk.id).stream(question)
-stream.text.each { |delta| print delta }
-puts
-puts "A tool call waits for a person. Run approve.rb." if stream.reply.waiting?
-```
-
-```sh
-ruby ask.rb "How do I reset my password?"
-```
-
-The [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
-streams replies into a Rails 8 app with Turbo, and shows Approve and Deny buttons for the calls
-that wait.
-
-</TabItem>
 <TabItem label="Python">
 
 ```sh
@@ -205,6 +169,48 @@ print(reply.text if reply.status == "completed" else reply)
 ```text
 Order 1042 has shipped. It should arrive on Tuesday.
 ```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```sh
+gem install wardrik
+```
+
+This app gives the agent a block to call. The block runs in your app.
+
+```ruby title="app.rb"
+require "wardrik"
+
+client = Wardrik::Client.new(name: "shop") # reads WARDRIK_URL
+
+# Agents call this block, and it runs here, in your app.
+client.tool("find_order", description: "Find an order by its number.", read_only: true,
+  input: {number: {type: "string"}}) do |number:|
+  {number: number, status: "shipped", arrives: "Tuesday"}
+end
+
+Thread.new { client.work }
+
+# The agent is created once. Later runs find it, with its conversations.
+support = client.agents.find("default", name: "support").first ||
+  client.agents.create("default",
+    name: "support",
+    model: ENV.fetch("MODEL", "anthropic:claude-haiku-4-5"),
+    instructions: "Answer questions about orders, in plain words.",
+    tools: ["workers/find_order"])
+
+reply = client.agent(support.id).reply("Where is order 1042?")
+puts reply.completed? ? reply.text : reply.inspect
+```
+
+```text
+Order 1042 has shipped. It should arrive on Tuesday.
+```
+
+The [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
+streams replies into a Rails 8 app with Turbo, and shows Approve and Deny buttons for the calls
+that wait.
 
 </TabItem>
 <TabItem label="curl">
@@ -251,29 +257,6 @@ if (reply.status === "waiting") {
 ```
 
 </TabItem>
-<TabItem label="Ruby">
-
-```ruby title="approve.rb"
-require "wardrik"
-
-client = Wardrik::Client.new
-
-client.interrupts.list.each do |waiting|
-  agent = client.agent(waiting.agent.id)
-  interrupt = waiting.interrupt
-
-  puts "#{interrupt.message} #{interrupt[:arguments]&.to_h}"
-  print "Approve it? [y/N] "
-  if $stdin.gets.to_s.strip.downcase == "y"
-    agent.approve(interrupt.id)
-  else
-    print "Why not? "
-    agent.deny(interrupt.id, reason: $stdin.gets.to_s.strip)
-  end
-end
-```
-
-</TabItem>
 <TabItem label="Python">
 
 ```python title="approve.py"
@@ -290,6 +273,29 @@ for waiting in wardrik.interrupts.list():
         agent.approve(call["id"])
     else:
         agent.deny(call["id"], reason=input("Why not? "))
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby title="approve.rb"
+require "wardrik"
+
+client = Wardrik::Client.new
+
+client.interrupts.list.each do |waiting|
+  agent = client.agent(waiting.agent.id, conversation: waiting[:conversation])
+  call = waiting.interrupt
+
+  puts "#{call.message} #{call[:arguments]&.to_h}"
+  print "Approve it? [y/N] "
+  if $stdin.gets.to_s.strip.downcase == "y"
+    agent.approve(call.id)
+  else
+    print "Why not? "
+    agent.deny(call.id, reason: $stdin.gets.to_s.strip)
+  end
+end
 ```
 
 </TabItem>

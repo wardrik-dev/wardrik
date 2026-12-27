@@ -66,6 +66,31 @@ threading.Thread(target=wardrik.work, daemon=True).start()
 If your server forks worker processes, start the thread in each process after the fork.
 
 </TabItem>
+<TabItem label="Ruby">
+
+In a Rails app, build the client in an initializer and run the worker as a process of its own,
+with your app's code and database loaded:
+
+```ruby title="config/initializers/wardrik.rb"
+Rails.application.config.x.wardrik = Wardrik::Client.new(name: "shop")
+ShopTools.add(Rails.application.config.x.wardrik) # your client.tool calls
+```
+
+```text title="Procfile"
+web: bin/rails server
+tools: bin/rails runner "Rails.application.config.x.wardrik.work"
+```
+
+To run the worker inside the web process instead, start it in a thread:
+
+```ruby
+Thread.new { Rails.application.config.x.wardrik.work }
+```
+
+If your server forks worker processes, start the thread in each process after the fork, such as in
+Puma's `on_worker_boot`.
+
+</TabItem>
 </Tabs>
 
 Every instance of your app connects with the same token. Each call is routed to one instance.
@@ -95,6 +120,18 @@ RUN pip install --no-cache-dir wardrik httpx2
 COPY statuspage.py ./
 USER nobody
 CMD ["python", "statuspage.py"]
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```dockerfile title="Dockerfile"
+FROM ruby:3.4-slim
+WORKDIR /app
+RUN gem install wardrik
+COPY statuspage.rb ./
+USER nobody
+CMD ["ruby", "statuspage.rb"]
 ```
 
 </TabItem>
@@ -135,6 +172,6 @@ whether the call completed. Wardrik runs the call again if the tool is read-only
 - If two users' workers serve tools with the same name, the agent uses the one that connected
   first.
 - `work` pings every 15 seconds. In TypeScript, set `keepalive` in milliseconds to change it. You
-  can't change it in Python.
+  can't change it in Python or Ruby.
 - A worker's results are [untrusted content](/concepts/outside-content/), unless `config.yaml`
   sets `http: {trusted_workers: true}`.

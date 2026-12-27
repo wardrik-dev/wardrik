@@ -13,7 +13,7 @@ same idempotency key. Then cancel a turn and restart again to check that the tur
 
 The demo tools simulate account creation, laptop orders, and email. They do not call external services.
 
-Requires `jq`, and Node 22.18+ or Python 3.11+.
+Requires `jq`, and Node 22.18+, Python 3.11+ or Ruby 3.2+.
 
 ## The files
 
@@ -182,6 +182,54 @@ asyncio.run(main())
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby title="onboarding.rb"
+require "wardrik"
+
+client = Wardrik::Client.new(name: "it")
+
+# Keep each call's result under its idempotency key, so a retried call doesn't run twice.
+done = {}
+once = lambda do |context, what|
+  done.fetch(context.idempotency_key) do
+    puts "[it] #{what}..."
+    sleep 3
+    puts "[it] #{what}: done"
+    done[context.idempotency_key] = "#{what}: done"
+  end
+end
+
+client.tool("create_account", description: "Create a new hire's account in one system.", idempotent: true,
+  input: {person: {type: "string"}, system: {type: "string", enum: %w[google github slack]}}) do |person:, system:, context:|
+  once.call(context, "#{system} account for #{person}")
+end
+
+client.tool("order_laptop", description: "Order a new hire's laptop.", idempotent: true,
+  input: {person: {type: "string"}}) do |person:, context:|
+  once.call(context, "laptop for #{person}")
+end
+
+client.tool("send_welcome", description: "Email a new hire their welcome.", idempotent: true,
+  input: {person: {type: "string"}, text: {type: "string"}}) do |person:, text:, context:|
+  once.call(context, "welcome email to #{person}")
+end
+
+working = Thread.new { client.work }
+agent = client.agent(ENV.fetch("AGENT"))
+
+agent.stream("Ana and Ben start on Monday. Please set them both up.") do |event|
+  case event.type
+  when "wardrik.agent.started" then puts "[agent] started again on #{event.data.node}"
+  when "wardrik.tool_call.completed" then puts "[agent] answered from its log" if event.data[:replayed]
+  when "wardrik.run.completed", "wardrik.run.cancelled" then puts "[agent] #{event.type}"
+  end
+end
+
+working.join
+```
+
+</TabItem>
 </Tabs>
 
 Marking a tool `idempotent` allows Wardrik to run an interrupted call again with the same idempotency key.
@@ -211,6 +259,14 @@ WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_... node onboardin
 ```sh
 pip install wardrik
 WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_... python onboarding.py
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```sh
+gem install wardrik
+WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_... ruby onboarding.rb
 ```
 
 </TabItem>
