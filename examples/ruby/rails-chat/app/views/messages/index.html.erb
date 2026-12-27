@@ -1,0 +1,3 @@
+<%= turbo_frame_tag "messages_before_#{@before}" do %>
+  <%= render "conversations/timeline", conversation: @conversation, timeline: @timeline %>
+<% end %>

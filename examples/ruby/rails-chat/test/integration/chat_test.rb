@@ -71,6 +71,40 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_select ".interrupt", count: 0
   end
 
+  test "shows the newest messages, and a link to the older ones while older ones remain" do
+    stub_conversation(items: [ { id: "msg-21", kind: "user", text: "Hi again" } ], more: true)
+
+    get conversation_path(conversations(:notes))
+
+    assert_select ".message.user", text: "Hi again"
+    assert_select "turbo-frame#messages_before_msg-21 a[href=?]", conversation_messages_path(conversations(:notes), before: "msg-21")
+  end
+
+  test "shows no link to older messages when the newest page holds them all" do
+    stub_conversation(items: [ { id: "msg-1", kind: "user", text: "Hi" } ])
+
+    get conversation_path(conversations(:notes))
+
+    assert_select "a.older", count: 0
+  end
+
+  test "shows the page before a message in place of its link" do
+    older = stub_timeline(items: [ { id: "msg-1", kind: "user", text: "First" }, run_item("completed", text: "Hello.") ], before: "msg-21")
+
+    get conversation_messages_path(conversations(:notes), before: "msg-21")
+
+    assert_requested older
+    assert_select "turbo-frame#messages_before_msg-21 .message.user", text: "First"
+    assert_select "turbo-frame#messages_before_msg-21 .message.assistant", text: /Hello/
+    assert_select "a.older", count: 0
+  end
+
+  test "can't read the messages of another person's conversation" do
+    get conversation_messages_path(conversations(:bos), before: "msg-21")
+
+    assert_response :not_found
+  end
+
   test "sends a message and queues its reply" do
     assert_enqueued_with(job: ReplyJob, args: [ conversations(:notes), "Hi" ]) do
       post conversation_messages_path(conversations(:notes)), params: { content: "Hi" }, as: :turbo_stream

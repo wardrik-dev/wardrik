@@ -21,11 +21,16 @@ module WardrikStubs
       .to_return(status: 200, body: body, headers: { "content-type" => "text/event-stream" })
   end
 
-  def stub_conversation(items: [], interrupts: [], cursor: "c0")
+  def stub_conversation(items: [], interrupts: [], cursor: "c0", more: false)
     stub_request(:get, CONVERSATION)
       .to_return(status: 200, body: { status: interrupts.any? ? "waiting" : "idle", cursor: cursor, interrupts: interrupts }.to_json, headers: JSON_HEADERS)
+    stub_timeline(items: items, more: more)
+  end
+
+  def stub_timeline(items: [], more: false, **query)
     stub_request(:get, "#{CONVERSATION}/timeline")
-      .to_return(status: 200, body: { items: items, more: false }.to_json, headers: JSON_HEADERS)
+      .with(query: { limit: Conversation::PAGE_SIZE.to_s, **query })
+      .to_return(status: 200, body: { items: items, more: more, cursor: "c0" }.to_json, headers: JSON_HEADERS)
   end
 
   def interrupt(id = "call_1")

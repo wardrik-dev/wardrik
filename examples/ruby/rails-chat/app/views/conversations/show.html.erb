@@ -7,9 +7,7 @@
 <p><%= link_to "Live reply", new_conversation_live_reply_path(@conversation) %></p>
 
 <div id="timeline">
-  <% @items.each do |item| %>
-    <%= render "conversations/items/#{item.kind}", item: item %>
-  <% end %>
+  <%= render "conversations/timeline", conversation: @conversation, timeline: @timeline %>
 </div>
 <div id="reply" class="message assistant"></div>
 

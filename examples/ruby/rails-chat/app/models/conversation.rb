@@ -1,5 +1,6 @@
 class Conversation < ApplicationRecord
   BROADCAST_EVERY = 0.1
+  PAGE_SIZE = 20
   RUN_ENDINGS = Wardrik::RunStream::STATUSES.keys.freeze
 
   belongs_to :agent
@@ -7,6 +8,10 @@ class Conversation < ApplicationRecord
   attribute :wardrik_id, default: -> { Wardrik.new_conversation_id }
 
   def wardrik = agent.user.wardrik.agent(agent.wardrik_id, conversation: wardrik_id)
+
+  # Reads the newest messages of the conversation from the deployment, or the messages before the
+  # message `before`. `more` says whether older messages remain.
+  def timeline(before: nil) = wardrik.timeline(limit: PAGE_SIZE, before:)
 
   # Streams a reply to `content` into the page, then refreshes the page from the deployment.
   def reply(content)

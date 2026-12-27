@@ -1,0 +1,8 @@
+<% if timeline.more %>
+  <%= turbo_frame_tag "messages_before_#{timeline.items.first.id}" do %>
+    <%= link_to "Older messages", conversation_messages_path(conversation, before: timeline.items.first.id), class: "older" %>
+  <% end %>
+<% end %>
+<% timeline.items.each do |item| %>
+  <%= render "conversations/items/#{item.kind}", item: item %>
+<% end %>
