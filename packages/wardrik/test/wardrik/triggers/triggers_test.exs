@@ -176,14 +176,19 @@ defmodule Wardrik.TriggersTest do
                DateTime.shift_zone!(berlin, "Europe/Berlin", Tz.TimeZoneDatabase)
     end
 
-    test "reads a single time with an offset in UTC, whatever the agent's zone", %{
-      triggers: triggers
+    test "runs a single time with an offset at that time, in an agent with a zone", %{
+      triggers: triggers,
+      store: store
     } do
       fields = [%{"name" => "once", "at" => "2099-11-17T17:00:00Z", "prompt" => "Go."}]
       :ok = Wardrik.Triggers.put(triggers, @agent, fields, timezone: "America/Los_Angeles")
 
-      assert [{%Trigger{timezone: "Etc/UTC"}, ~U[2099-11-17 17:00:00Z]}] =
+      assert [{%Trigger{name: "once"}, ~U[2099-11-17 17:00:00Z]}] =
                Wardrik.Triggers.list(triggers, @agent)
+
+      key = "triggers/" <> URI.encode_www_form(@agent) <> "/once"
+      {%{"trigger" => saved}, _vsn} = Wardrik.Store.lookup(store, key)
+      refute Map.has_key?(saved, "timezone")
     end
 
     @tag :capture_log

@@ -160,7 +160,7 @@ defmodule Wardrik.Triggers.Trigger do
          prompt_file: fields["prompt_file"],
          webhook: webhook,
          ask_in: fields["ask_in"],
-         timezone: read_zone(fields, clock, zone),
+         timezone: Map.get(fields, "timezone", zone),
          overlap: overlap,
          missed: missed,
          history: history,
@@ -173,14 +173,19 @@ defmodule Wardrik.Triggers.Trigger do
 
   def decode(_fields, _opts), do: {:error, "a trigger is a map of #{Enum.join(@keys, ", ")}"}
 
-  @doc "Encodes the trigger as a map with string keys, leaving out unset keys."
+  @doc """
+  Encodes the trigger as a map with string keys, leaving out unset keys.
+
+  The map leaves out the time zone when the zone is UTC, and when `at` has an offset, because a time
+  with an offset reads the same in every zone.
+  """
   @spec encode(t()) :: map()
   def encode(%__MODULE__{} = trigger) do
     fields = %{
       "name" => trigger.name,
       "every" => trigger.every,
       "at" => trigger.at,
-      "timezone" => if(trigger.timezone != "Etc/UTC", do: trigger.timezone),
+      "timezone" => encode_zone(trigger),
       "prompt" => trigger.prompt,
       "prompt_file" => trigger.prompt_file,
       "overlap" => Atom.to_string(trigger.overlap),
@@ -271,6 +276,14 @@ defmodule Wardrik.Triggers.Trigger do
 
   defp check_history(_history, _conversation), do: :ok
 
+  defp encode_zone(%__MODULE__{timezone: "Etc/UTC"}), do: nil
+
+  defp encode_zone(trigger) do
+    if Clock.instant?(trigger.clock),
+      do: nil,
+      else: trigger.timezone
+  end
+
   defp encode_history(:keep), do: nil
   defp encode_history(:clear), do: "clear"
 
@@ -350,12 +363,6 @@ defmodule Wardrik.Triggers.Trigger do
   end
 
   defp timezone(_fields, _clock), do: :ok
-
-  defp read_zone(fields, clock, zone) do
-    if Clock.instant?(clock),
-      do: "Etc/UTC",
-      else: Map.get(fields, "timezone", zone)
-  end
 
   defp prompt(%{"prompt" => prompt}) when is_binary(prompt), do: :ok
   defp prompt(%{"prompt_file" => file}) when is_binary(file), do: :ok
