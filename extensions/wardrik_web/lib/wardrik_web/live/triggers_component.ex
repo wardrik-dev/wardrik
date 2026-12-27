@@ -172,6 +172,7 @@ defmodule WardrikWeb.TriggersComponent do
 
   defp kind(%{"webhook" => _}), do: "webhook"
   defp kind(%{"feed" => _}), do: "feed"
+  defp kind(%{"at" => _}), do: "once"
   defp kind(_trigger), do: "clock"
 
   defp when_text(%{"webhook" => _} = trigger, agent),
@@ -188,7 +189,7 @@ defmodule WardrikWeb.TriggersComponent do
       )
 
   defp when_text(trigger, _agent) do
-    [trigger["every"], trigger["timezone"]]
+    [trigger["every"] || trigger["at"], trigger["timezone"]]
     |> Enum.reject(&is_nil/1)
     |> Enum.join(" · ")
   end
@@ -283,14 +284,16 @@ defmodule WardrikWeb.TriggersComponent do
         <div class="body">
           <p class="sub" style="margin-top: 0">
             Set <code>every</code>
-            for a schedule, <code>feed</code>
+            for a schedule, <code>at</code>
+            for one run, <code>feed</code>
             for RSS or Atom feeds, or <code>webhook</code> for incoming requests.
           </p>
           <Form.fields
             schema={@schema}
             params={@params}
             only={
-              ~w(trigger prompt every timezone feed webhook prompt_file overlap missed jitter max_failures)
+              ~w(trigger prompt every at timezone feed webhook prompt_file ask_in history overlap missed
+                 jitter max_failures)
             }
             except={@elsewhere}
             target={@myself}

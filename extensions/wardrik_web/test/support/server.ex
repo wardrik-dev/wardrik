@@ -558,7 +558,7 @@ defmodule WardrikWeb.Test.Server do
            "model" => "zai:glm",
            "instructions" => "Triage issues.",
            "tools" => ["github/*"],
-           "triggers" => [%{"name" => "sweep", "every" => "*/30 * * * *", "prompt" => "Sweep."}]
+           "triggers" => read_triggers(input["agent"])
          },
          "missing" => [],
          "next_runs" => %{"sweep" => "2026-11-10T19:00:00Z"}
@@ -883,4 +883,19 @@ defmodule WardrikWeb.Test.Server do
 
   @impl true
   def answer(_call, _message), do: :ok
+
+  defp read_triggers("planner"),
+    do: [
+      %{
+        "name" => "kickoff",
+        "at" => "2026-12-27T09:00",
+        "timezone" => "Europe/Berlin",
+        "prompt" => "Plan the week.",
+        "ask_in" => "cnv_week",
+        "history" => "clear"
+      }
+    ]
+
+  defp read_triggers(_agent),
+    do: [%{"name" => "sweep", "every" => "*/30 * * * *", "prompt" => "Sweep."}]
 end

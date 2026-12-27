@@ -237,6 +237,32 @@ defmodule WardrikWeb.AgentChangesTest do
     assert %{"trigger" => "sweep"} = List.last(removed)
   end
 
+  test "shows a one-off trigger and keeps every field when it is saved unchanged", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/agents/planner?tab=triggers")
+
+    assert html =~ "once"
+    assert html =~ "2026-12-27T09:00 · Europe/Berlin"
+
+    view
+    |> element("button", "Edit")
+    |> render_click()
+
+    view
+    |> form("#trigger-form")
+    |> render_submit()
+
+    set = ask("agent.trigger_set")
+
+    assert %{
+             "agent" => "planner",
+             "trigger" => "kickoff",
+             "at" => "2026-12-27T09:00",
+             "timezone" => "Europe/Berlin",
+             "ask_in" => "cnv_week",
+             "history" => "clear"
+           } = List.last(set)
+  end
+
   test "asks, denies, and runs an agent's actions", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=timeline")
 

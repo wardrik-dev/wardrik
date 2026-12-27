@@ -3,6 +3,10 @@
 ## Unreleased
 
 - The Audit page lists each approval and denial of a waiting call, with the decision beside its type.
+- The Triggers table shows a one-off trigger as `once`, with its time and time zone, instead of as
+  a clock trigger with an empty When.
+- The trigger form has `at`, `ask_in` and `history` fields. Before, saving an edited trigger dropped
+  those settings, and you couldn't add a one-off trigger from the dashboard.
 - The Triggers table cuts a long When value, such as a feed URL, short with an ellipsis and shows the
   whole value when you hover over it, so the table stays inside its card.
 
