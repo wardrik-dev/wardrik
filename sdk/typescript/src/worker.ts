@@ -10,14 +10,24 @@ import {
 import { WardrikError } from "./errors.ts";
 import type { Http } from "./http.ts";
 
-/** The second argument to a tool's `run`. */
+/** The second argument to a tool's `before` functions and `execute`. */
 export interface ToolContext {
+  /** The call's ID. It stays the same when the call runs again, such as after a confirmation. */
+  id: string | undefined;
   /** The calling agent's ID. Set by Wardrik, never by the model. */
   agent: string | undefined;
+  /** The conversation the call is part of, or `undefined` for the agent's main conversation. */
+  conversation: string | undefined;
   /** The run the call is part of. */
   run: string | undefined;
+  /** The ID of the person or principal the call acts for, such as the user your app named with `user`. */
+  user: string | undefined;
+  /** The `metadata` your app attached to the message that started the run. Empty when it attached none. */
+  metadata: Record<string, unknown>;
   /** The same each time Wardrik runs this call. Pass it to whatever the tool changes. */
   idempotencyKey: string | undefined;
+  /** `true` when a person approved this call's `confirm`, so the call runs again. */
+  confirmed: boolean;
   /** Aborts when Wardrik stops waiting for the call. */
   signal: AbortSignal;
   /**
@@ -26,10 +36,51 @@ export interface ToolContext {
    * Throws a `RangeError` for a negative or non-finite amount.
    */
   cost(usd: number): void;
+  /**
+   * Refuses the call. The model reads `reason` as the call's denial. It throws, so nothing after it
+   * runs. Don't catch what it throws.
+   */
+  deny(reason: string): never;
+  /**
+   * Asks a person to confirm the call, showing them `message`, unless they already did. The first
+   * time, it throws, so nothing after it runs, and the call waits for the person. If they approve,
+   * the call runs again with `confirmed` set, and `confirm` returns. If they deny, the model reads
+   * their reason. Code before `confirm` runs on both runs, so call it before the tool changes
+   * anything.
+   */
+  confirm(message: string): void;
 }
 
+/** What a tool's call came to: what `callTool` returns, and what a worker answers with. */
+export type ToolOutcome =
+  | { status: "ok"; value: unknown }
+  | { status: "denied"; reason: string }
+  | { status: "confirm"; message: string }
+  | { status: "failed"; error: string };
+
+/** What a tool does with a call: its arguments, as `input` parses them, and its context. */
+type Execute<Input extends StandardSchemaWithJSON> = (
+  args: StandardSchemaWithJSON.InferOutput<Input>,
+  context: ToolContext,
+) => unknown;
+
 /** A tool that runs in this process, for agents to call. */
-export interface ToolDefinition<Input extends StandardSchemaWithJSON = StandardSchemaWithJSON> {
+export type ToolDefinition<Input extends StandardSchemaWithJSON = StandardSchemaWithJSON> = ToolFields<Input> &
+  (
+    | {
+        /** Runs the tool. Return an object or a string. Throw to fail the call. */
+        execute: Execute<Input>;
+        run?: undefined;
+      }
+    | {
+        /** @deprecated Name it `execute`. */
+        run: Execute<Input>;
+        execute?: undefined;
+      }
+  );
+
+/** The fields of a tool besides `execute`. */
+interface ToolFields<Input extends StandardSchemaWithJSON> {
   /** The tool's name. Agents see it as `workers__<name>`. */
   name: string;
   title?: string;
@@ -58,9 +109,68 @@ export interface ToolDefinition<Input extends StandardSchemaWithJSON = StandardS
    * the model reads the start and the end, and Wardrik tells the model how much was left out.
    */
   maxResultBytes?: number;
-  /** Runs the tool. Return an object or a string. Throw to fail the call. */
-  run(args: StandardSchemaWithJSON.InferOutput<Input>, context: ToolContext): unknown;
+  /**
+   * Functions that run before `execute`, in order, with the same arguments and context. They hold the
+   * tool's rules: call `context.deny` or `context.confirm` from them, so `execute` holds only what
+   * the tool does. Several tools can share one function.
+   */
+  before?: ReadonlyArray<(args: StandardSchemaWithJSON.InferOutput<Input>, context: ToolContext) => void | Promise<void>>;
 }
+
+/** The parts of a call that Wardrik sets, as a test gives them to `callTool`. */
+export type ToolCallFields = Partial<Pick<ToolContext, "id" | "agent" | "conversation" | "run" | "user" | "metadata">>;
+
+class Denial extends Error {}
+class Confirmation extends Error {}
+
+/** @internal A tool's context, and the cost its call reported. */
+export function buildContext(
+  fields: ToolCallFields & { idempotencyKey?: string | undefined; confirmed: boolean; signal: AbortSignal },
+): { context: ToolContext; costUsd: () => number | undefined } {
+  let costUsd: number | undefined;
+  const context: ToolContext = {
+    id: fields.id,
+    agent: fields.agent,
+    conversation: fields.conversation,
+    run: fields.run,
+    user: fields.user,
+    metadata: fields.metadata ?? {},
+    idempotencyKey: fields.idempotencyKey ?? fields.id,
+    confirmed: fields.confirmed,
+    signal: fields.signal,
+    cost(usd: number) {
+      if (!Number.isFinite(usd) || usd < 0) throw new RangeError(`A cost is US dollars, at least 0, not ${usd}`);
+      costUsd = (costUsd ?? 0) + usd;
+    },
+    deny(reason: string): never {
+      throw new Denial(reason);
+    },
+    confirm(message: string) {
+      if (!fields.confirmed) throw new Confirmation(message);
+    },
+  };
+  return { context, costUsd: () => costUsd };
+}
+
+/** @internal Returns a tool's `execute`, which an older tool names `run`. */
+export function readExecute(tool: ToolDefinition<any>): Execute<any> {
+  const { execute, run } = tool as unknown as { execute?: Execute<any>; run?: Execute<any> };
+  if (execute && run) throw new Error(`The tool ${tool.name} has both execute and run. Keep execute.`);
+  return (execute ?? run)!;
+}
+
+/** @internal Runs a tool's `before` functions, then its `execute`, and says what the call came to. */
+export async function runTool(tool: ToolDefinition<any>, args: unknown, context: ToolContext): Promise<ToolOutcome> {
+  try {
+    for (const before of tool.before ?? []) await before(args, context);
+    return { status: "ok", value: await readExecute(tool)(args, context) };
+  } catch (error) {
+    if (error instanceof Denial) return { status: "denied", reason: error.message };
+    if (error instanceof Confirmation) return { status: "confirm", message: error.message };
+    return { status: "failed", error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 
 /** Options for `work`. */
 export interface WorkOptions {
@@ -88,10 +198,25 @@ function answer(value: unknown): CallToolResult {
   };
 }
 
-function failed(error: unknown): CallToolResult {
-  const text = error instanceof Error ? error.message : String(error);
+function refused(text: string): CallToolResult {
   return { isError: true, content: [{ type: "text", text }] };
 }
+
+/** Converts what a call came to into MCP's `CallToolResult`. A confirmation is an error to a server that doesn't read it. */
+function respond(outcome: ToolOutcome): CallToolResult {
+  switch (outcome.status) {
+    case "ok":
+      return answer(outcome.value);
+    case "denied":
+      return refused(outcome.reason);
+    case "failed":
+      return refused(outcome.error);
+    case "confirm":
+      return { ...refused(outcome.message), _meta: { confirmation: outcome.message } };
+  }
+}
+
+const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
 /** The tools this process offers, and the socket it offers them over. */
 export class Worker {
@@ -107,6 +232,7 @@ export class Worker {
 
   /** Adds `tool`, replacing any of the same name. Offers it on an open socket too. */
   add<Input extends StandardSchemaWithJSON>(tool: ToolDefinition<Input>): void {
+    readExecute(tool);
     const replaced = this.#tools.has(tool.name);
     this.#tools.set(tool.name, tool);
 
@@ -188,25 +314,21 @@ export class Worker {
       },
       async (args: unknown, ctx: ServerContext) => {
         const meta = ctx.mcpReq._meta ?? {};
-        let costUsd: number | undefined;
-        const context: ToolContext = {
-          agent: typeof meta["agent"] === "string" ? meta["agent"] : undefined,
-          run: typeof meta["run"] === "string" ? meta["run"] : undefined,
-          idempotencyKey: typeof meta["idempotencyKey"] === "string" ? meta["idempotencyKey"] : undefined,
+        const metadata = meta["metadata"];
+        const { context, costUsd } = buildContext({
+          id: text(meta["idempotencyKey"]),
+          agent: text(meta["agent"]),
+          conversation: text(meta["conversation"]),
+          run: text(meta["run"]),
+          user: text(meta["principal"]),
+          metadata: typeof metadata === "object" && metadata !== null ? (metadata as Record<string, unknown>) : {},
+          confirmed: meta["confirmed"] === true,
           signal: ctx.mcpReq.signal,
-          cost(usd: number) {
-            if (!Number.isFinite(usd) || usd < 0) throw new RangeError(`A cost is US dollars, at least 0, not ${usd}`);
-            costUsd = (costUsd ?? 0) + usd;
-          },
-        };
+        });
 
-        let result: CallToolResult;
-        try {
-          result = answer(await tool.run(args, context));
-        } catch (error) {
-          result = failed(error);
-        }
-        return costUsd === undefined ? result : { ...result, _meta: { costUsd } };
+        const result = respond(await runTool(tool, args, context));
+        const cost = costUsd();
+        return cost === undefined ? result : { ...result, _meta: { ...result._meta, costUsd: cost } };
       },
     );
   }

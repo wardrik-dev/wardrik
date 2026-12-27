@@ -293,3 +293,47 @@ def test_refuses_functions_it_cant_describe() -> None:
 def test_refuses_a_cost_that_isnt_an_amount(usd: float) -> None:
     with pytest.raises(ValueError, match="at least 0"):
         ToolContext(agent=None, run=None, idempotency_key=None).cost(usd)
+
+
+def test_answers_a_confirmation_refuses_a_denial_and_runs_a_confirmed_call() -> None:
+    refunds: list[str] = []
+
+    def add(wardrik: AsyncWardrik) -> None:
+        def refund_limits(order_id: str, amount: float, context: ToolContext) -> None:
+            if amount > 5000:
+                context.deny("Refunds over $5,000 aren't allowed.")
+            if amount > 500:
+                context.confirm(f"Refund ${amount:g} on {order_id}?")
+
+        @wardrik.tool(before=[refund_limits])
+        def refund(order_id: str, amount: float, context: ToolContext) -> str:
+            refunds.append(f"{order_id} {context.id} {context.metadata.get('account')}")
+            return "Refunded."
+
+    async def talk(peer: Peer, _wardrik: AsyncWardrik) -> None:
+        await peer.list_tools()
+        arguments = {"order_id": "A1", "amount": 600}
+        assert await peer.call("refund", arguments, idempotencyKey="call_1") == {
+            "isError": True,
+            "content": [{"type": "text", "text": "Refund $600 on A1?"}],
+            "_meta": {"confirmation": "Refund $600 on A1?"},
+        }
+        assert refunds == []
+        denied = await peer.call("refund", {"order_id": "A1", "amount": 6000}, confirmed=True)
+        assert denied == {
+            "isError": True,
+            "content": [{"type": "text", "text": "Refunds over $5,000 aren't allowed."}],
+        }
+        confirmed = await peer.call(
+            "refund",
+            arguments,
+            idempotencyKey="call_1",
+            confirmed=True,
+            principal="acme/@cust_42",
+            conversation="C1",
+            metadata={"account": "acct_7"},
+        )
+        assert confirmed == {"content": [{"type": "text", "text": "Refunded."}]}
+        assert refunds == ["A1 call_1 acct_7"]
+
+    work(add, talk)

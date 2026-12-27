@@ -15,8 +15,8 @@ wardrik.tool({
   description: "Refund an order in full.",
   input: z.object({ orderId: z.string() }),
   idempotent: true,
-  run: ({ orderId }, { idempotencyKey }) => {
-    console.log(`\n[worker] refunding ${orderId} under ${idempotencyKey}`);
+  execute: ({ orderId }, context) => {
+    console.log(`\n[worker] refunding ${orderId} under ${context.idempotencyKey}`);
     return { refund: `re_${orderId}`, status: "succeeded" };
   },
 });

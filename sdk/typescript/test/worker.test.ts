@@ -383,3 +383,87 @@ test("opens its socket again where Wardrik stops answering its pings, and aborts
   stop.abort();
   await working;
 });
+
+test("answers a confirmation, refuses a denied call, and runs a confirmed call again", async () => {
+  const refunds: string[] = [];
+  const wardrik = new Wardrik({ url, token: "wardrik_secret" });
+
+  wardrik.tool({
+    name: "refund",
+    input: z.object({ orderId: z.string(), amount: z.number() }),
+    before: [
+      ({ orderId, amount }, context) => {
+        if (amount > 5000) context.deny("Refunds over $5,000 aren't allowed.");
+        if (amount > 500) context.confirm(`Refund $${amount} on ${orderId}?`);
+      },
+    ],
+    execute: ({ orderId }, context) => {
+      refunds.push(`${orderId} ${context.id} ${context.idempotencyKey}`);
+      return "Refunded.";
+    },
+  });
+
+  const arriving = next();
+  const working = wardrik.work({ signal: stop.signal });
+  const peer = await arriving;
+  await peer.initialize();
+
+  const call = (amount: number, meta: object = {}) =>
+    peer.request("tools/call", {
+      name: "refund",
+      arguments: { orderId: "A1", amount },
+      _meta: { idempotencyKey: "call_1", ...meta },
+    });
+
+  const asked = await call(600);
+  assert.equal(asked.result.isError, true);
+  assert.deepEqual(asked.result._meta, { confirmation: "Refund $600 on A1?" });
+  assert.deepEqual(refunds, []);
+
+  const denied = await call(6000, { confirmed: true });
+  assert.equal(denied.result.isError, true);
+  assert.deepEqual(denied.result.content, [{ type: "text", text: "Refunds over $5,000 aren't allowed." }]);
+  assert.equal(denied.result._meta, undefined);
+
+  const confirmed = await call(600, { confirmed: true });
+  assert.deepEqual(confirmed.result.content, [{ type: "text", text: "Refunded." }]);
+  assert.deepEqual(refunds, ["A1 call_1 call_1"]);
+
+  stop.abort();
+  await working;
+});
+
+test("tells a tool the call's conversation, user and metadata", async () => {
+  const seen: unknown[] = [];
+  const wardrik = new Wardrik({ url, token: "wardrik_secret" });
+
+  wardrik.tool({
+    name: "whose",
+    input: z.object({}),
+    readOnly: true,
+    run: (_args, { conversation, user, metadata, confirmed }) => {
+      seen.push({ conversation, user, metadata, confirmed });
+      return "ok";
+    },
+  });
+
+  const arriving = next();
+  const working = wardrik.work({ signal: stop.signal });
+  const peer = await arriving;
+  await peer.initialize();
+
+  await peer.request("tools/call", {
+    name: "whose",
+    arguments: {},
+    _meta: { conversation: "C1", principal: "acme/@cust_42", metadata: { account: "acct_7" } },
+  });
+  await peer.request("tools/call", { name: "whose", arguments: {} });
+
+  assert.deepEqual(seen, [
+    { conversation: "C1", user: "acme/@cust_42", metadata: { account: "acct_7" }, confirmed: false },
+    { conversation: undefined, user: undefined, metadata: {}, confirmed: false },
+  ]);
+
+  stop.abort();
+  await working;
+});

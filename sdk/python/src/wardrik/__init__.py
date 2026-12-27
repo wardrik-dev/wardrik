@@ -1,6 +1,6 @@
 """The Python client for Wardrik, the open-source server for running agents."""
 
-from . import types
+from . import testing, types
 from ._async.agent import AsyncAgent
 from ._async.client import AsyncWardrik
 from ._async.events import AsyncChangeStream, AsyncEventStream
@@ -49,5 +49,6 @@ __all__ = [
     "WardrikError",
     "__version__",
     "new_conversation_id",
+    "testing",
     "types",
 ]

@@ -146,6 +146,57 @@ def refund_order(number: str, context: ToolContext) -> str:
   budget.
 - `context.cancelled` is set when Wardrik stops waiting for the call. Python can't stop a running
   thread, so a long function that isn't `async` should check it.
+- `context.id` is the call's ID, `context.conversation` its conversation, and `context.user` the
+  person or principal the call acts for.
+- `context.metadata` is the `metadata` your app attached to the message that started the run, as in
+  `agent.ask(content="Refund order A1.", metadata={"account": "acct_7"})`.
+
+### Deny or confirm a call
+
+A tool can refuse a call, or have a person confirm it first. Write the rules as a function, and
+list it in `before`. Each function in `before` runs before the tool, in order, with the arguments
+that it names:
+
+```python
+def refund_limits(order_id: str, amount: float, context: ToolContext) -> None:
+    if amount > 5000:
+        context.deny("Refunds over $5,000 aren't allowed.")
+    if amount > 500:
+        context.confirm(f"Refund ${amount:g} on {order_id}?")
+
+
+@wardrik.tool(before=[refund_limits])
+def refund(order_id: str, amount: float, context: ToolContext) -> dict[str, object]:
+    """Refund part of an order."""
+    return {"order_id": order_id, "amount": amount, "refund": context.idempotency_key}
+```
+
+- `context.deny(reason)` stops the call. The model reads the reason as the call's denial.
+- `context.confirm(message)` stops the call the first time, and the call waits for a person, who sees
+  `message` on the same approval card as a policy's ask. If the person approves, Wardrik sends the
+  call again with the same `id` and `idempotency_key`, `context.confirmed` is `True`, and `confirm`
+  returns. If the person denies, the model reads their reason.
+- Code before `confirm` runs on both runs, so call `confirm` before the tool changes anything.
+- The agent's policy decides first. A tool can ask where the policy allows the call, but it can't
+  skip the policy's ask or denial.
+- `deny` and `confirm` raise. Don't catch what they raise.
+
+### Test a tool
+
+`call_tool` from `wardrik.testing` calls a tool without a server, and returns what the call came to:
+
+```python
+from wardrik.testing import ConfirmOutcome, OkOutcome, call_tool
+
+assert call_tool(refund, order_id="A1", amount=600) == ConfirmOutcome(message="Refund $600 on A1?")
+outcome = call_tool(
+    refund, confirmed=True, context={"metadata": {"account": "acct_7"}}, order_id="A1", amount=600
+)
+assert outcome == OkOutcome(value={"order_id": "A1", "amount": 600, "refund": "call_test"})
+```
+
+The outcome is an `OkOutcome`, `DeniedOutcome`, `ConfirmOutcome` or `FailedOutcome`. In async code,
+await `call_tool_async`.
 
 ## Events
 

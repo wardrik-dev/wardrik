@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `ToolContext` can `deny` a call, or `confirm` it with a person first, and `tool` takes `before`
+  functions for those rules. The context also has the call's `id`, `conversation`, `user`, `metadata` and
+  `confirmed`. `wardrik.testing.call_tool` calls a tool in a test.
 - A message to ask takes `metadata`, data that your app attaches for its own tools. The model doesn't
   read it, and a tool worker gets it with each call in the run.
 - A decision's `cause` can be `tool`: the tool itself asked a person to confirm the call.
