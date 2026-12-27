@@ -80,6 +80,24 @@ The HTTP API's port queues up to 4096 connections that the node hasn't accepted 
 clients connect at the same moment to a node whose CPUs are busy, some connections are reset.
 Linux lowers the queue to `net.core.somaxconn`, which is 4096 on kernels since 5.4. On an older
 kernel, raise `net.core.somaxconn` to 4096 on the host.
+### Idle CPU
+
+When the daemon's schedulers run out of work, they sleep at once instead of spinning for a short
+while to wait for more. Spinning saves a little time when work arrives in bursts, but each brief
+wake-up, such as a connection's ping, then costs CPU, and on a machine with shared vCPUs that CPU
+comes from your neighbours. Three nodes on the desktop host in [Measurements](#measurements), each
+in its own container limited to 4 CPUs and 16 GB and storing in Postgres, had 10,000 connected
+tool workers that each ping every 15 seconds and no other work. The three nodes used 0.66 cores
+in all with spinning and 0.22 cores without it. With no workers connected, they used 0.15 and
+0.07 cores. Each figure is the nodes' CPU time over 120 seconds, read from their control groups.
+
+If you want the shortest reply times under bursty load and don't mind the idle CPU, set
+`ERL_FLAGS` when you start the daemon to turn spinning back on. Values in `ERL_FLAGS` take the
+place of the daemon's own:
+
+```sh
+ERL_FLAGS="+sbwt medium +sbwtdcpu short +sbwtdio short" wardrik serve
+```
 
 ## Read history a page at a time
 
