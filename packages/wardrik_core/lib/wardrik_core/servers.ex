@@ -5,8 +5,10 @@ defmodule WardrikCore.Servers do
 
   A process that stops leaves its key in the cluster's registry for a moment. A start in that
   moment fails, because the registry says another process holds the key, and that process is
-  gone. These functions try such a start again up to three times, with up to 200 milliseconds
-  between tries, and log a warning before each try. Every other result comes back unchanged.
+  gone. The new process stops at once. If it stops before the start can watch it, the start
+  can't read why, and fails with `{:error, :noproc}` instead. These functions try either start
+  again up to three times, with up to 200 milliseconds between tries, and log a warning before
+  each try. Every other result comes back unchanged.
 
       WardrikCore.Servers.ensure_started_child(MyApp.Rooms, {MyApp.Room, key: "C1", initial_state: %{}})
       #=> {:ok, {#PID<0.412.0>, %{}}}
@@ -41,6 +43,7 @@ defmodule WardrikCore.Servers do
   defp transient({:error, {:shutdown, {:durable, {:fatal_exit, "invalid lock claim" <> _key}}}}),
     do: :registered
 
+  defp transient({:error, :noproc}), do: :registered
   defp transient(_started), do: nil
 
   defp announce({_module, opts}, retry) do
