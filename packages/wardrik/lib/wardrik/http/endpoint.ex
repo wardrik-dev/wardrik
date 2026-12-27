@@ -91,6 +91,7 @@ defmodule Wardrik.HTTP.Endpoint do
   alias Wardrik.HTTP.EventStream
   alias Wardrik.HTTP.Input
   alias Wardrik.HTTP.MCP
+  alias Wardrik.HTTP.OfferAdapter
   alias Wardrik.HTTP.Response
   alias Wardrik.HTTP.Routes
 
@@ -104,17 +105,30 @@ defmodule Wardrik.HTTP.Endpoint do
     Bandit.child_spec([plug: {__MODULE__, NimbleOptions.validate!(own, @schema)}] ++ bandit)
   end
 
-  @doc "Validates `opts`. Raises `NimbleOptions.ValidationError` if they're invalid."
+  @doc """
+  Validates `opts`. Raises `NimbleOptions.ValidationError` if they're invalid.
+
+  The function logs a deprecation warning in either of these cases:
+
+    1. The `:authenticator` module doesn't define `name_principal/2`. See
+       `Wardrik.HTTP.Authenticator`.
+    2. The `:server` module defines only the deprecated `offer/2`. See
+       `Wardrik.HTTP.OfferAdapter`.
+  """
   @impl Plug
   def init(opts) do
-    settings =
-      opts
-      |> NimbleOptions.validate!(@schema)
-      |> Map.new()
-
-    name = Authenticator.build_name(settings.authenticator)
-    Map.put(settings, :name, name)
+    opts
+    |> NimbleOptions.validate!(@schema)
+    |> Map.new()
+    |> put_name()
+    |> put_offer()
   end
+
+  defp put_name(%{authenticator: authenticator} = settings),
+    do: Map.put(settings, :name, Authenticator.build_name(authenticator))
+
+  defp put_offer(%{server: {server, _wardrik}} = settings),
+    do: Map.put(settings, :offer, OfferAdapter.wrap(server))
 
   @impl Plug
   def call(conn, settings) do
@@ -133,7 +147,8 @@ defmodule Wardrik.HTTP.Endpoint do
         scope: scope,
         alive?: alive?(conn, settings),
         keepalive: settings.keepalive,
-        name: name_principal(scope, settings)
+        name: name_principal(scope, settings),
+        offer: settings.offer
       }
 
       WebSockAdapter.upgrade(conn, Wardrik.HTTP.Worker, worker, [])
