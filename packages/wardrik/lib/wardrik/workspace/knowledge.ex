@@ -43,7 +43,7 @@ defmodule Wardrik.Workspace.Knowledge do
 
   @impl Wardrik.Capability
   def tools(_context, opts) do
-    case list_documents(opts) do
+    case read_documents(opts) do
       [] -> []
       _documents -> [search(opts), read(opts)]
     end
@@ -63,6 +63,9 @@ defmodule Wardrik.Workspace.Knowledge do
   @doc "Reads `owner`'s file at `path`, with its version. `opts` takes the `:store`."
   @spec find(keyword(), String.t(), String.t()) :: {:ok, File.t(), String.t()} | :none
   def find(opts, owner, path), do: Files.read(opts[:store], tree: tree(owner), path: path)
+
+  defp read_documents(opts),
+    do: Keyword.get_lazy(opts, :documents, fn -> list_documents(opts) end)
 
   defp search(opts) do
     Tool.new!(
@@ -90,7 +93,7 @@ defmodule Wardrik.Workspace.Knowledge do
 
   defp handle_search(opts, %{query: query} = args) do
     files =
-      for {owner, path} <- list_documents(opts),
+      for {owner, path} <- read_documents(opts),
           {:ok, file, _version} <- [find(opts, owner, path)],
           do: {owner <> "/" <> path, file}
 

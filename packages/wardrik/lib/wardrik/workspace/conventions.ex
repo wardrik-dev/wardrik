@@ -5,6 +5,9 @@ defmodule Wardrik.Workspace.Conventions do
     * It adds each owner's `AGENTS.md`, and says when to search the shared documents.
     * The files' labels, such as `"outside"`, are added to the turn.
 
+  It lists the shared documents once a turn, and passes the list to `Wardrik.Workspace.Knowledge`
+  for the rest of the turn, so an agent's later steps in the turn don't list them again.
+
   It takes the same options as `Wardrik.Workspace.Knowledge`.
   """
 
@@ -15,14 +18,18 @@ defmodule Wardrik.Workspace.Conventions do
   alias Wardrik.Workspace.Knowledge
 
   @impl Wardrik.Middleware
-  def call(%Context{step: :turn, instructions: instructions} = context, next, opts) do
+  def call(%Context{step: :turn} = context, next, opts) do
     files = read_conventions(opts)
     documents = Knowledge.list_documents(opts)
-    context = Wardrik.Workspace.Context.label(context, Enum.flat_map(files, &labels/1))
 
-    case next.(%{context | instructions: add(instructions, describe(files, documents))}) do
-      {:ok, context} -> {:ok, %{context | instructions: instructions}}
-      {:park, reason, context} -> {:park, reason, %{context | instructions: instructions}}
+    turn =
+      context
+      |> Wardrik.Workspace.Context.label(Enum.flat_map(files, &labels/1))
+      |> pass_documents(opts, documents)
+
+    case next.(%{turn | instructions: add(context.instructions, describe(files, documents))}) do
+      {:ok, turn} -> {:ok, restore(turn, context)}
+      {:park, reason, turn} -> {:park, reason, restore(turn, context)}
       {:error, reason} -> {:error, reason}
     end
   end
@@ -34,6 +41,19 @@ defmodule Wardrik.Workspace.Conventions do
         {:ok, file, _version} <- [Knowledge.find(opts, owner, Knowledge.conventions())],
         do: {owner, file}
   end
+
+  defp pass_documents(context, opts, documents) do
+    capabilities =
+      Enum.map(context.capabilities, fn
+        {Knowledge, ^opts} -> {Knowledge, Keyword.put(opts, :documents, documents)}
+        entry -> entry
+      end)
+
+    %{context | capabilities: capabilities}
+  end
+
+  defp restore(turn, context),
+    do: %{turn | instructions: context.instructions, capabilities: context.capabilities}
 
   defp labels({_owner, file}), do: File.labels(file)
 
