@@ -52,6 +52,27 @@ defmodule WardrikDaemon.CLI.AgentsTest do
     assert failing(context, ["agent", "rm", "triage"]) =~ "because a file declares it"
   end
 
+  test "finds an agent by its ID as well as by its name", context do
+    triage = id(context, "acme", "triage")
+    here = to_string(node())
+
+    assert {0, shown} = wardrik(context, ["agent", "show", triage])
+    assert shown =~ ~r/id\s+#{triage}/
+
+    assert wardrik(context, ["agent", "move", triage, here]) ==
+             {0, "Moved #{triage} to #{here}.\n"}
+
+    assert wardrik(context, ["agent", "move", "triage", here]) ==
+             {0, "Moved triage to #{here}.\n"}
+
+    look_alike = agent(context, "acme", triage)
+    assert {0, shown} = wardrik(context, ["agent", "show", triage])
+    assert shown =~ ~r/id\s+#{look_alike}/
+
+    assert failing(context, ["agent", "move", "agt_nobody", here]) =~
+             "There's no agent agt_nobody in acme."
+  end
+
   test "says how each kind of trigger runs, and what it asks", context do
     long = String.duplicate("Read the news. ", 6)
 

@@ -154,20 +154,32 @@ defmodule WardrikDaemon.CLI.Context do
     end
   end
 
-  @doc "Returns the ID of agent `name`: `triage` in the deployment's org, or `growth/triage`."
+  @doc """
+  Returns the ID of agent `given`: a name, such as `triage` in the deployment's org or
+  `growth/triage`, or the agent's ID. A name is looked up first, because a name can look like an
+  ID.
+  """
   @spec agent(t(), String.t()) :: {:ok, String.t()} | {:error, String.t()}
-  def agent(cx, name) do
+  def agent(cx, given) do
     {org, name} =
-      case String.split(name, "/", parts: 2) do
+      case String.split(given, "/", parts: 2) do
         [org, name] -> {org, name}
         [name] -> {cx.org, name}
       end
 
     case call(cx, "agents.find", %{"owner" => org, "name" => name}) do
       {:ok, %{"agents" => [%{"id" => id}]}} -> {:ok, id}
-      {:ok, %{"agents" => []}} -> {:error, "There's no agent #{name} in #{org}."}
+      {:ok, %{"agents" => []}} -> find_id(cx, given, {org, name})
       {:error, why} -> {:error, why}
     end
+  end
+
+  defp find_id(cx, given, {org, name}) do
+    named = names(cx)
+
+    if Map.has_key?(named, given),
+      do: {:ok, given},
+      else: {:error, "There's no agent #{name} in #{org}."}
   end
 
   @doc "Returns the IDs of the agents `names` names, as `agent/2` finds each."

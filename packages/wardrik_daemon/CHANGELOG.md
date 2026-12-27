@@ -5,6 +5,8 @@
 - `wardrik dump` on a cluster that keeps its store on disk says that every write needs a majority
   of the nodes, instead of saying that each node keeps part of the store. Each node keeps a full
   copy.
+- Commands on an agent, such as `wardrik agent move`, take the agent's `agt_` ID as well as its
+  name. Before, a command given an ID answered that there was no agent of that name.
 
 ## 0.1.42 (2026-12-27)
 
