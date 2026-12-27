@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- An agent can go to sleep by itself: `:idle_timeout` stops it after it stays idle that long, and
+  `:sleep` takes a `WardrikCore.Sleep` that runs first. The defaults keep agents awake, as before.
+- An agent that loads by itself and gets no settings asks for them again, after one second and then
+  twice as long each time, up to every ten minutes. Before, it waited until something started it,
+  even when its settings couldn't be read only for a moment.
 - `WardrikCore.list/2` returns the saved keys of one agent and its conversations, reading only that
   agent's keys.
 

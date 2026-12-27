@@ -26,12 +26,16 @@ defmodule WardrikCore.Agent.State do
     :span,
     :parked,
     :expiry,
+    :idle_timer,
+    :sleeping,
     :checkpoint,
     :deferred,
     :unreadable,
     :configure,
     state: :idle,
     keep_reasoning: false,
+    idle_timeout: :infinity,
+    sleep: {WardrikCore.Sleep, []},
     messages: [],
     pending_messages: [],
     in_flight: [],
@@ -100,11 +104,15 @@ defmodule WardrikCore.Agent.State do
   def configure(%__MODULE__{} = state, opts) do
     {model, settings} = Keyword.pop(opts, :model, state.model)
     {keep_reasoning, settings} = Keyword.pop(settings, :keep_reasoning, state.keep_reasoning)
+    {idle_timeout, settings} = Keyword.pop(settings, :idle_timeout, state.idle_timeout)
+    {sleep, settings} = Keyword.pop(settings, :sleep, state.sleep)
 
     Stored.resolve(%{
       state
       | model: model,
         keep_reasoning: keep_reasoning,
+        idle_timeout: idle_timeout,
+        sleep: sleep,
         context: handle_configure(state, settings)
     })
   end

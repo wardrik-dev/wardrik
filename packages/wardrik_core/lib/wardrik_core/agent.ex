@@ -15,6 +15,8 @@ defmodule WardrikCore.Agent do
   @longest :timer.hours(24)
   @hour :timer.hours(1)
   @minute :timer.minutes(1)
+  @first_configure 1_000
+  @last_configure :timer.minutes(10)
 
   @impl DurableServer
   def dump_state(%State{} = state), do: State.dump(state)
@@ -39,7 +41,7 @@ defmodule WardrikCore.Agent do
 
     # DurableServer's init can't return a continue, so configure and drain the queue by message.
     # credo:disable-for-next-line WardrikCore.Credo.Check.NoSelfSend
-    if state.context == nil, do: send(self(), :configure)
+    if state.context == nil, do: send(self(), {:configure, @first_configure})
     # credo:disable-for-next-line WardrikCore.Credo.Check.NoSelfSend
     send(self(), :maybe_run)
 
@@ -149,24 +151,26 @@ defmodule WardrikCore.Agent do
   end
 
   defp maybe_run(%State{state: :running} = state), do: {:noreply, state}
+  defp maybe_run(%State{state: :idle} = state), do: {:noreply, arm_idle(state), :hibernate}
   defp maybe_run(state), do: {:noreply, state, :hibernate}
 
   @impl true
   def handle_info(:maybe_run, state), do: {:noreply, state, {:continue, :maybe_run}}
 
   # A start or `configure/2` may have given it its settings first.
-  def handle_info(:configure, %State{configure: {module, opts}, context: nil} = state) do
+  def handle_info({:configure, wait}, %State{configure: {module, opts}, context: nil} = state) do
     # One that can't read its state waits; the next start or configure is told why.
     case settings(state, module, opts) do
       {:ok, settings} ->
         {:noreply, configure(state, WardrikCore.settings!(settings)), {:continue, :maybe_run}}
 
       :none ->
+        Process.send_after(self(), {:configure, min(wait * 2, @last_configure)}, wait)
         {:noreply, state}
     end
   end
 
-  def handle_info(:configure, state), do: {:noreply, state}
+  def handle_info({:configure, _wait}, state), do: {:noreply, state}
 
   def handle_info({ref, result}, %State{task: %Task{ref: ref}} = state) do
     Process.demonitor(ref, [:flush])
@@ -178,6 +182,23 @@ defmodule WardrikCore.Agent do
     stop_turn(state, %{outcome: :crash})
     {:noreply, State.drop_turn(state), {:continue, :maybe_run}, sync: true}
   end
+
+  def handle_info({ref, result}, %State{sleeping: {%Task{ref: ref}, seen}} = state) do
+    Process.demonitor(ref, [:flush])
+    report_sleep(state, result)
+    sleep(%{state | sleeping: nil}, seen)
+  end
+
+  def handle_info(
+        {:DOWN, ref, :process, _pid, reason},
+        %State{sleeping: {%Task{ref: ref}, seen}} = state
+      ) do
+    report_sleep(state, {:error, reason})
+    sleep(%{state | sleeping: nil}, seen)
+  end
+
+  def handle_info({:timeout, timer, :idle_timeout}, state),
+    do: {:noreply, handle_idle(state, timer)}
 
   def handle_info({:turn_timeout, ref}, %State{task: %Task{ref: ref}} = state),
     do: {:noreply, stop_running(state, :timeout), {:continue, :maybe_run}, sync: true}
@@ -213,6 +234,7 @@ defmodule WardrikCore.Agent do
   @impl true
   def terminate(reason, state) do
     if state.task, do: Task.shutdown(state.task, :brutal_kill)
+    with {task, _seen} <- state.sleeping, do: Task.shutdown(task, :brutal_kill)
     emit(state, [:agent, :stop], %{}, %{reason: reason})
   end
 
@@ -349,8 +371,52 @@ defmodule WardrikCore.Agent do
 
     task = Task.async(fun)
     arm_timeout(state.context.timeout, task)
-    State.running(state, task, kind, context.span)
+
+    state
+    |> cancel_idle()
+    |> State.running(task, kind, context.span)
   end
+
+  defp arm_idle(%State{idle_timer: nil, sleeping: nil} = state),
+    do: start_idle(state, state.idle_timeout)
+
+  defp arm_idle(state), do: state
+
+  defp start_idle(state, :infinity), do: state
+
+  defp start_idle(state, ms),
+    do: %{state | idle_timer: :erlang.start_timer(ms, self(), :idle_timeout)}
+
+  defp cancel_idle(%State{idle_timer: nil} = state), do: state
+
+  defp cancel_idle(%State{idle_timer: timer} = state) do
+    _left = :erlang.cancel_timer(timer)
+    %{state | idle_timer: nil}
+  end
+
+  defp handle_idle(%State{idle_timer: timer, state: :idle, pending_messages: []} = state, timer) do
+    {module, opts} = state.sleep
+    key = {state.agent_id, state.conversation}
+    task = Task.async(fn -> module.prepare(key, opts) end)
+    %{state | idle_timer: nil, sleeping: {task, length(state.messages)}}
+  end
+
+  defp handle_idle(%State{idle_timer: timer} = state, timer), do: %{state | idle_timer: nil}
+  defp handle_idle(state, _stale), do: state
+
+  defp report_sleep(_state, :ok), do: :ok
+
+  defp report_sleep(state, {:error, reason}),
+    do:
+      Logger.warning(
+        "Agent #{state.agent_id} went to sleep, but getting ready to sleep failed: #{inspect(reason)}"
+      )
+
+  defp sleep(%State{state: :idle, pending_messages: [], messages: messages} = state, seen)
+       when length(messages) == seen,
+       do: {:stop, :permanent, state}
+
+  defp sleep(state, _seen), do: {:noreply, state, {:continue, :maybe_run}}
 
   defp kill_call(pid) do
     if Process.alive?(pid) do

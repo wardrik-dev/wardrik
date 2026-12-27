@@ -62,6 +62,22 @@ defmodule WardrikCore.AgentTest do
     def configure(_key, settings), do: {:ok, settings}
   end
 
+  defmodule Late do
+    @behaviour WardrikCore.Configure
+
+    @impl true
+    def configure(_key, {counter, settings}) do
+      case :counters.get(counter, 1) do
+        0 ->
+          :counters.add(counter, 1, 1)
+          :none
+
+        _asked ->
+          {:ok, settings}
+      end
+    end
+  end
+
   defmodule Blocking do
     @behaviour Wardrik.Capability
 
@@ -271,6 +287,31 @@ defmodule WardrikCore.AgentTest do
 
     assert Enum.map(tools_again, &ReqLLM.Tool.to_schema/1) ==
              Enum.map(tools, &ReqLLM.Tool.to_schema/1)
+  end
+
+  test "a loaded agent asks for its settings again when it got none the first time" do
+    backend = {WardrikCore.Backends.MemoryStore, name: :late_settings}
+    start_supervised!({WardrikCore.Backends.MemoryStore, name: :late_settings})
+    counter = :counters.new(1, [])
+    settings = [model: "anthropic:claude-haiku-4-5", capabilities: [Echo]]
+
+    start_supervised!(
+      {WardrikCore,
+       name: LateSettings,
+       prefix: "late/",
+       backend: backend,
+       configure: {Late, {counter, settings}},
+       discovery_interval_ms: 50,
+       initial_discovery_delay_ms: 0}
+    )
+
+    id = "agent-#{System.unique_integer([:positive])}"
+    {:ok, agent} = WardrikCore.start_agent(LateSettings, [agent_id: id] ++ settings)
+    assert_receive {[:agent, :start], %{agent_id: ^id}}
+    Process.exit(agent, :kill)
+
+    assert_receive {[:agent, :start], %{agent_id: ^id}}, 5_000
+    assert :counters.get(counter, 1) == 1
   end
 
   test "an agent lost while its tools run recovers the batch without asking the model again" do
@@ -606,6 +647,64 @@ defmodule WardrikCore.AgentTest do
 
     assert_receive {[:turn, :start], %{agent_id: ^id, kind: :run, triggers: ["daily"]}}
     assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :ok}}
+  end
+
+  defmodule Drowsy do
+    @behaviour WardrikCore.Sleep
+
+    @impl WardrikCore.Sleep
+    def prepare(key, test) do
+      send(test, {:preparing, key, self()})
+
+      receive do
+        :slept -> :ok
+      end
+    end
+  end
+
+  describe "going to sleep" do
+    test "stops after idle_timeout, once its sleep has run, and keeps its conversation" do
+      expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, answer("done")} end)
+
+      {id, agent} = start_agent(idle_timeout: 50, sleep: {Drowsy, self()})
+      ref = Process.monitor(agent)
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+
+      assert_receive {:preparing, {^id, nil}, preparing}, 1000
+      assert %{state: :idle} = agent_state(agent)
+      refute_received {:DOWN, ^ref, _, _, _}
+
+      send(preparing, :slept)
+      assert_receive {:DOWN, ^ref, :process, ^agent, _reason}, 1000
+      assert {id, nil} in WardrikCore.list()
+    end
+
+    test "answers a message that comes while its sleep runs, and waits again" do
+      ReqLLM
+      |> expect(:stream_text, fn _, _, _ -> {:ok, answer("first")} end)
+      |> expect(:stream_text, fn _, _, _ -> {:ok, answer("second")} end)
+
+      {id, agent} = start_agent(idle_timeout: 50, sleep: {Drowsy, self()})
+      ref = Process.monitor(agent)
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {:preparing, {^id, nil}, preparing}, 1000
+
+      :ok = WardrikCore.ask(agent, "one more")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+      send(preparing, :slept)
+
+      refute_receive {:DOWN, ^ref, _, _, _}, 30
+      assert_receive {:preparing, {^id, nil}, again}, 1000
+      send(again, :slept)
+      assert_receive {:DOWN, ^ref, :process, ^agent, _reason}, 1000
+    end
+
+    test "stays awake by default" do
+      {_id, agent} = start_agent()
+      assert %{idle_timer: nil} = agent_state(agent)
+    end
   end
 
   describe "waiting on a person" do

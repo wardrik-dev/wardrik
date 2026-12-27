@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Each agent now puts itself to sleep after its `idle_timeout`, and writes its digest first. Before,
+  one process put every agent to sleep, reading each agent's definition as it went idle. With tens
+  of thousands of agents it fell behind, agents stayed awake, and a restart woke them all.
 - Defining an agent no longer slows down as the deployment holds more agents. Before, each define
   listed every saved agent, and the trigger scheduler read every trigger one at a time each minute
   while defines waited on it. At 31,000 agents on Postgres, defines fell to 21 a second and some

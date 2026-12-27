@@ -15,7 +15,10 @@ defmodule Wardrik.Digest do
       from a person or trigger, nothing is written.
     * The file keeps the labels of what it summarizes, such as `"outside"`.
     * Recorded as `wardrik.file.written`, by the agent.
+    * The agent runs it as its `WardrikCore.Sleep`, in a task, so it keeps answering meanwhile.
   """
+
+  @behaviour WardrikCore.Sleep
 
   alias Wardrik.Context
   alias Wardrik.Operations.Changes
@@ -28,6 +31,19 @@ defmodule Wardrik.Digest do
   open. If a digest so far is given, fold the newer messages into it. Write only the digest, in \
   Markdown, in under 300 words.\
   """
+
+  @doc "Writes the digest of the conversation `key` before it sleeps. See `WardrikCore.Sleep`."
+  @impl WardrikCore.Sleep
+  def prepare(key, name) do
+    wardrik = Wardrik.Instance.fetch!(name)
+
+    with pid when is_pid(pid) <- Wardrik.Operations.Running.whereis(wardrik, key),
+         {:error, reason} <- write(wardrik, key, pid) do
+      {:error, reason}
+    else
+      _written -> :ok
+    end
+  end
 
   @doc "Writes the digest of the conversation `key` from its running process `pid`."
   @spec write(Wardrik.t(), {String.t(), String.t() | nil}, pid()) ::

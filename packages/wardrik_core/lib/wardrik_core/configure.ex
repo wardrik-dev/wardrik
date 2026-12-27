@@ -21,7 +21,9 @@ defmodule WardrikCore.Configure do
       end
 
   An agent with no settings to load waits, its queue kept, until `WardrikCore.start_agent/2` or
-  `WardrikCore.configure/2` gives it some.
+  `WardrikCore.configure/2` gives it some. Meanwhile it asks `configure/2` again: after one second,
+  then twice as long each time, up to every ten minutes. So an agent whose settings couldn't be read
+  for a moment, as while a database was busy, gets them without waiting for a start.
   """
 
   @doc """
