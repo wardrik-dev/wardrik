@@ -7,6 +7,12 @@ defmodule WardrikDaemon.Listener do
 
   It stops Bandit before it stops, giving open connections 2 seconds to finish, so what starts
   before it outlives every request.
+
+  The port queues up to 4096 connections that aren't accepted yet, unless
+  `:thousand_island_options` sets `:transport_options`' `:backlog`. When thousands of clients
+  connect at the same moment to a node whose CPUs are busy, a shorter queue resets some of their
+  connections. The operating system can lower the queue further, as Linux does to
+  `net.core.somaxconn`.
   """
 
   use GenServer
@@ -14,6 +20,7 @@ defmodule WardrikDaemon.Listener do
   require Logger
 
   @drain 2_000
+  @backlog 4_096
 
   @doc false
   @spec child_spec(keyword()) :: Supervisor.child_spec()
@@ -48,7 +55,7 @@ defmodule WardrikDaemon.Listener do
     # This process supervises the port: it traps the exit, and tries again after `retry`.
     # credo:disable-for-lines:2 Wardrik.Credo.Check.SupervisedProcesses
     with :ok <- free(state.bandit),
-         {:ok, server} <- Bandit.start_link([startup_log: false] ++ drain(state.bandit)) do
+         {:ok, server} <- Bandit.start_link([startup_log: false] ++ put_defaults(state.bandit)) do
       Logger.info("The HTTP API listens on port #{state.bandit[:port]}")
       %{state | server: server}
     else
@@ -64,12 +71,22 @@ defmodule WardrikDaemon.Listener do
     end
   end
 
-  defp drain(bandit) do
+  defp put_defaults(bandit) do
     Keyword.update(
       bandit,
       :thousand_island_options,
-      [shutdown_timeout: @drain],
-      &Keyword.put_new(&1, :shutdown_timeout, @drain)
+      put_island_defaults([]),
+      &put_island_defaults/1
+    )
+  end
+
+  defp put_island_defaults(island) do
+    island
+    |> Keyword.put_new(:shutdown_timeout, @drain)
+    |> Keyword.update(
+      :transport_options,
+      [backlog: @backlog],
+      &Keyword.put_new(&1, :backlog, @backlog)
     )
   end
 

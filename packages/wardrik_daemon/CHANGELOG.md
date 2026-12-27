@@ -7,6 +7,11 @@
   copy.
 - Commands on an agent, such as `wardrik agent move`, take the agent's `agt_` ID as well as its
   name. Before, a command given an ID answered that there was no agent of that name.
+- The HTTP API's port queues up to 4096 connections that aren't accepted yet, instead of 1024. On
+  a node with 2 CPUs, 4,096 streams to sleeping agents at the same moment overflowed the shorter
+  queue 2,276 to 5,352 times a run, and one run had 433 connections reset. With the longer queue,
+  the same runs overflowed it 0 times and reset no connections. The operating system can lower
+  the queue, as Linux does to `net.core.somaxconn`.
 
 ## 0.1.42 (2026-12-27)
 
