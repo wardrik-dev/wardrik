@@ -219,7 +219,7 @@ defmodule WardrikCore do
     supervisor = agents(instance)
 
     # A saved agent loads without its settings, so it's given them here.
-    with {:ok, {pid, _meta}} <- DurableServer.Supervisor.start_child(supervisor, child),
+    with {:ok, {pid, _meta}} <- WardrikCore.Servers.start_child(supervisor, child),
          :ok <- configure(pid, Keyword.drop(opts, [:agent_id, :conversation])),
          do: {:ok, pid}
   end

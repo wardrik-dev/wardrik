@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- An agent that starts just after its last process stopped, as when it moves to another node,
+  starts. Before, the start could fail while the cluster's registry still named the stopped
+  process. `WardrikCore.Servers` starts durable servers and tries such a start again up to three
+  times, with up to 200 milliseconds between tries.
+
 ## 0.1.16 (2026-12-27)
 
 - `WardrikCore.configure/2` returns `{:error, :timeout}` when the agent doesn't answer within

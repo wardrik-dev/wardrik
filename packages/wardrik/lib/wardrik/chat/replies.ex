@@ -5,6 +5,8 @@ defmodule Wardrik.Chat.Replies do
     * Each room has one process in the cluster. It saves its place in Wardrik's store, so no
       answer is lost to a restart.
     * A failed post is retried with backoff, up to eight times. Later posts wait behind it.
+    * A message that comes just after a room's process stops starts the room again, as
+      `WardrikCore.Servers` describes.
   """
 
   alias Wardrik.Chat.Channel
@@ -53,8 +55,10 @@ defmodule Wardrik.Chat.Replies do
     child =
       {Server, key: key(workspace, room), initial_state: State.new(installation.workspace, room)}
 
-    supervisor = supervisor(channel)
-    {:ok, {pid, _meta}} = DurableServer.Supervisor.ensure_started_child(supervisor, child)
+    {:ok, {pid, _meta}} =
+      channel
+      |> supervisor()
+      |> WardrikCore.Servers.ensure_started_child(child)
 
     asked = {Keyword.fetch!(opts, :message), Keyword.fetch!(opts, :asker)}
     GenServer.call(pid, {:follow, hold(opts), asked})

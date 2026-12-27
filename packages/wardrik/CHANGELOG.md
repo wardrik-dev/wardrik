@@ -16,6 +16,11 @@
   log of 100,000 events on local Postgres; now it takes about 10 ms. A log that has no saved
   activity yet, as after an upgrade, is read in full once. `Wardrik.EventLog.delete/2` removes the
   saved activity with the log.
+- A chat message that comes just after its room's process stops, as when the room moves to another
+  node, is answered, and a workflow run carries on just after its server stops. Before, the start
+  could fail while the cluster's registry still named the stopped process, so the message went
+  unanswered or the run didn't carry on. Rooms, runs and agents start through
+  `WardrikCore.Servers`.
 
 ## 0.1.29 (2026-12-27)
 
