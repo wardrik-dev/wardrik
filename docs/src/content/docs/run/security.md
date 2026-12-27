@@ -94,9 +94,8 @@ older messages instead of the messages. To delete these, follow [Delete data](#d
 | a secret | `wardrik vault rm NAME` |
 | an API token | `wardrik token revoke ID` |
 
-`wardrik agent rm` removes the agent's definition, its triggers, its conversations and their
-records. The agent's files stay in the store, so delete them first with `wardrik agent files rm`.
-You can't remove an agent that a file in `agents/` defines. Delete the file, then run
+`wardrik agent rm` removes the agent's definition, its triggers, its files, its conversations and
+their records. You can't remove an agent that a file in `agents/` defines. Delete the file, then run
 `wardrik reload`.
 
 You can't delete events one by one. The daemon deletes events when the retention period ends. To
