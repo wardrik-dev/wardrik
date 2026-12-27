@@ -1,0 +1,71 @@
+[project]
+name = "wardrik"
+version = "0.1.0"
+description = "The Python client for Wardrik, the open-source server for running agents. Talk to agents, and give them tools from your app."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+keywords = ["agents", "ai", "llm", "wardrik"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: AsyncIO",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+dependencies = [
+  "httpx2>=2.12,<3",
+  "pydantic>=2.12,<3",
+  "typing-extensions>=4.14,<5",
+  "websockets>=15",
+]
+
+[project.urls]
+Homepage = "https://wardrik.tech"
+Documentation = "https://docs.wardrik.tech"
+Source = "https://github.com/wardrik-dev/wardrik/tree/main/sdk/python"
+Changelog = "https://github.com/wardrik-dev/wardrik/blob/main/sdk/python/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["mypy>=2.5", "pytest>=9.2", "ruff>=0.17"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wardrik"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "CHANGELOG.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "RUF", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/wardrik/types.py" = ["E501", "UP", "RUF"]
+"src/wardrik/_operations.py" = ["E501"]
+"scripts/generate.py" = ["E501"]
+"src/wardrik/_*/operations.py" = ["E501"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "examples", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["error"]
+
+[[tool.mypy.overrides]]
+module = ["wardrik._async.operations", "wardrik._sync.operations"]
+warn_return_any = false
