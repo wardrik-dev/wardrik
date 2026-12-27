@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `wardrik agent rm` deletes the agent's files too. Before, a new agent with the same ID could read
+  the files of the agent that was removed. See wardrik 0.1.26.
+
 ## 0.1.38 (2026-12-26)
 
 - A trigger in an agent file takes `history: clear`, which starts each run in a new conversation
