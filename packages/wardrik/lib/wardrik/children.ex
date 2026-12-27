@@ -6,12 +6,16 @@ defmodule Wardrik.Children do
       rest_for_one                the store, then everything else
         one_for_one Parts
           one_for_one Services    the vault, OAuth, MCP servers, tool workers, notices, failures
-            rest_for_one Workers  the workers' group, then this node's index of their offers
+            rest_for_one Workers  the workers' group, this node's index of their offers, then the
+                                endpoints of workers at a URL
           rest_for_one Runtime    the event log, the agents, then Followers
             one_for_one Followers triggers, the sleeper, channels, added channels, listeners,
                                 delegation, the conversations' recorder, workflows
 
     * Agents look each service up by name when they need it, so a service restarts alone.
+    * Each endpoint of `:workers` runs with its own `Task.Supervisor`, and the two restart
+      together. The endpoints restart after the workers' group does, so that they offer their
+      tools again. See `Wardrik.Workers.Endpoint`.
     * The followers subscribe to the event log as they start, so they restart with it.
     * A supervisor gives up after 3 restarts in 5 seconds, OTP's default, and its own supervisor
       restarts the group.
@@ -154,12 +158,24 @@ defmodule Wardrik.Children do
   end
 
   defp workers(wardrik) do
+    endpoints = Enum.map(wardrik.workers, &endpoint(wardrik, &1))
+
     children = [
       {Group, name: Wardrik.Workers.group(wardrik), log: false},
-      {Wardrik.Workers.Index, wardrik}
+      {Wardrik.Workers.Index, wardrik},
+      supervisor(wardrik, WorkerEndpoints, endpoints, :one_for_one)
     ]
 
     supervisor(wardrik, Workers, children, :rest_for_one)
+  end
+
+  defp endpoint(wardrik, endpoint) do
+    children = [
+      {Task.Supervisor, name: Wardrik.Workers.Endpoint.tasks(endpoint)},
+      {Wardrik.Workers.Endpoint, endpoint}
+    ]
+
+    supervisor(wardrik, Module.concat(WorkerEndpoint, endpoint.name), children, :one_for_all)
   end
 
   defp channels(wardrik) do

@@ -354,6 +354,16 @@ defmodule Wardrik do
               itself, carry labels. See `Wardrik.Workers`.
               """
             ],
+            workers: [
+              type: :keyword_list,
+              default: [],
+              keys: [*: [type: :keyword_list, keys: Wardrik.Workers.Endpoint.schema()]],
+              doc: """
+              Tool workers that your app serves at a URL, by name, as
+              `[shop: [url: "https://shop.example.com/wardrik/tools", secret: {:secret, "SHOP"}, scope: scope]]`.
+              Wardrik posts each tool call to the URL, signed. See `Wardrik.Workers.Endpoint`.
+              """
+            ],
             egress: [
               type: {:fun, 1},
               default: &Wardrik.Egress.public/1,
@@ -388,7 +398,7 @@ defmodule Wardrik do
             ]
           )
 
-  @derive {Inspect, except: [:vault_keys, :oauth, :mcp, :broker]}
+  @derive {Inspect, except: [:vault_keys, :oauth, :mcp, :broker, :workers]}
   @enforce_keys [
     :name,
     :store,
@@ -427,6 +437,7 @@ defmodule Wardrik do
     :approval_timeout,
     :timezone,
     :trusted_workers,
+    :workers,
     :egress,
     :prices,
     :model_options,
@@ -479,6 +490,7 @@ defmodule Wardrik do
           approval_timeout: pos_integer() | :infinity,
           timezone: String.t(),
           trusted_workers: boolean(),
+          workers: [Wardrik.Workers.Endpoint.t()],
           egress: (String.t() -> :ok | {:error, String.t()}),
           prices: %{String.t() => WardrikCore.price()},
           model_options: keyword(),

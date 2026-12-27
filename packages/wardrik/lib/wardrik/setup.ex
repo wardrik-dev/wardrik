@@ -51,6 +51,7 @@ defmodule Wardrik.Setup do
       approval_timeout: opts[:approval_timeout],
       timezone: opts[:timezone],
       trusted_workers: opts[:trusted_workers],
+      workers: Enum.map(opts[:workers], &build_endpoint(&1, name)),
       egress: opts[:egress],
       prices: read_prices(opts[:prices]),
       model_options: opts[:model_options],
@@ -196,6 +197,12 @@ defmodule Wardrik.Setup do
     do: raise(ArgumentError, "Set :vault_keys to seal what people sign in with.")
 
   defp oauth(oauth, _keys), do: oauth
+
+  defp build_endpoint({endpoint, opts}, name) do
+    endpoint
+    |> Wardrik.Workers.Endpoint.new(opts)
+    |> Map.update!(:scope, &%{&1 | wardrik: name})
+  end
 
   # A broker answers its credentials, and hands the rest to what would answer without it.
   defp choose_credentials(nil, _name, credentials), do: credentials

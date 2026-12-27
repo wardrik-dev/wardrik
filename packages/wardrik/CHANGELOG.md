@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Tool workers can run behind a URL in your app, with no connection to Wardrik. Wardrik's
+  `:workers` option names each one, and `Wardrik.Workers.Endpoint` posts each `tools/list` and
+  `tools/call` to its URL as one signed JSON-RPC request. The tools follow the same rules as a
+  connected worker's. `Wardrik.Workers.refuse/2` answers a call that never reached the worker's
+  code, and `Wardrik.Triggers.Webhook.sign/3` signs with several secrets, for rotating one.
 - `Wardrik.Chat.Answer` has `phrase`, what a member typed for a call that asks for a phrase.
   `Wardrik.Chat.decide/2` sends it with the approval.
 - App policies: a worker can serve a policy for calls that it doesn't run, such as the calls to an
