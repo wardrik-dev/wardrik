@@ -348,8 +348,10 @@ defmodule Wardrik.Chat do
 
   defp handle_decide(_workspace, {:error, %Error{message: message}}), do: {:error, message}
 
-  defp answer(scope, answer, {:approve, note}),
-    do: Wardrik.Agent.approve(scope, call(answer) ++ give(:note, note))
+  defp answer(scope, answer, {:approve, note}) do
+    approval = call(answer) ++ give(:note, note) ++ give(:phrase, answer.phrase)
+    Wardrik.Agent.approve(scope, approval)
+  end
 
   defp answer(scope, answer, {:deny, reason}),
     do: Wardrik.Agent.deny(scope, call(answer) ++ give(:reason, reason))

@@ -2,7 +2,8 @@ defmodule WardrikWeb.WaitingCall do
   @moduledoc """
   A call that waits on a person, as `interrupts.list` returns it: what the agent wants to do, how
   long it has waited, who asked, and links to its run and its conversation. The person approves
-  it, with a note if they like, or rejects it.
+  it, with a note if they like, or rejects it. A call that asks for a phrase runs only once the
+  person types it.
 
   The Approvals page lists every agent's calls, and an agent's page lists its own. A page that
   shows the card passes its `"decide"` event to `decide/2`:
@@ -32,7 +33,7 @@ defmodule WardrikWeb.WaitingCall do
 
     input =
       params
-      |> Map.take(["agent", "conversation", "interrupt", "note"])
+      |> Map.take(["agent", "conversation", "interrupt", "note", "phrase"])
       |> Map.reject(fn {_key, value} -> value in [nil, ""] end)
 
     case Wardrik.Scope.run(socket.assigns.scope, operation, input) do
@@ -118,6 +119,7 @@ defmodule WardrikWeb.WaitingCall do
           <input type="hidden" name="agent" value={@id} />
           <input type="hidden" name="conversation" value={@conversation} />
           <input type="hidden" name="interrupt" value={@interrupt["id"]} />
+          <.phrase interrupt={@interrupt} />
           <input type="text" name="note" placeholder="Note (optional)" aria-label="Note" />
           <button class="btn primary">Approve</button>
           <button

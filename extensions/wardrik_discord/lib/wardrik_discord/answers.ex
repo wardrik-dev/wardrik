@@ -6,6 +6,8 @@ defmodule WardrikDiscord.Answers do
       of the buttons.
     * Approve with a note and Deny with a note open a form for the note first. The note goes to
       the agent with the decision.
+    * For a call that asks for a phrase, Approve opens a form where the person types the phrase,
+      and a note if they like.
     * Show link gives only the person who pressed it a Sign in button, and the code for a
       device sign-in. The call goes on once they've signed in.
   """
@@ -19,6 +21,7 @@ defmodule WardrikDiscord.Answers do
   alias WardrikDiscord.Text
 
   @note "note"
+  @phrase "phrase"
 
   @doc "Handles a press of a waiting call's button, or a submitted note."
   @spec answer(Workspace.t(), map(), keyword()) :: :ok | :ignored
@@ -39,18 +42,20 @@ defmodule WardrikDiscord.Answers do
   defp act(action, workspace, interaction, opts) when action in ["approve_note", "deny_note"] do
     verb = if action == "approve_note", do: "approve", else: "deny"
 
-    form = %{
-      custom_id: "wardrik_#{verb}:#{opts[:key]}",
-      title: if(verb == "approve", do: "Approve with a note", else: "Deny with a note"),
-      components: [
-        %{
-          type: 18,
-          label: "A note for the agent",
-          component: %{type: 4, custom_id: @note, style: 2, required: false, max_length: 1_000}
-        }
-      ]
-    }
+    title = if verb == "approve", do: "Approve with a note", else: "Deny with a note"
+    form = build_form("wardrik_#{verb}:#{opts[:key]}", title, [note_input()])
+    Interaction.open_form(workspace, interaction, form)
+  end
 
+  defp act("approve_phrase", workspace, interaction, opts) do
+    phrase =
+      build_input("Type #{opts[:button]["p"]} to approve", @phrase,
+        style: 1,
+        required: true,
+        max_length: 200
+      )
+
+    form = build_form("wardrik_approve:#{opts[:key]}", "Approve", [phrase, note_input()])
     Interaction.open_form(workspace, interaction, form)
   end
 
@@ -79,7 +84,8 @@ defmodule WardrikDiscord.Answers do
       conversation: button["c"],
       interrupt: button["i"],
       asked_by: button["a"],
-      decision: decide(action, note)
+      decision: decide(action, note),
+      phrase: Interaction.read_input(interaction, @phrase)
     }
 
     case Wardrik.Chat.decide(workspace, answer) do
@@ -97,6 +103,21 @@ defmodule WardrikDiscord.Answers do
   end
 
   defp act(_action, _workspace, _interaction, _opts), do: :ignored
+
+  defp build_form(custom_id, title, inputs),
+    do: %{custom_id: custom_id, title: title, components: inputs}
+
+  defp note_input,
+    do: build_input("A note for the agent", @note, style: 2, required: false, max_length: 1_000)
+
+  defp build_input(label, custom_id, opts) do
+    component =
+      opts
+      |> Map.new()
+      |> Map.merge(%{type: 4, custom_id: custom_id})
+
+    %{type: 18, label: label, component: component}
+  end
 
   defp decide("approve", note), do: {:approve, note}
   defp decide("deny", note), do: {:deny, note}

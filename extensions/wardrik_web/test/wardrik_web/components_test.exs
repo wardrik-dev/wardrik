@@ -21,6 +21,18 @@ defmodule WardrikWeb.ComponentsTest do
     assert %{short: "8:00 PM", zone: "UTC"} = show_time("2026-12-24T20:00:00Z", "Etc/UTC", now)
   end
 
+  test "asks for the phrase that a call needs before a person approves it" do
+    challenge = %{"id" => "call_1", "reason" => "tool_challenge", "phrase" => "DO IT!"}
+    html = render_component(&phrase/1, interrupt: challenge)
+
+    assert html =~ ~r"Type <code>DO IT!</code>\s+to approve."
+    assert html =~ ~s(name="phrase")
+    assert html =~ "required"
+
+    approval = %{"id" => "call_1", "reason" => "tool_approval"}
+    refute render_component(&phrase/1, interrupt: approval) =~ "phrase"
+  end
+
   test "marks a time with its zone, for the script to show to a reader in another zone" do
     html =
       render_component(&local_time/1,

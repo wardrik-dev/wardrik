@@ -36,10 +36,13 @@ defmodule WardrikDaemon.CLI.Approvals do
         name: "approval approve",
         group: @group,
         arguments: "AGENT CALL",
-        switches: [note: :string, conversation: :string],
+        switches: [note: :string, phrase: :string, conversation: :string],
         count: 2,
         summary: "let a call run; a --note reaches the model beside its result",
-        run: &decide(&1, &2, &3, "agent.approve", :note, "Approved")
+        details: [
+          "A call that asks you to type a phrase runs only with the phrase as --phrase."
+        ],
+        run: &decide(&1, &2, &3, "agent.approve", [:note, :phrase], "Approved")
       },
       %Command{
         name: "approval deny",
@@ -48,7 +51,7 @@ defmodule WardrikDaemon.CLI.Approvals do
         switches: [reason: :string, conversation: :string],
         count: 2,
         summary: "refuse a call; a --reason reaches the model as its error",
-        run: &decide(&1, &2, &3, "agent.deny", :reason, "Denied")
+        run: &decide(&1, &2, &3, "agent.deny", [:reason], "Denied")
       }
     ]
   end
@@ -151,7 +154,7 @@ defmodule WardrikDaemon.CLI.Approvals do
   defp decide([agent, call], flags, cx, operation, given, done) do
     with {:ok, id} <- Context.agent(cx, agent),
          decision = Context.conversation(%{"agent" => id, "interrupt" => call}, flags),
-         input = Context.put(decision, Atom.to_string(given), flags[given]),
+         input = Enum.reduce(given, decision, &Context.put(&2, Atom.to_string(&1), flags[&1])),
          {:ok, answer} <- Context.call(cx, operation, input),
          do: Context.report_done(cx, answer, "#{done} #{call}.")
   end

@@ -3,6 +3,7 @@ defmodule WardrikSlack.Waiting do
   Lays out the calls an agent waits on as one Slack message.
 
     * Each call shows its tool, question and arguments, a note box, and Approve and Deny.
+    * A call that asks for a phrase also has a box where the person types the phrase.
     * A call waiting on a sign-in has Show link instead.
     * Each button's value holds the agent, conversation, call and who asked, for
       `WardrikSlack.Answers`. Only the bot can change its own messages.
@@ -12,6 +13,7 @@ defmodule WardrikSlack.Waiting do
   alias WardrikSlack.Blocks
 
   @note "wardrik-note:"
+  @phrase "wardrik-phrase:"
   @max_arguments 1_500
 
   @doc "Returns the message that asks about `calls`."
@@ -38,6 +40,10 @@ defmodule WardrikSlack.Waiting do
   @spec note_block(String.t()) :: String.t()
   def note_block(id), do: @note <> id
 
+  @doc "Returns the block ID of the phrase box for the call `id`."
+  @spec phrase_block(String.t()) :: String.t()
+  def phrase_block(id), do: @phrase <> id
+
   @doc "Returns the block ID of the buttons for the call `id`."
   @spec buttons_block(String.t()) :: String.t()
   def buttons_block(id), do: "wardrik:" <> id
@@ -61,6 +67,7 @@ defmodule WardrikSlack.Waiting do
     block_id = buttons_block(interrupt.id)
 
     [question(waiting)] ++
+      phrase_box(interrupt) ++
       note_box(interrupt) ++
       [Blocks.actions(block_id, buttons(interrupt, value))]
   end
@@ -98,19 +105,35 @@ defmodule WardrikSlack.Waiting do
     "```#{shown}```"
   end
 
+  defp phrase_box(%{reason: :tool_challenge, id: id, phrase: phrase}) do
+    element = %{type: "plain_text_input", action_id: "phrase"}
+    [build_box(phrase_block(id), "Type #{phrase} to approve", element)]
+  end
+
+  defp phrase_box(_interrupt), do: []
+
   defp note_box(%{reason: :authorization}), do: []
 
   defp note_box(interrupt) do
+    element = %{type: "plain_text_input", action_id: "note", multiline: true}
+
     [
-      %{
-        type: "input",
-        block_id: note_block(interrupt.id),
-        optional: true,
-        label: Blocks.plain("A note for the agent, sent with either button"),
-        element: %{type: "plain_text_input", action_id: "note", multiline: true}
-      }
+      build_box(
+        note_block(interrupt.id),
+        "A note for the agent, sent with either button",
+        element
+      )
     ]
   end
+
+  defp build_box(block_id, label, element),
+    do: %{
+      type: "input",
+      block_id: block_id,
+      optional: true,
+      label: Blocks.plain(label),
+      element: element
+    }
 
   defp buttons(%{reason: :authorization}, value),
     do: [

@@ -41,6 +41,19 @@ defmodule WardrikSlack.PartsTest do
       refute encoded =~ "wardrik-note:"
     end
 
+    test "ask the person to type the phrase that a call asks for" do
+      call = waiting(:tool_challenge, "delete")
+      call = %{call | interrupt: %{call.interrupt | phrase: "DO IT!"}}
+
+      %{blocks: blocks} = WardrikSlack.Waiting.message([call])
+
+      assert [%{label: %{text: "Type DO IT! to approve"}, element: %{action_id: "phrase"}}] =
+               for(%{block_id: "wardrik-phrase:call_1"} = block <- blocks, do: block)
+
+      refute JSON.encode!(WardrikSlack.Waiting.message([waiting(:tool_approval, "echo")]).blocks) =~
+               "wardrik-phrase:"
+    end
+
     test "escape the call's message and arguments, which a model wrote" do
       call = waiting(:tool_approval, "echo")
 
