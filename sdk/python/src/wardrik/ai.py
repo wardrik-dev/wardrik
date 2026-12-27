@@ -12,11 +12,12 @@ by step.
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator, Callable, Coroutine, Generator, Mapping, Sequence
-from typing import Any, overload
+from typing import Any, Unpack, overload
 
 from ._async.agent import AsyncAgent
 from ._chat import UIMessage, hide_error
 from ._sync.agent import Agent
+from ._timeline import TimelinePageParams
 
 __all__ = ["HEADERS", "UIMessage", "load_ui_messages", "stream_ui_messages"]
 
@@ -79,13 +80,15 @@ def stream_ui_messages(
 
 
 @overload
-def load_ui_messages(agent: AsyncAgent) -> Coroutine[Any, Any, list[UIMessage]]: ...
-@overload
-def load_ui_messages(agent: Agent) -> list[UIMessage]: ...
 def load_ui_messages(
-    agent: AsyncAgent | Agent,
+    agent: AsyncAgent, **input: Unpack[TimelinePageParams]
+) -> Coroutine[Any, Any, list[UIMessage]]: ...
+@overload
+def load_ui_messages(agent: Agent, **input: Unpack[TimelinePageParams]) -> list[UIMessage]: ...
+def load_ui_messages(
+    agent: AsyncAgent | Agent, **input: Unpack[TimelinePageParams]
 ) -> Coroutine[Any, Any, list[UIMessage]] | list[UIMessage]:
-    """Return the agent's conversation as messages for `useChat`.
+    """Return the newest 20 messages of the agent's conversation as messages for `useChat`.
 
         @app.get("/api/chat/{id}")
         async def history(id: str) -> list[UIMessage]:
@@ -96,5 +99,9 @@ def load_ui_messages(
     Pass the messages to `useChat` as its `messages` option, so that a reload shows the
     conversation's history. If a tool call waits for approval, its part is in the
     `approval-requested` state, and the person can still answer it.
+
+    - `limit` sets how many messages to load.
+    - To load older messages, such as when the person scrolls up, pass the ID of the first message
+      you have as `before`. If the conversation has no older messages, the list is empty.
     """
-    return agent._load_ui_messages()
+    return agent._load_ui_messages(input)

@@ -76,6 +76,27 @@ chat = wardrik.agent(record["id"], conversation=new_conversation_id())
 chat.reply(content="Where is order 1042?")
 ```
 
+### Read a conversation
+
+`timeline` reads the newest 20 items of a conversation, oldest first. Each item is a message that
+someone sent or a run that answered:
+
+```python
+page = chat.timeline()
+if page["more"]:
+    older = chat.timeline(before=page["items"][0]["id"])
+
+for each in chat.each_timeline_page(limit=100):
+    print(len(each["items"]))
+```
+
+- `limit` sets how many items a page holds.
+- `more` is true when the conversation has older items. `before`, the ID of a page's first item,
+  reads the page before it.
+- `each_timeline_page` yields every page, newest first. It reads the next page only when the loop
+  asks for it.
+- `stream_timeline` starts from the newest page, then follows each change as it happens.
+
 ## Async
 
 `AsyncWardrik` has the same methods. Await the ones that make a request, and use `async for` with a
@@ -280,7 +301,8 @@ async def chat(request: Request) -> StreamingResponse:
     return StreamingResponse(stream_ui_messages(agent, body["messages"]), headers=HEADERS)
 ```
 
-- `load_ui_messages(agent)` returns the conversation's history as messages for `useChat`.
+- `load_ui_messages(agent)` returns the newest 20 messages as messages for `useChat`.
+  `load_ui_messages(agent, before=messages[0]["id"])` returns the messages before them.
 - Both functions also take an agent of the blocking client, for Flask or Django.
 - [Chat with the AI SDK](https://docs.wardrik.tech/build/ai-sdk/) builds the whole app.
 

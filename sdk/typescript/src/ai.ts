@@ -109,19 +109,34 @@ export function toUIMessageStreamResponse(
   return createUIMessageStreamResponse({ stream });
 }
 
+/** Options for `loadUIMessages`. */
+export interface LoadUIMessagesOptions {
+  /** The most messages to load. Defaults to 20. */
+  limit?: number | undefined;
+  /** Load the messages before the message with this ID, to load older messages. */
+  before?: string | undefined;
+  signal?: AbortSignal | undefined;
+}
+
 /**
- * Reads the conversation of `agent` as messages for `useChat`. Pass the messages to `useChat` as
- * its `messages` option, so that a reload shows the conversation's history.
+ * Reads the newest 20 messages of the conversation of `agent` as messages for `useChat`, oldest
+ * first. Pass the messages to `useChat` as its `messages` option, so that a reload shows the
+ * conversation's history. `limit` sets how many messages to load.
+ *
+ * To load older messages, such as when the person scrolls up, pass the ID of the first message
+ * you have as `before`. If the conversation has no older messages, the list is empty.
  *
  * When a run waits for a tool approval, the tool call's part is in the `approval-requested` state.
  * The person can answer the tool call after a reload, in the same way as before the reload.
  *
  * ```ts
- * const messages = await loadUIMessages(wardrik.agent(process.env.WARDRIK_AGENT!, { conversation: id }));
+ * const agent = wardrik.agent(process.env.WARDRIK_AGENT!, { conversation: id });
+ * const messages = await loadUIMessages(agent);
+ * const older = await loadUIMessages(agent, { before: messages[0]?.id });
  * ```
  */
-export async function loadUIMessages(agent: Agent, options: { signal?: AbortSignal | undefined } = {}): Promise<WardrikUIMessage[]> {
-  const timeline = await agent.timeline({}, { signal: options.signal });
+export async function loadUIMessages(agent: Agent, options: LoadUIMessagesOptions = {}): Promise<WardrikUIMessage[]> {
+  const timeline = await agent.timeline({ limit: options.limit, before: options.before }, { signal: options.signal });
   return timeline.items.map((item) => (item.kind === "user" ? userMessage(item.id, item.text) : runMessage(item)));
 }
 

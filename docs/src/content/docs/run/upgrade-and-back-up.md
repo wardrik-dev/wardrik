@@ -61,6 +61,41 @@ Wardrik is at 0.1. A release can still change `config.yaml`, agent files, the CL
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
 
+### To the TypeScript SDK 0.1.33, the Python SDK 0.1.5 and the Ruby SDK 0.1.3: a timeline reads one page
+
+`agent.timeline()` now reads the newest 20 items of a conversation, oldest first, and not the whole
+conversation. `streamTimeline` in TypeScript, `stream_timeline` in Python, `loadUIMessages` in
+TypeScript and `load_ui_messages` in Python start from the same page. Reading one page keeps a
+long conversation fast to load. A page's `more` is `true` when the conversation has older items.
+
+If your app shows the newest messages and loads older ones when the person scrolls up, you need no
+step. To load older items, pass the ID of the page's first item as `before`.
+
+If your app needs every item of a conversation, read every page:
+
+1. Replace the call to `timeline` with a loop over `eachTimelinePage` in TypeScript,
+   `each_timeline_page` in Python or `each_timeline_page` in Ruby. The loop yields the newest page
+   first.
+2. Put the pages back in order, oldest first, before you use their items.
+
+```ts title="TypeScript"
+const pages = [];
+for await (const page of agent.eachTimelinePage({ limit: 100 })) pages.unshift(page);
+const items = pages.flatMap((page) => page.items);
+```
+
+```python title="Python"
+pages = list(agent.each_timeline_page(limit=100))
+items = [item for page in reversed(pages) for item in page["items"]]
+```
+
+```ruby title="Ruby"
+pages = agent.each_timeline_page(limit: 100).to_a
+items = pages.reverse.flat_map(&:items)
+```
+
+To read a different number of items in each page, pass `limit`, as in `agent.timeline({ limit: 50 })`.
+
 ### To 0.1.41: tool workers are trusted
 
 A tool worker's results are now trusted by default. Before, every result labelled the conversation

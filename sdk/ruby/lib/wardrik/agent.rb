@@ -46,7 +46,50 @@ module Wardrik
   #   #ask, #approve and #deny.
   # - #stream, #follow and #reply also follow the run that answers a message.
   # - Methods that can act on a conversation act on #conversation.
+  # - #timeline and #each_timeline_page read a conversation one page at a time.
   class Agent < Resources::Agent
+    # The items that #timeline and #each_timeline_page read in one page when `limit:` is left out.
+    TIMELINE_LIMIT = 20
+
+    # Reads one page of the conversation: the newest 20 items, oldest first. `limit:` sets how
+    # many items the page holds. The page's `more` is true when the conversation has older items.
+    # To read the page before, pass the ID of the page's first item as `before:`.
+    #
+    #   page = agent.timeline
+    #   older = agent.timeline(before: page.items.first.id) if page.more
+    #
+    # To read every page, use #each_timeline_page.
+    #
+    # @param input [Hash] the operation's other fields: `limit:`, `before:` and `through:`
+    # @return [Wardrik::Record]
+    def timeline(**input)
+      super(**input.merge(limit: input[:limit] || TIMELINE_LIMIT))
+    end
+
+    # Yields each page of the conversation, newest page first, until the oldest. Each page holds
+    # 20 items, oldest first, unless `limit:` sets how many. It reads the next page only when it
+    # needs one, so a loop that stops early reads no more pages.
+    #
+    #   pages = agent.each_timeline_page(limit: 100).to_a
+    #   items = pages.reverse.flat_map(&:items)
+    #
+    # Without a block, returns an Enumerator.
+    #
+    # @param limit [Integer] the most items in each page
+    # @param before [String, nil] start from the page before the item with this ID, instead of the newest page
+    # @yieldparam page [Wardrik::Record]
+    # @return [Enumerator, nil]
+    def each_timeline_page(limit: TIMELINE_LIMIT, before: nil)
+      return enum_for(:each_timeline_page, limit:, before:) unless block_given?
+
+      page = timeline(limit:, before:)
+      yield page
+      while page.more
+        page = timeline(limit:, before: page.items.first.id)
+        yield page
+      end
+    end
+
     # Sends a message, and returns the stream of the run that answers it. The stream ends when the
     # run ends or waits for a person.
     #

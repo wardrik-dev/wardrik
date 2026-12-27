@@ -3,6 +3,8 @@ export {
   type AgentOptions,
   type Reply,
   type StreamAskOptions,
+  type TimelineInput,
+  type TimelinePageInput,
 } from "./agent.ts";
 export { Wardrik, version, type WardrikOptions } from "./client.ts";
 export { newConversationId } from "./conversation.ts";

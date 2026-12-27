@@ -107,4 +107,36 @@ class AgentTest < Minitest::Test
     assert_requested approve
     assert_requested deny
   end
+
+  def page(numbers, more:)
+    {"items" => numbers.map { |n| {"id" => "msg-m#{n}", "kind" => "user", "text" => "Message #{n}"} }, "cursor" => "c9", "more" => more}
+  end
+
+  def test_reads_the_newest_20_items_unless_limit_says
+    stub_request(:get, "#{URL}/v1/agents/support/timeline").with(query: {limit: "20"}).to_return(json(page([2], more: true)))
+    stub_request(:get, "#{URL}/v1/agents/support/timeline").with(query: {limit: "5", before: "msg-m9"}).to_return(json(page([1], more: false)))
+
+    assert client.agent("support").timeline.more
+    refute client.agent("support").timeline(limit: 5, before: "msg-m9").more
+  end
+
+  def test_reads_every_page_newest_first
+    timeline = "#{URL}/v1/agents/support/timeline"
+    stub_request(:get, timeline).with(query: {limit: "2"}).to_return(json(page([5, 6], more: true)))
+    stub_request(:get, timeline).with(query: {limit: "2", before: "msg-m5"}).to_return(json(page([3, 4], more: true)))
+    stub_request(:get, timeline).with(query: {limit: "2", before: "msg-m3"}).to_return(json(page([2], more: false)))
+
+    pages = client.agent("support").each_timeline_page(limit: 2).to_a
+
+    assert_equal [%w[msg-m5 msg-m6], %w[msg-m3 msg-m4], %w[msg-m2]], pages.map { |each| each.items.map(&:id) }
+  end
+
+  def test_reads_no_page_after_the_loop_stops
+    stub_request(:get, "#{URL}/v1/agents/support/timeline").with(query: {limit: "20"}).to_return(json(page([5], more: true)))
+
+    first = client.agent("support").each_timeline_page.first
+
+    assert_equal ["msg-m5"], first.items.map(&:id)
+    assert_requested :get, "#{URL}/v1/agents/support/timeline", query: hash_including({}), times: 1
+  end
 end

@@ -20,6 +20,7 @@ from ._reply import CancelledReply, CompletedReply, FailedReply, Reply, WaitingR
 from ._sync.agent import Agent
 from ._sync.client import Wardrik
 from ._sync.events import ChangeStream, EventStream
+from ._timeline import TimelinePageParams
 from ._tools import ToolContext
 from ._version import __version__
 
@@ -41,6 +42,7 @@ __all__ = [
     "NotFoundError",
     "NotSupportedError",
     "Reply",
+    "TimelinePageParams",
     "ToolContext",
     "UnauthorizedError",
     "UnavailableError",
