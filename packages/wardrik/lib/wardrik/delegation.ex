@@ -10,8 +10,10 @@ defmodule Wardrik.Delegation do
       of time.
     * It's sent for the answering agent's principal, with actor `{:agent, id}`.
     * It carries the answering conversation's labels.
-    * Questions are kept in the store until they're answered, so answers survive a restart. If a
-      node stops during the run that answers a question, the agent runs the question again
+    * Questions are kept in the store until they're answered, so answers survive a restart.
+    * If the asking agent can't take the answer yet, as while it starts, delegation tries again
+      after a wait that doubles from a second up to a minute.
+    * If a node stops during the run that answers a question, the agent runs the question again
       elsewhere, and that run answers it.
     * Each node answers for the runs that start and end on that node. The event log hands the
       node's run events to its delegation process through a `Wardrik.Sink`, so the work grows with
@@ -29,6 +31,8 @@ defmodule Wardrik.Delegation do
   require Logger
 
   @batch 500
+  @first_wait :timer.seconds(1)
+  @last_wait :timer.minutes(1)
 
   @ends ~w(wardrik.run.completed wardrik.run.failed wardrik.run.cancelled
            wardrik.run.deadline_exceeded)
@@ -90,22 +94,42 @@ defmodule Wardrik.Delegation do
   end
 
   @impl GenServer
-  def init(wardrik), do: {:ok, wardrik, {:continue, :catch_up}}
+  def init(wardrik),
+    do: {:ok, %{wardrik: wardrik, wait: @first_wait, retry: false}, {:continue, :catch_up}}
 
   @impl GenServer
-  def handle_continue(:catch_up, wardrik) do
-    wardrik
-    |> pending()
-    |> Enum.each(&catch_up(wardrik, &1))
+  def handle_continue(:catch_up, state), do: {:noreply, catch_up_all(state)}
 
-    {:noreply, wardrik}
+  @impl GenServer
+  def handle_cast({:event, %Event{} = event}, state) do
+    events = take_queued([event], @batch)
+    result = see(state.wardrik, events)
+    {:noreply, plan(state, result)}
   end
 
   @impl GenServer
-  def handle_cast({:event, %Event{} = event}, wardrik) do
-    see(wardrik, take_queued([event], @batch))
-    {:noreply, wardrik}
+  def handle_info(:retry, state), do: {:noreply, catch_up_all(%{state | retry: false})}
+
+  defp catch_up_all(state) do
+    result =
+      state.wardrik
+      |> pending()
+      |> Enum.map(&catch_up(state.wardrik, &1))
+      |> combine()
+
+    plan(state, result)
   end
+
+  defp plan(state, :none), do: state
+  defp plan(state, :sent), do: %{state | wait: @first_wait}
+  defp plan(%{retry: true} = state, :kept), do: state
+
+  defp plan(state, :kept) do
+    Process.send_after(self(), :retry, state.wait)
+    %{state | retry: true, wait: min(state.wait * 2, @last_wait)}
+  end
+
+  defp combine(results), do: Enum.find([:kept, :sent], :none, &(&1 in results))
 
   defp take_queued(events, 0), do: Enum.reverse(events)
 
@@ -192,11 +216,15 @@ defmodule Wardrik.Delegation do
       |> Wardrik.events()
       |> Wardrik.EventLog.page([log], after: cursor, limit: 500)
 
-    events
-    |> Enum.map(&Event.from_json/1)
-    |> then(&see(wardrik, &1))
+    result =
+      events
+      |> Enum.map(&Event.from_json/1)
+      |> then(&see(wardrik, &1))
 
-    if events != [], do: catch_up(wardrik, log, next)
+    case events do
+      [] -> result
+      _more -> combine([result, catch_up(wardrik, log, next)])
+    end
   end
 
   defp take([], _store), do: :ok
@@ -215,7 +243,7 @@ defmodule Wardrik.Delegation do
     :ok
   end
 
-  defp answer([], _wardrik, _store), do: :ok
+  defp answer([], _wardrik, _store), do: :none
 
   defp answer(ended, wardrik, store) do
     found =
@@ -223,14 +251,23 @@ defmodule Wardrik.Delegation do
       |> Enum.map(&elem(&1, 0))
       |> then(&Wardrik.Store.lookup_many(store, &1))
 
-    for {key, {log, event}} <- ended, Map.has_key?(found, key) do
-      {%{"message" => id} = record, _vsn} = Map.fetch!(found, key)
-      send_answer(wardrik, log, record, event)
-      :ok = Wardrik.Store.delete(store, key)
-      :ok = Wardrik.Store.delete(store, key("asked", log, id))
-    end
+    results =
+      for {key, {log, event}} <- ended, Map.has_key?(found, key) do
+        {%{"message" => id} = record, _vsn} = Map.fetch!(found, key)
 
-    :ok
+        wardrik
+        |> send_answer(log, record, event)
+        |> settle(store, [key, key("asked", log, id)])
+      end
+
+    combine(results)
+  end
+
+  defp settle(:kept, _store, _keys), do: :kept
+
+  defp settle(result, store, keys) do
+    Enum.each(keys, &(:ok = Wardrik.Store.delete(store, &1)))
+    result
   end
 
   defp send_answer(wardrik, log, %{"asker" => asker, "message" => id}, event) do
@@ -242,12 +279,30 @@ defmodule Wardrik.Delegation do
       |> Map.reject(&(elem(&1, 1) == nil))
       |> Map.merge(%{"content" => text, "id" => "answer_" <> id})
 
-    with {:ok, scope} <- scope(wardrik, log, from),
-         {:error, error} <- Wardrik.run(scope, "agent.ask", input) do
-      Logger.warning(
-        "#{from} couldn't send its answer to #{asker["agent"]}: #{Exception.message(error)}"
-      )
+    case scope(wardrik, log, from) do
+      {:ok, scope} ->
+        scope
+        |> Wardrik.run("agent.ask", input)
+        |> report_sent(from, asker["agent"])
+
+      :error ->
+        :dropped
     end
+  end
+
+  defp report_sent({:ok, _message}, _from, _to), do: :sent
+
+  defp report_sent({:error, %Wardrik.Error{type: :unavailable} = error}, from, to) do
+    Logger.warning(
+      "#{from} couldn't send its answer to #{to} yet, and tries again: #{Exception.message(error)}"
+    )
+
+    :kept
+  end
+
+  defp report_sent({:error, error}, from, to) do
+    Logger.warning("#{from} couldn't send its answer to #{to}: #{Exception.message(error)}")
+    :dropped
   end
 
   defp scope(wardrik, log, from) do

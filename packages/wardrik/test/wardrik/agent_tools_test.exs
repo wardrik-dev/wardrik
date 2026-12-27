@@ -1,5 +1,6 @@
 defmodule Wardrik.AgentToolsTest do
   use ExUnit.Case, async: true
+  use Mimic
 
   import Wardrik.Test.LLM
   import Wardrik.Test.Wardrik
@@ -379,15 +380,19 @@ defmodule Wardrik.AgentToolsTest do
     :ok = Supervisor.terminate_child(followers, Wardrik.Delegation)
     run!(scope, "agent.ask", %{"agent" => "acme/front", "content" => "Ask the worker"})
 
-    assert_receive {Wardrik.EventLog, {"acme/worker", nil}, %{"type" => "wardrik.run.completed"}},
-                   5_000
+    for agent <- ["acme/worker", "acme/front"],
+        do:
+          assert_receive(
+            {Wardrik.EventLog, {^agent, nil}, %{"type" => "wardrik.run.completed"}},
+            5_000
+          )
 
     :ok = stop_supervised(Wardrik)
     refute_received {:prompted, "From agent" <> _rest}
     start_supervised!({Wardrik, wardrik})
 
     assert_receive {:prompted, "From agent acme/worker:\nIn answer to your message msg_" <> rest},
-                   5_000
+                   10_000
 
     assert rest =~ "4"
   end
@@ -469,6 +474,62 @@ defmodule Wardrik.AgentToolsTest do
         receive_until_end(pid, [message | received])
     after
       5_000 -> Enum.reverse(received)
+    end
+  end
+
+  test "sends an answer again when the asking agent can't take it yet", %{
+    fake: fake,
+    scope: scope
+  } do
+    model(fake, [
+      {"Ask the worker",
+       calling([call("a1", "agent_ask", %{"agent" => "acme/worker", "content" => "Sum 2 and 2"})])},
+      {"msg_", answer("Asked.")},
+      {"Sum 2 and 2", answer("4")},
+      {"From agent acme/worker", answer("It's 4.")}
+    ])
+
+    define(scope, "acme/worker", %{"model" => @model})
+
+    define(scope, "acme/front", %{
+      "model" => @model,
+      "tools" => ["agents/*"],
+      "policy" => %{"allow" => ["agent_ask"]}
+    })
+
+    delegation =
+      scope.wardrik
+      |> Wardrik.Delegation.name()
+      |> Process.whereis()
+
+    {:ok, tries} = Agent.start_link(fn -> 0 end)
+    Mimic.allow(WardrikCore, self(), delegation)
+
+    stub(WardrikCore, :ask, fn
+      pid, text, %{id: "answer_" <> _id} = metadata ->
+        refuse_first(tries, pid, text, metadata)
+
+      pid, text, metadata ->
+        call_original(WardrikCore, :ask, [pid, text, metadata])
+    end)
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        run!(scope, "agent.ask", %{"agent" => "acme/front", "content" => "Ask the worker"})
+
+        assert_receive {:prompted,
+                        "From agent acme/worker:\nIn answer to your message msg_" <> _rest},
+                       10_000
+      end)
+
+    assert log =~ "acme/worker couldn't send its answer to acme/front yet, and tries again"
+    assert Agent.get(tries, & &1) == 2
+  end
+
+  defp refuse_first(tries, pid, text, metadata) do
+    case Agent.get_and_update(tries, &{&1, &1 + 1}) do
+      0 -> exit({:timeout, {GenServer, :call, [pid]}})
+      _later -> call_original(WardrikCore, :ask, [pid, text, metadata])
     end
   end
 

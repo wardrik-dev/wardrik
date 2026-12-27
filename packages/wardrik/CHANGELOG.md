@@ -21,7 +21,9 @@
   time, with "It ran out of time before it answered."
 - When a node stops during the run that answers an `agent_ask` question, the asked agent runs the
   question again on another node, and that run now sends the answer. Before, the answer was lost.
-  When the asked agent may not send its answer, the daemon now logs a warning that says why.
+  When the asked agent may not send its answer, the daemon now logs a warning that says why. When
+  the asking agent can't take the answer yet, as while the deployment starts, the answer is sent
+  again after a wait that doubles from a second up to a minute, instead of being lost.
 
 - `Wardrik.Store.Adapter` has a new optional callback, `last/3`, that returns the greatest path
   under a prefix with no `/` after it, and `Wardrik.Store.last/3` and `Wardrik.Store.last?/1`
