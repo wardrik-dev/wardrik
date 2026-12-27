@@ -420,9 +420,11 @@ module Wardrik
     end
 
     # Runs the tool with keyword arguments, after checking them against `execute`. Returns
-    # `{error: "Invalid tool arguments: ..."}` when they don't fit. Exceptions reach you.
+    # `{error: "Invalid tool arguments: ..."}` when they don't fit. Exceptions reach you. Pass
+    # `tool_call:` to set #context, such as in a test.
     #
     #   LookupOrder.new.call(number: "R1042")
+    #   LookupOrder.new.call(tool_call: Wardrik::ToolCall.new(agent: "agt_1"), number: "R1042")
     #
     # @return [Object] what `execute` returns
     def call(tool_call: nil, **arguments)
@@ -431,7 +433,7 @@ module Wardrik
       return {error: "Invalid tool arguments: #{problem}"} if problem
 
       given[TOOL_CALL_KEYWORD] = tool_call if takes_tool_call?
-      halting { execute(**given) }
+      within(tool_call) { halting { execute(**given) } }
     end
 
     # Runs the tool. Subclasses define it, with a keyword for each argument. A `tool_call:` keyword
@@ -495,9 +497,15 @@ module Wardrik
     private
 
     def run_call(given, tool_call)
+      within(tool_call) do
+        exclusive? ? self.class.lock.synchronize { run_with_handlers(given) } : run_with_handlers(given)
+      end
+    end
+
+    def within(tool_call)
       previous = Fiber[CALL]
       Fiber[CALL] = tool_call
-      exclusive? ? self.class.lock.synchronize { run_with_handlers(given) } : run_with_handlers(given)
+      yield
     ensure
       Fiber[CALL] = previous
     end

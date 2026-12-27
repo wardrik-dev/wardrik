@@ -91,6 +91,7 @@ class ToolTest < Minitest::Test
 
     assert_equal({"number" => "R1", "agent" => "agt_1", "call" => "call_1"}, result["structuredContent"])
     assert_nil LookupOrderTool.new.context
+    assert_equal "agt_2", LookupOrderTool.new.call(tool_call: Wardrik::ToolCall.new(agent: "agt_2"), number: "R2")[:agent]
   end
 
   def test_halts_with_a_result_and_rescues_with_a_handler
