@@ -13,8 +13,8 @@ defmodule Wardrik.Children do
                                 delegation, the conversations' recorder, workflows
 
     * Agents look each service up by name when they need it, so a service restarts alone.
-    * Each endpoint of `:workers` runs with its own `Task.Supervisor`, and the two restart
-      together. The endpoints restart after the workers' group does, so that they offer their
+    * Each endpoint of `:workers` runs with its own `Task.Supervisor` and pool of connections, and
+      the three restart together. The endpoints restart after the workers' group does, so that they offer their
       tools again. See `Wardrik.Workers.Endpoint`.
     * The followers subscribe to the event log as they start, so they restart with it.
     * A supervisor gives up after 3 restarts in 5 seconds, OTP's default, and its own supervisor
@@ -172,6 +172,7 @@ defmodule Wardrik.Children do
   defp endpoint(wardrik, endpoint) do
     children = [
       {Task.Supervisor, name: Wardrik.Workers.Endpoint.tasks(endpoint)},
+      Wardrik.Workers.Endpoint.pool(endpoint),
       {Wardrik.Workers.Endpoint, endpoint}
     ]
 

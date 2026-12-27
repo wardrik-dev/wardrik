@@ -93,7 +93,14 @@ defmodule Wardrik.Workers.Endpoint do
   ## Processes
 
   Each node runs one `Wardrik.Workers.Endpoint` for each endpoint, beside a `Task.Supervisor` for
-  its calls and listings. The two restart together, and a call waiting on them counts as lost.
+  its calls and listings and a pool of connections to its URL. The three restart together, and a
+  call waiting on them counts as lost.
+
+  Each call holds one connection while the app runs the tool, so the pool opens up to
+  1,000 connections on each node, as calls need them. A call beyond that waits for a
+  connection to free. The pool closes a connection that has been idle for one second, before
+  common servers close idle connections themselves, so that a call is never sent on a connection
+  that the app is closing. A call sent on such a connection would count as lost.
 
   ## Options
 
@@ -112,6 +119,8 @@ defmodule Wardrik.Workers.Endpoint do
   @list_every :timer.minutes(5)
   @first_retry :timer.seconds(5)
   @pages 20
+  @connections 1_000
+  @idle_ms 1_000
   @unknown_tool -32_602
   @unreached [:econnrefused, :nxdomain, :ehostunreach, :enetunreach]
 
@@ -207,6 +216,19 @@ defmodule Wardrik.Workers.Endpoint do
   @spec name(t()) :: atom()
   def name(%__MODULE__{scope: scope, name: name}),
     do: Module.concat([Instance.name(scope.wardrik), Workers.Endpoint, name])
+
+  @doc false
+  @spec pool(t()) :: {module(), keyword()}
+  def pool(endpoint) do
+    pools = %{default: [size: @connections, count: 1, conn_max_idle_time: @idle_ms]}
+    {Finch, name: finch(endpoint), pools: pools}
+  end
+
+  defp finch(endpoint) do
+    endpoint
+    |> name()
+    |> Module.concat(Finch)
+  end
 
   @doc false
   @spec tasks(t()) :: atom()
@@ -351,7 +373,11 @@ defmodule Wardrik.Workers.Endpoint do
   end
 
   defp read_tools(endpoint) do
-    with {:ok, secrets} <- read_secrets(endpoint), do: list_tools(endpoint.url, secrets)
+    with {:ok, secrets} <- read_secrets(endpoint) do
+      endpoint
+      |> build_target(secrets)
+      |> list_page(nil, @pages, [])
+    end
   end
 
   @doc """
@@ -362,7 +388,11 @@ defmodule Wardrik.Workers.Endpoint do
       #=> {:ok, [%{"name" => "refund_order", ...}]}
   """
   @spec list_tools(String.t(), [String.t(), ...]) :: {:ok, [map()]} | {:error, String.t()}
-  def list_tools(url, secrets), do: list_page(%{url: url, secrets: secrets}, nil, @pages, [])
+  def list_tools(url, secrets),
+    do: list_page(%{url: url, secrets: secrets, finch: []}, nil, @pages, [])
+
+  defp build_target(endpoint, secrets),
+    do: %{url: endpoint.url, secrets: secrets, finch: [name: finch(endpoint)]}
 
   defp list_page(_target, _cursor, 0, listed), do: {:ok, listed}
 
@@ -402,8 +432,11 @@ defmodule Wardrik.Workers.Endpoint do
   end
 
   defp post_call(endpoint, params) do
-    with {:ok, secrets} <- read_secrets(endpoint),
-         do: post(%{url: endpoint.url, secrets: secrets}, "tools/call", params)
+    with {:ok, secrets} <- read_secrets(endpoint) do
+      endpoint
+      |> build_target(secrets)
+      |> post("tools/call", params)
+    end
   end
 
   defp deliver(result, call) do
@@ -447,13 +480,14 @@ defmodule Wardrik.Workers.Endpoint do
 
   defp fail(message), do: %{"error" => %{"code" => -32_603, "message" => message}}
 
-  defp post(%{url: url, secrets: secrets}, method, params) do
+  defp post(%{url: url, secrets: secrets, finch: finch}, method, params) do
     id = System.unique_integer([:positive])
     message = %{"jsonrpc" => "2.0", "id" => id, "method" => method, "params" => params}
     body = JSON.encode!(message)
     headers = [{"content-type", "application/json"} | Webhook.sign(secrets, body, [])]
 
     Req.post(url,
+      finch: finch,
       body: body,
       headers: headers,
       decode_body: false,

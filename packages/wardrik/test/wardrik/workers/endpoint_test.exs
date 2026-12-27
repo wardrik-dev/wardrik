@@ -352,7 +352,13 @@ defmodule Wardrik.Workers.EndpointTest do
     %{"workers__lookup" => lookup} = read_offer(wardrik)
 
     stop_supervised!(:app)
-    _stopped = Finch.stop_pool(Req.Finch, app.url)
+    [endpoint] = Wardrik.Instance.fetch!(wardrik.name).workers
+
+    _stopped =
+      endpoint
+      |> Endpoint.name()
+      |> Module.concat(Finch)
+      |> Finch.stop_pool(app.url)
 
     assert_raise UnavailableError, ~r/can't be reached/, fn ->
       lookup.run.(%{"order" => "A1"}, context())
