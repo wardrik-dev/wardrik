@@ -117,6 +117,58 @@ defmodule WardrikDiscord.ButtonsTest do
     assert denied =~ "Denied `echo` by <@U3>"
   end
 
+  test "opens a form for the phrase when someone approves a call that asks for one", context do
+    key =
+      Payloads.put(context.workspace, %{
+        "g" => "acme/triage",
+        "c" => "discord.app.C1.100",
+        "i" => "call_1",
+        "n" => "delete",
+        "p" => "DO IT!"
+      })
+
+    press(context, build_press("wardrik_approve_phrase:" <> key, "U3"))
+
+    assert_receive {:discord, "POST", "/interactions/" <> _,
+                    %{
+                      "type" => 9,
+                      "data" => %{
+                        "title" => "Approve",
+                        "custom_id" => "wardrik_approve:" <> ^key,
+                        "components" => [
+                          %{"label" => "Type DO IT! to approve", "component" => phrase},
+                          %{"label" => "A note for the agent"}
+                        ]
+                      }
+                    }},
+                   1_000
+
+    assert %{"custom_id" => "phrase", "required" => true} = phrase
+  end
+
+  test "shows an Approve that asks for the phrase on a call that asks for one", context do
+    call = %Wardrik.Chat.Waiting{
+      agent: "acme/triage",
+      conversation: "discord.app.C1.100",
+      interrupt: %Wardrik.Interrupt{
+        id: "call_1",
+        reason: :tool_challenge,
+        message: "Delete 4 contacts?",
+        name: "delete",
+        phrase: "DO IT!"
+      }
+    }
+
+    [%{components: [%{components: buttons}]}] =
+      WardrikDiscord.Waiting.messages(context.workspace, [call], heading: "Waiting")
+
+    assert [
+             %{label: "Approve", custom_id: "wardrik_approve_phrase:" <> _},
+             %{label: "Deny"},
+             %{label: "Deny with a note"}
+           ] = buttons
+  end
+
   test "tells whoever presses Show link where to sign in, or why not", context do
     key =
       Payloads.put(context.workspace, %{

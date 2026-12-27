@@ -366,6 +366,9 @@ details[open] > summary { margin-bottom: 6px; }
 .a2ui-wait { height: 16px; border-radius: 4px; background: var(--bg-sunk); animation: pulse 1.2s ease-in-out infinite; }
 .ask form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .ask input { flex: 1; min-width: 160px; }
+.phrase { display: flex; flex-direction: column; gap: 4px; flex-basis: 100%; font-weight: 600; }
+.phrase code { font-weight: 600; }
+.phrase input { font-weight: normal; }
 .live { color: var(--muted); font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
 .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s ease-in-out infinite; }
 .live.off::before { background: var(--faint); animation: none; }

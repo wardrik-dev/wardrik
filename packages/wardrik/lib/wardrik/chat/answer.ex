@@ -17,10 +17,13 @@ defmodule Wardrik.Chat.Answer do
     * `:interrupt` - the interrupt's ID.
     * `:asked_by` - the ID of who asked for the turn. Optional.
     * `:decision` - `{:approve, note}` or `{:deny, reason}`. Either may be `nil`.
+    * `:phrase` - what the member typed for a call that asks for a phrase, as the interrupt's
+      `phrase` says. Optional. An approval of such a call without the phrase is refused, and
+      `Wardrik.Chat.decide/2` returns the message that gives the phrase.
   """
 
   @enforce_keys [:member, :agent, :interrupt, :decision]
-  defstruct [:member, :agent, :conversation, :interrupt, :asked_by, :decision]
+  defstruct [:member, :agent, :conversation, :interrupt, :asked_by, :decision, :phrase]
 
   @type t() :: %__MODULE__{
           member: Wardrik.Chat.Member.t(),
@@ -28,6 +31,7 @@ defmodule Wardrik.Chat.Answer do
           conversation: String.t() | nil,
           interrupt: String.t(),
           asked_by: String.t() | nil,
-          decision: {:approve | :deny, String.t() | nil}
+          decision: {:approve | :deny, String.t() | nil},
+          phrase: String.t() | nil
         }
 end

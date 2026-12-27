@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A call that asks for a phrase shows a box for it above the note box. Approve sends the phrase, and
+  a press without it tells only the presser which phrase to type.
+
 ## 0.1.4 (2026-12-23)
 
 - `WardrikSlack.describe/1` says how a channel takes Slack's events, or that it takes none.

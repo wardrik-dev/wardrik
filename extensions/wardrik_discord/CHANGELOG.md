@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- For a call that asks for a phrase, Approve opens a form where the person types the phrase, and a
+  note if they like. The call has no Approve with a note.
+
 ## 0.1.3 (2026-12-26)
 
 - A slash command's answer shows an agent by its display name, with its ID.

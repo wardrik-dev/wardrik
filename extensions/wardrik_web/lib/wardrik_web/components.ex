@@ -128,6 +128,30 @@ defmodule WardrikWeb.Components do
   def message(%{message: message}), do: message
   def message(message) when is_binary(message), do: message
 
+  @doc """
+  The box where a person types the phrase that a call asks for before they approve it. It shows
+  nothing for a call that asks for no phrase. Put it inside the form that approves the call.
+  """
+  attr :interrupt, :map, required: true
+
+  @spec phrase(map()) :: Phoenix.LiveView.Rendered.t()
+  def phrase(assigns) do
+    ~H"""
+    <label :if={@interrupt["phrase"]} class="phrase">
+      Type <code>{@interrupt["phrase"]}</code>
+      to approve.
+      <input
+        type="text"
+        name="phrase"
+        required
+        autocomplete="off"
+        spellcheck="false"
+        aria-label={"Type #{@interrupt["phrase"]} to approve"}
+      />
+    </label>
+    """
+  end
+
   @doc "A JSON value, pretty-printed and colored."
   attr :value, :any, required: true
 

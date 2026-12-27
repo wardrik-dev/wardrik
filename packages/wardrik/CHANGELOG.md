@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Wardrik.Chat.Answer` has `phrase`, what a member typed for a call that asks for a phrase.
+  `Wardrik.Chat.decide/2` sends it with the approval.
 - App policies: a worker can serve a policy for calls that it doesn't run, such as the calls to an
   MCP server's tools. It offers the policy as a tool whose `_meta.policy` lists the patterns of the
   calls it decides. When a policy holds a matching call for a person, the deployment calls the app

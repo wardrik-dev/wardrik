@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `wardrik approval approve` takes `--phrase` for a call that asks the person to type a phrase.
+  At a terminal, `wardrik approval` and `wardrik agent follow` ask for the phrase after you approve
+  such a call, and "Decide with:" gives the phrase in the command.
 - The daemon's schedulers sleep as soon as they run out of work instead of spinning first, so an
   idle node uses less CPU. Three nodes with 10,000 connected tool workers used 0.22 cores instead
   of 0.66. To spin again, start the daemon with

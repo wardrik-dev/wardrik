@@ -292,7 +292,11 @@ defmodule WardrikWeb.Timeline do
   def handle_event("ask", %{"content" => content}, socket), do: ask(socket, content, %{})
 
   def handle_event("approve", %{"interrupt" => id} = params, socket) do
-    input = put_present(%{"interrupt" => id}, "note", params["note"])
+    input =
+      %{"interrupt" => id}
+      |> put_present("note", params["note"])
+      |> put_present("phrase", params["phrase"])
+
     run_async(socket, {:approve, id}, "agent.approve", input)
   end
 
@@ -1057,6 +1061,7 @@ defmodule WardrikWeb.Timeline do
       <p class="deciding-note" role="status">Sending your decision…</p>
       <form phx-submit={JS.push("approve") |> JS.add_class("deciding", to: {:closest, ".ask"})}>
         <input type="hidden" name="interrupt" value={@interrupt["id"]} />
+        <.phrase interrupt={@interrupt} />
         <input type="text" name="note" placeholder="Note (optional)" aria-label="Note" />
         <button class="btn primary">Approve</button>
         <button
