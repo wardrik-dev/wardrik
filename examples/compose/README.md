@@ -11,6 +11,8 @@ docker compose up --build
 The app prints the agent's answer about order 1042. The agent gets the answer by calling
 `find_order`, which runs in the app.
 
+- The app in `app/` uses the TypeScript SDK. To run the Python app instead, set `build: ./app-python` in
+  `compose.yaml`.
 - `WARDRIK_PASSWORD` sets the admin's password the first time Wardrik starts. To change it later, run
   `docker compose exec wardrik wardrik password`.
 - `compose.postgres.yaml` keeps the store in Postgres instead of a volume. It needs Docker Compose

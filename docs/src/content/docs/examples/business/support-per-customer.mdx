@@ -5,6 +5,8 @@ sidebar:
   order: 2
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Create an agent per customer and connect it to your app’s order and refund functions. Refunds
 up to $50 run automatically; larger refunds require approval in Slack. Your tools use the calling
 agent’s ID to restrict access to that customer’s orders. An idle agent sleeps until its next
@@ -45,7 +47,8 @@ bindings:
 
 - `trusted_workers: true` marks your app's results as trusted. Without it, every refund after an
   order lookup would need approval.
-- The `support` policy applies to every agent in the org, regardless of its definition.
+- The `support` policy limits every agent in the org, regardless of its definition. An org's policy
+  can only restrict its agents, so each agent also names the policy, which allows the small refunds.
 
 ```yaml title="~/.config/wardrik/policies/support.yaml"
 allow:
@@ -54,6 +57,9 @@ allow:
 ask:
   workers/refund_order(amount > 50): A refund over $50.
 ```
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```ts title="support.ts"
 import { Wardrik } from "@wardrik/sdk";
@@ -87,6 +93,54 @@ wardrik.tool({
 void wardrik.work();
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python title="support.py"
+import threading
+from typing import Annotated, Any
+
+from pydantic import Field
+from wardrik import ToolContext, Wardrik
+
+from app import Customer, db, payments  # your app's own
+
+wardrik = Wardrik(name="support")
+
+
+def customer_of(agent: str | None) -> Customer:
+    """Return the customer that the calling agent serves. Wardrik passes the agent's ID."""
+    return db.customers.find_by(agent_id=agent)
+
+
+@wardrik.tool(read_only=True)
+def list_orders(context: ToolContext) -> list[dict[str, Any]]:
+    """List the customer's orders."""
+    return db.orders.where(customer=customer_of(context.agent).id)
+
+
+@wardrik.tool(idempotent=True)
+def refund_order(
+    order_id: str, amount: Annotated[float, Field(gt=0)], context: ToolContext
+) -> dict[str, Any]:
+    """Refund part or all of one of the customer's orders, in US dollars."""
+    return payments.refund(
+        order_id=order_id,
+        customer=customer_of(context.agent).id,
+        amount=amount,
+        idempotency_key=context.idempotency_key,
+    )
+
+
+threading.Thread(target=wardrik.work, daemon=True).start()
+```
+
+</TabItem>
+</Tabs>
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```ts title="chat.ts"
 import { wardrik } from "./support.ts";
 import { db } from "./app.ts";
@@ -95,17 +149,13 @@ import { db } from "./app.ts";
 async function agentFor(customer: { id: string; agentId?: string }): Promise<string> {
   if (customer.agentId) return customer.agentId;
 
-  const response = await fetch(`${process.env.WARDRIK_URL}/v1/owners/shop/agents`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${process.env.WARDRIK_TOKEN}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      name: customer.id,
-      instructions: "You help this customer with their orders. Be brief and kind.",
-      tools: ["workers/*"],
-      notify: { to: ["support"], on: ["parked"] },
-    }),
+  const { id } = await wardrik.agents.create("shop", {
+    name: customer.id,
+    instructions: "You help this customer with their orders. Be brief and kind.",
+    tools: ["workers/*"],
+    policy: "support",
+    notify: { to: ["support"], on: ["parked"] },
   });
-  const { id } = await response.json();
   await db.customers.update(customer.id, { agentId: id });
   return id;
 }
@@ -118,13 +168,48 @@ export async function answer(customer: { id: string; agentId?: string }, text: s
 }
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python title="chat.py"
+from app import Customer, db
+from support import wardrik
+
+
+def agent_for(customer: Customer) -> str:
+    """Return the customer's agent. The daemon creates it once and returns its ID."""
+    if customer.agent_id:
+        return customer.agent_id
+
+    record = wardrik.agents.create(
+        "shop",
+        name=customer.id,
+        instructions="You help this customer with their orders. Be brief and kind.",
+        tools=["workers/*"],
+        policy="support",
+        notify={"to": ["support"], "on": ["parked"]},
+    )
+    db.customers.update(customer.id, agent_id=record["id"])
+    return record["id"]
+
+
+def answer(customer: Customer, text: str) -> None:
+    for event in wardrik.agent(agent_for(customer)).stream(content=text):
+        if event["type"] == "wardrik.message.delta":
+            print(event["data"]["delta"], end="", flush=True)
+```
+
+</TabItem>
+</Tabs>
+
 ## Try it
 
 ```sh
 wardrik restart
 wardrik token create shop-app --subject user:shop/@app     # your app's WARDRIK_TOKEN
-npm install @wardrik/sdk zod
 ```
+
+Install the SDK with `npm install @wardrik/sdk zod` or `pip install wardrik`.
 
 Run your app and ask a customer's agent for a $20 refund. The refund runs. Then ask for $200: the
 call is posted to `#support` with **Approve** and **Deny**.

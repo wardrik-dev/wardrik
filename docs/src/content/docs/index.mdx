@@ -16,7 +16,7 @@ hero:
       variant: secondary
 ---
 
-import { LinkButton } from '@astrojs/starlight/components';
+import { LinkButton, TabItem, Tabs } from '@astrojs/starlight/components';
 import AgentFileTour from '../../components/AgentFileTour.astro';
 import ApprovalNotice from '../../components/ApprovalNotice.astro';
 import RikMark from '../../components/RikMark.astro';
@@ -109,6 +109,9 @@ import RikMark from '../../components/RikMark.astro';
 <div class="tools-layout">
 <div>
 
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```ts title="shop/tools.ts" mark={10}
 import { Wardrik } from "@wardrik/sdk";
 import { z } from "zod";
@@ -124,6 +127,29 @@ wardrik.tool({
 
 await wardrik.work();
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python title="shop/tools.py" mark={8}
+import stripe
+from wardrik import Wardrik
+
+wardrik = Wardrik(name="shop")
+
+
+@wardrik.tool()
+def refund_order(order_id: str) -> dict[str, str]:
+    """Refund an order in full."""
+    refund = stripe.Refund.create(payment_intent=order_id)
+    return {"refund": refund.id}
+
+
+wardrik.work()
+```
+
+</TabItem>
+</Tabs>
 
 </div>
 <ol class="tool-flow not-content" aria-label="One call to a tool in your app">

@@ -5,6 +5,8 @@ sidebar:
   order: 7
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Send notifications when an agent needs approval, fails, or completes a turn. Define destinations
 in `config.yaml`, then select them in the agent’s `notify` setting:
 
@@ -158,7 +160,10 @@ Reference the webhook in an agent file with `notify: alerts`.
 With a `secret`, the body is signed as `x-wardrik-signature: sha256=<hex>`, the HMAC-SHA256 of the
 raw body:
 
-```js
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const expected = "sha256=" + createHmac("sha256", secret).update(rawBody).digest("hex");
@@ -166,6 +171,22 @@ const ok =
   signature.length === expected.length &&
   timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import hashlib
+import hmac
+
+expected = "sha256=" + hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
+ok = hmac.compare_digest(expected.encode(), signature.encode())
+```
+
+`raw_body` is the body as `bytes`, before you parse it.
+
+</TabItem>
+</Tabs>
 
 ## Details
 

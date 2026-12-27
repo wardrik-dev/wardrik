@@ -6,9 +6,18 @@ sidebar:
   label: Overview
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Register functions as agent tools with the TypeScript or Python SDK. Your app executes the calls
 using its own code, database, and API keys. This process is called a **tool worker**. It connects to
 Wardrik over an outbound connection, so your app needs no inbound port.
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```sh
+npm install @wardrik/sdk zod
+```
 
 ```ts
 import { Wardrik } from "@wardrik/sdk";
@@ -28,18 +37,12 @@ wardrik.tool({
 await wardrik.work();
 ```
 
-- Add `workers/*` to the agent’s tools, or `workers/refund_order` for this tool alone. Grant the
-  tool worker’s token permission to `serve` tools.
-- The agent's policy checks each call first. A refund needs approval unless the policy allows it.
-- Requires Node 22.18+, Bun or Deno: `npm install @wardrik/sdk zod`.
-
-## In Python
+</TabItem>
+<TabItem label="Python">
 
 ```sh
 pip install wardrik
 ```
-
-The function's annotations describe its arguments, and the model reads its docstring:
 
 ```python
 from wardrik import ToolContext, Wardrik
@@ -59,15 +62,20 @@ def refund_order(order_id: str, context: ToolContext) -> dict[str, str]:
 wardrik.work()
 ```
 
-- Requires Python 3.11 or later.
-- The pages in this section use TypeScript. The
-  [Python SDK's README](https://github.com/wardrik-dev/wardrik/tree/main/sdk/python#tools) covers the
-  same options in Python.
+</TabItem>
+</Tabs>
+
+- Add `workers/*` to the agent’s tools, or `workers/refund_order` for this tool alone. Grant the
+  tool worker’s token permission to `serve` tools.
+- The agent's policy checks each call first. A refund needs approval unless the policy allows it.
+- The TypeScript SDK requires Node 22.18+, Bun or Deno. The Python SDK requires Python 3.11 or later.
+- In Python, the function's annotations describe its arguments, and the model reads its docstring.
 
 ## In this section
 
-- [Your first tool](/build/first-tool/): from an empty directory to a service.
+- [Add your first tool](/build/first-tool/): from an empty directory to a service.
 - [Write tools](/build/write-tools/): arguments, results, errors, cost, and retries.
 - [Host your tools](/build/host-tools/): in your app or standalone, and across deploys.
 
-See all methods in the [TypeScript SDK reference](/sdk/typescript/readme/).
+See all methods in the [TypeScript SDK reference](/sdk/typescript/readme/) and the
+[Python SDK reference](/sdk/python/readme/).

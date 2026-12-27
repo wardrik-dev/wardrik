@@ -5,12 +5,17 @@ sidebar:
   order: 3.3
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 A tool worker registers tools and calls `wardrik.work()` to receive requests. It needs only an
 outbound connection to Wardrik; no inbound port is required.
 
 ## Inside your app
 
 Start the worker next to your HTTP server, so its tools can use your app's code and database:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```ts title="server.ts"
 const server = app.listen(3000);
@@ -27,9 +32,48 @@ process.on("SIGTERM", () => {
 await wardrik.work({ signal: stop.signal });
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python title="server.py"
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from wardrik import AsyncWardrik
+
+wardrik = AsyncWardrik(name="shop")
+add_tools(wardrik)  # your @wardrik.tool() functions
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    working = asyncio.create_task(wardrik.work())
+    yield
+    working.cancel()
+
+
+app = FastAPI(lifespan=lifespan)
+```
+
+In an app without an event loop, such as a Flask app, use `Wardrik` and run the worker in a thread:
+
+```python
+threading.Thread(target=wardrik.work, daemon=True).start()
+```
+
+If your server forks worker processes, start the thread in each process after the fork.
+
+</TabItem>
+</Tabs>
+
 Every instance of your app connects with the same token. Each call is routed to one instance.
 
 ## In a container
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```dockerfile title="Dockerfile"
 FROM node:24-slim
@@ -41,7 +85,23 @@ USER node
 CMD ["node", "statuspage.ts"]
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```dockerfile title="Dockerfile"
+FROM python:3.13-slim
+WORKDIR /app
+RUN pip install --no-cache-dir wardrik httpx2
+COPY statuspage.py ./
+USER nobody
+CMD ["python", "statuspage.py"]
+```
+
+</TabItem>
+</Tabs>
+
 ```sh
+docker build -t statuspage .
 docker run -d --restart unless-stopped --env-file statuspage.env statuspage
 ```
 
@@ -58,14 +118,14 @@ set `WARDRIK_URL=https://agents.acme.example` for the worker.
 
 - Agents see a tool only while a worker serves it. Run two instances and restart one at a time.
 - The SDK reconnects after a disconnect, and waits up to 30 seconds between attempts.
-- A rejected token makes `work` throw, so the process exits and its service manager reports the
+- A rejected token makes `work` throw an error, so the process exits and its service manager reports the
   failure.
 - Revoke the token to disconnect a worker. Its connection closes within 15 seconds.
 
 ### Calls with uncertain results
 
 If a tool worker disconnects during a call or returns after the timeout, Wardrik may not know
-whether the call completed. Wardrik runs the call again if the tool is `readOnly` or
+whether the call completed. Wardrik runs the call again if the tool is read-only or
 `idempotent`. A call to any other tool waits for approval. See
 [Durable runs](/concepts/agents/#durable-runs).
 
@@ -74,6 +134,7 @@ whether the call completed. Wardrik runs the call again if the tool is `readOnly
 - Workers authenticated as the same user share a tool's calls.
 - If two users' workers serve tools with the same name, the agent uses the one that connected
   first.
-- `work` pings every 15 seconds. Set `keepalive` in milliseconds to change it.
+- `work` pings every 15 seconds. In TypeScript, set `keepalive` in milliseconds to change it. You
+  can't change it in Python.
 - A worker's results are [untrusted content](/concepts/outside-content/), unless `config.yaml`
   sets `http: {trusted_workers: true}`.

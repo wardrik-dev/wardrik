@@ -100,7 +100,9 @@ class AsyncWardrik(AsyncOperations):
     async def run(self, operation: str, /, **input: Any) -> Any:
         """Run any operation by its ID, with all its input as keywords.
 
-        await wardrik.run("agent.ask", agent="agt_support", content="Hi")
+            await wardrik.run("agent.ask", agent="agt_support", content="Hi")
+
+        Every operation also has a method of its own, such as `agent.ask`.
         """
         return await self._runner.call(operation, input)
 

@@ -5,6 +5,8 @@ sidebar:
   order: 1
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 A PagerDuty webhook starts a turn. The agent reads the alert, queries Datadog, finds the related
 deploy, and posts its findings to `#incidents`. It proposes a fix as a tool call: restart a pod,
 scale up, or roll back. On-call approves the call in Slack.
@@ -63,8 +65,8 @@ bindings:
 - The `worker` role allows the status page app below to serve tools to `oncall` and no other agent.
 - `only` excludes tools the agent doesn't need, such as merging or deleting a deployment.
 
-Statuspage has no MCP server, so this example uses `statuspage.ts` from
-[Your first tool](/build/first-tool/#2-write-the-tool). Every status page post needs approval.
+Statuspage has no MCP server, so this example uses `statuspage.ts` or `statuspage.py`
+from [Add your first tool](/build/first-tool/#2-write-the-tool). Every status page post needs approval.
 
 ```yaml title="~/.config/wardrik/policies/incident.yaml"
 allow:
@@ -125,11 +127,26 @@ wardrik agent show oncall           # note its ID, agt_...
 
 Run the status page app with its own token:
 
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```sh
 wardrik token create statuspage --subject user:acme/@statuspage
 npm install @wardrik/sdk zod
 WARDRIK_URL=https://agents.acme.example WARDRIK_TOKEN=... node statuspage.ts
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```sh
+wardrik token create statuspage --subject user:acme/@statuspage
+pip install wardrik httpx2
+WARDRIK_URL=https://agents.acme.example WARDRIK_TOKEN=... python statuspage.py
+```
+
+</TabItem>
+</Tabs>
 
 In PagerDuty, add a Generic Webhook (v3) for `incident.triggered` at:
 

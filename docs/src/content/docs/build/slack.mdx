@@ -3,6 +3,8 @@ title: Slack
 description: "Add an agent to a Slack channel. It replies in threads, and posts Approve and Deny buttons for calls that need approval."
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Use agents in Slack threads and review tool calls with **Approve** and **Deny** buttons.
 For HTTP delivery, the daemon needs a [public HTTPS address](/run/public-address/).
 For local testing, use [Socket Mode](#testing-with-socket-mode).
@@ -143,6 +145,9 @@ Use a separate app for each daemon. Slack spreads an app's events across all of 
 An org can connect its own Slack app without editing `config.yaml` or restarting Wardrik. Seal
 the app's secrets for the org, then save the app with the names of those secrets:
 
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```ts
 import { Wardrik } from "@wardrik/sdk";
 
@@ -164,6 +169,39 @@ await wardrik.channels.put("acme", "support", {
   domains: { "acme.com": "acme" },
 });
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import os
+
+from wardrik import Wardrik
+
+wardrik = Wardrik()
+
+wardrik.secrets.put(
+    "acme", "SLACK_BOT_TOKEN", value=os.environ["SLACK_BOT_TOKEN"], purpose="api_key"
+)
+wardrik.secrets.put(
+    "acme",
+    "SLACK_SIGNING_SECRET",
+    value=os.environ["SLACK_SIGNING_SECRET"],
+    purpose="signing_secret",
+)
+
+wardrik.channels.put(
+    "acme",
+    "support",
+    type="slack",
+    token="SLACK_BOT_TOKEN",
+    signing_secret="SLACK_SIGNING_SECRET",
+    domains={"acme.com": "acme"},
+)
+```
+
+</TabItem>
+</Tabs>
 
 From a shell, the same is:
 

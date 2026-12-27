@@ -5,6 +5,8 @@ sidebar:
   order: 1
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Define an agent’s instructions, model, tools, and permissions in a Markdown file. Wardrik saves
 its conversations and execution state so it can resume after a restart or recover on another cluster node.
 
@@ -117,11 +119,14 @@ in seconds, or set it to `infinity` to keep the agent running.
 Wardrik saves each round of tool calls before executing it. After a restart, or a node failure in
 a cluster, the agent resumes from the saved round. Completed calls replay their saved results.
 
-- Calls that are safe to repeat run again: file reads, read-only MCP tools, and `readOnly` or
+- Calls that are safe to repeat run again: file reads, read-only MCP tools, and read-only or
   `idempotent` worker tools.
 - Any other call waits for approval, with the message "This call may have run, but its answer was
   lost."
-- Each call has a stable `idempotencyKey`. Pass it to services that accept one.
+- Each call has a stable idempotency key. Pass it to services that accept one.
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```ts
 wardrik.tool({
@@ -132,6 +137,22 @@ wardrik.tool({
     stripe.refunds.create({ payment_intent: orderId }, { idempotencyKey }),
 });
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+@wardrik.tool(idempotent=True)
+def refund_order(order_id: str, context: ToolContext) -> dict[str, str]:
+    """Refund an order in full."""
+    refund = stripe.Refund.create(
+        payment_intent=order_id, idempotency_key=context.idempotency_key
+    )
+    return {"refund": refund.id}
+```
+
+</TabItem>
+</Tabs>
 
 ## Compaction
 

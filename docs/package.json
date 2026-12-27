@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "python3 python-reference.py",
     "dev": "astro dev",
     "start": "astro dev",
+    "prebuild": "python3 python-reference.py",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro"

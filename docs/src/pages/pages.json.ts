@@ -1,5 +1,5 @@
 // Every page as Markdown, with its title, description and URL, for the assistant's docs tool.
-// The TypeScript SDK reference is left out: it's generated, and the SDK's package documents it.
+// The SDK references are left out: they're generated, and each SDK's package documents it.
 import { getCollection } from 'astro:content';
 import type { APIRoute } from 'astro';
 

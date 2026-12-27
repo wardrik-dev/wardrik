@@ -1,0 +1,99 @@
+---
+title: Listen for events
+description: "Process agent events in your app, resume from a cursor, and show live activity."
+sidebar:
+  order: 4.6
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+Follow events and save your position. The SDK gives you each event and the cursor after it. Save the
+event and cursor in one database transaction, then pass the saved cursor as `after` when your app
+restarts.
+
+These examples assume a configured SDK client and your own database helpers:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+await wardrik.listen(
+  {
+    "wardrik.run.completed": async (event, cursor) => {
+      await db.transaction(async (tx) => {
+        await tx.insertRun(event.id, event.data);
+        await tx.saveCursor("runs", cursor);
+      });
+    },
+  },
+  { agents: [process.env.AGENT!], after: await db.cursor("runs"), signal },
+);
+```
+
+`listen` runs handlers one at a time. It resolves when `signal`, an abort signal of yours, aborts.
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+with wardrik.events.stream_list(
+    agents=[os.environ["AGENT"]],
+    types=["wardrik.run.completed"],
+    after=db.read_cursor("runs"),
+) as events:
+    for event in events:
+        with db.transaction() as tx:
+            tx.insert_run(event["id"], event["data"])
+            tx.save_cursor("runs", events.cursor)
+```
+
+Leave the loop to stop. The `with` block then closes the connection.
+
+</TabItem>
+</Tabs>
+
+- The SDK reconnects automatically after a drop, and resumes after the cursor.
+- Delivery is at least once. Key rows by the event's `id` to skip duplicates.
+
+## Display live activity
+
+Reply deltas, progress, and activity updates are streamed live and are not stored for replay.
+
+| Shows | Event | Stored |
+| --- | --- | --- |
+| what the agent is doing now | `wardrik.activity.changed` | no |
+| the agent's reply as it streams | `wardrik.message.delta` | no |
+| a tool's progress | `wardrik.tool_call.progress` | no |
+| each step, tool call and run | `wardrik.step.*`, `wardrik.tool_call.*`, `wardrik.run.*` | yes |
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+for await (const event of agent.streamEvents({ types: ["wardrik.activity.changed"] })) {
+  console.log(event.data.activity.doing.map((doing) => doing.type).join(", ") || "idle");
+}
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+with agent.stream_events(types=["wardrik.activity.changed"]) as events:
+    for event in events:
+        if event["type"] == "wardrik.activity.changed":
+            doing = event["data"]["activity"]["doing"]
+            print(", ".join(each["type"] for each in doing) or "idle")
+```
+
+</TabItem>
+</Tabs>
+
+Activity can change many times per second. Throttle UI updates to keep them readable.
+
+## Details
+
+- `wardrik.events.dropped` means that events after your cursor were trimmed from the log before
+  you read them. Wardrik sends this event even when `types` leaves it out.
+- A cursor grows by about 50 bytes per agent it has read.
+- [Events](/reference/events/) lists every event.

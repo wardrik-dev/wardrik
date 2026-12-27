@@ -5,6 +5,8 @@ sidebar:
   order: 3
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 An agent with a computer can clone a repository, run commands, start an app and check it in a
 browser. Each piece of the agent's work gets a Linux computer of its own, which starts from an
 image that you choose. Computers run on [Sprites](https://docs.fly.io/sprites), and you pay Sprites
@@ -201,6 +203,9 @@ wardrik config save settings.yaml
 Instead of a bucket, `media` can name an HTTP service of yours. The service decides where each file
 goes, and it alone holds the bucket's key. This one gives out upload links to an S3 bucket:
 
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```sh
 npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
 ```
@@ -245,6 +250,84 @@ createServer(async (request, response) => {
 }).listen(8080);
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```sh
+pip install boto3
+```
+
+```python title="media.py"
+import hmac
+import json
+import os
+import re
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import boto3
+from botocore.config import Config
+
+EXPECTED = f"Bearer {os.environ['MEDIA_TOKEN']}".encode()
+BUCKET = os.environ["BUCKET"]
+PUBLIC_URL = os.environ["PUBLIC_URL"]
+
+s3 = boto3.client(
+    "s3",
+    endpoint_url=os.environ.get("S3_ENDPOINT"),
+    region_name="auto",
+    config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+)
+
+
+def create_upload(file: dict) -> dict:
+    key = f"{uuid.uuid4()}/{re.sub(r'[^A-Za-z0-9_.-]+', '-', file['name'])}"
+    put = {
+        "Bucket": BUCKET,
+        "Key": key,
+        "ContentType": file["type"],
+        "ContentLength": file["bytes"],
+    }
+    url = s3.generate_presigned_url("put_object", Params=put, ExpiresIn=600)
+    return {"url": url, "headers": {"content-type": file["type"]}, "link": f"{PUBLIC_URL}/{key}"}
+
+
+class Media(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        if self.is_allowed():
+            self.answer(200, {})
+
+    def do_POST(self) -> None:
+        if not self.is_allowed():
+            return
+        file = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        if file["bytes"] > 50_000_000:
+            self.answer(413, {"error": "Files can have at most 50 MB."})
+        else:
+            self.answer(201, create_upload(file))
+
+    def is_allowed(self) -> bool:
+        given = self.headers.get("authorization", "").encode()
+        if hmac.compare_digest(given, EXPECTED):
+            return True
+        self.answer(401, {"error": "Wrong token."})
+        return False
+
+    def answer(self, status: int, body: dict) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+ThreadingHTTPServer(("", 8080), Media).serve_forever()
+```
+
+</TabItem>
+</Tabs>
+
 Choose a long random token, and run the service with it and the bucket's key:
 
 ```sh
@@ -252,6 +335,8 @@ MEDIA_TOKEN=... BUCKET=acme-media PUBLIC_URL=https://media.acme.example \
   S3_ENDPOINT=https://account.r2.cloudflarestorage.com \
   AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... node media.mts
 ```
+
+For the Python service, run `python media.py` in place of `node media.mts`.
 
 Serve it over HTTPS, then seal the same token and save the service's URL:
 

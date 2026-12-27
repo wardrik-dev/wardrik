@@ -5,13 +5,15 @@ sidebar:
   order: 8
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Simulate onboarding two new hires, then kill and restart Wardrik during a tool call. Completed
 calls return their saved results instead of running again. An interrupted call runs again with the
 same idempotency key. Then cancel a turn and restart again to check that the turn stays cancelled.
 
 The demo tools simulate account creation, laptop orders, and email. They do not call external services.
 
-Requires Node 22.18+ and `jq`.
+Requires `jq`, and Node 22.18+ or Python 3.11+.
 
 ## The files
 
@@ -46,6 +48,9 @@ policy: {allow: [workers/*]}
 You set new hires up. For each person in turn: their google, github and slack accounts, then their
 laptop, then a short welcome email. One call at a time. Say when you're done.
 ```
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```ts title="onboarding.ts"
 import { setTimeout as sleep } from "node:timers/promises";
@@ -109,7 +114,77 @@ for await (const event of agent.stream("Ana and Ben start on Monday. Please set 
 await working;
 ```
 
-`idempotent: true` allows Wardrik to run an interrupted call again with the same idempotency key.
+</TabItem>
+<TabItem label="Python">
+
+```python title="onboarding.py"
+import asyncio
+import os
+from typing import Literal
+
+from wardrik import AsyncWardrik, ToolContext
+
+wardrik = AsyncWardrik(name="it")
+
+# Keep each call's result under its idempotency key, so a retried call doesn't run twice.
+done: dict[str | None, str] = {}
+
+
+async def once(context: ToolContext, what: str) -> str:
+    if context.idempotency_key in done:
+        return done[context.idempotency_key]
+
+    print(f"[it] {what}...")
+    await asyncio.sleep(3)
+    print(f"[it] {what}: done")
+    done[context.idempotency_key] = f"{what}: done"
+    return f"{what}: done"
+
+
+@wardrik.tool(idempotent=True)
+async def create_account(
+    person: str, system: Literal["google", "github", "slack"], context: ToolContext
+) -> str:
+    """Create a new hire's account in one system."""
+    return await once(context, f"{system} account for {person}")
+
+
+@wardrik.tool(idempotent=True)
+async def order_laptop(person: str, context: ToolContext) -> str:
+    """Order a new hire's laptop."""
+    return await once(context, f"laptop for {person}")
+
+
+@wardrik.tool(idempotent=True)
+async def send_welcome(person: str, text: str, context: ToolContext) -> str:
+    """Email a new hire their welcome."""
+    return await once(context, f"welcome email to {person}")
+
+
+async def main() -> None:
+    working = asyncio.create_task(wardrik.work())
+    agent = wardrik.agent(os.environ["AGENT"])
+
+    async for event in agent.stream(
+        content="Ana and Ben start on Monday. Please set them both up."
+    ):
+        if event["type"] == "wardrik.agent.started":
+            print(f"[agent] started again on {event['data']['node']}")
+        if event["type"] == "wardrik.tool_call.completed" and event["data"].get("replayed"):
+            print("[agent] answered from its log")
+        if event["type"] in ("wardrik.run.completed", "wardrik.run.cancelled"):
+            print(f"[agent] {event['type']}")
+
+    await working
+
+
+asyncio.run(main())
+```
+
+</TabItem>
+</Tabs>
+
+Marking a tool `idempotent` allows Wardrik to run an interrupted call again with the same idempotency key.
 
 ## Try it
 
@@ -122,10 +197,24 @@ wardrik agent show onboarding --json | jq -r .agent.agent  # the agent's ID
 
 In another terminal, in a new directory:
 
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```sh
 npm install @wardrik/sdk zod
 WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_... node onboarding.ts
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```sh
+pip install wardrik
+WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_... python onboarding.py
+```
+
+</TabItem>
+</Tabs>
 
 While a call is running, kill the daemon and start it again:
 
@@ -168,7 +257,7 @@ No calls run after the restart. Wardrik saved the cancellation, so the agent sta
 - A call with a saved result isn't run again. Its `tool_call.completed` event has
   `"replayed": true`.
 - A call that was interrupted runs again with the same idempotency key.
-- If you remove `idempotent: true` and kill the daemon, the interrupted call needs approval
+- If you remove `idempotent` from the tools and kill the daemon, the interrupted call needs approval
   instead of running again.
 - A cancelled turn stays cancelled after a crash.
 
