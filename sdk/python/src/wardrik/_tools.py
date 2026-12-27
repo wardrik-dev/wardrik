@@ -8,13 +8,21 @@ import math
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, NotRequired, TypeVar, get_type_hints
+from typing import Any, Literal, NoReturn, NotRequired, TypeAlias, TypeVar, get_type_hints
 
 from pydantic import ConfigDict, TypeAdapter, ValidationError, with_config
 from pydantic_core import to_json, to_jsonable_python
 from typing_extensions import TypedDict
 
 Function = TypeVar("Function", bound=Callable[..., Any])
+
+
+class Denial(Exception):
+    """What `ToolContext.deny` raises. Don't catch it."""
+
+
+class Confirmation(Exception):
+    """What `ToolContext.confirm` raises before a person confirms the call. Don't catch it."""
 
 
 @dataclass(slots=True)
@@ -30,10 +38,43 @@ class ToolContext:
     idempotency_key: str | None
     """The same each time the server runs this call. Pass it to whatever the tool changes."""
 
+    id: str | None = None
+    """The call's ID. It stays the same when the call runs again, such as after a confirmation."""
+
+    conversation: str | None = None
+    """The conversation that the call is part of, or `None` for the agent's main conversation."""
+
+    user: str | None = None
+    """The ID of the person or principal that the call acts for, such as the user your app named."""
+
+    metadata: dict[str, Any] = field(default_factory=dict)
+    """The `metadata` that your app attached to the message that started the run."""
+
+    confirmed: bool = False
+    """`True` when a person approved this call's `confirm`, so the call runs again."""
+
     cancelled: threading.Event = field(default_factory=threading.Event)
     """Set when the server stops waiting for the call. An `async` tool is cancelled as well."""
 
     _cost_usd: float | None = None
+
+    def deny(self, reason: str) -> NoReturn:
+        """Refuse the call. The model reads `reason` as the call's denial.
+
+        It raises, so nothing after it runs. Don't catch what it raises.
+        """
+        raise Denial(reason)
+
+    def confirm(self, message: str) -> None:
+        """Ask a person to confirm the call, showing them `message`, unless they already did.
+
+        The first time, it raises, so nothing after it runs, and the call waits for the person. If
+        they approve, the call runs again with `confirmed` set, and `confirm` returns. If they deny,
+        the model reads their reason. Code before `confirm` runs on both runs, so call it before the
+        tool changes anything.
+        """
+        if not self.confirmed:
+            raise Confirmation(message)
 
     def cost(self, usd: float) -> None:
         """Report what the call cost, in US dollars.
@@ -46,6 +87,45 @@ class ToolContext:
         self._cost_usd = (self._cost_usd or 0) + usd
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OkOutcome:
+    """The call ran. `value` is what the function returned."""
+
+    value: Any
+    status: Literal["ok"] = "ok"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DeniedOutcome:
+    """The tool refused the call with `ToolContext.deny`. The model reads `reason`."""
+
+    reason: str
+    status: Literal["denied"] = "denied"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfirmOutcome:
+    """The tool asked a person to confirm the call with `ToolContext.confirm`, showing `message`."""
+
+    message: str
+    status: Literal["confirm"] = "confirm"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FailedOutcome:
+    """The call failed. The model reads `error`."""
+
+    error: str
+    status: Literal["failed"] = "failed"
+
+
+ToolOutcome: TypeAlias = OkOutcome | DeniedOutcome | ConfirmOutcome | FailedOutcome
+"""What a tool's call came to."""
+
+
+TOOL = "__wardrik_tool__"
+
+
 @dataclass(frozen=True, slots=True)
 class Tool:
     """A function, and how agents see it."""
@@ -55,6 +135,9 @@ class Tool:
     context_names: tuple[str, ...]
     description: Mapping[str, Any]
     """The tool as MCP's `tools/list` gives it."""
+
+    check: Callable[..., Any] | None = None
+    """Runs before the function, with the arguments it names, to `deny` or `confirm` the call."""
 
     @property
     def name(self) -> str:
@@ -72,6 +155,7 @@ class Tool:
         idempotent: bool,
         timeout: float | None,
         max_result_bytes: int | None,
+        check: Callable[..., Any] | None = None,
     ) -> Tool:
         name = name or function.__name__
         hints = get_type_hints(function, include_extras=True)
@@ -89,26 +173,46 @@ class Tool:
             "annotations": {"readOnlyHint": read_only, "idempotentHint": idempotent},
             "_meta": drop_none(limits) or None,
         }
-        return cls(function, arguments, contexts, drop_none(listed))
+        return cls(function, arguments, contexts, drop_none(listed), check)
 
     async def call(self, arguments: Mapping[str, Any], context: ToolContext) -> dict[str, Any]:
         """Run the function, and return MCP's `CallToolResult`. A failed call is a result too."""
-        try:
-            result = build_result(await self._run(arguments, context))
-        except ValidationError as error:
-            result = build_failure(describe_invalid(error))
-        except Exception as error:
-            result = build_failure(str(error) or type(error).__name__)
+        result = build_result(await self.run(arguments, context))
         if context._cost_usd is None:
             return result
-        return {**result, "_meta": {"costUsd": context._cost_usd}}
+        return {**result, "_meta": {**result.get("_meta", {}), "costUsd": context._cost_usd}}
 
-    async def _run(self, arguments: Mapping[str, Any], context: ToolContext) -> Any:
-        given = self.arguments.validate_python(dict(arguments))
-        given = {**given, **dict.fromkeys(self.context_names, context)}
-        if inspect.iscoroutinefunction(self.function):
-            return await self.function(**given)
-        return await asyncio.to_thread(self.function, **given)
+    async def run(self, arguments: Mapping[str, Any], context: ToolContext) -> ToolOutcome:
+        """Check the arguments, run `check` and then the function, and say what the call came to."""
+        try:
+            given = self.arguments.validate_python(dict(arguments))
+            if self.check is not None:
+                await call_with(self.check, given, context)
+            return OkOutcome(value=await call_with(self.function, given, context))
+        except ValidationError as error:
+            return FailedOutcome(error=describe_invalid(error))
+        except Denial as denial:
+            return DeniedOutcome(reason=str(denial))
+        except Confirmation as confirmation:
+            return ConfirmOutcome(message=str(confirmation))
+        except Exception as error:
+            return FailedOutcome(error=str(error) or type(error).__name__)
+
+
+async def call_with(
+    function: Callable[..., Any], given: Mapping[str, Any], context: ToolContext
+) -> Any:
+    """Call `function` with the arguments it names, and the context where it takes one."""
+    hints = get_type_hints(function)
+    passed: dict[str, Any] = {}
+    for name in inspect.signature(function).parameters:
+        if hints.get(name) is ToolContext:
+            passed[name] = context
+        elif name in given:
+            passed[name] = given[name]
+    if inspect.iscoroutinefunction(function):
+        return await function(**passed)
+    return await asyncio.to_thread(function, **passed)
 
 
 def build_arguments(
@@ -128,7 +232,19 @@ def build_arguments(
     return TypeAdapter(with_config(ConfigDict(extra="forbid"))(make_shape(tool, fields)))
 
 
-def build_result(value: object) -> dict[str, Any]:
+def build_result(outcome: ToolOutcome) -> dict[str, Any]:
+    match outcome:
+        case OkOutcome(value=value):
+            return build_answer(value)
+        case DeniedOutcome(reason=reason):
+            return build_failure(reason)
+        case FailedOutcome(error=error):
+            return build_failure(error)
+        case ConfirmOutcome(message=message):
+            return {**build_failure(message), "_meta": {"confirmation": message}}
+
+
+def build_answer(value: object) -> dict[str, Any]:
     if value is None:
         return {"content": []}
     if isinstance(value, str):

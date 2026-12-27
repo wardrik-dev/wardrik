@@ -1,0 +1,43 @@
+import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
+import { buildContext, runTool, type ToolCallFields, type ToolDefinition, type ToolOutcome } from "./worker.ts";
+
+export type { ToolCallFields, ToolOutcome } from "./worker.ts";
+
+/** Options for `callTool`. */
+export interface CallToolOptions {
+  /** Runs the call as it runs after a person approves its `confirm`. Defaults to `false`. */
+  confirmed?: boolean | undefined;
+  /** What Wardrik would set on the call, such as `user` and `metadata`. */
+  context?: ToolCallFields | undefined;
+  signal?: AbortSignal | undefined;
+}
+
+/**
+ * Calls a tool as a worker would, without a server, and resolves to what the call came to. It checks
+ * `args` against the tool's `input`, then runs the tool's `check` and `run`.
+ *
+ * ```ts
+ * import { callTool } from "@wardrik/sdk/testing";
+ *
+ * assert.deepEqual(await callTool(refund, { orderId: "A1", amount: 600 }), {
+ *   status: "confirm",
+ *   message: "Refund $600 on A1?",
+ * });
+ * assert.equal((await callTool(refund, { orderId: "A1", amount: 600 }, { confirmed: true })).status, "ok");
+ * ```
+ *
+ * Arguments that don't fit `input` resolve to a `failed` outcome, with the problems as its `error`.
+ */
+export async function callTool<Input extends StandardSchemaWithJSON>(
+  tool: ToolDefinition<Input>,
+  args: StandardSchemaWithJSON.InferInput<Input>,
+  options: CallToolOptions = {},
+): Promise<ToolOutcome> {
+  const checked = await tool.input["~standard"].validate(args);
+  if (checked.issues) return { status: "failed", error: checked.issues.map((issue) => issue.message).join("\n") };
+
+  const fields = { id: "call_test", ...options.context };
+  const signal = options.signal ?? new AbortController().signal;
+  const { context } = buildContext({ ...fields, confirmed: options.confirmed ?? false, signal });
+  return runTool(tool, checked.value, context);
+}

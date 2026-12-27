@@ -286,6 +286,63 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
   For a longer answer, the model reads the start and the end, and Wardrik tells the model how much
   was left out.
 
+### Deny or confirm a call
+
+A tool can refuse a call, or have a person confirm it first. Put the rules in `check`, which runs
+before `run`:
+
+```ts
+import type { ToolDefinition } from "@wardrik/sdk";
+
+const input = z.object({ orderId: z.string(), amount: z.number() });
+
+const refund: ToolDefinition<typeof input> = {
+  name: "refund",
+  description: "Refund part of an order.",
+  input,
+  check: ({ orderId, amount }, { deny, confirm }) => {
+    if (amount > 5_000) deny("Refunds over $5,000 aren't allowed.");
+    if (amount > 500) confirm(`Refund $${amount} on ${orderId}?`);
+  },
+  run: ({ orderId, amount }, { idempotencyKey }) => ({ orderId, amount, refund: idempotencyKey }),
+};
+
+wardrik.tool(refund);
+```
+
+* `deny(reason)` stops the call. The model reads the reason as the call's denial.
+* `confirm(message)` stops the call the first time, and the call waits for a person, who sees
+  `message` on the same approval card as a policy's ask. If the person approves, Wardrik sends the
+  call again with the same `id` and `idempotencyKey`, `confirmed` is `true`, and `confirm` returns.
+  If the person denies, the model reads their reason.
+* Code before `confirm` runs on both runs, so call `confirm` before the tool changes anything.
+* The agent's policy decides first. A tool can ask where the policy allows the call, but it can't
+  skip the policy's ask or denial.
+* `deny` and `confirm` throw. Don't catch what they throw.
+
+The context also has the call's `id`, its `conversation`, its `user` (the person or principal the
+call acts for), and the `metadata` your app attached to the message that started the run:
+
+```ts
+await agent.reply({ content: "Refund order A1.", metadata: { account: "acct_7" } });
+```
+
+### Test a tool
+
+`callTool` from `@wardrik/sdk/testing` calls a tool without a server, and resolves to what the call
+came to:
+
+```ts
+import { callTool } from "@wardrik/sdk/testing";
+
+await callTool(refund, { orderId: "A1", amount: 600 });
+// { status: "confirm", message: "Refund $600 on A1?" }
+await callTool(refund, { orderId: "A1", amount: 600 }, { confirmed: true });
+// { status: "ok", value: { orderId: "A1", amount: 600, refund: "call_test" } }
+```
+
+The status is `ok`, `denied`, `confirm` or `failed`.
+
 From a repository checkout, run the simulated refund example:
 
 ```sh

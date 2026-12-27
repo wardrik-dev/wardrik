@@ -138,10 +138,16 @@ class Session:
             return
 
         meta = params.get("_meta") or {}
+        metadata = meta.get("metadata")
         context = ToolContext(
             agent=meta.get("agent"),
             run=meta.get("run"),
             idempotency_key=meta.get("idempotencyKey"),
+            id=meta.get("idempotencyKey"),
+            conversation=meta.get("conversation"),
+            user=meta.get("principal"),
+            metadata=metadata if isinstance(metadata, dict) else {},
+            confirmed=meta.get("confirmed") is True,
         )
         task = asyncio.create_task(self._answer(id, tool, params.get("arguments") or {}, context))
         self._calls[id] = (task, context)
