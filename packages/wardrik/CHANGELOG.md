@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Loading an agent's worker tools and routing a worker call no longer copy every connected worker
+  or ask the authorizer once for each connection. Each node keeps an index of the workers' offers,
+  `Wardrik.Workers.Index`, which it updates as workers connect and go, and the authorizer decides
+  once for each distinct scope. On a local three-node cluster with 10,000 connected workers of one
+  token, a tool turn used 34 ms of node CPU instead of 466 ms, and the cluster ran 144 tool turns a
+  second instead of 11.
+  `Wardrik.Workers.offer/3` now returns once the node's index lists the offer.
 - A timeline read with both `before` and `through` returns the items that both allow, so the older
   of the two items decides where the page starts. Before, `Wardrik.EventLog.Timeline.page/2`
   returned an empty page when the `through` item was newer than the `before` item, and

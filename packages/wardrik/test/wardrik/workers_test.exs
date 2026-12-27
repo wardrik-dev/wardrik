@@ -20,29 +20,41 @@ defmodule Wardrik.WorkersTest do
     "annotations" => %{"readOnlyHint" => true}
   }
 
+  @shipped %{"result" => %{"content" => [%{"type" => "text", "text" => "Shipped."}]}}
+
   defp answers(fake, responses), do: Wardrik.Testing.Model.answer(fake, responses)
 
   defp worker(wardrik, id, owners, tools, answer \\ fn _call -> nil end) do
+    wardrik
+    |> build_limited_scope(id, roles: [:worker], agents_of: owners)
+    |> offer_from(tools, answer)
+  end
+
+  defp offer_from(scope, tools, answer) do
     test = self()
-    scope = build_limited_scope(wardrik, id, roles: [:worker], agents_of: owners)
 
     worker =
       spawn_link(fn ->
         :ok = Wardrik.Workers.offer(scope, tools)
         send(test, {:offered, self()})
-        serve(test, answer)
+        serve(test, scope, answer)
       end)
 
     assert_receive {:offered, ^worker}
     worker
   end
 
-  defp serve(test, answer) do
+  defp serve(test, scope, answer) do
     receive do
       {Wardrik.Workers, :call, call, name, arguments, meta} = message ->
         send(test, {:called, name, arguments, meta})
         respond(test, call, answer.(message))
-        serve(test, answer)
+        serve(test, scope, answer)
+
+      {:offer, tools} ->
+        :ok = Wardrik.Workers.offer(scope, tools)
+        send(test, {:offered, self()})
+        serve(test, scope, answer)
     end
   end
 
@@ -121,6 +133,110 @@ defmodule Wardrik.WorkersTest do
     assert {:error, "The worker answered with neither" <> _} = tool.run.(%{}, context)
     assert {:error, "The worker answered with neither" <> _} = tool.run.(%{}, context)
     assert {:error, "The worker answered with neither" <> _} = tool.run.(%{}, context)
+  end
+
+  test "asks the authorizer once for every scope, however many of its workers connect", %{
+    wardrik: wardrik
+  } do
+    test = self()
+
+    decide = fn _request ->
+      send(test, :checked)
+      :ok
+    end
+
+    scope = Wardrik.as(wardrik, "acme/@shop", context: %{decide: decide})
+    for _n <- 1..20, do: offer_from(scope, [@lookup], fn _call -> @shipped end)
+
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    assert_received :checked
+    refute_received :checked
+
+    context = %Context{agent_id: "acme/triage", step: {:tool_call, %{id: "call_1"}}}
+    assert {:ok, "Shipped.", _context} = tool.run.(%{}, context)
+    assert_received :checked
+    refute_received :checked
+  end
+
+  test "sends each call to a random worker of the principal that offered the tool first", %{
+    wardrik: wardrik
+  } do
+    test = self()
+
+    answer = fn _call ->
+      send(test, {:served, self()})
+      @shipped
+    end
+
+    [one, two, three, four, five] =
+      for _n <- 1..5, do: worker(wardrik, "acme/@shop", ["acme"], [@lookup], answer)
+
+    worker(wardrik, "acme/@other", ["acme"], [@lookup], answer)
+
+    for withdrawn <- [two, four] do
+      send(withdrawn, {:offer, []})
+      assert_receive {:offered, ^withdrawn}
+    end
+
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    context = %Context{agent_id: "acme/triage", step: {:tool_call, %{id: "call_1"}}}
+
+    served =
+      for _call <- 1..60 do
+        assert {:ok, "Shipped.", _context} = tool.run.(%{}, context)
+        assert_receive {:served, worker}
+        worker
+      end
+
+    assert served
+           |> Enum.uniq()
+           |> Enum.sort() == Enum.sort([one, three, five])
+  end
+
+  test "lists the workers' offers again after its index restarts, and keeps agents running", %{
+    wardrik: wardrik
+  } do
+    agent = start_agent(wardrik, "acme/keeper")
+    worker(wardrik, "acme/@shop", ["acme"], [@lookup])
+
+    kill_index(wardrik)
+    assert tools(wardrik, "acme/triage") == ["workers__lookup"]
+
+    workers =
+      wardrik.name
+      |> Module.concat(Workers)
+      |> Process.whereis()
+
+    ref = Process.monitor(workers)
+    for _crash <- 1..2, do: kill_index(wardrik)
+
+    wardrik
+    |> find_index()
+    |> Process.exit(:kill)
+
+    assert_receive {:DOWN, ^ref, :process, ^workers, _reason}
+    assert is_pid(find_index(wardrik))
+    assert Process.alive?(agent)
+  end
+
+  defp kill_index(wardrik) do
+    index = find_index(wardrik)
+    ref = Process.monitor(index)
+    Process.exit(index, :kill)
+    assert_receive {:DOWN, ^ref, :process, ^index, :killed}
+    find_index(wardrik)
+  end
+
+  defp find_index(wardrik) do
+    for part <- [Parts, Services, Workers] do
+      wardrik.name
+      |> Module.concat(part)
+      |> Supervisor.which_children()
+    end
+
+    [wardrik.name, Workers, Index]
+    |> Module.concat()
+    |> Process.whereis()
   end
 
   test "gives a tool to the principal whose worker offered it first", %{wardrik: wardrik} do
@@ -452,6 +568,39 @@ defmodule Wardrik.WorkersTest do
     assert_received {:called, "lookup", _arguments, _meta}
   end
 
+  test "sends a refused call to each other worker once, in random order", %{wardrik: wardrik} do
+    test = self()
+
+    refuse = fn _call ->
+      send(test, {:refused_by, self()})
+      %{"error" => %{"code" => -32_602, "message" => "The worker is stopping."}}
+    end
+
+    workers = for _worker <- 1..4, do: worker(wardrik, "acme/@shop", ["acme"], [@lookup], refuse)
+
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    context = %Context{agent_id: "acme/triage", step: {:tool_call, %{id: "call_1"}}}
+
+    orders =
+      for _call <- 1..20 do
+        assert {:error, "The worker is stopping."} = tool.run.(%{}, context)
+
+        tried =
+          for _worker <- workers do
+            assert_received {:refused_by, worker}
+            worker
+          end
+
+        refute_received {:refused_by, _worker}
+        assert Enum.sort(tried) == Enum.sort(workers)
+        tried
+      end
+
+    assert orders
+           |> Enum.uniq()
+           |> length() > 1
+  end
+
   test "waits as long as the worker gives a tool, and cancels a call that takes longer", %{
     wardrik: wardrik
   } do
@@ -501,8 +650,6 @@ defmodule Wardrik.WorkersTest do
     [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
     assert Wardrik.Tool.annotation(tool, :max_result_bytes) == nil
   end
-
-  @shipped %{"result" => %{"content" => [%{"type" => "text", "text" => "Shipped."}]}}
 
   defp define(scope, id) do
     {:ok, agent} =

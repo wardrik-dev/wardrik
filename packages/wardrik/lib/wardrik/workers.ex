@@ -60,8 +60,10 @@ defmodule Wardrik.Workers do
   A worker that answers a call with a JSON-RPC error didn't run it, such as a worker that is
   stopping or no longer has the tool.
 
-    1. Wardrik sends the call to the next worker that offers the tool, with the same
-       `idempotencyKey`. It does the same where a worker's connection has already closed.
+    1. Wardrik sends the call to another worker that offers the tool, with the same
+       `idempotencyKey`. Wardrik picks that worker at random from the workers it hasn't tried for
+       the call, so each of them is as likely as any other. It does the same where a worker's
+       connection has already closed.
     2. If every worker answers with an error, the model reads the last worker's error.
     3. If every worker's connection has closed, the call raises `Wardrik.Tool.UnavailableError`.
 
@@ -78,6 +80,7 @@ defmodule Wardrik.Workers do
   alias Wardrik.Scope
   alias Wardrik.Tool.Confirmation
   alias Wardrik.Tool.UnavailableError
+  alias Wardrik.Workers.Index
   alias Wardrik.Workers.LostError
 
   @group "workers"
@@ -97,6 +100,8 @@ defmodule Wardrik.Workers do
       several principals offer a tool of the same name, the agent gets the tool of the worker that
       connected first. A worker that lists its tools again passes the same time to keep its place.
       The time of the call unless set.
+
+  It returns once this node lists the offer. Other nodes list it soon after.
   """
   @spec offer(Scope.t(), term(), keyword()) :: :ok | {:error, term()}
   def offer(%Scope{wardrik: instance} = scope, listed, opts \\ []) do
@@ -105,6 +110,11 @@ defmodule Wardrik.Workers do
     since = Keyword.get_lazy(opts, :since, &System.system_time/0)
     meta = %{scope: %{scope | wardrik: name}, tools: readable(listed), since: since}
 
+    with :ok <- join(name, meta),
+         do: Index.await(name, meta)
+  end
+
+  defp join(name, meta) do
     name
     |> group()
     |> Group.join(@group, meta)
@@ -137,14 +147,16 @@ defmodule Wardrik.Workers do
       |> Keyword.get(:tools, ["*"])
       |> Enum.map(&Name.glob/1)
 
-    wardrik
-    |> handle_offer(id)
+    subjects = allow(wardrik, id)
+
+    wardrik.name
+    |> Index.entries(subjects)
     |> Enum.filter(&offered_as?(&1, globs))
-    |> Enum.group_by(fn offer -> offer.tool["name"] end)
-    |> Enum.map(fn {name, offers} -> tool(wardrik, name, offers) end)
+    |> Enum.group_by(fn entry -> entry.name end)
+    |> Enum.map(fn {name, entries} -> tool(wardrik, name, keep_first_principal(entries)) end)
   end
 
-  defp offered_as?(offer, globs), do: Enum.any?(globs, &Name.glob?(&1, offer.tool["name"]))
+  defp offered_as?(entry, globs), do: Enum.any?(globs, &Name.glob?(&1, entry.name))
 
   defp readable(listed) when is_list(listed), do: Enum.flat_map(listed, &readable_tool/1)
   defp readable(_listed), do: []
@@ -199,44 +211,42 @@ defmodule Wardrik.Workers do
 
   defp read_max_result_bytes(_tool), do: %{}
 
-  defp handle_offer(wardrik, id) do
-    members =
-      wardrik
-      |> group()
-      |> Group.members(@group)
+  defp allow(wardrik, id) do
+    subjects = Index.subjects(wardrik.name)
 
     decisions =
-      members
-      |> Enum.map(fn {_worker, %{scope: scope}} -> serve_request(wardrik, scope, id) end)
+      subjects
+      |> Enum.map(fn {_subject, scope} -> serve_request(wardrik, scope, id) end)
       |> Authorizer.authorize_many()
 
-    offers =
-      for {{worker, %{scope: scope, tools: tools, since: since}}, :ok} <-
-            Enum.zip(members, decisions),
-          tool <- tools,
-          do: %{worker: worker, principal: scope.principal.id, since: since, tool: tool}
-
-    offers
-    |> Enum.group_by(fn offer -> offer.tool["name"] end)
-    |> Enum.flat_map(fn {_name, same} -> keep_first_principal(same) end)
+    for {subject, :ok} <- Enum.zip(subjects, decisions), do: subject
   end
 
   defp serve_request(wardrik, scope, id),
     do: {%{scope | wardrik: wardrik}, action: "agent.serve", resource: {:agent, id}}
 
-  defp keep_first_principal(offers) do
-    first = Enum.min_by(offers, fn offer -> {offer.since, offer.principal} end)
-    Enum.filter(offers, fn offer -> offer.principal == first.principal end)
+  defp keep_first_principal([]), do: []
+
+  defp keep_first_principal(entries) do
+    first = Enum.min_by(entries, fn entry -> {entry.since, entry.principal} end)
+    Enum.filter(entries, fn entry -> entry.principal == first.principal end)
   end
 
-  defp tool(wardrik, name, [first | _rest] = offers) do
+  defp tool(wardrik, name, entries) do
+    offers =
+      entries
+      |> Enum.sort_by(fn entry -> entry.since end)
+      |> Enum.flat_map(fn entry -> entry.tools end)
+
+    [first | _rest] = offers
+
     annotations = annotations(offers, wardrik.trusted_workers)
     repeatable = annotations[:idempotent]
 
     Wardrik.Tool.new!(
       name: @prefix <> name,
-      description: first.tool["description"] <> "\n\nFrom a tool worker.",
-      schema: first.tool["inputSchema"],
+      description: first["description"] <> "\n\nFrom a tool worker.",
+      schema: first["inputSchema"],
       annotations: annotations,
       run: fn arguments, context -> call(wardrik.name, name, arguments, context, repeatable) end
     )
@@ -256,7 +266,7 @@ defmodule Wardrik.Workers do
   end
 
   defp smallest_limit(offers) do
-    limits = for %{tool: %{"max_result_bytes" => bytes}} <- offers, do: bytes
+    limits = for %{"max_result_bytes" => bytes} <- offers, do: bytes
 
     case limits do
       [] -> []
@@ -266,49 +276,59 @@ defmodule Wardrik.Workers do
 
   defp longest_timeout(offers) do
     offers
-    |> Enum.map(fn offer -> offer.tool["timeout"] end)
+    |> Enum.map(fn offer -> offer["timeout"] end)
     |> Enum.max()
   end
 
   defp labels(offers, true), do: label_open_world(Enum.any?(offers, &open_world?/1))
   defp labels(_offers, false), do: ["outside"]
 
-  defp open_world?(offer), do: offer.tool["annotations"]["openWorldHint"] == true
+  defp open_world?(offer), do: offer["annotations"]["openWorldHint"] == true
 
   defp label_open_world(true), do: ["outside"]
   defp label_open_world(false), do: []
 
   defp every?(offers, hint, holds \\ true),
-    do: Enum.all?(offers, fn offer -> offer.tool["annotations"][hint] == holds end)
+    do: Enum.all?(offers, fn offer -> offer["annotations"][hint] == holds end)
 
   defp call(instance, name, arguments, %Context{agent_id: id} = context, repeatable) do
-    offers =
-      for %{tool: %{"name" => ^name}} = offer <- handle_offer(Instance.fetch!(instance), id),
-          do: offer
+    wardrik = Instance.fetch!(instance)
+    subjects = allow(wardrik, id)
 
-    case offers do
-      [] ->
+    entries =
+      instance
+      |> Index.entries(subjects, name)
+      |> keep_first_principal()
+
+    pick = &Index.pick(instance, entries, &1)
+    run = &ask(&1, &2, name, arguments, context)
+
+    case pick.([]) do
+      nil ->
         raise UnavailableError, "No worker offers #{name} now, so it didn't run."
 
-      offers ->
-        offers
-        |> Enum.shuffle()
-        |> ask_each(name, arguments, context)
+      first ->
+        first
+        |> ask_each([], pick, run)
         |> lose(repeatable)
     end
   end
 
-  defp ask_each([offer | rest], name, arguments, context) do
-    offer
-    |> ask(name, arguments, context)
-    |> ask_next(rest, name, arguments, context)
+  defp ask_each({worker, offer}, tried, pick, run) do
+    worker
+    |> run.(offer)
+    |> ask_next([worker | tried], pick, run)
   end
 
-  defp ask_next({didnt_run, _message}, [_next | _rest] = rest, name, arguments, context)
-       when didnt_run in [:refused, :unavailable],
-       do: ask_each(rest, name, arguments, context)
+  defp ask_next({didnt_run, _message} = answer, tried, pick, run)
+       when didnt_run in [:refused, :unavailable] do
+    case pick.(tried) do
+      nil -> answer
+      next -> ask_each(next, tried, pick, run)
+    end
+  end
 
-  defp ask_next(answer, _rest, _name, _arguments, _context), do: answer
+  defp ask_next(answer, _tried, _pick, _run), do: answer
 
   defp lose({:lost, message}, true), do: raise(LostError, message)
   defp lose({:lost, _message}, false), do: {:park, :in_doubt}
@@ -316,7 +336,7 @@ defmodule Wardrik.Workers do
   defp lose({:unavailable, message}, _repeatable), do: raise(UnavailableError, message)
   defp lose(answer, _repeatable), do: answer
 
-  defp ask(%{worker: worker, tool: %{"timeout" => timeout}}, name, arguments, context) do
+  defp ask(worker, %{"timeout" => timeout}, name, arguments, context) do
     ref = Process.monitor(worker)
     send(worker, {__MODULE__, :call, {self(), ref}, name, arguments, meta(context)})
 
