@@ -73,7 +73,6 @@ To keep the worker inside Puma in production, set `WARDRIK_IN_PUMA=1`.
 | `app/models/agent.rb` | Keeps the deployment's agent ID in `wardrik_id`. `current_user.agents.start!(name:)` creates the deployment's agent, with the tools `workers/past_questions` and `workers/clear_questions`, and then saves the record. If the deployment refuses, no record is saved. |
 | `app/models/conversation.rb` | Keeps the deployment's conversation ID in `wardrik_id`. `Conversation#wardrik` returns `client.agent(id, conversation:)`. |
 | `app/controllers/agents_controller.rb` | Lists the person's agents, and starts one. If the deployment refuses, the page shows the error. |
-| `db/seeds.rb` | Starts two agents, Notes and Research, for a person named Demo. Run `bin/rails db:seed` once the tokens are set. |
 | `app/controllers/conversations_controller.rb` | Starts a conversation with one of the person's agents, found with `current_user.agents.find`. |
 | `app/tools/past_questions_tool.rb` | A tool class. `context.agent` names the calling agent, so the tool finds the person who owns it. |
 | `app/tools/clear_questions_tool.rb` | A tool class whose `before_execute` hook calls `confirm`, so the questions are deleted only after the person approves. |
