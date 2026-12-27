@@ -197,6 +197,7 @@ class ChunkWriter {
   #reasoning = new Set<string>();
   #open = new Set<string>();
   #tools = new Set<string>();
+  #denied = new Set<string>();
 
   constructor(emit: (chunk: Chunk) => void) {
     this.#emit = emit;
@@ -221,7 +222,8 @@ class ChunkWriter {
         return this.#input(event.data.tool.call.id, event.data.tool.name, event.data.tool.call.arguments);
       case "wardrik.tool_call.completed":
         this.#show(event.data.tool);
-        return this.#output(event);
+        if (!this.#denied.has(event.data.tool.call.id)) this.#output(event);
+        return;
       case "wardrik.tool_call.denied":
         this.#show(event.data.tool);
         return this.#deny(event.data.tool.call.id, event.data.reason, event.data.decided.by);
@@ -298,7 +300,10 @@ class ChunkWriter {
     }
   }
 
+  /** Ends the call. The server also completes a denied call, as an error, which the chat doesn't show. */
   #deny(call: string, reason: string, by: string): void {
+    this.#denied.add(call);
+
     if (by === "person") {
       this.#emit({ type: "tool-output-denied", toolCallId: toolCallId(call) });
     } else {

@@ -606,6 +606,7 @@ SYNC_WORDS = {
     "await ": "",
     "AsyncIterator": "Iterator",
     "AsyncGenerator[T, None]": "Generator[T, None, None]",
+    "AsyncGenerator[str, None]": "Generator[str, None, None]",
     "AsyncGenerator[WardrikEvent, None]": "Generator[WardrikEvent, None, None]",
     "AsyncGenerator": "Generator",
     "Awaitable[str]": "str",

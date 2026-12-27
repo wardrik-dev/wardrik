@@ -4,10 +4,11 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Generator
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import closing
-from typing import Unpack
+from typing import Any, Unpack
 
+from .._chat import OnError, UIMessage, read_messages
 from .._reply import (
     Reply,
     creates_message,
@@ -18,6 +19,7 @@ from .._reply import (
     starts_run,
 )
 from ..types import Ask, WardrikEvent
+from .chat import follow_chat, write_chat
 from .operations import AgentOperations
 
 
@@ -77,3 +79,11 @@ class Agent(AgentOperations):
                 if reply := read_reply(event, id, text):
                     return reply
         raise RuntimeError("The stream ended before the run did.")
+
+    def _stream_ui_messages(
+        self, messages: Sequence[Mapping[str, Any]], on_error: OnError
+    ) -> Generator[str, None, None]:
+        return write_chat(follow_chat(self, messages), on_error)
+
+    def _load_ui_messages(self) -> list[UIMessage]:
+        return read_messages(self.timeline())
