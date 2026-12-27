@@ -122,7 +122,7 @@ defmodule WardrikDaemon.HTTPWorkersTest do
     org = agent(context, "growth", "notes", model: model(), tools: ["workers/*"])
 
     seal(context)
-    [] = WardrikDaemon.Running.reload(context.wardrik)
+    {:ok, %{"problems" => []}} = Wardrik.run(context.admin, "deployment.reload", %{})
     assert_receive {:request, %{"method" => "tools/list"}}, 5_000
 
     dirs = WardrikDaemon.Dirs.new(context.env)

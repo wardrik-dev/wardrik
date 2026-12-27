@@ -61,17 +61,13 @@ defmodule WardrikDaemon.Running do
   @doc """
   Has the daemon `name` on this node read its configuration and its agents' files again. If only the
   settings under `models` changed, the daemon applies them as it runs. If another setting changed, it
-  restarts what runs, and returns at once. Each tool worker under `workers` lists its tools again.
+  restarts what runs, and returns at once.
   """
   @spec reload(atom()) :: [String.t()]
   def reload(name) do
-    problems =
-      name
-      |> Wardrik.Instance.fetch!()
-      |> Wardrik.Declarations.reload()
-
-    :ok = Wardrik.Workers.Endpoint.list_again(name)
-    problems
+    name
+    |> Wardrik.Instance.fetch!()
+    |> Wardrik.Declarations.reload()
   end
 
   defp restart(name) do
