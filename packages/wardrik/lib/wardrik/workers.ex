@@ -163,10 +163,11 @@ defmodule Wardrik.Workers do
   @doc """
   Answers `call` without a result, for a worker that couldn't get the call to its code.
 
-    * `:unavailable` - the call didn't run, as when the worker's URL refuses the connection.
-      The call raises `Wardrik.Tool.UnavailableError`, so the agent's `:retries` apply, with the
-      same `idempotencyKey`.
-    * `:lost` - the call may have run, as when the connection breaks before the answer. The
+    * `:unavailable` - the call didn't run. For example, the worker's URL refused the
+      connection. The call goes to the next worker that offers the tool. If no other worker
+      offers it, the call raises `Wardrik.Tool.UnavailableError`, so the agent's `:retries`
+      apply, with the same `idempotencyKey`.
+    * `:lost` - the call may have run. For example, the connection broke before the answer. The
       call is retried if the tool is read-only or idempotent. Otherwise it waits on a person as
       `:in_doubt`.
   """

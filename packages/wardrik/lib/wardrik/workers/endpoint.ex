@@ -4,8 +4,8 @@ defmodule Wardrik.Workers.Endpoint do
       type: {:custom, __MODULE__, :check_url, []},
       required: true,
       doc: """
-      Where your app serves its tools, as `"https://shop.example.com/wardrik/tools"`. It must be
-      `https`, or `http` at a host that `Wardrik.HTTPHosts` allows.
+      Where your app serves its tools, such as `"https://shop.example.com/wardrik/tools"`. The URL
+      must be `https`, or `http` at a host that `Wardrik.HTTPHosts` allows.
       """
     ],
     secret: [
@@ -19,25 +19,25 @@ defmodule Wardrik.Workers.Endpoint do
       required: true,
       doc: """
       Signs each request, as [Standard Webhooks](https://www.standardwebhooks.com/) specifies. A
-      string, as `"whsec_..."`, or `{:secret, name}` from the deployment's secrets. A list signs
-      with each secret, so that you can rotate: list the new secret and the old one, change your
-      app to the new one, then remove the old one.
+      string, such as `"whsec_..."`, or `{:secret, name}` from the deployment's secrets. A list
+      signs with each secret, so that you can rotate: list the new secret and the old one, change
+      your app to the new one, then remove the old one.
       """
     ],
     scope: [
       type: {:struct, Wardrik.Scope},
       required: true,
       doc: """
-      Who the worker is, as `MyApp.AgentRuntime.as("app:shop")`. It serves the agents that your
-      authorizer lets this scope `agent.serve`, as a worker connected with this scope would.
+      Who the worker is, such as `MyApp.AgentRuntime.as("app:shop")`. It serves the agents that
+      your authorizer lets this scope `agent.serve`.
       """
     ],
     authenticator: [
       type: :mod_arg,
       doc: """
       A `Wardrik.HTTP.Authenticator` whose `c:Wardrik.HTTP.Authenticator.name_principal/2` names
-      each call's principal in `_meta.principal`, as for a connected worker. The principal's ID
-      unless set.
+      each call's principal in `_meta.principal`. Without it, `_meta.principal` carries the
+      principal's ID.
       """
     ]
   ]
@@ -88,7 +88,7 @@ defmodule Wardrik.Workers.Endpoint do
     4. Another `5xx`, a `200` whose body isn't JSON, or a connection that breaks before the
        answer: the call may have run. It is retried if the tool is read-only or idempotent.
        Otherwise it waits on a person as `:in_doubt`.
-    5. Any other status: the worker refused the call, as in 2, with the status as its reason.
+    5. Any other status: the worker refused the call. The status is its reason.
 
   When Wardrik stops waiting on a call, it closes the call's connection. Answer each call within
   the tool's timeout, 60 seconds unless the tool's `_meta.timeoutMs` says otherwise.
@@ -141,7 +141,7 @@ defmodule Wardrik.Workers.Endpoint do
           name_principal: (Authenticator.Name.t() -> String.t())
         }
 
-  @doc "Returns the options of one endpoint, as a `NimbleOptions` schema."
+  @doc "Returns the `NimbleOptions` schema of one endpoint's options."
   @spec schema() :: keyword()
   def schema, do: @options
 
@@ -379,8 +379,9 @@ defmodule Wardrik.Workers.Endpoint do
   end
 
   @doc """
-  Lists the tools at `url`, signing each request with `secrets`, as an endpoint lists them. Follows
-  `nextCursor` for up to #{@pages} pages. Checks such as `wardrik doctor` use it.
+  Lists the tools at `url` and signs each request with `secrets`. An endpoint lists its tools the
+  same way. The list follows `nextCursor` for up to #{@pages} pages. Checks such as
+  `wardrik doctor` use it.
 
       Wardrik.Workers.Endpoint.list_tools("https://shop.example.com/wardrik/tools", ["whsec_..."])
       #=> {:ok, [%{"name" => "refund_order", ...}]}

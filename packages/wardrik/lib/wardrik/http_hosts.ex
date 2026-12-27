@@ -5,13 +5,13 @@ defmodule Wardrik.HTTPHosts do
 
   A URL may use `http` in these cases:
 
-    1. Its host is `localhost`, or ends in `.svc` or `.cluster.local`, as a service in the same
-       cluster is named.
+    1. Its host is `localhost`, or ends in `.svc` or `.cluster.local`. Services in the same
+       cluster have names that end this way.
     2. Its host is a private or loopback address, or resolves only to such addresses:
        `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, `::1` and `fc00::/7`.
-    3. Its host matches a pattern of the `:http_hosts` option. A pattern is a host, as
-       `tools.internal`, or a host that starts with `*.`, as `*.corp.example`, which matches every
-       host that ends in `.corp.example`.
+    3. Its host matches a pattern of the `:http_hosts` option. A pattern is a host, such
+       as `tools.internal`, or a host that starts with `*.`, such as `*.corp.example`. The pattern
+       `*.corp.example` matches every host that ends in `.corp.example`.
 
   Every other `http` URL is refused, with a message that says to use `https` or to add the host to
   `http_hosts`. An `https` URL is always allowed.

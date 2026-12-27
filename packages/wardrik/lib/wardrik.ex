@@ -369,8 +369,8 @@ defmodule Wardrik do
               default: [],
               doc: """
               Hosts that a worker's URL may reach over plain `http`, beyond private addresses and
-              cluster services, as `["tools.internal", "*.corp.example"]`. Restart the instance to
-              change them. See `Wardrik.HTTPHosts`.
+              cluster services, such as `["tools.internal", "*.corp.example"]`. Restart the
+              instance to change them. See `Wardrik.HTTPHosts`.
               """
             ],
             egress: [

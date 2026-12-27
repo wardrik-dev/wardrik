@@ -106,7 +106,7 @@ defmodule Wardrik.Triggers.Webhook do
 
   ## Options
 
-    * `:now` - the time to sign at, as a `DateTime`. The current time unless set.
+    * `:now` - the `DateTime` to sign at. The current time unless set.
   """
   @spec sign([String.t(), ...], String.t(), now: DateTime.t()) :: [{String.t(), String.t()}]
   def sign([_first | _rest] = secrets, body, opts) do
