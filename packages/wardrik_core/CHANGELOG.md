@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `WardrikCore.move/3` is reliable on a cluster. It runs the move on the node where the agent
+  runs, so it reads the state that node saved as the agent stopped, instead of a copy from before
+  the stop. It tries the move again, up to three times, when the target's registry still names the
+  agent's last process. If the move fails anyway, an agent that was running starts again on the
+  node it ran on, instead of staying stopped. `WardrikCore.Servers.rehome_child/3` does the move.
+- `Wardrik.Reason` puts a failed move's reasons into words, such as "Another process still holds
+  its name. Try again in a moment.", instead of "It failed for an unknown reason".
+
 - An agent stopped while a call that a person let run is running now says that it waits on that
   call again. The agent still asks for the call again when it starts, because the call may have
   run. Before, nothing showed the waiting call: lists showed the agent idle and its new messages

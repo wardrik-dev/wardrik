@@ -25,6 +25,28 @@ defmodule Wardrik.ReasonTest do
              "connection refused"
   end
 
+  test "a move that failed says why, in words" do
+    held = {self(), nil}
+
+    assert Reason.message({:already_started, held}) ==
+             "Another process still holds its name. Try again in a moment."
+
+    assert Reason.message({:shutdown_call_failed, {:noproc, {GenServer, :call, []}}}) ==
+             "It stopped before it could be asked to stop. Try again in a moment."
+
+    assert Reason.message({:rehome_reservation_lost, %{}}) ==
+             "Another node started it again first. Try again in a moment."
+
+    assert Reason.message({:erpc, :noconnection}) ==
+             "The other node couldn't be reached. Try again in a moment."
+
+    assert Reason.message({:badrpc, :nodedown}) ==
+             "The other node couldn't be reached. Try again in a moment."
+
+    assert Reason.message({:badrpc, {:EXIT, {%RuntimeError{}, []}}}) ==
+             "It crashed on the other node. Try again in a moment."
+  end
+
   test "an HTTP status is shown as one" do
     assert Reason.message({:http, 503}) == "HTTP 503"
 

@@ -88,6 +88,23 @@ defmodule Wardrik.Reason do
       "Every node runs as many agents as its limits allow. Try again once some agents sleep, or " <>
         "raise the limits."
 
+  def message({:already_started, _holder}),
+    do: "Another process still holds its name. Try again in a moment."
+
+  def message({:shutdown_call_failed, _reason}),
+    do: "It stopped before it could be asked to stop. Try again in a moment."
+
+  def message({:rehome_reservation_lost, _claim}),
+    do: "Another node started it again first. Try again in a moment."
+
+  def message({:erpc, _reason}), do: "The other node couldn't be reached. Try again in a moment."
+
+  def message({:badrpc, {:EXIT, _reason}}),
+    do: "It crashed on the other node. Try again in a moment."
+
+  def message({:badrpc, _reason}),
+    do: "The other node couldn't be reached. Try again in a moment."
+
   def message({:http, status}) when is_integer(status), do: "HTTP #{status}"
 
   def message({:http, status, url}) when is_integer(status) and is_binary(url),
