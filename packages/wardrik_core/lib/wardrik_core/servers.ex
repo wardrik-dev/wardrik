@@ -22,10 +22,13 @@ defmodule WardrikCore.Servers do
   @typedoc "A durable server's module and its `:key` and `:initial_state`."
   @type child() :: {module(), keyword()}
 
-  @doc "Starts `child` under `supervisor`. Fails if a process already holds its key."
-  @spec start_child(atom(), child()) :: {:ok, {pid(), term()}} | {:error, term()}
-  def start_child(supervisor, child),
-    do: start(child, fn -> DurableServer.Supervisor.start_child(supervisor, child) end)
+  @doc """
+  Starts `child` under `supervisor`. Fails if a process already holds its key. `opts` go to
+  `DurableServer.Supervisor.start_child/3`, such as `:timeout`.
+  """
+  @spec start_child(atom(), child(), keyword()) :: {:ok, {pid(), term()}} | {:error, term()}
+  def start_child(supervisor, child, opts \\ []),
+    do: start(child, fn -> DurableServer.Supervisor.start_child(supervisor, child, opts) end)
 
   @doc "Returns the process that holds `child`'s key under `supervisor`, and starts it if none does."
   @spec ensure_started_child(atom(), child()) :: {:ok, {pid(), term()}} | {:error, term()}
