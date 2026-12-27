@@ -160,7 +160,7 @@ defmodule Wardrik.Triggers.Trigger do
          prompt_file: fields["prompt_file"],
          webhook: webhook,
          ask_in: fields["ask_in"],
-         timezone: Map.get(fields, "timezone", zone),
+         timezone: read_zone(fields, clock, zone),
          overlap: overlap,
          missed: missed,
          history: history,
@@ -350,6 +350,12 @@ defmodule Wardrik.Triggers.Trigger do
   end
 
   defp timezone(_fields, _clock), do: :ok
+
+  defp read_zone(fields, clock, zone) do
+    if Clock.instant?(clock),
+      do: "Etc/UTC",
+      else: Map.get(fields, "timezone", zone)
+  end
 
   defp prompt(%{"prompt" => prompt}) when is_binary(prompt), do: :ok
   defp prompt(%{"prompt_file" => file}) when is_binary(file), do: :ok

@@ -203,6 +203,7 @@ defmodule Wardrik.Triggers.Scheduler do
           "#{agent_id}'s trigger #{name} didn't run, because it doesn't read: #{why}"
         )
 
+        Records.update(settings.store, [agent_id: agent_id, name: name], &clear_next/1)
         disarm(state, key)
     end
   end
@@ -235,6 +236,8 @@ defmodule Wardrik.Triggers.Scheduler do
         due(state, key)
     end
   end
+
+  defp clear_next(record), do: Map.put(record, "next_at", nil)
 
   defp following(%Trigger{clock: {:at, _at}}, _now), do: nil
   defp following(trigger, now), do: upcoming(trigger, now)
