@@ -31,6 +31,14 @@ defmodule Wardrik.Server do
   """
   @callback offer(Wardrik.Scope.t(), tools :: [map()]) :: :ok | {:error, term()}
 
+  @doc """
+  Offers the app rules that a worker answers, by name. The calling process then receives
+  `{Wardrik.Workers, :decide, call, body}` for each call that one of them decides, where `body` is
+  the `call_decide` schema's body, and `{Wardrik.Workers, :cancel, call}` when the deployment stops
+  waiting. An empty list offers none.
+  """
+  @callback offer_app_rules(Wardrik.Scope.t(), names :: [String.t()]) :: :ok | {:error, term()}
+
   @doc "Answers the worker's `call` with the JSON-RPC `message`."
   @callback answer(call :: term(), message :: map()) :: :ok
 end

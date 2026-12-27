@@ -5,6 +5,9 @@
 - The schemas `call_decide` and `call_decision`: what the deployment sends an app rule about a tool
   call, and what the app rule answers. A decision gains `app_rule`, the name of the app rule that
   decided, in place of `rule` when an app rule decided.
+- Breaking: `Wardrik.Server` gains the callback `offer_app_rules/2`, which offers the app rules
+  that a tool worker answers. A server that doesn't take tool workers returns an error, as its
+  `offer/2` does.
 
 ## 0.1.23 (2026-12-27)
 
