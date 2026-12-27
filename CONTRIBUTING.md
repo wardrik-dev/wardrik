@@ -19,6 +19,7 @@ pull requests. They apply to people and to coding agents.
 | `docs/` | The source of [docs.wardrik.tech](https://docs.wardrik.tech). |
 
 Each Elixir package is its own Hex package, with its own version and CHANGELOG.
+[VERSIONING.md](VERSIONING.md) says what a release promises and how changelogs are written.
 
 ## Develop
 
