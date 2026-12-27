@@ -1,7 +1,8 @@
 name: Release
 
 # Runs scripts/release.sh --go when a change to a package's version reaches main, as a release
-# pull request does. The script publishes each package whose version isn't on Hex, npm or PyPI yet, and
+# pull request does. The script publishes each package whose version isn't on Hex, npm, PyPI or
+# RubyGems yet, and
 # tags it <name>-v<version>; it skips what is already published and tagged, so a rerun after a
 # failure finishes the release. Run it by hand from the Actions tab to rerun it.
 #
@@ -23,8 +24,11 @@ name: Release
 #
 # The tags are pushed with the App's token, not GITHUB_TOKEN, because a tag pushed with
 # GITHUB_TOKEN starts no workflow, and a wardrik_daemon-v* tag must start the daemon's.
-# The SDKs publish to npm and PyPI by trusted publishing, which npmjs.com and pypi.org allow for this
-# workflow.
+# The SDKs publish to npm, PyPI and RubyGems by trusted publishing, which npmjs.com, pypi.org and
+# rubygems.org allow for this workflow in the environment `release`. For RubyGems,
+# configure-rubygems-credentials trades the job's OIDC token for a key that expires within the hour,
+# so no RubyGems key is stored. The variable RUBYGEMS_OWNER, the handle or ID of the account that
+# owns the gem, is needed only for the gem's first release, through a pending trusted publisher.
 
 on:
   push:
@@ -34,6 +38,7 @@ on:
       - extensions/*/mix.exs
       - sdk/typescript/package.json
       - sdk/python/pyproject.toml
+      - sdk/ruby/lib/wardrik/version.rb
   workflow_dispatch:
 
 permissions:
@@ -73,6 +78,26 @@ jobs:
           registry-url: https://registry.npmjs.org
 
       - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Find whether the Ruby SDK's version is on RubyGems
+        id: gem
+        run: |
+          version=$(grep -m1 -oE 'VERSION = "[^"]+"' sdk/ruby/lib/wardrik/version.rb | cut -d'"' -f2)
+          if curl -fsS "https://rubygems.org/api/v2/rubygems/wardrik/versions/$version.json" >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.gem.outputs.publish == 'true'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+
+      - if: steps.gem.outputs.publish == 'true'
+        uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: ${{ vars.RUBYGEMS_OWNER }}
 
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@latest

@@ -1,0 +1,8 @@
+waiting:
+  user: ana
+  role: assistant
+  content: "I'll save that note."
+  status: waiting
+  run: run1
+  cursor: c11
+  interrupts: [{"id": "call_1", "name": "write_file", "message": "write_file needs your approval.", "arguments": {"path": "notes.txt"}}]

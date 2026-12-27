@@ -40,6 +40,7 @@ bumps only the packages that changed.
 | The server, `wardrik_daemon` | [packages/wardrik_daemon/CHANGELOG.md](packages/wardrik_daemon/CHANGELOG.md) |
 | The TypeScript SDK, `@wardrik/sdk` | [sdk/typescript/CHANGELOG.md](sdk/typescript/CHANGELOG.md) |
 | The Python SDK, `wardrik` | [sdk/python/CHANGELOG.md](sdk/python/CHANGELOG.md) |
+| The Ruby SDK, `wardrik` | [sdk/ruby/CHANGELOG.md](sdk/ruby/CHANGELOG.md) |
 | Each other package | `CHANGELOG.md` in the package's directory under `packages/` or `extensions/` |
 
 - Every change that users can notice has a line in the changelog of each package that it changes.

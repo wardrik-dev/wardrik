@@ -1,0 +1,15 @@
+body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1rem; color: #1f2328; }
+header { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+header nav { display: flex; gap: 1rem; }
+header form { display: inline; }
+.message { padding: 0.75rem 1rem; border-radius: 0.75rem; margin: 0.5rem 0; }
+.message.user { background: #eef2ff; margin-left: 4rem; }
+.message.assistant { background: #f6f8fa; margin-right: 4rem; }
+.content { white-space: pre-wrap; }
+.status { color: #59636e; font-size: 0.9rem; }
+.interrupt { border-top: 1px solid #d1d9e0; margin-top: 0.5rem; padding-top: 0.5rem; }
+.interrupt form { display: inline-block; margin-right: 0.5rem; }
+.interrupt pre { background: #fff; padding: 0.5rem; overflow-x: auto; }
+textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; }
+button, input[type="submit"] { font: inherit; padding: 0.4rem 0.9rem; cursor: pointer; }
+.deny { background: #fff0f0; }

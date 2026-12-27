@@ -1,0 +1,17 @@
+<%= tag.div id: dom_id(message), class: ["message", message.role, message.status] do %>
+  <div id="<%= dom_id(message) %>_content" class="content"><%= message.content %></div>
+  <% if message.streaming? && message.content.blank? %>
+    <div class="status">Thinking…</div>
+  <% end %>
+  <% message.interrupts.each do |interrupt| %>
+    <div class="interrupt">
+      <p><%= interrupt["message"] %></p>
+      <pre><%= JSON.pretty_generate(interrupt["arguments"] || {}) %></pre>
+      <%= button_to "Approve", approve_message_interrupt_path(message, interrupt["id"]) %>
+      <%= button_to "Deny", deny_message_interrupt_path(message, interrupt["id"]), class: "deny" %>
+    </div>
+  <% end %>
+  <% if message.status == "failed" %>
+    <div class="status">The agent couldn't answer.</div>
+  <% end %>
+<% end %>
