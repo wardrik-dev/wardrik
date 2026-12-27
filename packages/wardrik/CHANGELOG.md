@@ -9,6 +9,15 @@
   token, a tool turn used 34 ms of node CPU instead of 466 ms, and the cluster ran 144 tool turns a
   second instead of 11.
   `Wardrik.Workers.offer/3` now returns once the node's index lists the offer.
+- A tool worker's connection authenticates its request again before it sends each call, and at
+  every 4th ping instead of every ping, so every minute at the default `:keepalive`. A worker
+  whose token is revoked gets no call after the revocation: the call goes to the next worker that
+  offers the tool, and the socket closes with `1008`. If no other worker offers the tool, the
+  model reads that the worker's credentials no longer work. An idle worker whose token is revoked
+  is closed within a minute instead of 15 seconds. A ping collects the connection's garbage only
+  if the worker sent 16 KiB or more since the last collection.
+  On a local three-node cluster with 10,000 idle workers, Postgres used 0.02 to 0.03 cores for
+  them instead of 0.09 to 0.11. The nodes' CPU for them stayed within the measurement's noise.
 - A timeline read with both `before` and `through` returns the items that both allow, so the older
   of the two items decides where the page starts. Before, `Wardrik.EventLog.Timeline.page/2`
   returned an empty page when the `through` item was newer than the `before` item, and
