@@ -374,9 +374,9 @@ export interface TriggerPaused {
 export interface Decision {
   effect: "allow" | "ask" | "deny";
   /**
-   * rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content.
+   * rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content, tool when the tool itself asked a person to confirm the call.
    */
-  cause: "rule" | "no_rule" | "judge" | "label";
+  cause: "rule" | "no_rule" | "judge" | "label" | "tool";
   /**
    * The prompt or refusal. Absent for an allow.
    */
@@ -1047,6 +1047,12 @@ export interface Ask2 {
    * Whether a new conversation is private to the sender. A message that starts a conversation directly, not through a channel, a trigger or another agent, makes it private without this. A message in an existing conversation ignores it.
    */
   private?: boolean;
+  /**
+   * Data that your app attaches to the message for its own tools, such as the ID of the account that the person works in. The model doesn't read it. A tool worker gets it with each call in the run that the message starts.
+   */
+  metadata?: {
+    [k: string]: unknown;
+  };
   /**
    * What the app that sends the message knows about what the person is doing, such as the page they are on. The agent reads it after the message. The conversation, and its title, show only the message.
    */
@@ -3973,7 +3979,7 @@ export interface ToolCallCompletedData {
   cost?: Cost;
 }
 /**
- * A policy allowed a tool call, refused it, or held it for a person. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.
+ * A policy allowed a tool call, refused it, or held it for a person, or the tool asked a person to confirm the call. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.
  */
 export interface ToolCallDecidedData {
   tool: Tool;

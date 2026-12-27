@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A message to ask takes `metadata`, data that your app attaches for its own tools. The model doesn't
+  read it, and a tool worker gets it with each call in the run.
+- A decision's `cause` can be `tool`: the tool itself asked a person to confirm the call.
+
 ## 0.1.2 (2026-12-27)
 
 - The event type `wardrik.interrupt.decided`, which the audit log has for each approval and denial.
