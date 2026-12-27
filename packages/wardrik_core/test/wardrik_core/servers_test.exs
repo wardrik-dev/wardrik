@@ -34,6 +34,25 @@ defmodule WardrikCore.ServersTest do
     assert log =~ "the registry still names its last process"
   end
 
+  test "starts again a server that stopped before the start could watch it" do
+    lost = :counters.new(1, [])
+
+    stub(DurableServer.Supervisor, :ensure_started_child, fn supervisor, child ->
+      start_once_lost(lost, supervisor, child)
+    end)
+
+    child = {WardrikCore.Agent, key: "agents/lost", initial_state: %{}}
+
+    log =
+      capture_log(fn ->
+        assert {:ok, {pid, _meta}} = WardrikCore.Servers.ensure_started_child(Holder, child)
+        assert pid == self()
+      end)
+
+    assert :counters.get(lost, 1) == 1
+    assert log =~ "agents/lost"
+  end
+
   test "gives back any other failure unchanged" do
     stub(DurableServer.Supervisor, :ensure_started_child, fn _supervisor, _child ->
       {:error, :timeout}
@@ -41,6 +60,17 @@ defmodule WardrikCore.ServersTest do
 
     child = {WardrikCore.Agent, key: "nobody", initial_state: %{}}
     assert WardrikCore.Servers.ensure_started_child(ServersTest, child) == {:error, :timeout}
+  end
+
+  defp start_once_lost(lost, _supervisor, _child) do
+    case :counters.get(lost, 1) do
+      0 ->
+        :counters.add(lost, 1, 1)
+        {:error, :noproc}
+
+      _later ->
+        {:ok, {self(), nil}}
+    end
   end
 
   defp register_once_taken(taken, args) do
