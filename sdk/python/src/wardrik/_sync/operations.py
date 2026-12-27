@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import builtins
+from collections.abc import Iterator
 from typing import Unpack
 
 from .. import types
@@ -1193,14 +1194,14 @@ class PersonOperations:
     def __init__(self, runner: Runner) -> None:
         self._runner = runner
 
-    def export(self, owner: str) -> None:
+    def export(self, owner: str) -> Iterator[types.PersonalDataLine]:
         """Export a person's data.
 
         Returns everything the deployment holds about one person, as lines of JSON. The first line is {"wardrik_personal_data": 1, "person": ..., "exported_at": ...}, and the last line is {"end": true}; an export without the last line isn't whole. Each line between has a type: token (its name and expiry), agent (with its definition), conversation (with its timeline), file, knowledge, secret (its name and kind, never its value), owned (the kind and name of a setting the person saved), suggestion, run, installation, shared_conversation (a reference to a shared conversation the person started) and audit (an entry where the person acted, or an app acted for them). The person may export their own data, and so may an app acting for them; only an admin may export another person's. The owner must be a person, as acme%2F%40ana, or me.
 
         Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
         """
-        self._runner.call("person.export", {"owner": owner})
+        return self._runner.read_lines("person.export", {"owner": owner})
 
     def erase(self, owner: str) -> types.Erasure:
         """Erase a person's data.

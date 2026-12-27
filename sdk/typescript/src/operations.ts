@@ -73,6 +73,7 @@ import type {
   PackPreview,
   PairingInput,
   PasswordInput,
+  PersonalDataLine,
   Policies,
   PolicyCheck,
   PolicyEntry,
@@ -967,6 +968,7 @@ export const operations = {
     path_params: ["owner"],
     query: [],
     body: false,
+    lines: true,
   },
   "person.erase": {
     method: "DELETE",
@@ -1738,7 +1740,7 @@ export interface Outputs {
   "docs.search": DocsPages["pages"];
   "docs.read": DocsPage;
   "computers.prepare": Computer;
-  "person.export": void;
+  "person.export": AsyncIterable<PersonalDataLine>;
   "person.erase": Erasure;
 }
 
@@ -3701,8 +3703,8 @@ export class PersonOperations {
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
-  export(owner: string, options: CallOptions = {}): Promise<Outputs["person.export"]> {
-    return this.#runner.call("person.export", { owner }, options);
+  export(owner: string, options: CallOptions = {}): Outputs["person.export"] {
+    return this.#runner.lines("person.export", { owner }, options);
   }
 
   /**

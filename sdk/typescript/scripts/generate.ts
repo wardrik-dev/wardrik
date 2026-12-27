@@ -227,6 +227,8 @@ interface Operation {
   output: string | undefined;
   unwrap: string | undefined;
   stream: boolean;
+  /** Whether it answers lines of JSON, which the method returns one by one. */
+  lines: boolean;
 }
 
 const tsType = (schema: Schema): string => {
@@ -260,7 +262,10 @@ const answered = (operation: Schema): Schema | undefined => {
   const [, response] = Object.entries(
     operation.responses as Record<string, Schema>,
   ).find(([code]) => code.startsWith("2"))!;
-  return response.content?.["application/json"]?.schema;
+  return (
+    response.content?.["application/json"]?.schema ??
+    response.content?.["application/x-ndjson"]?.schema
+  );
 };
 
 // The schema a reference names, in the protocol or the daemon's document.
@@ -329,6 +334,7 @@ for (const document of [openapi, daemon]) {
         output: output?.$ref && titleOf(output.$ref),
         unwrap: unwrapped(output),
         stream: "text/event-stream" in (ok.content ?? {}),
+        lines: "application/x-ndjson" in (ok.content ?? {}),
       });
     }
   }
@@ -380,6 +386,7 @@ const inputType = (operation: Operation, params: Param[]): string => {
 };
 
 const outputType = (operation: Operation): string => {
+  if (operation.lines) return `AsyncIterable<${operation.output}>`;
   if (operation.output === undefined) return "void";
   if (operation.unwrap === undefined) return operation.output;
   return `${operation.output}[${JSON.stringify(operation.unwrap)}]`;
@@ -401,6 +408,7 @@ const table = operations
       body: operation.body !== undefined,
       ...(operation.unwrap ? { unwrap: operation.unwrap } : {}),
       ...(operation.stream ? { stream: true } : {}),
+      ...(operation.lines ? { lines: true } : {}),
     };
     return `  ${JSON.stringify(operation.id)}: ${JSON.stringify(entry)},`;
   })
@@ -481,6 +489,13 @@ const agentOnly = (
 const call = (operation: Operation, name: string, bound: string[]): string => {
   const { args, value } = signature(operation, bound, queryParams(operation));
   const id = JSON.stringify(operation.id);
+
+  if (operation.lines)
+    return (
+      doc(operation, "  ", agentOnly(operation, bound)) +
+      `  ${name}(${[...args, "options: CallOptions = {}"].join(", ")}): Outputs[${id}] {\n` +
+      `    return this.#runner.lines(${id}, ${value}, options);\n  }\n`
+    );
 
   return (
     doc(operation, "  ", agentOnly(operation, bound)) +

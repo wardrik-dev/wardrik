@@ -1316,8 +1316,7 @@
             "content": {
               "application/x-ndjson": {
                 "schema": {
-                  "type": "object",
-                  "description": "One line of the export."
+                  "$ref": "#/components/schemas/personal_data_line"
                 }
               }
             }
@@ -4162,6 +4161,30 @@
           "kept"
         ],
         "additionalProperties": false
+      },
+      "personal_data_line": {
+        "type": "object",
+        "description": "One line of a person's export. The first line has wardrik_personal_data, person and exported_at. Each line after it has a type, such as conversation or secret, and the fields of that type.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "What the line holds: token, agent, conversation, file, knowledge, secret, owned, suggestion, run, installation, shared_conversation or audit."
+          },
+          "wardrik_personal_data": {
+            "type": "integer",
+            "description": "The export's format, 1. Only the first line has it."
+          },
+          "person": {
+            "type": "string",
+            "description": "The person, as acme/@ana. Only the first line has it."
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the export was made. Only the first line has it."
+          }
+        },
+        "additionalProperties": true
       }
     }
   }

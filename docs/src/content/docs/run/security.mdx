@@ -5,6 +5,8 @@ sidebar:
   order: 5
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Wardrik runs on your own machine or cluster, and it keeps its data in the store that you configure.
 The daemon doesn't report usage, send analytics, or tell Wardrik's maintainers anything about your
 deployment. Data leaves your deployment only for the services that you connect.
@@ -138,6 +140,56 @@ When `person erase` returns, the store holds nothing of the person except these:
   lists each one under `kept`. Clear it with `wardrik agent clear AGENT --conversation ID`.
 - Other people's records keep the person's ID where the person took part: a shared conversation's
   first sender, and the author of a shared knowledge file that an org owns.
+
+An app can export and erase the data of the person it acts for with an [SDK](/build/http-api/#with-an-sdk). The
+export arrives one line at a time, so your app can write it to a file without holding all of it in
+memory. In each example, `wardrik` is a client with an app token, and `userId` is the person's ID
+in your app:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+import { createWriteStream } from "node:fs";
+
+const file = createWriteStream(`export-${userId}.ndjson`);
+for await (const line of wardrik.as(userId).exportData()) file.write(JSON.stringify(line) + "\n");
+file.end();
+
+const { removed, kept } = await wardrik.as(userId).eraseData();
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import json
+
+with open(f"export-{user_id}.ndjson", "w") as file:
+    for line in wardrik.as_user(user_id).export_data():
+        file.write(json.dumps(line) + "\n")
+
+erasure = wardrik.as_user(user_id).erase_data()
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+File.open("export-#{user_id}.ndjson", "w") do |file|
+  client.as(user_id).export_data { |line| file.puts(JSON.generate(line.to_h)) }
+end
+
+erasure = client.as(user_id).erase_data
+```
+
+</TabItem>
+</Tabs>
+
+- If an export ends before its last line, reading it raises an error, so a loop that finishes has
+  read the whole export.
+- The erasure says how many of each kind of record it removed, under `removed`, and what it kept
+  and why, under `kept`.
 
 Give the daemon an opaque ID for each person, such as `cust_42` in `Wardrik-User`, not an email
 address or a name. Then the ID that stays in the audit and in other people's records doesn't say

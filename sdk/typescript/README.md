@@ -209,6 +209,23 @@ await wardrik.run("agent.ask", { agent: "agt_support", conversation: "C1", conte
 * A response with one field resolves to that field, so `interrupts.list` resolves to the list.
 * `wardrik.run(id, input)` runs any operation by its ID.
 
+## Export and erase a person's data
+
+With an app token, `exportData` reads everything the deployment holds about the person a client
+acts for, one line at a time, and `eraseData` deletes it:
+
+```ts
+const lines = [];
+for await (const line of wardrik.as("cust_42").exportData()) lines.push(line);
+
+const { removed, kept } = await wardrik.as("cust_42").eraseData();
+```
+
+* A secret's line has its name and kind, never its value.
+* If the export ends before its last line, iterating throws a `TypeError`.
+* `removed` counts what the erasure deleted, and `kept` lists what it kept and why. Calling
+  `eraseData` again removes nothing more.
+
 ## Events
 
 Continue with the client and agent above. This stream runs for 30 seconds:

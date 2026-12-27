@@ -314,6 +314,7 @@ __all__ = [
     "PersonErasedDataPerson",
     "PersonErasedDataPersonRemoved",
     "PersonErasedEvent",
+    "PersonalDataLine",
     "Policies",
     "PolicyCheck",
     "PolicyEntry",
@@ -5318,6 +5319,22 @@ class Erasure(TypedDict):
 
     kept: list[ErasureKeptItem]
     """What erasing left, and why."""
+
+
+class PersonalDataLine(TypedDict):
+    """One line of a person's export. The first line has wardrik_personal_data, person and exported_at. Each line after it has a type, such as conversation or secret, and the fields of that type."""
+
+    type: NotRequired[str]
+    """What the line holds: token, agent, conversation, file, knowledge, secret, owned, suggestion, run, installation, shared_conversation or audit."""
+
+    wardrik_personal_data: NotRequired[int]
+    """The export's format, 1. Only the first line has it."""
+
+    person: NotRequired[str]
+    """The person, as acme/@ana. Only the first line has it."""
+
+    exported_at: NotRequired[str]
+    """When the export was made. Only the first line has it."""
 
 
 class EventEnvelope(TypedDict):

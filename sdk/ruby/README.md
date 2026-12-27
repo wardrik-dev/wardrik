@@ -518,6 +518,26 @@ customer.agent(assistant.id).reply("What can you do?")
 - [App tokens](https://docs.wardrik.tech/run/orgs/#app-tokens-act-for-your-own-users) explains how
   to set up the org.
 
+## Export and erase a person's data
+
+`export_data` yields everything the deployment holds about the person a client acts for, one line
+at a time, and `erase_data` deletes it:
+
+```ruby
+File.open("export-cust_42.ndjson", "w") do |file|
+  customer.export_data { |line| file.puts(JSON.generate(line.to_h)) }
+end
+
+erasure = customer.erase_data
+erasure.removed.agents # => 1
+```
+
+- A secret's line has its name and kind, never its value.
+- Without a block, `export_data` returns an Enumerator that reads the export when you iterate it.
+- If the export ends before its last line, reading it raises `Wardrik::APIConnectionError`.
+- `erasure.removed` counts what the erasure deleted, and `erasure.kept` lists what it kept and why.
+  Calling `erase_data` again removes nothing more.
+
 ## Stream in Rails
 
 The gem has no Rails dependency, and Rails needs no extra code from it. There are two ways to

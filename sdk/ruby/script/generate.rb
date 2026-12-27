@@ -89,7 +89,8 @@ def read_operations
           body: operation.key?("requestBody"),
           unwrap: find_unwrap(properties),
           page: find_page(properties),
-          stream: (success["content"] || {}).key?("text/event-stream")
+          stream: (success["content"] || {}).key?("text/event-stream"),
+          lines: (success["content"] || {}).key?("application/x-ndjson")
         }
       end
     end
@@ -121,6 +122,7 @@ def write_doc(operation, indent, positional, note = nil)
   lines += ["", SERVED] if operation[:daemon]
   lines += ["", *positional.map { |name| "@param #{name} [String]" }, "@param input [Hash] the operation's other fields"]
   lines << "@return [Wardrik::Page]" if operation[:page]
+  lines << "@return [Enumerator<Wardrik::Record>] each line of the answer, read as it arrives" if operation[:lines]
   write_comment(lines, indent)
 end
 
@@ -134,7 +136,8 @@ def write_entry(operation)
     body: operation[:body],
     unwrap: operation[:unwrap],
     page: operation[:page],
-    stream: operation[:stream]
+    stream: operation[:stream],
+    lines: operation[:lines]
   }
   fields = entry.map { |key, value| "#{key}: #{value.inspect}" }.join(", ")
   "    #{operation[:id].inspect} => {#{fields}}.freeze"

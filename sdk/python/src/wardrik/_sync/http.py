@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any
@@ -43,6 +44,33 @@ class Http:
                 response.status_code, response.content, response.headers.get("request-id")
             )
         return read_answer(id, response.content)
+
+    def read_lines(self, id: str, request: Request) -> Iterator[Any]:
+        """Send the request of the operation `id`, and yield each line of JSON it answers.
+
+        The answer's last line, `{"end": true}`, says that the answer is whole, so it isn't
+        yielded. If the answer ends without it, this raises `ValueError`.
+        """
+        ended = False
+        with self.client.stream(
+            request.method,
+            self.server.url + request.path,
+            params=encode_query(request.query),
+            headers=self._headers,
+        ) as response:
+            if response.status_code >= 400:
+                body = response.read()
+                raise read_error(response.status_code, body, response.headers.get("request-id"))
+            for text in response.iter_lines():
+                if not text:
+                    continue
+                line = json.loads(text)
+                if line == {"end": True}:
+                    ended = True
+                else:
+                    yield line
+        if not ended:
+            raise ValueError(f"The answer to {id} ended before its last line.")
 
     @contextmanager
     def open_stream(

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from types import TracebackType
 from typing import Any, Self
 
 import httpx2
 
+from .. import types
 from .._request import read_server
 from .._tools import TOOL, Function, Tool
 from .._worker import Worker
@@ -88,6 +89,30 @@ class AsyncWardrik(AsyncOperations):
             name=self._name,
             http_client=self._http.client,
         )
+
+    def export_data(self) -> AsyncIterator[types.PersonalDataLine]:
+        """Yield what the deployment holds about the person this client acts for, line by line.
+
+            async for line in wardrik.as_user(session.user_id).export_data():
+                lines.append(line)
+
+        The first line names the person, and each line after it has a `type`, such as
+        `conversation` or `secret`. A secret's line has its name and kind, never its value. If the
+        export ends before its last line, iterating raises `ValueError`, so a loop that finishes
+        has read the whole export.
+        """
+        return self.person.export("me")
+
+    async def erase_data(self) -> types.Erasure:
+        """Delete everything the deployment holds about the person this client acts for.
+
+            erasure = await wardrik.as_user(session.user_id).erase_data()
+
+        It deletes their tokens, agents, private conversations, secrets, saved settings, knowledge
+        and workflow runs. It returns how many of each it removed, and what it kept and why.
+        Calling it again removes nothing more.
+        """
+        return await self.person.erase("me")
 
     def agent(self, id: str, *, conversation: str | None = None) -> AsyncAgent:
         """Return an agent, or one of its conversations. Makes no request.

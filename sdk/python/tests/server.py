@@ -114,3 +114,17 @@ def stream(*events: Any) -> Answer:
         handler.close_connection = True
 
     return write
+
+
+def lines(*rows: Any) -> Answer:
+    """Write each row as a line of JSON, then end the answer."""
+
+    def write(handler: BaseHTTPRequestHandler) -> None:
+        content = b"".join(json.dumps(each).encode() + b"\n" for each in rows)
+        handler.send_response(200)
+        handler.send_header("content-type", "application/x-ndjson")
+        handler.send_header("content-length", str(len(content)))
+        handler.end_headers()
+        handler.wfile.write(content)
+
+    return write
