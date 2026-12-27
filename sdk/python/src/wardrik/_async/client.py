@@ -9,7 +9,9 @@ from typing import Any, Self
 
 import httpx2
 
+from .._endpoint import Credentials, Endpoint
 from .._request import read_server
+from .._rules import Decide
 from .._tools import Function, Tool
 from .._worker import Worker
 from .agent import AsyncAgent
@@ -157,8 +159,43 @@ class AsyncWardrik(AsyncOperations):
 
         return add
 
+    def rule(self, name: str) -> Callable[[Decide], Decide]:
+        """Answer the app rule `name` with the decorated function.
+
+        An app rule is code in this process that decides a tool call before it runs. A policy names
+        the app rule in `app_rules`, with the tools it decides.
+
+            @wardrik.rule("refunds")
+            def refunds(call: types.CallDecide) -> types.CallDecision:
+                if call["call"]["arguments"]["amount"] > 10_000:
+                    return {"effect": "ask", "message": "Refunds over $100 need a person."}
+                return {"effect": "allow"}
+
+        The function can be `async`. Return `allow`, `ask` or `deny`. Raise an exception to have the
+        deployment apply the app rule's `on_failure`. `work` answers the app rule over the worker's
+        socket, and `endpoint` answers it for the deployment's broker.
+        """
+
+        def add(decide: Decide) -> Decide:
+            self._worker.add_rule(name, decide)
+            return decide
+
+        return add
+
+    def endpoint(self, *, secret: str, credentials: Credentials | None = None) -> Endpoint:
+        """Return an ASGI app for the deployment's broker.
+
+        The app answers the app rules added with `rule`, and credential requests with
+        `credentials`. It refuses a request that `secret` doesn't sign. config.yaml's `broker` lists
+        the app rules it answers in `app_rules`.
+
+            app = wardrik.endpoint(secret=os.environ["BROKER_SECRET"])
+        """
+        return Endpoint(self._worker.rules, secret, credentials)
+
     async def work(self) -> None:
-        """Answer calls to the tools added with `tool`, until the process or the task stops.
+        """Answer calls to the tools added with `tool`, and the app rules added with `rule`, until
+        the process or the task stops.
 
         `work` reconnects after a drop. Raises a `WardrikError` if the server refuses the token.
         """

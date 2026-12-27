@@ -293,3 +293,40 @@ def test_refuses_functions_it_cant_describe() -> None:
 def test_refuses_a_cost_that_isnt_an_amount(usd: float) -> None:
     with pytest.raises(ValueError, match="at least 0"):
         ToolContext(agent=None, run=None, idempotency_key=None).cost(usd)
+
+
+def test_offers_its_app_rules_and_answers_calls_decide() -> None:
+    def add(wardrik: AsyncWardrik) -> None:
+        @wardrik.rule("refunds")
+        def refunds(call: Any) -> Any:
+            if call["call"]["arguments"]["amount"] > 10_000:
+                return {"effect": "ask", "message": "Refunds over $100 need a person."}
+            return {"effect": "allow"}
+
+    def decide(amount: int, rule: str = "refunds") -> dict[str, Any]:
+        call = {"id": "call_1", "name": "stripe/create_refund", "arguments": {"amount": amount}}
+        return {"app_rule": rule, "call": call, "agent": "acme/triage", "labels": []}
+
+    async def talk(peer: Peer, wardrik: AsyncWardrik) -> None:
+        started = await peer.request("initialize", protocolVersion="2025-06-18", capabilities={})
+        assert started["result"]["_meta"] == {"app_rules": ["refunds"]}
+
+        asked = await peer.request("calls/decide", **decide(12_000))
+        assert asked["result"] == {"effect": "ask", "message": "Refunds over $100 need a person."}
+        assert (await peer.request("calls/decide", **decide(5)))["result"] == {"effect": "allow"}
+
+        missing = await peer.request("calls/decide", **decide(5, "payouts"))
+        assert missing["error"]["message"] == "This process has no app rule payouts"
+
+        @wardrik.rule("payouts")
+        async def payouts(call: Any) -> Any:
+            raise RuntimeError("Payouts are down.")
+
+        changed = await peer.receive()
+        assert changed["method"] == "notifications/app_rules/list_changed"
+        assert changed["params"] == {"app_rules": ["refunds", "payouts"]}
+
+        failed = await peer.request("calls/decide", **decide(5, "payouts"))
+        assert failed["error"]["message"] == "Payouts are down."
+
+    work(add, talk)

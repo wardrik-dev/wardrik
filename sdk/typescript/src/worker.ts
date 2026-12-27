@@ -9,6 +9,13 @@ import {
 } from "@modelcontextprotocol/server";
 import { WardrikError } from "./errors.ts";
 import type { Http } from "./http.ts";
+import type { CallDecide, CallDecision } from "./protocol.ts";
+
+/**
+ * Decides a tool call before it runs: allow it, ask a person, or deny it. Throw to have the
+ * deployment apply the app rule's `on_failure`.
+ */
+export type Rule = (call: CallDecide) => CallDecision | Promise<CallDecision>;
 
 /** The second argument to a tool's `run`. */
 export interface ToolContext {
@@ -96,6 +103,8 @@ function failed(error: unknown): CallToolResult {
 /** The tools this process offers, and the socket it offers them over. */
 export class Worker {
   readonly #tools = new Map<string, ToolDefinition<any>>();
+  readonly #rules = new Map<string, Rule>();
+  #socket: SocketTransport | undefined;
   readonly #name: string;
   readonly #version: string;
   #server: McpServer | undefined;
@@ -111,6 +120,24 @@ export class Worker {
     this.#tools.set(tool.name, tool);
 
     if (this.#server && !replaced) this.#register(this.#server, tool);
+  }
+
+  /** Adds the app rule `name`, replacing any of the same name. Offers it on an open socket too. */
+  rule(name: string, decide: Rule): void {
+    const added = !this.#rules.has(name);
+    this.#rules.set(name, decide);
+
+    if (this.#socket && added) {
+      const params = { app_rules: [...this.#rules.keys()] };
+      void this.#socket.send({ jsonrpc: "2.0", method: "notifications/app_rules/list_changed", params });
+    }
+  }
+
+  /** Decides `call` with the app rule it names. Throws if this process has no such app rule. */
+  async decide(call: CallDecide): Promise<CallDecision> {
+    const decide = this.#rules.get(call.app_rule);
+    if (!decide) throw new Error(`This process has no app rule ${call.app_rule}`);
+    return decide(call);
   }
 
   /** Answers calls over a socket until `signal` aborts. Throws a `WardrikError` if the token is refused. */
@@ -147,8 +174,11 @@ export class Worker {
     for (const tool of this.#tools.values()) this.#register(server, tool);
 
     const transport = new SocketTransport(url, http.token);
+    this.#offerRules(transport);
     await server.connect(transport);
+    this.#answerRules(transport);
     this.#server = server;
+    this.#socket = transport;
 
     const closed = new Promise<void>((resolve) => {
       const onclose = transport.onclose;
@@ -168,7 +198,41 @@ export class Worker {
       clearInterval(pinging);
       signal?.removeEventListener("abort", stop);
       if (this.#server === server) this.#server = undefined;
+      if (this.#socket === transport) this.#socket = undefined;
     }
+  }
+
+  // The MCP server writes the initialize result, so the app rules are added to its `_meta` on the way out.
+  #offerRules(transport: SocketTransport): void {
+    const send = transport.send.bind(transport);
+
+    transport.send = (message: JSONRPCMessage) => {
+      const result = "result" in message ? (message.result as Record<string, any>) : undefined;
+      if (!result || !("protocolVersion" in result)) return send(message);
+
+      const meta = { ...(result["_meta"] ?? {}), app_rules: [...this.#rules.keys()] };
+      return send({ ...message, result: { ...result, _meta: meta } } as JSONRPCMessage);
+    };
+  }
+
+  // The MCP server doesn't know calls/decide, so it is answered before the server sees it.
+  #answerRules(transport: SocketTransport): void {
+    const receive = transport.onmessage;
+
+    transport.onmessage = (message: JSONRPCMessage) => {
+      if (!("method" in message) || message.method !== "calls/decide" || !("id" in message)) {
+        return receive?.(message);
+      }
+
+      const { id } = message;
+      this.decide(message.params as unknown as CallDecide).then(
+        (result) => void transport.send({ jsonrpc: "2.0", id, result } as unknown as JSONRPCMessage),
+        (error: unknown) => {
+          const text = error instanceof Error ? error.message : String(error);
+          void transport.send({ jsonrpc: "2.0", id, error: { code: -32_000, message: text } });
+        },
+      );
+    };
   }
 
   #register(server: McpServer, tool: ToolDefinition<any>): void {

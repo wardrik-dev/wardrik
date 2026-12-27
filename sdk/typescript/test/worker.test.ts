@@ -383,3 +383,56 @@ test("opens its socket again where Wardrik stops answering its pings, and aborts
   stop.abort();
   await working;
 });
+
+test("offers its app rules in initialize, answers calls/decide, and lists the ones added later", async () => {
+  const wardrik = new Wardrik({ url, token: "wardrik_secret" });
+
+  wardrik.rule("refunds", (call) =>
+    Number(call.call.arguments["amount"]) > 10_000
+      ? { effect: "ask", message: "Refunds over $100 need a person." }
+      : { effect: "allow" },
+  );
+
+  const arriving = next();
+  const working = wardrik.work({ signal: stop.signal });
+  const peer = await arriving;
+
+  const init = await peer.request("initialize", {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "wardrik", version: "0" },
+  });
+
+  assert.deepEqual(init.result._meta, { app_rules: ["refunds"] });
+  peer.notify("notifications/initialized");
+
+  const call = (amount: number, rule = "refunds") => ({
+    app_rule: rule,
+    call: { id: "call_1", name: "stripe/create_refund", arguments: { amount } },
+    agent: "acme/triage",
+    labels: [],
+  });
+
+  assert.deepEqual((await peer.request("calls/decide", call(12_000))).result, {
+    effect: "ask",
+    message: "Refunds over $100 need a person.",
+  });
+  assert.deepEqual((await peer.request("calls/decide", call(500))).result, { effect: "allow" });
+
+  const missing = await peer.request("calls/decide", call(500, "payouts"));
+  assert.equal(missing.error.message, "This process has no app rule payouts");
+
+  wardrik.rule("payouts", () => {
+    throw new Error("Payouts are down.");
+  });
+
+  await peer.notified("notifications/app_rules/list_changed");
+  const changed = peer.notifications.find((n) => n.method === "notifications/app_rules/list_changed");
+  assert.deepEqual(changed?.params, { app_rules: ["refunds", "payouts"] });
+
+  const failed = await peer.request("calls/decide", call(500, "payouts"));
+  assert.equal(failed.error.message, "Payouts are down.");
+
+  stop.abort();
+  await working;
+});

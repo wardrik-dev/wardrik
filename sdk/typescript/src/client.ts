@@ -5,7 +5,8 @@ import { Http } from "./http.ts";
 import { Operations, type Inputs, type OperationId, type Outputs } from "./operations.ts";
 import type { WardrikEvent } from "./protocol.ts";
 import { Runner, type CallOptions } from "./runner.ts";
-import { Worker, type ToolDefinition, type WorkOptions } from "./worker.ts";
+import { handleEndpoint, type EndpointOptions } from "./endpoint.ts";
+import { Worker, type Rule, type ToolDefinition, type WorkOptions } from "./worker.ts";
 
 /** This SDK's version. */
 export const version = "0.1.30";
@@ -185,7 +186,39 @@ export class Wardrik extends Operations {
   }
 
   /**
-   * Answers calls to the tools added with `tool` until `signal` aborts. Reconnects after a drop.
+   * Adds an app rule: code in this process that decides a tool call before it runs. A policy names
+   * it in `app_rules`, with the tools it decides. `work` answers it over the worker's socket, and
+   * `endpoint` answers it for the deployment's broker.
+   *
+   * ```ts
+   * wardrik.rule("refunds", (call) =>
+   *   Number(call.call.arguments["amount"]) > 10_000
+   *     ? { effect: "ask", message: "Refunds over $100 need a person." }
+   *     : { effect: "allow" },
+   * );
+   * ```
+   */
+  rule(name: string, decide: Rule): this {
+    this.#worker.rule(name, decide);
+    return this;
+  }
+
+  /**
+   * Returns a fetch handler for the deployment's broker: it answers the app rules added with `rule`,
+   * and credential requests with `options.credentials`. It refuses a request that `options.secret`
+   * doesn't sign. config.yaml's `broker` lists the app rules it answers in `app_rules`.
+   *
+   * ```ts
+   * export default { fetch: wardrik.endpoint({ secret: process.env.BROKER_SECRET! }) };
+   * ```
+   */
+  endpoint(options: EndpointOptions): (request: Request) => Promise<Response> {
+    return handleEndpoint(options, (call) => this.#worker.decide(call));
+  }
+
+  /**
+   * Answers calls to the tools added with `tool`, and the app rules added with `rule`, until `signal`
+   * aborts. Reconnects after a drop.
    * Throws a `WardrikError` if the token is refused.
    */
   work(options: WorkOptions = {}): Promise<void> {

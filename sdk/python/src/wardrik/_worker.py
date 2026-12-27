@@ -16,12 +16,14 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidStatus
 
 from ._request import Server, read_error
+from ._rules import Rules
 from ._tools import Tool, ToolContext
 from ._version import __version__
 
 PROTOCOL_VERSION = "2025-06-18"
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
+APP_RULE_FAILED = -32000
 
 FIRST_DELAY = 0.5
 LAST_DELAY = 30.0
@@ -34,6 +36,7 @@ class Worker:
     def __init__(self, name: str) -> None:
         self._name = name
         self._tools: dict[str, Tool] = {}
+        self.rules = Rules()
         self._session: Session | None = None
 
     def add(self, tool: Tool) -> None:
@@ -41,6 +44,12 @@ class Worker:
         self._tools[tool.name] = tool
         if self._session is not None:
             self._session.announce()
+
+    def add_rule(self, name: str, decide: Any) -> None:
+        """Add an app rule, in place of any other with its name. An open socket offers it too."""
+        self.rules.add(name, decide)
+        if self._session is not None:
+            self._session.announce_rules()
 
     def work_sync(self, server: Server) -> None:
         """Answer calls until the process stops."""
@@ -78,7 +87,7 @@ class Worker:
             ping_timeout=KEEPALIVE,
             max_size=None,
         ) as socket:
-            session = Session(socket, self._name, self._tools)
+            session = Session(socket, self._name, self._tools, self.rules)
             self._session = session
             try:
                 async for frame in socket:
@@ -91,10 +100,13 @@ class Worker:
 class Session:
     """One connection, and the calls it is answering."""
 
-    def __init__(self, socket: ClientConnection, name: str, tools: Mapping[str, Tool]) -> None:
+    def __init__(
+        self, socket: ClientConnection, name: str, tools: Mapping[str, Tool], rules: Rules
+    ) -> None:
         self._socket = socket
         self._name = name
         self._tools = tools
+        self._rules = rules
         self._loop = asyncio.get_running_loop()
         self._calls: dict[Any, tuple[asyncio.Task[None], ToolContext]] = {}
 
@@ -110,6 +122,8 @@ class Session:
                 await self._send_result(message["id"], {"tools": listed})
             case "tools/call":
                 await self._start_call(message["id"], params)
+            case "calls/decide":
+                self._start_decision(message["id"], params)
             case "notifications/cancelled":
                 self._cancel(params.get("requestId"))
             case _ if "id" in message and "method" in message:
@@ -118,6 +132,14 @@ class Session:
     def announce(self) -> None:
         """Say that the tools changed. Any thread can call this."""
         changed = {"method": "notifications/tools/list_changed"}
+        asyncio.run_coroutine_threadsafe(self._send(changed), self._loop)
+
+    def announce_rules(self) -> None:
+        """Say that the app rules changed. Any thread can call this."""
+        changed = {
+            "method": "notifications/app_rules/list_changed",
+            "params": {"app_rules": self._rules.names()},
+        }
         asyncio.run_coroutine_threadsafe(self._send(changed), self._loop)
 
     def cancel_all(self) -> None:
@@ -129,7 +151,20 @@ class Session:
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {"listChanged": True}},
             "serverInfo": {"name": self._name, "version": __version__},
+            "_meta": {"app_rules": self._rules.names()},
         }
+
+    def _start_decision(self, id: Any, params: Mapping[str, Any]) -> None:
+        task = asyncio.create_task(self._decide(id, params))
+        self._calls[id] = (task, ToolContext(agent=None, run=None, idempotency_key=None))
+
+    async def _decide(self, id: Any, params: Mapping[str, Any]) -> None:
+        try:
+            await self._send_result(id, await self._rules.decide(params))
+        except Exception as error:
+            await self._send_error(id, APP_RULE_FAILED, str(error))
+        finally:
+            self._calls.pop(id, None)
 
     async def _start_call(self, id: Any, params: Mapping[str, Any]) -> None:
         tool = self._tools.get(params["name"])

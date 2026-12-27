@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `wardrik.rule(name, decide)` answers an app rule, code in your app that decides a tool call
+  before it runs, over the worker's socket. `wardrik.endpoint({ secret, credentials })` returns a
+  fetch handler that answers app rules and credential requests for the deployment's broker.
 - The types `CallDecide` and `CallDecision`, what the deployment sends an app rule about a tool
   call and what the app rule answers, and `app_rule` on `Decision`.
 

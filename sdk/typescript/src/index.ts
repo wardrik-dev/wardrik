@@ -20,4 +20,5 @@ export {
 export * from "./operations.ts";
 export type * from "./protocol.ts";
 export type { CallOptions, StreamOptions } from "./runner.ts";
-export type { ToolContext, ToolDefinition, WorkOptions } from "./worker.ts";
+export type { CredentialAnswer, CredentialRequest, EndpointOptions } from "./endpoint.ts";
+export type { Rule, ToolContext, ToolDefinition, WorkOptions } from "./worker.ts";
