@@ -319,7 +319,9 @@ defmodule Wardrik do
                   Percent of the machine's memory above which a node takes no new agents. Memory
                   the system can reclaim, such as its file cache, counts as free. A node above it
                   still runs the agents it has, so a machine with too many awake agents refuses new
-                  ones before it runs out of memory. Set `100` to turn it off.
+                  ones before it runs out of memory. Set `100` to turn it off. In a container with a
+                  memory limit, it measures the machine's memory, not the limit, so set
+                  `:max_per_node` there.
                   """
                 ],
                 max_cpu: [

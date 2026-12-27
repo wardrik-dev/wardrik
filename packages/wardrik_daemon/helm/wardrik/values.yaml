@@ -60,6 +60,9 @@ rbac:
   computers: false
   computersNamespace: ""
 
+# Set limits.memory too. Kubernetes stops a pod that goes over it, and the daemon's Nodes page
+# reads it. Set config.agents.max_per_node to the agents that fit in it, because
+# agents.max_memory measures the Kubernetes node's memory, not the pod's limit.
 resources:
   requests:
     cpu: 250m

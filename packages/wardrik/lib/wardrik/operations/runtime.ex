@@ -268,7 +268,7 @@ defmodule Wardrik.Operations.Runtime do
 
   defp os do
     if List.keymember?(Application.started_applications(), :os_mon, 0) do
-      memory = :memsup.get_system_memory_data()
+      memory = read_memory()
 
       %{
         "load_1" => :cpu_sup.avg1() / 256,
@@ -276,8 +276,23 @@ defmodule Wardrik.Operations.Runtime do
         "load_15" => :cpu_sup.avg15() / 256,
         "disks" => disks()
       }
-      |> put_present("memory_total_bytes", memory[:system_total_memory] || memory[:total_memory])
-      |> put_present("memory_available_bytes", memory[:available_memory] || memory[:free_memory])
+      |> put_present("memory_total_bytes", memory[:total])
+      |> put_present("memory_available_bytes", memory[:available])
+    end
+  end
+
+  defp read_memory do
+    case Wardrik.Memory.read() do
+      {:ok, memory} ->
+        Map.from_struct(memory)
+
+      {:error, :unknown} ->
+        memory = :memsup.get_system_memory_data()
+
+        %{
+          total: memory[:system_total_memory] || memory[:total_memory],
+          available: memory[:available_memory] || memory[:free_memory]
+        }
     end
   end
 
