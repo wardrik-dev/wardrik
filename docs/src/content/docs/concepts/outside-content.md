@@ -25,8 +25,15 @@ Wardrik treats these sources as untrusted:
 A tool worker runs your app's own code, so Wardrik trusts its results by default. A worker tool
 that always returns untrusted content, such as web pages or email, declares open world. A tool that
 returns untrusted content only sometimes, such as an email body for one call and a status for the
-next, labels each result that holds it. To treat every result of every tool worker as untrusted,
-set `http: {trusted_workers: false}` in `config.yaml`.
+next, labels each result that holds it:
+
+| | TypeScript | Python | Ruby |
+| --- | --- | --- | --- |
+| Every result is untrusted | `openWorld: true` | `open_world=True` | `open_world` |
+| This result is untrusted | `context.label("outside")` | `context.label("outside")` | `label "outside"` |
+
+See [Content from outside](/build/write-tools/#content-from-outside) for examples. To treat every
+result of every tool worker as untrusted, set `http: {trusted_workers: false}` in `config.yaml`.
 
 The conversation keeps the `outside` label until `wardrik agent clear AGENT`.
 

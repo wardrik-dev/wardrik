@@ -7,7 +7,7 @@ import inspect
 import math
 import threading
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal, NoReturn, NotRequired, TypeAlias, TypeVar, get_type_hints
 
 from pydantic import ConfigDict, TypeAdapter, ValidationError, with_config
@@ -58,6 +58,8 @@ class ToolContext:
 
     _cost_usd: float | None = None
 
+    _labels: list[str] = field(default_factory=list)
+
     def deny(self, reason: str) -> NoReturn:
         """Refuse the call. The model reads `reason` as the call's denial.
 
@@ -76,6 +78,17 @@ class ToolContext:
         if not self.confirmed:
             raise Confirmation(message)
 
+    def label(self, name: str) -> None:
+        """Label the call's result, such as `"outside"` for content from strangers.
+
+        Content from strangers is an email body, a web page or a file that someone uploaded. After a
+        result labelled `"outside"`, the agent's gated calls need a person's approval, unless the
+        policy lists them under `allow_after`. Label a result only when it holds such content. To
+        label every result of the tool, pass `open_world=True` to `tool`.
+        """
+        if name not in self._labels:
+            self._labels.append(name)
+
     def cost(self, usd: float) -> None:
         """Report what the call cost, in US dollars.
 
@@ -93,6 +106,8 @@ class OkOutcome:
 
     value: Any
     status: Literal["ok"] = "ok"
+    labels: tuple[str, ...] = ()
+    """The labels that the call put on its result with `ToolContext.label`, such as `"outside"`."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -101,6 +116,8 @@ class DeniedOutcome:
 
     reason: str
     status: Literal["denied"] = "denied"
+    labels: tuple[str, ...] = ()
+    """The labels that the call put on its result with `ToolContext.label`."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -109,6 +126,8 @@ class ConfirmOutcome:
 
     message: str
     status: Literal["confirm"] = "confirm"
+    labels: tuple[str, ...] = ()
+    """The labels that the call put on its result with `ToolContext.label`."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -117,6 +136,8 @@ class FailedOutcome:
 
     error: str
     status: Literal["failed"] = "failed"
+    labels: tuple[str, ...] = ()
+    """The labels that the call put on its result with `ToolContext.label`."""
 
 
 ToolOutcome: TypeAlias = OkOutcome | DeniedOutcome | ConfirmOutcome | FailedOutcome
@@ -153,8 +174,9 @@ class Tool:
         description: str | None,
         read_only: bool,
         idempotent: bool,
-        timeout: float | None,
-        max_result_bytes: int | None,
+        open_world: bool = False,
+        timeout: float | None = None,
+        max_result_bytes: int | None = None,
         before: Sequence[Callable[..., Any]] = (),
     ) -> Tool:
         name = name or function.__name__
@@ -170,20 +192,30 @@ class Tool:
             "title": title,
             "description": description or inspect.getdoc(function),
             "inputSchema": arguments.json_schema(),
-            "annotations": {"readOnlyHint": read_only, "idempotentHint": idempotent},
+            "annotations": {
+                "readOnlyHint": read_only,
+                "idempotentHint": idempotent,
+                "openWorldHint": open_world,
+            },
             "_meta": drop_none(limits) or None,
         }
         return cls(function, arguments, contexts, drop_none(listed), tuple(before))
 
     async def call(self, arguments: Mapping[str, Any], context: ToolContext) -> dict[str, Any]:
         """Run the function, and return MCP's `CallToolResult`. A failed call is a result too."""
-        result = build_result(await self.run(arguments, context))
-        if context._cost_usd is None:
+        outcome = await self.run(arguments, context)
+        meta = drop_none({"costUsd": context._cost_usd, "labels": list(outcome.labels) or None})
+        result = build_result(outcome)
+        if not meta:
             return result
-        return {**result, "_meta": {**result.get("_meta", {}), "costUsd": context._cost_usd}}
+        return {**result, "_meta": {**result.get("_meta", {}), **meta}}
 
     async def run(self, arguments: Mapping[str, Any], context: ToolContext) -> ToolOutcome:
         """Check the arguments, run `before`, then the function, and say what the call came to."""
+        outcome = await self.finish(arguments, context)
+        return replace(outcome, labels=tuple(context._labels))
+
+    async def finish(self, arguments: Mapping[str, Any], context: ToolContext) -> ToolOutcome:
         try:
             given = self.arguments.validate_python(dict(arguments))
             for each in self.before:

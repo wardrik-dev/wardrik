@@ -63,3 +63,17 @@ def test_calls_a_tool_from_async_code() -> None:
 def test_refuses_a_function_that_isnt_a_tool() -> None:
     with pytest.raises(TypeError, match="isn't a tool"):
         call_tool(refund_limits, order_id="A1", amount=1)
+
+
+@wardrik.tool(read_only=True)
+def read_email(sender: str, context: ToolContext) -> str:
+    if sender == "customer":
+        context.label("outside")
+    return "An email."
+
+
+def test_gives_the_labels_a_call_put_on_its_result() -> None:
+    assert call_tool(read_email, sender="customer") == OkOutcome(
+        value="An email.", labels=("outside",)
+    )
+    assert call_tool(read_email, sender="team").labels == ()

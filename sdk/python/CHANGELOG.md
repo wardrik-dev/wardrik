@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `tool` takes `open_world=True` when every result holds content from strangers, such as web pages,
+  and `context.label("outside")` labels a single result. After such a result, the agent's gated calls
+  need a person's approval, unless the policy lists them under `allow_after`. Each outcome from
+  `call_tool` has the call's `labels`.
 - `ToolContext` can `deny` a call, or `confirm` it with a person first, and `tool` takes `before`
   functions for those rules. The context also has the call's `id`, `conversation`, `user`, `metadata` and
   `confirmed`. `wardrik.testing.call_tool` calls a tool in a test.

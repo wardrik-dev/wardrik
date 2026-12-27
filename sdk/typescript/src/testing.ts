@@ -22,6 +22,7 @@ export interface CallToolOptions {
  * assert.deepEqual(await callTool(refund, { orderId: "A1", amount: 600 }), {
  *   status: "confirm",
  *   message: "Refund $600 on A1?",
+ *   labels: [],
  * });
  * assert.equal((await callTool(refund, { orderId: "A1", amount: 600 }, { confirmed: true })).status, "ok");
  * ```
@@ -35,10 +36,11 @@ export async function callTool<Input extends StandardSchemaWithJSON>(
 ): Promise<ToolOutcome> {
   readExecute(tool);
   const checked = await tool.input["~standard"].validate(args);
-  if (checked.issues) return { status: "failed", error: checked.issues.map((issue) => issue.message).join("\n") };
+  if (checked.issues)
+    return { status: "failed", error: checked.issues.map((issue) => issue.message).join("\n"), labels: [] };
 
   const fields = { id: "call_test", ...options.context };
   const signal = options.signal ?? new AbortController().signal;
-  const { context } = buildContext({ ...fields, confirmed: options.confirmed ?? false, signal });
-  return runTool(tool, checked.value, context);
+  const built = buildContext({ ...fields, confirmed: options.confirmed ?? false, signal });
+  return runTool(tool, checked.value, built);
 }

@@ -24,9 +24,11 @@ test("the README's refund tool confirms, then refunds", async () => {
   assert.deepEqual(await callTool(refund, { orderId: "A1", amount: 600 }), {
     status: "confirm",
     message: "Refund $600 on A1?",
+    labels: [],
   });
   assert.deepEqual(await callTool(refund, { orderId: "A1", amount: 600 }, { confirmed: true }), {
     status: "ok",
     value: { orderId: "A1", amount: 600, refund: "call_test" },
+    labels: [],
   });
 });

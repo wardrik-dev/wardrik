@@ -110,14 +110,20 @@ def test_offers_tools_as_their_functions_say() -> None:
         ) -> None:
             """Refund an order."""
 
-        @wardrik.tool(name="look", title="Look", description="Look around.", read_only=True)
+        @wardrik.tool(
+            name="look", title="Look", description="Look around.", read_only=True, open_world=True
+        )
         async def peek() -> str:
             return "Nothing here."
 
     async def talk(peer: Peer, _wardrik: AsyncWardrik) -> None:
         refund, look = await peer.list_tools()
         assert (refund["name"], refund["description"]) == ("refund_order", "Refund an order.")
-        assert refund["annotations"] == {"readOnlyHint": False, "idempotentHint": True}
+        assert refund["annotations"] == {
+            "readOnlyHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        }
         assert refund["_meta"] == {"timeoutMs": 300_000, "maxResultBytes": 262_144}
         schema = refund["inputSchema"]
         assert schema["type"] == "object"
@@ -127,6 +133,7 @@ def test_offers_tools_as_their_functions_say() -> None:
 
         assert (look["name"], look["title"]) == ("look", "Look")
         assert look["annotations"]["readOnlyHint"] is True
+        assert look["annotations"]["openWorldHint"] is True
         assert "_meta" not in look
 
     work(add, talk)
@@ -186,6 +193,36 @@ def test_answers_calls() -> None:
         assert missing["error"]["message"] == "There is no tool gone"
         unknown = await peer.request("prompts/list")
         assert unknown["error"]["code"] == -32601
+
+    work(add, talk)
+
+
+def test_answers_with_the_labels_a_call_put_on_its_result() -> None:
+    def add(wardrik: AsyncWardrik) -> None:
+        @wardrik.tool(read_only=True)
+        def read_email(sender: str, context: ToolContext) -> str:
+            if sender == "customer":
+                context.label("outside")
+            return "An email."
+
+        @wardrik.tool()
+        def fetch(context: ToolContext) -> None:
+            context.label("outside")
+            context.cost(0.5)
+            raise LookupError("The page said no.")
+
+    async def talk(peer: Peer, _wardrik: AsyncWardrik) -> None:
+        await peer.list_tools()
+        assert await peer.call("read_email", {"sender": "customer"}) == {
+            "content": [{"type": "text", "text": "An email."}],
+            "_meta": {"labels": ["outside"]},
+        }
+        assert "_meta" not in await peer.call("read_email", {"sender": "team"})
+        assert await peer.call("fetch", {}) == {
+            "isError": True,
+            "content": [{"type": "text", "text": "The page said no."}],
+            "_meta": {"costUsd": 0.5, "labels": ["outside"]},
+        }
 
     work(add, talk)
 

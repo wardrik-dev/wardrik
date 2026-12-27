@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A tool takes `openWorld: true` when every result holds content from strangers, such as web pages,
+  and `context.label("outside")` labels a single result. After such a result, the agent's gated calls
+  need a person's approval, unless the policy lists them under `allow_after`. A `ToolOutcome` from
+  `callTool` has the call's `labels`.
 - A tool takes `execute`, which mirrors a Ruby tool's `execute` method. `run` still works.
 - A tool's context can `deny` a call, or `confirm` it with a person first, and a tool takes `before`
   functions for those rules. The context also has the call's `id`, `conversation`, `user`, `metadata` and

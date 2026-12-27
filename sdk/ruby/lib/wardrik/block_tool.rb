@@ -11,7 +11,7 @@ module Wardrik
 
     attr_reader :name
 
-    def initialize(name, description:, input:, title:, read_only:, idempotent:, timeout:, max_result_bytes:, block:)
+    def initialize(name, description:, input:, title:, read_only:, idempotent:, timeout:, max_result_bytes:, block:, open_world: false)
       raise ArgumentError, "A tool's name has 1 to 55 letters, digits, _ and -, not #{name.inspect}." unless NAME.match?(name.to_s)
       raise ArgumentError, "The tool #{name} needs a block." unless block
 
@@ -20,7 +20,7 @@ module Wardrik
       @input = input.to_h { |key, schema| [key.to_s, schema] }
       @required = read_required(block)
       @takes_context = block.parameters.any? { |kind, param| param == :context && %i[key keyreq].include?(kind) }
-      @description = build_description(description, title, read_only, idempotent, timeout, max_result_bytes)
+      @description = build_description(description, title, {read_only:, idempotent:, open_world:}, timeout, max_result_bytes)
     end
 
     # The tool as MCP's `tools/list` gives it.
@@ -45,7 +45,7 @@ module Wardrik
       names - ["context"]
     end
 
-    def build_description(description, title, read_only, idempotent, timeout, max_result_bytes)
+    def build_description(description, title, hints, timeout, max_result_bytes)
       limits = {"timeoutMs" => timeout && (timeout * 1000).round, "maxResultBytes" => max_result_bytes}.compact
       schema = {"type" => "object", "properties" => @input, "required" => @required, "additionalProperties" => false}
       {
@@ -53,7 +53,7 @@ module Wardrik
         "title" => title,
         "description" => description,
         "inputSchema" => schema,
-        "annotations" => {"readOnlyHint" => read_only, "idempotentHint" => idempotent},
+        "annotations" => {"readOnlyHint" => hints[:read_only], "idempotentHint" => hints[:idempotent], "openWorldHint" => hints[:open_world]},
         "_meta" => limits.empty? ? nil : limits
       }.compact
     end

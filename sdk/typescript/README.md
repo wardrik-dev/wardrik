@@ -285,6 +285,10 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
 * The model reads 64 KiB of an answer. Set `maxResultBytes` on a tool whose answers need more.
   For a longer answer, the model reads the start and the end, and Wardrik tells the model how much
   was left out.
+* A tool's results are trusted. Set `openWorld: true` on a tool whose results always hold content
+  from strangers, such as web pages, and call `context.label("outside")` on a result that holds
+  such content only this time, such as a customer's email. After such a result, the agent's gated
+  calls need a person's approval, unless its policy lists them under `allow_after`.
 
 ### Deny or confirm a call
 
@@ -342,12 +346,13 @@ came to:
 import { callTool } from "@wardrik/sdk/testing";
 
 await callTool(refund, { orderId: "A1", amount: 600 });
-// { status: "confirm", message: "Refund $600 on A1?" }
+// { status: "confirm", message: "Refund $600 on A1?", labels: [] }
 await callTool(refund, { orderId: "A1", amount: 600 }, { confirmed: true });
-// { status: "ok", value: { orderId: "A1", amount: 600, refund: "call_test" } }
+// { status: "ok", value: { orderId: "A1", amount: 600, refund: "call_test" }, labels: [] }
 ```
 
-The status is `ok`, `denied`, `confirm` or `failed`.
+The status is `ok`, `denied`, `confirm` or `failed`. `labels` holds the labels that the call put on
+its result with `context.label`.
 
 From a repository checkout, run the simulated refund example:
 
