@@ -1,0 +1,170 @@
+---
+title: App rules
+description: "Decide tool calls with code in your app before they run: allow, ask a person, or deny."
+sidebar:
+  order: 3.4
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+An app rule is code in your app that decides a tool call before the call runs. The app rule
+answers `allow`, `ask` or `deny`, and it can read your own database to decide. An app rule is a
+`rule` in your app, named in a policy's `app_rules`.
+
+A policy names the app rule and the tools it decides:
+
+```yaml title="~/.config/wardrik/policies/shop.yaml"
+default: ask
+app_rules:
+  refunds:
+    tools: [workers/refund_order]
+    timeout: 2
+    on_failure: ask
+```
+
+Your app answers the app rule. A tool worker answers it over the connection it already holds:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+import { Wardrik } from "@wardrik/sdk";
+
+const wardrik = new Wardrik({ name: "shop" });
+
+wardrik.rule("refunds", (call) =>
+  Number(call.call.arguments["amount"]) > 10_000
+    ? { effect: "ask", message: "Refunds over $100 need a person." }
+    : { effect: "allow" },
+);
+
+await wardrik.work();
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from wardrik import Wardrik, types
+
+wardrik = Wardrik(name="shop")
+
+
+@wardrik.rule("refunds")
+def refunds(call: types.CallDecide) -> types.CallDecision:
+    if call["call"]["arguments"]["amount"] > 10_000:
+        return {"effect": "ask", "message": "Refunds over $100 need a person."}
+    return {"effect": "allow"}
+
+
+wardrik.work()
+```
+
+</TabItem>
+</Tabs>
+
+## What the app rule receives
+
+```json
+{"app_rule": "refunds", "agent": "acme/support", "run": "4bf92f3577b34da6a3ce929d0e0e4736",
+ "call": {"id": "call_1", "name": "workers/refund_order", "arguments": {"amount": 12000}},
+ "principal": {"id": "acme/@maria"}, "labels": []}
+```
+
+- `call.id` stays the same when the call is retried, so the app rule can use it as an idempotency key.
+- `principal` is the person the call acts for: the person who sent the message, or the agent's
+  owner for scheduled runs, webhooks and notices.
+- `labels` lists what the run has read, such as `outside` after mail or the web.
+
+## How the decision counts
+
+- The strictest decision of the policy and its app rules wins.
+- If an entry in `deny` names the call, the daemon refuses the call without asking the app rule.
+- An app rule's `allow` decides only calls that no `allow`, `ask` or `deny` entry names. With
+  `default: ask`, an app rule can let a call run without a person.
+- An app rule's `allow` doesn't count after the run reads content labelled `outside`. Then the
+  policy decides as if the app rule had passed. See [Untrusted content](/concepts/outside-content/).
+- An app rule that is unsure answers `ask`.
+- The audit records the decision with the cause `rule` and the app rule's name as `app_rule`.
+
+## When the app rule can't answer
+
+The app rule can't answer when no worker answers it, when it doesn't answer within `timeout`
+seconds, or when it throws. Then `on_failure` decides:
+
+| `on_failure` | What happens |
+| --- | --- |
+| `ask` | A person decides. This is the default. |
+| `deny` | The call is refused. |
+| `allow` | The call goes ahead as if the app rule allowed it. |
+
+Use `on_failure: allow` only for an app rule whose checks your tools repeat. With `allow`, calls
+run unchecked while your app is down.
+
+## Over HTTP
+
+An app that has no tool worker can answer app rules at the broker's URL. config.yaml's `broker`
+lists the app rules it answers:
+
+```yaml title="~/.config/wardrik/config.yaml"
+broker:
+  url: https://shop.example.com/wardrik
+  secret: ${BROKER_SECRET}
+  app_rules: [refunds]
+```
+
+The daemon posts a signed request with `"type": "decide"` and the body above. One handler in your
+app answers app rules and credential requests, and refuses a request that the secret doesn't sign:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+import { Wardrik } from "@wardrik/sdk";
+
+const wardrik = new Wardrik();
+
+wardrik.rule("refunds", () => ({ effect: "allow" }));
+
+export default { fetch: wardrik.endpoint({ secret: process.env.BROKER_SECRET! }) };
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import os
+
+from wardrik import Wardrik
+
+wardrik = Wardrik()
+
+
+@wardrik.rule("refunds")
+def refunds(call):
+    return {"effect": "allow"}
+
+
+app = wardrik.endpoint(secret=os.environ["BROKER_SECRET"])
+```
+
+Serve `app` with any ASGI server, such as `uvicorn shop:app`.
+
+</TabItem>
+</Tabs>
+
+- `credentials` answers the broker's credential requests in the same handler. See
+  [A credential broker](/build/accounts/#a-credential-broker).
+- The daemon doesn't retry a request to decide, so `timeout` covers one attempt.
+
+## Speed
+
+Measured on an AMD Ryzen AI Max+ 395 with 32 threads and 94 GB of memory, with the daemon and the
+app on the same machine, over 2,000 calls after 200 warm-up calls:
+
+| Answered by | Median | 99th percentile |
+| --- | --- | --- |
+| A tool worker's WebSocket | 20 µs | 31 µs |
+| An HTTP endpoint | 70 µs | 97 µs |
+
+An app on another machine adds its network round trip to each call that an app rule decides.

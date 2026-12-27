@@ -96,7 +96,8 @@ curl -s -X POST -H "authorization: Bearer $TOKEN" http://127.0.0.1:4747/v1/conne
 
 ## A credential broker
 
-A broker is a service you run that gives credentials in place of the vault. Use one to keep
+A broker is your app's endpoint for credentials and [app rules](/build/app-rules/#over-http). It
+gives credentials in place of the vault. Use one to keep
 tokens in your own secret manager, to issue short-lived tokens, or to connect accounts through
 another service.
 
@@ -115,8 +116,8 @@ mcp:
 When a call needs `gmail`, the daemon posts a signed request to `url`:
 
 ```json
-{"credential": "gmail", "principal": "acme/@maria", "agent": "acme/@maria/inbox",
- "call": "call_1", "refused": false}
+{"type": "credential", "credential": "gmail", "principal": "acme/@maria",
+ "agent": "acme/@maria/inbox", "call": "call_1", "refused": false}
 ```
 
 `principal` names who the call acts for:

@@ -36,6 +36,7 @@ budget: {usd: 5.00, per: day}
 | `allow_after` | a map from labels to tool patterns | calls still allowed after the turn reads content with that label |
 | [`budget`](#budgets) | | the agent's spend limit |
 | [`judge`](#judges) | | yes-or-no questions a model answers about each call |
+| [`app_rules`](#app-rules) | | code in your app that decides calls |
 
 ## Patterns
 
@@ -129,3 +130,27 @@ judge:
 - If the judge model fails, the call needs approval when the question has `ask` or `deny`.
 - Arguments can be crafted to fool a judge. Keep exact checks in rules.
 - Each judge call is recorded as [`wardrik.evaluation.completed`](/reference/events/), with its answers and cost.
+
+## App rules
+
+```yaml
+app_rules:
+  refunds:
+    tools: [workers/refund_order]
+    timeout: 2
+    on_failure: ask
+```
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `tools` | every tool | the tool patterns the app rule decides, without arguments |
+| `timeout` | `5` | how many seconds the daemon waits for an answer |
+| `on_failure` | `ask` | `ask`, `deny` or `allow`, for when the app rule can't answer |
+
+- An app rule is a `rule` in your app, named in a policy's `app_rules`. A tool worker that lists the
+  app rule answers it, unless config.yaml's [`broker`](/reference/config/#broker) lists it in
+  `app_rules`.
+- An app rule runs after the rules. It isn't asked about a call that a `deny` entry names.
+- An app rule's `allow` applies only to calls no rule matches, and never after reading untrusted content.
+- If a policy names a tool that two app rules decide, the strictest answer wins.
+- See [App rules](/build/app-rules/).

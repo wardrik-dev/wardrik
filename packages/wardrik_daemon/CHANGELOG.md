@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- App rules: a policy's `app_rules` names code in your app that decides a tool call before it runs,
+  answered by a tool worker or by the broker that config.yaml's new `broker.app_rules` names. See
+  the App rules guide.
+
 ## 0.1.40 (2026-12-27)
 
 - The API's description, `openapi.json`, has valid examples for saving a computer. Before, each example

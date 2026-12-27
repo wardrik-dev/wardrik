@@ -515,10 +515,13 @@ broker:
   url: https://broker.internal/credentials
   secret: ${BROKER_SECRET}
   credentials: [gmail, github]
+  app_rules: [refunds]
 ```
 
 - `credentials` lists the credentials the broker gives, by name or glob, such as `team-*`. The
   vault gives the rest.
+- `app_rules` lists the app rules that the broker answers, by name. A tool worker answers the
+  rest. See [App rules](/build/app-rules/#over-http).
 - `secret` signs requests in both directions, as Standard Webhooks specifies. Use a `whsec_`
   secret or any string.
 - `wardrik broker connect URL` writes this section for a broker that serves a link. See
