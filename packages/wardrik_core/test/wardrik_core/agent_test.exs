@@ -1216,6 +1216,41 @@ defmodule WardrikCore.AgentTest do
     assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}
   end
 
+  test "an agent stopped while a resumed turn runs says it waits on the parked calls again" do
+    Process.register(self(), WardrikCore.AgentTest)
+
+    expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, calling([call("1", "block")])} end)
+
+    {id, agent} = start_agent(capabilities: [Blocking], middleware: [ParkTools])
+    WardrikCore.ask(agent, "hi")
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :park}}
+
+    assert :ok = WardrikCore.resume(agent, %{"1" => :approve})
+    assert_receive {:tool_running, "1", _tool}
+    assert :ok = WardrikCore.stop(agent)
+
+    assert_receive {[:turn, :stop],
+                    %{agent_id: ^id, kind: :resume, outcome: :park, reason: {:tool_calls, [_]}}}
+
+    assert_receive {[:agent, :stop], %{agent_id: ^id}}
+
+    {^id, agent} = start_agent(agent_id: id, capabilities: [Blocking], middleware: [ParkTools])
+    assert_receive {[:agent, :start], %{agent_id: ^id, state: :waiting}}
+    assert {:tool_calls, [{%{id: "1"}, {:park, _reason}}]} = WardrikCore.get_parked(agent)
+  end
+
+  test "an agent stopped while it waits on a person emits no turn as it stops" do
+    expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, calling([call("1", "echo")])} end)
+
+    {id, agent} = start_agent(middleware: [ParkTools])
+    WardrikCore.ask(agent, "hi")
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :park}}
+
+    assert :ok = WardrikCore.stop(agent)
+    assert_receive {[:agent, :stop], %{agent_id: ^id}}
+    refute_received {[:turn, :stop], %{agent_id: ^id}}
+  end
+
   defp start_agent(opts \\ []) do
     {id, opts} =
       Keyword.pop_lazy(opts, :agent_id, fn -> "agent-#{System.unique_integer([:positive])}" end)

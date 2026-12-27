@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- An agent stopped while a call that a person let run is running now says that it waits on that
+  call again. The agent still asks for the call again when it starts, because the call may have
+  run. Before, nothing showed the waiting call: lists showed the agent idle and its new messages
+  queued without running. As the agent stops, it emits `[:wardrik_core, :turn, :stop]` with the
+  outcome `:park` and the calls it waits on, so the event log records `wardrik.run.interrupted`.
 - An agent that starts just after its last process stopped, as when it moves to another node,
   starts. Before, the start could fail while the cluster's registry still named the stopped
   process, with an invalid lock claim, or with `{:error, :noproc}` when the new process stopped
