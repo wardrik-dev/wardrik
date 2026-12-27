@@ -101,9 +101,12 @@ defmodule Wardrik.Workers.Endpoint do
 
   Each call holds one connection while the app runs the tool, so the pool opens up to
   1,000 connections on each node, as calls need them. A call beyond that waits for a
-  connection to free. The pool closes a connection that has been idle for one second, before
-  common servers close idle connections themselves, so that a call is never sent on a connection
-  that the app is closing. A call sent on such a connection would count as lost.
+  connection to free, for as long as the tool's timeout allows. If the timeout passes first, the
+  call counts as lost.
+
+  The pool closes a connection that has been idle for one second, before common servers close
+  idle connections themselves, so that a call is never sent on a connection that the app is
+  closing. A call sent on such a connection would count as lost.
 
   ## Options
 
@@ -391,7 +394,11 @@ defmodule Wardrik.Workers.Endpoint do
     do: list_page(%{url: url, secrets: secrets, finch: []}, nil, @pages, [])
 
   defp build_target(endpoint, secrets),
-    do: %{url: endpoint.url, secrets: secrets, finch: [name: finch(endpoint)]}
+    do: %{
+      url: endpoint.url,
+      secrets: secrets,
+      finch: [name: finch(endpoint), pool_timeout: :infinity]
+    }
 
   defp list_page(_target, _cursor, 0, listed), do: {:ok, listed}
 

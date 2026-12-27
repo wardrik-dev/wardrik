@@ -8,7 +8,8 @@
   connected worker's. `Wardrik.Workers.refuse/2` answers a call that never reached the worker's
   code, and `Wardrik.Triggers.Webhook.sign/3` signs with several secrets, for rotating one.
   `deployment.reload` lists each endpoint's tools again. Each endpoint has its own pool of up to
-  1,000 connections on each node. An endpoint whose secret isn't sealed logs one warning for
+  1,000 connections on each node. A call that finds every connection busy waits for one, within
+  the tool's timeout. An endpoint whose secret isn't sealed logs one warning for
   each listing. A call that an endpoint's URL refuses, or answers with a JSON-RPC error, goes to
   the next worker that offers the tool.
 - A tool worker's URL may use plain `http` at a private or loopback address, at a host that

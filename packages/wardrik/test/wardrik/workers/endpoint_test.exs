@@ -448,6 +448,27 @@ defmodule Wardrik.Workers.EndpointTest do
     for handler <- [first, second], do: send(handler, :release)
   end
 
+  test "queues a call that finds every connection busy until one is free", context do
+    app = start_app([tool("slow")], [@new])
+    wardrik = shop(context, app.url, @new)
+    until_listed(wardrik)
+    %{"workers__slow" => tool} = read_offer(wardrik)
+    test = self()
+
+    for n <- 1..1_001 do
+      spawn(fn -> send(test, {:ran, tool.run.(%{}, context("call_#{n}"))}) end)
+    end
+
+    handlers = for _n <- 1..1_000, do: assert_receive({:slow, _handler}, 10_000)
+    refute_receive {:ran, _result}, 5_500
+    for {:slow, handler} <- handlers, do: send(handler, :release)
+
+    assert_receive {:slow, last}, 5_000
+    send(last, :release)
+
+    for _n <- 1..1_001, do: assert_receive({:ran, {:ok, _output, _usage}}, 10_000)
+  end
+
   test "lists the tools again every five minutes and on list_again/1", context do
     app = start_app([@lookup], [@new])
     wardrik = shop(context, app.url, @new)
