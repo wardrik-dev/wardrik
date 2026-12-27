@@ -4,8 +4,7 @@ defmodule WardrikDaemon.CLI.ClosedOutputTest do
   alias WardrikDaemon.CLI
 
   test "returns 0 when standard output closes before the command finishes" do
-    closed = spawn(fn -> :ok end)
-    ref = Process.monitor(closed)
+    {closed, ref} = spawn_monitor(fn -> :ok end)
     assert_receive {:DOWN, ^ref, :process, ^closed, :normal}
 
     status =
