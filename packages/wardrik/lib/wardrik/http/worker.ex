@@ -38,12 +38,19 @@ defmodule Wardrik.HTTP.Worker do
 
   @protocol "2025-06-18"
 
-  @enforce_keys [:scope, :alive?, :keepalive, :name]
-  defstruct [:scope, :alive?, :keepalive, :name, next: 1, pending: %{}]
+  @enforce_keys [:scope, :alive?, :keepalive, :name, :since]
+  defstruct [:scope, :alive?, :keepalive, :name, :since, next: 1, pending: %{}]
 
   @impl WebSock
   def init(%{scope: scope, alive?: alive?, keepalive: keepalive, name: name}) do
-    state = %__MODULE__{scope: scope, alive?: alive?, keepalive: keepalive, name: name}
+    state = %__MODULE__{
+      scope: scope,
+      alive?: alive?,
+      keepalive: keepalive,
+      name: name,
+      since: System.system_time()
+    }
+
     keep_alive(state)
 
     params = %{
@@ -123,7 +130,8 @@ defmodule Wardrik.HTTP.Worker do
   defp answer(:initialize, _refused, state), do: {:stop, :normal, state}
 
   defp answer(:list, %{"result" => %{"tools" => tools}}, state) when is_list(tools) do
-    :ok = state.scope.server.offer(state.scope, tools)
+    offer = %Wardrik.Server.Offer{scope: state.scope, tools: tools, since: state.since}
+    :ok = state.scope.server.offer(offer)
     {:ok, state}
   end
 

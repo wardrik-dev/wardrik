@@ -24,12 +24,12 @@ defmodule Wardrik.Server do
   @callback follow(Wardrik.Server.Follow.t(), opts :: keyword()) :: Enumerable.t()
 
   @doc """
-  Offers a worker's tools, as MCP's `tools/list` returns them. The calling process then receives:
+  Offers a worker's tools. The calling process then receives:
 
     * `{Wardrik.Workers, :call, call, name, arguments, meta}` for each call to a tool.
     * `{Wardrik.Workers, :cancel, call}` when a call is cancelled.
   """
-  @callback offer(Wardrik.Scope.t(), tools :: [map()]) :: :ok | {:error, term()}
+  @callback offer(Wardrik.Server.Offer.t()) :: :ok | {:error, term()}
 
   @doc "Answers the worker's `call` with the JSON-RPC `message`."
   @callback answer(call :: term(), message :: map()) :: :ok

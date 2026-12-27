@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Breaking: `Wardrik.Server`'s `offer` callback takes a `Wardrik.Server.Offer`, which holds the
+  worker's scope and tools and `since`, the time the worker connected. A module that implements
+  `Wardrik.Server` defines `offer/1` in place of `offer/2`.
+
 ## 0.1.24 (2026-12-27)
 
 - A message to ask takes `metadata`, data that your app attaches for its own tools. The model doesn't

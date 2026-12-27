@@ -841,7 +841,8 @@ defmodule Wardrik do
   end
 
   @impl Wardrik.Server
-  def offer(scope, tools), do: Wardrik.Workers.offer(scope, tools)
+  def offer(%Wardrik.Server.Offer{scope: scope, tools: tools, since: since}),
+    do: Wardrik.Workers.offer(scope, tools, since: since)
 
   @impl Wardrik.Server
   def answer(call, message), do: Wardrik.Workers.answer(call, message)

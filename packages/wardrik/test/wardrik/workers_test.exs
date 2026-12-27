@@ -138,13 +138,15 @@ defmodule Wardrik.WorkersTest do
     test = self()
     scope = build_limited_scope(wardrik, "acme/@shop", roles: [:worker], agents_of: ["acme"])
 
+    since = System.system_time()
+
     shop =
       spawn_link(fn ->
-        :ok = Wardrik.Workers.offer(scope, [@lookup])
+        :ok = Wardrik.Workers.offer(scope, [@lookup], since: since)
         send(test, {:offered, self()})
 
         receive do
-          :again -> :ok = Wardrik.Workers.offer(scope, [@lookup])
+          :again -> :ok = Wardrik.Workers.offer(scope, [@lookup], since: since)
         end
 
         send(test, {:offered, self()})
@@ -176,7 +178,7 @@ defmodule Wardrik.WorkersTest do
     scope = build_limited_scope(wardrik, "acme/@new", roles: [:worker], agents_of: ["acme"])
 
     spawn_link(fn ->
-      :ok = Wardrik.Workers.offer(scope, [@lookup])
+      :ok = Wardrik.Workers.offer(scope, [@lookup], since: System.system_time())
       {:total_heap_size, words} = Process.info(self(), :total_heap_size)
       send(test, {:heap, words})
     end)

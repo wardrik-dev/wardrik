@@ -74,7 +74,7 @@ defmodule Wardrik.Test.Server do
     ]
 
   @impl Wardrik.Server
-  def offer(_scope, _tools), do: :ok
+  def offer(%Wardrik.Server.Offer{}), do: :ok
 
   @impl Wardrik.Server
   def answer(_call, _message), do: :ok

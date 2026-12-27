@@ -36,7 +36,8 @@
   warning when it starts. Write `use Wardrik.HTTP.Authenticator` in place of the `@behaviour` line,
   or define `name_principal/2`. A later 0.x release makes the callback required.
 - A tool worker's connection no longer copies every other worker's tools when it offers its own,
-  and collects its garbage at each keepalive ping. On a 32-thread AMD Ryzen AI Max+ 395, an idle
+  and collects its garbage at each keepalive ping. The connection sends the time it connected in a
+  `Wardrik.Server.Offer`, so a worker that lists its tools again keeps its place. On a 32-thread AMD Ryzen AI Max+ 395, an idle
   connection held about 1.9 MB at 1,000 workers and 3.1 MB at 3,000, and 10,000 workers ran a
   container out of its 16 GB. Now an idle connection holds about 10 KB, and 10,000 workers fit in
   a 16 GB container with the whole daemon under 1 GB.

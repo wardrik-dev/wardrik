@@ -33,7 +33,7 @@ defmodule Wardrik.Workers do
 
   The process holding a worker's connection:
 
-    1. Offers its tools with `offer/2`.
+    1. Offers its tools with `offer/3`, with the time it connected as `:since`.
     2. Gets each call as `{Wardrik.Workers, :call, call, name, arguments, meta}`.
     3. Answers with `answer/2`.
     4. Gets `{Wardrik.Workers, :cancel, call}` if Wardrik stops waiting.
@@ -78,15 +78,19 @@ defmodule Wardrik.Workers do
   @doc """
   Offers tools, in MCP's `tools/list` shape, from the calling process until it exits.
 
-  Where workers of several principals offer a tool of the same name, the agent gets the tool of
-  the worker that offered first. The calling process keeps the time of its first offer, so an
-  offer that lists its tools again keeps that place. Reading the group's members to find that
-  time would copy every worker's tools into the calling process.
+  ## Options
+
+    * `:since` - when the worker connected, in `System.system_time/0` units. Where workers of
+      several principals offer a tool of the same name, the agent gets the tool of the worker that
+      connected first. A worker that lists its tools again passes the same time to keep its place.
+      The time of the call unless set.
   """
-  @spec offer(Scope.t(), term()) :: :ok | {:error, term()}
-  def offer(%Scope{wardrik: instance} = scope, listed) do
+  @spec offer(Scope.t(), term(), keyword()) :: :ok | {:error, term()}
+  def offer(%Scope{wardrik: instance} = scope, listed, opts \\ []) do
+    opts = Keyword.validate!(opts, [:since])
     name = Instance.name(instance)
-    meta = %{scope: %{scope | wardrik: name}, tools: readable(listed), since: keep_since(name)}
+    since = Keyword.get_lazy(opts, :since, &System.system_time/0)
+    meta = %{scope: %{scope | wardrik: name}, tools: readable(listed), since: since}
 
     name
     |> group()
@@ -181,13 +185,6 @@ defmodule Wardrik.Workers do
        do: %{"max_result_bytes" => bytes}
 
   defp read_max_result_bytes(_tool), do: %{}
-
-  defp keep_since(name) do
-    key = {__MODULE__, name, :since}
-    since = Process.get(key, System.system_time())
-    Process.put(key, since)
-    since
-  end
 
   defp handle_offer(wardrik, id) do
     members =

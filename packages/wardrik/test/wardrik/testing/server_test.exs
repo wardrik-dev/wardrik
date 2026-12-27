@@ -165,7 +165,13 @@ defmodule Wardrik.Testing.ServerTest do
     name: name,
     scope: scope
   } do
-    assert :ok = Server.offer(scope, [%{"name" => "lookup"}])
+    offer = %Wardrik.Server.Offer{
+      scope: scope,
+      tools: [%{"name" => "lookup"}],
+      since: System.system_time()
+    }
+
+    assert :ok = Server.offer(offer)
     assert_received {:offered, pid, [%{"name" => "lookup"}]}
     assert pid == self()
 
