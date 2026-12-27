@@ -74,7 +74,7 @@ notify:
 | [`models`](#models) | `{}` | prices, call options and the gateway for models |
 | [`mcp`](#mcp) | `{}` | MCP servers |
 | [`harnesses`](#harnesses) | `{}` | coding agents over ACP |
-| [`computers`, `sprites`](#computers) | `{}` | computers that agents work in, and where they run |
+| [`computers`, `sprites`, `kubernetes`](#computers) | `{}` | computers that agents work in, and where they run |
 | [`runners`](#runners) | `{}` | where the `run:` steps of workflows run |
 | [`media`](#media) | none | where the images and videos that agents share are kept |
 | [`rest`](#rest) | `{}` | HTTP APIs, from their descriptions |
@@ -352,6 +352,24 @@ computers:
 | `prefix` | how the names of this deployment's computers start; default `wardrik` |
 | `base_url` | the URL of the Sprites API, such as a proxy of your own |
 | `registries` | private registries that images come from, as each registry's host and the deployment's secret that holds its login, `USER:TOKEN`, such as `{ghcr.io: GHCR_LOGIN}`. Docker Hub's host is `docker.io`. |
+
+To run computers as pods in a Kubernetes cluster instead, set `kubernetes`. Then `sprites` is
+passed over.
+
+```yaml
+kubernetes: {namespace: computers, pull_secrets: [ghcr-login]}
+```
+
+| `kubernetes` key | Description |
+| --- | --- |
+| `kubeconfig` | the path of a kubeconfig file; default: the service account of the daemon's pod |
+| `context` | the kubeconfig's context; default: its current context |
+| `namespace` | the namespace that computers' pods run in; default `default` |
+| `pull_secrets` | Secrets in the namespace, of type `kubernetes.io/dockerconfigjson`, that log in to private registries |
+| `prefix` | how the names of this deployment's pods start; default `wardrik` |
+
+See [Run computers on Kubernetes](/build/computers/#run-computers-on-kubernetes) for the Role that
+the daemon needs and what works differently.
 
 Agents reference a computer by its name, as `tools: [app]`. Orgs and users add their own with
 [`wardrik computer save`](/reference/cli/#computers). See [Give agents computers](/build/computers/).

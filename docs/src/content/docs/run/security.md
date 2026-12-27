@@ -139,8 +139,9 @@ A policy checks each call. After a turn reads untrusted content, its gated tools
 See [Policy](/concepts/policy/) and [Untrusted content](/concepts/outside-content/).
 
 Agents run commands in a [computer](/build/computers/), not on the host. All computers use the
-deployment's Sprites token, so everyone who can save a computer can spend that Sprites account's
-money. Agents never see the token.
+deployment's Sprites token or its Kubernetes cluster, so everyone who can save a computer can spend
+that Sprites account's money or the cluster's capacity. Agents never see the token or the
+kubeconfig, and computers on Kubernetes get no service account token.
 
 If you set [`media`](/reference/config/#media), agents can publish images and videos from their
 computers. Anyone who has a file's link can open it.

@@ -7,6 +7,9 @@
   request had replaced, and that ID then answered `404`.
 - The daemon serves `GET /favicon.ico`, so the dashboard and the sign-in page show an icon in the
   browser's tab.
+- `kubernetes` in `config.yaml` runs computers as pods in a Kubernetes cluster instead of on
+  Sprites, with `kubeconfig`, `context`, `namespace`, `pull_secrets` and `prefix`. Workflow runners
+  that name a computer run their steps there too. `wardrik doctor` checks that the cluster answers.
 
 ## 0.1.39 (2026-12-26)
 

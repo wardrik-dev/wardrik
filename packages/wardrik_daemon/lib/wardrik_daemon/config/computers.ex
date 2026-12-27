@@ -22,14 +22,18 @@ defmodule WardrikDaemon.Config.Computers do
       `WardrikDaemon.Keys`.
     * They run on `sprites`. Without a `token` there, they use the deployment's secret
       `SPRITES_TOKEN`, sealed `--for api_key`. See `WardrikComputer.Sprites`.
+    * With `kubernetes`, they run as pods in a Kubernetes cluster instead, such as
+      `kubernetes: {namespace: computers}`. See `WardrikComputer.Kubernetes`. A deployment's
+      computers all run in one place, so `sprites` is then passed over.
     * An image from a private registry needs the registry in `sprites.registries`, such as
       `{ghcr.io: GHCR_LOGIN}`, and the deployment's secret it names, `USER:TOKEN`, sealed
       `--for api_key`.
     * Owners can also save computers while the daemon runs. See `WardrikDaemon.OwnedComputers`.
     * A computer no entry in `orgs` lists is the deployment's org's.
 
-  One computer is built in: `linux`, from `WardrikComputer.Sprites.base_template/0`. It can build and
-  check most projects from scratch. An entry named `linux` in `computers` replaces it.
+  One computer is built in: `linux`, from the `base_template/0` of `WardrikComputer.Sprites` or
+  `WardrikComputer.Kubernetes`, whichever computers run on. It can build most projects from
+  scratch. An entry named `linux` in `computers` replaces it.
   """
 
   alias WardrikComputer.Template
@@ -56,31 +60,43 @@ defmodule WardrikDaemon.Config.Computers do
   def none, do: %__MODULE__{adapter: {WardrikComputer.Sprites, []}, templates: []}
 
   @doc """
-  Returns the computers `section` names, the `sprites` they run on and the `storage` for what
+  Returns where computers run, from `config.yaml`'s `sprites` and `kubernetes`: Kubernetes when
+  `kubernetes` is set, and Sprites otherwise.
+  """
+  @spec adapter(keyword(), keyword() | nil) :: {module(), keyword()}
+  def adapter(sprites, nil), do: {WardrikComputer.Sprites, sprites}
+  def adapter(_sprites, kubernetes), do: {WardrikComputer.Kubernetes, kubernetes}
+
+  @doc """
+  Returns the computers `section` names, the `adapter` they run on and the `storage` for what
   agents share, or the key that doesn't read.
   """
-  @spec read(map(), keyword(), {module(), keyword()} | nil) :: {:ok, t()} | {:error, String.t()}
-  def read(section, sprites, storage) do
+  @spec read(map(), {module(), keyword()}, {module(), keyword()} | nil) ::
+          {:ok, t()} | {:error, String.t()}
+  def read(section, {module, _opts} = adapter, storage) do
     with {:ok, declared} <- Options.each(section, &read_template/2) do
       {:ok,
        %__MODULE__{
-         adapter: {WardrikComputer.Sprites, sprites},
-         templates: add_built_in(declared),
+         adapter: adapter,
+         templates: add_built_in(declared, module),
          storage: storage
        }}
     end
   end
 
-  defp add_built_in(declared) do
+  defp add_built_in(declared, module) do
     if List.keymember?(declared, "linux", 0),
       do: declared,
-      else: [build_linux() | declared]
+      else: [build_linux(module) | declared]
   end
 
-  @doc "Returns the built-in computer `linux`, by name, as `templates` holds it."
-  @spec build_linux() :: {String.t(), keyword()}
-  def build_linux do
-    template = WardrikComputer.Sprites.base_template()
+  @doc """
+  Returns the built-in computer `linux` for the adapter `module`, by name, as `templates` holds
+  it.
+  """
+  @spec build_linux(module()) :: {String.t(), keyword()}
+  def build_linux(module) do
+    template = module.base_template()
     schema = Template.schema()
     {"linux", NimbleOptions.validate!(template, schema)}
   end
