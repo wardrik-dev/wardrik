@@ -86,6 +86,23 @@ defmodule Wardrik.Workflows.Records do
     |> Enum.sort_by(& &1.started_at, {:desc, DateTime})
   end
 
+  @doc "Deletes the run `run_id`, and the outputs that agents gave its steps."
+  @spec delete(Wardrik.t(), String.t()) :: :ok | {:error, term()}
+  def delete(wardrik, run_id) do
+    results = results(wardrik)
+
+    deleted =
+      for key <- Wardrik.Store.keys(results, run_id <> "/"),
+          do: Wardrik.Store.delete(results, key)
+
+    markers = markers(wardrik)
+    runs = runs(wardrik)
+
+    with :ok <- Enum.find(deleted, :ok, &match?({:error, _reason}, &1)),
+         :ok <- Wardrik.Store.delete(markers, run_id),
+         do: Wardrik.Store.delete(runs, run_id)
+  end
+
   @doc "Returns the IDs of the runs still running or pending."
   @spec running(Wardrik.t()) :: [String.t()]
   def running(wardrik) do

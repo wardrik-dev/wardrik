@@ -4,6 +4,7 @@ defmodule WardrikDaemon.CLI.Dump do
   alias WardrikDaemon.CLI.Command
   alias WardrikDaemon.CLI.Context
   alias WardrikDaemon.CLI.Occupant
+  alias WardrikDaemon.CLI.PrivateFile
   alias WardrikDaemon.CLI.Terminal
   alias WardrikDaemon.Client
   alias WardrikDaemon.Dump
@@ -48,7 +49,7 @@ defmodule WardrikDaemon.CLI.Dump do
   defp dump([path], _flags, cx) do
     partial = path <> ".partial"
 
-    with {:ok, file} <- open_new(partial),
+    with {:ok, file} <- PrivateFile.open_new(partial),
          :ok <- save(cx, file, partial),
          :ok <- File.rename(partial, path) do
       Context.report_done(cx, nil, [
@@ -58,15 +59,6 @@ defmodule WardrikDaemon.CLI.Dump do
   end
 
   defp dump(_paths, _flags, cx), do: {:error, "Usage: #{cx.program} dump [FILE]"}
-
-  defp open_new(path) do
-    with {:ok, file} <- File.open(path, [:write, :delayed_write]),
-         :ok <- File.chmod(path, 0o600) do
-      {:ok, file}
-    else
-      {:error, reason} -> {:error, "#{path} can't be written: #{:file.format_error(reason)}."}
-    end
-  end
 
   defp save(cx, file, partial) do
     copied =
@@ -129,7 +121,7 @@ defmodule WardrikDaemon.CLI.Dump do
 
   defp fill(cx, "-") do
     path = Path.join(System.tmp_dir!(), "wardrik-#{System.pid()}.dump")
-    {:ok, file} = open_new(path)
+    {:ok, file} = PrivateFile.open_new(path)
 
     :stdio
     |> IO.stream(:line)

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:person.erased",
+  "title": "wardrik.person.erased",
+  "description": "Someone erased what the deployment held about a person. The entry counts what was removed, and never says what it held.",
+  "type": "object",
+  "properties": {
+    "person": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The person, as acme/@ana."
+        },
+        "removed": {
+          "type": "object",
+          "description": "How many of each kind of data was removed.",
+          "properties": {
+            "agents": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The person's own agents, forgotten with their conversations and files."
+            },
+            "conversations": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The person's private conversations on other agents."
+            },
+            "secrets": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The person's secrets and connections in the vault."
+            },
+            "owned": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The settings the person saved, such as MCP servers and policies."
+            },
+            "suggestions": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The suggestions agents made for the person."
+            },
+            "knowledge": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The person's knowledge files."
+            },
+            "runs": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The workflow runs the person started or owned."
+            },
+            "installations": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The chat installations the person added."
+            },
+            "tokens": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The API tokens that acted as the person."
+            },
+            "shared": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Always 0: the shared conversations the person started are kept."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "agents",
+            "conversations",
+            "secrets",
+            "owned",
+            "suggestions",
+            "knowledge",
+            "runs",
+            "installations",
+            "tokens",
+            "shared"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "removed"
+      ]
+    },
+    "actor": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal"
+    },
+    "assumed_by": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/assumed_by"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "person"
+  ]
+}

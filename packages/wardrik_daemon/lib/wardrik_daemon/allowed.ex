@@ -21,7 +21,8 @@ defmodule WardrikDaemon.Allowed do
     api: "APIs",
     channel: "channels",
     provider: "OAuth apps",
-    connection: "connections"
+    connection: "connections",
+    person: "personal data"
   }
 
   @doc """

@@ -19,6 +19,8 @@ defmodule WardrikDaemon.Authorizer do
       computers, APIs and OAuth apps. See `WardrikDaemon.Owners`.
     * Marking an MCP server as trusted is `trust` on `mcp_server`. Owning the server doesn't allow
       it, so it needs a role.
+    * A person's data, `{:person, owner}`, is theirs: they may export and erase it, and so may an
+      app acting for them. Only `admin` covers another person's.
     * What a person owns is private. Their own roles cover it, and so do the roles of agents that
       they own. The only other role that covers it is `admin`.
     * Everyone manages their own connections.
@@ -75,7 +77,8 @@ defmodule WardrikDaemon.Authorizer do
     :workflow,
     :suggestion,
     :ceiling,
-    :agents
+    :agents,
+    :person
   ]
 
   @typedoc """
@@ -228,7 +231,8 @@ defmodule WardrikDaemon.Authorizer do
               :knowledge,
               :workflow,
               :suggestion,
-              :agents
+              :agents,
+              :person
             ],
        do: Owners.org_of(opts.store, resource) != nil
 

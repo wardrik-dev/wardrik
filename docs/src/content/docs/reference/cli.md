@@ -372,6 +372,26 @@ wardrik token create ana-laptop --subject user:acme/@ana --groups payments-eng -
 wardrik token revoke mzxw6ytboi
 ```
 
+## People
+
+| Command | Does |
+| --- | --- |
+| `person export PERSON [-o FILE]` | writes everything the deployment holds about a person, as lines of JSON |
+| `person erase PERSON` | deletes everything the deployment holds about a person, and says what it kept and why |
+
+- `PERSON` is a person in an org, as `acme/@ana`.
+- Without `-o`, `person export` writes to standard output. With `-o`, it writes the file only once
+  the export is whole.
+- `person erase` asks for no confirmation. Run it again to check that nothing of the person is
+  left: the second run removes nothing.
+- The person can run these for themselves. Only an `admin` binding covers another person. See
+  [Delete data](/run/security/#delete-data).
+
+```sh
+wardrik person export acme/@ana -o ana.ndjson
+wardrik person erase acme/@ana
+```
+
 ## Daemon
 
 | Command | Does |

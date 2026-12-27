@@ -78,6 +78,36 @@ defmodule Wardrik.Chat.Installations.Stored do
     end
   end
 
+  @doc """
+  Returns the channel and workspace of each installation that `owner` holds in Wardrik's store
+  `store`, as `{channel, workspace}`.
+  """
+  @spec list_owned(Wardrik.Store.t(), String.t()) :: [{String.t(), String.t()}]
+  def list_owned(store, owner) do
+    scoped = scope_store(store)
+
+    for {key, %{"owner" => ^owner}, _vsn} <- Wardrik.Store.entries(scoped, "installations/"),
+        do: split_key(key)
+  end
+
+  defp split_key("installations/" <> key) do
+    [channel, workspace] = String.split(key, "/", parts: 2)
+    {channel, workspace}
+  end
+
+  @doc """
+  Deletes the installation of `channel` in `workspace` from Wardrik's store `store`. Its token stays
+  in the vault, under its owner.
+  """
+  @spec delete_owned(Wardrik.Store.t(), {String.t(), String.t()}) :: :ok | {:error, term()}
+  def delete_owned(store, {channel, workspace}) do
+    store
+    |> scope_store()
+    |> Wardrik.Store.delete(key(channel, workspace))
+  end
+
+  defp scope_store(store), do: Wardrik.Store.scope(store, "wardrik_channel")
+
   defp handle_seal(config, owner, name) do
     config
     |> vault()

@@ -221,6 +221,16 @@ defmodule Wardrik.Operations.Conversations do
     end
   end
 
+  @doc "Deletes the record of the conversation `key`."
+  @spec delete(Wardrik.t(), Wardrik.EventLog.log()) :: :ok | {:error, term()}
+  def delete(wardrik, {agent, id}) do
+    key = encode_key(agent, id)
+
+    wardrik
+    |> store()
+    |> Wardrik.Store.delete(key)
+  end
+
   @doc "Deletes the records of the agent `agent`'s conversations."
   @spec delete_agent(Wardrik.t(), String.t()) :: :ok
   def delete_agent(wardrik, agent) do

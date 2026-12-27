@@ -1,5 +1,5 @@
 defmodule WardrikDaemon.Config.Access do
-  @kinds ~w(agent api ceiling channel computer connection deployment knowledge mcp_server notify_target policy provider runner secret suggestion token workflow)
+  @kinds ~w(agent api ceiling channel computer connection deployment knowledge mcp_server notify_target person policy provider runner secret suggestion token workflow)
 
   @rule [
     verbs: [
