@@ -327,8 +327,10 @@ defmodule Wardrik.EventLog.Log do
   @spec prefix(Wardrik.EventLog.log()) :: String.t()
   def prefix(log), do: "events/" <> path(log) <> "/"
 
-  defp path({agent, nil}), do: encode(agent)
-  defp path({agent, conversation}), do: encode(agent) <> "/" <> encode(conversation)
+  @doc "Returns the log's agent and conversation as one path, as its keys spell them."
+  @spec path(Wardrik.EventLog.log()) :: String.t()
+  def path({agent, nil}), do: encode(agent)
+  def path({agent, conversation}), do: encode(agent) <> "/" <> encode(conversation)
 
   defp log(@index <> path) do
     segments =

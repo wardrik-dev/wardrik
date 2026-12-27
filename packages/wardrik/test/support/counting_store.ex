@@ -18,6 +18,13 @@ defmodule Wardrik.Test.CountingStore do
     Process.delete(__MODULE__)
   end
 
+  @doc "Runs `fun`. Returns how many keys this process read meanwhile, each key of a batch counted."
+  def count_keys(fun) do
+    Process.put({__MODULE__, :keys}, 0)
+    fun.()
+    Process.delete({__MODULE__, :keys})
+  end
+
   @impl true
   def child_spec(name), do: ETS.child_spec(name)
 
@@ -30,6 +37,7 @@ defmodule Wardrik.Test.CountingStore do
   @impl true
   def lookup(name, path) do
     count()
+    count_keys_read(1)
     ETS.lookup(name, path)
   end
 
@@ -48,7 +56,13 @@ defmodule Wardrik.Test.CountingStore do
   @impl true
   def lookup_many(name, paths) do
     count()
+    count_keys_read(length(paths))
     for path <- paths, {value, vsn} <- [ETS.lookup(name, path)], do: {path, value, vsn}
+  end
+
+  defp count_keys_read(keys) do
+    read = Process.get({__MODULE__, :keys}, 0)
+    Process.put({__MODULE__, :keys}, read + keys)
   end
 
   defp count do
