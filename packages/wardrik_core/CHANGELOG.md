@@ -7,6 +7,11 @@
   process, with an invalid lock claim, or with `{:error, :noproc}` when the new process stopped
   before the start could watch it. `WardrikCore.Servers` starts durable servers and tries such a start again up to three
   times, with up to 200 milliseconds between tries.
+- `WardrikCore.start_agent/2`, `WardrikCore.configure/2` and `WardrikCore.ask/3` wait up to 30
+  seconds for the agent, instead of 5. When thousands of sleeping agents wake at once, each one
+  can take several seconds to load from the store, and a message to it used to fail with "busy
+  starting. Try again." On a node with 2 CPUs, 4,096 streams to sleeping agents at once finished 4
+  replies before this change, and 4,070 after it.
 
 ## 0.1.16 (2026-12-27)
 

@@ -196,8 +196,11 @@ the same region. Each node kept 40 connections to Postgres, with `?pool_size=40`
 - Chatty processes grew with the nodes, because their timeline reads run on the node that holds
   the agent.
 - On these machines, waking 1,024 or more sleeping agents with streams at the same moment failed
-  some messages with "busy starting. Try again." The same streams finished when the agents were
-  already awake. Retry such a message.
+  some messages with "busy starting. Try again.", because the daemon waited only 5 seconds for
+  each agent to load. The daemon now waits up to 30 seconds. On the desktop host, with 2 CPUs for
+  the node, 4,096 streams to sleeping agents at the same moment finished 4 replies before this
+  change and 4,070 after it. If an agent still takes longer to load, the message returns `503`
+  with a `Retry-After` header. Send the message again with the same `id`.
 - With the default 10 connections to Postgres, three nodes answered 37 replies a second with 64
   messages at once. With 40 connections, they answered 75. On a cluster, raise `pool_size` in the
   [storage URL](/run/storage/), and keep the total across nodes below the database's

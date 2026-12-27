@@ -102,6 +102,8 @@ defmodule WardrikCore do
 
   @agent_settings [:keep_reasoning, :idle_timeout, :sleep]
 
+  @call_timeout 30_000
+
   @config [
     :instructions,
     :capabilities,
@@ -129,6 +131,10 @@ defmodule WardrikCore do
   A saved agent keeps its conversation and the turn it was in, not these options, so it's given
   them again here. See `WardrikCore.Configure` for agents that load by themselves, as after a
   crash. A saved state that can't be read returns `{:error, {:unreadable, reason}}`.
+
+  An agent that hasn't loaded and taken its options within 30 seconds returns
+  `{:error, :timeout}`, and keeps loading. Many agents loading at once from one store, as when
+  thousands of sleeping agents wake together, can each take several seconds.
 
       {:ok, agent} =
         WardrikCore.start_agent(
@@ -219,7 +225,8 @@ defmodule WardrikCore do
     supervisor = agents(instance)
 
     # A saved agent loads without its settings, so it's given them here.
-    with {:ok, {pid, _meta}} <- WardrikCore.Servers.start_child(supervisor, child),
+    with {:ok, {pid, _meta}} <-
+           WardrikCore.Servers.start_child(supervisor, child, timeout: @call_timeout),
          :ok <- configure(pid, Keyword.drop(opts, [:agent_id, :conversation])),
          do: {:ok, pid}
   end
@@ -236,13 +243,13 @@ defmodule WardrikCore do
   An agent that stopped before it answered, as one just deleted that a lookup still found,
   returns `{:error, :not_running}`.
 
-  An agent that doesn't answer within 5 seconds, as one still loading its state from a busy store,
+  An agent that doesn't answer within 30 seconds, as one still loading its state from a busy store,
   returns `{:error, :timeout}`. The agent still takes the settings once it answers.
   """
   @spec configure(GenServer.server(), keyword()) ::
           :ok | {:error, {:unreadable, String.t()}} | {:error, :not_running} | {:error, :timeout}
   def configure(agent, opts) do
-    GenServer.call(agent, {:configure, settings!(opts)})
+    GenServer.call(agent, {:configure, settings!(opts)}, @call_timeout)
   catch
     :exit, {:timeout, {GenServer, :call, _call}} ->
       {:error, :timeout}
@@ -310,6 +317,10 @@ defmodule WardrikCore do
   @doc """
   Queues a message. Returns once it's stored. A running turn ends at its next step.
 
+  If the agent hasn't stored the message within 30 seconds, as when its store is busy, the call
+  exits as a `GenServer.call/3` that timed out does. The agent may still store the message and
+  answer it, so send it again with the same `:id`.
+
       :ok = WardrikCore.ask(agent, "Open an issue for the login bug.", %{principal: maria})
 
   ## Metadata
@@ -332,7 +343,7 @@ defmodule WardrikCore do
   """
   @spec ask(GenServer.server(), String.t(), map()) :: :ok | {:error, :already_asked}
   def ask(agent, text, metadata \\ %{}) when is_binary(text) and is_map(metadata),
-    do: GenServer.call(agent, {:ask, text, metadata})
+    do: GenServer.call(agent, {:ask, text, metadata}, @call_timeout)
 
   @doc "Returns the agent's conversation."
   @spec history(GenServer.server()) :: [ReqLLM.Message.t()]
