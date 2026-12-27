@@ -27,8 +27,9 @@ module Wardrik
     #   conversation
     attr_reader :conversation
 
-    # @return [String, nil] the ID of the person or principal that the call acts for, such as the
-    #   person your app named with Client#as
+    # @return [String, nil] the person that the call acts for. A worker that runs with an app token
+    #   gets the ID that your app names with Client#as, as "cust_42". A worker that runs with a
+    #   user: token gets the whole ID, as "acme/@ana".
     attr_reader :user
 
     # @return [Hash{Symbol => Object}] the metadata your app attached to the message that started

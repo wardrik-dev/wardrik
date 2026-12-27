@@ -45,7 +45,11 @@ class ToolContext:
     """The conversation that the call is part of, or `None` for the agent's main conversation."""
 
     user: str | None = None
-    """The ID of the person or principal that the call acts for, such as the user your app named."""
+    """The person that the call acts for.
+
+    A worker that runs with an app token gets the ID that your app names with `user`, as `cust_42`.
+    A worker that runs with a `user:` token gets the whole ID, as `acme/@ana`.
+    """
 
     metadata: dict[str, Any] = field(default_factory=dict)
     """The `metadata` that your app attached to the message that started the run."""

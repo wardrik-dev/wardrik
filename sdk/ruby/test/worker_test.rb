@@ -50,13 +50,13 @@ class WorkerTest < Minitest::Test
 
   def test_asks_to_confirm_and_runs_once_the_call_comes_back_confirmed
     session = Wardrik::Worker::Session.new(@socket, "shop", -> { {"refund" => Wardrik::ToolOffer.new(RefundTool)} })
-    meta = {"idempotencyKey" => "call_1", "principal" => "acme/@ana", "conversation" => "cnv_1", "metadata" => {"account" => "acct_7"}}
+    meta = {"idempotencyKey" => "call_1", "principal" => "ana", "conversation" => "cnv_1", "metadata" => {"account" => "acct_7"}}
 
     session.receive({"id" => 6, "method" => "tools/call", "params" => {"name" => "refund", "arguments" => {"order_id" => "A1"}, "_meta" => meta}})
     assert_equal({"isError" => true, "content" => [{"type" => "text", "text" => "Refund A1?"}], "_meta" => {"confirmation" => "Refund A1?"}}, answer["result"])
 
     session.receive({"id" => 7, "method" => "tools/call", "params" => {"name" => "refund", "arguments" => {"order_id" => "A1"}, "_meta" => meta.merge("confirmed" => true)}})
-    assert_equal({"order_id" => "A1", "account" => "acct_7", "user" => "acme/@ana", "conversation" => "cnv_1"}, answer["result"]["structuredContent"])
+    assert_equal({"order_id" => "A1", "account" => "acct_7", "user" => "ana", "conversation" => "cnv_1"}, answer["result"]["structuredContent"])
   end
 
   def test_refuses_an_unknown_tool_and_method

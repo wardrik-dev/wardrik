@@ -350,6 +350,8 @@ The SDK also logs each error to the `wardrik` logger.
 When your app serves many people, give each person an agent of their own, and act for them with
 an [app token](/run/orgs/#app-tokens-act-for-your-own-users). One app token serves every person.
 Each request names the person, and reaches only what that person owns.
+A [tool worker](/build/tool-workers/) that runs with the same token, and names no person, runs
+the tools of every person's agent.
 
 <Tabs syncKey="language">
 <TabItem label="TypeScript">

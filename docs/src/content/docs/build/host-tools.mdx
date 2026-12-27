@@ -162,6 +162,19 @@ whether the call completed. Wardrik runs the call again if the tool is read-only
 `idempotent`. A call to any other tool waits for approval. See
 [Durable runs](/concepts/agents/#durable-runs).
 
+## Which agents a worker serves
+
+1. A worker that runs with an [app token](/run/orgs/#app-tokens-act-for-your-own-users), and
+   names no `user`, serves the agents of every person in the token's org. It needs no binding. It
+   serves no org agent, and no person in another org.
+2. A worker that runs with a `user:` token serves the agents that a binding lets its user
+   `serve`, and the agents that its user owns.
+3. A worker started from a client that names a `user` serves only that person's agents.
+
+A call reaches a worker that runs with an app token with the person's ID in your app, as
+`cust_42`, in the tool's context as `user`. A worker that runs with a `user:` token gets the whole
+ID, as `acme/@ana`.
+
 ## Details
 
 - Workers authenticated as the same user share a tool's calls.

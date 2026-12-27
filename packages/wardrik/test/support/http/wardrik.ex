@@ -75,7 +75,7 @@ end
 defmodule Wardrik.Test.HTTP.Authenticator do
   @moduledoc "Takes the secrets a test signs principals in with, as `Authorization: Bearer`, until one is revoked."
 
-  @behaviour Wardrik.HTTP.Authenticator
+  use Wardrik.HTTP.Authenticator
 
   import Plug.Conn, only: [get_req_header: 2]
 
@@ -122,7 +122,20 @@ defmodule Wardrik.Test.HTTP.Authenticator do
     end
   end
 
+  @doc "Names a principal for a worker as the principal and the worker's own principal, joined."
+  @impl Wardrik.HTTP.Authenticator
+  def name_principal(%Wardrik.HTTP.Authenticator.Name{scope: scope, principal: principal}, _opts),
+    do: principal <> " for " <> scope.principal.id
+
   defp handle_sign_in(name), do: Module.concat(name, SignedIn)
+end
+
+defmodule Wardrik.Test.HTTP.Bare do
+  @moduledoc "An authenticator that declares the behaviour without `use`, and signs in as the test authenticator does."
+  @behaviour Wardrik.HTTP.Authenticator
+
+  @impl Wardrik.HTTP.Authenticator
+  def authenticate(request, opts), do: Wardrik.Test.HTTP.Authenticator.authenticate(request, opts)
 end
 
 defmodule Wardrik.Test.HTTP.Channel do

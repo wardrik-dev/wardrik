@@ -115,7 +115,7 @@ bindings:
 ```sh
 wardrik token create ci --subject user:acme/@ci --expires 90d
 wardrik token create triage-bot --subject agent:triage     # authenticates as the agent
-wardrik token create storefront --subject app:shop-customers  # acts for that org's people
+wardrik token create storefront --subject app:shop-customers  # acts for that org's people, and serves their agents
 wardrik token ls
 wardrik token revoke mzxw6ytboi
 ```
@@ -180,8 +180,13 @@ curl -s -X POST -H "authorization: Bearer $APP_TOKEN" -H "wardrik-user: cust_42"
   the person doesn't own.
 - `me` names the person wherever an owner goes, so your app doesn't need to know how Wardrik
   names them.
-- A request with an app token and no `Wardrik-User` header is refused with `401`. So is a request
-  that names a person with any other kind of token.
+- A request with an app token and no `Wardrik-User` header is refused with `401`, except on the
+  tool workers' socket, `GET /v1/workers`. So is a request that names a person with any other kind
+  of token.
+- A tool worker that connects with the app token and no `Wardrik-User` header serves the agents
+  of every person in the token's org, with no binding. It serves no org agent and no person in
+  another org, and it can do nothing else. A call reaches the worker with the person's ID in your
+  app, as `cust_42`. See [Tool workers](/build/tool-workers/).
 - The audit records each change, and each call approved or denied, as the person's. It lists the app
   token in `assumed_by`.
 - Agent names are unique in an org, so give each person's agent a name of its own, such as
@@ -192,13 +197,14 @@ curl -s -X POST -H "authorization: Bearer $APP_TOKEN" -H "wardrik-user: cust_42"
 
 ### Keep it safe
 
-An app token can act for every person in its org, so treat it like your database password:
+An app token can act for every person in its org, and its worker serves every person's agents,
+so treat it like your database password:
 
 - Keep it on your server, in your secret store. Never send it to a browser or a mobile app.
 - Rotate it before it expires. Create the new token, deploy it, then revoke the old one with
   `wardrik token revoke ID`. `wardrik token ls` lists your tokens with their IDs.
 - If it leaks, revoke it at once. A revoked token is refused immediately, and its event streams
-  close within 15 seconds. See [`token revoke`](/reference/cli/#tokens) and
+  and worker connections close within 15 seconds. See [`token revoke`](/reference/cli/#tokens) and
   [Revoke a token](/reference/http-api/#revoke-a-token) over HTTP.
 - To see what a token did, read the [audit log](/reference/http-api/#read-the-audit-log) with
   `wardrik audit`. Each change, approval and denial that the token made lists the token in

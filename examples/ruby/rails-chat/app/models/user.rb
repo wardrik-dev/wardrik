@@ -6,6 +6,6 @@ class User < ApplicationRecord
   validates :name, presence: true
 
   def wardrik
-    Wardrik::Client.new(url: Rails.configuration.x.wardrik_app_url).as("user-#{id}")
+    Wardrik.client.as("user-#{id}")
   end
 end

@@ -22,6 +22,8 @@ defmodule Wardrik.HTTP.Worker do
        `Wardrik.Workers`.
     4. Wardrik sends `notifications/cancelled` when it stops waiting on a call.
 
+    * Each call's `_meta.principal` is what the authenticator's
+      `c:Wardrik.HTTP.Authenticator.name_principal/2` returns for the principal the call acts for.
     * Agents name the tools `workers/<name>`. A tool without `readOnlyHint` counts as one that
       changes things.
     * Wardrik pings every `:keepalive` milliseconds and authenticates again. It closes with `1008`
@@ -32,12 +34,12 @@ defmodule Wardrik.HTTP.Worker do
 
   @protocol "2025-06-18"
 
-  @enforce_keys [:scope, :alive?, :keepalive]
-  defstruct [:scope, :alive?, :keepalive, next: 1, pending: %{}]
+  @enforce_keys [:scope, :alive?, :keepalive, :name]
+  defstruct [:scope, :alive?, :keepalive, :name, next: 1, pending: %{}]
 
   @impl WebSock
-  def init(%{scope: scope, alive?: alive?, keepalive: keepalive}) do
-    state = %__MODULE__{scope: scope, alive?: alive?, keepalive: keepalive}
+  def init(%{scope: scope, alive?: alive?, keepalive: keepalive, name: name}) do
+    state = %__MODULE__{scope: scope, alive?: alive?, keepalive: keepalive, name: name}
     keep_alive(state)
 
     params = %{
@@ -62,6 +64,7 @@ defmodule Wardrik.HTTP.Worker do
 
   @impl WebSock
   def handle_info({Wardrik.Workers, :call, {caller, _ref} = call, name, arguments, meta}, state) do
+    meta = Map.replace_lazy(meta, "principal", state.name)
     params = %{"name" => name, "arguments" => arguments, "_meta" => meta}
     {frame, state} = request(state, "tools/call", params, {call, Process.monitor(caller)})
     {:push, frame, state}

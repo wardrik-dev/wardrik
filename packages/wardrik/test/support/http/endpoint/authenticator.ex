@@ -1,7 +1,7 @@
 defmodule Wardrik.HTTP.Test.Authenticator do
   @moduledoc "Takes the secrets a test gives it as `Authorization: Bearer`, each as `acme/@maria`, until one is revoked."
 
-  @behaviour Wardrik.HTTP.Authenticator
+  use Wardrik.HTTP.Authenticator
 
   import Plug.Conn, only: [get_req_header: 2]
 

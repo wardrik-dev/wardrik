@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `ToolContext.user` is the person's ID as your app names it, as `cust_42`, when the
+  worker runs with an app token and the server is wardrik_daemon 0.1.42 or later. A worker that
+  runs with a `user:` token gets the whole ID, as `acme/@ana`.
+
 ## 0.1.3 (2026-12-27)
 
 - `tool` takes `open_world=True` when every result holds content from strangers, such as web pages,

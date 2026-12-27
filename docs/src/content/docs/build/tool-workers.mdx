@@ -91,8 +91,11 @@ In a Rails app, put the class in `app/tools/refund_order.rb` and run `bin/tools`
 </TabItem>
 </Tabs>
 
-- Add `workers/*` to the agent’s tools, or `workers/refund_order` for this tool alone. Grant the
-  tool worker’s token permission to `serve` tools.
+- Add `workers/*` to the agent’s tools, or `workers/refund_order` for this tool alone.
+- A worker that runs with an [app token](/run/orgs/#app-tokens-act-for-your-own-users) serves
+  the agents of every person in the token's org, with no binding. A worker that runs with a
+  `user:` token serves only the agents that a binding lets it `serve`.
+- A worker started from a client that names a `user` serves only that person's agents.
 - The agent's policy checks each call first. A refund needs approval unless the policy allows it.
 - Your tools' results are trusted, so calls that the policy allows keep running without approval
   after a tool returns. A tool that returns content from strangers, such as email, marks it as

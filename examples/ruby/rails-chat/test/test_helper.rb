@@ -1,6 +1,5 @@
 ENV["RAILS_ENV"] ||= "test"
-ENV["WARDRIK_URL"] = "http://wdk_tools@wardrik.test"
-ENV["WARDRIK_APP_URL"] = "http://wdk_app@wardrik.test"
+ENV["WARDRIK_URL"] = "http://wdk_app@wardrik.test"
 require_relative "../config/environment"
 require "rails/test_help"
 require "webmock/minitest"

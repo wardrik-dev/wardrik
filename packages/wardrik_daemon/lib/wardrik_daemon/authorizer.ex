@@ -31,6 +31,8 @@ defmodule WardrikDaemon.Authorizer do
     * An app acts for a person in its org, with everything that person owns, as they would
       themselves. It never acts with a role a binding gives that person, and reaches nothing
       else. See `WardrikDaemon.Authenticator`.
+    * An app's worker, with no person named, may `agent.serve` the agents of every person in the
+      app's org. It may do nothing else, and it serves no org's agent.
     * Tokens are in no org: only a binding in `"*"` on `token` reaches them. Only the admin makes
       a token for `user:admin`.
     * An agent file acts with the bindings of the user that reload acts as. Its actor is
@@ -152,6 +154,9 @@ defmodule WardrikDaemon.Authorizer do
 
   defp known?(owner, _opts), do: Owners.valid?(owner)
 
+  defp decide(%Request{actor: {:app, _token}, principal: %{id: "app:" <> org}} = request, opts),
+    do: serve(request, org, opts)
+
   defp decide(%Request{action: "failure.read"}, _opts), do: :ok
 
   defp decide(%Request{actor: {:channel, _name}} = request, opts), do: member(request, opts)
@@ -188,6 +193,16 @@ defmodule WardrikDaemon.Authorizer do
 
   defp decide(%Request{} = request, opts),
     do: if(owns?(request, opts), do: :ok, else: bind(request, opts))
+
+  defp serve(%Request{action: "agent.serve", resource: {:agent, _id}}, org, opts) do
+    owner = opts.record.owner
+
+    if Owners.user?(owner) and Owners.org(owner) == org,
+      do: :ok,
+      else: {:error, :not_found}
+  end
+
+  defp serve(_request, _org, _opts), do: {:error, :not_found}
 
   defp uses?(_principal, "deployment"), do: true
   defp uses?(%{id: id}, owner), do: Owners.valid?(id) and Owners.within?(id, owner)

@@ -344,7 +344,9 @@ def test_answers_a_confirmation_refuses_a_denial_and_runs_a_confirmed_call() -> 
 
         @wardrik.tool(before=[refund_limits])
         def refund(order_id: str, amount: float, context: ToolContext) -> str:
-            refunds.append(f"{order_id} {context.id} {context.metadata.get('account')}")
+            refunds.append(
+                f"{order_id} {context.id} {context.metadata.get('account')} {context.user}"
+            )
             return "Refunded."
 
     async def talk(peer: Peer, _wardrik: AsyncWardrik) -> None:
@@ -366,11 +368,11 @@ def test_answers_a_confirmation_refuses_a_denial_and_runs_a_confirmed_call() -> 
             arguments,
             idempotencyKey="call_1",
             confirmed=True,
-            principal="acme/@cust_42",
+            principal="cust_42",
             conversation="C1",
             metadata={"account": "acct_7"},
         )
         assert confirmed == {"content": [{"type": "text", "text": "Refunded."}]}
-        assert refunds == ["A1 call_1 acct_7"]
+        assert refunds == ["A1 call_1 acct_7 cust_42"]
 
     work(add, talk)

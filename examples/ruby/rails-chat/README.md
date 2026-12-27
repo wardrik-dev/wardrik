@@ -16,30 +16,22 @@ The app uses Turbo, Stimulus, importmap, Solid Queue, Solid Cable and SQLite. It
 
 ## Run it
 
-The app uses two tokens:
+The app uses one app token. The app sends each person's messages with it, acting for the person by
+their ID in the app. The tool worker connects with the same token, and answers the calls of every
+person's agents. The app needs no binding.
 
-1. An app token acts for the people who sign in, by their ID in the app. The app sends each
-   person's messages with it.
-2. A token for the tool worker answers the agents' calls to the note tools. Each person's
-   agent is private to that person, so this token's subject needs the `admin` role to serve
-   every person's agent.
-
-Declare the org and the worker's binding in the deployment's `config.yaml`:
+Declare the org for the app's people in the deployment's `config.yaml`:
 
 ```yaml
 orgs:
   shop-customers: {}
-bindings:
-  - {org: "*", role: admin, subjects: ["user:default/@rails-chat"]}
 ```
 
-Create the tokens, then start the app with their URLs:
+Create the token, then start the app with its URL:
 
 ```sh
 wardrik token create rails-chat --subject app:shop-customers
-wardrik token create rails-chat-tools --subject user:default/@rails-chat
-export WARDRIK_APP_URL=http://wdk_APP...@127.0.0.1:4747
-export WARDRIK_URL=http://wdk_TOOLS...@127.0.0.1:4747
+export WARDRIK_URL=http://wdk_...@127.0.0.1:4747
 bin/setup
 ```
 
@@ -49,8 +41,7 @@ start a conversation with it, and ask a question. Ask the agent to note somethin
 `SaveNoteTool`, and ask about your notes to see it call `ListNotesTool`. Ask it to delete your
 notes to see `DeleteNotesTool` ask you to confirm.
 
-- `WARDRIK_APP_URL` can also be set as `wardrik.app_url`, and `WARDRIK_URL` as `wardrik.url`, in
-  `bin/rails credentials:edit`.
+- `WARDRIK_URL` can also be set as `wardrik.url` in `bin/rails credentials:edit`.
 - `WARDRIK_MODEL` names the agent's model, `anthropic:claude-haiku-4-5` by default. The deployment
   needs the provider's key.
 
@@ -74,8 +65,8 @@ To keep the worker inside Puma in production, set `WARDRIK_IN_PUMA=1`.
 
 | File | What it does |
 | --- | --- |
-| `config/initializers/wardrik.rb` | Sets the tool worker's settings, and reads the app token's URL once, at boot. |
-| `app/models/user.rb` | Gives each person a client that acts for them with `client.as`. A person has many agents, many conversations through them, and many notes. |
+| `config/initializers/wardrik.rb` | Sets the tool worker's settings. |
+| `app/models/user.rb` | Gives each person a client that acts for them with `Wardrik.client.as`. A person has many agents, many conversations through them, and many notes. |
 | `app/models/agent.rb` | Keeps the deployment's agent ID in `wardrik_id`. `current_user.agents.start!(name:)` creates the deployment's agent with the three note tools, and then saves the record. If the deployment refuses, no record is saved. |
 | `app/models/conversation.rb` | Keeps the deployment's conversation ID in `wardrik_id`. `Conversation#wardrik` returns `client.agent(id, conversation:)`. `reply`, `approve`, `deny` and `follow` stream the reply into the page, then refresh the page from the deployment. |
 | `app/controllers/agents_controller.rb` | Lists the person's agents, and starts one. If the deployment refuses, the page shows the error. |
