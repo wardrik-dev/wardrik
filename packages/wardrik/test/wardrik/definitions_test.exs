@@ -682,6 +682,19 @@ defmodule Wardrik.DefinitionsTest do
       assert run!(scope, "agents.list", %{})["agents"] == []
     end
 
+    test "forgets an agent's files, so a new agent with its ID starts without them", %{
+      scope: scope
+    } do
+      define(scope, "acme/triage", %{"model" => @model})
+      file = %{"agent" => "acme/triage", "path" => "notes.md", "content" => "Private."}
+      run!(scope, "agent.file_put", file)
+
+      run!(scope, "agent.forget", %{"agent" => "acme/triage"})
+      define(scope, "acme/triage", %{"model" => @model})
+
+      assert run!(scope, "agent.files", %{"agent" => "acme/triage"}) == %{"files" => []}
+    end
+
     test "clears a conversation, and leaves the agent's own history", %{
       wardrik: wardrik,
       scope: scope

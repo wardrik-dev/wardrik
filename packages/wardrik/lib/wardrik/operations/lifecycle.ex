@@ -227,11 +227,14 @@ defmodule Wardrik.Operations.Lifecycle do
     end
   end
 
-  @doc "Stops the agent and deletes all its data, including its conversations."
+  @doc "Stops the agent and deletes all its data, including its conversations and its files."
   @spec forget_agent(Wardrik.t(), String.t()) :: :ok | {:error, Error.t()}
   def forget_agent(wardrik, id) do
+    tree = Wardrik.Workspace.Agents.tree(id)
+
     with :ok <- delete(wardrik, id),
          :ok <- Wardrik.Operations.Conversations.delete_agent(wardrik, id),
+         :ok <- Wardrik.Workspace.Files.delete_tree(wardrik.store, tree),
          :ok <- Definitions.delete(wardrik, id),
          triggers = Wardrik.triggers(wardrik),
          :ok <- Wardrik.Triggers.put(triggers, id, []) do

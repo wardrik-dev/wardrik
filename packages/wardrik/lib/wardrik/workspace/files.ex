@@ -66,6 +66,17 @@ defmodule Wardrik.Workspace.Files do
     end
   end
 
+  @doc "Deletes every file in `tree`, whatever its version."
+  @spec delete_tree(Wardrik.Store.t(), String.t()) :: :ok | {:error, term()}
+  def delete_tree(store, tree) do
+    scoped = scope_store(store)
+
+    store
+    |> paths(tree)
+    |> Enum.map(&Wardrik.Store.delete(scoped, key(tree: tree, path: &1)))
+    |> Enum.find(:ok, &(&1 != :ok))
+  end
+
   @doc "Returns every path in `tree`."
   @spec paths(Wardrik.Store.t(), String.t()) :: [String.t()]
   def paths(store, tree) do

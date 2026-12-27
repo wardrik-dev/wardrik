@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Forgetting an agent deletes its files too. Before, a new agent with the same ID could read the
+  files of the agent that was forgotten.
+
 ## 0.1.25 (2026-12-26)
 
 - A trigger takes `history`, `keep` (default) or `clear`. With `clear`, each run asks the agent in a
