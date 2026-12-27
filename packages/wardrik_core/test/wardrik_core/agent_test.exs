@@ -992,6 +992,17 @@ defmodule WardrikCore.AgentTest do
     assert {:error, :not_running} = WardrikCore.configure(agent, max_rounds: 3)
   end
 
+  test "configure/2 answers :not_running for an agent that crashes before it answers" do
+    agent =
+      spawn(fn ->
+        receive do
+          {:"$gen_call", _from, {:configure, _settings}} -> exit(:store_dropped_the_read)
+        end
+      end)
+
+    assert {:error, :not_running} = WardrikCore.configure(agent, max_rounds: 3)
+  end
+
   test "configure/2 answers :timeout for an agent that doesn't answer in time" do
     agent =
       spawn_link(fn ->

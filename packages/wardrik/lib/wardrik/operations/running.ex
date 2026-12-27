@@ -134,6 +134,9 @@ defmodule Wardrik.Operations.Running do
       {:error, :timeout} ->
         busy(key)
 
+      {:error, :not_running} ->
+        {:error, Error.new(:unavailable, "#{describe(key)} stopped while it started. Try again.")}
+
       {:error, reason} ->
         {:error,
          Error.new(:unavailable, "#{describe(key)} didn't start: #{Reason.message(reason)}")}

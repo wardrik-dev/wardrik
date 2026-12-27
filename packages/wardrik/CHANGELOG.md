@@ -15,6 +15,10 @@
   same `idempotencyKey`, and the model reads the error only if every worker refuses. A worker's
   connection also refuses, for the worker, a call for a tool that the worker no longer lists, so a
   worker that lists no tools before it stops gets no new calls.
+- A message to an agent that crashes while it wakes, or before it confirms the message, returns
+  `503` with `Retry-After` instead of `500`. This happened when thousands of sleeping agents woke
+  at once and the store's connections were all busy. Send the message again with the same `id`.
+
 - In a cluster, following a workflow run no longer misses a change that another node makes just
   after the follow starts. `Wardrik.Workflows.Engine.subscribe/2` now returns once every node lists
   the subscription, as `Wardrik.EventLog.subscribe/2` does, and the nodes list one in about 0.1 ms.
