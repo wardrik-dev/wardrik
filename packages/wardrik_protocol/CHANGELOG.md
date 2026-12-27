@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A decision's `cause` can be `tool`: the tool itself asked a person to confirm the call.
+
 ## 0.1.23 (2026-12-27)
 
 - The event `interrupt.decided`, which the audit has for each call that someone approves or rejects.

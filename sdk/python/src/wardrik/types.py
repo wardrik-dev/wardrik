@@ -801,8 +801,8 @@ class Decision(TypedDict):
     """What a policy decided about a call, and why."""
 
     effect: Literal["allow", "ask", "deny"]
-    cause: Literal["rule", "no_rule", "judge", "label"]
-    """rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content."""
+    cause: Literal["rule", "no_rule", "judge", "label", "tool"]
+    """rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content, tool when the tool itself asked a person to confirm the call."""
 
     message: NotRequired[str]
     """The prompt or refusal. Absent for an allow."""
@@ -4018,7 +4018,7 @@ class ToolCallCompletedData(TypedDict):
 
 
 class ToolCallDecidedData(TypedDict):
-    """A policy allowed a tool call, refused it, or held it for a person. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer."""
+    """A policy allowed a tool call, refused it, or held it for a person, or the tool asked a person to confirm the call. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer."""
 
     tool: Tool
     decision: Decision

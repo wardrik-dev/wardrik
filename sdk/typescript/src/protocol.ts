@@ -374,9 +374,9 @@ export interface TriggerPaused {
 export interface Decision {
   effect: "allow" | "ask" | "deny";
   /**
-   * rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content.
+   * rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content, tool when the tool itself asked a person to confirm the call.
    */
-  cause: "rule" | "no_rule" | "judge" | "label";
+  cause: "rule" | "no_rule" | "judge" | "label" | "tool";
   /**
    * The prompt or refusal. Absent for an allow.
    */
@@ -3973,7 +3973,7 @@ export interface ToolCallCompletedData {
   cost?: Cost;
 }
 /**
- * A policy allowed a tool call, refused it, or held it for a person. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.
+ * A policy allowed a tool call, refused it, or held it for a person, or the tool asked a person to confirm the call. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.
  */
 export interface ToolCallDecidedData {
   tool: Tool;

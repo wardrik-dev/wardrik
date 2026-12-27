@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:tool_call.decided",
   "title": "wardrik.tool_call.decided",
-  "description": "A policy allowed a tool call, refused it, or held it for a person. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.",
+  "description": "A policy allowed a tool call, refused it, or held it for a person, or the tool asked a person to confirm the call. It carries what the policy decided on: the call's arguments, resources and annotations, and the run's labels. A held call that resumes with an answer isn't decided again: interrupt.resolved records the answer.",
   "type": "object",
   "properties": {
     "tool": {

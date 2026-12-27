@@ -679,9 +679,10 @@
             "rule",
             "no_rule",
             "judge",
-            "label"
+            "label",
+            "tool"
           ],
-          "description": "rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content."
+          "description": "rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content, tool when the tool itself asked a person to confirm the call."
         },
         "message": {
           "type": "string",

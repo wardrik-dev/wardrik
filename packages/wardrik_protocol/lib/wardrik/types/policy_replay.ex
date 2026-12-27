@@ -54,7 +54,7 @@ defmodule Wardrik.PolicyDecision do
     schema: ["defs", "$defs", "decision"],
     fields: [
       effect: {"effect", [:allow, :ask, :deny]},
-      cause: {"cause", [:rule, :no_rule, :judge, :label]},
+      cause: {"cause", [:rule, :no_rule, :judge, :label, :tool]},
       message: "message",
       rule: "rule",
       policy: "policy"
