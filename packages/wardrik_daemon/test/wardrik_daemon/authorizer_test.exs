@@ -296,6 +296,71 @@ defmodule WardrikDaemon.AuthorizerTest do
           )
   end
 
+  test "an app's worker serves its org's people's agents, and no one else's", %{access: access} do
+    app = [principal: "app:growth", actor: {:app, "tok"}, action: "agent.serve"]
+
+    for agent <- ["growth/@jon/notes", "growth/@ana/memo"],
+        do: assert(decide(access, app ++ [resource: {:agent, agent}]) == :ok)
+
+    for agent <- ["growth/triage", "growth/helper", "payments/@ana/notes", "payments/triage"],
+        do: assert(decide(access, app ++ [resource: {:agent, agent}]) == {:error, :not_found})
+
+    assert decide(access,
+             principal: "app:growth",
+             actor: {:app, "tok"},
+             action: "agent.read",
+             resource: {:agent, "growth/@jon/notes"}
+           ) == {:error, :not_found}
+  end
+
+  test "an app's worker reaches nothing but serving, across the operation catalog", %{
+    access: access
+  } do
+    owners = ["growth", "growth/@jon", "app:growth", "payments", "payments/@ana", "deployment"]
+    agents = Enum.map(@agents, &{:agent, &1})
+
+    actions =
+      WardrikProtocol.operations()
+      |> Enum.map(fn operation -> {operation.action, operation.subject} end)
+      |> Enum.uniq()
+
+    uses =
+      for action <- ~w(secret.use provider.use mcp_server.use notify_target.use policy.use
+                       computer.use api.use),
+          do: {action, read_kind(action)}
+
+    for {action, subject} <- actions ++ uses ++ [{"agent.serve", "agent"}],
+        resource <- resources(subject, owners, agents),
+        {action, resource} not in [
+          {"agent.serve", {:agent, "growth/@jon/notes"}},
+          {"agent.serve", {:agent, "growth/@ana/memo"}}
+        ] do
+      decision =
+        decide(access,
+          principal: "app:growth",
+          actor: {:app, "tok"},
+          action: action,
+          resource: resource
+        )
+
+      assert decision in [{:error, :not_found}, {:error, :forbidden}],
+             "#{action} on #{inspect(resource)} was #{inspect(decision)}"
+    end
+  end
+
+  defp read_kind(action) do
+    action
+    |> String.split(".")
+    |> hd()
+  end
+
+  defp resources("agent", _owners, agents), do: agents
+
+  defp resources(subject, owners, _agents) do
+    kind = String.to_atom(subject)
+    for owner <- owners, do: {kind, owner}
+  end
+
   test "an owner's secrets are its own, and in its org; the deployment's need every org",
        %{access: access} do
     secret = fn principal, owner ->

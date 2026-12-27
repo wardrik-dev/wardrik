@@ -2530,6 +2530,13 @@ curl "$WARDRIK_URL/v1/docs/page?url=https://docs.wardrik.tech/build/triggers/" \
 - Messages are JSON-RPC 2.0, one per text frame, as MCP `2025-06-18`.
 - Wardrik is the client. It sends `initialize`, `tools/list`, `tools/call` and `notifications/cancelled`.
 - A call's `_meta` has the calling `agent` and an `idempotencyKey`. Return `_meta.costUsd` to report cost.
+- A call's `_meta.principal` names the person the call acts for. A worker that connects with an
+  app token gets the person's ID in your app, as `cust_42`. A worker that connects with a `user:`
+  token gets the whole ID, as `acme/@ana`.
+- A worker that connects with an [app token](/run/orgs/#app-tokens-act-for-your-own-users) and no
+  `Wardrik-User` header serves the agents of every person in the token's org, with no binding.
+  This route is the only one that takes an app token without `Wardrik-User`. A worker that
+  connects with a `user:` token serves the agents that a binding lets it `serve`.
 - A tool annotated `openWorldHint: true` in `tools/list` returns [untrusted content](/concepts/outside-content/)
   in every result. To label one result, return `_meta.labels`, such as `["outside"]`.
 - Agents with `workers/*` in `tools` see each worker tool as `workers__NAME`.

@@ -27,6 +27,14 @@
   message to try again, not `500`. Every `503` now has a `Retry-After` header of 5 seconds.
 - `Wardrik.Authorizer.authorize_many/1` decides requests of several scopes in one call to the
   authorizer.
+- `Wardrik.HTTP.Authenticator` has a new callback, `name_principal/2`, that names the principal of
+  each call for a tool worker, as `_meta.principal`. It gets a `Wardrik.HTTP.Authenticator.Name`
+  with the worker's scope and the principal's ID. `use Wardrik.HTTP.Authenticator` declares the
+  behaviour and sends the ID unchanged.
+- Deprecated: an authenticator that declares `@behaviour Wardrik.HTTP.Authenticator` without
+  `name_principal/2` still works, and its workers get each principal's ID, but the endpoint logs a
+  warning when it starts. Write `use Wardrik.HTTP.Authenticator` in place of the `@behaviour` line,
+  or define `name_principal/2`. A later 0.x release makes the callback required.
 
 ## 0.1.28 (2026-12-27)
 

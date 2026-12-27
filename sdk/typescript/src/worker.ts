@@ -20,7 +20,10 @@ export interface ToolContext {
   conversation: string | undefined;
   /** The run the call is part of. */
   run: string | undefined;
-  /** The ID of the person or principal the call acts for, such as the user your app named with `user`. */
+  /**
+   * The person the call acts for. A worker that runs with an app token gets the ID that your app
+   * names with `user`, as `cust_42`. A worker that runs with a `user:` token gets the whole ID, as `acme/@ana`.
+   */
   user: string | undefined;
   /** The `metadata` your app attached to the message that started the run. Empty when it attached none. */
   metadata: Record<string, unknown>;

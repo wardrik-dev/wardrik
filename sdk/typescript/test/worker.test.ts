@@ -497,12 +497,12 @@ test("tells a tool the call's conversation, user and metadata", async () => {
   await peer.request("tools/call", {
     name: "whose",
     arguments: {},
-    _meta: { conversation: "C1", principal: "acme/@cust_42", metadata: { account: "acct_7" } },
+    _meta: { conversation: "C1", principal: "cust_42", metadata: { account: "acct_7" } },
   });
   await peer.request("tools/call", { name: "whose", arguments: {} });
 
   assert.deepEqual(seen, [
-    { conversation: "C1", user: "acme/@cust_42", metadata: { account: "acct_7" }, confirmed: false },
+    { conversation: "C1", user: "cust_42", metadata: { account: "acct_7" }, confirmed: false },
     { conversation: undefined, user: undefined, metadata: {}, confirmed: false },
   ]);
 

@@ -6,6 +6,15 @@
   where one is set. The Kubernetes guide and the Helm chart's values say to set
   `resources.limits.memory` and `agents.max_per_node`, because `agents.max_memory` measures the
   Kubernetes node's memory, not the pod's limit. See wardrik's changelog.
+- A tool worker can connect with an app token and no `Wardrik-User` header. The worker serves the
+  agents of every person in the token's org with no binding, so an app runs its tools for all its
+  people on the token it already acts for them with. It serves no org agent and no person in
+  another org, and every other route still refuses an app token without `Wardrik-User` with `401`.
+- A tool worker that connects with an app token gets each call's `_meta.principal` as the person's
+  ID in the app, as `cust_42`, the ID that the app sends in `Wardrik-User`. Before, it got the
+  whole ID, as `shop-customers/@cust_42`. A call that acts for someone outside the token's org,
+  such as an admin who asked the agent, keeps the whole ID. A worker that connects with a `user:`
+  token still gets the whole ID. See wardrik 0.1.29.
 
 ## 0.1.41 (2026-12-27)
 

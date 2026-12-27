@@ -1,6 +1,7 @@
 defmodule Wardrik.HTTP.WorkerTest do
   use ExUnit.Case, async: true
 
+  import ExUnit.CaptureLog
   import Wardrik.Test.HTTP
 
   alias Wardrik.Test.HTTP.Worker
@@ -49,6 +50,7 @@ defmodule Wardrik.HTTP.WorkerTest do
     assert_receive {:worker, %{"method" => "tools/call", "id" => id, "params" => params}}, @wait
     assert %{"name" => "lookup", "arguments" => %{"order" => "A1"}} = params
     assert %{"agent" => "acme/triage", "idempotencyKey" => "call_1"} = params["_meta"]
+    assert params["_meta"]["principal"] == "acme/@maria for acme/@shop"
 
     Worker.send_message(worker, %{
       "jsonrpc" => "2.0",
@@ -61,6 +63,34 @@ defmodule Wardrik.HTTP.WorkerTest do
                    @wait
 
     assert_receive {Wardrik.EventLog, _log, %{"type" => "wardrik.run.completed"}}, @wait
+  end
+
+  test "a worker of an authenticator without name_principal gets the whole ID, with one warning",
+       context do
+    opts = [wardrik: context.wardrik, authenticator: {Wardrik.Test.HTTP.Bare, []}, port: 0]
+
+    {server, log} = with_log(fn -> start_supervised!({Wardrik.HTTP, opts}, id: :bare) end)
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
+
+    assert log =~ "Wardrik.Test.HTTP.Bare doesn't define name_principal/2"
+    assert [_before, _after] = String.split(log, "doesn't define name_principal/2")
+
+    connect(%{context | url: "ws://localhost:#{port}/v1/workers"})
+
+    answers(context, [
+      calling("call_1", "workers__lookup", %{"order" => "A1"}),
+      answer("It shipped.")
+    ])
+
+    request(context, "PUT", "/v1/agents/acme%2Ftriage", %{
+      "model" => "anthropic:claude-haiku-4-5",
+      "tools" => ["workers/*"]
+    })
+
+    request(context, "POST", "/v1/agents/acme%2Ftriage/messages", %{"content" => "Where's A1?"})
+
+    assert_receive {:worker, %{"method" => "tools/call", "params" => params}}, @wait
+    assert params["_meta"]["principal"] == "acme/@maria"
   end
 
   test "tells the worker when a call it runs is stopped", context do

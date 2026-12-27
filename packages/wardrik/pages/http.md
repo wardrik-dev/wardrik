@@ -30,7 +30,7 @@ do. See [Who may do what](access.md).
 
 ```elixir
 defmodule MyAppWeb.WardrikSession do
-  @behaviour Wardrik.HTTP.Authenticator
+  use Wardrik.HTTP.Authenticator
 
   @impl true
   def authenticate(%{conn: conn, wardrik: wardrik}, _opts) do

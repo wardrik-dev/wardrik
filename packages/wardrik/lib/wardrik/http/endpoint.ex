@@ -107,9 +107,13 @@ defmodule Wardrik.HTTP.Endpoint do
   @doc "Validates `opts`. Raises `NimbleOptions.ValidationError` if they're invalid."
   @impl Plug
   def init(opts) do
-    opts
-    |> NimbleOptions.validate!(@schema)
-    |> Map.new()
+    settings =
+      opts
+      |> NimbleOptions.validate!(@schema)
+      |> Map.new()
+
+    name = Authenticator.build_name(settings.authenticator)
+    Map.put(settings, :name, name)
   end
 
   @impl Plug
@@ -125,7 +129,13 @@ defmodule Wardrik.HTTP.Endpoint do
   defp serve(%Plug.Conn{method: "GET", path_info: ["v1", "workers"]} = conn, settings) do
     with {:ok, scope} <- authenticate(conn, settings),
          :ok <- upgradable(conn) do
-      worker = %{scope: scope, alive?: alive?(conn, settings), keepalive: settings.keepalive}
+      worker = %{
+        scope: scope,
+        alive?: alive?(conn, settings),
+        keepalive: settings.keepalive,
+        name: name_principal(scope, settings)
+      }
+
       WebSockAdapter.upgrade(conn, Wardrik.HTTP.Worker, worker, [])
     else
       {:error, :upgrade_required} -> upgrade_required(conn)
@@ -184,6 +194,9 @@ defmodule Wardrik.HTTP.Endpoint do
         %Authenticator.Request{conn: conn, server: server, wardrik: wardrik},
         opts
       )
+
+  defp name_principal(scope, %{name: name}),
+    do: fn principal -> name.(%Authenticator.Name{scope: scope, principal: principal}) end
 
   defp alive?(conn, settings), do: fn -> match?({:ok, _scope}, authenticate(conn, settings)) end
 

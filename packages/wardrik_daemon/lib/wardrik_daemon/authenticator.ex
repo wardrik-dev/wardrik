@@ -16,15 +16,21 @@ defmodule WardrikDaemon.Authenticator do
     * An `app:` token acts for a person in its org. Each request names the person in the
       `Wardrik-User` header, by their ID in the org: `Wardrik-User: cust_42` with an `app:acme`
       token acts for `acme/@cust_42`. The app is the scope's actor, as `{:app, token_id}`.
+    * An `app:` token that names no person may open the tool workers' socket,
+      `GET /v1/workers`, alone. Its principal is the token's subject, as `app:acme`, which owns
+      nothing, and `WardrikDaemon.Authorizer` lets it serve the agents of the people in its org.
+    * An `app:` scope's workers get each person's ID as the app names them in `Wardrik-User`:
+      a call that acts for `acme/@cust_42` gets `cust_42`. See `name_principal/2`.
     * A missing, unknown, revoked or expired token is `:unauthorized`. So is an `app:` token
-      that names no person, and any other token that names one.
+      that names no person on any other route, and any other token that names one.
 
   See `WardrikDaemon.Tokens`.
   """
 
-  @behaviour Wardrik.HTTP.Authenticator
+  use Wardrik.HTTP.Authenticator
 
   alias Wardrik.Error
+  alias Wardrik.HTTP.Authenticator.Name
   alias Wardrik.HTTP.Authenticator.Request
   alias Wardrik.Principal
   alias WardrikDaemon.Config.Access
@@ -42,7 +48,7 @@ defmodule WardrikDaemon.Authenticator do
 
     with {:ok, secret} <- read_secret(conn),
          {:ok, subject} <- find_subject(store, secret) do
-      scope(store, wardrik, subject, people)
+      scope(store, wardrik, subject, people, conn.path_info)
     else
       :error ->
         {:error,
@@ -99,24 +105,24 @@ defmodule WardrikDaemon.Authenticator do
   @spec for_secret(Wardrik.Store.t(), atom(), String.t()) :: {:ok, Wardrik.Scope.t()} | :error
   def for_secret(store, wardrik, secret) do
     with {:ok, token} <- Tokens.verify(store, secret),
-         {:ok, scope} <- scope(store, wardrik, token, []) do
+         {:ok, scope} <- scope(store, wardrik, token, [], []) do
       {:ok, scope}
     else
       _refused -> :error
     end
   end
 
-  defp scope(_store, wardrik, %{subject: "user:" <> id, groups: groups}, []),
+  defp scope(_store, wardrik, %{subject: "user:" <> id, groups: groups}, [], _path),
     do: {:ok, Wardrik.as(wardrik, %Principal{id: id, attributes: %{groups: groups}})}
 
-  defp scope(store, wardrik, %{subject: "agent:" <> id}, []) do
+  defp scope(store, wardrik, %{subject: "agent:" <> id}, [], _path) do
     case Owners.owner(store, id) do
       {:ok, owner} -> {:ok, Wardrik.as(wardrik, owner, actor: {:agent, id})}
       :error -> {:error, Error.new(:unauthorized, "The token's agent is gone.")}
     end
   end
 
-  defp scope(_store, wardrik, %{subject: "app:" <> org} = token, [person]) do
+  defp scope(_store, wardrik, %{subject: "app:" <> org} = token, [person], _path) do
     user = Owners.person(org, person)
 
     if Owners.user?(user),
@@ -124,11 +130,33 @@ defmodule WardrikDaemon.Authenticator do
       else: {:error, Error.new(:unauthorized, "Wardrik-User takes a person's ID, as cust_42.")}
   end
 
-  defp scope(_store, _wardrik, %{subject: "app:" <> _org}, _people),
+  defp scope(_store, wardrik, %{subject: "app:" <> _org} = token, [], ["v1", "workers"]),
+    do: {:ok, Wardrik.as(wardrik, %Principal{id: token.subject}, actor: {:app, token.id})}
+
+  defp scope(_store, _wardrik, %{subject: "app:" <> _org}, _people, _path),
     do:
       {:error,
        Error.new(:unauthorized, "An app token acts for a person. Name them in Wardrik-User.")}
 
-  defp scope(_store, _wardrik, _subject, _people),
+  defp scope(_store, _wardrik, _subject, _people, _path),
     do: {:error, Error.new(:unauthorized, "Only an app token names a person in Wardrik-User.")}
+
+  @doc """
+  Names a principal for a tool worker. An app's worker gets a person of the app's org by the ID
+  that the app sends in `Wardrik-User`, as `cust_42` for `acme/@cust_42`. Any other worker gets the
+  whole ID.
+  """
+  @impl Wardrik.HTTP.Authenticator
+  def name_principal(%Name{scope: %{actor: {:app, _token}} = scope, principal: principal}, _opts),
+    do: String.replace_prefix(principal, read_people(scope.principal.id), "")
+
+  def name_principal(%Name{principal: principal}, _opts), do: principal
+
+  defp read_people("app:" <> org), do: Owners.person(org, "")
+
+  defp read_people(person) do
+    person
+    |> Owners.org()
+    |> Owners.person("")
+  end
 end
