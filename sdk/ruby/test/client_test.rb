@@ -123,6 +123,35 @@ class ClientTest < Minitest::Test
     assert_equal "unknown", error.type
   end
 
+  def test_sends_a_request_again_after_a_503_with_retry_after
+    busy = json({"error" => {"type" => "unavailable", "message" => "agt_1 is busy starting. Try again."}}, status: 503, headers: {"retry-after" => "0"})
+    stub_request(:post, "#{URL}/v1/agents/agt_1/messages")
+      .with(body: hash_including("id" => "msg_1"))
+      .to_return(busy, json({"message" => {"id" => "msg_1", "cursor" => "c1"}}))
+
+    asked = client.agent("agt_1").ask(content: "hi", id: "msg_1")
+
+    assert_equal "c1", asked.cursor
+    assert_requested :post, "#{URL}/v1/agents/agt_1/messages", times: 2
+  end
+
+  def test_raises_unavailable_after_its_retries
+    busy = json({"error" => {"type" => "unavailable", "message" => "The store is busy."}}, status: 503, headers: {"retry-after" => "0"})
+    stub_request(:get, "#{URL}/v1/health").to_return(busy)
+
+    error = assert_raises(Wardrik::UnavailableError) { client(max_retries: 1).health.check }
+    assert_equal [503, "unavailable"], [error.status, error.type]
+    assert_kind_of Wardrik::InternalServerError, error
+    assert_requested :get, "#{URL}/v1/health", times: 2
+  end
+
+  def test_doesnt_send_a_request_again_without_retry_after
+    stub_request(:get, "#{URL}/v1/health").to_return(json({"error" => {"type" => "unavailable", "message" => "No."}}, status: 503))
+
+    assert_raises(Wardrik::UnavailableError) { client.health.check }
+    assert_requested :get, "#{URL}/v1/health", times: 1
+  end
+
   def test_raises_a_connection_error
     stub_request(:get, "#{URL}/v1/health").to_raise(Errno::ECONNREFUSED)
 

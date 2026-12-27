@@ -66,13 +66,15 @@ class Fake:
         self._server.server_close()
 
 
-def reply(status: int, body: Any = None) -> Answer:
+def reply(status: int, body: Any = None, headers: dict[str, str] | None = None) -> Answer:
     def write(handler: BaseHTTPRequestHandler) -> None:
         content = b"" if body is None else json.dumps(body).encode()
         handler.send_response(status)
         handler.send_header("content-type", "application/json")
         handler.send_header("content-length", str(len(content)))
         handler.send_header("request-id", "req_test")
+        for name, value in (headers or {}).items():
+            handler.send_header(name, value)
         handler.end_headers()
         handler.wfile.write(content)
 

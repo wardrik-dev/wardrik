@@ -28,6 +28,11 @@ export interface WardrikOptions {
   fetch?: typeof fetch;
   /** This process's name as a tool worker. Defaults to `"wardrik-sdk"`. */
   name?: string;
+  /**
+   * How many times a request is sent again after the server answers `503` with a `Retry-After`
+   * header, waiting the seconds it names. Defaults to 2.
+   */
+  maxRetries?: number;
 }
 
 const env = (name: string): string | undefined =>
@@ -82,7 +87,7 @@ export class Wardrik extends Operations {
       options.url ?? env("WARDRIK_URL") ?? "http://127.0.0.1:4747",
       options.token ?? env("WARDRIK_TOKEN"),
     );
-    const http = new Http(url, { token, user: options.user }, options.fetch ?? globalThis.fetch);
+    const http = new Http(url, { token, user: options.user }, options.fetch ?? globalThis.fetch, options.maxRetries);
     const runner = new Runner(http);
 
     super(runner);

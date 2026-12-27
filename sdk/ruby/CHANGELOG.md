@@ -4,6 +4,11 @@
 
 - The reference for `calls` says that it returns an empty list while the agent is asleep, with
   wardrik_daemon 0.1.43 or later.
+- A request that the server answers with `503` and a `Retry-After` header, as when an agent is busy
+  starting, is sent again after that many seconds, up to 2 times. `max_retries:` in
+  `Wardrik::Client.new` changes how many times, and `0` turns it off.
+- A `503` raises `Wardrik::UnavailableError`, a subclass of `Wardrik::InternalServerError`, so a
+  `rescue Wardrik::InternalServerError` still catches it.
 
 ## 0.1.2 (2026-12-27)
 

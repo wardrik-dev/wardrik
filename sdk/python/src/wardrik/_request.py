@@ -103,6 +103,19 @@ def read_answer(id: str, body: bytes) -> Any:
     return answer if unwrap is None else answer[unwrap]
 
 
+# The longest `Retry-After`, in seconds, that a request waits before it's sent again.
+LONGEST_RETRY_AFTER = 60
+
+
+def retry_after(response: httpx2.Response) -> int | None:
+    """Return the seconds a `503` says to wait before sending the request again, or `None`."""
+    header = response.headers.get("retry-after", "").strip()
+    if response.status_code != 503 or not header.isdigit():
+        return None
+    seconds = int(header)
+    return seconds if seconds <= LONGEST_RETRY_AFTER else None
+
+
 def read_error(status: int, body: bytes, request_id: str | None) -> WardrikError:
     """Return the exception for an error answer."""
     try:
