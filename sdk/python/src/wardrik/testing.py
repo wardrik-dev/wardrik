@@ -45,7 +45,7 @@ def call_tool(
 ) -> ToolOutcome:
     """Call a function that `tool` decorated, as a worker would, and return what the call came to.
 
-    The arguments are checked against the function's annotations, then `check` and the function
+    The arguments are checked against the function's annotations, then `before` and the function
     run. `confirmed=True` runs the call as it runs after a person approves its `confirm`. `context`
     sets what the server would set on the call: `id`, `agent`, `conversation`, `run`, `user` and
     `metadata`.

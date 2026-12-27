@@ -299,13 +299,13 @@ def test_answers_a_confirmation_refuses_a_denial_and_runs_a_confirmed_call() -> 
     refunds: list[str] = []
 
     def add(wardrik: AsyncWardrik) -> None:
-        def rules(order_id: str, amount: float, context: ToolContext) -> None:
+        def refund_limits(order_id: str, amount: float, context: ToolContext) -> None:
             if amount > 5000:
                 context.deny("Refunds over $5,000 aren't allowed.")
             if amount > 500:
                 context.confirm(f"Refund ${amount:g} on {order_id}?")
 
-        @wardrik.tool(check=rules)
+        @wardrik.tool(before=[refund_limits])
         def refund(order_id: str, amount: float, context: ToolContext) -> str:
             refunds.append(f"{order_id} {context.id} {context.metadata.get('account')}")
             return "Refunded."

@@ -1,5 +1,5 @@
 import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
-import { buildContext, runTool, type ToolCallFields, type ToolDefinition, type ToolOutcome } from "./worker.ts";
+import { buildContext, readExecute, runTool, type ToolCallFields, type ToolDefinition, type ToolOutcome } from "./worker.ts";
 
 export type { ToolCallFields, ToolOutcome } from "./worker.ts";
 
@@ -14,7 +14,7 @@ export interface CallToolOptions {
 
 /**
  * Calls a tool as a worker would, without a server, and resolves to what the call came to. It checks
- * `args` against the tool's `input`, then runs the tool's `check` and `run`.
+ * `args` against the tool's `input`, then runs the tool's `before` functions and `execute`.
  *
  * ```ts
  * import { callTool } from "@wardrik/sdk/testing";
@@ -33,6 +33,7 @@ export async function callTool<Input extends StandardSchemaWithJSON>(
   args: StandardSchemaWithJSON.InferInput<Input>,
   options: CallToolOptions = {},
 ): Promise<ToolOutcome> {
+  readExecute(tool);
   const checked = await tool.input["~standard"].validate(args);
   if (checked.issues) return { status: "failed", error: checked.issues.map((issue) => issue.message).join("\n") };
 

@@ -6,7 +6,7 @@ import asyncio
 import inspect
 import math
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, NoReturn, NotRequired, TypeAlias, TypeVar, get_type_hints
 
@@ -136,8 +136,8 @@ class Tool:
     description: Mapping[str, Any]
     """The tool as MCP's `tools/list` gives it."""
 
-    check: Callable[..., Any] | None = None
-    """Runs before the function, with the arguments it names, to `deny` or `confirm` the call."""
+    before: tuple[Callable[..., Any], ...] = ()
+    """Run before the function, in order, with the arguments each names, to `deny` or `confirm`."""
 
     @property
     def name(self) -> str:
@@ -155,7 +155,7 @@ class Tool:
         idempotent: bool,
         timeout: float | None,
         max_result_bytes: int | None,
-        check: Callable[..., Any] | None = None,
+        before: Sequence[Callable[..., Any]] = (),
     ) -> Tool:
         name = name or function.__name__
         hints = get_type_hints(function, include_extras=True)
@@ -173,7 +173,7 @@ class Tool:
             "annotations": {"readOnlyHint": read_only, "idempotentHint": idempotent},
             "_meta": drop_none(limits) or None,
         }
-        return cls(function, arguments, contexts, drop_none(listed), check)
+        return cls(function, arguments, contexts, drop_none(listed), tuple(before))
 
     async def call(self, arguments: Mapping[str, Any], context: ToolContext) -> dict[str, Any]:
         """Run the function, and return MCP's `CallToolResult`. A failed call is a result too."""
@@ -183,11 +183,11 @@ class Tool:
         return {**result, "_meta": {**result.get("_meta", {}), "costUsd": context._cost_usd}}
 
     async def run(self, arguments: Mapping[str, Any], context: ToolContext) -> ToolOutcome:
-        """Check the arguments, run `check` and then the function, and say what the call came to."""
+        """Check the arguments, run `before`, then the function, and say what the call came to."""
         try:
             given = self.arguments.validate_python(dict(arguments))
-            if self.check is not None:
-                await call_with(self.check, given, context)
+            for each in self.before:
+                await call_with(each, given, context)
             return OkOutcome(value=await call_with(self.function, given, context))
         except ValidationError as error:
             return FailedOutcome(error=describe_invalid(error))

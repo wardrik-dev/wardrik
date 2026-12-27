@@ -172,8 +172,8 @@ export class Wardrik extends Operations {
    *   description: "Refund an order in full.",
    *   input: z.object({ orderId: z.string() }),
    *   idempotent: true,
-   *   run: ({ orderId }, { idempotencyKey }) =>
-   *     stripe.refunds.create({ payment_intent: orderId }, { idempotencyKey }),
+   *   execute: ({ orderId }, context) =>
+   *     stripe.refunds.create({ payment_intent: orderId }, { idempotencyKey: context.idempotencyKey }),
    * });
    *
    * await wardrik.work();

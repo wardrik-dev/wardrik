@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- A tool's context can `deny` a call, or `confirm` it with a person first, and a tool takes `check`
-  for those rules. The context also has the call's `id`, `conversation`, `user`, `metadata` and
+- A tool takes `execute`, which mirrors a Ruby tool's `execute` method. `run` still works.
+- A tool's context can `deny` a call, or `confirm` it with a person first, and a tool takes `before`
+  functions for those rules. The context also has the call's `id`, `conversation`, `user`, `metadata` and
   `confirmed`. `callTool` from `@wardrik/sdk/testing` calls a tool in a test.
 - A message to ask takes `metadata`, data that your app attaches for its own tools. The model doesn't
   read it, and a tool worker gets it with each call in the run.

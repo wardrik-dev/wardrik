@@ -10,7 +10,7 @@ import {
 import { WardrikError } from "./errors.ts";
 import type { Http } from "./http.ts";
 
-/** The second argument to a tool's `check` and `run`. */
+/** The second argument to a tool's `before` functions and `execute`. */
 export interface ToolContext {
   /** The call's ID. It stays the same when the call runs again, such as after a confirmation. */
   id: string | undefined;
@@ -58,8 +58,29 @@ export type ToolOutcome =
   | { status: "confirm"; message: string }
   | { status: "failed"; error: string };
 
+/** What a tool does with a call: its arguments, as `input` parses them, and its context. */
+type Execute<Input extends StandardSchemaWithJSON> = (
+  args: StandardSchemaWithJSON.InferOutput<Input>,
+  context: ToolContext,
+) => unknown;
+
 /** A tool that runs in this process, for agents to call. */
-export interface ToolDefinition<Input extends StandardSchemaWithJSON = StandardSchemaWithJSON> {
+export type ToolDefinition<Input extends StandardSchemaWithJSON = StandardSchemaWithJSON> = ToolFields<Input> &
+  (
+    | {
+        /** Runs the tool. Return an object or a string. Throw to fail the call. */
+        execute: Execute<Input>;
+        run?: undefined;
+      }
+    | {
+        /** @deprecated Name it `execute`. */
+        run: Execute<Input>;
+        execute?: undefined;
+      }
+  );
+
+/** The fields of a tool besides `execute`. */
+interface ToolFields<Input extends StandardSchemaWithJSON> {
   /** The tool's name. Agents see it as `workers__<name>`. */
   name: string;
   title?: string;
@@ -89,12 +110,11 @@ export interface ToolDefinition<Input extends StandardSchemaWithJSON = StandardS
    */
   maxResultBytes?: number;
   /**
-   * Runs before `run`, and holds the tool's rules: call `context.deny` or `context.confirm` from
-   * here. `run` then holds only what the tool does.
+   * Functions that run before `execute`, in order, with the same arguments and context. They hold the
+   * tool's rules: call `context.deny` or `context.confirm` from them, so `execute` holds only what
+   * the tool does. Several tools can share one function.
    */
-  check?(args: StandardSchemaWithJSON.InferOutput<Input>, context: ToolContext): void | Promise<void>;
-  /** Runs the tool. Return an object or a string. Throw to fail the call. */
-  run(args: StandardSchemaWithJSON.InferOutput<Input>, context: ToolContext): unknown;
+  before?: ReadonlyArray<(args: StandardSchemaWithJSON.InferOutput<Input>, context: ToolContext) => void | Promise<void>>;
 }
 
 /** The parts of a call that Wardrik sets, as a test gives them to `callTool`. */
@@ -132,11 +152,18 @@ export function buildContext(
   return { context, costUsd: () => costUsd };
 }
 
-/** @internal Runs a tool's `check`, then its `run`, and says what the call came to. */
+/** @internal Returns a tool's `execute`, which an older tool names `run`. */
+export function readExecute(tool: ToolDefinition<any>): Execute<any> {
+  const { execute, run } = tool as unknown as { execute?: Execute<any>; run?: Execute<any> };
+  if (execute && run) throw new Error(`The tool ${tool.name} has both execute and run. Keep execute.`);
+  return (execute ?? run)!;
+}
+
+/** @internal Runs a tool's `before` functions, then its `execute`, and says what the call came to. */
 export async function runTool(tool: ToolDefinition<any>, args: unknown, context: ToolContext): Promise<ToolOutcome> {
   try {
-    await tool.check?.(args, context);
-    return { status: "ok", value: await tool.run(args, context) };
+    for (const before of tool.before ?? []) await before(args, context);
+    return { status: "ok", value: await readExecute(tool)(args, context) };
   } catch (error) {
     if (error instanceof Denial) return { status: "denied", reason: error.message };
     if (error instanceof Confirmation) return { status: "confirm", message: error.message };
@@ -205,6 +232,7 @@ export class Worker {
 
   /** Adds `tool`, replacing any of the same name. Offers it on an open socket too. */
   add<Input extends StandardSchemaWithJSON>(tool: ToolDefinition<Input>): void {
+    readExecute(tool);
     const replaced = this.#tools.has(tool.name);
     this.#tools.set(tool.name, tool);
 

@@ -391,12 +391,14 @@ test("answers a confirmation, refuses a denied call, and runs a confirmed call a
   wardrik.tool({
     name: "refund",
     input: z.object({ orderId: z.string(), amount: z.number() }),
-    check: ({ orderId, amount }, { deny, confirm }) => {
-      if (amount > 5000) deny("Refunds over $5,000 aren't allowed.");
-      if (amount > 500) confirm(`Refund $${amount} on ${orderId}?`);
-    },
-    run: ({ orderId }, { id, idempotencyKey }) => {
-      refunds.push(`${orderId} ${id} ${idempotencyKey}`);
+    before: [
+      ({ orderId, amount }, context) => {
+        if (amount > 5000) context.deny("Refunds over $5,000 aren't allowed.");
+        if (amount > 500) context.confirm(`Refund $${amount} on ${orderId}?`);
+      },
+    ],
+    execute: ({ orderId }, context) => {
+      refunds.push(`${orderId} ${context.id} ${context.idempotencyKey}`);
       return "Refunded.";
     },
   });

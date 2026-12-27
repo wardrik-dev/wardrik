@@ -267,7 +267,7 @@ wardrik.tool({
   description: "Return an example order status.",
   input: z.object({ orderId: z.string() }),
   readOnly: true,
-  run: ({ orderId }) => ({ orderId, status: "shipped" }),
+  execute: ({ orderId }) => ({ orderId, status: "shipped" }),
 });
 
 await wardrik.work({ signal: AbortSignal.timeout(30_000) });
@@ -277,7 +277,7 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
 * Agents whose `tools` include `workers/*` see the tool as `workers__order_status`.
 * Return an object or a string. Throw to fail the call.
 * A tool not marked `readOnly` waits for a person's approval, unless the agent's policy allows it.
-* The context's `agent` is the calling agent's ID. Use it to scope data per agent.
+* `context.agent`, in `execute`'s second argument, is the calling agent's ID. Use it to scope data per agent.
 * If a dropped socket interrupts a call, Wardrik runs the call again only if the tool is
   `idempotent` or `readOnly`. The call gets the same `idempotencyKey`.
 * Wardrik waits 60 seconds for a call's answer. Set `timeout`, in milliseconds, on a tool that
@@ -288,32 +288,38 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
 
 ### Deny or confirm a call
 
-A tool can refuse a call, or have a person confirm it first. Put the rules in `check`, which runs
-before `run`:
+A tool can refuse a call, or have a person confirm it first. Write the rules as a function, and
+list it in `before`, which runs before `execute`:
 
 ```ts
-import type { ToolDefinition } from "@wardrik/sdk";
+import type { ToolContext, ToolDefinition } from "@wardrik/sdk";
 
 const input = z.object({ orderId: z.string(), amount: z.number() });
+type Refund = z.infer<typeof input>;
+
+function refundLimits({ orderId, amount }: Refund, context: ToolContext) {
+  if (amount > 5_000) context.deny("Refunds over $5,000 aren't allowed.");
+  if (amount > 500) context.confirm(`Refund $${amount} on ${orderId}?`);
+}
 
 const refund: ToolDefinition<typeof input> = {
   name: "refund",
   description: "Refund part of an order.",
   input,
-  check: ({ orderId, amount }, { deny, confirm }) => {
-    if (amount > 5_000) deny("Refunds over $5,000 aren't allowed.");
-    if (amount > 500) confirm(`Refund $${amount} on ${orderId}?`);
-  },
-  run: ({ orderId, amount }, { idempotencyKey }) => ({ orderId, amount, refund: idempotencyKey }),
+  before: [refundLimits],
+  execute: ({ orderId, amount }, context) => ({ orderId, amount, refund: context.idempotencyKey }),
 };
 
 wardrik.tool(refund);
 ```
 
-* `deny(reason)` stops the call. The model reads the reason as the call's denial.
-* `confirm(message)` stops the call the first time, and the call waits for a person, who sees
+* `before` functions run in order, with the same arguments and context as `execute`. Several tools can
+  list the same function.
+* `context.deny(reason)` stops the call. The model reads the reason as the call's denial.
+* `context.confirm(message)` stops the call the first time, and the call waits for a person, who sees
   `message` on the same approval card as a policy's ask. If the person approves, Wardrik sends the
-  call again with the same `id` and `idempotencyKey`, `confirmed` is `true`, and `confirm` returns.
+  call again with the same `id` and `idempotencyKey`, `context.confirmed` is `true`, and `confirm`
+  returns.
   If the person denies, the model reads their reason.
 * Code before `confirm` runs on both runs, so call `confirm` before the tool changes anything.
 * The agent's policy decides first. A tool can ask where the policy allows the call, but it can't

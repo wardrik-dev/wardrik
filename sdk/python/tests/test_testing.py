@@ -13,14 +13,21 @@ wardrik = Wardrik("http://localhost", token="wdk_secret")
 refunds: list[tuple[str, object, str | None]] = []
 
 
-def rules(order_id: str, amount: float, context: ToolContext) -> None:
+seen: list[str] = []
+
+
+def record_call(context: ToolContext) -> None:
+    seen.append(context.id or "none")
+
+
+def refund_limits(order_id: str, amount: float, context: ToolContext) -> None:
     if amount > 5000:
         context.deny("Refunds over $5,000 aren't allowed.")
     if amount > 500:
         context.confirm(f"Refund ${amount:g} on {order_id}?")
 
 
-@wardrik.tool(check=rules)
+@wardrik.tool(before=[record_call, refund_limits])
 def refund(order_id: str, amount: float, context: ToolContext) -> dict[str, str]:
     refunds.append((order_id, context.metadata.get("account"), context.user))
     return {"refunded": order_id}
@@ -34,6 +41,7 @@ def test_says_what_a_call_came_to() -> None:
         reason="Refunds over $5,000 aren't allowed."
     )
     assert refunds == []
+    assert seen == ["call_test", "call_test"]
 
     confirmed = call_tool(
         refund,
@@ -54,4 +62,4 @@ def test_calls_a_tool_from_async_code() -> None:
 
 def test_refuses_a_function_that_isnt_a_tool() -> None:
     with pytest.raises(TypeError, match="isn't a tool"):
-        call_tool(rules, order_id="A1", amount=1)
+        call_tool(refund_limits, order_id="A1", amount=1)

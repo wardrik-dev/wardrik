@@ -153,18 +153,19 @@ def refund_order(number: str, context: ToolContext) -> str:
 
 ### Deny or confirm a call
 
-A tool can refuse a call, or have a person confirm it first. Put the rules in a `check` function,
-which runs before the tool with the arguments it names:
+A tool can refuse a call, or have a person confirm it first. Write the rules as a function, and
+list it in `before`. Each function in `before` runs before the tool, in order, with the arguments
+that it names:
 
 ```python
-def refund_rules(order_id: str, amount: float, context: ToolContext) -> None:
+def refund_limits(order_id: str, amount: float, context: ToolContext) -> None:
     if amount > 5000:
         context.deny("Refunds over $5,000 aren't allowed.")
     if amount > 500:
         context.confirm(f"Refund ${amount:g} on {order_id}?")
 
 
-@wardrik.tool(check=refund_rules)
+@wardrik.tool(before=[refund_limits])
 def refund(order_id: str, amount: float, context: ToolContext) -> dict[str, object]:
     """Refund part of an order."""
     return {"order_id": order_id, "amount": amount, "refund": context.idempotency_key}

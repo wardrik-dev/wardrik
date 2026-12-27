@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from types import TracebackType
 from typing import Any, Self
 
@@ -117,7 +117,7 @@ class Wardrik(Operations):
         idempotent: bool = False,
         timeout: float | None = None,
         max_result_bytes: int | None = None,
-        check: Callable[..., Any] | None = None,
+        before: Sequence[Callable[..., Any]] = (),
     ) -> Callable[[Function], Function]:
         """Offer the decorated function to agents as a tool. The function runs in this process.
 
@@ -141,8 +141,9 @@ class Wardrik(Operations):
         - `timeout` is the number of seconds that the server waits for an answer. It defaults to 60.
         - `max_result_bytes` is the most bytes of an answer that the model reads. It defaults to
           65,536.
-        - `check` runs before the function, and holds the tool's rules. It takes the arguments that
-          it names, and a `ToolContext` parameter, and calls `context.deny` or `context.confirm`.
+        - `before` lists functions that run before the tool, in order, and hold its rules. Each
+          takes the arguments that it names, and a `ToolContext` parameter, and calls
+          `context.deny` or `context.confirm`. Several tools can list the same function.
 
         Call `context.deny(reason)` to refuse a call, or `context.confirm(message)` to have a person
         confirm it first. Test a tool with `wardrik.testing.call_tool`.
@@ -158,7 +159,7 @@ class Wardrik(Operations):
                 idempotent=idempotent,
                 timeout=timeout,
                 max_result_bytes=max_result_bytes,
-                check=check,
+                before=before,
             )
             self._worker.add(tool)
             setattr(function, TOOL, tool)
