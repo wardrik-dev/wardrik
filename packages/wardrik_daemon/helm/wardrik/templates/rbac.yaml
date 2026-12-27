@@ -1,0 +1,36 @@
+{{- if .Values.rbac.computers }}
+{{- $namespace := default .Release.Namespace .Values.rbac.computersNamespace }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Release.Name }}-computers
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "wardrik.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, delete, get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-computers
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "wardrik.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-computers
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "wardrik.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

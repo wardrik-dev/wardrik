@@ -1,43 +1,86 @@
+{{- $clustered := include "wardrik.clustered" . }}
+{{- $dirs := dict }}
+{{- range $path, $_ := .Values.files }}
+{{- $_ := set $dirs (dir $path) true }}
+{{- end }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: {{ .Release.Name }}
   labels:
-    app.kubernetes.io/name: wardrik
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    {{- include "wardrik.labels" . | nindent 4 }}
     app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 spec:
-  replicas: 1
-  serviceName: {{ .Release.Name }}
+  replicas: {{ .Values.replicas }}
+  serviceName: {{ .Release.Name }}-nodes
+  # Nodes start together, so that a cluster whose store is on the nodes' disks reaches a quorum.
+  # Updates still replace one node at a time.
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: RollingUpdate
   selector:
     matchLabels:
-      app.kubernetes.io/name: wardrik
-      app.kubernetes.io/instance: {{ .Release.Name }}
+      {{- include "wardrik.labels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: wardrik
-        app.kubernetes.io/instance: {{ .Release.Name }}
+        {{- include "wardrik.labels" . | nindent 8 }}
       annotations:
-        checksum/config: {{ toYaml .Values.config | sha256sum }}
+        checksum/config: {{ include "wardrik.config" . | sha256sum }}
+        checksum/files: {{ toYaml .Values.files | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
+      serviceAccountName: {{ include "wardrik.serviceAccountName" . }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
       enableServiceLinks: false
-      terminationGracePeriodSeconds: 60
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       containers:
         - name: wardrik
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- if $clustered }}
+            # Each node is named wardrik@ITS_ADDRESS, as cluster.dns finds it, and distribution
+            # listens on the pod's address.
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: WARDRIK_NODE
+              value: wardrik@$(POD_IP)
+            - name: WARDRIK_DIST_INTERFACE
+              value: $(POD_IP)
+            - name: WARDRIK_DIST_EXPOSED
+              value: "1"
+            {{- end }}
+            {{- with .Values.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret }}
+            {{- with .Values.envFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.config.http.port | default 4747 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          # The pod keeps serving for a few seconds after it is told to stop, so that the Service
+          # stops sending it requests first.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.preStopSeconds }}
           startupProbe:
             httpGet: {path: /ready, port: http}
             periodSeconds: 2
@@ -55,10 +98,31 @@ spec:
               mountPath: /config/config.yaml
               subPath: config.yaml
               readOnly: true
+            {{- range $dir, $_ := $dirs }}
+            - name: config-{{ $dir }}
+              mountPath: /config/{{ $dir }}
+              readOnly: true
+            {{- end }}
       volumes:
         - name: config
           configMap:
             name: {{ .Release.Name }}-config
+        {{- range $dir, $_ := $dirs }}
+        - name: config-{{ $dir }}
+          configMap:
+            name: {{ $.Release.Name }}-config
+            items:
+              {{- range $path, $_ := $.Values.files }}
+              {{- if eq (dir $path) $dir }}
+              - key: {{ include "wardrik.fileKey" $path }}
+                path: {{ base $path }}
+              {{- end }}
+              {{- end }}
+        {{- end }}
+        {{- if not .Values.persistence.enabled }}
+        - name: data
+          emptyDir: {}
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -67,10 +131,21 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- if .Values.affinity }}
       affinity:
-        {{- toYaml . | nindent 8 }}
+        {{- toYaml .Values.affinity | nindent 8 }}
+      {{- else if $clustered }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "wardrik.labels" . | nindent 20 }}
       {{- end }}
+  {{- if .Values.persistence.enabled }}
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -82,3 +157,4 @@ spec:
         resources:
           requests:
             storage: {{ .Values.persistence.size }}
+  {{- end }}

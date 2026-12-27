@@ -4,18 +4,38 @@ image:
   tag: ""
   pullPolicy: IfNotPresent
 
-# A Secret whose keys become environment variables: WARDRIK_PASSWORD, the model provider's key, such
-# as ANTHROPIC_API_KEY, and any variable that config names. Create it before you install the chart.
+# The number of nodes. With more than one, the nodes run as one cluster: they find each other
+# through a headless Service, and the chart sets config.yaml's cluster key. Keep the store in
+# Postgres, so that nodes start on their own and any node can take over another's agents.
+replicas: 1
+
+# A Secret whose keys become environment variables. Create it before you install the chart. It
+# holds WARDRIK_PASSWORD, the model provider's key, such as ANTHROPIC_API_KEY, and any variable
+# that config names, such as DATABASE_URL. With more than one node, it also holds
+# WARDRIK_VAULT_KEY and RELEASE_COOKIE, which every node must share.
 existingSecret: wardrik
 
 # The contents of config.yaml. http.ip must stay 0.0.0.0, so that the Service reaches the server.
+# With more than one node, the chart adds cluster.dns and cluster.size.
 config:
   http:
     ip: 0.0.0.0
 
-# The volume for the store and the vault key. With the store in Postgres or S3, it holds only the
-# keys, so keep it.
+# Agent files, policies and workflows, by their path under the config directory, such as
+# agents/triage.md, policies/careful.yaml or workflows/fix-issue.yaml. Every node reads the same
+# files. Run `wardrik reload` in a pod, or roll the pods, after you change them.
+files: {}
+
+# More environment variables, such as the OpenTelemetry exporter's OTEL_EXPORTER_OTLP_ENDPOINT.
+env: []
+# More sources of environment variables, such as another Secret.
+envFrom: []
+
+# The volume for the store, the vault key and the cookie. With the store in Postgres or S3, and
+# WARDRIK_VAULT_KEY and RELEASE_COOKIE in the Secret, the volume holds nothing that must last, and
+# you can turn it off.
 persistence:
+  enabled: true
   size: 10Gi
   storageClass: ""
 
@@ -23,11 +43,34 @@ service:
   type: ClusterIP
   port: 4747
 
+# The most nodes that a voluntary disruption, such as a node drain, can stop at once. Used only with
+# more than one node.
+podDisruptionBudget:
+  maxUnavailable: 1
+
+serviceAccount:
+  create: true
+  # The account's name. The release's name unless set.
+  name: ""
+  annotations: {}
+
+# Lets the Kubernetes computer adapter start pods for agents' computers and workflow runners, and
+# run commands in them. The rules cover the release's namespace, or computersNamespace if set.
+rbac:
+  computers: false
+  computersNamespace: ""
+
 resources:
   requests:
     cpu: 250m
     memory: 512Mi
 
+terminationGracePeriodSeconds: 60
+# Seconds a stopping pod keeps serving, so that the Service stops sending it requests first.
+preStopSeconds: 5
+
+podAnnotations: {}
 nodeSelector: {}
 tolerations: []
+# Unless set, nodes of a cluster prefer to run on different Kubernetes nodes.
 affinity: {}

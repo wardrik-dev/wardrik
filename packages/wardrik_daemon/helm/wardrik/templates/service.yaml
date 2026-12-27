@@ -3,14 +3,29 @@ kind: Service
 metadata:
   name: {{ .Release.Name }}
   labels:
-    app.kubernetes.io/name: wardrik
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    {{- include "wardrik.labels" . | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
   selector:
-    app.kubernetes.io/name: wardrik
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    {{- include "wardrik.labels" . | nindent 4 }}
   ports:
     - name: http
       port: {{ .Values.service.port }}
       targetPort: http
+---
+# Each node finds the others at this name's addresses. It lists nodes that aren't ready yet, so
+# that nodes can find each other while they start.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-nodes
+  labels:
+    {{- include "wardrik.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "wardrik.labels" . | nindent 4 }}
+  ports:
+    - name: epmd
+      port: 4369

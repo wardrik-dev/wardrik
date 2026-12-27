@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The Helm chart runs a cluster: set `replicas` above 1, and the nodes find each other through a
+  headless Service. The chart also takes agent files, policies and workflows in `files`, more
+  environment variables in `env` and `envFrom`, a PodDisruptionBudget, a ServiceAccount, and with
+  `rbac.computers` the rights that the Kubernetes computer adapter needs. A stopping node keeps
+  answering for `preStopSeconds`, so a rolling upgrade drops no requests. See the new Run on
+  Kubernetes guide.
+- `WARDRIK_DIST_INTERFACE` takes an IPv4 address, such as `100.64.0.1`, as well as an Erlang
+  address tuple.
+
 ## 0.1.40 (2026-12-27)
 
 - The API's description, `openapi.json`, has valid examples for saving a computer. Before, each example
@@ -18,7 +27,6 @@
 - `kubernetes` in `config.yaml` runs computers as pods in a Kubernetes cluster instead of on
   Sprites, with `kubeconfig`, `context`, `namespace`, `pull_secrets` and `prefix`. Workflow runners
   that name a computer run their steps there too. `wardrik doctor` checks that the cluster answers.
-
 ## 0.1.39 (2026-12-26)
 
 - `wardrik agent rm` deletes the agent's files too. Before, a new agent with the same ID could read
