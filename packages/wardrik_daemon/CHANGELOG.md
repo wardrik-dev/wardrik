@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Requests that make agents of the same name at the same time no longer race: one request makes the
+  agent and the others get `409`. Before, a request could answer with the ID of an agent that another
+  request had replaced, and that ID then answered `404`.
+
 ## 0.1.39 (2026-12-26)
 
 - `wardrik agent rm` deletes the agent's files too. Before, a new agent with the same ID could read

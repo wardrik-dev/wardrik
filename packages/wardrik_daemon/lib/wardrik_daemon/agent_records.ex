@@ -2,13 +2,17 @@ defmodule WardrikDaemon.AgentRecords do
   @moduledoc """
   Keeps a record of each agent the daemon made.
 
-      %{id: "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", org: "acme", owner: "acme/@jon", name: "notes", source: :file, from: nil}
+      %{id: "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", org: "acme", owner: "acme/@jon", name: "notes", source: :file, from: nil, held_until: ~U[1970-01-01 00:00:00Z]}
 
     * IDs are `agt_` and a `WardrikDaemon.ULID`. Nothing is read from them.
     * `source` is `:file` for an agent an agent file declares, `:api` for one made through the API.
     * `from` is the ID of the agent it's defined from, as a member's own agent is, or `nil`.
     * A name is unique in its org. Once an agent is gone, its name is free and a new agent of
       that name gets a new ID.
+    * `held_until` holds the name for the request that makes the agent, for a minute, while the
+      agent isn't defined yet. A request that makes an agent of the same name meanwhile finds the
+      name taken. The request releases the name with `release/2` once its agent is defined. A record
+      left by a request that stopped before then frees the name when the minute ends.
   """
 
   @behaviour Wardrik.Format
@@ -17,6 +21,8 @@ defmodule WardrikDaemon.AgentRecords do
   alias WardrikDaemon.ULID
 
   @name ~r/\A[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\z/
+  @held_for 60
+  @long_ago ~U[1970-01-01 00:00:00Z]
 
   @type t() :: %{
           id: String.t(),
@@ -24,7 +30,8 @@ defmodule WardrikDaemon.AgentRecords do
           owner: String.t(),
           name: String.t(),
           source: :file | :api,
-          from: String.t() | nil
+          from: String.t() | nil,
+          held_until: DateTime.t()
         }
 
   @doc "Returns whether `name` is an agent's name: letters, digits, `_`, `.` and `-`, at most 64."
@@ -99,8 +106,9 @@ defmodule WardrikDaemon.AgentRecords do
   Mints an ID for agent `:name`, owned by `:owner`, from `:source`, and records it. `:from` is the
   agent it's defined from, if any.
 
-  Returns `{:error, {:taken, record}}` if the name is taken in the org, unless `:replaces`
-  returns `true` for that record.
+  The record holds its name for a minute, until `release/2`. Returns `{:error, {:taken, record}}`
+  if the name is taken in the org, unless the record that holds it isn't held any more and
+  `:replaces` returns `true` for it.
   """
   @spec create(Wardrik.Store.t(),
           owner: String.t(),
@@ -121,7 +129,8 @@ defmodule WardrikDaemon.AgentRecords do
       owner: owner,
       name: name,
       source: Keyword.fetch!(args, :source),
-      from: Keyword.get(args, :from)
+      from: Keyword.get(args, :from),
+      held_until: DateTime.add(DateTime.utc_now(), @held_for, :second)
     }
 
     with :ok <- claim(store, name_key(record.org, name), record, replaces) do
@@ -148,7 +157,7 @@ defmodule WardrikDaemon.AgentRecords do
   end
 
   defp hold(store, {key, vsn}, record, replaces, holder) do
-    if replaces.(holder) do
+    if not held?(holder) and replaces.(holder) do
       case Wardrik.Store.put(store, key, record, if_vsn: vsn) do
         {:ok, _vsn} -> drop(store, holder)
         {:error, :conflict} -> claim(store, key, record, replaces)
@@ -210,8 +219,31 @@ defmodule WardrikDaemon.AgentRecords do
     Wardrik.Store.delete(store, record_key(id))
   end
 
+  @doc """
+  Releases the name that `record` holds, once its agent is defined. Returns the record as it's kept.
+  A record whose name another request took over in the meantime is left as it is.
+  """
+  @spec release(Wardrik.Store.t(), t()) :: t()
+  def release(store, %{id: id} = record) do
+    store = records(store)
+    released = %{record | held_until: @long_ago}
+    key = name_key(record.org, record.name)
+
+    with {%{id: ^id}, vsn} <- Wardrik.Store.lookup(store, key),
+         {:ok, _vsn} <- Wardrik.Store.put(store, key, released, if_vsn: vsn) do
+      {:ok, _vsn} = Wardrik.Store.put(store, record_key(id), released)
+    end
+
+    released
+  end
+
+  defp held?(%{held_until: held_until}) do
+    now = DateTime.utc_now()
+    DateTime.after?(held_until, now)
+  end
+
   @impl Wardrik.Format
-  def version, do: 1
+  def version, do: 2
 
   @impl Wardrik.Format
   def dump(record) do
@@ -221,26 +253,35 @@ defmodule WardrikDaemon.AgentRecords do
       "owner" => record.owner,
       "name" => record.name,
       "source" => Atom.to_string(record.source),
-      "from" => record.from
+      "from" => record.from,
+      "held_until" => DateTime.to_iso8601(record.held_until)
     }
   end
 
   @impl Wardrik.Format
+  def load(1, record) do
+    held_until = DateTime.to_iso8601(@long_ago)
+    load(2, Map.put(record, "held_until", held_until))
+  end
+
   def load(
-        1,
+        2,
         %{"id" => id, "org" => org, "owner" => owner, "name" => name, "source" => source} = record
       )
-      when source in ["file", "api"],
-      do:
-        {:ok,
-         %{
-           id: id,
-           org: org,
-           owner: owner,
-           name: name,
-           source: String.to_existing_atom(source),
-           from: record["from"]
-         }}
+      when source in ["file", "api"] do
+    with {:ok, held_until, 0} <- DateTime.from_iso8601(record["held_until"]) do
+      {:ok,
+       %{
+         id: id,
+         org: org,
+         owner: owner,
+         name: name,
+         source: String.to_existing_atom(source),
+         from: record["from"],
+         held_until: held_until
+       }}
+    end
+  end
 
   defp records(store), do: Wardrik.Store.scope(store, "agent_records", format: __MODULE__)
 
