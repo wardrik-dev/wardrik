@@ -1444,7 +1444,7 @@
       "get": {
         "operationId": "agent.calls",
         "summary": "List an agent's running tool calls",
-        "description": "Returns not_found while the agent is asleep.",
+        "description": "Returns an empty list while the agent is asleep, and leaves it asleep.",
         "tags": [
           "Agents"
         ],
@@ -3263,7 +3263,7 @@
     "/v1/agents/{agent}/conversations/{conversation}/calls": {
       "get": {
         "summary": "List the tool calls an agent is running, in a conversation",
-        "description": "Returns not_found while the agent is asleep.",
+        "description": "Returns an empty list while the agent is asleep, and leaves it asleep.",
         "tags": [
           "Agents"
         ],

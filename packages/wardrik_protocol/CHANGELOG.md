@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `agent.calls` is described as returning an empty list while the agent is asleep. Before, it was
+  described as returning `not_found`.
+
 ## 0.1.25 (2026-12-27)
 
 - `memory_total_bytes` in `deployment.runtime` is described as the memory available to the node,

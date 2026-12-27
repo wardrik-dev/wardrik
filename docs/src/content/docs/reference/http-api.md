@@ -431,7 +431,7 @@ curl -X POST "$WARDRIK_URL/v1/agents/cancel?agents=agt_01JF8X5RQ2" -H "Authoriza
 
 `GET /v1/agents/{agent}/calls`
 
-Lists the agent's running tool calls. Each call names the tool, how long it has run, and the ID of the run it's part of. Returns `404` while the agent is asleep.
+Lists the agent's running tool calls. Each call names the tool, how long it has run, and the ID of the run it's part of. While the agent is asleep, the list is empty and the agent stays asleep.
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/calls -H "Authorization: Bearer $WARDRIK_TOKEN"

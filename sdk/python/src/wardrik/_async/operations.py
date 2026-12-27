@@ -315,7 +315,7 @@ class AsyncAgentOperations:
     async def calls(self) -> builtins.list[types.CallsCallsItem]:
         """List an agent's running tool calls.
 
-        Returns not_found while the agent is asleep.
+        Returns an empty list while the agent is asleep, and leaves it asleep.
         """
         return await self._runner.call(
             "agent.calls", {"agent": self.id, "conversation": self.conversation}

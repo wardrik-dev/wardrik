@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `agent.calls` returns an empty list for a sleeping agent, and the agent stays asleep. Before,
+  `agent.calls` returned `not_found` while the agent slept.
 - `Wardrik.Store.Adapter` has a new optional callback, `last/3`, that returns the greatest path
   under a prefix with no `/` after it, and `Wardrik.Store.last/3` and `Wardrik.Store.last?/1`
   call it. `Wardrik.Store.ETS` and `Wardrik.Store.Ecto` implement it, so the event log finds the

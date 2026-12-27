@@ -2092,7 +2092,7 @@ export class AgentOperations {
   /**
    * List an agent's running tool calls.
    *
-   * Returns not_found while the agent is asleep.
+   * Returns an empty list while the agent is asleep, and leaves it asleep.
    */
   calls(options: CallOptions = {}): Promise<Outputs["agent.calls"]> {
     return this.#runner.call(

@@ -178,26 +178,19 @@ defmodule Wardrik.Operations.Lifecycle do
     end
   end
 
-  @doc "Lists the tool calls the agent is running, with how long each has run."
+  @doc """
+  Lists the tool calls the agent is running, with how long each has run. A sleeping agent runs no
+  tool calls, so the list is empty and the agent stays asleep.
+  """
   @spec calls(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def calls(%Scope{wardrik: wardrik}, input) do
     key = Running.key(input)
 
-    with {:ok, _pid} <- Snapshot.running(wardrik, key) do
-      now = DateTime.utc_now()
-      events = Wardrik.events(wardrik)
-      activity = Wardrik.EventLog.activity(events, key)
-
+    with :ok <- Snapshot.check_known(wardrik, key) do
       calls =
-        for %{"type" => "wardrik.tool_call.started", "tool" => tool, "since" => since} = call <-
-              activity["doing"],
-            run = call["run"],
-            do: %{
-              "id" => tool["call"]["id"],
-              "name" => tool["name"],
-              "run" => run,
-              "elapsed_ms" => measure_elapsed(since, now)
-            }
+        wardrik
+        |> Running.whereis(key)
+        |> list_calls(wardrik, key)
 
       {:ok, %{"calls" => calls}}
     end
@@ -325,6 +318,24 @@ defmodule Wardrik.Operations.Lifecycle do
       nil -> 0
       pid -> length(WardrikCore.history(pid))
     end
+  end
+
+  defp list_calls(nil, _wardrik, _key), do: []
+
+  defp list_calls(_pid, wardrik, key) do
+    now = DateTime.utc_now()
+    events = Wardrik.events(wardrik)
+    activity = Wardrik.EventLog.activity(events, key)
+
+    for %{"type" => "wardrik.tool_call.started", "tool" => tool, "since" => since} = call <-
+          activity["doing"],
+        run = call["run"],
+        do: %{
+          "id" => tool["call"]["id"],
+          "name" => tool["name"],
+          "run" => run,
+          "elapsed_ms" => measure_elapsed(since, now)
+        }
   end
 
   defp measure_elapsed(since, now) do
