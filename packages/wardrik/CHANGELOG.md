@@ -24,6 +24,11 @@
   When the asked agent may not send its answer, the daemon now logs a warning that says why. When
   the asking agent can't take the answer yet, as while the deployment starts, the answer is sent
   again after a wait that doubles from a second up to a minute, instead of being lost.
+- An `agent_ask` question that couldn't be sent, as to an agent that doesn't exist, no longer
+  leaves its record in the store. When a run that a node stopped is run again and answers, the
+  first run's record is deleted too. Each question also records where the asked agent's log ended,
+  so a node that starts reads each log only from the earliest waiting question, not from the start.
+  Questions recorded before this release are read from the start of the log, as before.
 
 - `Wardrik.Store.Adapter` has a new optional callback, `last/3`, that returns the greatest path
   under a prefix with no `/` after it, and `Wardrik.Store.last/3` and `Wardrik.Store.last?/1`

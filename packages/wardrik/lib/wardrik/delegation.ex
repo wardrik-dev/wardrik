@@ -25,6 +25,7 @@ defmodule Wardrik.Delegation do
 
   alias Wardrik.Context
   alias Wardrik.Event
+  alias Wardrik.EventLog.Cursor
   alias Wardrik.Operations.Running
   alias Wardrik.Principal
 
@@ -51,7 +52,8 @@ defmodule Wardrik.Delegation do
   def name(name), do: Module.concat(name, Delegation)
 
   @doc """
-  Records that `:asker`, as `{agent, conversation}`, sent `:agent` the `:message`.
+  Records that `:asker`, as `{agent, conversation}`, sent `:agent` the `:message`. The record keeps
+  the end of the agent's log, so a restart reads the log only from where the question was asked.
 
       :ok =
         Wardrik.Delegation.record_ask(MyApp.AgentRuntime,
@@ -68,12 +70,36 @@ defmodule Wardrik.Delegation do
   def record_ask(instance, args) do
     {agent, conversation} = Keyword.fetch!(args, :asker)
     log = {Keyword.fetch!(args, :agent), nil}
-    asker = %{"agent" => agent, "conversation" => conversation}
     wardrik = Wardrik.Instance.fetch!(instance)
+
+    after_cursor =
+      wardrik
+      |> Wardrik.events()
+      |> Wardrik.EventLog.head([log])
+
+    asker = %{"agent" => agent, "conversation" => conversation, "after" => after_cursor}
     key = key("asked", log, Keyword.fetch!(args, :message))
     store = store(wardrik)
     {:ok, _vsn} = Wardrik.Store.put(store, key, asker)
     :ok
+  end
+
+  @doc """
+  Deletes the record of a question that `record_ask/2` recorded and that was never sent, as when
+  `:agent` doesn't exist.
+
+      :ok = Wardrik.Delegation.delete_ask(MyApp.AgentRuntime, agent: "agt_reconciler", message: "msg_x1")
+  """
+  @spec delete_ask(atom() | Wardrik.t(), agent: String.t(), message: String.t()) ::
+          :ok | {:error, term()}
+  def delete_ask(instance, args) do
+    log = {Keyword.fetch!(args, :agent), nil}
+    key = key("asked", log, Keyword.fetch!(args, :message))
+
+    instance
+    |> Wardrik.Instance.fetch!()
+    |> store()
+    |> Wardrik.Store.delete(key)
   end
 
   @doc """
@@ -114,7 +140,7 @@ defmodule Wardrik.Delegation do
     result =
       state.wardrik
       |> pending()
-      |> Enum.map(&catch_up(state.wardrik, &1))
+      |> Enum.map(fn {log, cursor} -> catch_up(state.wardrik, log, cursor) end)
       |> combine()
 
     plan(state, result)
@@ -183,19 +209,38 @@ defmodule Wardrik.Delegation do
 
   defp pending(wardrik) do
     store = store(wardrik)
+    runs = list_waiting(store, "runs", & &1["asker"])
 
-    for prefix <- ["delegation/asked/", "delegation/runs/"],
-        key <- Wardrik.Store.keys(store, prefix),
-        uniq: true,
-        do: log(String.replace_prefix(key, prefix, ""))
+    store
+    |> list_waiting("asked", & &1)
+    |> Enum.concat(runs)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.map(fn {log, sequences} -> {log, Cursor.encode(%{log => Enum.min(sequences)})} end)
   end
 
+  defp list_waiting(store, kind, read_asker) do
+    prefix = "delegation/#{kind}/"
+
+    for {key, record, _vsn} <- Wardrik.Store.entries(store, prefix),
+        log = log(String.replace_prefix(key, prefix, "")),
+        do: {log, read_sequence(log, read_asker.(record))}
+  end
+
+  defp read_sequence(log, %{"after" => text}) do
+    {:ok, cursor} = Cursor.decode(text)
+    Map.get(cursor, log, 0)
+  end
+
+  defp read_sequence(_log, _asked_before_cursors), do: 0
+
   # Each key holds the log's agent and conversation, and the ID, each URL-encoded on its own.
-  defp key(kind, {agent, conversation}, id) do
-    [agent, conversation, id]
+  defp key(kind, log, id), do: prefix(kind, log) <> URI.encode_www_form(id)
+
+  defp prefix(kind, {agent, conversation}) do
+    [agent, conversation]
     |> Enum.reject(&is_nil/1)
     |> Enum.map_join("/", &URI.encode_www_form/1)
-    |> then(&"delegation/#{kind}/#{&1}")
+    |> then(&"delegation/#{kind}/#{&1}/")
   end
 
   defp log(key) do
@@ -210,7 +255,7 @@ defmodule Wardrik.Delegation do
     end
   end
 
-  defp catch_up(wardrik, log, cursor \\ nil) do
+  defp catch_up(wardrik, log, cursor) do
     {:ok, %{events: events, next: next}} =
       wardrik
       |> Wardrik.events()
@@ -257,17 +302,26 @@ defmodule Wardrik.Delegation do
 
         wardrik
         |> send_answer(log, record, event)
-        |> settle(store, [key, key("asked", log, id)])
+        |> settle(store, log, id)
       end
 
     combine(results)
   end
 
-  defp settle(:kept, _store, _keys), do: :kept
+  defp settle(:kept, _store, _log, _id), do: :kept
 
-  defp settle(result, store, keys) do
-    Enum.each(keys, &(:ok = Wardrik.Store.delete(store, &1)))
+  defp settle(result, store, log, id) do
+    :ok = delete_runs(store, log, id)
+    :ok = Wardrik.Store.delete(store, key("asked", log, id))
     result
+  end
+
+  defp delete_runs(store, log, id) do
+    deleted =
+      for {key, %{"message" => ^id}, _vsn} <- Wardrik.Store.entries(store, prefix("runs", log)),
+          do: Wardrik.Store.delete(store, key)
+
+    Enum.find(deleted, :ok, &match?({:error, _reason}, &1))
   end
 
   defp send_answer(wardrik, log, %{"asker" => asker, "message" => id}, event) do
@@ -276,6 +330,7 @@ defmodule Wardrik.Delegation do
 
     input =
       asker
+      |> Map.take(["agent", "conversation"])
       |> Map.reject(&(elem(&1, 1) == nil))
       |> Map.merge(%{"content" => text, "id" => "answer_" <> id})
 
