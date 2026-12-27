@@ -2236,7 +2236,7 @@ class RuntimeNodesItemOs(TypedDict):
     """The same average over the last 15 minutes."""
 
     memory_total_bytes: NotRequired[int]
-    """The machine's total memory."""
+    """The memory available to the node: the container's memory limit when one is set, and otherwise the machine's total memory."""
 
     memory_available_bytes: NotRequired[int]
     """The memory available to start new programs."""

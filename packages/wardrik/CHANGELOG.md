@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.29 (2026-12-27)
+
 - `deployment.runtime` reports a node's memory against its container's memory limit, under cgroup
   v2 or cgroup v1, where one is set. Before, a node in a container or a Kubernetes pod reported the
   whole machine's memory, so the Nodes page showed room the container didn't have. The new

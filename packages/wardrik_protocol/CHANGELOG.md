@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.25 (2026-12-27)
+
+- `memory_total_bytes` in `deployment.runtime` is described as the memory available to the node,
+  which is the container's memory limit when one is set. Before, it was described as the
+  machine's total memory.
 - Deprecated: `Wardrik.Server`'s `offer/2` callback. Define `offer/1`, which takes a
   `Wardrik.Server.Offer` that holds the worker's scope and tools and `since`, the time the worker
   connected. A module that still defines only `offer/2` keeps receiving offers through an adapter,
