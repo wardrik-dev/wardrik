@@ -12,7 +12,7 @@ Rails.application.configure do
   if Rails.root.join("tmp/caching-dev.txt").exist?
     config.action_controller.perform_caching = true
     config.action_controller.enable_fragment_cache_logging = true
-    config.public_file_server.headers = {"cache-control" => "public, max-age=#{2.days.to_i}"}
+    config.public_file_server.headers = { "cache-control" => "public, max-age=#{2.days.to_i}" }
   else
     config.action_controller.perform_caching = false
   end
@@ -29,7 +29,7 @@ Rails.application.configure do
 
   config.active_job.verbose_enqueue_logs = true
   config.active_job.queue_adapter = :solid_queue
-  config.solid_queue.connects_to = {database: {writing: :queue}}
+  config.solid_queue.connects_to = { database: { writing: :queue } }
 
   config.action_dispatch.verbose_redirect_logs = true
 

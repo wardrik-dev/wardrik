@@ -2,7 +2,8 @@
 
 This example is a Rails 8 app where each person who signs in chats with their own agent. The
 reply streams into the page as the model writes it, and a tool call that waits for a person shows
-Approve and Deny buttons.
+Approve and Deny buttons. The agent also calls a tool that runs in the app: `PastQuestionsTool`
+reads the person's earlier questions from the app's database.
 
 The app uses Turbo, Stimulus, importmap, Solid Queue, Solid Cable and SQLite. It needs no Node.
 
@@ -25,21 +26,37 @@ bin/setup
 ```
 
 `bin/setup` installs the gems, prepares the databases and starts the server, with the job worker
-inside it. Open http://localhost:3000, sign in with any name, and ask a question. Ask the agent to
-save a note to see an approval.
+and the tool worker inside it. Open http://localhost:3000, sign in with any name, and ask a
+question. Ask the agent to save a note to see an approval. Ask it what you asked before to see it
+call `PastQuestionsTool`.
 
-- `WARDRIK_URL` can also be set as `wardrik_url` in `bin/rails credentials:edit`.
+- `WARDRIK_URL` can also be set as `wardrik.url` in `bin/rails credentials:edit`.
 - `WARDRIK_MODEL` names the agent's model, `anthropic:claude-haiku-4-5` by default. The deployment
   needs the provider's key.
 
-In your own app, run `bundle add wardrik`.
+In your own app, run `bundle add wardrik` and `bin/rails generate wardrik:install`.
+
+## Run the tools
+
+In development, Puma's `plugin :wardrik` in `config/puma.rb` starts the tool worker after Puma
+boots and stops the worker when Puma stops. In production, run the worker as a process of its own,
+as the `Procfile` does:
+
+```
+web: bin/rails server
+jobs: bin/jobs
+tools: bin/tools
+```
+
+To keep the worker inside Puma in production, set `WARDRIK_IN_PUMA=1`.
 
 ## How it works
 
 | File | What it does |
 | --- | --- |
-| `config/initializers/wardrik.rb` | Reads the deployment's URL once, at boot. |
-| `app/models/user.rb` | Gives each person a client that acts for them with `client.as`, and creates their agent once. |
+| `config/initializers/wardrik.rb` | Sets the tool worker's settings. The URL comes from `WARDRIK_URL` or the credentials. |
+| `app/models/user.rb` | Gives each person a client that acts for them with `Wardrik.client.as`, and creates their agent once, with the tool `workers/past_questions`. |
+| `app/tools/past_questions_tool.rb` | A tool class. `context.agent` names the calling agent, so the tool finds the person who owns it. |
 | `app/controllers/messages_controller.rb` | Saves the question and an empty answer, then enqueues `ReplyJob`. |
 | `app/jobs/reply_job.rb` | Calls `agent.stream` and hands the stream to the answer. |
 | `app/models/message.rb` | Reads `stream.text`, broadcasts the text at most every 100 milliseconds, then saves `stream.reply`. |
@@ -71,8 +88,8 @@ server-sent events.
 bin/rails test
 ```
 
-The tests stub the deployment with WebMock. They cover the job, the approval flow and the
-server-sent events.
+The tests stub the deployment with WebMock. They cover the job, the approval flow, the server-sent
+events and the tool. `bin/rubocop` checks the style.
 
 ## Related
 

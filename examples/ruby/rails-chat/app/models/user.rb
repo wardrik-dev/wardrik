@@ -6,7 +6,7 @@ class User < ApplicationRecord
   validates :name, presence: true
 
   def wardrik
-    Wardrik::Client.new(url: Rails.configuration.x.wardrik_url).as("user-#{id}")
+    Wardrik.client.as("user-#{id}")
   end
 
   def agent
@@ -28,9 +28,10 @@ class User < ApplicationRecord
       display_name: "Assistant",
       model: ENV.fetch("WARDRIK_MODEL", "anthropic:claude-haiku-4-5"),
       instructions: "You are a helpful assistant. Answer in plain words. " \
-        "When the person asks you to save a note, call write_file at once without asking first.",
-      tools: ["files"],
-      policy: {ask: ["write_file"]}
+        "When the person asks you to save a note, call write_file at once without asking first. " \
+        "When the person asks what they asked before, call workers__past_questions.",
+      tools: [ "files", "workers/past_questions" ],
+      policy: { ask: [ "write_file" ] }
     }
   end
 end
