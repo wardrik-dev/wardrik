@@ -9,7 +9,8 @@
   code, and `Wardrik.Triggers.Webhook.sign/3` signs with several secrets, for rotating one.
   `deployment.reload` lists each endpoint's tools again. Each endpoint has its own pool of up to
   1,000 connections on each node. An endpoint whose secret isn't sealed logs one warning for
-  each listing.
+  each listing. A call that an endpoint's URL refuses, or answers with a JSON-RPC error, goes to
+  the next worker that offers the tool, as a connected worker's refusal does.
 - A tool worker's URL may use plain `http` at a private or loopback address, at a host that
   ends in `.svc` or `.cluster.local`, or at a host that the new `:http_hosts` option names, as
   `["tools.internal", "*.corp.example"]`. `Wardrik.HTTPHosts` decides, and its message for any

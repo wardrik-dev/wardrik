@@ -339,8 +339,7 @@ defmodule Wardrik.Workers.EndpointTest do
     assert {:error, "The tool worker's URL answered 403."} =
              offered["workers__forbidden"].run.(%{}, context())
 
-    assert {:error, "The tool worker's answer isn't JSON."} =
-             offered["workers__garbled"].run.(%{}, context())
+    assert {:park, :in_doubt} = offered["workers__garbled"].run.(%{}, context())
 
     assert {:park, %Wardrik.Tool.Confirmation{}} = offered["workers__refund"].run.(%{}, context())
 

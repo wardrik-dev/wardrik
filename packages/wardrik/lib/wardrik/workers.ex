@@ -482,9 +482,7 @@ defmodule Wardrik.Workers do
     receive do
       {^ref, {__MODULE__, :refuse, :unavailable}} ->
         Process.demonitor(ref, [:flush])
-
-        raise UnavailableError,
-              "The worker offering #{name} can't be reached now, so it didn't run."
+        {:unavailable, "The worker offering #{name} can't be reached now, so it didn't run."}
 
       {^ref, {__MODULE__, :refuse, :lost}} ->
         Process.demonitor(ref, [:flush])

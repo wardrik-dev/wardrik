@@ -79,13 +79,16 @@ defmodule Wardrik.Workers.Endpoint do
 
   ## What each answer means
 
-    1. `200` with a JSON-RPC response: the call's answer.
-    2. `503`, or a connection that is refused: the call didn't run. It raises
-       `Wardrik.Tool.UnavailableError`, so the agent's `:retries` apply.
-    3. Another `5xx`, or a connection that breaks before the answer: the call may have run. It is
-       retried if the tool is read-only or idempotent. Otherwise it waits on a person as
-       `:in_doubt`.
-    4. Any other status: the call fails with the status as its reason.
+    1. `200` with a JSON-RPC result: the call's answer.
+    2. `200` with a JSON-RPC error: the worker refused the call. The call goes to the next worker
+       that offers the tool, and the model reads the error only if every worker refuses.
+    3. `503`, or a connection that is refused: the call didn't run. The call goes to the next
+       worker that offers the tool. If none does, it raises `Wardrik.Tool.UnavailableError`, so
+       the agent's `:retries` apply.
+    4. Another `5xx`, a `200` whose body isn't JSON, or a connection that breaks before the
+       answer: the call may have run. It is retried if the tool is read-only or idempotent.
+       Otherwise it waits on a person as `:in_doubt`.
+    5. Any other status: the worker refused the call, as in 2, with the status as its reason.
 
   When Wardrik stops waiting on a call, it closes the call's connection. Answer each call within
   the tool's timeout, 60 seconds unless the tool's `_meta.timeoutMs` says otherwise.
@@ -469,7 +472,7 @@ defmodule Wardrik.Workers.Endpoint do
         Workers.answer(call, message)
 
       {:error, _reason} ->
-        Workers.answer(call, fail("The tool worker's answer isn't JSON."))
+        Workers.refuse(call, :lost)
     end
   end
 
