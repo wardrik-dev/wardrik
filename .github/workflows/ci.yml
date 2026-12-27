@@ -95,3 +95,23 @@ jobs:
       - run: uv sync --locked
       - run: uv run scripts/check.py
       - run: uv build
+
+  # The Ruby SDK: the generated operations, the style check and the tests, on its oldest and newest Ruby.
+  ruby:
+    name: ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.2", "4.0"]
+    defaults:
+      run:
+        working-directory: sdk/ruby
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+          working-directory: sdk/ruby
+      - run: bundle exec rake check

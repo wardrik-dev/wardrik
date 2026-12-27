@@ -1,0 +1,25 @@
+# frozen_string_literal: true
+
+require "rake/testtask"
+require "standard/rake"
+
+Rake::TestTask.new(:test) do |task|
+  task.libs << "test"
+  task.test_files = FileList["test/**/*_test.rb"]
+  task.warning = true
+end
+
+desc "Write lib/wardrik/operations.rb and lib/wardrik/error_types.rb from the protocol"
+task :generate do
+  ruby "script/generate.rb"
+end
+
+desc "Fail if the generated files aren't what the protocol makes"
+task :check_generated do
+  ruby "script/generate.rb", "--check"
+end
+
+desc "Everything CI runs"
+task check: %i[check_generated standard test]
+
+task default: :check

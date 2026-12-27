@@ -75,9 +75,9 @@ if reply.status == "completed":
     print(reply.text)
 ```
 
-[TypeScript](sdk/typescript#readme) and [Python](sdk/python#readme) have SDKs. Any other language can
-call the [HTTP API](https://docs.wardrik.tech/build/http-api/), which has an OpenAPI description at
-`/v1/openapi.json`.
+[TypeScript](sdk/typescript#readme), [Python](sdk/python#readme) and [Ruby](sdk/ruby#readme) have
+SDKs. Any other language can call the [HTTP API](https://docs.wardrik.tech/build/http-api/), which
+has an OpenAPI description at `/v1/openapi.json`.
 
 ## Learn more
 

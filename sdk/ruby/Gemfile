@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+gemspec
+
+gem "minitest", "~> 5.25"
+gem "rake", "~> 13.2"
+gem "standard", "~> 1.40"
+gem "webmock", "~> 3.24"

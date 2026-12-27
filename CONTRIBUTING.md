@@ -17,6 +17,7 @@ pull requests. They apply to people and to coding agents.
 | `extensions/` | Packages that add to Wardrik: channels, tools, harnesses, the gateway and the web dashboard. |
 | `sdk/typescript` | The TypeScript SDK, `@wardrik/sdk` on npm. |
 | `sdk/python` | The Python SDK, `wardrik` on PyPI. |
+| `sdk/ruby` | The Ruby SDK, the `wardrik` gem on RubyGems. |
 | `docs/` | The source of [docs.wardrik.tech](https://docs.wardrik.tech). |
 
 Each Elixir package is its own Hex package, with its own version and CHANGELOG.
@@ -50,9 +51,27 @@ cd sdk/python
 uv run scripts/check.py
 ```
 
+For the Ruby SDK, you need Ruby 3.2 or later:
+
+```sh
+cd sdk/ruby
+bundle install
+bundle exec rake check
+```
+
+Every SDK is generated from `wardrik_protocol`. After the protocol changes, regenerate each one:
+`npm run generate` in `sdk/typescript`, `uv run scripts/generate.py` in `sdk/python`, and
+`bundle exec rake generate` in `sdk/ruby`.
+
 ## Release
 
-`scripts/release.sh` publishes each package whose version isn't on Hex, npm or PyPI yet, then tags
-it `<name>-v<version>`. A `wardrik_daemon-v*` tag builds the server's release. The Release workflow
-runs the script when a release pull request merges, and waits for a maintainer to approve the run.
+`scripts/release.sh` publishes each package whose version isn't on Hex, npm, PyPI or RubyGems yet,
+then tags it `<name>-v<version>`, such as `typescript-v0.1.28` and `ruby-v0.1.0` for the SDKs. A
+`wardrik_daemon-v*` tag builds the server's release. The Release workflow runs the script when a
+release pull request merges, and waits for a maintainer to approve the run.
 Several release pull requests can merge before one approval releases them all.
+
+- A release pull request bumps every SDK whenever it bumps `wardrik_protocol`, because each SDK is
+  generated from it. If an SDK isn't bumped, the script's dry run reports a problem.
+- The dry run prints the pull request's title, such as "Release wardrik_protocol 0.1.23,
+  wardrik_daemon 0.1.40, the SDK 0.1.29 and the Ruby SDK 0.1.1".

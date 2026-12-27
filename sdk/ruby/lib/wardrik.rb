@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+require "securerandom"
+require_relative "wardrik/version"
+require_relative "wardrik/errors"
+require_relative "wardrik/record"
+require_relative "wardrik/sse"
+require_relative "wardrik/http"
+require_relative "wardrik/runner"
+require_relative "wardrik/page"
+require_relative "wardrik/event_stream"
+require_relative "wardrik/operations"
+require_relative "wardrik/resources/agents"
+require_relative "wardrik/agent"
+require_relative "wardrik/client"
+require_relative "wardrik/webhook"
+
+# The Ruby client for Wardrik, the open-source server for running agents. Start with Wardrik::Client.
+module Wardrik
+end

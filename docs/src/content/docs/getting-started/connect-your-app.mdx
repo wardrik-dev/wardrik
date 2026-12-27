@@ -1,6 +1,6 @@
 ---
 title: Connect your app
-description: "Run Wardrik next to your app, connect with one URL, and send an agent a message from TypeScript, Python or any language that speaks HTTP."
+description: "Run Wardrik next to your app, connect with one URL, and send an agent a message from TypeScript, Ruby, Python or any language that speaks HTTP."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -126,6 +126,45 @@ Order 1042 has shipped. It should arrive on Tuesday.
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```sh
+bundle add wardrik
+```
+
+```ruby title="ask.rb"
+require "wardrik"
+
+client = Wardrik::Client.new # reads WARDRIK_URL
+
+# The agent is created once. Later runs find it, with its conversations.
+helpdesk = client.agents.find("default", name: "helpdesk").first ||
+  client.agents.create("default",
+    name: "helpdesk",
+    model: ENV.fetch("MODEL", "anthropic:claude-haiku-4-5"),
+    instructions: "Answer customers' questions in plain words. Save a note when asked to.",
+    tools: ["files"],
+    policy: {ask: ["write_file"]})
+
+question = ARGV.first || "How do I reset my password?"
+client.agent(helpdesk.id).stream(question) do |event|
+  case event.type
+  when "wardrik.message.delta"
+    print event.data.delta
+  when "wardrik.run.interrupted"
+    puts "\nA tool call waits for a person. Run approve.rb."
+    break
+  when "wardrik.run.completed"
+    puts
+  end
+end
+```
+
+```sh
+ruby ask.rb "How do I reset my password?"
+```
+
+</TabItem>
 <TabItem label="Python">
 
 ```sh
@@ -212,6 +251,29 @@ if (reply.status === "waiting") {
     await agent.approve(call.id); // or agent.deny(call.id, ...)
   }
 }
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby title="approve.rb"
+require "wardrik"
+
+client = Wardrik::Client.new
+
+client.interrupts.list.each do |waiting|
+  agent = client.agent(waiting.agent.id)
+  interrupt = waiting.interrupt
+
+  puts "#{interrupt.message} #{interrupt[:arguments]&.to_h}"
+  print "Approve it? [y/N] "
+  if $stdin.gets.to_s.strip.downcase == "y"
+    agent.approve(interrupt.id)
+  else
+    print "Why not? "
+    agent.deny(interrupt.id, reason: $stdin.gets.to_s.strip)
+  end
+end
 ```
 
 </TabItem>

@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+require "json"
+require "net/http"
+require "openssl"
+require "uri"
+
+module Wardrik
+  # Sends requests to one server with one bearer token, and, for an app token, the person it acts
+  # for. Uses Net::HTTP from the standard library.
+  #
+  # @api private
+  class Http
+    CONNECTION_ERRORS = [SocketError, SystemCallError, IOError, EOFError, OpenSSL::SSL::SSLError, Net::HTTPBadResponse].freeze
+
+    attr_reader :url
+
+    def initialize(url:, token:, user:, timeout:, stream_timeout:)
+      @url = url.sub(%r{/+\z}, "")
+      @token = token
+      @user = user
+      @timeout = timeout
+      @stream_timeout = stream_timeout
+    end
+
+    # Sends `method` to `path`, and returns the parsed JSON body, or nil if it's empty.
+    def request_json(method, path, query: {}, body: nil)
+      uri = address(path, query)
+      request = build_request(method, uri, body)
+      response = start(uri, @timeout) { |http| http.request(request) }
+      raise_status(response, response.body) if response.code.to_i >= 400
+
+      response.body.to_s.empty? ? nil : JSON.parse(response.body)
+    end
+
+    # Opens the server-sent event stream at `path`, and yields each SSE::Message until the server
+    # closes it.
+    def stream_messages(path, query: {}, last_event_id: nil, &block)
+      uri = address(path, query)
+      request = build_request("GET", uri, nil)
+      request["accept"] = "text/event-stream"
+      request["last-event-id"] = last_event_id if last_event_id
+      start(uri, @stream_timeout) do |http|
+        http.request(request) { |response| read_stream(response, &block) }
+      end
+    end
+
+    private
+
+    def read_stream(response)
+      raise_status(response, response.read_body) if response.code.to_i >= 400
+
+      parser = SSE.new
+      response.read_body do |chunk|
+        parser.feed(chunk) { |message| yield message }
+      end
+    end
+
+    def start(uri, read_timeout, &block)
+      options = {use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: read_timeout, write_timeout: @timeout}
+      Net::HTTP.start(uri.host, uri.port, **options, &block)
+    rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout => e
+      raise APITimeoutError.new("The server didn't answer in time: #{e.message}", type: "timeout")
+    rescue *CONNECTION_ERRORS => e
+      raise APIConnectionError.new("The server couldn't be reached: #{e.message}", type: "connection")
+    end
+
+    def build_request(method, uri, body)
+      request = Net::HTTPGenericRequest.new(method.upcase, !body.nil?, method.upcase != "HEAD", uri.request_uri)
+      request["authorization"] = "Bearer #{@token}"
+      request["user-agent"] = "wardrik-ruby/#{VERSION}"
+      request["accept"] = "application/json"
+      request["wardrik-user"] = @user if @user
+      return request if body.nil?
+
+      request["content-type"] = "application/json"
+      request.body = JSON.generate(body)
+      request
+    end
+
+    def address(path, query)
+      pairs = query.flat_map do |key, value|
+        Array(value).map { |one| [key.to_s, one.to_s] }
+      end
+      search = pairs.empty? ? "" : "?#{URI.encode_www_form(pairs)}"
+      URI("#{@url}#{path}#{search}")
+    end
+
+    def raise_status(response, body)
+      raise APIStatusError.from_response(status: response.code.to_i, body: body, request_id: response["request-id"])
+    end
+  end
+end

@@ -6,14 +6,18 @@
 # read. The version's bump PR writes it; see test/*/corpus_test.exs.
 #
 #   scripts/release.sh          # dry run: checks everything, changes nothing
-#   scripts/release.sh --go     # publishes to Hex, npm and PyPI, then tags and pushes the tags
+#   scripts/release.sh --go     # publishes to Hex, npm, PyPI and RubyGems, then tags and pushes the tags
 #
-# .github/workflows/release.yml runs it with --go when a version change reaches main. There, npm
-# and PyPI trust the workflow itself, so the script asks them for no sign-in.
+# .github/workflows/release.yml runs it with --go when a version change reaches main. There, npm,
+# PyPI and RubyGems trust the workflow itself, so the script asks them for no sign-in.
 #
 # Every packages/* and extensions/* directory whose mix.exs has a package() is a Hex package; the
-# TypeScript SDK in sdk/typescript goes to npm, and the Python SDK in sdk/python to PyPI. Hex
-# packages publish in the order of their sibling deps, resolved from Hex with WARDRIK_HEX=1.
+# TypeScript SDK in sdk/typescript goes to npm, the Python SDK in sdk/python to PyPI, and the Ruby
+# SDK in sdk/ruby to RubyGems. Hex packages publish in the order of their sibling deps, resolved
+# from Hex with WARDRIK_HEX=1.
+#
+# The SDKs are generated from wardrik_protocol, so they release in step with it: a release of
+# wardrik_protocol must release every SDK too. The dry run prints the release pull request's title.
 #
 # It releases the commit checked out, which must be on origin/main: main itself, or an older commit
 # of it, as the workflow checks out the commit that started it.
@@ -36,7 +40,10 @@ NPM_PACKAGE=@wardrik/sdk
 SDK=typescript
 PYPI_PACKAGE=wardrik
 PYTHON=python
-STEPS=(publish_hex publish_npm publish_pypi tag_packages)
+GEM=wardrik
+RUBY_SDK=ruby
+SDKS=("$SDK" "$PYTHON" "$RUBY_SDK")
+STEPS=(publish_hex publish_npm publish_pypi publish_gem tag_packages)
 
 hex_packages() {
   local dir
@@ -47,7 +54,7 @@ hex_packages() {
 
 dir_of() {
   case $1 in
-    "$SDK" | "$PYTHON") echo "$ROOT/sdk/$1" ;;
+    "$SDK" | "$PYTHON" | "$RUBY_SDK") echo "$ROOT/sdk/$1" ;;
     *) for dir in "$ROOT"/packages/"$1" "$ROOT"/extensions/"$1"; do if [[ -d $dir ]]; then echo "$dir"; return; fi; done ;;
   esac
 }
@@ -63,6 +70,7 @@ version_of() {
   case $1 in
     "$SDK") node -p "require('$(dir_of "$1")/package.json').version" ;;
     "$PYTHON") grep -m1 -oE '^version = "[^"]+"' "$(dir_of "$1")/pyproject.toml" | cut -d'"' -f2 ;;
+    "$RUBY_SDK") grep -m1 -oE 'VERSION = "[^"]+"' "$(dir_of "$1")/lib/wardrik/version.rb" | cut -d'"' -f2 ;;
     *) grep -m1 -oE '(@version |version: )"[^"]+"' "$(dir_of "$1")/mix.exs" | cut -d'"' -f2 ;;
   esac
 }
@@ -70,11 +78,13 @@ version_of() {
 on_hex() { curl -fsS "https://hex.pm/api/packages/$1/releases/$(version_of "$1")" >/dev/null 2>&1; }
 on_npm() { [[ $(npm view "$NPM_PACKAGE@$(version_of $SDK)" version 2>/dev/null) == "$(version_of $SDK)" ]]; }
 on_pypi() { curl -fsS "https://pypi.org/pypi/$PYPI_PACKAGE/$(version_of $PYTHON)/json" >/dev/null 2>&1; }
+on_rubygems() { curl -fsS "https://rubygems.org/api/v2/rubygems/$GEM/versions/$(version_of $RUBY_SDK).json" >/dev/null 2>&1; }
 
 unpublished() {
   case $1 in
     "$SDK") ! on_npm ;;
     "$PYTHON") ! on_pypi ;;
+    "$RUBY_SDK") ! on_rubygems ;;
     *) ! on_hex "$1" ;;
   esac
 }
@@ -84,7 +94,7 @@ untagged() { ! git -C "$ROOT" ls-remote --exit-code -q --tags origin "$(tag_of "
 
 # What this run releases: each package whose version isn't published or tagged yet, as it starts.
 RELEASING=()
-for repo in "${HEX[@]}" "$SDK" "$PYTHON"; do
+for repo in "${HEX[@]}" "${SDKS[@]}"; do
   if unpublished "$repo" || untagged "$repo"; then RELEASING+=("$repo"); fi
 done
 releasing() { [[ " ${RELEASING[*]-} " == *" $1 "* ]]; }
@@ -114,6 +124,12 @@ check() {
     else problem "no PyPI token: set UV_PUBLISH_TOKEN"
     fi
   fi
+  if releasing "$RUBY_SDK" && unpublished "$RUBY_SDK"; then
+    if [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL-} ]]; then say "  rubygems: trusted publishing from GitHub Actions"
+    elif [[ -n ${GEM_HOST_API_KEY-} || -s ${HOME}/.gem/credentials ]]; then say "  rubygems: signed in"
+    else problem "not signed in to RubyGems: gem signin"
+    fi
+  fi
 
   say "-- repo"
   local repo head tag tagged
@@ -122,7 +138,7 @@ check() {
   [[ -z $(git -C "$ROOT" status --porcelain) ]] || problem "uncommitted changes"
   git -C "$ROOT" merge-base --is-ancestor "$head" origin/main || problem "HEAD isn't on origin/main"
   say "  releasing $(git -C "$ROOT" log -1 --format='%h %s' "$head")"
-  for repo in "${HEX[@]}" "$SDK" "$PYTHON"; do
+  for repo in "${HEX[@]}" "${SDKS[@]}"; do
     tag=$(tag_of "$repo")
     if tagged=$(git -C "$ROOT" rev-parse -q --verify "refs/tags/$tag^{commit}"); then
       releasing "$repo" && [[ $tagged != "$head" ]] && problem "$tag is on another commit"
@@ -162,11 +178,46 @@ check() {
   elif unpublished "$PYTHON"; then say "  $PYPI_PACKAGE $(version_of $PYTHON): publish, then tag"
   else say "  $PYPI_PACKAGE $(version_of $PYTHON): on PyPI, tag"
   fi
+
+  say "-- rubygems"
+  if ! releasing "$RUBY_SDK"; then say "  $GEM $(version_of $RUBY_SDK): released"
+  elif unpublished "$RUBY_SDK"; then say "  $GEM $(version_of $RUBY_SDK): publish, then tag"
+  else say "  $GEM $(version_of $RUBY_SDK): on RubyGems, tag"
+  fi
+
+  say "-- in step with wardrik_protocol"
+  if releasing wardrik_protocol; then
+    for repo in "${SDKS[@]}"; do
+      releasing "$repo" || problem "wardrik_protocol $(version_of wardrik_protocol) releases, but $(sdk_name "$repo") doesn't: bump its version"
+    done
+  fi
+  say "  $(release_title)"
+}
+
+sdk_name() {
+  case $1 in
+    "$SDK") echo "the SDK" ;;
+    "$PYTHON") echo "the Python SDK" ;;
+    "$RUBY_SDK") echo "the Ruby SDK" ;;
+  esac
+}
+
+# The release pull request's title: each package that releases, in publishing order.
+release_title() {
+  local names=() pkg repo title i
+  for pkg in $(hex_order); do releasing "$pkg" && names+=("$pkg $(version_of "$pkg")"); done
+  for repo in "${SDKS[@]}"; do releasing "$repo" && names+=("$(sdk_name "$repo") $(version_of "$repo")"); done
+  if ((${#names[@]} == 0)); then echo "nothing to release"; return; fi
+  title=${names[0]}
+  for ((i = 1; i < ${#names[@]}; i++)); do
+    if ((i == ${#names[@]} - 1)); then title+=" and ${names[i]}"; else title+=", ${names[i]}"; fi
+  done
+  echo "Release $title"
 }
 
 tag_packages() {
   local repo tag
-  for repo in "${HEX[@]}" "$SDK" "$PYTHON"; do
+  for repo in "${HEX[@]}" "${SDKS[@]}"; do
     releasing "$repo" || continue
     tag=$(tag_of "$repo")
     git -C "$ROOT" rev-parse -q --verify "refs/tags/$tag" >/dev/null ||
@@ -201,6 +252,14 @@ publish_pypi() {
   releasing "$PYTHON" && unpublished "$PYTHON" || return 0
   (cd "$(dir_of $PYTHON)" && uv sync --locked && uv run scripts/check.py &&
     uv build --clear && uv publish)
+}
+
+publish_gem() {
+  releasing "$RUBY_SDK" && unpublished "$RUBY_SDK" || return 0
+  local gem_file
+  gem_file="$GEM-$(version_of $RUBY_SDK).gem"
+  (cd "$(dir_of $RUBY_SDK)" && bundle install --quiet && bundle exec rake check &&
+    gem build "$GEM.gemspec" --output "$gem_file" && gem push "$gem_file" && rm -f "$gem_file")
 }
 
 say "== Release from $ROOT"
