@@ -46,6 +46,6 @@ class RSpecTest < Minitest::Test
       expect(RefundTool).to deny_call(order_id: "A1", amount: 600)
     end
 
-    assert_match(/came to #<Wardrik::Outcome confirmation "Refund \$600 on A1\?">/, error.message)
+    assert_match(/came to #<Wardrik::Outcome confirm "Refund \$600 on A1\?">/, error.message)
   end
 end

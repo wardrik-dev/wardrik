@@ -5,10 +5,10 @@ module Wardrik
   # Wardrik::Testing#call_tool returns one.
   #
   #   outcome = call_tool(RefundTool, order_id: "A1", amount: 600)
-  #   outcome.confirmation?  # => true
+  #   outcome.confirm?  # => true
   #   outcome.message        # => "Refund $600 on A1?"
   class Outcome
-    # @return [Symbol] `:ok`, `:denied`, `:confirmation` or `:failure`
+    # @return [Symbol] `:ok`, `:denied`, `:confirm` or `:failed`
     attr_reader :status
 
     # @return [Object] what `execute` returned, for `:ok`
@@ -17,13 +17,13 @@ module Wardrik
     # @return [String, nil] why the tool denied the call, for `:denied`
     attr_reader :reason
 
-    # @return [String, nil] what the person reads, for `:confirmation`
+    # @return [String, nil] what the person reads, for `:confirm`
     attr_reader :message
 
-    # @return [String, nil] what the model reads, for `:failure`
+    # @return [String, nil] what the model reads, for `:failed`
     attr_reader :error
 
-    # @return [Exception, nil] what the call raised, for a `:failure` that an exception caused
+    # @return [Exception, nil] what the call raised, for a `:failed` that an exception caused
     attr_reader :exception
 
     # @api private
@@ -33,10 +33,10 @@ module Wardrik
     def self.denied(reason) = new(:denied, reason:)
 
     # @api private
-    def self.confirmation(message) = new(:confirmation, message:)
+    def self.confirm(message) = new(:confirm, message:)
 
     # @api private
-    def self.failure(error, exception: nil) = new(:failure, error:, exception:)
+    def self.failed(error, exception: nil) = new(:failed, error:, exception:)
 
     # @api private
     def initialize(status, value: nil, reason: nil, message: nil, error: nil, exception: nil)
@@ -56,14 +56,14 @@ module Wardrik
     def denied? = status == :denied
 
     # @return [Boolean] whether the call waits for a person to confirm it
-    def confirmation? = status == :confirmation
+    def confirm? = status == :confirm
 
     # @return [Boolean] whether the call failed
-    def failure? = status == :failure
+    def failed? = status == :failed
 
     # @return [String]
     def inspect
-      detail = {ok: value, denied: reason, confirmation: message, failure: error}.fetch(status)
+      detail = {ok: value, denied: reason, confirm: message, failed: error}.fetch(status)
       "#<Wardrik::Outcome #{status} #{detail.inspect}>"
     end
 
@@ -75,8 +75,8 @@ module Wardrik
       result = case status
       when :ok then Result.encode(value)
       when :denied then Result.failure(reason)
-      when :failure then Result.failure(error)
-      when :confirmation then Result.failure(message).merge("_meta" => {"confirmation" => message})
+      when :failed then Result.failure(error)
+      when :confirm then Result.failure(message).merge("_meta" => {"confirmation" => message})
       end
       Result.measure(result, tool_call)
     end

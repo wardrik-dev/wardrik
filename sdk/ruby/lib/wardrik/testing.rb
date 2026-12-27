@@ -7,7 +7,7 @@ module Wardrik
   # Tool.rescue_from handlers run. An exception that no handler catches reaches the test.
   #
   #   outcome = call_tool(RefundTool, order_id: "A1", amount: 600)
-  #   outcome.confirmation?  # => true
+  #   outcome.confirm?  # => true
   #
   #   outcome = call_tool(RefundTool, confirmed: true, context: {metadata: {account_id: 7}}, order_id: "A1", amount: 600)
   #   outcome.value          # => {refunded: "A1"}

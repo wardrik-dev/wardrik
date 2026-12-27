@@ -258,7 +258,7 @@ class CallbacksTest < Minitest::Test
     RefundTool.new.answer({"order_id" => "A1", "amount" => 600}, Wardrik::ToolCall.new(id: "call_1"))
     result = failing.new.answer({}, Wardrik::ToolCall.new(id: "call_2"))
 
-    assert_equal [:confirmation, :failure], events.map { |payload| payload[:outcome] }
+    assert_equal [:confirm, :failed], events.map { |payload| payload[:outcome] }
     assert_equal %w[call_1 call_2], events.map { |payload| payload[:context].id }
     assert_equal ["RuntimeError", "Out of stock."], events.last[:exception]
     assert_equal [["Out of stock.", "call_2"]], reported

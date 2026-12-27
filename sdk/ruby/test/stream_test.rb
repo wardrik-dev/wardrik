@@ -33,7 +33,7 @@ class StreamTest < Minitest::Test
   def test_raises_a_client_error
     stub_request(:get, "#{URL}/v1/events?agents=a").to_return(json({"error" => {"type" => "forbidden", "message" => "No."}}, status: 403))
 
-    assert_raises(Wardrik::PermissionDeniedError) { client.events.stream_list(agents: ["a"], after: "c1").first }
+    assert_raises(Wardrik::ForbiddenError) { client.events.stream_list(agents: ["a"], after: "c1").first }
   end
 
   def test_starts_at_the_head_when_given_no_cursor

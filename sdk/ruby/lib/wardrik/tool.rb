@@ -499,7 +499,7 @@ module Wardrik
     # @param message [String]
     # @return [nil]
     def confirm(message)
-      throw HALT, Halt.new(Outcome.confirmation(message.to_s)) unless context&.confirmed?
+      throw HALT, Halt.new(Outcome.confirm(message.to_s)) unless context&.confirmed?
     end
 
     # Returns the JSON Schema of the arguments, declared or read from `execute`'s keywords.
@@ -521,7 +521,7 @@ module Wardrik
     def call(tool_call: nil, **arguments)
       outcome = perform(arguments, tool_call || ToolCall.new(name:, arguments:))
       return outcome.value if outcome.ok?
-      return {confirmation: outcome.message} if outcome.confirmation?
+      return {confirmation: outcome.message} if outcome.confirm?
 
       {error: outcome.reason || outcome.error}
     end
@@ -590,7 +590,7 @@ module Wardrik
     def perform(arguments, tool_call)
       given = arguments.transform_keys(&:to_sym)
       problem = check_keywords(given)
-      return Outcome.failure("Invalid tool arguments: #{problem}") if problem
+      return Outcome.failed("Invalid tool arguments: #{problem}") if problem
 
       within(tool_call, given) do
         exclusive? ? self.class.lock.synchronize { settle(given, tool_call) } : settle(given, tool_call)
@@ -603,7 +603,7 @@ module Wardrik
       perform(arguments, tool_call)
     rescue => e
       Wardrik.config.on_error&.call(e, tool_call)
-      Outcome.failure(e.message.empty? ? e.class.name : e.message, exception: e)
+      Outcome.failed(e.message.empty? ? e.class.name : e.message, exception: e)
     end
 
     def instrument(tool_call)

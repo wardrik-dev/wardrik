@@ -19,7 +19,7 @@ module Wardrik
       # Matches a call that asks a person to confirm it.
       #
       # @return [Wardrik::RSpec::Matchers::OutcomeMatcher]
-      def confirm_call(**arguments) = OutcomeMatcher.new(:confirmation, :message, arguments, self)
+      def confirm_call(**arguments) = OutcomeMatcher.new(:confirm, :message, arguments, self)
 
       # Matches a call that the tool denies.
       #

@@ -5,6 +5,12 @@ require "test_helper"
 class ClientTest < Minitest::Test
   include Helpers
 
+  def test_keeps_the_older_names_of_error_classes
+    assert_same Wardrik::InvalidRequestError, Wardrik::BadRequestError
+    assert_same Wardrik::UnauthorizedError, Wardrik::AuthenticationError
+    assert_same Wardrik::ForbiddenError, Wardrik::PermissionDeniedError
+  end
+
   def test_takes_the_token_from_the_url
     stub_request(:get, "#{URL}/v1/health").with(headers: {"authorization" => "Bearer wdk_secret"}).to_return(json({"checks" => []}))
     client = Wardrik::Client.new(url: "http://wdk_secret@wardrik.test", token: nil)

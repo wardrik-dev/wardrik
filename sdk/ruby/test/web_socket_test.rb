@@ -65,7 +65,7 @@ class WebSocketTest < Minitest::Test
       client.write("HTTP/1.1 401 Unauthorized\r\ncontent-length: #{body.bytesize}\r\n\r\n#{body}")
     end
 
-    error = assert_raises(Wardrik::AuthenticationError) do
+    error = assert_raises(Wardrik::UnauthorizedError) do
       Wardrik::WebSocket.open(@url, headers: {}, keepalive: 5)
     end
     assert_equal "The token was revoked.", error.message

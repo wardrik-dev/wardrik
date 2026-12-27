@@ -15,6 +15,9 @@
   `Rails.error`, each call is instrumented as `execute.wardrik`, and `config.wardrik` sets the
   gem's settings. `on_error` and `executor` set the same outside Rails.
 - `Tool#call` runs a tool's hooks and `rescue_from` handlers.
+- The 400, 401 and 403 errors are `InvalidRequestError`, `UnauthorizedError` and `ForbiddenError`,
+  the API's own error types, as in the Python SDK. `BadRequestError`, `AuthenticationError` and
+  `PermissionDeniedError` still work.
 - Tool classes: subclass `Wardrik::Tool`, describe the tool with `description` and `parameter`,
   and define `execute`. `read_only`, `idempotent`, `title`, `timeout` and `max_result_bytes` set
   what the deployment reads about a tool, and `context` returns the call inside `execute`. Rails

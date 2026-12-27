@@ -22,7 +22,7 @@ module Wardrik
     # @return [Wardrik::Outcome]
     def assert_confirms(tool, text = nil, context: {}, **arguments)
       outcome = call_tool(tool, context:, **arguments)
-      assert outcome.confirmation?, "Expected the call to ask a person to confirm it, but it came to #{outcome.inspect}."
+      assert outcome.confirm?, "Expected the call to ask a person to confirm it, but it came to #{outcome.inspect}."
       assert_match text, outcome.message if text
       outcome
     end

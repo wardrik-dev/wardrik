@@ -60,14 +60,22 @@ module Wardrik
     end
   end
 
-  # 400: the input isn't valid. The message says what to fix.
-  class BadRequestError < APIStatusError; end
+  # 400: the input isn't valid. The message says what to fix. The API's error type is
+  # `invalid_request`.
+  class InvalidRequestError < APIStatusError; end
 
-  # 401: no token, or one that isn't known or has expired.
-  class AuthenticationError < APIStatusError; end
+  # 401: no token, or one that isn't known or has expired. The API's error type is `unauthorized`.
+  class UnauthorizedError < APIStatusError; end
 
-  # 403: the token may not do this.
-  class PermissionDeniedError < APIStatusError; end
+  # 403: the token may not do this. The API's error type is `forbidden`.
+  class ForbiddenError < APIStatusError; end
+
+  # @api private
+  BadRequestError = InvalidRequestError
+  # @api private
+  AuthenticationError = UnauthorizedError
+  # @api private
+  PermissionDeniedError = ForbiddenError
 
   # 404: the thing doesn't exist, or the token can't reach it.
   class NotFoundError < APIStatusError; end
@@ -86,7 +94,7 @@ module Wardrik
 
   # The error class of each status. Other statuses of 500 and above are InternalServerError, and the
   # rest are APIStatusError.
-  APIStatusError::CLASSES = {400 => BadRequestError, 401 => AuthenticationError, 403 => PermissionDeniedError,
+  APIStatusError::CLASSES = {400 => InvalidRequestError, 401 => UnauthorizedError, 403 => ForbiddenError,
                              404 => NotFoundError, 409 => ConflictError, 422 => UnprocessableEntityError, 429 => RateLimitError}.freeze
 
   # A tool asked the person a question with Tool#ask, which a tool can't do while it runs.

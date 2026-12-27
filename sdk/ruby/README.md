@@ -409,7 +409,7 @@ otherwise.
   ```
 
 - Each call is instrumented as `execute.wardrik`. The payload has the `tool`, the call's
-  `context`, and the `outcome`: `:ok`, `:denied`, `:confirmation` or `:failure`. A call that
+  `context`, and the `outcome`: `:ok`, `:denied`, `:confirm` or `:failed`. A call that
   raised also has `exception` and `exception_object`.
 
   ```ruby
@@ -591,9 +591,9 @@ help.
 
 | Error | When |
 | --- | --- |
-| `Wardrik::BadRequestError` | 400: the input isn't valid. The message says what to fix. |
-| `Wardrik::AuthenticationError` | 401: the token is missing, unknown or expired. |
-| `Wardrik::PermissionDeniedError` | 403: the token may not do this. |
+| `Wardrik::InvalidRequestError` | 400: the input isn't valid. The message says what to fix. |
+| `Wardrik::UnauthorizedError` | 401: the token is missing, unknown or expired. |
+| `Wardrik::ForbiddenError` | 403: the token may not do this. |
 | `Wardrik::NotFoundError` | 404: the thing doesn't exist, or the token can't reach it. |
 | `Wardrik::ConflictError` | 409: the request conflicts with what is there. |
 | `Wardrik::RateLimitError` | 429: too many requests, or a budget is spent. |
