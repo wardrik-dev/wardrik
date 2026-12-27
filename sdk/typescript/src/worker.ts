@@ -482,9 +482,10 @@ function ping(server: McpServer, socket: Socket, within: number): void {
 }
 
 /**
- * One MCP session of the worker's tools, as the transport its server is connected to. `handle`
- * gives the server one message from Wardrik and resolves with the server's answer, or `undefined`
- * for a message that has none. The server's own messages, such as pings, go to `outbound`.
+ * One MCP session of the worker's tools. The session is the transport that its server is
+ * connected to. `handle` gives the server one message from Wardrik and resolves with the server's
+ * answer, or `undefined` for a message that has none. The server's own messages, such as pings, go
+ * to `outbound`.
  */
 class Session implements Transport {
   onclose?: () => void;

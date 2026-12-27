@@ -14,8 +14,8 @@ module Wardrik
   # that one of its secrets signed in the last five minutes, and refuses any other with `401`.
   #
   # The handler reads the request's body from the start, even after other middleware has read it,
-  # such as for a form's `_method`. Each call runs in the thread of its request. Wardrik::ToolCall#cancelled? stays false: if the
-  # server stops waiting, it closes the connection.
+  # such as for a form's `_method`. Each call runs in the thread of its request.
+  # Wardrik::ToolCall#cancelled? stays false: if the server stops waiting, it closes the connection.
   class Handler
     # Seconds between the request's signature and now, either way, that the handler accepts.
     TOLERANCE = 5 * 60

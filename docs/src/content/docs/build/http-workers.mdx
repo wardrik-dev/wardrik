@@ -108,14 +108,15 @@ the app.
    app.add_route("/wardrik/tools", wardrik.handler(), methods=["POST"])
    ```
 
-   `handler()` returns an ASGI app, so FastAPI, Starlette and any ASGI server can serve it. A function that isn't `async` runs in a thread, so a slow call doesn't hold up other
-   requests. Add the app as a route: `app.mount` redirects `/wardrik/tools` to `/wardrik/tools/`.
+   `handler()` returns an ASGI app, so FastAPI, Starlette and any ASGI server can serve it. A
+   function that isn't `async` runs in a thread, so a slow call doesn't hold up other requests. Add
+   the app with `add_route`, because `app.mount` redirects `/wardrik/tools` to `/wardrik/tools/`.
 
    </TabItem>
    <TabItem label="Ruby">
 
-   In a Rails app, put the tool class in `app/tools/refund_order.rb`, as for `bin/tools`, and mount
-   the handler in your routes:
+   In a Rails app, put the tool class in `app/tools/refund_order.rb`, and mount the handler in your
+   routes:
 
    ```ruby title="config/routes.rb"
    Rails.application.routes.draw do
@@ -125,7 +126,7 @@ the app.
 
    `Wardrik.handler` answers calls to every tool class in `app/tools`, and reads the classes again
    for each request, so it offers a tool's latest code in development. It makes its client on the
-   first request, so the routes load without the token or the secret, as when assets are
+   first request, so the routes load without the token or the secret, such as while assets are
    precompiled.
 
    Outside Rails, `client.handler` returns the Rack app:
@@ -214,25 +215,27 @@ call names a tool that your app no longer offers.
 
 ## Limits
 
-- You can't use a plain `http://` URL, because the request carries the call's arguments and its
-  result. Use `https://`. Wardrik allows `http://` only for a loopback address, such as
-  `http://127.0.0.1:3000`, for local development.
+- You can't use a plain `http://` URL for most hosts, because the request carries the call's
+  arguments and its result. Use `https://`. Wardrik allows `http://` for `localhost`, for a name
+  that ends in `.svc` or `.cluster.local`, for a private or loopback IP address, and for a name that
+  resolves only to such addresses. To allow `http://` for another host, add the host to
+  [`http_hosts`](/reference/config/#http_hosts) in `config.yaml`, either exactly or with a `*.`
+  prefix. If a URL uses `http://` at any other host, Wardrik refuses the configuration with a
+  message that names `http_hosts`.
 - Each call must answer within your web server's HTTP timeout and the tool's `timeout`. Use
   `work()` for tools that take longer.
 - Your app can't learn that Wardrik stopped waiting. In TypeScript `context.signal` never aborts, in
   Python `context.cancelled` is never set, and in Ruby `context.cancelled?` stays false. Make a long
   tool `idempotent`, so that Wardrik can run it again safely.
-- The client still needs a token when you make it, as it does for every other call, even if your
-  app only serves tools over HTTP.
+- The client needs a token when you make it, even if your app only serves tools over HTTP.
 - You can't add an endpoint while the daemon runs. Add it to `config.yaml` and run `wardrik reload`.
 
 ## Which agents can call the tools
 
-By default, the endpoint serves the agents of every person in the deployment's org, as a worker
-that runs with an [app token](/run/orgs/#app-tokens-act-for-your-own-users) does. Set `subject` to
-serve as another subject, such as `subject: app:shop-customers` for another app's people, or a
-`user:` subject for the agents that a binding lets that user `serve`. The tool's context carries the
-person's ID in `user`, as for a worker.
+By default, the endpoint serves the agents of every person in the deployment's org. To serve another
+subject, set `subject`: `app:shop-customers` serves another app's people, and a `user:` subject
+serves the agents that a binding lets that user `serve`. The tool's context carries the person's ID
+in `user`.
 
 ## The request format
 

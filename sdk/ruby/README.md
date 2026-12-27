@@ -502,7 +502,7 @@ mount Wardrik.handler, at: "/wardrik/tools"
   Use `bin/tools` for tools that take longer.
 - `context.cancelled?` stays false: if the deployment stops waiting, it closes the connection.
 - `Wardrik.handler` makes its client on the first request, so the routes load without the token
-  or the secret, as when assets are precompiled.
+  or the secret, such as while assets are precompiled.
 
 ### Without Rails
 

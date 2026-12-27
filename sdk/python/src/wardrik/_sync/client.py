@@ -224,10 +224,10 @@ class Wardrik(Operations):
 
             app.add_route("/wardrik/tools", wardrik.handler(), methods=["POST"])
 
-        Each call is one signed HTTP request from the server. Serve the app at the URL that the
-        deployment's `workers:` setting names, as a route: `app.mount` redirects the URL without its
-        trailing slash. Use it in place of `work` when the server can reach
-        your app and every tool answers within your HTTP timeout.
+        Each call is one signed HTTP request from the server. Add the app with `add_route` at the
+        URL that the deployment's `workers:` setting names, because `app.mount` redirects the URL
+        without its trailing slash. Use it in place of `work` when the server can reach your app
+        and every tool answers within your HTTP timeout.
 
         - `secret` is the secret that the server signs each request with, as `whsec_...`. Pass a
           list while you rotate the secret: the app accepts a request that any of them signed. It

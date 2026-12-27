@@ -93,10 +93,9 @@ module Wardrik
       @client ||= Client.new(url: config.url, token: config.token, name: config.name, default_tools: -> { config.tools })
     end
 
-    # A Rack app for a Rails app's routes that answers calls to Wardrik.client's tools, as
-    # Client#handler does, with the secret in `ENV["WARDRIK_WORKER_SECRET"]`. It makes the client's
-    # handler on its first request, so the routes load without the token or the secret, as when
-    # assets are precompiled.
+    # A Rack app for a Rails app's routes that answers calls to Wardrik.client's tools, with the
+    # secret in `ENV["WARDRIK_WORKER_SECRET"]`. It makes the client's handler on its first request,
+    # so the routes load without the token or the secret, such as while assets are precompiled.
     #
     #   # config/routes.rb
     #   mount Wardrik.handler, at: "/wardrik/tools"
