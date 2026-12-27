@@ -19,7 +19,12 @@ task :check_generated do
   ruby "script/generate.rb", "--check"
 end
 
+desc "Fail if a public class, module or method of the reference has no description"
+task :check_reference do
+  ruby "../../docs/ruby-reference.rb", "--check"
+end
+
 desc "Everything CI runs"
-task check: %i[check_generated standard test]
+task check: %i[check_generated check_reference standard test]
 
 task default: :check

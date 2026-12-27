@@ -7,8 +7,8 @@ sidebar:
 
 import { TabItem, Tabs } from "@astrojs/starlight/components";
 
-Register a function with `wardrik.tool()`. Define its arguments with Zod in TypeScript, or with type
-annotations in Python, and return the data the model needs. These examples assume an initialized SDK client and your application’s data helpers.
+Register a function with `wardrik.tool()`, or a block with `client.tool` in Ruby. Define its arguments with Zod in TypeScript, with type
+annotations in Python, or with JSON Schema in Ruby, and return the data the model needs. These examples assume an initialized SDK client and your application’s data helpers.
 
 <Tabs syncKey="language">
 <TabItem label="TypeScript">
@@ -36,6 +36,18 @@ def find_order(
 ```
 
 `Annotated` and `Any` come from `typing`, and `Field` from `pydantic`, which the SDK installs.
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+client.tool("find_order",
+  description: "Find the order associated with a Stripe payment intent, including items, address, and dates.",
+  input: {payment_intent: {type: "string", description: "Stripe payment intent ID, such as pi_123"}},
+  read_only: true) do |payment_intent:|
+  orders.by_payment_intent(payment_intent)
+end
+```
 
 </TabItem>
 </Tabs>
@@ -70,6 +82,22 @@ An argument with a default is optional. The function can be `async`. A function 
 runs in a thread, so it doesn't hold up other calls.
 
 </TabItem>
+<TabItem label="Ruby">
+
+| Part | Description |
+| --- | --- |
+| the first argument | the name: 1 to 55 letters, digits, `_` and `-` |
+| `description` | the description sent to the model |
+| `title` | a display name |
+| `input` | the JSON Schema of each argument, keyed by the block's keyword; `description` documents an argument for the model |
+| `read_only` | marks the tool as read-only, removing the default approval requirement; explicit policy rules still apply |
+| `idempotent` | safe to retry with the same idempotency key without repeating its effects |
+| the block's `context:` keyword | receives the call's `agent`, `run`, `idempotency_key`, `cancelled?` and `cost`; the model doesn't see it |
+
+A required keyword is a required argument, and a keyword with a default is optional. Each call runs
+in a thread of its own, so a slow call doesn't hold up other calls.
+
+</TabItem>
 </Tabs>
 
 - Add `workers/*` to an agent's `tools`. The model sees `workers__find_order`.
@@ -79,7 +107,7 @@ runs in a thread, so it doesn't hold up other calls.
 
 Return an object or a string. Return only what the model needs, because every field costs tokens.
 
-Throw an error, or raise an exception in Python, to fail the call. Include enough context for the model to correct its request:
+Throw an error, or raise an exception in Python and Ruby, to fail the call. Include enough context for the model to correct its request:
 
 <Tabs syncKey="language">
 <TabItem label="TypeScript">
@@ -103,6 +131,19 @@ def order_status(order_id: str) -> dict[str, str]:
     if order is None:
         raise ValueError(f"No order {order_id}. Order IDs look like ord_1234.")
     return {"id": order.id, "status": order.status}
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+client.tool("order_status", description: "Return an order's status.", read_only: true,
+  input: {order_id: {type: "string"}}) do |order_id:|
+  order = orders.find(order_id)
+  raise ArgumentError, "No order #{order_id}. Order IDs look like ord_1234." unless order
+
+  {id: order.id, status: order.status}
+end
 ```
 
 </TabItem>
@@ -130,6 +171,15 @@ def list_orders(context: ToolContext) -> list[dict[str, Any]]:
 ```
 
 Import `ToolContext` from `wardrik`.
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+client.tool("list_orders", description: "List the customer's orders.", read_only: true) do |context:|
+  db.orders.where(agent: context.agent)
+end
+```
 
 </TabItem>
 </Tabs>
@@ -163,11 +213,23 @@ def find_person(email: str, context: ToolContext) -> dict[str, Any]:
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby
+client.tool("find_person", description: "Find a person by their email address.", read_only: true,
+  input: {email: {type: "string"}}) do |email:, context:|
+  found = enrich.lookup(email)
+  context.cost(0.01)
+  found
+end
+```
+
+</TabItem>
 </Tabs>
 
 ## Retries
 
-`idempotencyKey`, or `idempotency_key` in Python, is the same on every attempt of a call. Pass it to the API, and mark the tool
+`idempotencyKey`, or `idempotency_key` in Python and Ruby, is the same on every attempt of a call. Pass it to the API, and mark the tool
 `idempotent`:
 
 <Tabs syncKey="language">
@@ -198,6 +260,17 @@ def refund_order(order_id: str, context: ToolContext) -> dict[str, str]:
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby
+client.tool("refund_order", description: "Refund an order in full.", idempotent: true,
+  input: {order_id: {type: "string"}}) do |order_id:, context:|
+  refund = Stripe::Refund.create({payment_intent: order_id}, {idempotency_key: context.idempotency_key})
+  {refund: refund.id}
+end
+```
+
+</TabItem>
 </Tabs>
 
 - Only `idempotent` or read-only tools are retried. See [Durable runs](/concepts/agents/#durable-runs).
@@ -209,14 +282,18 @@ def refund_order(order_id: str, context: ToolContext) -> dict[str, str]:
 - In Python, `context.cancelled` is set when the call is stopped or times out, and an `async` function
   is cancelled as well. Python can't stop a running thread, so a long function that isn't `async`
   must check `context.cancelled.is_set()`.
+- In Ruby, `context.cancelled?` turns true when the call is stopped or times out. The block keeps
+  running, so a long block must check `context.cancelled?`. The server ignores its answer.
 - A call times out after 60 seconds. Set `timeout` on a tool that takes longer, in
-  milliseconds in TypeScript and in seconds in Python. Wardrik cancels a call that times out. An `idempotent` or read-only tool runs again. A call to
+  milliseconds in TypeScript and in seconds in Python and Ruby. Wardrik cancels a call that times out. An `idempotent` or read-only tool runs again. A call to
   any other tool waits for a person to approve or deny it.
 - The model reads 64 KiB of an answer. Set `maxResultBytes`, or `max_result_bytes` in
-  Python, on a tool whose answers need more.
+  Python and Ruby, on a tool whose answers need more.
   A longer answer keeps its start and end, and the model is told how much was left out.
 - `run` in the context is the turn's ID, which the turn's events also carry.
 - Calling `cost` twice adds both amounts.
 - A tool with an invalid name, or an `input` that isn't an object schema, is skipped.
 - In Python, a function that takes `*args` or `**kwargs` can't be a tool, because the model needs a
   name for each argument. `wardrik.tool` raises a `TypeError`.
+- In Ruby, the SDK fails a call that leaves out a required keyword or gives an argument that
+  `input` doesn't list. The model reads `input`'s schema, but the SDK doesn't check the types.

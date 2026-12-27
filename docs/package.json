@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "python3 python-reference.py",
+    "predev": "python3 python-reference.py && npm run ruby-reference",
     "dev": "astro dev",
     "start": "astro dev",
-    "prebuild": "python3 python-reference.py",
+    "prebuild": "python3 python-reference.py && npm run ruby-reference",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "ruby-reference": "BUNDLE_GEMFILE=../sdk/ruby/Gemfile bundle exec ruby ruby-reference.rb"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",

@@ -186,6 +186,19 @@ ok = hmac.compare_digest(expected.encode(), signature.encode())
 `raw_body` is the body as `bytes`, before you parse it.
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby
+require "wardrik"
+
+ok = Wardrik::Webhook.valid?(raw_body, signature: signature, secret: secret)
+```
+
+`raw_body` is the body as a string, before you parse it, such as `request.raw_post` in Rails.
+`Wardrik::Webhook.read` checks the signature and returns the parsed body, or raises
+`Wardrik::SignatureError`.
+
+</TabItem>
 </Tabs>
 
 ## Details

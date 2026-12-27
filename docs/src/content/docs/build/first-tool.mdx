@@ -9,7 +9,7 @@ import { TabItem, Tabs } from "@astrojs/starlight/components";
 
 Let an agent propose a Statuspage incident, then approve it before your app posts it.
 
-You need a [running Wardrik daemon](/getting-started/install/), Node 22.18+ or Python 3.11+, and a
+You need a [running Wardrik daemon](/getting-started/install/), Node 22.18+, Python 3.11+ or Ruby 3.2+, and a
 [Statuspage](https://developer.statuspage.io/) page ID and API key.
 
 ## 1. Start an app
@@ -30,6 +30,14 @@ npm install @wardrik/sdk zod
 mkdir statuspage && cd statuspage
 python3 -m venv .venv && source .venv/bin/activate
 pip install wardrik httpx2
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```sh
+mkdir statuspage && cd statuspage
+gem install wardrik
 ```
 
 </TabItem>
@@ -124,15 +132,49 @@ wardrik.work()
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby title="statuspage.rb"
+require "json"
+require "net/http"
+require "wardrik"
+
+page = ENV.fetch("STATUSPAGE_PAGE_ID")
+key = ENV.fetch("STATUSPAGE_API_KEY")
+
+client = Wardrik::Client.new(name: "statuspage")
+
+client.tool("post_status",
+  description: "Open an incident on the public status page, with its first update.",
+  input: {
+    name: {type: "string", description: "The incident's title, as customers see it"},
+    status: {type: "string", enum: %w[investigating identified monitoring resolved]},
+    body: {type: "string", description: "The first update, in plain words"}
+  }) do |name:, status:, body:|
+  response = Net::HTTP.post(
+    URI("https://api.statuspage.io/v1/pages/#{page}/incidents"),
+    JSON.generate(incident: {name: name, status: status, body: body}),
+    "authorization" => "OAuth #{key}", "content-type" => "application/json"
+  )
+  raise "Statuspage returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+  incident = JSON.parse(response.body)
+  {id: incident["id"], shortlink: incident["shortlink"]}
+end
+
+client.work
+```
+
+</TabItem>
 </Tabs>
 
-- The tool isn't marked `readOnly`, or `read_only` in Python, so every call needs approval unless a policy allows it.
-- An error that the function throws or raises fails the call. The model receives the error message.
+- The tool isn't marked `readOnly`, or `read_only` in Python and Ruby, so every call needs approval unless a policy allows it.
+- An error that the function or block throws or raises fails the call. The model receives the error message.
 
 ## 3. Connect the tool worker
 
 If `WARDRIK_URL` holds the [admin's password](/getting-started/connect-your-app/), run
-`node statuspage.ts` or `python statuspage.py`, and go to the next step. To give the app only the access it needs, use a token
+`node statuspage.ts`, `python statuspage.py` or `ruby statuspage.rb`, and go to the next step. To give the app only the access it needs, use a token
 of its own instead:
 
 Allow the user `default/@statuspage` to serve tools to the org's agents:
@@ -163,6 +205,14 @@ WARDRIK_TOKEN=wdk_... node statuspage.ts
 ```sh
 export STATUSPAGE_PAGE_ID=... STATUSPAGE_API_KEY=...
 WARDRIK_TOKEN=wdk_... python statuspage.py
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```sh
+export STATUSPAGE_PAGE_ID=... STATUSPAGE_API_KEY=...
+WARDRIK_TOKEN=wdk_... ruby statuspage.rb
 ```
 
 </TabItem>
@@ -222,7 +272,7 @@ Restart=on-failure
 WantedBy=default.target
 ```
 
-For the Python tool, set `ExecStart=%h/statuspage/.venv/bin/python statuspage.py` instead.
+For the Python tool, set `ExecStart=%h/statuspage/.venv/bin/python statuspage.py`. For the Ruby tool, set `ExecStart=/usr/bin/ruby statuspage.rb`. Use the path that `which ruby` prints if Ruby isn't in `/usr/bin`.
 
 ```sh
 chmod 600 ~/.config/statuspage.env   # WARDRIK_TOKEN and the Statuspage keys

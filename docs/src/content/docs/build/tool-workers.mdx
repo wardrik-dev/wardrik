@@ -1,6 +1,6 @@
 ---
 title: Tools in your app
-description: "Register application tools with the TypeScript or Python SDK. Execute approved calls in your own process."
+description: "Register application tools with the TypeScript, Python or Ruby SDK. Execute approved calls in your own process."
 sidebar:
   order: 3
   label: Overview
@@ -8,7 +8,7 @@ sidebar:
 
 import { TabItem, Tabs } from "@astrojs/starlight/components";
 
-Register functions as agent tools with the TypeScript or Python SDK. Your app executes the calls
+Register functions as agent tools with the TypeScript, Python or Ruby SDK. Your app executes the calls
 using its own code, database, and API keys. This process is called a **tool worker**. It connects to
 Wardrik over an outbound connection, so your app needs no inbound port.
 
@@ -63,13 +63,35 @@ wardrik.work()
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```sh
+gem install wardrik
+```
+
+```ruby
+require "wardrik"
+
+client = Wardrik::Client.new(name: "shop")
+
+client.tool("refund_order", description: "Refund an order in full.", idempotent: true,
+  input: {order_id: {type: "string"}}) do |order_id:, context:|
+  refund = Stripe::Refund.create({payment_intent: order_id}, {idempotency_key: context.idempotency_key})
+  {refund: refund.id}
+end
+
+client.work
+```
+
+</TabItem>
 </Tabs>
 
 - Add `workers/*` to the agent’s tools, or `workers/refund_order` for this tool alone. Grant the
   tool worker’s token permission to `serve` tools.
 - The agent's policy checks each call first. A refund needs approval unless the policy allows it.
-- The TypeScript SDK requires Node 22.18+, Bun or Deno. The Python SDK requires Python 3.11 or later.
+- The TypeScript SDK requires Node 22.18+, Bun or Deno. The Python SDK requires Python 3.11 or later, and the Ruby SDK requires Ruby 3.2 or later.
 - In Python, the function's annotations describe its arguments, and the model reads its docstring.
+- In Ruby, `input` describes the block's keyword arguments, and the model reads `description`.
 
 ## In this section
 
@@ -77,5 +99,5 @@ wardrik.work()
 - [Write tools](/build/write-tools/): arguments, results, errors, cost, and retries.
 - [Host your tools](/build/host-tools/): in your app or standalone, and across deploys.
 
-See all methods in the [TypeScript SDK reference](/sdk/typescript/readme/) and the
-[Python SDK reference](/sdk/python/readme/).
+See all methods in the [TypeScript SDK reference](/sdk/typescript/readme/), the
+[Python SDK reference](/sdk/python/readme/) and the [Ruby SDK reference](/sdk/ruby/readme/).

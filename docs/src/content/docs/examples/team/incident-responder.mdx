@@ -65,8 +65,8 @@ bindings:
 - The `worker` role allows the status page app below to serve tools to `oncall` and no other agent.
 - `only` excludes tools the agent doesn't need, such as merging or deleting a deployment.
 
-Statuspage has no MCP server, so this example uses `statuspage.ts` or `statuspage.py`
-from [Add your first tool](/build/first-tool/#2-write-the-tool). Every status page post needs approval.
+Statuspage has no MCP server, so this example uses `statuspage.ts`, `statuspage.py` or
+`statuspage.rb` from [Add your first tool](/build/first-tool/#2-write-the-tool). Every status page post needs approval.
 
 ```yaml title="~/.config/wardrik/policies/incident.yaml"
 allow:
@@ -143,6 +143,15 @@ WARDRIK_URL=https://agents.acme.example WARDRIK_TOKEN=... node statuspage.ts
 wardrik token create statuspage --subject user:acme/@statuspage
 pip install wardrik httpx2
 WARDRIK_URL=https://agents.acme.example WARDRIK_TOKEN=... python statuspage.py
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```sh
+wardrik token create statuspage --subject user:acme/@statuspage
+gem install wardrik
+WARDRIK_URL=https://agents.acme.example WARDRIK_TOKEN=... ruby statuspage.rb
 ```
 
 </TabItem>
