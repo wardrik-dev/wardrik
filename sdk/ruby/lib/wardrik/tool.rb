@@ -4,7 +4,13 @@ require "json"
 
 module Wardrik
   # One argument of a tool, as Tool.parameter declares it.
+  #
+  #   parameter :ids, type: :array, of: :integer, description: "The orders' IDs"
   class Parameter
+    TYPES = {"integer" => "integer", "int" => "integer", "number" => "number", "float" => "number",
+             "double" => "number", "boolean" => "boolean", "array" => "array", "object" => "object"}.freeze
+    private_constant :TYPES
+
     # @return [Symbol] the argument's name
     attr_reader :name
 
@@ -17,16 +23,35 @@ module Wardrik
     # @return [Boolean] whether the model must give it
     attr_reader :required
 
+    # @return [String, Symbol, nil] the type of each item of an array, "string" when not given
+    attr_reader :of
+
     # @param name [Symbol]
     # @param type [String, Symbol]
     # @param description [String, nil]
     # @param required [Boolean]
-    def initialize(name, type: "string", description: nil, required: true)
+    # @param of [String, Symbol, nil] the type of each item, for an array
+    # @raise [ArgumentError] when `of:` is given for a type that isn't an array
+    def initialize(name, type: "string", description: nil, required: true, of: nil)
       @name = name
       @type = type
       @description = description
       @required = required
+      @of = of
+      return unless of && json_type != "array"
+
+      raise ArgumentError, "The parameter #{name} has type #{type}, so it can't take of:. Give it type: :array, or remove of:."
     end
+
+    # @return [Hash] the argument's JSON Schema
+    def to_schema
+      schema = {"type" => json_type, "description" => description}.compact
+      (json_type == "array") ? schema.merge("items" => {"type" => TYPES.fetch(of.to_s, "string")}) : schema
+    end
+
+    private
+
+    def json_type = TYPES.fetch(type.to_s, "string")
   end
 
   # A tool that agents call: a class whose `execute` runs in your app, with your app's code and
@@ -58,11 +83,9 @@ module Wardrik
     CALL = :wardrik_tool_call
     NAME = /\A[A-Za-z0-9_-]{1,55}\z/
     UNDERSCORE_BOUNDARY = /(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/
-    TYPES = {"integer" => "integer", "int" => "integer", "number" => "number", "float" => "number",
-             "double" => "number", "boolean" => "boolean", "array" => "array", "object" => "object"}.freeze
 
     Halt = Data.define(:content)
-    private_constant :KEYWORD_PARAMETER_KINDS, :TOOL_CALL_KEYWORD, :HALT, :CALL, :UNDERSCORE_BOUNDARY, :TYPES, :Halt
+    private_constant :KEYWORD_PARAMETER_KINDS, :TOOL_CALL_KEYWORD, :HALT, :CALL, :UNDERSCORE_BOUNDARY, :Halt
 
     INHERITED = %i[@description @namespace @namespace_description @parameters_schema_definition
       @requires_approval @approval_resolver @deferred @exclusive @background @max_run_time
@@ -120,6 +143,9 @@ module Wardrik
       # Declares an argument. `type:` is "string" by default, and `required:` is true by default.
       #
       #   parameter :units, type: :string, description: "metric or imperial", required: false
+      #   parameter :ids, type: :array, of: :integer
+      #
+      # `of:` gives the type of each item of an array, "string" by default.
       #
       # @param name [Symbol]
       # @return [Wardrik::Parameter]
@@ -561,12 +587,7 @@ module Wardrik
     end
 
     def schema_from(parameters)
-      properties = parameters.to_h do |param_name, param|
-        type = TYPES.fetch(param.type.to_s, "string")
-        property = {"type" => type, "description" => param.description}.compact
-        property["items"] = {"type" => "string"} if type == "array"
-        [param_name.to_s, property]
-      end
+      properties = parameters.to_h { |param_name, param| [param_name.to_s, param.to_schema] }
       required = parameters.select { |_, param| param.required }.keys.map(&:to_s)
       {"type" => "object", "properties" => properties, "required" => required, "additionalProperties" => false}
     end

@@ -185,4 +185,26 @@ class ToolTest < Minitest::Test
   def test_ask_raises_because_a_tool_cannot_ask_while_it_runs
     assert_raises(Wardrik::InputRequiredError) { Weather.new.ask("Window or aisle?") }
   end
+
+  def test_an_array_parameter_takes_the_type_of_its_items
+    tool = Class.new(Wardrik::Tool) do
+      def self.name = "Batch"
+      description "Ships orders"
+      parameter :ids, type: :array, of: :int, description: "The orders' IDs"
+      parameter :notes, type: :array, required: false
+
+      def execute(ids:, notes: []) = ids
+    end
+
+    properties = offer(tool)["inputSchema"]["properties"]
+
+    assert_equal({"type" => "array", "description" => "The orders' IDs", "items" => {"type" => "integer"}}, properties["ids"])
+    assert_equal({"type" => "array", "items" => {"type" => "string"}}, properties["notes"])
+  end
+
+  def test_of_on_a_type_that_is_not_an_array_says_what_to_fix
+    error = assert_raises(ArgumentError) { Wardrik::Parameter.new(:id, type: :integer, of: :string) }
+
+    assert_equal "The parameter id has type integer, so it can't take of:. Give it type: :array, or remove of:.", error.message
+  end
 end

@@ -213,7 +213,8 @@ end
   when its `tools` include `workers/*` or `workers/order_status`.
 - `execute`'s keywords are the arguments. A required keyword is a required argument, and a
   keyword with a default is optional. `parameter` gives an argument a `type:` and a
-  `description:`, and `parameters` takes a whole JSON Schema.
+  `description:`, and `of:` gives the type of an array's items, as in
+  `parameter :ids, type: :array, of: :integer`. `parameters` takes a whole JSON Schema.
 - `execute` returns a String, a Hash, an Array or nil. Raise an exception to fail the call, and
   the model reads its message. `rescue_from` turns an exception into a result instead, and `halt`
   ends the call with a result.

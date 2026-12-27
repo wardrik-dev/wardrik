@@ -91,7 +91,7 @@ runs in a thread, so it doesn't hold up other calls.
 | --- | --- |
 | the class's name | the name, underscored, without a trailing `Tool`: `FindOrder` is `find_order`; override `self.tool_name` to choose another |
 | `description` | the description sent to the model |
-| `parameter :name, type:, description:, required:` | an argument's type and description for the model; `type:` is `string` by default |
+| `parameter :name, type:, description:, required:, of:` | an argument's type and description for the model; `type:` is `string` by default, and `of:` gives an array's item type, as in `parameter :ids, type: :array, of: :integer` |
 | `parameters` | the whole JSON Schema of the arguments, in place of `parameter` |
 | `title` | a display name |
 | `read_only` | marks the tool as read-only, removing the default approval requirement; explicit policy rules still apply |
