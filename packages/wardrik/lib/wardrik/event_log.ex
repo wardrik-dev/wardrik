@@ -188,6 +188,9 @@ defmodule Wardrik.EventLog do
 
   @doc """
   Subscribes the calling process to `resources`, or `:all`. It receives `{Wardrik.EventLog, log, event}`.
+
+  In a cluster, `subscribe/2` returns once every node lists the subscription, so the calling
+  process receives each event that any node writes after `subscribe/2` returns.
   """
   @spec subscribe(atom(), resources() | :all) :: :ok
   def subscribe(events, resources), do: Subscribers.subscribe(settings(events).group, resources)
@@ -548,7 +551,7 @@ defmodule Wardrik.EventLog do
     # The group holds the subscriptions, and a new one has none. Without it the event log stops, so
     # its supervisor restarts the subscribers too.
     group =
-      Supervisor.child_spec({Group, name: settings.group, log: false},
+      Supervisor.child_spec({Subscribers, settings.group},
         restart: :temporary,
         significant: true
       )
