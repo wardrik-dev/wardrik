@@ -75,13 +75,23 @@ defmodule Wardrik.Triggers.Scheduler do
     {:noreply, reconcile(state)}
   end
 
-  def handle_info({:CHANGE, _monitor, :time_offset, :clock_service, _offset}, state),
-    do: {:noreply, reconcile(state)}
+  def handle_info({:CHANGE, _monitor, :time_offset, :clock_service, _offset}, state) do
+    state =
+      state.timers
+      |> Map.keys()
+      |> Enum.reduce(state, &disarm(&2, &1))
+      |> reconcile()
+
+    {:noreply, state}
+  end
 
   def handle_info({:due, key, ref}, %{timers: timers} = state) do
     case Map.fetch(timers, key) do
-      {:ok, ^ref} -> {:noreply, due(%{state | timers: Map.delete(timers, key)}, key)}
-      _stale -> {:noreply, state}
+      {:ok, {^ref, _timer, _next_at}} ->
+        {:noreply, due(%{state | timers: Map.delete(timers, key)}, key)}
+
+      _stale ->
+        {:noreply, state}
     end
   end
 
@@ -159,12 +169,10 @@ defmodule Wardrik.Triggers.Scheduler do
 
   defp reconcile(%{settings: settings} = state) do
     settings.store
-    |> Records.all()
-    |> Enum.reduce(state, fn {agent_id, name} = key, state ->
-      case Records.lookup(settings.store, agent_id: agent_id, name: name) do
-        {record, _vsn} -> arm(state, key, Records.next_at(record))
-        nil -> state
-      end
+    |> Records.records()
+    |> Enum.reduce(state, fn %{"agent_id" => agent_id, "trigger" => %{"name" => name}} = record,
+                             state ->
+      arm(state, {agent_id, name}, Records.next_at(record))
     end)
   end
 
@@ -251,6 +259,18 @@ defmodule Wardrik.Triggers.Scheduler do
   defp arm(state, key, nil), do: disarm(state, key)
 
   defp arm(state, key, next_at) do
+    case Map.fetch(state.timers, key) do
+      {:ok, {_ref, _timer, ^next_at}} ->
+        state
+
+      _other ->
+        state
+        |> disarm(key)
+        |> start_timer(key, next_at)
+    end
+  end
+
+  defp start_timer(state, key, next_at) do
     ref = make_ref()
 
     delay =
@@ -259,11 +279,20 @@ defmodule Wardrik.Triggers.Scheduler do
       |> max(0)
       |> min(@longest)
 
-    Process.send_after(self(), {:due, key, ref}, delay)
-    %{state | timers: Map.put(state.timers, key, ref)}
+    timer = Process.send_after(self(), {:due, key, ref}, delay)
+    %{state | timers: Map.put(state.timers, key, {ref, timer, next_at})}
   end
 
-  defp disarm(state, key), do: %{state | timers: Map.delete(state.timers, key)}
+  defp disarm(state, key) do
+    case Map.pop(state.timers, key) do
+      {{_ref, timer, _next_at}, timers} ->
+        _left = Process.cancel_timer(timer)
+        %{state | timers: timers}
+
+      {nil, _timers} ->
+        state
+    end
+  end
 
   defp tick(%{reconcile: :infinity}), do: :ok
   defp tick(%{reconcile: ms}), do: Process.send_after(self(), :reconcile, ms)

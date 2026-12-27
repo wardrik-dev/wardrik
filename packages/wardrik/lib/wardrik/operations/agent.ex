@@ -305,8 +305,7 @@ defmodule Wardrik.Operations.Agent do
     conversations =
       wardrik
       |> Wardrik.agents()
-      |> WardrikCore.list()
-      |> Enum.filter(&(elem(&1, 0) == agent))
+      |> WardrikCore.list(agent)
 
     Enum.uniq([key | conversations])
   end
