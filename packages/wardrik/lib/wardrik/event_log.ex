@@ -44,6 +44,7 @@ defmodule Wardrik.EventLog do
 
   alias Wardrik.EventLog.Activity
   alias Wardrik.EventLog.Audit
+  alias Wardrik.EventLog.Checkpoint
   alias Wardrik.EventLog.CloudEvent
   alias Wardrik.EventLog.Cursor
   alias Wardrik.EventLog.Encoder
@@ -498,7 +499,12 @@ defmodule Wardrik.EventLog do
       |> Enum.flat_map(&expand_log(settings.store, &1))
       |> Enum.uniq()
 
-    deleted = Enum.map(logs, &Log.delete(settings.store, &1))
+    deleted =
+      Enum.flat_map(
+        logs,
+        &[Log.delete(settings.store, &1), Checkpoint.delete(settings.activity, &1)]
+      )
+
     forget_heads(settings, logs)
     Enum.find(deleted, :ok, &match?({:error, _reason}, &1))
   end
@@ -529,6 +535,7 @@ defmodule Wardrik.EventLog do
     settings = %{
       store: Wardrik.Store.scope(store, "wardrik_events"),
       audit: Wardrik.Store.scope(store, "wardrik_audit"),
+      activity: Wardrik.Store.scope(store, "wardrik_activity", format: Checkpoint),
       deployment: Keyword.fetch!(opts, :deployment),
       retention: Keyword.fetch!(opts, :retention),
       sinks: Keyword.fetch!(opts, :sinks),
@@ -568,23 +575,27 @@ defmodule Wardrik.EventLog do
 
   # Only kept events change what an agent is doing, so activity is a fold of the log.
   defp change(settings, log, {:kept, event}, time, span) do
-    case Heads.update(settings.heads, {:activity, log},
-           initial: {0, Activity.init([])},
-           with: &advance(settings, log, event, &1)
-         ) do
-      {{_before, same}, {_after, same}} ->
-        :ok
+    {before, current} =
+      Heads.update(settings.heads, {:activity, log},
+        initial: Checkpoint.new(),
+        with: &advance(settings, log, event, &1)
+      )
 
-      {_before, {_sequence, activity}} ->
-        Subscribers.publish(
-          settings.group,
-          log,
-          activity_changed(settings, log, activity, time, span)
-        )
-    end
+    :ok = Checkpoint.save(settings.activity, log, before: before, current: current)
+    publish_change(settings, log, {before, current}, time, span)
   end
 
   defp change(_settings, _log, _not_kept, _time, _span), do: :ok
+
+  defp publish_change(_settings, _log, {{_before, same}, {_after, same}}, _time, _span), do: :ok
+
+  defp publish_change(settings, log, {_before, {_sequence, activity}}, time, span) do
+    Subscribers.publish(
+      settings.group,
+      log,
+      activity_changed(settings, log, activity, time, span)
+    )
+  end
 
   # The cache holds the activity with the last sequence it folded. Another node can write to the
   # log too, as when an agent moves, so a gap is read from the log.
@@ -597,7 +608,7 @@ defmodule Wardrik.EventLog do
   defp load(settings, log) do
     {_before, {_sequence, activity}} =
       Heads.update(settings.heads, {:activity, log},
-        initial: {0, Activity.init([])},
+        initial: Checkpoint.new(),
         with: &catch_up(settings, log, &1)
       )
 
@@ -609,22 +620,22 @@ defmodule Wardrik.EventLog do
       [] ->
         cached
 
-      [{_log, _sequence, %{"type" => "wardrik.events.dropped"}}] ->
-        refold(settings, log)
-
       [_newer] ->
-        settings
-        |> Reader.all(log, after: sequence)
-        |> Enum.reduce(cached, &take/2)
+        settings.activity
+        |> Checkpoint.read(log)
+        |> Checkpoint.later(cached)
+        |> fold_after(settings, log)
     end
   end
 
-  # Retention dropped events this node never folded, so fold what's left, as after a restart.
-  defp refold(settings, log) do
+  defp fold_after({sequence, _activity} = checkpoint, settings, log) do
     settings
-    |> Reader.all(log)
-    |> Enum.reduce({0, Activity.init([])}, &take/2)
+    |> Reader.all(log, after: sequence)
+    |> Enum.reduce(checkpoint, &take/2)
   end
+
+  defp take({_log, sequence, %{"type" => "wardrik.events.dropped"}}, _checkpoint),
+    do: {sequence, Activity.init([])}
 
   defp take({_log, sequence, event}, {_sequence, activity}),
     do: {sequence, Activity.handle_event(event, activity)}
