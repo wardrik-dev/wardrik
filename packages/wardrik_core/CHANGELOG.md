@@ -9,6 +9,9 @@
   even when its settings couldn't be read only for a moment.
 - `WardrikCore.list/2` returns the saved keys of one agent and its conversations, reading only that
   agent's keys.
+- `WardrikCore.nodes/1` lists only the nodes that are connected now. Before, a node that left the
+  cluster stayed in the list for as long as its last heartbeat was cached, so a cluster whose nodes
+  change address, such as pods on Kubernetes, listed every address it had ever had.
 
 ## 0.1.13 (2026-12-26)
 

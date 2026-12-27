@@ -8,6 +8,8 @@ defmodule WardrikCore.AgentTest do
   alias WardrikCore.Test.Echo
   alias WardrikCore.Test.ParkTools
 
+  @heartbeats :"durable_server_heartbeats_Elixir.WardrikCore.Agents"
+
   @moduletag :capture_log
 
   defmodule Trace do
@@ -458,6 +460,17 @@ defmodule WardrikCore.AgentTest do
   end
 
   describe "nodes/1, placements/1, running/1 and move/3" do
+    test "leave out a node that left the cluster" do
+      here = to_string(node())
+      :ets.insert(@heartbeats, {"wardrik@10.0.0.9", nil, 0, %{}, %{}, %{}, nil})
+      on_exit(fn -> :ets.delete(@heartbeats, "wardrik@10.0.0.9") end)
+
+      nodes = WardrikCore.nodes()
+
+      assert here in nodes
+      refute "wardrik@10.0.0.9" in nodes
+    end
+
     test "say where each agent runs, and start one again where it's told" do
       here = to_string(node())
       {id, agent} = start_agent()
