@@ -3,8 +3,11 @@ kind: ConfigMap
 metadata:
   name: {{ .Release.Name }}-config
   labels:
-    app.kubernetes.io/name: wardrik
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    {{- include "wardrik.labels" . | nindent 4 }}
 data:
   config.yaml: |
-    {{- toYaml .Values.config | nindent 4 }}
+    {{- include "wardrik.config" . | nindent 4 }}
+  {{- range $path, $content := .Values.files }}
+  {{ include "wardrik.fileKey" $path }}: |
+    {{- $content | nindent 4 }}
+  {{- end }}

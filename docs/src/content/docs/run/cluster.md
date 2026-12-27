@@ -86,12 +86,15 @@ Set each machine's node name, and the address other nodes reach it on, in its `e
 
 ```sh title="~/.config/wardrik/env"
 WARDRIK_NODE=wardrik@box1
-WARDRIK_DIST_INTERFACE={100,64,0,1}   # this machine's address on the private network
+WARDRIK_DIST_INTERFACE=100.64.0.1     # this machine's address on the private network
 WARDRIK_DIST_EXPOSED=1
 RELEASE_COOKIE=...                    # the same on every node
 ```
 
+- `WARDRIK_DIST_INTERFACE` takes an IPv4 address, or an Erlang address tuple such as
+  `{100,64,0,1}`.
 - Give every node the same vault key, agent files and policies.
+- On Kubernetes, the Helm chart sets all of this. See [Run on Kubernetes](/run/kubernetes/).
 - Open epmd's port, 4369, and each node's distribution port between the machines.
 - Nodes talk to each other over Erlang distribution, which isn't encrypted. Anyone who reaches a
   node and has the cookie can run code on it. Run nodes on a private network that encrypts, such as Tailscale or WireGuard. See
