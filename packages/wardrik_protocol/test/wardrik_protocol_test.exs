@@ -59,6 +59,16 @@ defmodule WardrikProtocolTest do
     refute valid?("tool_call.started", Map.delete(@event["data"], "decided"))
   end
 
+  test "names the app rule that decided a call, beside the entry a rule would name" do
+    decided = %{
+      "tool" => @event["data"]["tool"],
+      "decision" => %{"effect" => "deny", "cause" => "rule", "app_rule" => "refunds"}
+    }
+
+    assert valid?("tool_call.decided", decided)
+    refute valid?("call_decision", %{"effect" => "maybe"})
+  end
+
   test "takes a host's own event type, without a dataschema" do
     host_event =
       @event

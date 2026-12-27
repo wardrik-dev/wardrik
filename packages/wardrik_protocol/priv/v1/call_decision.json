@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:call_decision",
+  "title": "A call decision",
+  "description": "What an app rule answers about a call to decide: run it, ask a person first, or refuse it. The strictest decision of the policy and its app rule wins.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "effect"
+  ],
+  "properties": {
+    "effect": {
+      "type": "string",
+      "enum": [
+        "allow",
+        "ask",
+        "deny"
+      ],
+      "description": "allow runs the call, ask waits for a person, and deny refuses it. An allow decides only calls that no allow, ask or deny list names, and never after the run reads content labelled outside."
+    },
+    "message": {
+      "type": "string",
+      "description": "For ask, what the person is asked. For deny, the reason the agent reads as the call's error."
+    }
+  },
+  "examples": [
+    {
+      "effect": "allow"
+    },
+    {
+      "effect": "ask",
+      "message": "Refunds over $100 need a person."
+    },
+    {
+      "effect": "deny",
+      "message": "Refunds over $500 need finance."
+    }
+  ]
+}

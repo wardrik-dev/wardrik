@@ -57,6 +57,7 @@ defmodule Wardrik.PolicyDecision do
       cause: {"cause", [:rule, :no_rule, :judge, :label]},
       message: "message",
       rule: "rule",
+      app_rule: "app_rule",
       policy: "policy"
     ]
 end

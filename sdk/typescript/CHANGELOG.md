@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The types `CallDecide` and `CallDecision`, what the deployment sends an app rule about a tool
+  call and what the app rule answers, and `app_rule` on `Decision`.
+
 ## 0.1.30 (2026-12-27)
 
 - The event type `wardrik.interrupt.decided`, which the audit log has for each approval and denial.

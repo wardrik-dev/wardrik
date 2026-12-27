@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The schemas `call_decide` and `call_decision`: what the deployment sends an app rule about a tool
+  call, and what the app rule answers. A decision gains `app_rule`, the name of the app rule that
+  decided, in place of `rule` when an app rule decided.
+
 ## 0.1.23 (2026-12-27)
 
 - The event `interrupt.decided`, which the audit has for each call that someone approves or rejects.

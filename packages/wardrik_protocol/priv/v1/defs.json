@@ -681,7 +681,7 @@
             "judge",
             "label"
           ],
-          "description": "rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content."
+          "description": "rule when an allow, ask or deny entry or an app rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content."
         },
         "message": {
           "type": "string",
@@ -689,7 +689,11 @@
         },
         "rule": {
           "type": "string",
-          "description": "The pattern of the rule that decided, as the policy writes it. Present when cause is rule or label."
+          "description": "The pattern of the allow, ask or deny entry that decided, as the policy writes it. Present when cause is rule or label and an entry decided."
+        },
+        "app_rule": {
+          "type": "string",
+          "description": "The name of the app rule that decided, as a policy's app_rules names it. Present when cause is rule and an app rule decided, in place of rule."
         },
         "policy": {
           "type": "string",

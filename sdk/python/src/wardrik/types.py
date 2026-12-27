@@ -108,6 +108,9 @@ __all__ = [
     "Audit",
     "AuditListParams",
     "Authorization",
+    "CallDecide",
+    "CallDecideCall",
+    "CallDecision",
     "CallKilledData",
     "CallKilledDataAgent",
     "CallKilledDataCall",
@@ -802,13 +805,16 @@ class Decision(TypedDict):
 
     effect: Literal["allow", "ask", "deny"]
     cause: Literal["rule", "no_rule", "judge", "label"]
-    """rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content."""
+    """rule when an allow, ask or deny entry or an app rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content."""
 
     message: NotRequired[str]
     """The prompt or refusal. Absent for an allow."""
 
     rule: NotRequired[str]
-    """The pattern of the rule that decided, as the policy writes it. Present when cause is rule or label."""
+    """The pattern of the allow, ask or deny entry that decided, as the policy writes it. Present when cause is rule or label and an entry decided."""
+
+    app_rule: NotRequired[str]
+    """The name of the app rule that decided, as a policy's app_rules names it. Present when cause is rule and an app rule decided, in place of rule."""
 
     policy: NotRequired[str]
     """The name of the policy that decided, if it has one."""
@@ -1317,6 +1323,49 @@ class Authorization(TypedDict):
 
     code: NotRequired[str]
     """The code to enter at the page, if one is needed."""
+
+
+class CallDecideCall(TypedDict):
+    id: str
+    """The tool call's ID. A retry of the same call has the same ID, so it serves as an idempotency key."""
+
+    name: str
+    """The tool's name as policies write it, such as stripe/create_refund."""
+
+    arguments: dict[str, Any]
+    """The call's arguments, as the model gave them."""
+
+
+class CallDecide(TypedDict):
+    """What the deployment sends an app rule about a tool call before the call runs: over a tool worker's connection as calls/decide, or to the broker as a signed request with type decide. The app answers with a call decision."""
+
+    type: NotRequired[Literal["decide"]]
+    """Present in a request to the broker, which answers both credential requests and app rules. A credential request has type credential."""
+
+    app_rule: str
+    """The app rule's name, as a policy's app_rules names it."""
+
+    call: CallDecideCall
+    agent: AgentId
+    conversation: NotRequired[ConversationId]
+    run: NotRequired[str]
+    """The run's W3C trace ID."""
+
+    principal: NotRequired[Principal]
+    """Who the call acts for: the person who sent the message the agent answers, or the agent's owner for scheduled runs, webhooks and notices."""
+
+    labels: list[str]
+    """Labels of what the run has read, such as outside after mail or the web. An app rule's allow doesn't count once the run carries outside."""
+
+
+class CallDecision(TypedDict):
+    """What an app rule answers about a call to decide: run it, ask a person first, or refuse it. The strictest decision of the policy and its app rule wins."""
+
+    effect: Literal["allow", "ask", "deny"]
+    """allow runs the call, ask waits for a person, and deny refuses it. An allow decides only calls that no allow, ask or deny list names, and never after the run reads content labelled outside."""
+
+    message: NotRequired[str]
+    """For ask, what the person is asked. For deny, the reason the agent reads as the call's error."""
 
 
 class CallsCallsItem(TypedDict):

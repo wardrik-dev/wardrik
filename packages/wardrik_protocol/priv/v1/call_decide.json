@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wardrik:schema:v1:call_decide",
+  "title": "A call to decide",
+  "description": "What the deployment sends an app rule about a tool call before the call runs: over a tool worker's connection as calls/decide, or to the broker as a signed request with type decide. The app answers with a call decision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "app_rule",
+    "call",
+    "agent",
+    "labels"
+  ],
+  "properties": {
+    "type": {
+      "const": "decide",
+      "description": "Present in a request to the broker, which answers both credential requests and app rules. A credential request has type credential."
+    },
+    "app_rule": {
+      "type": "string",
+      "description": "The app rule's name, as a policy's app_rules names it."
+    },
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The tool call's ID. A retry of the same call has the same ID, so it serves as an idempotency key."
+        },
+        "name": {
+          "type": "string",
+          "description": "The tool's name as policies write it, such as stripe/create_refund."
+        },
+        "arguments": {
+          "type": "object",
+          "description": "The call's arguments, as the model gave them."
+        }
+      }
+    },
+    "agent": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/agent_id"
+    },
+    "conversation": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/conversation_id"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "The run's W3C trace ID."
+    },
+    "principal": {
+      "$ref": "urn:wardrik:schema:v1:defs#/$defs/principal",
+      "description": "Who the call acts for: the person who sent the message the agent answers, or the agent's owner for scheduled runs, webhooks and notices."
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Labels of what the run has read, such as outside after mail or the web. An app rule's allow doesn't count once the run carries outside."
+    }
+  },
+  "examples": [
+    {
+      "app_rule": "refunds",
+      "call": {
+        "id": "call_1",
+        "name": "stripe/create_refund",
+        "arguments": {
+          "amount": 12000
+        }
+      },
+      "agent": "agt_01JF8X5RQ2",
+      "run": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "principal": {
+        "id": "acme/@maria",
+        "name": "Maria"
+      },
+      "labels": []
+    }
+  ]
+}
