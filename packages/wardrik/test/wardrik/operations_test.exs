@@ -274,6 +274,33 @@ defmodule Wardrik.OperationsTest do
              run!(scope, "agent.read", ask)
   end
 
+  test "an agent stopped during a call it was let run waits on that call again, and says so",
+       %{fake: fake, wardrik: wardrik, scope: scope} do
+    answers(fake, [calling([call("call_1", "block", %{})]), answer("Done.")])
+    start_agent(wardrik, "acme/triage", capabilities: [{Wardrik.Test.Blocking, self()}])
+    run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Block"})
+    until("wardrik.run.interrupted")
+    run!(scope, "agent.approve", %{"agent" => "acme/triage", "interrupt" => "call_1"})
+    assert_receive {:running, "call_1", _pid}
+    run!(scope, "agent.stop", %{"agent" => "acme/triage"})
+    until("wardrik.agent.stopped")
+
+    start_agent(wardrik, "acme/triage", capabilities: [{Wardrik.Test.Blocking, self()}])
+    until("wardrik.agent.started")
+    run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Still there?"})
+
+    assert %{"interrupts" => [%{"interrupt" => %{"id" => "call_1"}}]} =
+             run!(scope, "interrupts.list", %{})
+
+    assert %{"status" => "parked", "pending" => 1, "interrupts" => [%{"id" => "call_1"}]} =
+             run!(scope, "agent.read", %{"agent" => "acme/triage"})
+
+    run!(scope, "agent.approve", %{"agent" => "acme/triage", "interrupt" => "call_1"})
+    assert_receive {:running, "call_1", tool}
+    send(tool, :release)
+    until("wardrik.run.completed")
+  end
+
   test "waits on each call until it's decided, in any order", %{
     fake: fake,
     wardrik: wardrik,

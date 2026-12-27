@@ -14,7 +14,11 @@ defmodule WardrikCore.Telemetry do
     * `[:wardrik_core, :turn, :start]` - `kind`, `span`, `message_ids`, the `triggers` that sent those
       messages, and the `metadata` given to `WardrikCore.resume/3`.
     * `[:wardrik_core, :turn, :stop]` - `kind`, `span`, `outcome`, and `messages` added, `reason`
-      it parked or failed, or `kept` and `dropped` when interrupted. Measures `duration`.
+      it parked or failed, or `kept` and `dropped` when interrupted. Measures `duration`. An agent
+      that stops while a resumed turn runs, before the turn's first checkpoint, emits this event
+      with the outcome `:park` and the calls the turn parked on, just before `[:wardrik_core,
+      :agent, :stop]`. The agent waits on those calls again when it starts, because one of them may
+      have run.
     * `[:wardrik_core, :turn, :checkpoint]` - measures `calls`.
     * `[:wardrik_core, :tool_call, :exit]` - `call`, `reason`.
     * `[:wardrik_core, :step, :start]` - `step`, `span`, and `model` for `:generate`.

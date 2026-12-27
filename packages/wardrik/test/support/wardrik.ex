@@ -101,7 +101,10 @@ defmodule Wardrik.Test.Wardrik do
 
   defp find_owner({:agent, id}), do: Wardrik.Test.Directory.owner(id)
 
-  @doc "Starts the agent `id`, or with `:conversation`, one of its conversations."
+  @doc """
+  Starts the agent `id` with the test tools, or with `:conversation`, one of its conversations.
+  `:capabilities` adds to the test tools.
+  """
   def start_agent(wardrik, id, opts \\ []) do
     {:ok, agent} =
       Wardrik.start_agent(
@@ -109,9 +112,8 @@ defmodule Wardrik.Test.Wardrik do
         [
           agent_id: id,
           model: "anthropic:claude-haiku-4-5",
-          capabilities: [Wardrik.Test.Tools],
           middleware: [Wardrik.Test.Approval]
-        ] ++ opts
+        ] ++ Keyword.update(opts, :capabilities, [Wardrik.Test.Tools], &[Wardrik.Test.Tools | &1])
       )
 
     agent

@@ -235,8 +235,14 @@ defmodule WardrikCore.Agent do
   def terminate(reason, state) do
     if state.task, do: Task.shutdown(state.task, :brutal_kill)
     with {task, _seen} <- state.sleeping, do: Task.shutdown(task, :brutal_kill)
+    park_again(state)
     emit(state, [:agent, :stop], %{}, %{reason: reason})
   end
+
+  defp park_again(%State{state: :running, checkpoint: nil, parked: %{reason: reason}} = state),
+    do: stop_turn(state, %{outcome: :park, reason: reason})
+
+  defp park_again(_state), do: :ok
 
   # Your code gives the settings; if it fails, the agent waits for them rather than restarting
   # over and over.
