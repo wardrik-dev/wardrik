@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- In `@wardrik/sdk/ai`, a tool call that a person denies ends in the `output-denied` state. Before, its
+  state changed to `output-error` when the server completed the denied call.
+
 ## 0.1.28 (2026-12-26)
 
 - `TriggerDefinition` has `history`, `"keep"` or `"clear"`. With `"clear"`, each run starts in a new

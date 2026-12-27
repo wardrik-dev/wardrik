@@ -30,9 +30,10 @@ CLASSES = {
         "_async/agent.py": ["AsyncAgent"],
         "_async/events.py": ["AsyncEventStream", "AsyncChangeStream"],
     },
-    "Replies and tools": {
+    "Replies, tools and chat": {
         "_reply.py": ["CompletedReply", "WaitingReply", "FailedReply", "CancelledReply"],
         "_tools.py": ["ToolContext"],
+        "_chat.py": ["UIMessage"],
     },
     "Errors": {"_error.py": ["WardrikError"]},
 }
@@ -68,9 +69,10 @@ def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     write("readme", "Python SDK", re.sub(r"^# .*\n+", "", (SDK / "README.md").read_text()))
     write("globals", "Python SDK reference", render_index(pages))
+    write("ai", "wardrik.ai", render_module(parse("ai.py"), links))
     for page in pages:
         write(f"{page.folder}/{page.name}", page.name, render_page(page, links))
-    print(f"Wrote {len(pages) + 2} pages to {OUT.relative_to(DOCS)}")
+    print(f"Wrote {len(pages) + 3} pages to {OUT.relative_to(DOCS)}")
 
 
 def write(path: str, title: str, body: str) -> None:
@@ -131,6 +133,36 @@ def read_string(node: ast.stmt | None) -> str:
     return ""
 
 
+def render_module(module: ast.Module, links: dict[str, str]) -> str:
+    """Return a page of a module's functions, each with the signatures of its overloads."""
+    found: dict[str, list[ast.FunctionDef]] = {}
+    for node in module.body:
+        if isinstance(node, ast.FunctionDef):
+            found.setdefault(node.name, []).append(node)
+    constants = [
+        describe(ast.unparse(node.targets[0]), "`dict[str, str]`", docstring)
+        for node, docstring in read_documented(module.body)
+        if isinstance(node, ast.Assign) and docstring
+    ]
+    return join(
+        render_docstring(ast.get_docstring(module) or ""),
+        "## Functions",
+        *(render_function(name, nodes, links) for name, nodes in found.items()),
+        "## Constants\n\n" + "\n".join(constants),
+    )
+
+
+def render_function(name: str, nodes: list[ast.FunctionDef], links: dict[str, str]) -> str:
+    *overloads, function = nodes
+    signatures = "\n\n".join(format_signature(name, each, skip=0) for each in overloads)
+    return join(
+        f"### {name}()",
+        f"```python\n{signatures}\n```",
+        render_docstring(ast.get_docstring(function) or ""),
+        render_uses(function, links),
+    )
+
+
 def render_index(pages: list[Page]) -> str:
     groups: dict[str, list[Page]] = {}
     for page in pages:
@@ -139,7 +171,8 @@ def render_index(pages: list[Page]) -> str:
         "Import the client, the replies, the errors and `ToolContext` from `wardrik`, and the "
         "types from `wardrik.types`. The operations are on the client, such as `wardrik.agents`. "
         "`AsyncWardrik` has the same operations, and you await them.\n\n"
-        "`new_conversation_id()` returns an ID for a new conversation."
+        "`new_conversation_id()` returns an ID for a new conversation. "
+        f"[`wardrik.ai`]({URL}/ai/) connects an agent to the AI SDK's `useChat`."
     )
     lists = [
         f"## {group}\n\n" + "\n".join(f"- {page.link}" for page in listed)
@@ -300,11 +333,13 @@ def read_links(annotation: ast.expr | None, links: dict[str, str]) -> str:
     )
 
 
-def format_signature(name: str, method: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+def format_signature(
+    name: str, method: ast.FunctionDef | ast.AsyncFunctionDef, skip: int = 1
+) -> str:
     arguments = method.args
     named = [*arguments.posonlyargs, *arguments.args]
     defaults = [None] * (len(named) - len(arguments.defaults)) + arguments.defaults
-    shown = [format_argument(*pair) for pair in list(zip(named, defaults, strict=True))[1:]]
+    shown = [format_argument(*pair) for pair in list(zip(named, defaults, strict=True))[skip:]]
     if arguments.kwonlyargs:
         shown.append("*")
         shown += map(format_argument, arguments.kwonlyargs, arguments.kw_defaults)

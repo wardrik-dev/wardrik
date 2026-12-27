@@ -5,14 +5,17 @@ sidebar:
   order: 5
 ---
 
-The `@wardrik/sdk/ai` module connects a Wardrik agent to the `useChat` hook of the
-[AI SDK](https://ai-sdk.dev). With it, a page in your app can show the agent's replies, the
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+The `@wardrik/sdk/ai` module in TypeScript, and the `wardrik.ai` module in Python, connect a Wardrik
+agent to the `useChat` hook of the [AI SDK](https://ai-sdk.dev). With either one, a page in your app can show the agent's replies, the
 agent's reasoning and the agent's tool calls while the agent works. When the agent's policy holds
 a tool call for approval, the call appears in the chat, and the person in the chat can approve it
 or deny it there. Wardrik keeps the conversation's history, runs the tools and checks every tool
 call against the agent's policy.
 
-This guide builds a Next.js app that has one chat route and one chat page.
+This guide builds a Next.js app that has one chat route and one chat page. The page is the same for
+both languages. In Python, the chat route is in a FastAPI app that runs beside the Next.js app.
 
 ## Before you start
 
@@ -22,12 +25,32 @@ You need the following:
   how to create the agent and the token.
 - Next.js 15 or later, running on Node 22.18 or later.
 - Version 7 of the AI SDK, which is the `ai` package and the `@ai-sdk/react` package.
+- For a chat route in Python, Python 3.11 or later.
 
 Install the packages:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```sh
 npm install @wardrik/sdk ai @ai-sdk/react
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```sh
+pip install wardrik fastapi uvicorn
+npm install @wardrik/sdk ai @ai-sdk/react
+```
+
+The page uses `@wardrik/sdk` only for the type of its messages.
+
+</TabItem>
+</Tabs>
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 Put the daemon's URL, the API token and the agent's ID in the app's `.env.local` file:
 
@@ -37,13 +60,31 @@ WARDRIK_TOKEN=wdk_...
 WARDRIK_AGENT=agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+Set the daemon's URL, the API token and the agent's ID in the shell that runs the FastAPI app:
+
+```sh
+export WARDRIK_URL=http://127.0.0.1:4747
+export WARDRIK_TOKEN=wdk_...
+export WARDRIK_AGENT=agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN
+```
+
+</TabItem>
+</Tabs>
+
 The API token stays on your server. The browser only calls your app's own routes, and never
 calls the Wardrik daemon directly.
 
 ## Add the chat route
 
-The `useChat` hook sends each request to a route in your app. Create the route in
-`app/api/chat/route.ts`:
+The `useChat` hook sends each request to a route in your app:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+Create the route in `app/api/chat/route.ts`:
 
 ```ts
 import { Wardrik } from "@wardrik/sdk";
@@ -57,6 +98,55 @@ export async function POST(request: Request) {
   return toUIMessageStreamResponse(agent, messages, { signal: request.signal });
 }
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+Create the route in `main.py`. The second route returns the conversation's history, which the page
+loads later in this guide:
+
+```python title="main.py"
+import os
+
+from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
+from wardrik import AsyncWardrik
+from wardrik.ai import HEADERS, UIMessage, load_ui_messages, stream_ui_messages
+
+app = FastAPI()
+wardrik = AsyncWardrik()
+
+
+@app.post("/api/chat")
+async def chat(request: Request) -> StreamingResponse:
+    body = await request.json()
+    agent = wardrik.agent(os.environ["WARDRIK_AGENT"], conversation=body["id"])
+    return StreamingResponse(stream_ui_messages(agent, body["messages"]), headers=HEADERS)
+
+
+@app.get("/api/chat/{id}")
+async def history(id: str) -> list[UIMessage]:
+    return await load_ui_messages(wardrik.agent(os.environ["WARDRIK_AGENT"], conversation=id))
+```
+
+Send the browser's requests from the Next.js app to the FastAPI app, in `next.config.ts`:
+
+```ts title="next.config.ts"
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  rewrites: async () => [{ source: "/api/:path*", destination: "http://127.0.0.1:8000/api/:path*" }],
+  experimental: { proxyTimeout: 600_000 },
+};
+
+export default config;
+```
+
+By default, Next.js closes a proxied response after 30 seconds without data, which a slow tool call
+can exceed. `proxyTimeout` sets that limit in milliseconds.
+
+</TabItem>
+</Tabs>
 
 The route works as follows:
 
@@ -138,6 +228,9 @@ continues, and the rest of the run appears in the same message.
 The page reads the conversation from Wardrik before it shows the chat, so that a reload shows the
 conversation's history. Create the page in `app/chat/[id]/page.tsx`:
 
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```tsx
 import { Wardrik } from "@wardrik/sdk";
 import { loadUIMessages } from "@wardrik/sdk/ai";
@@ -152,12 +245,31 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 }
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```tsx
+import { Chat } from "./chat";
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const response = await fetch(`http://127.0.0.1:8000/api/chat/${encodeURIComponent(id)}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`The conversation didn't load: HTTP ${response.status}`);
+  return <Chat id={id} messages={await response.json()} />;
+}
+```
+
+</TabItem>
+</Tabs>
+
 A tool call that still waits for approval loads in the `approval-requested` state. The person can
 answer the tool call after a reload, in the same way as before the reload.
 
 ## Try the chat
 
-Start the app with `npm run dev`, and open `http://localhost:3000/chat/support-1`. The path's last
+For a chat route in Python, start the FastAPI app with `uvicorn main:app --port 8000`.
+
+Start the Next.js app with `npm run dev`, and open `http://localhost:3000/chat/support-1`. The path's last
 segment is the chat's ID, so `/chat/support-1` and `/chat/support-2` are two separate
 conversations.
 
@@ -177,7 +289,7 @@ from the run's [events](/concepts/events/):
 | The agent calls a tool. | A `dynamic-tool` part. The call's arguments are in the part's `input`. |
 | The tool call runs. | The tool part's state becomes `output-available`. The tool's result is in the part's `output`. |
 | The policy holds the tool call for approval. | The tool part's state becomes `approval-requested`. The policy's message is in `approval.requestReason`. |
-| A person denies the tool call. | The tool part's state becomes `output-denied`. |
+| A person denies the tool call. | The tool part's state becomes `output-denied`. After a reload, the state is `output-error`. |
 | The policy refuses the tool call, or the tool fails. | The tool part's state becomes `output-error`. The policy's reason or the tool's error is in the part's `errorText`. |
 | The run waits for something other than an approval, such as an account to connect. | A `data-interrupt` part. The part's `data` has the interrupt's `id`, `reason` and `message`. |
 | The agent suggests questions that the person might ask next. | A `data-prompts` part. The questions are in the part's `data.prompts`. |
@@ -199,11 +311,14 @@ this type, TypeScript knows the shape of the `data-interrupt` part and the `data
 ## Errors
 
 A failed run ends the stream with an `error` chunk. A failed request from the route to the
-Wardrik daemon also ends the stream with an `error` chunk. By default, the AI SDK hides the
-error's text from the browser and shows a general message instead.
+Wardrik daemon also ends the stream with an `error` chunk. By default, the
+error's text is hidden from the browser, which shows a general message instead.
 
-To show the error's text, pass an `onError` function to `toUIMessageStreamResponse`. This
-example replaces the `return` line of the chat route above:
+To show the error's text, pass a function that turns the error into text. This example replaces the
+`return` line of the chat route above:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```ts
 return toUIMessageStreamResponse(agent, messages, {
@@ -212,11 +327,28 @@ return toUIMessageStreamResponse(agent, messages, {
 });
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+return StreamingResponse(
+    stream_ui_messages(agent, body["messages"], on_error=str), headers=HEADERS
+)
+```
+
+The SDK also logs each error to the `wardrik` logger.
+
+</TabItem>
+</Tabs>
+
 ## Serve each of your users
 
 When your app serves many people, give each person an agent of their own, and act for them with
 an [app token](/run/orgs/#app-tokens-act-for-your-own-users). One app token serves every person.
 Each request names the person, and reaches only what that person owns.
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```ts
 const wardrik = new Wardrik({ token: process.env.WARDRIK_APP_TOKEN });
@@ -229,10 +361,33 @@ export async function POST(request: Request) {
 }
 ```
 
-This example assumes your app's own `signedInUser` function, and that your app saved each
+</TabItem>
+<TabItem label="Python">
+
+```python
+wardrik = AsyncWardrik(token=os.environ["WARDRIK_APP_TOKEN"])
+
+
+@app.post("/api/chat")
+async def chat(request: Request) -> StreamingResponse:
+    body = await request.json()
+    user = await signed_in_user(request)
+    agent = wardrik.as_user(user.id).agent(user.agent_id, conversation=body["id"])
+    return StreamingResponse(stream_ui_messages(agent, body["messages"]), headers=HEADERS)
+```
+
+Act for the person in the history route in the same way.
+
+</TabItem>
+</Tabs>
+
+This example assumes your app's own function that returns the signed-in person, and that your app saved each
 person's agent ID when it created their agent.
 
 Create a person's agent once, when they sign up, and save its ID with the person:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```ts
 const agent = await wardrik.as(user.id).agents.create("me", {
@@ -245,16 +400,49 @@ const agent = await wardrik.as(user.id).agents.create("me", {
 await saveAgentId(user.id, agent.id);
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+agent = await wardrik.as_user(user.id).agents.create(
+    "me",
+    name=f"assistant-{user.id}",
+    display_name="Assistant",
+    model="anthropic:claude-sonnet-5",
+    instructions="You help this customer with their orders.",
+)
+
+await save_agent_id(user.id, agent["id"])
+```
+
+</TabItem>
+</Tabs>
+
 - `"me"` makes the person the agent's owner.
 - Agent names are unique in an org, so each person's agent needs a name of its own, such as
   `assistant-cust_42`. `display_name` is the name people see.
-- `saveAgentId` stands for your app's own code that stores the ID.
-
-- `wardrik.as(user.id)` sends the person's ID in the `Wardrik-User` header with every request.
+- `saveAgentId`, or `save_agent_id`, stands for your app's own code that stores the ID.
+- `wardrik.as(user.id)`, or `wardrik.as_user(user.id)` in Python, sends the person's ID in the `Wardrik-User` header with every request.
 - The person approves or denies their own agent's tool calls in the chat, and Wardrik records
   each decision as theirs.
 - One person can't read another person's agent or conversations, even with a chat ID they
   guessed.
+
+## Use another Python framework
+
+`stream_ui_messages` returns text to send as the body of a streaming response, so it works with any
+framework. In an app that isn't `async`, use `Wardrik` in place of `AsyncWardrik`. This is the chat
+route in Flask:
+
+```python
+@app.post("/api/chat")
+def chat() -> Response:
+    body = request.get_json()
+    agent = wardrik.agent(os.environ["WARDRIK_AGENT"], conversation=body["id"])
+    return Response(stream_ui_messages(agent, body["messages"]), headers=HEADERS)
+```
+
+Each open chat then holds one of the server's threads until the agent's run ends or waits.
 
 ## Limitations
 
@@ -272,5 +460,7 @@ await saveAgentId(user.id, agent.id);
 
 - [The `@wardrik/sdk/ai` reference](/sdk/typescript-ai/readme/)
 - [The TypeScript SDK reference](/sdk/typescript/readme/)
+- [The `wardrik.ai` reference](/sdk/python/ai/)
+- [The Python SDK reference](/sdk/python/readme/)
 - [Approvals](/concepts/approvals/)
 - [Events](/concepts/events/)

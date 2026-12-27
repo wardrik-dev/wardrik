@@ -185,6 +185,32 @@ With an app token, `as_user` names the person that a request acts for, by their 
 wardrik.as_user("cust_42").agents.find("me")
 ```
 
+## Chat with the AI SDK
+
+`wardrik.ai` connects an agent to the `useChat` hook of the [AI SDK](https://ai-sdk.dev), so a React
+page can show the agent's replies and tool calls, and let people approve them. This is the route that
+`useChat` calls, in FastAPI:
+
+```python
+from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
+from wardrik.ai import HEADERS, stream_ui_messages
+
+app = FastAPI()
+wardrik = AsyncWardrik()
+
+
+@app.post("/api/chat")
+async def chat(request: Request) -> StreamingResponse:
+    body = await request.json()
+    agent = wardrik.agent("agt_...", conversation=body["id"])
+    return StreamingResponse(stream_ui_messages(agent, body["messages"]), headers=HEADERS)
+```
+
+- `load_ui_messages(agent)` returns the conversation's history as messages for `useChat`.
+- Both functions also take an agent of the blocking client, for Flask or Django.
+- [Chat with the AI SDK](https://docs.wardrik.tech/build/ai-sdk/) builds the whole app.
+
 ## Errors
 
 A refused request raises a subclass of `WardrikError`, such as `NotFoundError` or `ForbiddenError`,

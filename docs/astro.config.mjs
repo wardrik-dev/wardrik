@@ -15,6 +15,7 @@ const pythonSdkSidebarGroup = {
 	collapsed: true,
 	items: [
 		{ label: 'Overview', slug: 'sdk/python/readme' },
+		{ label: 'wardrik.ai', slug: 'sdk/python/ai' },
 		{ label: 'All classes and types', slug: 'sdk/python/globals' },
 		{ label: 'Classes', collapsed: true, items: [{ autogenerate: { directory: 'sdk/python/classes' } }] },
 	],

@@ -1,0 +1,1683 @@
+{
+  "streams": [
+    {
+      "name": "a run with reasoning, text, a tool call and suggestions",
+      "messages": [
+        {
+          "id": "m1",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Refund order 7"
+            },
+            {
+              "type": "file",
+              "mediaType": "image/png",
+              "url": "data:,"
+            },
+            {
+              "type": "text",
+              "text": "in full"
+            }
+          ]
+        }
+      ],
+      "requests": [
+        [
+          "POST",
+          "/messages",
+          {
+            "id": "m1",
+            "content": "Refund order 7\nin full"
+          }
+        ]
+      ],
+      "events": [
+        {
+          "type": "message.created",
+          "data": {
+            "message": {
+              "id": "m1",
+              "role": "user",
+              "parts": []
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 2
+        },
+        {
+          "type": "run.started",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "message_ids": [
+                "m1"
+              ]
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 3
+        },
+        {
+          "type": "message.started",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "request": {
+              "model": "m"
+            },
+            "decided": {
+              "by": "default"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "reasoning.delta",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "delta": "Check"
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "reasoning.delta",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "delta": "ing."
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.delta",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "delta": "Refunding "
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.delta",
+          "data": {
+            "message": {
+              "id": "x"
+            },
+            "delta": "not mine"
+          },
+          "run": "cccccccccccccccccccccccccccccccc"
+        },
+        {
+          "type": "message.delta",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "delta": "€40 “now”\n"
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.completed",
+          "data": {
+            "message": {
+              "id": "a1",
+              "role": "assistant",
+              "parts": [
+                {
+                  "type": "text",
+                  "content": "Refunding €40 “now”\n"
+                }
+              ]
+            },
+            "status": "ok",
+            "duration_ms": 1
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 4
+        },
+        {
+          "type": "tool_call.started",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_1",
+                "arguments": {
+                  "amount": 40
+                }
+              }
+            },
+            "decided": {
+              "by": "person"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 5
+        },
+        {
+          "type": "tool_call.completed",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_1",
+                "arguments": {
+                  "amount": 40
+                },
+                "result": {
+                  "ok": true
+                }
+              }
+            },
+            "status": "ok",
+            "replayed": false
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 6
+        },
+        {
+          "type": "message.started",
+          "data": {
+            "message": {
+              "id": "a2"
+            },
+            "request": {
+              "model": "m"
+            },
+            "decided": {
+              "by": "default"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "reasoning.delta",
+          "data": {
+            "message": {
+              "id": "a2"
+            },
+            "delta": "Done?"
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.completed",
+          "data": {
+            "message": {
+              "id": "a2",
+              "role": "assistant",
+              "parts": [
+                {
+                  "type": "text",
+                  "content": "Done."
+                }
+              ]
+            },
+            "status": "ok",
+            "duration_ms": 1
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 7
+        },
+        {
+          "type": "prompts.suggested",
+          "data": {
+            "prompts": [
+              "Refund another?"
+            ]
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "run.completed",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "messages": []
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 8
+        }
+      ],
+      "chunks": [
+        {
+          "type": "start",
+          "messageId": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "start-step"
+        },
+        {
+          "type": "reasoning-start",
+          "id": "reasoning-a1"
+        },
+        {
+          "type": "reasoning-delta",
+          "id": "reasoning-a1",
+          "delta": "Check"
+        },
+        {
+          "type": "reasoning-delta",
+          "id": "reasoning-a1",
+          "delta": "ing."
+        },
+        {
+          "type": "reasoning-end",
+          "id": "reasoning-a1"
+        },
+        {
+          "type": "text-start",
+          "id": "text-a1"
+        },
+        {
+          "type": "text-delta",
+          "id": "text-a1",
+          "delta": "Refunding "
+        },
+        {
+          "type": "text-delta",
+          "id": "text-a1",
+          "delta": "€40 “now”\n"
+        },
+        {
+          "type": "text-end",
+          "id": "text-a1"
+        },
+        {
+          "type": "finish-step"
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_1",
+          "toolName": "refund",
+          "input": {
+            "amount": 40
+          },
+          "dynamic": true
+        },
+        {
+          "type": "tool-output-available",
+          "toolCallId": "tool-call_1",
+          "output": {
+            "ok": true
+          },
+          "dynamic": true
+        },
+        {
+          "type": "start-step"
+        },
+        {
+          "type": "reasoning-start",
+          "id": "reasoning-a2"
+        },
+        {
+          "type": "reasoning-delta",
+          "id": "reasoning-a2",
+          "delta": "Done?"
+        },
+        {
+          "type": "reasoning-end",
+          "id": "reasoning-a2"
+        },
+        {
+          "type": "text-start",
+          "id": "text-a2"
+        },
+        {
+          "type": "text-delta",
+          "id": "text-a2",
+          "delta": "Done."
+        },
+        {
+          "type": "text-end",
+          "id": "text-a2"
+        },
+        {
+          "type": "finish-step"
+        },
+        {
+          "type": "data-prompts",
+          "data": {
+            "prompts": [
+              "Refund another?"
+            ]
+          }
+        },
+        {
+          "type": "finish",
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "name": "a model call that starts again",
+      "messages": [
+        {
+          "id": "m1",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Refund order 7"
+            },
+            {
+              "type": "file",
+              "mediaType": "image/png",
+              "url": "data:,"
+            },
+            {
+              "type": "text",
+              "text": "in full"
+            }
+          ]
+        }
+      ],
+      "requests": [
+        [
+          "POST",
+          "/messages",
+          {
+            "id": "m1",
+            "content": "Refund order 7\nin full"
+          }
+        ]
+      ],
+      "events": [
+        {
+          "type": "run.started",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "message_ids": [
+                "m1"
+              ]
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 2
+        },
+        {
+          "type": "message.started",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "request": {
+              "model": "m"
+            },
+            "decided": {
+              "by": "default"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "reasoning.delta",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "delta": "Hm"
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.delta",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "delta": "Half"
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.retrying",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "error": {
+              "type": "model",
+              "message": "Dropped."
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.delta",
+          "data": {
+            "message": {
+              "id": "a1"
+            },
+            "delta": "Whole."
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.completed",
+          "data": {
+            "message": {
+              "id": "a1",
+              "role": "assistant",
+              "parts": [
+                {
+                  "type": "text",
+                  "content": "Whole."
+                }
+              ]
+            },
+            "status": "ok",
+            "duration_ms": 1
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 3
+        },
+        {
+          "type": "run.completed",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "messages": []
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 4
+        }
+      ],
+      "chunks": [
+        {
+          "type": "start",
+          "messageId": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "start-step"
+        },
+        {
+          "type": "reasoning-start",
+          "id": "reasoning-a1"
+        },
+        {
+          "type": "reasoning-delta",
+          "id": "reasoning-a1",
+          "delta": "Hm"
+        },
+        {
+          "type": "reasoning-end",
+          "id": "reasoning-a1"
+        },
+        {
+          "type": "text-start",
+          "id": "text-a1"
+        },
+        {
+          "type": "text-delta",
+          "id": "text-a1",
+          "delta": "Half"
+        },
+        {
+          "type": "reset-step"
+        },
+        {
+          "type": "text-start",
+          "id": "text-a1"
+        },
+        {
+          "type": "text-delta",
+          "id": "text-a1",
+          "delta": "Whole."
+        },
+        {
+          "type": "text-end",
+          "id": "text-a1"
+        },
+        {
+          "type": "finish-step"
+        },
+        {
+          "type": "finish",
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "name": "tool calls that fail, that the policy refuses and that give nothing",
+      "messages": [
+        {
+          "id": "m1",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Refund order 7"
+            },
+            {
+              "type": "file",
+              "mediaType": "image/png",
+              "url": "data:,"
+            },
+            {
+              "type": "text",
+              "text": "in full"
+            }
+          ]
+        }
+      ],
+      "requests": [
+        [
+          "POST",
+          "/messages",
+          {
+            "id": "m1",
+            "content": "Refund order 7\nin full"
+          }
+        ]
+      ],
+      "events": [
+        {
+          "type": "run.started",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "message_ids": [
+                "m1"
+              ]
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 2
+        },
+        {
+          "type": "tool_call.completed",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_1",
+                "arguments": {
+                  "amount": 40
+                }
+              }
+            },
+            "status": "error",
+            "error": {
+              "type": "tool",
+              "message": "No order 7."
+            },
+            "replayed": false
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 3
+        },
+        {
+          "type": "tool_call.completed",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_2"
+              }
+            },
+            "status": "error",
+            "replayed": false
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 4
+        },
+        {
+          "type": "tool_call.denied",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_3",
+                "arguments": {
+                  "amount": 40
+                }
+              }
+            },
+            "reason": "Refunds stop at $50.",
+            "decided": {
+              "by": "default"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 5
+        },
+        {
+          "type": "tool_call.completed",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_3",
+                "arguments": {
+                  "amount": 40
+                }
+              }
+            },
+            "status": "error",
+            "error": {
+              "type": "error",
+              "message": "Refunds stop at $50."
+            },
+            "replayed": false
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 6
+        },
+        {
+          "type": "tool_call.completed",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_4"
+              }
+            },
+            "status": "ok",
+            "replayed": false
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 7
+        },
+        {
+          "type": "run.completed",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "messages": []
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 8
+        }
+      ],
+      "chunks": [
+        {
+          "type": "start",
+          "messageId": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_1",
+          "toolName": "refund",
+          "input": {
+            "amount": 40
+          },
+          "dynamic": true
+        },
+        {
+          "type": "tool-output-error",
+          "toolCallId": "tool-call_1",
+          "errorText": "No order 7.",
+          "dynamic": true
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_2",
+          "toolName": "refund",
+          "input": {},
+          "dynamic": true
+        },
+        {
+          "type": "tool-output-error",
+          "toolCallId": "tool-call_2",
+          "errorText": "The tool call failed.",
+          "dynamic": true
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_3",
+          "toolName": "refund",
+          "input": {
+            "amount": 40
+          },
+          "dynamic": true
+        },
+        {
+          "type": "tool-output-error",
+          "toolCallId": "tool-call_3",
+          "errorText": "Refunds stop at $50.",
+          "dynamic": true
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_4",
+          "toolName": "refund",
+          "input": {},
+          "dynamic": true
+        },
+        {
+          "type": "tool-output-available",
+          "toolCallId": "tool-call_4",
+          "output": null,
+          "dynamic": true
+        },
+        {
+          "type": "finish",
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "name": "a run that waits for an approval and an account",
+      "messages": [
+        {
+          "id": "m1",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Refund order 7"
+            },
+            {
+              "type": "file",
+              "mediaType": "image/png",
+              "url": "data:,"
+            },
+            {
+              "type": "text",
+              "text": "in full"
+            }
+          ]
+        }
+      ],
+      "requests": [
+        [
+          "POST",
+          "/messages",
+          {
+            "id": "m1",
+            "content": "Refund order 7\nin full"
+          }
+        ]
+      ],
+      "events": [
+        {
+          "type": "run.started",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "message_ids": [
+                "m1"
+              ]
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 2
+        },
+        {
+          "type": "tool_call.started",
+          "data": {
+            "tool": {
+              "name": "lookup",
+              "call": {
+                "id": "call_0",
+                "arguments": {
+                  "amount": 40
+                }
+              }
+            },
+            "decided": {
+              "by": "default"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 3
+        },
+        {
+          "type": "run.interrupted",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "interrupts": [
+              {
+                "id": "int_1",
+                "reason": "tool_approval",
+                "message": "refund needs approval.",
+                "tool_call_id": "call_1",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                }
+              },
+              {
+                "id": "int_0",
+                "reason": "tool_approval",
+                "message": "refund needs approval.",
+                "tool_call_id": "call_0",
+                "name": "lookup",
+                "arguments": {
+                  "amount": 40
+                }
+              },
+              {
+                "id": "int_2",
+                "reason": "authorization",
+                "message": "Connect Square."
+              }
+            ]
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 4
+        }
+      ],
+      "chunks": [
+        {
+          "type": "start",
+          "messageId": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_0",
+          "toolName": "lookup",
+          "input": {
+            "amount": 40
+          },
+          "dynamic": true
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_1",
+          "toolName": "refund",
+          "input": {
+            "amount": 40
+          },
+          "dynamic": true
+        },
+        {
+          "type": "tool-approval-request",
+          "approvalId": "int_1",
+          "toolCallId": "tool-call_1",
+          "reason": "refund needs approval."
+        },
+        {
+          "type": "tool-approval-request",
+          "approvalId": "int_0",
+          "toolCallId": "tool-call_0",
+          "reason": "refund needs approval."
+        },
+        {
+          "type": "data-interrupt",
+          "id": "int_2",
+          "data": {
+            "id": "int_2",
+            "reason": "authorization",
+            "message": "Connect Square."
+          }
+        },
+        {
+          "type": "finish",
+          "finishReason": "tool-calls"
+        }
+      ]
+    },
+    {
+      "name": "a run that fails",
+      "messages": [
+        {
+          "id": "m1",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Refund order 7"
+            },
+            {
+              "type": "file",
+              "mediaType": "image/png",
+              "url": "data:,"
+            },
+            {
+              "type": "text",
+              "text": "in full"
+            }
+          ]
+        }
+      ],
+      "requests": [
+        [
+          "POST",
+          "/messages",
+          {
+            "id": "m1",
+            "content": "Refund order 7\nin full"
+          }
+        ]
+      ],
+      "events": [
+        {
+          "type": "run.started",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "message_ids": [
+                "m1"
+              ]
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 2
+        },
+        {
+          "type": "run.failed",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "error": {
+              "type": "model",
+              "message": "The model refused the key."
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 3
+        }
+      ],
+      "chunks": [
+        {
+          "type": "start",
+          "messageId": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "error",
+          "errorText": "An error occurred."
+        }
+      ]
+    },
+    {
+      "name": "a run that someone cancels",
+      "messages": [
+        {
+          "id": "m1",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Refund order 7"
+            },
+            {
+              "type": "file",
+              "mediaType": "image/png",
+              "url": "data:,"
+            },
+            {
+              "type": "text",
+              "text": "in full"
+            }
+          ]
+        }
+      ],
+      "requests": [
+        [
+          "POST",
+          "/messages",
+          {
+            "id": "m1",
+            "content": "Refund order 7\nin full"
+          }
+        ]
+      ],
+      "events": [
+        {
+          "type": "run.started",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "message_ids": [
+                "m1"
+              ]
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 2
+        },
+        {
+          "type": "run.cancelled",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 3
+        }
+      ],
+      "chunks": [
+        {
+          "type": "start",
+          "messageId": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "abort",
+          "reason": "The run was cancelled."
+        }
+      ]
+    },
+    {
+      "name": "answered approvals",
+      "messages": [
+        {
+          "id": "m1",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Refund order 7"
+            },
+            {
+              "type": "file",
+              "mediaType": "image/png",
+              "url": "data:,"
+            },
+            {
+              "type": "text",
+              "text": "in full"
+            }
+          ]
+        },
+        {
+          "id": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "role": "assistant",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Let me."
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_1",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "approval-responded",
+              "approval": {
+                "id": "int_1",
+                "approved": true,
+                "reason": "Once only."
+              }
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_2",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "approval-responded",
+              "approval": {
+                "id": "int_2",
+                "approved": false,
+                "reason": "Too much."
+              }
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_3",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "approval-responded",
+              "approval": {
+                "id": "int_3",
+                "approved": true
+              }
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_4",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "approval-responded",
+              "approval": {
+                "id": "int_4",
+                "approved": false
+              }
+            }
+          ]
+        }
+      ],
+      "requests": [
+        [
+          "GET",
+          "",
+          null
+        ],
+        [
+          "POST",
+          "/interrupts/int_1/approve",
+          {
+            "note": "Once only."
+          }
+        ],
+        [
+          "POST",
+          "/interrupts/int_2/deny",
+          {
+            "reason": "Too much."
+          }
+        ],
+        [
+          "POST",
+          "/interrupts/int_3/approve",
+          {}
+        ],
+        [
+          "POST",
+          "/interrupts/int_4/deny",
+          {}
+        ]
+      ],
+      "events": [
+        {
+          "type": "run.started",
+          "data": {
+            "run": {
+              "id": "cccccccccccccccccccccccccccccccc",
+              "message_ids": [
+                "later"
+              ]
+            }
+          },
+          "run": "cccccccccccccccccccccccccccccccc",
+          "sequence": 2
+        },
+        {
+          "type": "run.resumed",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 3
+        },
+        {
+          "type": "tool_call.completed",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_1",
+                "arguments": {
+                  "amount": 40
+                },
+                "result": "Refunded."
+              }
+            },
+            "status": "ok",
+            "replayed": false
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 4
+        },
+        {
+          "type": "tool_call.denied",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_2",
+                "arguments": {
+                  "amount": 40
+                }
+              }
+            },
+            "reason": "Too much.",
+            "decided": {
+              "by": "person"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 5
+        },
+        {
+          "type": "tool_call.completed",
+          "data": {
+            "tool": {
+              "name": "refund",
+              "call": {
+                "id": "call_2",
+                "arguments": {
+                  "amount": 40
+                }
+              }
+            },
+            "status": "error",
+            "error": {
+              "type": "error",
+              "message": "Too much."
+            },
+            "replayed": false
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 6
+        },
+        {
+          "type": "message.started",
+          "data": {
+            "message": {
+              "id": "a2"
+            },
+            "request": {
+              "model": "m"
+            },
+            "decided": {
+              "by": "default"
+            }
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "message.completed",
+          "data": {
+            "message": {
+              "id": "a2",
+              "role": "assistant",
+              "parts": [
+                {
+                  "type": "text",
+                  "content": "Done."
+                }
+              ]
+            },
+            "status": "ok",
+            "duration_ms": 1
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 7
+        },
+        {
+          "type": "run.completed",
+          "data": {
+            "run": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "messages": []
+          },
+          "run": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sequence": 8
+        }
+      ],
+      "chunks": [
+        {
+          "type": "start",
+          "messageId": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_1",
+          "toolName": "refund",
+          "input": {
+            "amount": 40
+          },
+          "dynamic": true
+        },
+        {
+          "type": "tool-output-available",
+          "toolCallId": "tool-call_1",
+          "output": "Refunded.",
+          "dynamic": true
+        },
+        {
+          "type": "tool-input-available",
+          "toolCallId": "tool-call_2",
+          "toolName": "refund",
+          "input": {
+            "amount": 40
+          },
+          "dynamic": true
+        },
+        {
+          "type": "tool-output-denied",
+          "toolCallId": "tool-call_2"
+        },
+        {
+          "type": "start-step"
+        },
+        {
+          "type": "text-start",
+          "id": "text-a2"
+        },
+        {
+          "type": "text-delta",
+          "id": "text-a2",
+          "delta": "Done."
+        },
+        {
+          "type": "text-end",
+          "id": "text-a2"
+        },
+        {
+          "type": "finish-step"
+        },
+        {
+          "type": "finish",
+          "finishReason": "stop"
+        }
+      ]
+    }
+  ],
+  "timelines": [
+    {
+      "name": "a conversation",
+      "timeline": {
+        "cursor": "c9",
+        "items": [
+          {
+            "id": "msg-m1",
+            "kind": "user",
+            "text": "Refund order 7"
+          },
+          {
+            "id": "run-cccccccccccccccccccccccccccccccc",
+            "kind": "run",
+            "status": "completed",
+            "steps": [
+              {
+                "id": "s1",
+                "type": "thinking",
+                "text": "Checking.",
+                "live": false
+              },
+              {
+                "id": "s2",
+                "type": "text",
+                "text": "Refunding.",
+                "live": false
+              },
+              {
+                "id": "tool-call_a",
+                "type": "tool",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                },
+                "status": "ok",
+                "result": {
+                  "total": 40
+                }
+              },
+              {
+                "id": "tool-call_b",
+                "type": "tool",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                },
+                "status": "ok"
+              },
+              {
+                "id": "tool-call_c",
+                "type": "tool",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                },
+                "status": "error",
+                "error": "No order."
+              },
+              {
+                "id": "tool-call_d",
+                "type": "tool",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                },
+                "status": "error"
+              },
+              {
+                "id": "tool-call_e",
+                "type": "tool",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                },
+                "status": "denied",
+                "error": "Too much."
+              },
+              {
+                "id": "tool-call_f",
+                "type": "tool",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                },
+                "status": "denied"
+              },
+              {
+                "id": "d1",
+                "type": "decision",
+                "decision": "approved"
+              },
+              {
+                "id": "g1",
+                "type": "subagent",
+                "status": "ok",
+                "tools": 1
+              },
+              {
+                "id": "s3",
+                "type": "text",
+                "text": "Almost",
+                "live": true
+              }
+            ]
+          },
+          {
+            "id": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "kind": "run",
+            "status": "waiting",
+            "steps": [
+              {
+                "id": "tool-call_1",
+                "type": "tool",
+                "name": "refund",
+                "arguments": {
+                  "amount": 41
+                },
+                "status": "running"
+              },
+              {
+                "id": "tool-call_9",
+                "type": "tool",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                },
+                "status": "running"
+              }
+            ],
+            "interrupts": [
+              {
+                "id": "int_1",
+                "reason": "tool_approval",
+                "message": "refund needs approval.",
+                "tool_call_id": "call_1",
+                "name": "refund",
+                "arguments": {
+                  "amount": 40
+                }
+              },
+              {
+                "id": "int_5",
+                "reason": "tool_approval",
+                "message": "refund needs approval.",
+                "tool_call_id": "call_5",
+                "name": "lookup",
+                "arguments": {
+                  "amount": 40
+                }
+              },
+              {
+                "id": "int_2",
+                "reason": "authorization",
+                "message": "Connect Square."
+              }
+            ]
+          }
+        ]
+      },
+      "messages": [
+        {
+          "id": "msg-m1",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Refund order 7"
+            }
+          ]
+        },
+        {
+          "id": "run-cccccccccccccccccccccccccccccccc",
+          "role": "assistant",
+          "parts": [
+            {
+              "type": "reasoning",
+              "text": "Checking.",
+              "state": "done"
+            },
+            {
+              "type": "text",
+              "text": "Refunding.",
+              "state": "done"
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_a",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "output-available",
+              "output": {
+                "total": 40
+              }
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_b",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "output-available",
+              "output": null
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_c",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "output-error",
+              "errorText": "No order."
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_d",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "output-error",
+              "errorText": "The tool call failed."
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_e",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "output-error",
+              "errorText": "Too much."
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_f",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "output-error",
+              "errorText": "The call was denied."
+            },
+            {
+              "type": "text",
+              "text": "Almost",
+              "state": "streaming"
+            }
+          ]
+        },
+        {
+          "id": "run-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "role": "assistant",
+          "parts": [
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_9",
+              "toolName": "refund",
+              "input": {
+                "amount": 40
+              },
+              "state": "input-available"
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_1",
+              "toolName": "refund",
+              "input": {
+                "amount": 41
+              },
+              "state": "approval-requested",
+              "approval": {
+                "id": "int_1",
+                "requestReason": "refund needs approval."
+              }
+            },
+            {
+              "type": "dynamic-tool",
+              "toolCallId": "tool-call_5",
+              "toolName": "lookup",
+              "input": {
+                "amount": 40
+              },
+              "state": "approval-requested",
+              "approval": {
+                "id": "int_5",
+                "requestReason": "refund needs approval."
+              }
+            },
+            {
+              "type": "data-interrupt",
+              "id": "int_2",
+              "data": {
+                "id": "int_2",
+                "reason": "authorization",
+                "message": "Connect Square."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
