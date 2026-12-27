@@ -53,5 +53,5 @@ bumps only the packages that changed.
 Small releases come out often, usually several a week. Security fixes go into the newest release,
 as [SECURITY.md](SECURITY.md) describes.
 
-In production, name an exact version, such as the image tag `0.1.38`, and upgrade when you choose
-to. Read the server's changelog from your version to the new one first, and look for **Breaking:**.
+In production, name an exact version in your image tag or your install command, and upgrade when
+you choose to. Read the server's changelog from your version to the new one first, and look for **Breaking:**.
