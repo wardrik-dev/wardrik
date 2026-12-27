@@ -128,7 +128,7 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
     store: ["Wardrik.Store", "Wardrik.Store.*"],
     membership: ["Wardrik.Membership"],
     tool_cache: ["Wardrik.ToolCache"],
-    event_log: ["Wardrik.EventLog", "Wardrik.EventLog.*", "Wardrik.Sink"],
+    event_log: ["Wardrik.EventLog", "Wardrik.EventLog.*", "Wardrik.Sink", "Wardrik.Sink.*"],
     policy: ["Wardrik.Policy", "Wardrik.Policy.*"],
     vault: ["Wardrik.Vault", "Wardrik.Vault.*"],
     oauth: ["Wardrik.OAuth", "Wardrik.OAuth.*"],

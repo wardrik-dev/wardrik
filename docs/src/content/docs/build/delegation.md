@@ -77,6 +77,9 @@ Two deposits match no invoice: …
 ```
 
 - When the other agent's turn fails, the reply is `It couldn't answer:` followed by the error.
+- When the other agent's turn runs out of time, the reply is `It ran out of time before it answered.`
+- When the node that runs the other agent's turn stops, the other agent runs the message again on
+  another node, and the reply comes when that turn ends.
 - While the other agent's turn waits for approval, no reply is sent.
 - A reply carries the other agent's labels. If the other agent read
   [untrusted content](/concepts/outside-content/), the calling agent's gated calls then need

@@ -1,7 +1,7 @@
 defmodule Wardrik.Notify.Server do
   @moduledoc false
 
-  # Each node notifies of the agents it runs. Their events reach it through `Wardrik.Notify.Sink`,
+  # Each node notifies of the agents it runs. Their events reach it through `Wardrik.Sink.Cast`,
   # in the order each agent wrote them. A run someone asked for answers them where they asked,
   # so its finish notifies no one: `sent` holds the messages that carry a sender until a run
   # takes them, and `asked` the runs that took one, until they end.
@@ -15,6 +15,9 @@ defmodule Wardrik.Notify.Server do
 
   require Logger
 
+  @types ~w(wardrik.message.created wardrik.run.started wardrik.run.interrupted wardrik.run.failed
+            wardrik.run.completed wardrik.run.cancelled wardrik.run.deadline_exceeded)
+
   @doc "Starts the node's notifier."
   @spec start_link(Wardrik.t()) :: GenServer.on_start()
   def start_link(wardrik), do: GenServer.start_link(__MODULE__, wardrik, name: name(wardrik.name))
@@ -22,6 +25,10 @@ defmodule Wardrik.Notify.Server do
   @doc "Returns the name of the notifier for the Wardrik named `name`."
   @spec name(atom()) :: atom()
   def name(name), do: Module.concat(name, Notify)
+
+  @doc "Returns the sink that hands the notifier of the Wardrik named `name` its node's events."
+  @spec sink(atom()) :: {module(), keyword()}
+  def sink(name), do: {Wardrik.Sink.Cast, server: name(name), types: @types}
 
   @doc "Returns the name of the `Task.Supervisor` that its deliveries run under."
   @spec tasks(atom()) :: atom()
