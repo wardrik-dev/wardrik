@@ -5,7 +5,7 @@ Rails.application.routes.draw do
 
   resources :agents, only: %i[index create] do
     resources :conversations, only: %i[create show], shallow: true do
-      resources :messages, only: :create
+      resources :messages, only: %i[index create]
       resources :interrupts, only: [], shallow: false do
         post :approve, on: :member
         post :deny, on: :member
