@@ -818,6 +818,22 @@ dialog.confirm::backdrop { background: rgb(0 0 0 / 0.45); }
 @supports not (anchor-name: --a) {
   .composer-menu { bottom: 96px; left: 16px; }
 }
+/* A row's actions open in a menu under its ⋯ button. */
+table.list td.schedule { white-space: nowrap; }
+table.list td.schedule .tag { margin-right: 6px; }
+.row-menu-button { width: 30px; justify-content: center; padding: 0; color: var(--muted); }
+.row-menu {
+  position: fixed; inset: auto; margin: 4px 0 0; top: anchor(bottom); right: anchor(right);
+  min-width: 140px; padding: 6px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg-raised); color: var(--text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+@supports not (anchor-name: --a) {
+  .row-menu { inset: 0; margin: auto; width: fit-content; height: fit-content; }
+}
+.row-menu button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.row-menu button:hover, .row-menu button:focus-visible { background: var(--bg-sunk); color: var(--ink); outline: none; }
+.row-menu button.danger { color: var(--bad); }
 .composer-menu a { display: block; padding: 8px 12px; border-radius: 6px; color: inherit; text-decoration: none; }
 .composer-menu a:hover, .composer-menu a:focus-visible { background: var(--bg-sunk); color: var(--ink); outline: none; }
 

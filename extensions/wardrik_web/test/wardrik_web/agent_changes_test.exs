@@ -263,6 +263,14 @@ defmodule WardrikWeb.AgentChangesTest do
            } = List.last(set)
   end
 
+  test "shortens feed URLs and says a webhook runs on request", %{conn: conn} do
+    {:ok, _view, html} = live(conn, "/ops/agents/watcher?tab=triggers")
+
+    assert html =~ "github.com/…/releases.atom · every 1h"
+    assert html =~ ~s(title="https://github.com/wardrik-dev/wardrik/releases.atom · every 1h")
+    assert html =~ "on request"
+  end
+
   test "asks, denies, and runs an agent's actions", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=timeline")
 

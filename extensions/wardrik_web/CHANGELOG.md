@@ -3,6 +3,9 @@
 ## Unreleased
 
 - The Audit page lists each approval and denial of a waiting call, with the decision beside its type.
+- The Triggers table fits inside its card. One Schedule column shows each trigger's kind and when it
+  runs, a feed shows its host and the last part of its path, a webhook trigger's next run says
+  "on request", and Edit, Pause and Remove open from a ⋯ menu on each row.
 - The Triggers table shows a one-off trigger as `once`, with its time and time zone, instead of as
   a clock trigger with an empty When.
 - The trigger form has `at`, `ask_in` and `history` fields. Before, saving an edited trigger dropped
