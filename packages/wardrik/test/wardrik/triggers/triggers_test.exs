@@ -176,6 +176,47 @@ defmodule Wardrik.TriggersTest do
                DateTime.shift_zone!(berlin, "Europe/Berlin", Tz.TimeZoneDatabase)
     end
 
+    test "runs a single time with an offset at that time, in an agent with a zone", %{
+      triggers: triggers,
+      store: store
+    } do
+      fields = [%{"name" => "once", "at" => "2099-11-17T17:00:00Z", "prompt" => "Go."}]
+      :ok = Wardrik.Triggers.put(triggers, @agent, fields, timezone: "America/Los_Angeles")
+
+      assert [{%Trigger{name: "once"}, ~U[2099-11-17 17:00:00Z]}] =
+               Wardrik.Triggers.list(triggers, @agent)
+
+      key = "triggers/" <> URI.encode_www_form(@agent) <> "/once"
+      {%{"trigger" => saved}, _vsn} = Wardrik.Store.lookup(store, key)
+      refute Map.has_key?(saved, "timezone")
+    end
+
+    @tag :capture_log
+    test "clears the next run of a trigger that no longer reads", %{
+      triggers: triggers,
+      store: store
+    } do
+      fields = [%{"name" => "daily", "every" => "1d", "prompt" => "Go."}]
+      :ok = Wardrik.Triggers.put(triggers, @agent, fields)
+
+      key = "triggers/" <> URI.encode_www_form(@agent) <> "/daily"
+      {record, _vsn} = Wardrik.Store.lookup(store, key)
+      broken = put_in(record, ["trigger", "timezone"], "Nowhere/Zone")
+      {:ok, _vsn} = Wardrik.Store.put(store, key, broken)
+
+      scheduler =
+        triggers
+        |> Module.concat("Scheduler")
+        |> Process.whereis()
+
+      :erlang.trace(scheduler, true, [:receive])
+      due(store, triggers, "daily", 60)
+      assert_receive {:trace, ^scheduler, :receive, {:due, {@agent, "daily"}, _ref}}
+      _state = :sys.get_state(scheduler)
+
+      assert Wardrik.Triggers.next_at(triggers) == nil
+    end
+
     test "sets and removes one trigger, and says what doesn't read", %{triggers: triggers} do
       assert {:ok, %Trigger{name: "hook"}} =
                Wardrik.Triggers.set(triggers, @agent, %{

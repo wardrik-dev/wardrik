@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A trigger whose `at` has an offset, such as `2026-11-17T17:00:00Z`, runs again when the agent's
+  time zone isn't UTC. Before, the trigger was saved with the agent's zone, didn't read, and never
+  ran. A trigger saved that way reads again after the upgrade and runs once, late.
+- A trigger that doesn't read no longer keeps its last next run, so the deployment doesn't report
+  work as due when no work will run.
 - A message to ask takes `metadata`, which the model doesn't read. A tool worker gets it with each
   call in the run that the message starts, as `_meta.metadata`.
 - A tool worker can ask a person to confirm a call: it answers with `_meta.confirmation`, and the call

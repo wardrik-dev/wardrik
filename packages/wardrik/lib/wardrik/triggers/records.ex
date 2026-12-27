@@ -3,6 +3,7 @@ defmodule Wardrik.Triggers.Records do
 
   @behaviour Wardrik.Format
 
+  alias Wardrik.Triggers.Clock
   alias Wardrik.Triggers.Conditions
   alias Wardrik.Triggers.Trigger
 
@@ -120,7 +121,7 @@ defmodule Wardrik.Triggers.Records do
   def count_run(record, _status), do: Map.put(record, "failures", 0)
 
   @impl Wardrik.Format
-  def version, do: 4
+  def version, do: 5
 
   @impl Wardrik.Format
   def dump(record), do: record
@@ -137,9 +138,20 @@ defmodule Wardrik.Triggers.Records do
   # Version 2 had no pause, and didn't count failed runs.
   def load(2, record), do: load(3, Map.put(record, "failures", 0))
 
-  def load(3, record), do: {:ok, Map.update!(record, "trigger", &Conditions.rewrite_trigger/1)}
+  def load(3, record), do: load(4, Map.update!(record, "trigger", &Conditions.rewrite_trigger/1))
 
-  def load(4, record), do: {:ok, record}
+  def load(4, record), do: {:ok, Map.update!(record, "trigger", &drop_instant_zone/1)}
+
+  def load(5, record), do: {:ok, record}
+
+  defp drop_instant_zone(%{"at" => at} = fields) do
+    case Clock.parse_at(at) do
+      {:ok, {:at, %DateTime{}}} -> Map.delete(fields, "timezone")
+      _other -> fields
+    end
+  end
+
+  defp drop_instant_zone(fields), do: fields
 
   @doc "Returns the record's next run, or `nil` for a webhook."
   @spec next_at(map()) :: DateTime.t() | nil

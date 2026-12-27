@@ -173,14 +173,19 @@ defmodule Wardrik.Triggers.Trigger do
 
   def decode(_fields, _opts), do: {:error, "a trigger is a map of #{Enum.join(@keys, ", ")}"}
 
-  @doc "Encodes the trigger as a map with string keys, leaving out unset keys."
+  @doc """
+  Encodes the trigger as a map with string keys, leaving out unset keys.
+
+  The map leaves out the time zone when the zone is UTC, and when `at` has an offset, because a time
+  with an offset reads the same in every zone.
+  """
   @spec encode(t()) :: map()
   def encode(%__MODULE__{} = trigger) do
     fields = %{
       "name" => trigger.name,
       "every" => trigger.every,
       "at" => trigger.at,
-      "timezone" => if(trigger.timezone != "Etc/UTC", do: trigger.timezone),
+      "timezone" => encode_zone(trigger),
       "prompt" => trigger.prompt,
       "prompt_file" => trigger.prompt_file,
       "overlap" => Atom.to_string(trigger.overlap),
@@ -270,6 +275,14 @@ defmodule Wardrik.Triggers.Trigger do
        "a trigger with history clear asks each run in a new conversation, so it has no ask_in"}
 
   defp check_history(_history, _conversation), do: :ok
+
+  defp encode_zone(%__MODULE__{timezone: "Etc/UTC"}), do: nil
+
+  defp encode_zone(trigger) do
+    if Clock.instant?(trigger.clock),
+      do: nil,
+      else: trigger.timezone
+  end
 
   defp encode_history(:keep), do: nil
   defp encode_history(:clear), do: "clear"

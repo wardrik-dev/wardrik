@@ -114,6 +114,21 @@ defmodule Wardrik.Store.FormatsTest do
              Records.load(2, record)
   end
 
+  test "drops the zone that version 4 saved on a single time with an offset" do
+    instant = %{
+      "name" => "once",
+      "at" => "2026-12-27T02:20:00Z",
+      "timezone" => "America/Los_Angeles"
+    }
+
+    local = %{instant | "at" => "2026-12-26T18:20"}
+
+    assert {:ok, %{"trigger" => trigger}} = Records.load(4, %{"trigger" => instant})
+    refute Map.has_key?(trigger, "timezone")
+
+    assert {:ok, %{"trigger" => ^local}} = Records.load(4, %{"trigger" => local})
+  end
+
   defp normalize(opts) do
     opts
     |> Enum.map(fn
