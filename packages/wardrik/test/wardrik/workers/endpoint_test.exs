@@ -281,7 +281,8 @@ defmodule Wardrik.Workers.EndpointTest do
              lookup.run.(%{"order" => "A1"}, context())
   end
 
-  test "reads a secret from the deployment's secrets", context do
+  test "reads a secret from the deployment's secrets, and lists again as the deployment reloads",
+       context do
     app = start_app([@lookup], [@new])
 
     key =
@@ -295,7 +296,8 @@ defmodule Wardrik.Workers.EndpointTest do
     refute_received {:request, _message, _headers}
 
     seal(wardrik, {"deployment", "SHOP_WORKER_SECRET"}, @new)
-    :ok = Endpoint.list_again(wardrik.name)
+    admin = Wardrik.as(wardrik.name, %Wardrik.Principal{id: "deployment"})
+    {:ok, %{"problems" => []}} = Wardrik.run(admin, "deployment.reload", %{})
 
     until_listed(wardrik)
     %{"workers__lookup" => lookup} = read_offer(wardrik)

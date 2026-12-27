@@ -50,6 +50,7 @@ defmodule Wardrik.Operations.Deployment do
     :ok = Wardrik.MCP.reconcile(mcp)
     triggers = Wardrik.triggers(wardrik)
     :ok = Wardrik.Triggers.reconcile(triggers)
+    :ok = Wardrik.Workers.Endpoint.list_again(wardrik)
 
     here = to_string(node())
 
