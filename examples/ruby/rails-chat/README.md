@@ -9,19 +9,30 @@ The app uses Turbo, Stimulus, importmap, Solid Queue, Solid Cable and SQLite. It
 
 ## Run it
 
-The app connects with an app token, which acts for the people of one org. Declare the org in the
-deployment's `config.yaml`:
+The app uses two tokens:
+
+1. An app token acts for the people who sign in, by their ID in the app. The app sends each
+   person's messages with it.
+2. A token for the tool worker answers the agents' calls to `PastQuestionsTool`. Each person's
+   agent is private to that person, so this token's subject needs the `admin` role to serve
+   every person's agent.
+
+Declare the org and the worker's binding in the deployment's `config.yaml`:
 
 ```yaml
 orgs:
   shop-customers: {}
+bindings:
+  - {org: "*", role: admin, subjects: ["user:default/@rails-chat"]}
 ```
 
-Create the token, then start the app with its URL:
+Create the tokens, then start the app with their URLs:
 
 ```sh
 wardrik token create rails-chat --subject app:shop-customers
-export WARDRIK_URL=http://wdk_...@127.0.0.1:4747
+wardrik token create rails-chat-tools --subject user:default/@rails-chat
+export WARDRIK_APP_URL=http://wdk_APP...@127.0.0.1:4747
+export WARDRIK_URL=http://wdk_TOOLS...@127.0.0.1:4747
 bin/setup
 ```
 
@@ -30,7 +41,8 @@ and the tool worker inside it. Open http://localhost:3000, sign in with any name
 question. Ask the agent to save a note to see an approval. Ask it what you asked before to see it
 call `PastQuestionsTool`.
 
-- `WARDRIK_URL` can also be set as `wardrik.url` in `bin/rails credentials:edit`.
+- `WARDRIK_APP_URL` can also be set as `wardrik.app_url`, and `WARDRIK_URL` as `wardrik.url`, in
+  `bin/rails credentials:edit`.
 - `WARDRIK_MODEL` names the agent's model, `anthropic:claude-haiku-4-5` by default. The deployment
   needs the provider's key.
 
@@ -54,8 +66,8 @@ To keep the worker inside Puma in production, set `WARDRIK_IN_PUMA=1`.
 
 | File | What it does |
 | --- | --- |
-| `config/initializers/wardrik.rb` | Sets the tool worker's settings. The URL comes from `WARDRIK_URL` or the credentials. |
-| `app/models/user.rb` | Gives each person a client that acts for them with `Wardrik.client.as`, and creates their agent once, with the tool `workers/past_questions`. |
+| `config/initializers/wardrik.rb` | Sets the tool worker's settings, and reads the app token's URL once, at boot. |
+| `app/models/user.rb` | Gives each person a client that acts for them with `client.as`, and creates their agent once, with the tool `workers/past_questions`. |
 | `app/tools/past_questions_tool.rb` | A tool class. `context.agent` names the calling agent, so the tool finds the person who owns it. |
 | `app/controllers/messages_controller.rb` | Saves the question and an empty answer, then enqueues `ReplyJob`. |
 | `app/jobs/reply_job.rb` | Calls `agent.stream` and hands the stream to the answer. |

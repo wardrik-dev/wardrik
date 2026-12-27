@@ -1,12 +1,10 @@
 class User < ApplicationRecord
-  AGENT_NAME = "assistant"
-
   has_many :messages, dependent: :destroy
 
   validates :name, presence: true
 
   def wardrik
-    Wardrik.client.as("user-#{id}")
+    Wardrik::Client.new(url: Rails.configuration.x.wardrik_app_url).as("user-#{id}")
   end
 
   def agent
@@ -16,15 +14,17 @@ class User < ApplicationRecord
   private
 
   def create_agent
-    found = wardrik.agents.find("me", name: AGENT_NAME).first
+    found = wardrik.agents.find("me", name: agent_name).first
     id = found ? found.id : wardrik.agents.create("me", **agent_definition).id
     update!(agent_id: id)
     id
   end
 
+  def agent_name = "assistant-#{id}"
+
   def agent_definition
     {
-      name: AGENT_NAME,
+      name: agent_name,
       display_name: "Assistant",
       model: ENV.fetch("WARDRIK_MODEL", "anthropic:claude-haiku-4-5"),
       instructions: "You are a helpful assistant. Answer in plain words. " \
