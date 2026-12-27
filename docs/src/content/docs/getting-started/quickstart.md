@@ -79,7 +79,7 @@ which is separate from your local filesystem.
 ## Next steps
 
 - [Connect your app](/getting-started/connect-your-app/) from TypeScript, Python or any language.
-- [Add a TypeScript tool](/build/first-tool/) to call your application code.
+- [Add your first tool](/build/first-tool/) in TypeScript or Python to call your application code.
 - [Connect MCP servers](/build/mcp/) to use existing integrations.
 - [Use the assistant](/build/assistant/) to create agents through requests and approvals.
 - [Browse examples](/examples/) for support, incident response, and personal automation.

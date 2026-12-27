@@ -56,6 +56,25 @@ const reply = await wardrik.agent(id).reply("How do I reset my password?");
 if (reply.status === "completed") console.log(reply.text);
 ```
 
+The same in Python:
+
+```python
+from wardrik import Wardrik
+
+wardrik = Wardrik()  # reads WARDRIK_URL
+
+support = wardrik.agents.create(
+    "default",
+    name="support",
+    model="anthropic:claude-haiku-4-5",
+    instructions="Answer customers' questions in plain words.",
+)
+
+reply = wardrik.agent(support["id"]).reply(content="How do I reset my password?")
+if reply.status == "completed":
+    print(reply.text)
+```
+
 [TypeScript](sdk/typescript#readme) and [Python](sdk/python#readme) have SDKs. Any other language can
 call the [HTTP API](https://docs.wardrik.tech/build/http-api/), which has an OpenAPI description at
 `/v1/openapi.json`.

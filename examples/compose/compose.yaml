@@ -13,7 +13,7 @@ services:
       - wardrik-data:/data
 
   app:
-    build: ./app
+    build: ./app # or ./app-python
     environment:
       WARDRIK_URL: http://admin:${WARDRIK_PASSWORD}@wardrik:4747
     depends_on:

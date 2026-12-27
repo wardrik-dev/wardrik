@@ -1,16 +1,21 @@
 ---
-title: Add a TypeScript tool
+title: Add your first tool
 description: "Build a tool that posts to Statuspage, let an agent propose a post, approve it, then run the tool as a service."
 sidebar:
   order: 3.1
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Let an agent propose a Statuspage incident, then approve it before your app posts it.
 
-You need a [running Wardrik daemon](/getting-started/install/), Node 22.18+, and a
+You need a [running Wardrik daemon](/getting-started/install/), Node 22.18+ or Python 3.11+, and a
 [Statuspage](https://developer.statuspage.io/) page ID and API key.
 
 ## 1. Start an app
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```sh
 mkdir statuspage && cd statuspage
@@ -18,7 +23,22 @@ npm init -y && npm pkg set type=module
 npm install @wardrik/sdk zod
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```sh
+mkdir statuspage && cd statuspage
+python3 -m venv .venv && source .venv/bin/activate
+pip install wardrik httpx2
+```
+
+</TabItem>
+</Tabs>
+
 ## 2. Write the tool
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
 
 ```ts title="statuspage.ts"
 import { Wardrik } from "@wardrik/sdk";
@@ -58,13 +78,61 @@ process.on("SIGINT", () => stop.abort());
 await wardrik.work({ signal: stop.signal });
 ```
 
-- The tool isn't marked `readOnly`, so every call needs approval unless a policy allows it.
-- A thrown error fails the call. The model receives the error message.
+</TabItem>
+<TabItem label="Python">
+
+```python title="statuspage.py"
+import os
+import signal
+import sys
+from typing import Annotated, Any, Literal
+
+import httpx2
+from pydantic import Field
+from wardrik import Wardrik
+
+page = os.environ["STATUSPAGE_PAGE_ID"]
+key = os.environ["STATUSPAGE_API_KEY"]
+
+wardrik = Wardrik(name="statuspage")
+
+
+@wardrik.tool()
+def post_status(
+    name: Annotated[str, Field(description="The incident's title, as customers see it")],
+    status: Literal["investigating", "identified", "monitoring", "resolved"],
+    body: Annotated[str, Field(description="The first update, in plain words")],
+) -> dict[str, Any]:
+    """Open an incident on the public status page, with its first update."""
+    response = httpx2.post(
+        f"https://api.statuspage.io/v1/pages/{page}/incidents",
+        headers={"authorization": f"OAuth {key}"},
+        json={"incident": {"name": name, "status": status, "body": body}},
+        timeout=30,
+    )
+    if response.is_error:
+        raise RuntimeError(f"Statuspage returned HTTP {response.status_code}")
+
+    incident = response.json()
+    return {"id": incident["id"], "shortlink": incident["shortlink"]}
+
+
+signal.signal(signal.SIGTERM, lambda *_: sys.exit())
+signal.signal(signal.SIGINT, lambda *_: sys.exit())
+
+wardrik.work()
+```
+
+</TabItem>
+</Tabs>
+
+- The tool isn't marked `readOnly`, or `read_only` in Python, so every call needs approval unless a policy allows it.
+- An error that the function throws or raises fails the call. The model receives the error message.
 
 ## 3. Connect the tool worker
 
 If `WARDRIK_URL` holds the [admin's password](/getting-started/connect-your-app/), run
-`node statuspage.ts` and go to the next step. To give the app only the access it needs, use a token
+`node statuspage.ts` or `python statuspage.py`, and go to the next step. To give the app only the access it needs, use a token
 of its own instead:
 
 Allow the user `default/@statuspage` to serve tools to the org's agents:
@@ -81,10 +149,24 @@ wardrik restart
 wardrik token create statuspage --subject user:default/@statuspage
 ```
 
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```sh
 export STATUSPAGE_PAGE_ID=... STATUSPAGE_API_KEY=...
 WARDRIK_TOKEN=wdk_... node statuspage.ts
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```sh
+export STATUSPAGE_PAGE_ID=... STATUSPAGE_API_KEY=...
+WARDRIK_TOKEN=wdk_... python statuspage.py
+```
+
+</TabItem>
+</Tabs>
 
 This example uses the default organization, `default`. The app needs no inbound port, and
 the Statuspage key stays in the app.
@@ -139,6 +221,8 @@ Restart=on-failure
 [Install]
 WantedBy=default.target
 ```
+
+For the Python tool, set `ExecStart=%h/statuspage/.venv/bin/python statuspage.py` instead.
 
 ```sh
 chmod 600 ~/.config/statuspage.env   # WARDRIK_TOKEN and the Statuspage keys

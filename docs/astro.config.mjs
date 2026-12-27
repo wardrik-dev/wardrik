@@ -9,6 +9,17 @@ import starlightTypeDoc, { createStarlightTypeDocPlugin, typeDocSidebarGroup } f
 // `@wardrik/sdk/ai` has a reference of its own, so the SDK reference's URLs stay as they are.
 const [starlightAiSdkTypeDoc, aiSdkSidebarGroup] = createStarlightTypeDocPlugin();
 
+// python-reference.py writes these pages. The reference's own page lists the types.
+const pythonSdkSidebarGroup = {
+	label: 'Python SDK',
+	collapsed: true,
+	items: [
+		{ label: 'Overview', slug: 'sdk/python/readme' },
+		{ label: 'All classes and types', slug: 'sdk/python/globals' },
+		{ label: 'Classes', collapsed: true, items: [{ autogenerate: { directory: 'sdk/python/classes' } }] },
+	],
+};
+
 // Code sits on one dark ground, in light and dark alike.
 const terminal = ExpressiveCodeTheme.fromJSONString(
 	readFileSync(new URL('./src/styles/terminal-theme.json', import.meta.url), 'utf-8'),
@@ -149,7 +160,7 @@ export default defineConfig({
 							id: 'reference',
 							label: 'Reference',
 							link: '/reference/cli/',
-							items: [{ autogenerate: { directory: 'reference' } }, typeDocSidebarGroup, aiSdkSidebarGroup],
+							items: [{ autogenerate: { directory: 'reference' } }, typeDocSidebarGroup, aiSdkSidebarGroup, pythonSdkSidebarGroup],
 						},
 						{ label: 'Cloud', link: 'https://cloud.wardrik.tech' },
 					],

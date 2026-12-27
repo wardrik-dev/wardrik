@@ -5,6 +5,8 @@ sidebar:
   order: 6
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
 Wardrik records agent activity as CloudEvents. You can replay stored events. Live events reach
 you only while you are connected.
 
@@ -45,6 +47,9 @@ wardrik config show > settings.json
 wardrik config save settings.json
 ```
 
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
 ```ts
 import { Wardrik } from "@wardrik/sdk";
 
@@ -56,6 +61,22 @@ await wardrik.config.save({
   events: { url: "https://example.com/wardrik/events", types: ["wardrik.run.completed"] },
 });
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from wardrik import Wardrik
+
+wardrik = Wardrik()
+saved = wardrik.config.read()["saved"]
+
+events = {"url": "https://example.com/wardrik/events", "types": ["wardrik.run.completed"]}
+wardrik.config.save(**{**saved, "events": events})
+```
+
+</TabItem>
+</Tabs>
 
 - Saving restarts Wardrik, which takes a few seconds.
 - The daemon reads `EVENTS_SECRET` for each request, so a new secret works at once. Until the

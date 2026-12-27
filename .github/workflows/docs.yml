@@ -9,8 +9,8 @@ on:
   push:
     branches: [main]
     # GitHub doesn't apply paths to tag pushes, so every release tag deploys.
-    tags: ["wardrik_daemon-v*", "typescript-v*"]
-    paths: ["docs/**", "sdk/typescript/**", "packages/wardrik_daemon/install.sh"]
+    tags: ["wardrik_daemon-v*", "typescript-v*", "python-v*"]
+    paths: ["docs/**", "sdk/typescript/**", "sdk/python/**", "packages/wardrik_daemon/install.sh"]
   workflow_dispatch:
 
 concurrency:
@@ -35,7 +35,7 @@ jobs:
       - run: npm ci
         working-directory: docs
 
-      # The build writes the SDK reference from ../sdk/typescript.
+      # The build writes the SDK references from ../sdk/typescript and ../sdk/python.
       - run: npm run build
         working-directory: docs
 

@@ -101,7 +101,9 @@ class Wardrik(Operations):
     def run(self, operation: str, /, **input: Any) -> Any:
         """Run any operation by its ID, with all its input as keywords.
 
-        wardrik.run("agent.ask", agent="agt_support", content="Hi")
+            wardrik.run("agent.ask", agent="agt_support", content="Hi")
+
+        Every operation also has a method of its own, such as `agent.ask`.
         """
         return self._runner.call(operation, input)
 
