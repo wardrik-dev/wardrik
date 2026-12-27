@@ -10,6 +10,12 @@
 - `Wardrik.Reason` puts a failed move's reasons into words, such as "Another process still holds
   its name. Try again in a moment.", instead of "It failed for an unknown reason".
 
+- An agent stopped while a run waits on the model, before the run calls a tool, finishes that run
+  under the same span when it starts again. Before, the agent queued the run's messages again and
+  answered them in a new run, so the first run stayed `running` and a stream that followed it, such
+  as an SDK's reply, waited until its own timeout. A run now saves a checkpoint as it starts, so
+  the agent comes back `:due` and carries the run on with `[:wardrik_core, :turn, :start]` of kind
+  `:recover`.
 - An agent stopped while a call that a person let run is running now says that it waits on that
   call again. The agent still asks for the call again when it starts, because the call may have
   run. Before, nothing showed the waiting call: lists showed the agent idle and its new messages

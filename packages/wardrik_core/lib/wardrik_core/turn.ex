@@ -40,28 +40,57 @@ defmodule WardrikCore.Turn do
   end
 
   @doc """
-  Carries on a turn lost while its tools ran, from the checkpoint it saved. The context holds the
-  turn's messages as the checkpoint saved them. Each call may already have run. A call whose tool
-  is safe to repeat, `read_only` or `idempotent`, is repeated. Any other parks as `:in_doubt`. A
-  call whose tool isn't offered yet, such as a worker's before the worker connects again, is tried
-  again as the agent's `:retries` allow.
+  Carries on a lost turn from the checkpoint it saved, under the same span. The context holds the
+  turn's messages as the checkpoint saved them.
+
+  1. If the turn was lost before it ran any calls, it starts again from its first step.
+  2. If the turn was lost while its tools ran, each call may already have run. A call whose tool
+     is safe to repeat, `read_only` or `idempotent`, is repeated. Any other parks as `:in_doubt`.
+     A call whose tool isn't offered yet, such as a worker's before the worker connects again, is
+     tried again as the agent's `:retries` allow.
   """
   @spec recover(Context.t(), map()) :: Wardrik.Middleware.result()
+  def recover(%Context{} = context, %{calls: [], rounds: rounds} = checkpoint) do
+    context
+    |> restore(checkpoint)
+    |> Context.run(:turn, fn context -> loop(context, rounds) end)
+  end
+
   def recover(%Context{} = context, %{calls: calls, rounds: rounds} = checkpoint) do
-    metadata = Map.merge(context.metadata, checkpoint.metadata)
+    context
+    |> restore(checkpoint)
+    |> Context.run(:turn, fn context ->
+      run_calls(context, calls, rounds, resume: InDoubt.resumes(calls))
+    end)
+  end
+
+  @doc """
+  Returns the checkpoint of a turn about to run `calls` with `rounds` left. A turn that starts saves
+  one with no calls, so that a restart carries it on under the same span from its first step.
+  """
+  @spec checkpoint(Context.t(), [Wardrik.ToolCall.t()], non_neg_integer() | :infinity) ::
+          checkpoint()
+  def checkpoint(%Context{} = context, calls, rounds),
+    do: %{
+      messages: context.messages,
+      calls: calls,
+      rounds: rounds,
+      metadata: context.metadata,
+      private: context.private,
+      span: context.span,
+      measurements: context.measurements
+    }
+
+  defp restore(context, checkpoint) do
     loaded = ToolRunner.load_tools(context)
 
-    context = %{
+    %{
       loaded
-      | metadata: metadata,
+      | metadata: Map.merge(context.metadata, checkpoint.metadata),
         private: checkpoint.private,
         span: checkpoint.span,
         measurements: checkpoint.measurements
     }
-
-    Context.run(context, :turn, fn context ->
-      run_calls(context, calls, rounds, resume: InDoubt.resumes(calls))
-    end)
   end
 
   @doc "Calls the context's model once, as a `:generate` step, streaming nothing."
@@ -204,16 +233,7 @@ defmodule WardrikCore.Turn do
   end
 
   defp run_tools(context, calls, rounds) do
-    checkpoint = %{
-      messages: context.messages,
-      calls: calls,
-      rounds: rounds,
-      metadata: context.metadata,
-      private: context.private,
-      span: context.span,
-      measurements: context.measurements
-    }
-
+    checkpoint = checkpoint(context, calls, rounds)
     :ok = save_checkpoint(context, checkpoint)
     run_calls(context, calls, rounds)
   end

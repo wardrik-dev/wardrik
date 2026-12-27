@@ -139,7 +139,14 @@ defmodule WardrikCore.Agent do
       triggers: for(%{metadata: %{trigger: trigger}} <- batch, uniq: true, do: trigger)
     }
 
-    {:noreply, start_turn(state, :run, context, started, fn -> Turn.run(context) end)}
+    checkpoint = Turn.checkpoint(context, [], context.max_rounds)
+
+    state =
+      state
+      |> start_turn(:run, context, started, fn -> Turn.run(context) end)
+      |> State.put_checkpoint(checkpoint)
+
+    {:noreply, state}
   end
 
   defp maybe_run(%State{state: :waiting, answers: [{input, metadata} | rest]} = state) do
