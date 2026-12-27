@@ -1,7 +1,9 @@
 defmodule WardrikCore.ToolRunner do
   @moduledoc false
   alias Wardrik.Context
+  alias Wardrik.Resume
   alias Wardrik.Tool
+  alias Wardrik.Tool.UnavailableError
   alias Wardrik.ToolCall
   alias WardrikCore.Event
   alias WardrikCore.InDoubt
@@ -13,6 +15,20 @@ defmodule WardrikCore.ToolRunner do
   @max_concurrency 8
 
   @type outcome :: {:ok, term()} | {:error, term()} | {:park, term()}
+
+  @doc """
+  Puts the tools of the context's capabilities in the context.
+  """
+  @spec load_tools(Context.t()) :: Context.t()
+  def load_tools(%Context{} = context) do
+    tools =
+      Enum.flat_map(context.capabilities, fn entry ->
+        {module, opts} = Context.entry(entry)
+        module.tools(context, opts)
+      end)
+
+    %{context | tools: tools}
+  end
 
   @doc """
   Runs `calls` and answers each, in order. Adds what they measured to the context.
@@ -64,21 +80,15 @@ defmodule WardrikCore.ToolRunner do
       end)
 
     attempt = fn -> attempt(supervisor, context, call, timeout) end
-    retries = retries(context, call)
+    repeatable = repeatable?(Context.tool(context, call))
 
-    case Retry.run(retries, attempt,
-           transient: &fail/1,
+    case Retry.run(context.retries, attempt,
+           transient: &fail(&1, repeatable),
            announce: &retrying(context, call, &1)
          ) do
       {:ok, ran} -> handle_answer(context, call, ran)
       {:spent, ran, _tries} -> handle_answer(context, call, ran)
     end
-  end
-
-  defp retries(context, call) do
-    if repeatable?(Context.tool(context, call)),
-      do: context.retries,
-      else: Keyword.put(context.retries, :attempts, 0)
   end
 
   defp repeatable?(nil), do: false
@@ -96,8 +106,9 @@ defmodule WardrikCore.ToolRunner do
     end
   end
 
-  defp fail({:crashed, reason}), do: reason
-  defp fail(_ran), do: nil
+  defp fail({:crashed, %UnavailableError{} = error}, _repeatable), do: error
+  defp fail({:crashed, reason}, true), do: reason
+  defp fail(_ran, _repeatable), do: nil
 
   defp retrying(context, call, retry) do
     Event.emit(
@@ -266,7 +277,33 @@ defmodule WardrikCore.ToolRunner do
     {:error, {:exit, reason}}
   end
 
-  defp execute(%Context{step: {:tool_call, call}, tools: tools} = context) do
+  defp execute(%Context{step: {:tool_call, call}, resume: %Resume{}} = context) do
+    context
+    |> find_tool(call)
+    |> run_tool(call)
+  end
+
+  defp execute(%Context{step: {:tool_call, call}} = context), do: run_tool(context, call)
+
+  defp find_tool(context, call) do
+    case Context.tool(context, call) do
+      nil ->
+        context
+        |> load_tools()
+        |> require_tool(call)
+
+      _tool ->
+        context
+    end
+  end
+
+  defp require_tool(context, call) do
+    if Context.tool(context, call) == nil,
+      do: raise(UnavailableError, "#{call.name} isn't offered now, so it didn't run."),
+      else: context
+  end
+
+  defp run_tool(%Context{tools: tools} = context, call) do
     case InDoubt.check(context, call) do
       :run -> {:ok, handle_answer(context, Tool.call(tools, call, context))}
       answer -> {:ok, handle_answer(context, answer)}

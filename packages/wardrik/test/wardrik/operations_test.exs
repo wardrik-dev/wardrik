@@ -299,7 +299,7 @@ defmodule Wardrik.OperationsTest do
            ]
   end
 
-  test "a waiting call whose tool the agent no longer has is answered as an error",
+  test "a waiting call whose tool the agent no longer has is answered as an error once retries run out",
        %{fake: fake, wardrik: wardrik, scope: scope} do
     test = self()
 
@@ -308,7 +308,7 @@ defmodule Wardrik.OperationsTest do
     run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Echo hi"})
     until("wardrik.run.interrupted")
 
-    :ok = WardrikCore.configure(agent, capabilities: [])
+    :ok = WardrikCore.configure(agent, capabilities: [], retries: [attempts: 1, max_wait: 1])
 
     Wardrik.Testing.Model.answer(fake, [
       fn request ->
@@ -321,7 +321,7 @@ defmodule Wardrik.OperationsTest do
     until("wardrik.run.completed")
 
     assert_received {:sent, %{"role" => "tool", "tool_call_id" => "call_1", "content" => text}}
-    assert text =~ "Unknown tool: echo"
+    assert text =~ "echo isn't offered now, so it didn't run."
   end
 
   describe "answering a call an agent waits on" do

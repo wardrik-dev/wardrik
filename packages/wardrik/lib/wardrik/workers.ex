@@ -19,6 +19,10 @@ defmodule Wardrik.Workers do
       of a worker offer a tool, the smallest limit any of them gives applies.
     * A lost call is retried if the tool is read-only or idempotent. Otherwise it waits on a
       person as `:in_doubt`.
+    * A call that no connected worker offers raises `Wardrik.Tool.UnavailableError`, because it
+      didn't run. It's retried as the agent's `:retries` allow, whatever the tool's hints, so a
+      worker that reconnects within that time runs it, with the same `idempotencyKey`. This holds
+      for a call carried on after a restart too, before its worker has connected again.
 
   ## Serving a worker
 
@@ -40,8 +44,8 @@ defmodule Wardrik.Workers do
   alias Wardrik.Instance
   alias Wardrik.Policy.Name
   alias Wardrik.Scope
+  alias Wardrik.Tool.UnavailableError
   alias Wardrik.Workers.LostError
-  alias Wardrik.Workers.UnavailableError
 
   @group "workers"
   @prefix "workers__"
@@ -328,11 +332,6 @@ defmodule Wardrik.Workers do
     do: "[A part of type #{type} isn't shown here.]"
 
   defp part(_part), do: "[A part that doesn't read isn't shown here.]"
-end
-
-defmodule Wardrik.Workers.UnavailableError do
-  @moduledoc "Raised when no worker offers the tool. The call didn't run."
-  defexception [:message]
 end
 
 defmodule Wardrik.Workers.LostError do

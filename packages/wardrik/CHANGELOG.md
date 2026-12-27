@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Breaking: `Wardrik.Workers.UnavailableError` is gone. A call that no connected worker offers raises
+  `Wardrik.Tool.UnavailableError`, and is retried as the agent's `retries` allow, whatever the
+  tool's hints, so a worker that connects again in that time runs it with the same idempotency key.
+  This holds for a call approved or carried on after a restart before its worker reconnects. Code
+  that rescues `Wardrik.Workers.UnavailableError` rescues `Wardrik.Tool.UnavailableError` instead.
+- An MCP server that can't be reached before a call is sent raises `Wardrik.Tool.UnavailableError`,
+  so the call is retried whatever the tool's hints. `Wardrik.MCP.UnavailableError` now means that
+  the server failed while it ran the call, which is retried only for read-only or idempotent tools.
+
 ## 0.1.27 (2026-12-27)
 
 - Each agent now puts itself to sleep after its `idle_timeout`, and writes its digest first. Before,

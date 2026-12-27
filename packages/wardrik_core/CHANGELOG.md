@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A tool call that didn't run is retried, whatever the tool's annotations say. A tool raises
+  `Wardrik.Tool.UnavailableError` to say that its call didn't run because what runs it isn't there
+  now. A call resumed or carried on after a restart whose tool isn't offered yet raises it too, and
+  the agent lists its tools again before each retry. Before, such a call was answered at once with
+  "Unknown tool", and the model might call the tool again under a new idempotency key.
+
 ## 0.1.14 (2026-12-27)
 
 - An agent can go to sleep by itself: `:idle_timeout` stops it after it stays idle that long, and

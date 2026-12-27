@@ -273,7 +273,10 @@ end
 </TabItem>
 </Tabs>
 
-- Only `idempotent` or read-only tools are retried. See [Durable runs](/concepts/agents/#durable-runs).
+- A call that may have run is retried only if its tool is `idempotent` or read-only. See
+  [Durable runs](/concepts/agents/#durable-runs).
+- A call that didn't run is retried whatever the tool says, such as a call to a worker tool while
+  no worker that offers it is connected. The retry keeps the call's idempotency key.
 - For an API without idempotency keys, store each key's result and return it on a repeat.
 
 ## Details

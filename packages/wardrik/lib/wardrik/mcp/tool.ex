@@ -105,7 +105,7 @@ defmodule Wardrik.MCP.Tool do
         {:park, authorization}
 
       {:error, reason} ->
-        raise Wardrik.MCP.UnavailableError,
+        raise Wardrik.Tool.UnavailableError,
               "The MCP server #{server.name} isn't connected: #{Result.describe(reason)}"
     end
   end

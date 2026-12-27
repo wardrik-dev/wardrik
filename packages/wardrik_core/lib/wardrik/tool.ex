@@ -36,7 +36,8 @@ defmodule Wardrik.Tool do
     * `:labels` - labels every answer carries.
 
   A `read_only` or `idempotent` call is retried, and repeated after a crash. Any other call lost in
-  a crash parks as `:in_doubt`.
+  a crash parks as `:in_doubt`. A tool raises `Wardrik.Tool.UnavailableError` when its call didn't
+  run, and that call is retried whatever its annotations say.
 
   ## Names
 

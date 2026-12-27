@@ -10,15 +10,13 @@ defmodule WardrikCore.InDoubt do
 
   @spec check(Context.t(), ToolCall.t()) :: :run | Tool.answer()
   def check(%Context{resume: %Resume{reason: :in_doubt, input: input}} = context, call) do
-    if repeatable?(Context.tool(context, call)), do: :run, else: handle_answer(input, call)
+    tool = Context.tool(context, call)
+    if Tool.repeatable?(tool), do: :run, else: handle_answer(input, call)
   end
 
   def check(_context, _call), do: :run
 
   defp resume, do: %Resume{reason: :in_doubt, input: %{}}
-
-  defp repeatable?(nil), do: true
-  defp repeatable?(tool), do: Tool.repeatable?(tool)
 
   defp handle_answer(input, call) when is_map(input), do: answer(Map.get(input, call.id))
   defp handle_answer(_input, _call), do: answer(nil)
