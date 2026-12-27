@@ -56,8 +56,8 @@ const reply = await wardrik.agent(id).reply("How do I reset my password?");
 if (reply.status === "completed") console.log(reply.text);
 ```
 
-TypeScript has an [SDK](sdk/typescript#readme). The [Python examples](examples/python) and any other
-language call the [HTTP API](https://docs.wardrik.tech/build/http-api/), which has an OpenAPI description at
+[TypeScript](sdk/typescript#readme) and [Python](sdk/python#readme) have SDKs. Any other language can
+call the [HTTP API](https://docs.wardrik.tech/build/http-api/), which has an OpenAPI description at
 `/v1/openapi.json`.
 
 ## Learn more

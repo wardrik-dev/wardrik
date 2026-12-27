@@ -129,77 +129,45 @@ Order 1042 has shipped. It should arrive on Tuesday.
 <TabItem label="Python">
 
 ```sh
-pip install httpx
+pip install wardrik
 ```
 
-There's no Python SDK yet, so this program calls the [HTTP API](/build/http-api/).
+This app gives the agent a function to call. The function runs in your app.
 
-```python title="ask.py"
-import json
+```python title="app.py"
 import os
-import sys
+import threading
 
-import httpx
+from wardrik import Wardrik
 
-wardrik = httpx.Client(base_url=os.environ["WARDRIK_URL"], timeout=60)
-
-
-def call(method, path, **options):
-    response = wardrik.request(method, path, **options)
-    if response.is_error:
-        raise SystemExit(response.json()["error"]["message"])
-    return response.json()
+wardrik = Wardrik(name="shop")  # reads WARDRIK_URL
 
 
-def find_or_create(name, **definition):
-    found = call("GET", "/v1/owners/default/agents", params={"name": name})["agents"]
-    if found:
-        return found[0]["id"]
-    return call("POST", "/v1/owners/default/agents", json={"name": name, **definition})["id"]
+# Agents call this function, and it runs here, in your app.
+@wardrik.tool(read_only=True)
+def find_order(number: str) -> dict[str, str]:
+    """Find an order by its number."""
+    return {"number": number, "status": "shipped", "arrives": "Tuesday"}
 
 
-def events(agent, cursor):
-    """Yield the agent's events after a cursor, as they happen."""
-    with wardrik.stream(
-        "GET",
-        f"/v1/agents/{agent}/events",
-        params={"after": cursor},
-        headers={"accept": "text/event-stream"},
-        timeout=None,
-    ) as response:
-        response.raise_for_status()
-        for line in response.iter_lines():
-            if line.startswith("data: "):
-                yield json.loads(line.removeprefix("data: "))
+threading.Thread(target=wardrik.work, daemon=True).start()
 
-
-agent = find_or_create(
-    "helpdesk",
+# The agent is created once. Later runs find it, with its conversations.
+found = wardrik.agents.find("default", name="support")
+support = found[0] if found else wardrik.agents.create(
+    "default",
+    name="support",
     model=os.environ.get("MODEL", "anthropic:claude-haiku-4-5"),
-    instructions="Answer customers' questions in plain words. Save a note when asked to.",
-    tools=["files"],
-    policy={"ask": ["write_file"]},
+    instructions="Answer questions about orders, in plain words.",
+    tools=["workers/find_order"],
 )
 
-question = sys.argv[1] if len(sys.argv) > 1 else "How do I reset my password?"
-sent = call("POST", f"/v1/agents/{agent}/messages", json={"content": question})
-
-for event in events(agent, sent["message"]["cursor"]):
-    match event["type"]:
-        case "wardrik.message.delta":
-            print(event["data"]["delta"], end="", flush=True)
-        case "wardrik.run.interrupted":
-            print("\nA tool call waits for a person. Run approve.py.")
-            break
-        case "wardrik.run.completed":
-            print()
-            break
-        case "wardrik.run.failed" | "wardrik.run.cancelled":
-            raise SystemExit(f"The run stopped: {event['data']}")
+reply = wardrik.agent(support["id"]).reply(content="Where is order 1042?")
+print(reply.text if reply.status == "completed" else reply)
 ```
 
-```sh
-python ask.py "How do I reset my password?"
+```text
+Order 1042 has shipped. It should arrive on Tuesday.
 ```
 
 </TabItem>
@@ -250,29 +218,19 @@ if (reply.status === "waiting") {
 <TabItem label="Python">
 
 ```python title="approve.py"
-import os
+from wardrik import Wardrik
 
-import httpx
+wardrik = Wardrik()
 
-wardrik = httpx.Client(base_url=os.environ["WARDRIK_URL"], timeout=60)
+for waiting in wardrik.interrupts.list():
+    agent = wardrik.agent(waiting["agent"]["id"], conversation=waiting.get("conversation"))
+    call = waiting["interrupt"]
 
-
-def call(method, path, **options):
-    response = wardrik.request(method, path, **options)
-    if response.is_error:
-        raise SystemExit(response.json()["error"]["message"])
-    return response.json()
-
-
-for waiting in call("GET", "/v1/interrupts")["interrupts"]:
-    interrupt = waiting["interrupt"]
-    path = f"/v1/agents/{waiting['agent']['id']}/interrupts/{interrupt['id']}"
-
-    print(interrupt["message"], interrupt.get("arguments", ""))
+    print(call["message"], call.get("arguments", ""))
     if input("Approve it? [y/N] ").strip().lower() == "y":
-        call("POST", f"{path}/approve", json={})
+        agent.approve(call["id"])
     else:
-        call("POST", f"{path}/deny", json={"reason": input("Why not? ")})
+        agent.deny(call["id"], reason=input("Why not? "))
 ```
 
 </TabItem>
