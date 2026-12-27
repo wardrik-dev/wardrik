@@ -46,7 +46,7 @@ that are waiting for a model.
 
 | What | Memory |
 | --- | --- |
-| A sleeping agent | none |
+| A sleeping agent | a few KB, for its record and its triggers' timers |
 | An awake agent with a short conversation | 0.1 MB |
 | An awake agent with a long conversation | up to 0.5 MB |
 | A turn waiting for its model | 2 to 3 MB |
@@ -68,7 +68,9 @@ A reply takes 10 to 20 ms of CPU. The rest of the time, the agent waits for its 
 
 A node makes up to 64 calls to one provider at the same time, and the others wait their turn. This is
 why the times below grow with the number of agents, even when the CPU has room. Agents that use
-several providers wait less.
+several providers wait less. If your provider allows more calls at once, raise
+[`max_per_provider`](/run/model-gateway/#settings), up to 1024. Each turn that waits for its model
+then holds its 2 to 3 MB, so leave memory for them.
 
 ## What we measured
 
@@ -90,10 +92,44 @@ test server that took 4 seconds to answer. The times are from the message to the
 - With conversations of about 8,000 words, 500 agents on the full CPU with 1 GB used 646 MB, and half
   replied within 18 s.
 
+## Many agents on one machine
+
+One node held 100,000 agents, each with its own conversation and a weekly trigger, on Postgres. The
+machine was a 32-thread AMD Ryzen AI Max+ 395 with 94 GB of memory, running daemon 0.1.40 and
+Postgres 17 side by side. `idle_timeout` was 60 seconds, so agents fell asleep a minute after they
+answered.
+
+| What | Measured |
+| --- | --- |
+| Making agents through `POST /v1/owners/{owner}/agents`, 64 at a time | 220 to 245 a second, from 30,000 to 100,000 agents |
+| Memory with 92,000 agents asleep | 634 MB in all |
+| Time from start to ready with 92,000 agents asleep | 1.2 s |
+| Size of the Postgres database | 1.1 GB |
+
+Then a burst of sleeping agents got a message at the same moment. Each one woke, read its
+conversation from Postgres, and answered. The model was a test server.
+
+| Agents woken | Model's answer took | `max_per_provider` | Half replied within | 95% replied within | Peak memory |
+| --- | --- | --- | --- | --- | --- |
+| 1,000 | 4 s | 64, the default | 33 s | 61 s | 1.3 GB |
+| 2,000 | 4 s | 64, the default | 65 s | 122 s | 1.6 GB |
+| 2,000 | 4 s | 1024 | 7.5 s | 11 s | 5.9 GB |
+| 2,000 | 50 ms | 1024 | 4.8 s | 8.6 s | 1.4 GB |
+
+- With the default limit, the node made 16 calls a second: 64 calls at a time, each taking 4
+  seconds. The burst waited on that limit, not on the machine. The 1,000-agent row matches the same
+  row on a much smaller machine above for this reason.
+- With the limit raised, 2,000 agents answered about as fast as the model did. Each waiting turn held
+  about 2.6 MB, so memory grew to 5.9 GB.
+- With a fast model, the node woke about 230 sleeping agents a second. Waking an agent reads its
+  conversation and its definition from the database, so a faster database wakes agents faster.
+
 ## Grow
 
 1. Watch memory and CPU on the dashboard's [Nodes](/run/dashboard/) page.
 2. If replies are slow and the CPU is busy, move from a shared CPU to a full one.
-3. If memory is nearly full, use a larger machine or shorten `idle_timeout`.
-4. For more agents than one machine runs, or to keep agents running when a machine fails,
+3. If replies are slow while the CPU has room, your agents wait on `max_per_provider`. Raise it if
+   your provider allows more calls at once, and leave memory for the turns that wait.
+4. If memory is nearly full, use a larger machine or shorten `idle_timeout`.
+5. For more agents than one machine runs, or to keep agents running when a machine fails,
    [run a cluster](/run/cluster/).
