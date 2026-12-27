@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The dashboard's Nodes page shows a node's memory against its container's or pod's memory limit,
+  where one is set. The Kubernetes guide and the Helm chart's values say to set
+  `resources.limits.memory` and `agents.max_per_node`, because `agents.max_memory` measures the
+  Kubernetes node's memory, not the pod's limit. See wardrik's changelog.
+
 ## 0.1.41 (2026-12-27)
 
 - Breaking: a tool worker's results are trusted by default. After a worker tool returns, calls

@@ -26,6 +26,9 @@ Start with the row that matches your busiest moment.
   reclaim, such as its file cache, counts as free. The node keeps running the agents it has, and
   a message to a sleeping agent returns `503` until memory frees up. To change the limit, set
   `max_memory`.
+- In a container or a Kubernetes pod with a memory limit, `max_memory` still measures the memory
+  of the whole machine, not the limit. Set `max_per_node` there, so that the container stays under
+  its limit.
 - An agent that stays idle for [`idle_timeout`](/reference/config/), 15 minutes unless set, goes to
   sleep. A sleeping agent uses no memory and wakes when something asks it. You can have many more
   agents than a machine keeps awake.

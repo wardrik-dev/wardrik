@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `deployment.runtime` reports a node's memory against its container's memory limit, under cgroup
+  v2 or cgroup v1, where one is set. Before, a node in a container or a Kubernetes pod reported the
+  whole machine's memory, so the Nodes page showed room the container didn't have. The new
+  `Wardrik.Memory.read/1` reads the limit. `agents.max_memory` still measures the machine's memory,
+  so set `agents.max_per_node` in a container.
+
 ## 0.1.28 (2026-12-27)
 
 - A trigger whose `at` has an offset, such as `2026-11-17T17:00:00Z`, runs again when the agent's

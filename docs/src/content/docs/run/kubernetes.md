@@ -55,6 +55,8 @@ resources:
   requests:
     cpu: "1"
     memory: 1Gi
+  limits:
+    memory: 2Gi
 ```
 
 Install the chart, and wait for the three nodes to be ready:
@@ -87,6 +89,25 @@ With more than one replica, the chart does the following for you:
 - It adds a PodDisruptionBudget, so that a node drain stops one node at a time.
 - It asks Kubernetes to run the nodes on different Kubernetes nodes, when it can. Set `affinity`
   to replace this.
+
+## Memory limits
+
+Set `resources.limits.memory` on every pod. Kubernetes stops a pod that uses more memory than its
+limit, without warning, however much memory the Kubernetes node has free.
+
+- The daemon reads the pod's limit from its control group, under cgroup v2 or cgroup v1. The
+  dashboard's Nodes page and the `deployment.runtime` operation show the memory each pod uses
+  against its limit. A pod without a limit shows the Kubernetes node's memory.
+- You can't rely on `agents.max_memory` to keep a pod under its limit, because `max_memory`
+  measures the memory of the whole Kubernetes node. Set `agents.max_per_node` to the number of
+  agents and conversations that fit in the limit instead. [Size a machine](/run/size-a-machine/)
+  says how much memory an agent uses.
+
+```yaml title="values.yaml"
+config:
+  agents:
+    max_per_node: 500
+```
 
 ## 3. Add agent files and policies
 

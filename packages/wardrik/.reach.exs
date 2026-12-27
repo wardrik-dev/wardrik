@@ -73,6 +73,7 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
       "Wardrik.JSON.*",
       "Wardrik.Listener",
       "Wardrik.Listener.*",
+      "Wardrik.Memory",
       "Wardrik.Notify",
       "Wardrik.Notify.*",
       "Wardrik.Operations",
