@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.23 (2026-12-27)
+
 - The event `interrupt.decided`, which the audit has for each call that someone approves or rejects.
 
 ## 0.1.22 (2026-12-26)

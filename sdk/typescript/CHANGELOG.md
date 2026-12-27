@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.30 (2026-12-27)
+
 - The event type `wardrik.interrupt.decided`, which the audit log has for each approval and denial.
 
 ## 0.1.29 (2026-12-26)

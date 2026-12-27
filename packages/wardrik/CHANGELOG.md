@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.27 (2026-12-27)
+
 - Each agent now puts itself to sleep after its `idle_timeout`, and writes its digest first. Before,
   one process put every agent to sleep, reading each agent's definition as it went idle. With tens
   of thousands of agents it fell behind, agents stayed awake, and a restart woke them all.
