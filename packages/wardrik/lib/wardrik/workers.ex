@@ -184,23 +184,27 @@ defmodule Wardrik.Workers do
   end
 
   defp handle_offer(wardrik, id) do
-    group = group(wardrik)
+    members =
+      wardrik
+      |> group()
+      |> Group.members(@group)
+
+    decisions =
+      members
+      |> Enum.map(fn {_worker, %{scope: scope}} -> serve_request(wardrik, scope, id) end)
+      |> Authorizer.authorize_many()
 
     offers =
-      for {worker, %{scope: scope, tools: tools, since: since}} <- Group.members(group, @group),
-          serves?(wardrik, scope, id),
+      for {{worker, %{scope: scope, tools: tools, since: since}}, :ok} <-
+            Enum.zip(members, decisions),
           tool <- tools,
           do: %{worker: worker, principal: scope.principal.id, since: since, tool: tool}
 
     Enum.filter(offers, &first_offered?(&1, offers))
   end
 
-  defp serves?(wardrik, scope, id),
-    do:
-      Authorizer.authorize(%{scope | wardrik: wardrik},
-        action: "agent.serve",
-        resource: {:agent, id}
-      ) == :ok
+  defp serve_request(wardrik, scope, id),
+    do: {%{scope | wardrik: wardrik}, action: "agent.serve", resource: {:agent, id}}
 
   defp first_offered?(offer, offers) do
     first =

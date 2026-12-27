@@ -47,6 +47,23 @@ if System.get_env("DATABASE_URL") do
       refute Keyword.has_key?(options, :ssl)
     end
 
+    test "lets a query wait for a busy pool, as long as the url says" do
+      options = Repo.options("postgres://u:p@localhost/w")
+      assert options[:queue_target] == 1_000
+      assert options[:queue_interval] == 5_000
+
+      options =
+        Repo.options("postgres://u:p@localhost/w?queue_target=200&queue_interval=900&pool_size=4")
+
+      assert options[:queue_target] == 200
+      assert options[:queue_interval] == 900
+      assert options[:url] == "postgres://u:p@localhost/w?pool_size=4"
+
+      assert_raise ArgumentError, fn ->
+        Repo.options("postgres://u:p@localhost/w?queue_target=x")
+      end
+    end
+
     test "takes a repo or a url, not both" do
       assert_raise ArgumentError, fn -> Store.Ecto.new(repo: R, url: "postgres://x") end
       assert_raise ArgumentError, fn -> Store.Ecto.new([]) end

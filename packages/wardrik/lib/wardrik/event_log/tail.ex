@@ -2,6 +2,7 @@ defmodule Wardrik.EventLog.Tail do
   @moduledoc false
 
   alias Wardrik.EventLog.Cursor
+  alias Wardrik.EventLog.Log
   alias Wardrik.EventLog.Reader
   alias Wardrik.EventLog.Subscribers
 
@@ -10,6 +11,10 @@ defmodule Wardrik.EventLog.Tail do
   @doc """
   Streams `{event, cursor}` after the cursor `:after`, of the `:types` given or `:all`. With `nil`
   for `:after`, starts at what's written next.
+
+  An event that arrives right after the last one passed on is passed on as it came, without a read.
+  The log is read from the last one passed on after a gap, as when another node wrote to the log,
+  and when a later event arrived before this one.
 
       Wardrik.EventLog.Tail.stream(settings, ["agt_1"], after: nil, types: :all)
   """
@@ -29,18 +34,21 @@ defmodule Wardrik.EventLog.Tail do
 
   defp open(settings, resources, cursor) do
     :ok = Subscribers.subscribe(settings.group, resources)
-    {replay, positions} = start(settings.store, resources, cursor)
+    {replay, positions} = start(settings, resources, cursor)
 
     %{
       settings: settings,
       resources: resources,
       replay: replay,
-      positions: positions
+      positions: positions,
+      seen: %{}
     }
   end
 
-  defp start(store, resources, nil), do: {[], Reader.head(store, resources)}
-  defp start(store, resources, cursor), do: {Reader.list_covered_logs(store, resources), cursor}
+  defp start(settings, resources, nil), do: {[], Reader.head(settings, resources)}
+
+  defp start(settings, resources, cursor),
+    do: {Reader.list_covered_logs(settings.store, resources), cursor}
 
   defp next(%{replay: [log | logs]} = tail) do
     case read(tail, log) do
@@ -55,13 +63,25 @@ defmodule Wardrik.EventLog.Tail do
     end
   end
 
-  defp arrive(tail, log, %{"sequence" => sequence}) do
-    if String.to_integer(sequence) > Map.get(tail.positions, log, 0),
-      do: catch_up(tail, log, []),
-      else: {[], tail}
+  defp arrive(tail, log, %{"sequence" => _sequence} = event) do
+    sequence = Log.sequence(event)
+    seen = Map.update(tail.seen, log, sequence, &max(&1, sequence))
+    ahead = sequence - Map.get(tail.positions, log, 0)
+    latest? = Map.fetch!(seen, log) == sequence
+    take_arrived(ahead, latest?, %{tail | seen: seen}, log, event)
   end
 
   defp arrive(tail, _log, live), do: {[{live, tail.positions}], tail}
+
+  defp take_arrived(1, true, tail, log, event) do
+    {entry, tail} = pass_entry({log, Log.sequence(event), event}, tail)
+    {[entry], tail}
+  end
+
+  defp take_arrived(ahead, _latest?, tail, log, _event) when ahead >= 1,
+    do: catch_up(tail, log, [])
+
+  defp take_arrived(_behind, _latest?, tail, _log, _event), do: {[], tail}
 
   defp catch_up(tail, log, taken) do
     case read(tail, log) do

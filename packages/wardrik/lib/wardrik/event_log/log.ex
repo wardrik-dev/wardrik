@@ -21,9 +21,26 @@ defmodule Wardrik.EventLog.Log do
   def append(store, log, event, args),
     do: handle_append(store, Keyword.fetch!(args, :heads), log, event)
 
-  @doc "Returns the sequence number of the log's last event. If every event was dropped, returns the last dropped one's."
-  @spec last(Wardrik.Store.t(), Wardrik.EventLog.log()) :: non_neg_integer()
-  def last(store, log), do: gallop(store, log, oldest(store, log) - 1, 1)
+  @doc """
+  Returns the sequence number of the log's last event. If every event was dropped, returns the last
+  dropped one's.
+
+      Wardrik.EventLog.Log.last(store, {"agt_1", nil}, heads: heads)
+
+  The search starts from the last event this node kept in the log, as the table `:heads` holds it,
+  so a log this node writes to takes two reads, however long it is. Another node may have written
+  after it, as when an agent moves, so the search still reads on from there.
+  """
+  @spec last(Wardrik.Store.t(), Wardrik.EventLog.log(), heads: :ets.table()) :: non_neg_integer()
+  def last(store, log, args) do
+    kept =
+      args
+      |> Keyword.fetch!(:heads)
+      |> read_kept(store, log)
+
+    oldest = oldest(store, log)
+    gallop(store, log, max(oldest - 1, kept), 1)
+  end
 
   @doc "Returns the oldest sequence number the log holds. If it holds none, returns the next one it will write."
   @spec oldest(Wardrik.Store.t(), Wardrik.EventLog.log()) :: pos_integer()
@@ -139,6 +156,7 @@ defmodule Wardrik.EventLog.Log do
 
       case Wardrik.Store.put(store, key(log, sequence), sequenced, if_vsn: nil) do
         {:ok, _vsn} ->
+          :ets.insert(heads, {build_kept_key(store, log), sequence})
           {:ok, sequenced}
 
         {:error, reason} ->
@@ -164,12 +182,21 @@ defmodule Wardrik.EventLog.Log do
 
   defp load(store, heads, log) do
     with :ok <- create_index(store, log) do
-      :ets.insert_new(heads, {head_key(store, log), last(store, log)})
+      :ets.insert_new(heads, {head_key(store, log), last(store, log, heads: heads)})
       :ok
     end
   end
 
   defp head_key(store, log), do: {store.scope, log}
+
+  defp build_kept_key(store, log), do: {:kept, store.scope, log}
+
+  defp read_kept(heads, store, log) do
+    case :ets.lookup(heads, build_kept_key(store, log)) do
+      [{_key, sequence}] -> sequence
+      [] -> 0
+    end
+  end
 
   defp create_index(store, log) do
     case Wardrik.Store.put(store, index_key(log), %{"dropped" => 0}, if_vsn: nil) do

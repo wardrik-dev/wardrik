@@ -133,4 +133,38 @@ defmodule WardrikDaemon.ListingReadsTest do
       assert count(ana, unquote(operation), %{}) == few
     end
   end
+
+  test "an agent's worker tools take as many reads for many workers as for a few", context do
+    [id] = add_agents(context, 1..1)
+
+    tools = fn ->
+      Wardrik.Workers.tools(%Wardrik.Context{agent_id: id}, wardrik: context.wardrik)
+    end
+
+    offer_tools(context, 3)
+    assert [_lookup] = tools.()
+    few = CountingStore.count_reads(tools)
+
+    offer_tools(context, 17)
+    assert CountingStore.count_reads(tools) == few
+  end
+
+  defp offer_tools(context, workers) do
+    test = self()
+    lookup = %{"name" => "lookup", "annotations" => %{"readOnlyHint" => true}}
+
+    for _worker <- 1..workers do
+      worker =
+        spawn_link(fn ->
+          :ok = Wardrik.Workers.offer(context.admin, [lookup])
+          send(test, {:offered, self()})
+
+          receive do
+            :stop -> :ok
+          end
+        end)
+
+      assert_receive {:offered, ^worker}
+    end
+  end
 end

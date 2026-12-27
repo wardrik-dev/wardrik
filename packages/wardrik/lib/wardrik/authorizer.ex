@@ -63,6 +63,34 @@ defmodule Wardrik.Authorizer do
   def authorize(%Scope{wardrik: instance} = scope, fields),
     do: authorize(%{scope | wardrik: Wardrik.Instance.fetch!(instance)}, fields)
 
+  @doc """
+  Decides each `{scope, fields}` pair as `authorize/2` decides one. Returns the decisions in the
+  same order. Every scope belongs to the same instance.
+
+      Wardrik.Authorizer.authorize_many([
+        {ana, action: "agent.serve", resource: {:agent, id}},
+        {ben, action: "agent.serve", resource: {:agent, id}}
+      ])
+
+  The authorizer gets the requests together in `c:authorize_many/2`, so it can read what they
+  need at once, however many scopes there are.
+  """
+  @spec authorize_many([{Scope.t(), keyword()}]) :: [:ok | {:error, :forbidden | :not_found}]
+  def authorize_many([]), do: []
+
+  def authorize_many([{%Scope{wardrik: %{authorizer: {module, opts}}}, _fields} | _rest] = pairs) do
+    requests = Enum.map(pairs, fn {scope, fields} -> build_request(scope, fields) end)
+    decide(module, requests, opts)
+  end
+
+  def authorize_many([{%Scope{wardrik: instance}, _fields} | _rest] = pairs) do
+    wardrik = Wardrik.Instance.fetch!(instance)
+
+    pairs
+    |> Enum.map(fn {scope, fields} -> {%{scope | wardrik: wardrik}, fields} end)
+    |> authorize_many()
+  end
+
   defp build_request(scope, fields) do
     {context, fields} = Keyword.pop(fields, :context, %{})
 

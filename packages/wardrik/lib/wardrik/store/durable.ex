@@ -22,6 +22,13 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     an agent after each step of a long conversation therefore writes only the last page or two,
     not the whole conversation again.
 
+    A save that the store fails, as when every connection to it stays busy, is tried again up to
+    three times, after waits that double from about a second up to four seconds. DurableServer
+    stops the agent only if the last try fails too, since a save it can't make is a lost change.
+    The agent waits meanwhile, so a busy store slows agents down instead of stopping them. A save
+    that conflicts with another write isn't tried again. A page that a failed save wrote, or that
+    the store failed to remove, stays in the store until the agent is discarded.
+
     Listings name each saved state and its version, without the state itself. DurableServer's
     discovery then reads only the states it might start, and doesn't read sleeping agents again
     until they change.
@@ -40,6 +47,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     require Logger
 
     @max_retries 5
+    @retries [attempts: 3, max_wait: 4_000]
     @page_size 16
     @pages "$pages"
 
@@ -98,7 +106,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     @impl DurableServer.StorageBackend
     def put_object(store, key, data, opts) do
       with {:ok, put_opts} <- condition(opts),
-           {:ok, vsn} <- save(store, key, data, put_opts) do
+           {:ok, vsn} <- save_retrying(store, key, data, put_opts) do
         {:ok, %{body: data, etag: etag(vsn)}}
       end
     end
@@ -138,6 +146,28 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     @impl DurableServer.StorageBackend
     def decode(_store, data), do: body(data)
 
+    defp save_retrying(store, key, data, put_opts) do
+      @retries
+      |> WardrikCore.Retry.run(fn -> save(store, key, data, put_opts) end,
+        transient: &transient/1,
+        announce: &announce(key, &1)
+      )
+      |> take_answer()
+    end
+
+    defp transient({:error, :conflict}), do: nil
+    defp transient({:error, reason}), do: reason
+    defp transient({:ok, _vsn}), do: nil
+
+    defp announce(key, retry) do
+      Logger.warning(
+        "Retrying the save of #{key} in #{retry.wait_ms} ms, try #{retry.attempt} of #{retry.attempts}: #{inspect(retry.reason)}"
+      )
+    end
+
+    defp take_answer({:ok, answer}), do: answer
+    defp take_answer({:spent, answer, _tries}), do: answer
+
     defp save(store, key, data, put_opts) do
       {value, pages} =
         data
@@ -145,12 +175,13 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
         |> split_pages(%{})
 
       kept = read_hashes(store, key)
-      write_pages(store, key, Map.drop(pages, kept))
       unused = kept -- Map.keys(pages)
 
-      store
-      |> Wardrik.Store.put(key, value, put_opts)
-      |> drop_unused(store, key, unused)
+      with :ok <- write_pages(store, key, Map.drop(pages, kept)),
+           {:ok, vsn} <- Wardrik.Store.put(store, key, value, put_opts) do
+        _dropped = drop_unused(store, key, unused)
+        {:ok, vsn}
+      end
     end
 
     defp read_hashes(store, key) do
@@ -163,26 +194,24 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     defp write_pages(store, key, pages) do
       paged = pages(store)
 
-      for {hash, items} <- pages do
-        page = page_key(key, hash)
-        {:ok, _vsn} = Wardrik.Store.put(paged, page, items)
-      end
-
-      :ok
+      Enum.reduce_while(pages, :ok, fn {hash, items}, :ok ->
+        case Wardrik.Store.put(paged, page_key(key, hash), items) do
+          {:ok, _vsn} -> {:cont, :ok}
+          {:error, reason} -> {:halt, {:error, reason}}
+        end
+      end)
     end
 
-    defp drop_unused({:ok, _vsn} = saved, store, key, hashes) do
+    defp drop_unused(store, key, hashes) do
       paged = pages(store)
 
-      for hash <- hashes do
-        page = page_key(key, hash)
-        :ok = Wardrik.Store.delete(paged, page)
-      end
-
-      saved
+      Enum.reduce_while(hashes, :ok, fn hash, :ok ->
+        case Wardrik.Store.delete(paged, page_key(key, hash)) do
+          :ok -> {:cont, :ok}
+          {:error, reason} -> {:halt, {:error, reason}}
+        end
+      end)
     end
-
-    defp drop_unused(failed, _store, _key, _hashes), do: failed
 
     defp drop_all_pages(store, key) do
       paged = pages(store)

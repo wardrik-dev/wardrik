@@ -61,6 +61,7 @@ defmodule Wardrik.EventLog.Audit do
   defp reading(settings) do
     %{
       store: settings.audit,
+      heads: settings.heads,
       deployment: settings.deployment,
       source: CloudEvent.audit_source(settings.deployment),
       subject: "audit"

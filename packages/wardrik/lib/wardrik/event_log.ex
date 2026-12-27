@@ -28,6 +28,11 @@ defmodule Wardrik.EventLog do
   `subscribe/2` also takes `:all`, for every agent's events as they happen. To ship every event
   out, to your warehouse or tracing, give the events a `Wardrik.Sink`.
 
+  If the store can't keep an event, the event log logs an error and still sends the event to the
+  processes that follow the log, without a sequence number, as it sends message deltas. A stream
+  that waits for the end of a run therefore still ends. A later read of the log doesn't have the
+  event.
+
   Every function raises `ArgumentError` if `name` isn't started.
   """
 
@@ -184,7 +189,8 @@ defmodule Wardrik.EventLog do
   @doc "Returns the cursor after the last event. Pass it as `:after` to read only newer events."
   @spec head(atom(), resources()) :: String.t()
   def head(events, resources) do
-    settings(events).store
+    events
+    |> settings()
     |> Reader.head(resources)
     |> Cursor.encode()
   end
@@ -595,6 +601,8 @@ defmodule Wardrik.EventLog do
         Logger.error(
           "Couldn't keep #{cloud_event["type"]} for #{inspect(log)}: #{inspect(reason)}"
         )
+
+        Subscribers.publish(settings.group, log, cloud_event)
     end
   end
 

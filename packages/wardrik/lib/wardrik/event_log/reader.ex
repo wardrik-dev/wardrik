@@ -29,11 +29,11 @@ defmodule Wardrik.EventLog.Reader do
   defp logs(store, agent), do: Log.logs(store, agent)
 
   @doc "Returns the cursor at the end of the logs `resources` cover."
-  @spec head(Wardrik.Store.t(), Wardrik.EventLog.resources()) :: Cursor.t()
-  def head(store, resources) do
-    store
+  @spec head(map(), Wardrik.EventLog.resources()) :: Cursor.t()
+  def head(settings, resources) do
+    settings.store
     |> list_covered_logs(resources)
-    |> Map.new(fn log -> {log, Log.last(store, log)} end)
+    |> Map.new(fn log -> {log, Log.last(settings.store, log, heads: settings.heads)} end)
   end
 
   @doc """
@@ -75,7 +75,7 @@ defmodule Wardrik.EventLog.Reader do
 
     tops =
       case Keyword.fetch!(args, :before) do
-        nil -> Map.new(logs, &{&1, Log.last(settings.store, &1)})
+        nil -> Map.new(logs, &{&1, Log.last(settings.store, &1, heads: settings.heads)})
         cursor -> Map.new(logs, &{&1, Map.get(cursor, &1, 0)})
       end
 

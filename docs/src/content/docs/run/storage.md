@@ -25,6 +25,12 @@ storage:
 - The daemon creates its table on startup.
 - Use the primary, not a replica.
 - Add `?ssl=true` for TLS.
+- The daemon keeps 10 connections open unless the URL sets `pool_size`, as in
+  `?pool_size=20`. Keep the total across nodes below the database's `max_connections`.
+- When every connection is busy, a query waits for one. A query fails only after queries have
+  waited longer than `queue_target` milliseconds throughout `queue_interval` milliseconds, and it
+  has waited twice `queue_target` itself. These are 1000 and 5000 unless the URL sets them, as in
+  `?queue_target=2000&queue_interval=10000`.
 - `${NAME}` here resolves from the environment or the env file, not the vault.
 
 ## In S3
