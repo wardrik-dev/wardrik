@@ -134,6 +134,57 @@ defmodule Wardrik.WorkersTest do
     assert Wardrik.Tool.annotation(tool, :labels) == []
   end
 
+  test "keeps a worker's place when it lists its tools again", %{wardrik: wardrik} do
+    test = self()
+    scope = build_limited_scope(wardrik, "acme/@shop", roles: [:worker], agents_of: ["acme"])
+
+    shop =
+      spawn_link(fn ->
+        :ok = Wardrik.Workers.offer(scope, [@lookup])
+        send(test, {:offered, self()})
+
+        receive do
+          :again -> :ok = Wardrik.Workers.offer(scope, [@lookup])
+        end
+
+        send(test, {:offered, self()})
+
+        receive do
+          :stop -> :ok
+        end
+      end)
+
+    assert_receive {:offered, ^shop}
+    worker(wardrik, "acme/@other", ["acme"], [%{@lookup | "description" => "Mine."}])
+    send(shop, :again)
+    assert_receive {:offered, ^shop}
+
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    assert tool.description =~ "Looks an order up."
+  end
+
+  test "offers without copying the other workers' tools into the offering process", %{
+    wardrik: wardrik
+  } do
+    long = %{@lookup | "description" => String.duplicate("Looks an order up. ", 200)}
+
+    for n <- 1..200 do
+      worker(wardrik, "acme/@shop#{n}", ["acme"], [long])
+    end
+
+    test = self()
+    scope = build_limited_scope(wardrik, "acme/@new", roles: [:worker], agents_of: ["acme"])
+
+    spawn_link(fn ->
+      :ok = Wardrik.Workers.offer(scope, [@lookup])
+      {:total_heap_size, words} = Process.info(self(), :total_heap_size)
+      send(test, {:heap, words})
+    end)
+
+    assert_receive {:heap, words}
+    assert words < 20_000
+  end
+
   test "gates a tool unless it's read-only, and labels only open-world tools unless told not to trust workers",
        %{wardrik: wardrik} do
     changing = %{@lookup | "annotations" => %{}}

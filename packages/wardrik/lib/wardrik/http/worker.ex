@@ -28,6 +28,10 @@ defmodule Wardrik.HTTP.Worker do
       changes things.
     * Wardrik pings every `:keepalive` milliseconds and authenticates again. It closes with `1008`
       if that fails.
+    * Each ping also collects the connection's garbage. The connection process keeps what its last
+      message left, such as a large call result, until it collects, and a process that waits
+      collects only when it hibernates. The ping and its pong come at least every `:keepalive`
+      milliseconds, so the connection never waits long enough to hibernate.
   """
 
   @behaviour WebSock
@@ -86,6 +90,7 @@ defmodule Wardrik.HTTP.Worker do
   def handle_info(_message, state), do: {:ok, state}
 
   defp ping(state) do
+    :erlang.garbage_collect()
     keep_alive(state)
     {:push, {:ping, ""}, state}
   end

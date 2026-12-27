@@ -15,6 +15,10 @@
   whole ID, as `shop-customers/@cust_42`. A call that acts for someone outside the token's org,
   such as an admin who asked the agent, keeps the whole ID. A worker that connects with a `user:`
   token still gets the whole ID. See wardrik 0.1.29.
+- An idle tool worker connection holds about 10 KB, down from 1.9 MB at 1,000 workers and more as
+  workers were added, so 10,000 workers no longer run a 16 GB container out of memory. A worker's
+  WebSocket and an event stream also no longer keep a copy of the daemon's options. See wardrik's
+  changelog.
 
 ## 0.1.41 (2026-12-27)
 

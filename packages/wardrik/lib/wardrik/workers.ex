@@ -77,12 +77,20 @@ defmodule Wardrik.Workers do
 
   @doc """
   Offers tools, in MCP's `tools/list` shape, from the calling process until it exits.
+
+  Where workers of several principals offer a tool of the same name, the agent gets the tool of
+  the worker that offered first. The calling process keeps the time of its first offer, so an
+  offer that lists its tools again keeps that place. Reading the group's members to find that
+  time would copy every worker's tools into the calling process.
   """
   @spec offer(Scope.t(), term()) :: :ok | {:error, term()}
   def offer(%Scope{wardrik: instance} = scope, listed) do
-    group = group(instance)
-    meta = %{scope: %{scope | wardrik: Instance.name(instance)}, tools: readable(listed)}
-    Group.join(group, @group, Map.put(meta, :since, since(group)))
+    name = Instance.name(instance)
+    meta = %{scope: %{scope | wardrik: name}, tools: readable(listed), since: keep_since(name)}
+
+    name
+    |> group()
+    |> Group.join(@group, meta)
   end
 
   @doc "Answers `call` with the worker's JSON-RPC `tools/call` response."
@@ -174,13 +182,11 @@ defmodule Wardrik.Workers do
 
   defp read_max_result_bytes(_tool), do: %{}
 
-  defp since(group) do
-    members = Group.local_members(group, @group)
-
-    case List.keyfind(members, self(), 0) do
-      {_worker, %{since: since}} -> since
-      nil -> System.system_time()
-    end
+  defp keep_since(name) do
+    key = {__MODULE__, name, :since}
+    since = Process.get(key, System.system_time())
+    Process.put(key, since)
+    since
   end
 
   defp handle_offer(wardrik, id) do
@@ -200,19 +206,17 @@ defmodule Wardrik.Workers do
           tool <- tools,
           do: %{worker: worker, principal: scope.principal.id, since: since, tool: tool}
 
-    Enum.filter(offers, &first_offered?(&1, offers))
+    offers
+    |> Enum.group_by(fn offer -> offer.tool["name"] end)
+    |> Enum.flat_map(fn {_name, same} -> keep_first_principal(same) end)
   end
 
   defp serve_request(wardrik, scope, id),
     do: {%{scope | wardrik: wardrik}, action: "agent.serve", resource: {:agent, id}}
 
-  defp first_offered?(offer, offers) do
-    first =
-      offers
-      |> Enum.filter(fn other -> other.tool["name"] == offer.tool["name"] end)
-      |> Enum.min_by(fn other -> {other.since, other.principal} end)
-
-    first.principal == offer.principal
+  defp keep_first_principal(offers) do
+    first = Enum.min_by(offers, fn offer -> {offer.since, offer.principal} end)
+    Enum.filter(offers, fn offer -> offer.principal == first.principal end)
   end
 
   defp tool(wardrik, name, [first | _rest] = offers) do
