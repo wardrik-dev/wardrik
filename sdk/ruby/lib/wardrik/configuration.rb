@@ -29,6 +29,18 @@ module Wardrik
     # @return [Array<Class>] the tool classes the worker offers
     attr_writer :tools
 
+    # @return [#wrap, nil] what each call runs inside, as a job or a request does. In a Rails app,
+    #   the app's reloader, so each call returns its database connections and resets
+    #   `ActiveSupport::CurrentAttributes`.
+    attr_accessor :executor
+
+    # @return [#call, nil] what gets each exception that a call raises and that no
+    #   Tool.rescue_from handler catches, with the exception and the Wardrik::ToolCall. In a Rails
+    #   app, it reports to `Rails.error`.
+    #
+    #   config.on_error = ->(error, context) { warn "#{error.message} #{context.to_h}" }
+    attr_accessor :on_error
+
     def initialize
       @name = "wardrik-ruby"
       @shutdown_timeout = 25
@@ -37,6 +49,13 @@ module Wardrik
     # @return [Logger]
     def logger
       @logger ||= Logger.new($stderr, progname: "wardrik")
+    end
+
+    # Runs the block inside #executor, if there is one.
+    #
+    # @api private
+    def wrap(&)
+      executor ? executor.wrap(&) : yield
     end
 
     # The tool classes the worker offers: those set with `tools=`, or else every Wardrik::Tool
@@ -70,7 +89,7 @@ module Wardrik
     #
     # @return [Wardrik::Client]
     def client
-      @client ||= Client.new(url: config.url, token: config.token, name: config.name)
+      @client ||= Client.new(url: config.url, token: config.token, name: config.name, default_tools: -> { config.tools })
     end
 
     # @return [Logger]

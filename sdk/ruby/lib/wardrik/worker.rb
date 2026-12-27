@@ -175,11 +175,16 @@ module Wardrik
 
         meta = params["_meta"] || {}
         arguments = params["arguments"] || {}
-        context = ToolCall.new(id: meta["idempotencyKey"], name: params["name"], arguments: arguments, agent: meta["agent"], run: meta["run"])
+        context = ToolCall.new(id: meta["idempotencyKey"], name: params["name"], arguments: arguments, agent: meta["agent"], run: meta["run"],
+          conversation: meta["conversation"], user: meta["principal"], metadata: read_metadata(meta), confirmed: meta["confirmed"] == true)
         @lock.synchronize do
           @calls[id] = context
           @threads[id] = Thread.new { answer(id, tool, arguments, context) }
         end
+      end
+
+      def read_metadata(meta)
+        meta["metadata"].is_a?(Hash) ? meta["metadata"] : {}
       end
 
       def answer(id, tool, arguments, context)
@@ -196,7 +201,9 @@ module Wardrik
 
       def report(context, result, seconds)
         milliseconds = (seconds * 1000).round
-        if result["isError"]
+        if result.dig("_meta", "confirmation")
+          @logger&.info { "#{context.name} waits for a person to confirm it." }
+        elsif result["isError"]
           @logger&.warn { "#{context.name} failed in #{milliseconds} ms: #{result.dig("content", 0, "text")}" }
         else
           @logger&.info { "#{context.name} answered in #{milliseconds} ms." }

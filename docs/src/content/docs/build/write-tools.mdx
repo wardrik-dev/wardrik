@@ -1,6 +1,6 @@
 ---
 title: Write tools
-description: "Define a tool's arguments, result and errors, scope data by agent, report cost, and make calls safe to retry."
+description: "Define a tool's arguments, result and errors, scope data by agent, deny or confirm a call, report cost, and make calls safe to retry."
 sidebar:
   order: 3.2
 ---
@@ -19,7 +19,7 @@ wardrik.tool({
   description: "Find the order associated with a Stripe payment intent, including items, address, and dates.",
   input: z.object({ payment_intent: z.string().describe("Stripe payment intent ID, such as pi_123") }),
   readOnly: true,
-  run: ({ payment_intent }) => orders.byPaymentIntent(payment_intent),
+  execute: ({ payment_intent }) => orders.byPaymentIntent(payment_intent),
 });
 ```
 
@@ -66,7 +66,8 @@ end
 | `input` | a `zod` object schema for the arguments; `.describe()` documents a field for the model |
 | `readOnly` | marks the tool as read-only, removing the default approval requirement; explicit policy rules still apply |
 | `idempotent` | safe to retry with the same idempotency key without repeating its effects |
-| `run` | the function; receives the arguments and `{ agent, run, idempotencyKey, signal, cost }` |
+| `before` | functions that run before `execute`, such as rules that deny or confirm a call |
+| `execute` | the function; receives the arguments and the call's `context`, with `agent`, `run`, `idempotencyKey`, `signal` and `cost` |
 
 </TabItem>
 <TabItem label="Python">
@@ -79,6 +80,7 @@ end
 | the parameters | the arguments; annotate each one, and use Pydantic's `Field` to document it for the model |
 | `read_only` | marks the tool as read-only, removing the default approval requirement; explicit policy rules still apply |
 | `idempotent` | safe to retry with the same idempotency key without repeating its effects |
+| `before` | functions that run before the tool, such as rules that deny or confirm a call |
 | a parameter annotated with `ToolContext` | receives the call's `agent`, `run`, `idempotency_key`, `cancelled` and `cost`; the model doesn't see it |
 
 An argument with a default is optional. The function can be `async`. A function that isn't `async`
@@ -119,7 +121,7 @@ Throw an error, or raise an exception in Python and Ruby, to fail the call. Incl
 <TabItem label="TypeScript">
 
 ```ts
-run: async ({ order_id }) => {
+execute: async ({ order_id }) => {
   const order = await orders.find(order_id);
   if (!order) throw new Error(`No order ${order_id}. Order IDs look like ord_1234.`);
   return { id: order.id, status: order.status };
@@ -167,7 +169,7 @@ end
 <TabItem label="TypeScript">
 
 ```ts
-run: (_args, { agent }) => db.orders.where({ agent }),
+execute: (_args, context) => db.orders.where({ agent: context.agent }),
 ```
 
 </TabItem>
@@ -199,6 +201,356 @@ end
 </TabItem>
 </Tabs>
 
+## Deny or confirm a call
+
+A tool can refuse a call, or have a person confirm the call before the tool acts. `deny` ends the
+call, and the model reads the reason as the call's denial. `confirm` ends the call the first time,
+and the call waits for a person. Write these rules as a function of their own, and run it before
+the tool:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+import type { ToolContext } from "@wardrik/sdk";
+
+const refund = z.object({ orderId: z.string(), amount: z.number() });
+
+function refundLimits({ orderId, amount }: z.infer<typeof refund>, context: ToolContext) {
+  if (amount > 5_000) context.deny("Refunds over $5,000 aren't allowed.");
+  if (amount > 500) context.confirm(`Refund $${amount} on ${orderId}?`);
+}
+
+wardrik.tool({
+  name: "refund_order",
+  description: "Refund part of an order.",
+  input: refund,
+  before: [refundLimits],
+  execute: ({ orderId, amount }, context) =>
+    payments.refund({ orderId, amount }, { idempotencyKey: context.idempotencyKey }),
+});
+```
+
+The functions in `before` run in order, with the same arguments and context as `execute`. Several
+tools can list the same function.
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+def refund_limits(order_id: str, amount: float, context: ToolContext) -> None:
+    if amount > 5000:
+        context.deny("Refunds over $5,000 aren't allowed.")
+    if amount > 500:
+        context.confirm(f"Refund ${amount:g} on {order_id}?")
+
+
+@wardrik.tool(before=[refund_limits])
+def refund_order(order_id: str, amount: float, context: ToolContext) -> dict[str, Any]:
+    """Refund part of an order."""
+    return payments.refund(order_id, amount, idempotency_key=context.idempotency_key)
+```
+
+The functions in `before` run in order, with the arguments that each names. Several tools can list
+the same function.
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+class RefundOrder < ApplicationTool
+  description "Refund part of an order."
+  before_execute :refund_limits
+
+  def execute(order_id:, amount:)
+    Payments.refund(order_id:, amount:, idempotency_key: context.id)
+  end
+
+  private
+
+  def refund_limits
+    deny "Refunds over $5,000 aren't allowed." if arguments[:amount] > 5_000
+    confirm "Refund $#{arguments[:amount]} on #{arguments[:order_id]}?" if arguments[:amount] > 500
+  end
+end
+```
+
+`before_execute` runs before `execute`. A module can add the same hook to several tools.
+
+</TabItem>
+</Tabs>
+
+- `deny` and `confirm` also work inside the tool's own function.
+- Code before `confirm` runs on both runs. Call `confirm` before the tool changes anything.
+- The agent's policy decides first. A tool can ask where the policy allows the call. A tool can't
+  skip the policy's ask or denial.
+
+### What happens when a tool confirms
+
+A person asks the agent to refund $600 on order ord_12:
+
+1. The model calls `refund_order` with `ord_12` and `600`.
+2. The rule calls `confirm`, so the refund doesn't run. The call waits.
+3. The reply comes back with the status `waiting`, and one interrupt whose message is
+   "Refund $600 on ord_12?".
+4. A person approves the interrupt.
+5. The deployment sends the call again, with the same ID and idempotency key, marked confirmed.
+   `confirm` returns, and the refund runs once.
+6. The model reads the refund's result, and answers the person.
+
+If the person denies the interrupt instead, the refund never runs. The model reads the person's
+reason as the call's denial, and tells the person what happened.
+
+### How your app handles it
+
+Read the reply's status. When it is `waiting`, show each interrupt's message to the person who
+decides, then approve or deny the interrupt:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+const reply = await agent.reply("Refund $600 on order ord_12.");
+
+if (reply.status === "waiting") {
+  for (const interrupt of reply.interrupts) {
+    const approved = await askPerson(interrupt.message);
+    if (approved) await agent.approve(interrupt.id);
+    else await agent.deny(interrupt.id, { reason: "The person denied it." });
+  }
+}
+```
+
+`askPerson` stands for your app's own screen, which returns whether the person approved.
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+reply = await agent.reply(content="Refund $600 on order ord_12.")
+
+if reply.status == "waiting":
+    for interrupt in reply.interrupts:
+        if await ask_person(interrupt["message"]):
+            await agent.approve(interrupt["id"])
+        else:
+            await agent.deny(interrupt["id"], reason="The person denied it.")
+```
+
+`ask_person` stands for your app's own screen, which returns whether the person approved.
+
+</TabItem>
+<TabItem label="Ruby">
+
+A Rails app reads the waiting calls from the deployment, shows each one with Approve and Deny
+buttons, and answers through the conversation's agent. The app keeps only the deployment's agent
+and conversation IDs, so a call that someone answers in the dashboard or in Slack shows as
+answered on the next page load. An app can still save messages for its own needs, such as search,
+analytics or retention, but chat and approvals don't need them.
+
+```erb
+<% @conversation.wardrik.read.interrupts.each do |interrupt| %>
+  <p><%= interrupt.message %></p>
+  <%= button_to "Approve", approve_conversation_interrupt_path(@conversation, interrupt.id) %>
+  <%= button_to "Deny", deny_conversation_interrupt_path(@conversation, interrupt.id) %>
+<% end %>
+```
+
+```ruby
+class InterruptsController < ApplicationController
+  before_action :find_conversation
+
+  def approve
+    @conversation.wardrik.approve(params[:id])
+    head :no_content
+  end
+
+  def deny
+    @conversation.wardrik.deny(params[:id], reason: "The person denied it.")
+    head :no_content
+  end
+
+  private
+
+  def find_conversation
+    @conversation = current_user.conversations.find(params[:conversation_id])
+  end
+end
+```
+
+`Conversation#wardrik` returns `client.agent(agent.wardrik_id, conversation: wardrik_id)`, for the
+deployment's agent and conversation whose IDs the app's records keep.
+
+The
+[Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
+does this end to end: several agents for each person, a conversation's history and waiting calls
+read from the deployment, replies streamed with Turbo, the tool worker with a tool that confirms,
+and tests.
+
+</TabItem>
+</Tabs>
+
+After an approval or a denial, the run carries on. Follow it to read the answer, or wait for the
+next reply. Your app doesn't have to build this screen: the dashboard, Slack and the deployment's
+other approval surfaces show the same card, and the same people can approve it there.
+
+### Govern a tool that your app doesn't run
+
+You can't add `confirm` or `deny` to a tool that your app doesn't run, such as a tool of an MCP
+server. Wrap the service in a worker tool of your own instead. The worker tool calls the service
+and holds the rules, and the agent's `tools` list your tool instead of the service's:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+const invoice = z.object({ customerId: z.string(), amount: z.number() });
+
+function invoiceLimits({ amount }: z.infer<typeof invoice>, context: ToolContext) {
+  if (amount > 1_000) context.confirm(`Send an invoice for $${amount}?`);
+}
+
+wardrik.tool({
+  name: "send_invoice",
+  description: "Send a customer an invoice.",
+  input: invoice,
+  before: [invoiceLimits],
+  execute: ({ customerId, amount }, context) =>
+    billing.sendInvoice({ customerId, amount }, { idempotencyKey: context.idempotencyKey }),
+});
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+def invoice_limits(amount: float, context: ToolContext) -> None:
+    if amount > 1000:
+        context.confirm(f"Send an invoice for ${amount:g}?")
+
+
+@wardrik.tool(before=[invoice_limits])
+def send_invoice(customer_id: str, amount: float, context: ToolContext) -> dict[str, Any]:
+    """Send a customer an invoice."""
+    return billing.send_invoice(customer_id, amount, idempotency_key=context.idempotency_key)
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+class SendInvoice < ApplicationTool
+  description "Send a customer an invoice."
+  before_execute :invoice_limits
+
+  def execute(customer_id:, amount:)
+    Billing.send_invoice(customer_id:, amount:, idempotency_key: context.id)
+  end
+
+  private
+
+  def invoice_limits
+    confirm "Send an invoice for $#{arguments[:amount]}?" if arguments[:amount] > 1_000
+  end
+end
+```
+
+</TabItem>
+</Tabs>
+
+## What a call carries
+
+Besides `agent`, a tool's context has the call's ID, its conversation, the person or principal the
+call acts for, and the metadata that your app attached to the message that started the run:
+
+| Field | What it is |
+| --- | --- |
+| `id` | The call's ID. It stays the same when the call runs again. |
+| `conversation` | The conversation's ID, or none for the agent's main conversation. |
+| `user` | The ID of the person or principal that the call acts for, such as the person that your app acts for with an app token. |
+| `metadata` | The `metadata` of the message that started the run. The model doesn't read it. |
+| `confirmed` | True when a person approved the call's `confirm`. In Ruby, `confirmed?`. |
+
+Send `metadata` with the message, such as the ID of the account that the person works in:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+await agent.reply({ content: "Refund order A1.", metadata: { accountId: "acct_7" } });
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+await agent.reply(content="Refund order A1.", metadata={"account_id": "acct_7"})
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+agent.reply("Refund order A1.", metadata: {account_id: "acct_7"})
+```
+
+In Ruby, `context.metadata` has Symbol keys.
+
+</TabItem>
+</Tabs>
+
+## Test a tool
+
+Each SDK calls a tool in a test without a server, and returns what the call came to. Pass
+`confirmed` to run the call as it runs after a person approves it:
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+import { callTool } from "@wardrik/sdk/testing";
+
+await callTool(refundOrder, { orderId: "A1", amount: 600 });
+// { status: "confirm", message: "Refund $600 on A1?" }
+await callTool(refundOrder, { orderId: "A1", amount: 600 }, { confirmed: true });
+// { status: "ok", value: ... }
+```
+
+Pass the tool's definition, the object that you give `wardrik.tool`.
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from wardrik.testing import ConfirmOutcome, call_tool
+
+assert call_tool(refund_order, order_id="A1", amount=600) == ConfirmOutcome(
+    message="Refund $600 on A1?"
+)
+assert call_tool(refund_order, confirmed=True, order_id="A1", amount=600).status == "ok"
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+require "wardrik/rspec"
+
+RSpec.describe RefundOrder do
+  it "asks before a large refund" do
+    expect(RefundOrder).to confirm_call(order_id: "A1", amount: 600).with_text("Refund $600 on A1?")
+    expect(RefundOrder).to deny_call(order_id: "A1", amount: 6_000).with_reason(/aren't allowed/)
+    expect(call_tool(RefundOrder, confirmed: true, order_id: "A1", amount: 600)).to be_ok
+  end
+end
+```
+
+With Minitest, `require "wardrik/minitest"` adds `assert_confirms`, `assert_denies` and
+`call_tool`.
+
+</TabItem>
+</Tabs>
+
 ## Cost
 
 Call `cost` with a paid API's cost in US dollars. The cost counts toward the agent's
@@ -208,9 +560,9 @@ Call `cost` with a paid API's cost in US dollars. The cost counts toward the age
 <TabItem label="TypeScript">
 
 ```ts
-run: async ({ email }, { cost }) => {
+execute: async ({ email }, context) => {
   const found = await enrich.lookup(email);
-  cost(0.01);
+  context.cost(0.01);
   return found;
 },
 ```
@@ -258,8 +610,8 @@ wardrik.tool({
   description: "Refund an order in full.",
   input: z.object({ orderId: z.string() }),
   idempotent: true,
-  run: ({ orderId }, { idempotencyKey }) =>
-    stripe.refunds.create({ payment_intent: orderId }, { idempotencyKey }),
+  execute: ({ orderId }, context) =>
+    stripe.refunds.create({ payment_intent: orderId }, { idempotencyKey: context.idempotencyKey }),
 });
 ```
 

@@ -1,9 +1,9 @@
 <h1>Live reply</h1>
 <p>This page streams the reply straight from the server, with no job and no Action Cable.</p>
 
-<div data-controller="live" data-live-url-value="<%= live_reply_path %>">
+<div data-controller="live" data-live-url-value="<%= conversation_live_reply_path(@conversation) %>">
   <form data-action="submit->live#ask">
-    <textarea name="content" rows="2" required placeholder="Ask the assistant" data-live-target="input"></textarea>
+    <textarea name="content" rows="2" required placeholder="Ask <%= @conversation.agent.name %>" data-live-target="input"></textarea>
     <button type="submit">Send</button>
   </form>
   <div class="message assistant"><div class="content" data-live-target="output"></div></div>

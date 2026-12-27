@@ -76,7 +76,7 @@ wardrik.tool({
   description: "List the customer's orders.",
   input: z.object({}),
   readOnly: true,
-  run: async (_args, { agent }) => db.orders.where({ customer: (await customerOf(agent)).id }),
+  execute: async (_args, context) => db.orders.where({ customer: (await customerOf(context.agent)).id }),
 });
 
 wardrik.tool({
@@ -84,9 +84,9 @@ wardrik.tool({
   description: "Refund part or all of one of the customer's orders, in US dollars.",
   input: z.object({ order_id: z.string(), amount: z.number().positive() }),
   idempotent: true,
-  run: async ({ order_id, amount }, { agent, idempotencyKey }) => {
-    const customer = (await customerOf(agent)).id;
-    return payments.refund({ order_id, customer, amount }, { idempotencyKey });
+  execute: async ({ order_id, amount }, context) => {
+    const customer = (await customerOf(context.agent)).id;
+    return payments.refund({ order_id, customer, amount }, { idempotencyKey: context.idempotencyKey });
   },
 });
 

@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- `Wardrik.client.work` offers the tools that `Wardrik.config.tools` returns, as the docs say. Before,
+  it offered only the tools added with `with_tools` or `tool`, so a script that called it directly
+  offered none.
+- A tool can `deny` a call, or `confirm` it with a person first, from `execute` or from the new
+  `before_execute`, `around_execute` and `after_execute` hooks, which also take `if:`, `unless:`
+  and `skip_*_execute`. `arguments` returns the call's arguments, and `context` adds
+  `conversation`, `user`, `metadata`, `confirmed?`, `logger` and `to_h`. `agent.reply` and
+  `agent.stream` take `metadata:` for your app's own tools. `requires_approval` with a block
+  confirms the calls that the block picks.
+- `require "wardrik/rspec"` adds `confirm_call`, `deny_call`, `succeed_with` and `call_tool`, and
+  `require "wardrik/minitest"` adds `assert_confirms`, `assert_denies` and `call_tool`.
+  `rails generate wardrik:tool` writes a spec or a test.
+- In a Rails app, each call runs inside the app's reloader, an uncaught error is reported to
+  `Rails.error`, each call is instrumented as `execute.wardrik`, and `config.wardrik` sets the
+  gem's settings. `on_error` and `executor` set the same outside Rails.
+- `Tool#call` runs a tool's hooks and `rescue_from` handlers.
+- The 400, 401 and 403 errors are `InvalidRequestError`, `UnauthorizedError` and `ForbiddenError`,
+  the API's own error types, as in the Python SDK. `BadRequestError`, `AuthenticationError` and
+  `PermissionDeniedError` still work.
 - Tool classes: subclass `Wardrik::Tool`, describe the tool with `description` and `parameter`,
   and define `execute`. `read_only`, `idempotent`, `title`, `timeout` and `max_result_bytes` set
   what the deployment reads about a tool, and `context` returns the call inside `execute`. Rails

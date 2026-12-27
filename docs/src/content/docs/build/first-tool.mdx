@@ -65,12 +65,12 @@ wardrik.tool({
     status: z.enum(["investigating", "identified", "monitoring", "resolved"]),
     body: z.string().describe("The first update, in plain words"),
   }),
-  run: async (incident, { signal }) => {
+  execute: async (incident, context) => {
     const response = await fetch(`https://api.statuspage.io/v1/pages/${page}/incidents`, {
       method: "POST",
       headers: { authorization: `OAuth ${key}`, "content-type": "application/json" },
       body: JSON.stringify({ incident }),
-      signal,
+      signal: context.signal,
     });
     if (!response.ok) throw new Error(`Statuspage returned HTTP ${response.status}`);
 

@@ -1,0 +1,8 @@
+require "test_helper"
+require "wardrik/minitest"
+
+class <%= tool_class_name %>Test < ActiveSupport::TestCase
+  test "answers a call" do
+    assert call_tool(<%= tool_class_name %>).ok?
+  end
+end

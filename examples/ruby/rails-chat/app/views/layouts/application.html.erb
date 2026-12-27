@@ -8,19 +8,24 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+    <%= yield :head %>
   </head>
 
   <body>
     <header>
       <nav>
-        <%= link_to "Chat", root_path %>
-        <%= link_to "Live", live_path %>
+        <%= link_to "Agents", agents_path %>
       </nav>
       <% if current_user %>
         <span><%= current_user.name %></span>
         <%= button_to "Sign out", session_path, method: :delete %>
       <% end %>
     </header>
-    <main><%= yield %></main>
+    <main>
+      <% if alert %>
+        <p class="alert"><%= alert %></p>
+      <% end %>
+      <%= yield %>
+    </main>
   </body>
 </html>

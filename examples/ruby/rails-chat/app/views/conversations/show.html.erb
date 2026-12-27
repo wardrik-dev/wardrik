@@ -1,0 +1,20 @@
+<% content_for :head do %>
+  <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% end %>
+<%= turbo_stream_from @conversation %>
+
+<h1><%= @conversation.agent.name %></h1>
+<p><%= link_to "Live reply", new_conversation_live_reply_path(@conversation) %></p>
+
+<div id="timeline">
+  <% @items.each do |item| %>
+    <%= render "conversations/items/#{item.kind}", item: item %>
+  <% end %>
+</div>
+<div id="reply" class="message assistant"></div>
+
+<div id="interrupts">
+  <%= render partial: "conversations/interrupt", collection: @interrupts, as: :interrupt, locals: { conversation: @conversation } %>
+</div>
+
+<%= render "messages/form", conversation: @conversation %>

@@ -41,6 +41,24 @@ class WorkerTest < Minitest::Test
     assert_equal({"jsonrpc" => "2.0", "id" => 3, "result" => {"content" => [{"type" => "text", "text" => "1042 for agt_1"}]}}, answer)
   end
 
+  class RefundTool < Wardrik::Tool
+    description "Refunds an order"
+    before_execute { confirm "Refund #{arguments[:order_id]}?" }
+
+    def execute(order_id:) = {order_id:, account: context.metadata[:account], user: context.user, conversation: context.conversation}
+  end
+
+  def test_asks_to_confirm_and_runs_once_the_call_comes_back_confirmed
+    session = Wardrik::Worker::Session.new(@socket, "shop", -> { {"refund" => Wardrik::ToolOffer.new(RefundTool)} })
+    meta = {"idempotencyKey" => "call_1", "principal" => "acme/@ana", "conversation" => "cnv_1", "metadata" => {"account" => "acct_7"}}
+
+    session.receive({"id" => 6, "method" => "tools/call", "params" => {"name" => "refund", "arguments" => {"order_id" => "A1"}, "_meta" => meta}})
+    assert_equal({"isError" => true, "content" => [{"type" => "text", "text" => "Refund A1?"}], "_meta" => {"confirmation" => "Refund A1?"}}, answer["result"])
+
+    session.receive({"id" => 7, "method" => "tools/call", "params" => {"name" => "refund", "arguments" => {"order_id" => "A1"}, "_meta" => meta.merge("confirmed" => true)}})
+    assert_equal({"order_id" => "A1", "account" => "acct_7", "user" => "acme/@ana", "conversation" => "cnv_1"}, answer["result"]["structuredContent"])
+  end
+
   def test_refuses_an_unknown_tool_and_method
     @session.receive({"id" => 4, "method" => "tools/call", "params" => {"name" => "nope"}})
     assert_equal(-32_602, answer["error"]["code"])

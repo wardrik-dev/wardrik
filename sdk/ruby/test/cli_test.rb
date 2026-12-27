@@ -11,16 +11,11 @@ end
 
 class CLITest < Minitest::Test
   class FakeClient
-    attr_reader :tools, :stopped_with
+    attr_reader :stopped_with
 
     def initialize
       @stopped = Queue.new
       @working = Queue.new
-    end
-
-    def with_tools(*tools)
-      @tools = tools.flatten
-      self
     end
 
     def work
@@ -57,7 +52,6 @@ class CLITest < Minitest::Test
       running.join(5)
 
       refute running.alive?
-      assert_equal [Greeting], @client.tools
       assert_equal 7, @client.stopped_with
     end
   end

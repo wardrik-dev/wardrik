@@ -1,0 +1,6 @@
+<div class="message assistant <%= item.status %>">
+  <div class="content"><%= item.steps.select { |step| step.type == "text" }.map(&:text).join("\n\n") %></div>
+  <% if item.status == "failed" %>
+    <div class="status">The agent couldn't answer.</div>
+  <% end %>
+</div>

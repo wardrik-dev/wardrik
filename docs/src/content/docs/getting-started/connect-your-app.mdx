@@ -96,7 +96,7 @@ wardrik.tool({
   description: "Find an order by its number.",
   input: z.object({ number: z.string() }),
   readOnly: true,
-  run: ({ number }) => ({ number, status: "shipped", arrives: "Tuesday" }),
+  execute: ({ number }) => ({ number, status: "shipped", arrives: "Tuesday" }),
 });
 
 const stop = new AbortController();

@@ -28,6 +28,14 @@ class AgentTest < Minitest::Test
     assert_requested :post, "#{URL}/v1/agents/support/messages", body: {content: "What's on fire?", id: "m1"}
   end
 
+  def test_sends_metadata_for_the_apps_own_tools
+    stub_events(started, event("wardrik.run.completed"))
+
+    client.agent("support").reply("Refund order A1.", id: "m1", metadata: {account: "acct_7"})
+
+    assert_requested :post, "#{URL}/v1/agents/support/messages", body: {content: "Refund order A1.", id: "m1", metadata: {account: "acct_7"}}
+  end
+
   def test_replies_waiting_with_the_interrupts
     stub_events(started, event("wardrik.run.interrupted", {"interrupts" => [{"id" => "call_1"}]}))
 

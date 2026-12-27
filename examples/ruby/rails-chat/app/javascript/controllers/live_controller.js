@@ -17,7 +17,7 @@ export default class extends Controller {
     })
     this.source.addEventListener("reply", (message) => {
       const reply = JSON.parse(message.data)
-      if (reply.status === "waiting") this.statusTarget.textContent = "A call waits for a person. Answer it on the Chat page."
+      if (reply.status === "waiting") this.statusTarget.textContent = "A call waits for a person. Answer it on the conversation's page."
       this.source.close()
     })
   }

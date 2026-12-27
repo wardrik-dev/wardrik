@@ -218,8 +218,10 @@ end
 - `execute` returns a String, a Hash, an Array or nil. Raise an exception to fail the call, and
   the model reads its message. `rescue_from` turns an exception into a result instead, and `halt`
   ends the call with a result.
-- `context` returns the call inside `execute`: its `id`, which is also its idempotency key, its
-  `agent` and `run`, and `cost(usd)` to report what it cost.
+- `context` returns the call inside `execute` and its hooks: its `id`, which is also its
+  idempotency key, its `agent`, `conversation` and `run`, `cost(usd)` to report what it cost, and
+  the fields under [Context](#context). `arguments` returns the call's arguments as a frozen Hash
+  with Symbol keys.
 
 These class methods change what the deployment does with a tool:
 
@@ -234,6 +236,190 @@ These class methods change what the deployment does with a tool:
 
 `timeout` and `max_result_bytes` also take plain numbers of seconds and bytes, so the gem needs no
 ActiveSupport.
+
+### Deny or confirm a call
+
+A tool can refuse a call with `deny`, or have a person confirm it first with `confirm`. Keep these
+rules in a `before_execute` hook, apart from what the tool does:
+
+```ruby
+class RefundTool < ApplicationTool
+  description "Refunds part of an order"
+  before_execute :check_limits
+
+  def execute(order_id:, amount:)
+    refund = Refund.create!(order_id:, amount:, idempotency_key: context.id)
+    {refund: refund.id}
+  end
+
+  private
+
+  def check_limits
+    deny "Refunds over $5,000 aren't allowed." if arguments[:amount] > 5_000
+    confirm "Refund $#{arguments[:amount]} on #{arguments[:order_id]}?" if arguments[:amount] > 500
+  end
+end
+```
+
+- `deny(reason)` ends the call. The model reads the reason as the call's denial.
+- `confirm(message)` ends the call the first time, and the call waits for a person, who sees
+  `message` on the same approval card as a policy's ask. If the person approves, the deployment
+  sends the call again with the same `context.id`, `context.confirmed?` is true, and `confirm`
+  returns. If the person denies, the model reads their reason.
+- Code before `confirm` runs on both runs, so call `confirm` before the tool changes anything: in
+  a `before_execute` hook, or at the top of `execute`.
+- The agent's policy decides first. A tool can ask where the policy allows the call, but it can't
+  skip the policy's ask or denial.
+- `deny` and `confirm` work in `execute` and in every hook, and `rescue_from` doesn't catch them.
+- `requires_approval { |amount:, **| amount > 500 }` is a short way to write a hook that confirms
+  when the block returns true.
+
+### Hooks
+
+`before_execute`, `around_execute` and `after_execute` run code around `execute`, as Active Job's
+`before_perform`, `around_perform` and `after_perform` run around `perform`:
+
+```ruby
+class ApplicationTool < Wardrik::Tool
+  around_execute :in_account, if: -> { context.metadata[:account_id] }
+  after_execute { context.logger.info("#{name} answered #{context.id}") }
+
+  private
+
+  def in_account(&)
+    Current.set(account: Account.find(context.metadata[:account_id]), &)
+  end
+end
+```
+
+- Each hook takes method names or a block, and `if:` or `unless:` with a method name or a proc.
+- Hooks run in the order they're declared, and a subclass inherits its parent's.
+  `skip_before_execute :name`, `skip_around_execute` and `skip_after_execute` remove one.
+- An around hook runs the rest of the call when it yields. If an around hook doesn't yield, or a
+  before hook calls `throw :abort`, the call is denied.
+- After hooks run only when `execute` returns. They don't run for a call that was denied, that
+  waits for a person, or that raised.
+
+A module can add hooks to every tool that includes it, with `ActiveSupport::Concern`:
+
+```ruby
+module BusinessHours
+  extend ActiveSupport::Concern
+
+  included do
+    before_execute :check_business_hours
+  end
+
+  private
+
+  def check_business_hours
+    deny "This can wait for business hours." unless Time.current.on_weekday?
+  end
+end
+```
+
+Without Active Support, use Ruby's own `self.included`:
+
+```ruby
+module BusinessHours
+  def self.included(tool)
+    tool.before_execute { deny "This can wait for business hours." if Time.now.saturday? || Time.now.sunday? }
+  end
+end
+```
+
+### Context
+
+`context` carries what the deployment knows about the call:
+
+| Field | What it is |
+| --- | --- |
+| `id` | The call's ID. It stays the same when the call runs again, so it is also its idempotency key. |
+| `idempotency_key` | The same as `id`. |
+| `confirmed?` | True when a person approved the call's `confirm`. |
+| `agent` | The calling agent's ID. |
+| `conversation` | The conversation's ID, or nil for the agent's main conversation. |
+| `run` | The run's ID, which the run's events also carry. |
+| `user` | The ID of the person or principal that the call acts for, such as the person your app names with `client.as`. |
+| `metadata` | The metadata that your app attached to the message that started the run, as a frozen Hash with Symbol keys. Empty when it attached none. |
+| `logger` | The gem's logger, `Rails.logger` in a Rails app. |
+| `to_h` | The fields above as a Hash, for a log line or an error report. |
+
+Your app attaches metadata when it sends the message. The model doesn't read it:
+
+```ruby
+agent.reply("Refund order A1.", metadata: {account_id: Current.account.id})
+```
+
+### Test a tool
+
+`call_tool` calls a tool as the deployment would, with its hooks and `rescue_from` handlers, and
+returns a `Wardrik::Outcome`. `confirmed: true` runs the call as it runs after a person confirms
+it, and `context:` sets the call's `user`, `metadata` and other fields.
+
+With RSpec, `require "wardrik/rspec"` adds matchers:
+
+```ruby
+require "wardrik/rspec"
+
+RSpec.describe RefundTool do
+  it "asks before a large refund" do
+    expect(RefundTool).to confirm_call(order_id: "A1", amount: 600).with_text(/Refund \$600/)
+  end
+
+  it "refuses a refund that is too large" do
+    expect(RefundTool).to deny_call(order_id: "A1", amount: 6_000).with_reason(/aren't allowed/)
+  end
+
+  it "refunds once a person confirms" do
+    outcome = call_tool(RefundTool, confirmed: true, context: {metadata: {account_id: 7}}, order_id: "A1", amount: 600)
+    expect(outcome).to succeed_with(a_hash_including(:refund))
+  end
+end
+```
+
+With Minitest, `require "wardrik/minitest"` adds assertions to `Minitest::Test` and
+`ActiveSupport::TestCase`:
+
+```ruby
+require "wardrik/minitest"
+
+class RefundToolTest < ActiveSupport::TestCase
+  test "asks before a large refund, and refunds once a person confirms" do
+    assert_confirms RefundTool, /Refund \$600/, order_id: "A1", amount: 600
+    assert_denies RefundTool, /aren't allowed/, order_id: "A1", amount: 6_000
+    assert call_tool(RefundTool, confirmed: true, order_id: "A1", amount: 600).ok?
+  end
+end
+```
+
+`bin/rails generate wardrik:tool` writes a spec when the app has a `spec` folder, and a test
+otherwise.
+
+### In a Rails app
+
+- Each call runs inside the app's reloader, as a job does, so it returns its database connections
+  and resets `ActiveSupport::CurrentAttributes` when it ends. In development, the call sees code
+  you changed.
+- An exception that no `rescue_from` handler catches is reported to `Rails.error`, with
+  `context.to_h` as its context. Outside Rails, set `on_error`:
+
+  ```ruby
+  Wardrik.configure { |config| config.on_error = ->(error, context) { warn "#{error.message} #{context.to_h}" } }
+  ```
+
+- Each call is instrumented as `execute.wardrik`. The payload has the `tool`, the call's
+  `context`, and the `outcome`: `:ok`, `:denied`, `:confirm` or `:failed`. A call that
+  raised also has `exception` and `exception_object`.
+
+  ```ruby
+  ActiveSupport::Notifications.subscribe("execute.wardrik") do |event|
+    Rails.logger.info("#{event.payload[:tool].name} #{event.payload[:outcome]} in #{event.duration.round} ms")
+  end
+  ```
+
+- `config.wardrik` in `config/application.rb` or an environment file sets the same settings as
+  `Wardrik.configure`, such as `config.wardrik.shutdown_timeout = 30`.
 
 ### Run the tools
 
@@ -346,7 +532,8 @@ end
 ```
 
 The [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
-shows both ways in a Rails 8 app, with approvals and one agent for each person.
+shows both ways in a Rails 8 app, where each person has several agents, each with its own
+conversations, and approves their calls.
 
 ## Lists
 
@@ -405,9 +592,9 @@ help.
 
 | Error | When |
 | --- | --- |
-| `Wardrik::BadRequestError` | 400: the input isn't valid. The message says what to fix. |
-| `Wardrik::AuthenticationError` | 401: the token is missing, unknown or expired. |
-| `Wardrik::PermissionDeniedError` | 403: the token may not do this. |
+| `Wardrik::InvalidRequestError` | 400: the input isn't valid. The message says what to fix. |
+| `Wardrik::UnauthorizedError` | 401: the token is missing, unknown or expired. |
+| `Wardrik::ForbiddenError` | 403: the token may not do this. |
 | `Wardrik::NotFoundError` | 404: the thing doesn't exist, or the token can't reach it. |
 | `Wardrik::ConflictError` | 409: the request conflicts with what is there. |
 | `Wardrik::RateLimitError` | 429: too many requests, or a budget is spent. |

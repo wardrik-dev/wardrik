@@ -23,6 +23,20 @@ module Wardrik
     # @return [String, nil] the run that the call is part of
     attr_reader :run
 
+    # @return [String, nil] the conversation that the call is part of, or nil for the agent's main
+    #   conversation
+    attr_reader :conversation
+
+    # @return [String, nil] the ID of the person or principal that the call acts for, such as the
+    #   person your app named with Client#as
+    attr_reader :user
+
+    # @return [Hash{Symbol => Object}] the metadata your app attached to the message that started
+    #   the run, frozen. Empty when it attached none.
+    #
+    #   agent.ask("Refund order A1.", metadata: {account_id: 7})
+    attr_reader :metadata
+
     # @return [Float, nil] the call's cost in US dollars, the sum of every #cost report
     attr_reader :cost_usd
 
@@ -31,14 +45,47 @@ module Wardrik
     # @param arguments [Hash]
     # @param agent [String, nil]
     # @param run [String, nil]
-    def initialize(id: nil, name: nil, arguments: {}, agent: nil, run: nil)
+    # @param conversation [String, nil]
+    # @param user [String, nil]
+    # @param metadata [Hash]
+    # @param confirmed [Boolean]
+    def initialize(id: nil, name: nil, arguments: {}, agent: nil, run: nil, conversation: nil, user: nil, metadata: {}, confirmed: false)
       @id = id
       @name = name
       @arguments = arguments
       @agent = agent
       @run = run
+      @conversation = conversation
+      @user = user
+      @metadata = ToolCall.symbolize(metadata || {})
+      @confirmed = confirmed
       @cancelled = false
       @cost_usd = nil
+    end
+
+    # @api private
+    def self.symbolize(value)
+      case value
+      when Hash then value.to_h { |key, each| [key.to_sym, symbolize(each)] }.freeze
+      when Array then value.map { |each| symbolize(each) }.freeze
+      else value
+      end
+    end
+
+    # Says whether a person approved the call's Tool#confirm, so the call runs again.
+    #
+    # @return [Boolean]
+    def confirmed? = @confirmed
+
+    # @return [Logger] the gem's logger: `Rails.logger` in a Rails app
+    def logger = Wardrik.logger
+
+    # The call's fields, for a log line or an error report's context. The arguments are left out,
+    # since they can hold what a person typed.
+    #
+    # @return [Hash{Symbol => Object}]
+    def to_h
+      {id:, name:, agent:, conversation:, run:, user:, confirmed: confirmed?, metadata:}
     end
 
     # @return [String, nil] the same as #id. Pass it to whatever the tool changes, so a call that
@@ -78,8 +125,13 @@ module Wardrik
     module_function
 
     def build(value, tool_call)
-      result = encode(value)
-      tool_call.cost_usd ? result.merge("_meta" => {"costUsd" => tool_call.cost_usd}) : result
+      measure(encode(value), tool_call)
+    end
+
+    def measure(result, tool_call)
+      return result unless tool_call.cost_usd
+
+      result.merge("_meta" => (result["_meta"] || {}).merge("costUsd" => tool_call.cost_usd))
     end
 
     def failure(message)

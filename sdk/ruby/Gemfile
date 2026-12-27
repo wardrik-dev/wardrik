@@ -4,10 +4,12 @@ source "https://rubygems.org"
 
 gemspec
 
+gem "activesupport", ">= 7.1"
 gem "irb"
 gem "minitest", "~> 5.25"
 gem "puma", ">= 6"
 gem "rake", "~> 13.2"
+gem "rspec-expectations", "~> 3.13"
 gem "standard", "~> 1.40"
 gem "webmock", "~> 3.24"
 gem "yard", "~> 0.9"

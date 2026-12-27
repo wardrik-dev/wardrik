@@ -137,8 +137,8 @@ wardrik.tool({
   name: "refund_order",
   input: z.object({ orderId: z.string() }),
   idempotent: true,
-  run: ({ orderId }, { idempotencyKey }) =>
-    stripe.refunds.create({ payment_intent: orderId }, { idempotencyKey }),
+  execute: ({ orderId }, context) =>
+    stripe.refunds.create({ payment_intent: orderId }, { idempotencyKey: context.idempotencyKey }),
 });
 ```
 
