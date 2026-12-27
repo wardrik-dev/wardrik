@@ -150,6 +150,10 @@ def refund_order(number: str, context: ToolContext) -> str:
   person or principal the call acts for.
 - `context.metadata` is the `metadata` your app attached to the message that started the run, as in
   `agent.ask(content="Refund order A1.", metadata={"account": "acct_7"})`.
+- A tool's results are trusted. Pass `open_world=True` to `tool` for a tool whose results always hold
+  content from strangers, such as web pages, and call `context.label("outside")` on a result that
+  holds such content only this time, such as a customer's email. After such a result, the agent's
+  gated calls need a person's approval, unless its policy lists them under `allow_after`.
 
 ### Deny or confirm a call
 
@@ -195,8 +199,9 @@ outcome = call_tool(
 assert outcome == OkOutcome(value={"order_id": "A1", "amount": 600, "refund": "call_test"})
 ```
 
-The outcome is an `OkOutcome`, `DeniedOutcome`, `ConfirmOutcome` or `FailedOutcome`. In async code,
-await `call_tool_async`.
+The outcome is an `OkOutcome`, `DeniedOutcome`, `ConfirmOutcome` or `FailedOutcome`. Its `labels`
+holds the labels that the call put on its result with `context.label`. In async code, await
+`call_tool_async`.
 
 ## Events
 

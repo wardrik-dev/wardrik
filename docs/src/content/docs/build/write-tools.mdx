@@ -511,9 +511,9 @@ Each SDK calls a tool in a test without a server, and returns what the call came
 import { callTool } from "@wardrik/sdk/testing";
 
 await callTool(refundOrder, { orderId: "A1", amount: 600 });
-// { status: "confirm", message: "Refund $600 on A1?" }
+// { status: "confirm", message: "Refund $600 on A1?", labels: [] }
 await callTool(refundOrder, { orderId: "A1", amount: 600 }, { confirmed: true });
-// { status: "ok", value: ... }
+// { status: "ok", value: ..., labels: [] }
 ```
 
 Pass the tool's definition, the object that you give `wardrik.tool`.
@@ -595,6 +595,92 @@ end
 
 </TabItem>
 </Tabs>
+
+## Content from outside
+
+Wardrik trusts your tools' results. If a result holds content from strangers, such as an email
+body, a web page or a file that someone uploaded, mark it as
+[untrusted content](/concepts/outside-content/). After such a result, the agent's gated calls need
+a person's approval, unless its policy lists them under `allow_after`.
+
+- Declare open world on a tool whose results always hold such content.
+- Label a single result `outside` when a tool returns such content only sometimes.
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+wardrik.tool({
+  name: "fetch_page",
+  description: "Fetch a web page as text.",
+  input: z.object({ url: z.string() }),
+  readOnly: true,
+  openWorld: true,
+  execute: async ({ url }) => (await fetch(url)).text(),
+});
+
+wardrik.tool({
+  name: "read_ticket",
+  description: "Read a support ticket.",
+  input: z.object({ ticketId: z.string() }),
+  readOnly: true,
+  execute: async ({ ticketId }, context) => {
+    const ticket = await tickets.find(ticketId);
+    if (ticket.fromCustomer) context.label("outside");
+    return { id: ticket.id, body: ticket.body };
+  },
+});
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+@wardrik.tool(read_only=True, open_world=True)
+def fetch_page(url: str) -> str:
+    """Fetch a web page as text."""
+    return httpx.get(url).text
+
+
+@wardrik.tool(read_only=True)
+def read_ticket(ticket_id: str, context: ToolContext) -> dict[str, str]:
+    """Read a support ticket."""
+    ticket = tickets.find(ticket_id)
+    if ticket.from_customer:
+        context.label("outside")
+    return {"id": ticket.id, "body": ticket.body}
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+class FetchPage < ApplicationTool
+  description "Fetch a web page as text."
+  read_only
+  open_world
+
+  def execute(url:)
+    Net::HTTP.get(URI(url))
+  end
+end
+
+class ReadTicket < ApplicationTool
+  description "Read a support ticket."
+  read_only
+
+  def execute(ticket_id:)
+    ticket = Ticket.find(ticket_id)
+    label "outside" if ticket.from_customer?
+    {id: ticket.id, body: ticket.body}
+  end
+end
+```
+
+</TabItem>
+</Tabs>
+
+A test reads the labels from the outcome: `labels` in TypeScript, Python and Ruby.
 
 ## Retries
 

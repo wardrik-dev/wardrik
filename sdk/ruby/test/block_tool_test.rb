@@ -22,7 +22,7 @@ class BlockToolTest < Minitest::Test
         "description" => "Find an order.",
         "inputSchema" => {"type" => "object", "properties" => {"number" => {type: "string"}, "note" => {type: "string"}},
                           "required" => ["number"], "additionalProperties" => false},
-        "annotations" => {"readOnlyHint" => true, "idempotentHint" => false},
+        "annotations" => {"readOnlyHint" => true, "idempotentHint" => false, "openWorldHint" => false},
         "_meta" => {"timeoutMs" => 5000}
       },
       tool.describe
@@ -54,6 +54,17 @@ class BlockToolTest < Minitest::Test
 
     assert_equal %w[agt_1 run1 key1], seen
     assert_equal({"costUsd" => 0.75}, result["_meta"])
+  end
+
+  def test_offers_an_open_world_tool_and_answers_with_the_labels_a_call_gave
+    tool = build(open_world: true) do |number:, context:|
+      context.label("outside")
+      context.cost(0.5)
+      "A customer's note."
+    end
+
+    assert tool.describe["annotations"]["openWorldHint"]
+    assert_equal({"costUsd" => 0.5, "labels" => ["outside"]}, tool.call({"number" => "1"}, context)["_meta"])
   end
 
   def test_fails_the_call_with_the_message_of_an_exception

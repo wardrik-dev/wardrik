@@ -49,14 +49,26 @@ export interface ToolContext {
    * anything.
    */
   confirm(message: string): void;
+  /**
+   * Labels the call's result, such as `"outside"` for content from strangers: an email body, a web
+   * page or a file that someone uploaded. After a result labelled `"outside"`, the agent's gated
+   * calls need a person's approval, unless the policy lists them under `allow_after`. Label a
+   * result only when it holds such content. To label every result of the tool, set `openWorld`.
+   */
+  label(name: string): void;
 }
 
-/** What a tool's call came to: what `callTool` returns, and what a worker answers with. */
-export type ToolOutcome =
+type Ending =
   | { status: "ok"; value: unknown }
   | { status: "denied"; reason: string }
   | { status: "confirm"; message: string }
   | { status: "failed"; error: string };
+
+/** What a tool's call came to: what `callTool` returns, and what a worker answers with. */
+export type ToolOutcome = Ending & {
+  /** The labels that the call gave its result with `context.label`, such as `["outside"]`. */
+  labels: string[];
+};
 
 /** What a tool does with a call: its arguments, as `input` parses them, and its context. */
 type Execute<Input extends StandardSchemaWithJSON> = (
@@ -100,6 +112,14 @@ interface ToolFields<Input extends StandardSchemaWithJSON> {
    */
   readOnly?: boolean;
   /**
+   * `true` if every result holds content from outside your systems, such as web pages or email.
+   * Defaults to `false`, which the worker sends as `openWorldHint: false`.
+   * After such a result, the agent's gated calls need a person's approval, unless the policy lists
+   * them under `allow_after`. A tool that returns such content only sometimes calls
+   * `context.label("outside")` on those results instead.
+   */
+  openWorld?: boolean;
+  /**
    * Milliseconds Wardrik waits for a call's answer. Defaults to `60_000`. Wardrik cancels a call
    * that takes longer, and treats the call as interrupted.
    */
@@ -126,8 +146,9 @@ class Confirmation extends Error {}
 /** @internal A tool's context, and the cost its call reported. */
 export function buildContext(
   fields: ToolCallFields & { idempotencyKey?: string | undefined; confirmed: boolean; signal: AbortSignal },
-): { context: ToolContext; costUsd: () => number | undefined } {
+): { context: ToolContext; costUsd: () => number | undefined; labels: () => string[] } {
   let costUsd: number | undefined;
+  const labels = new Set<string>();
   const context: ToolContext = {
     id: fields.id,
     agent: fields.agent,
@@ -148,8 +169,11 @@ export function buildContext(
     confirm(message: string) {
       if (!fields.confirmed) throw new Confirmation(message);
     },
+    label(name: string) {
+      labels.add(name);
+    },
   };
-  return { context, costUsd: () => costUsd };
+  return { context, costUsd: () => costUsd, labels: () => [...labels] };
 }
 
 /** @internal Returns a tool's `execute`, which an older tool names `run`. */
@@ -159,8 +183,17 @@ export function readExecute(tool: ToolDefinition<any>): Execute<any> {
   return (execute ?? run)!;
 }
 
-/** @internal Runs a tool's `before` functions, then its `execute`, and says what the call came to. */
-export async function runTool(tool: ToolDefinition<any>, args: unknown, context: ToolContext): Promise<ToolOutcome> {
+/** @internal Runs a tool's `before` functions, then its `execute`, and says what the call came to, with the labels it gave. */
+export async function runTool(
+  tool: ToolDefinition<any>,
+  args: unknown,
+  built: { context: ToolContext; labels: () => string[] },
+): Promise<ToolOutcome> {
+  const ending = await finish(tool, args, built.context);
+  return { ...ending, labels: built.labels() };
+}
+
+async function finish(tool: ToolDefinition<any>, args: unknown, context: ToolContext): Promise<Ending> {
   try {
     for (const before of tool.before ?? []) await before(args, context);
     return { status: "ok", value: await readExecute(tool)(args, context) };
@@ -202,8 +235,14 @@ function refused(text: string): CallToolResult {
   return { isError: true, content: [{ type: "text", text }] };
 }
 
-/** Converts what a call came to into MCP's `CallToolResult`. A confirmation is an error to a server that doesn't read it. */
+/** Converts what a call came to into MCP's `CallToolResult`, with its labels in `_meta`. */
 function respond(outcome: ToolOutcome): CallToolResult {
+  const result = encodeEnding(outcome);
+  return outcome.labels.length === 0 ? result : { ...result, _meta: { ...result._meta, labels: outcome.labels } };
+}
+
+/** A confirmation is an error to a server that doesn't read it. */
+function encodeEnding(outcome: Ending): CallToolResult {
   switch (outcome.status) {
     case "ok":
       return answer(outcome.value);
@@ -301,6 +340,7 @@ export class Worker {
     const annotations = {
       ...(tool.idempotent === undefined ? {} : { idempotentHint: tool.idempotent }),
       ...(tool.readOnly === undefined ? {} : { readOnlyHint: tool.readOnly }),
+      openWorldHint: tool.openWorld ?? false,
     };
 
     server.registerTool(
@@ -315,7 +355,7 @@ export class Worker {
       async (args: unknown, ctx: ServerContext) => {
         const meta = ctx.mcpReq._meta ?? {};
         const metadata = meta["metadata"];
-        const { context, costUsd } = buildContext({
+        const built = buildContext({
           id: text(meta["idempotencyKey"]),
           agent: text(meta["agent"]),
           conversation: text(meta["conversation"]),
@@ -326,8 +366,8 @@ export class Worker {
           signal: ctx.mcpReq.signal,
         });
 
-        const result = respond(await runTool(tool, args, context));
-        const cost = costUsd();
+        const result = respond(await runTool(tool, args, built));
+        const cost = built.costUsd();
         return cost === undefined ? result : { ...result, _meta: { ...result._meta, costUsd: cost } };
       },
     );

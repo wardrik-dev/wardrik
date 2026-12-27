@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "wardrik/testing"
 
 class Weather < Wardrik::Tool
   description "Get current weather"
@@ -66,7 +67,7 @@ class ToolTest < Minitest::Test
         "inputSchema" => {"type" => "object",
                           "properties" => {"latitude" => {"type" => "string"}, "longitude" => {"type" => "string"}},
                           "required" => %w[latitude longitude], "additionalProperties" => false},
-        "annotations" => {"readOnlyHint" => false, "idempotentHint" => false}
+        "annotations" => {"readOnlyHint" => false, "idempotentHint" => false, "openWorldHint" => false}
       },
       offer(Weather)
     )
@@ -118,8 +119,9 @@ class ToolTest < Minitest::Test
   def test_each_wardrik_setting_changes_what_the_worker_offers
     settings = {
       title: [-> { title "Order lookup" }, {"title" => "Order lookup"}],
-      read_only: [-> { read_only }, {"annotations" => {"readOnlyHint" => true, "idempotentHint" => false}}],
-      idempotent: [-> { idempotent }, {"annotations" => {"readOnlyHint" => false, "idempotentHint" => true}}],
+      read_only: [-> { read_only }, {"annotations" => {"readOnlyHint" => true, "idempotentHint" => false, "openWorldHint" => false}}],
+      idempotent: [-> { idempotent }, {"annotations" => {"readOnlyHint" => false, "idempotentHint" => true, "openWorldHint" => false}}],
+      open_world: [-> { open_world }, {"annotations" => {"readOnlyHint" => false, "idempotentHint" => false, "openWorldHint" => true}}],
       timeout: [-> { timeout 10 }, {"_meta" => {"timeoutMs" => 10_000}}],
       max_result_bytes: [-> { max_result_bytes 16_384 }, {"_meta" => {"maxResultBytes" => 16_384}}],
       inline_limit: [-> { inline_limit 2_000 }, {"_meta" => {"maxResultBytes" => 2_000}}],
@@ -131,6 +133,35 @@ class ToolTest < Minitest::Test
       tool.class_exec(&declare)
       assert_equal offered, offer(tool).slice(*offered.keys), "#{setting} changes what is offered"
     end
+  end
+
+  def test_labels_the_result_a_call_labels_and_says_so_in_the_outcome
+    tool = Class.new(Wardrik::Tool) do
+      def self.name = "ReadEmailTool"
+      description "Reads an email"
+      read_only
+
+      def execute(sender:)
+        label "outside" if sender == "customer"
+        label "outside"
+        "An email."
+      end
+    end
+    bare = Class.new(Wardrik::Tool) do
+      def self.name = "ReadNoteTool"
+      description "Reads a note"
+
+      def execute = "A note."
+    end
+    extend Wardrik::Testing
+
+    assert_equal ["outside"], call_tool(tool, sender: "customer").labels
+    assert_equal [], call_tool(bare).labels
+
+    tool_call = Wardrik::ToolCall.new(id: "call_1", name: "read_email")
+    result = tool.new.answer({"sender" => "customer"}, tool_call)
+    assert_equal({"labels" => ["outside"]}, result["_meta"])
+    refute bare.new.answer({}, Wardrik::ToolCall.new(id: "call_2")).key?("_meta")
   end
 
   def test_timeout_takes_anything_that_converts_to_seconds

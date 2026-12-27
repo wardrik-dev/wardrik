@@ -229,6 +229,7 @@ These class methods change what the deployment does with a tool:
 | --- | --- |
 | `read_only` | Says that the tool changes nothing. A call to any other tool waits for a person's approval, unless the agent's policy allows it. |
 | `idempotent` | Says that a call that runs again with the same `context.id` has no further effect. |
+| `open_world` | Says that every result holds content from strangers, such as web pages or email. After such a result, the agent's gated calls need a person's approval, unless its policy lists them under `allow_after`. |
 | `title "Order status"` | Sets the name people see for the tool. |
 | `timeout 10.seconds` | Sets how long the server waits for a call. 60 seconds by default. |
 | `max_result_bytes 16.kilobytes` | Sets the most bytes of a result that the model reads. 65,536 by default. |
@@ -236,6 +237,22 @@ These class methods change what the deployment does with a tool:
 
 `timeout` and `max_result_bytes` also take plain numbers of seconds and bytes, so the gem needs no
 ActiveSupport.
+
+A tool's results are trusted. A tool that returns content from strangers only sometimes, such as a
+customer's email, calls `label "outside"` on those results instead of declaring `open_world`:
+
+```ruby
+class ReadTicket < ApplicationTool
+  description "Returns a support ticket"
+  read_only
+
+  def execute(ticket_id:)
+    ticket = Ticket.find(ticket_id)
+    label "outside" if ticket.from_customer?
+    {id: ticket.id, body: ticket.body}
+  end
+end
+```
 
 ### Deny or confirm a call
 
@@ -355,7 +372,8 @@ agent.reply("Refund order A1.", metadata: {account_id: Current.account.id})
 
 `call_tool` calls a tool as the deployment would, with its hooks and `rescue_from` handlers, and
 returns a `Wardrik::Outcome`. `confirmed: true` runs the call as it runs after a person confirms
-it, and `context:` sets the call's `user`, `metadata` and other fields.
+it, and `context:` sets the call's `user`, `metadata` and other fields. The outcome's `labels` holds
+the labels that the call put on its result with `label`.
 
 With RSpec, `require "wardrik/rspec"` adds matchers:
 

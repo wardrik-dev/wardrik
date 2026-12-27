@@ -26,6 +26,10 @@ module Wardrik
     # @return [Exception, nil] what the call raised, for a `:failed` that an exception caused
     attr_reader :exception
 
+    # @return [Array<String>] the labels that the call put on its result with Tool#label, such as
+    #   `["outside"]`
+    attr_reader :labels
+
     # @api private
     def self.ok(value) = new(:ok, value:)
 
@@ -39,14 +43,22 @@ module Wardrik
     def self.failed(error, exception: nil) = new(:failed, error:, exception:)
 
     # @api private
-    def initialize(status, value: nil, reason: nil, message: nil, error: nil, exception: nil)
+    def initialize(status, value: nil, reason: nil, message: nil, error: nil, exception: nil, labels: [])
       @status = status
       @value = value
       @reason = reason
       @message = message
       @error = error
       @exception = exception
+      @labels = labels.dup.freeze
       freeze
+    end
+
+    # Returns the outcome with `labels`.
+    #
+    # @api private
+    def label(labels)
+      self.class.new(status, value:, reason:, message:, error:, exception:, labels:)
     end
 
     # @return [Boolean] whether the call returned a value

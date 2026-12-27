@@ -114,6 +114,7 @@ class AsyncWardrik(AsyncOperations):
         description: str | None = None,
         read_only: bool = False,
         idempotent: bool = False,
+        open_world: bool = False,
         timeout: float | None = None,
         max_result_bytes: int | None = None,
         before: Sequence[Callable[..., Any]] = (),
@@ -137,6 +138,10 @@ class AsyncWardrik(AsyncOperations):
         - `idempotent` says that running the tool again with the same idempotency key has no further
           effect. If a call is interrupted, the server runs it again only if the tool is
           `idempotent` or `read_only`.
+        - `open_world` says that every result holds content from strangers, such as web pages or
+          email. After such a result, the agent's gated calls need a person's approval, unless the
+          policy lists them under `allow_after`. A tool that returns such content only sometimes
+          calls `context.label("outside")` on those results instead.
         - `timeout` is the number of seconds that the server waits for an answer. It defaults to 60.
         - `max_result_bytes` is the most bytes of an answer that the model reads. It defaults to
           65,536.
@@ -156,6 +161,7 @@ class AsyncWardrik(AsyncOperations):
                 description=description,
                 read_only=read_only,
                 idempotent=idempotent,
+                open_world=open_world,
                 timeout=timeout,
                 max_result_bytes=max_result_bytes,
                 before=before,

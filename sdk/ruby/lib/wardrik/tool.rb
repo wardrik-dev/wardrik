@@ -67,8 +67,8 @@ module Wardrik
   #   end
   #
   # ::description, ::parameter and ::parameters describe the tool to the model. ::title,
-  # ::read_only, ::idempotent, ::timeout and ::max_result_bytes set what the deployment reads about
-  # the tool.
+  # ::read_only, ::idempotent, ::open_world, ::timeout and ::max_result_bytes set what the
+  # deployment reads about the tool.
   #
   # When no parameters are declared, the arguments come from `execute`'s keywords: a required
   # keyword is a required string, and a keyword with a default is optional. Declare a parameter to
@@ -112,7 +112,7 @@ module Wardrik
 
     INHERITED = %i[@description @namespace @namespace_description @parameters_schema_definition
       @requires_approval @approval_resolver @deferred @exclusive @background @max_run_time
-      @inline_limit @timeout @title @read_only @idempotent @max_result_bytes].freeze
+      @inline_limit @timeout @title @read_only @idempotent @open_world @max_result_bytes].freeze
     private_constant :INHERITED
 
     class << self
@@ -343,6 +343,19 @@ module Wardrik
       # @return [Boolean]
       def idempotent? = @idempotent || false
 
+      # Says that every result holds content from strangers, such as web pages or email. After such
+      # a result, the agent's gated calls need a person's approval, unless the policy lists them
+      # under `allow_after`. A tool that returns such content only sometimes calls #label on those
+      # results instead.
+      #
+      # @return [true]
+      def open_world
+        @open_world = true
+      end
+
+      # @return [Boolean]
+      def open_world? = @open_world || false
+
       # Sets the most bytes of a result that the model reads, or returns it. 65,536 by default. A
       # longer result keeps its start and end.
       #
@@ -454,6 +467,9 @@ module Wardrik
     # @return [Boolean]
     def idempotent? = self.class.idempotent?
 
+    # @return [Boolean]
+    def open_world? = self.class.open_world?
+
     # @return [Integer, nil]
     def max_result_bytes = self.class.max_result_bytes
 
@@ -500,6 +516,21 @@ module Wardrik
     # @return [nil]
     def confirm(message)
       throw HALT, Halt.new(Outcome.confirm(message.to_s)) unless context&.confirmed?
+    end
+
+    # Labels the call's result, such as `"outside"` for content from strangers: an email body, a
+    # web page or a file that someone uploaded. After a result labelled `"outside"`, the agent's
+    # gated calls need a person's approval, unless the policy lists them under `allow_after`. Label
+    # a result only when it holds such content. To label every result of the tool, use
+    # ::open_world.
+    #
+    #   label "outside" if email.from_customer?
+    #
+    # @param name [String]
+    # @return [nil]
+    def label(name)
+      context&.label(name)
+      nil
     end
 
     # Returns the JSON Schema of the arguments, declared or read from `execute`'s keywords.
@@ -567,7 +598,7 @@ module Wardrik
         "title" => title,
         "description" => description,
         "inputSchema" => parameters_schema,
-        "annotations" => {"readOnlyHint" => read_only?, "idempotentHint" => idempotent?},
+        "annotations" => {"readOnlyHint" => read_only?, "idempotentHint" => idempotent?, "openWorldHint" => open_world?},
         "_meta" => limits.compact.then { |meta| meta.empty? ? nil : meta }
       }.compact
     end
@@ -592,9 +623,10 @@ module Wardrik
       problem = check_keywords(given)
       return Outcome.failed("Invalid tool arguments: #{problem}") if problem
 
-      within(tool_call, given) do
+      outcome = within(tool_call, given) do
         exclusive? ? self.class.lock.synchronize { settle(given, tool_call) } : settle(given, tool_call)
       end
+      outcome.label(tool_call.labels)
     end
 
     private

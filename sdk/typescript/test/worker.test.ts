@@ -128,6 +128,7 @@ test("offers its tools with their hints, and answers a call with the call's idem
       name: "look",
       input: z.object({}),
       readOnly: true,
+      openWorld: true,
       timeout: 300_000,
       maxResultBytes: 262_144,
       run: () => "Nothing here.",
@@ -148,9 +149,9 @@ test("offers its tools with their hints, and answers a call with the call's idem
   assert.deepEqual(
     tools.map((tool: any) => [tool.name, tool.annotations ?? {}]),
     [
-      ["refund_order", { idempotentHint: true }],
-      ["look", { readOnlyHint: true }],
-      ["fail", {}],
+      ["refund_order", { idempotentHint: true, openWorldHint: false }],
+      ["look", { readOnlyHint: true, openWorldHint: true }],
+      ["fail", { openWorldHint: false }],
     ],
   );
   assert.equal(tools[0].inputSchema.properties.orderId.type, "string");
@@ -174,6 +175,47 @@ test("offers its tools with their hints, and answers a call with the call's idem
   const fail = await peer.request("tools/call", { name: "fail", arguments: {} });
   assert.equal(fail.result.isError, true);
   assert.deepEqual(fail.result.content, [{ type: "text", text: "No such order." }]);
+
+  stop.abort();
+  await working;
+});
+
+test("answers with the labels a call put on its result, failed or not", async () => {
+  const wardrik = new Wardrik({ url, token: "wardrik_secret" });
+
+  wardrik.tool({
+    name: "read_email",
+    input: z.object({ from: z.string() }),
+    readOnly: true,
+    execute: ({ from }, { label }) => {
+      if (from === "customer") label("outside");
+      return "An email.";
+    },
+  });
+
+  wardrik.tool({
+    name: "fetch",
+    input: z.object({}),
+    execute: (_args, context) => {
+      context.label("outside");
+      throw new Error("The page said no.");
+    },
+  });
+
+  const arriving = next();
+  const working = wardrik.work({ signal: stop.signal });
+  const peer = await arriving;
+  await peer.initialize();
+
+  const outside = await peer.request("tools/call", { name: "read_email", arguments: { from: "customer" } });
+  assert.deepEqual(outside.result._meta, { labels: ["outside"] });
+
+  const inside = await peer.request("tools/call", { name: "read_email", arguments: { from: "team" } });
+  assert.equal(inside.result._meta, undefined);
+
+  const failed = await peer.request("tools/call", { name: "fetch", arguments: {} });
+  assert.equal(failed.result.isError, true);
+  assert.deepEqual(failed.result._meta, { labels: ["outside"] });
 
   stop.abort();
   await working;

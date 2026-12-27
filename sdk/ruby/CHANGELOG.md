@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A tool class takes `open_world` when every result holds content from strangers, such as web pages,
+  and `label "outside"` labels a single result. `Client#tool` takes `open_world:`, and a block's
+  `context.label` does the same. After such a result, the agent's gated calls need a person's
+  approval, unless the policy lists them under `allow_after`. `Wardrik::Outcome#labels` has the
+  call's labels.
 - `Wardrik.client.work` offers the tools that `Wardrik.config.tools` returns, as the docs say. Before,
   it offered only the tools added with `with_tools` or `tool`, so a script that called it directly
   offered none.

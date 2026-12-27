@@ -100,14 +100,17 @@ module Wardrik
     # @param idempotent [Boolean] says that running the tool again with the same idempotency key
     #   has no further effect. If a call is interrupted, the server runs it again only if the tool
     #   is idempotent or read-only.
+    # @param open_world [Boolean] says that every result holds content from strangers, such as web
+    #   pages or email. A block that returns such content only sometimes calls `context.label("outside")`
+    #   on those results instead.
     # @param timeout [Numeric, nil] the seconds the server waits for an answer, 60 by default
     # @param max_result_bytes [Integer, nil] the most bytes of an answer that the model reads,
     #   65,536 by default
     # @return [String] the tool's name
     # @raise [ArgumentError] for a name that isn't allowed, or without a block
-    def tool(name, description:, input: {}, title: nil, read_only: false, idempotent: false, timeout: nil, max_result_bytes: nil, &block)
+    def tool(name, description:, input: {}, title: nil, read_only: false, idempotent: false, open_world: false, timeout: nil, max_result_bytes: nil, &block)
       tool = BlockTool.new(name, description: description, input: input, title: title, read_only: read_only,
-        idempotent: idempotent, timeout: timeout, max_result_bytes: max_result_bytes, block: block)
+        idempotent: idempotent, open_world: open_world, timeout: timeout, max_result_bytes: max_result_bytes, block: block)
       @worker.add(tool)
       tool.name
     end

@@ -40,6 +40,9 @@ module Wardrik
     # @return [Float, nil] the call's cost in US dollars, the sum of every #cost report
     attr_reader :cost_usd
 
+    # @return [Array<String>] the labels that the call put on its result with #label
+    attr_reader :labels
+
     # @param id [String, nil]
     # @param name [String]
     # @param arguments [Hash]
@@ -61,6 +64,7 @@ module Wardrik
       @confirmed = confirmed
       @cancelled = false
       @cost_usd = nil
+      @labels = []
     end
 
     # @api private
@@ -104,6 +108,15 @@ module Wardrik
       @cost_usd = (@cost_usd || 0.0) + usd
     end
 
+    # Labels the call's result, such as `"outside"` for content from strangers. A block given to
+    # Client#tool calls it on `context:`. Inside a Wardrik::Tool, call Tool#label.
+    #
+    # @param name [String]
+    # @return [Array<String>] the call's labels so far
+    def label(name)
+      @labels |= [name.to_s]
+    end
+
     # Says whether the server stopped waiting for the call. A long tool can check it and stop.
     #
     # @return [Boolean]
@@ -129,9 +142,10 @@ module Wardrik
     end
 
     def measure(result, tool_call)
-      return result unless tool_call.cost_usd
+      meta = {"costUsd" => tool_call.cost_usd, "labels" => tool_call.labels.empty? ? nil : tool_call.labels}.compact
+      return result if meta.empty?
 
-      result.merge("_meta" => (result["_meta"] || {}).merge("costUsd" => tool_call.cost_usd))
+      result.merge("_meta" => (result["_meta"] || {}).merge(meta))
     end
 
     def failure(message)
