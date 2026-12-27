@@ -100,12 +100,16 @@ defmodule WardrikCore do
   defp kept?(app),
     do: app in @kept or :wardrik_core in (Application.spec(app, :applications) || [])
 
+  @agent_settings [:keep_reasoning, :idle_timeout, :sleep]
+
   @config [
     :instructions,
     :capabilities,
     :middleware,
     :timeout,
     :approval_timeout,
+    :idle_timeout,
+    :sleep,
     :max_rounds,
     :keep_reasoning,
     :retries,
@@ -154,6 +158,11 @@ defmodule WardrikCore do
       still waiting then is rejected, as if a person had rejected it, with resume metadata
       `%{expired: true}`, and the turn goes on. Nothing is ever approved by waiting. `:infinity`
       by default.
+    * `:idle_timeout` - how long the agent stays idle, with nothing queued, before it goes to
+      sleep, in milliseconds. A sleeping agent is stopped, and its conversation stays saved, so
+      it uses no memory until something wakes it. `:infinity`, never sleeping, by default.
+    * `:sleep` - `{module, opts}`, a `WardrikCore.Sleep` that runs before the agent goes to sleep.
+      `{WardrikCore.Sleep, []}`, which does nothing, by default.
     * `:max_rounds` - model calls per turn, or `:infinity`. `25` by default.
     * `:keep_reasoning` - whether the history keeps the model's reasoning after a turn ends.
       `false` by default: when a turn ends, its messages lose their reasoning, which the model
@@ -192,14 +201,16 @@ defmodule WardrikCore do
       |> Keyword.replace_lazy(:endpoints, &State.canonical_endpoints!/1)
 
     ids = [agent_id: Keyword.fetch!(opts, :agent_id), conversation: opts[:conversation]]
-    {keep_reasoning, opts} = Keyword.pop(opts, :keep_reasoning, false)
-    context = Context.new(ids ++ Keyword.take(opts, @config))
+
+    {agent_settings, settings} =
+      opts
+      |> Keyword.take(@config)
+      |> Keyword.split(@agent_settings)
+
+    context = Context.new(ids ++ settings)
 
     state =
-      State.new(
-        ids ++
-          [model: Keyword.fetch!(opts, :model), context: context, keep_reasoning: keep_reasoning]
-      )
+      State.new(ids ++ [model: Keyword.fetch!(opts, :model), context: context] ++ agent_settings)
 
     child =
       {WardrikCore.Agent,

@@ -31,7 +31,7 @@ defmodule Wardrik.Children do
         ]
 
     followers =
-      [triggers(wardrik), {Wardrik.Operations.TriggerZones, wardrik}, sleeper(wardrik)] ++
+      [triggers(wardrik), {Wardrik.Operations.TriggerZones, wardrik}] ++
         channels(wardrik) ++
         [{Wardrik.Channels.Slots, wardrik}] ++
         listeners(wardrik) ++
@@ -65,12 +65,6 @@ defmodule Wardrik.Children do
     tasks = Wardrik.Notify.Server.tasks(wardrik.name)
     children = [{Task.Supervisor, name: tasks}, {Wardrik.Notify.Server, wardrik}]
     supervisor(wardrik, Notifier, children, :one_for_all)
-  end
-
-  defp sleeper(wardrik) do
-    tasks = Wardrik.Sleeper.tasks(wardrik.name)
-    children = [{Task.Supervisor, name: tasks}, {Wardrik.Sleeper, wardrik}]
-    supervisor(wardrik, SleeperSupervisor, children, :one_for_all)
   end
 
   defp build_broker_children(%Wardrik{broker: nil}), do: []

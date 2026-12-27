@@ -608,6 +608,64 @@ defmodule WardrikCore.AgentTest do
     assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :run, outcome: :ok}}
   end
 
+  defmodule Drowsy do
+    @behaviour WardrikCore.Sleep
+
+    @impl WardrikCore.Sleep
+    def prepare(key, test) do
+      send(test, {:preparing, key, self()})
+
+      receive do
+        :slept -> :ok
+      end
+    end
+  end
+
+  describe "going to sleep" do
+    test "stops after idle_timeout, once its sleep has run, and keeps its conversation" do
+      expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, answer("done")} end)
+
+      {id, agent} = start_agent(idle_timeout: 50, sleep: {Drowsy, self()})
+      ref = Process.monitor(agent)
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+
+      assert_receive {:preparing, {^id, nil}, preparing}, 1000
+      assert %{state: :idle} = agent_state(agent)
+      refute_received {:DOWN, ^ref, _, _, _}
+
+      send(preparing, :slept)
+      assert_receive {:DOWN, ^ref, :process, ^agent, _reason}, 1000
+      assert {id, nil} in WardrikCore.list()
+    end
+
+    test "answers a message that comes while its sleep runs, and waits again" do
+      ReqLLM
+      |> expect(:stream_text, fn _, _, _ -> {:ok, answer("first")} end)
+      |> expect(:stream_text, fn _, _, _ -> {:ok, answer("second")} end)
+
+      {id, agent} = start_agent(idle_timeout: 50, sleep: {Drowsy, self()})
+      ref = Process.monitor(agent)
+      :ok = WardrikCore.ask(agent, "hi")
+      assert_receive {:preparing, {^id, nil}, preparing}, 1000
+
+      :ok = WardrikCore.ask(agent, "one more")
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+      assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+      send(preparing, :slept)
+
+      refute_receive {:DOWN, ^ref, _, _, _}, 30
+      assert_receive {:preparing, {^id, nil}, again}, 1000
+      send(again, :slept)
+      assert_receive {:DOWN, ^ref, :process, ^agent, _reason}, 1000
+    end
+
+    test "stays awake by default" do
+      {_id, agent} = start_agent()
+      assert %{idle_timer: nil} = agent_state(agent)
+    end
+  end
+
   describe "waiting on a person" do
     test "rejects what nobody answered within approval_timeout, and goes on" do
       ReqLLM

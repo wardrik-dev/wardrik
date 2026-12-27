@@ -10,7 +10,6 @@ defmodule Wardrik.Operations.Lifecycle do
   alias Wardrik.Operations.Snapshot
   alias Wardrik.Reason
   alias Wardrik.Scope
-  alias Wardrik.Sleeper
 
   @doc """
   Defines an agent. Starts it, or reconfigures it if it's running.
@@ -51,7 +50,6 @@ defmodule Wardrik.Operations.Lifecycle do
          {:ok, reset} <- bring(wardrik, id, opts, reset),
          :ok <- save(wardrik, id, definition),
          {:ok, snapshot} <- Agent.read(scope, %{"agent" => id}) do
-      Sleeper.watch(wardrik, id)
       Changes.record(scope, type: "agent.defined", agent: id)
       {:ok, if(reset == [], do: snapshot, else: Map.put(snapshot, "reset", reset))}
     end

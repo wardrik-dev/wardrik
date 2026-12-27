@@ -146,10 +146,18 @@ defmodule Wardrik.Resolution do
            definition
            |> Map.get("approval_timeout", wardrik.approval_timeout)
            |> seconds(),
+         idle_timeout: idle_timeout(wardrik, id, definition),
+         sleep: choose_sleep(wardrik, id, definition),
          max_rounds: rounds(definition["max_iterations"]),
          keep_reasoning: Map.get(definition, "keep_reasoning", false)
        ]}
     end
+  end
+
+  defp choose_sleep(wardrik, id, definition) do
+    if digest?(wardrik, id, definition),
+      do: {Wardrik.Digest, wardrik.name},
+      else: {WardrikCore.Sleep, []}
   end
 
   defp knowledge(%{"knowledge" => false}, _owners), do: []
