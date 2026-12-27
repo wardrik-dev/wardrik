@@ -5,6 +5,8 @@
 - Requests that make agents of the same name at the same time no longer race: one request makes the
   agent and the others get `409`. Before, a request could answer with the ID of an agent that another
   request had replaced, and that ID then answered `404`.
+- The daemon serves `GET /favicon.ico`, so the dashboard and the sign-in page show an icon in the
+  browser's tab.
 
 ## 0.1.39 (2026-12-26)
 

@@ -38,6 +38,7 @@ defmodule WardrikDaemon.HTTP do
   | `GET /v1/dump` | everything the store holds, for the admin alone; see `WardrikDaemon.Dump` |
   | `GET /health` | answers `200` while the daemon runs; takes no token |
   | `GET /ready` | answers `200` once the agents are defined and the store answers, else `503`; takes no token |
+  | `GET /favicon.ico` | the icon that browsers show for the dashboard and the daemon's own pages; takes no token |
 
     * `priv/openapi.json` describes them. `WardrikDaemon.Operations` runs them.
     * `{owner}` is `acme`, `acme%2F%40jon` (a person) or `deployment`.
@@ -78,6 +79,9 @@ defmodule WardrikDaemon.HTTP do
   @instructions_path Application.app_dir(:wardrik_daemon, "priv/mcp_instructions.md")
   @external_resource @instructions_path
   @instructions File.read!(@instructions_path)
+  @icon_path Application.app_dir(:wardrik_daemon, "priv/favicon.ico")
+  @external_resource @icon_path
+  @icon File.read!(@icon_path)
   @openapi_path Application.app_dir(:wardrik_daemon, "priv/openapi.json")
   @external_resource @openapi_path
   @openapi @openapi_path
@@ -260,6 +264,13 @@ defmodule WardrikDaemon.HTTP do
 
   get "/health" do
     Response.json(conn, 200, %{"status" => "ok"})
+  end
+
+  get "/favicon.ico" do
+    conn
+    |> Plug.Conn.put_resp_content_type("image/x-icon", nil)
+    |> Plug.Conn.put_resp_header("cache-control", "public, max-age=86400")
+    |> Plug.Conn.send_resp(200, @icon)
   end
 
   get "/ready" do
