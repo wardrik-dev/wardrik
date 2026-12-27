@@ -176,7 +176,7 @@ error messages, CLI output and prompts for models:
 - Public docs assume published Hex packages, such as `{:wardrik, "~> 0.1"}`. Never document path
   dependencies.
 - Elixir embedding belongs in HexDocs and package READMEs. The site in `docs/` covers the daemon,
-  `config.yaml`, the HTTP API, the TypeScript SDK and concepts.
+  `config.yaml`, the HTTP API, the SDKs and concepts.
 - Landing and overview pages use one short sentence per block. A table, transcript or example
   carries the detail.
 - A package README links the first mention of each sibling package to its HexDocs page, and ends

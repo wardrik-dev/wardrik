@@ -1,6 +1,6 @@
 ---
 title: Use the HTTP API
-description: "Create an agent, send it a message, stream its reply and approve its tool calls, over HTTP or with the TypeScript SDK."
+description: "Create an agent, send it a message, stream its reply and approve its tool calls, over HTTP or with the TypeScript or Python SDK."
 sidebar:
   order: 4
 ---
@@ -114,6 +114,36 @@ for await (const event of agent.stream("Which incidents need attention?")) {
 - `wardrik.agents.create`, `wardrik.agents.find` and `wardrik.tokens` cover the daemon's own routes,
   such as `/v1/owners` and `/v1/tokens`.
 - The SDK also serves tools from your app. See [Tools in your app](/build/tool-workers/).
+
+## With the Python SDK
+
+```sh
+pip install wardrik
+```
+
+```python
+import os
+
+from wardrik import Wardrik
+
+wardrik = Wardrik()  # reads WARDRIK_URL and WARDRIK_TOKEN, as the TypeScript SDK does
+agent = wardrik.agent(os.environ["AGENT"])
+
+for event in agent.stream(content="Which incidents need attention?"):
+    if event["type"] == "wardrik.message.delta":
+        print(event["data"]["delta"], end="", flush=True)
+
+    if event["type"] == "wardrik.run.interrupted":
+        for interrupt in event["data"]["interrupts"]:
+            print("Approval required:", interrupt)
+```
+
+- `agent.reply(content="...")` returns when the turn ends or pauses for approval.
+- `AsyncWardrik` has the same methods for `asyncio`.
+- The [Python SDK's README](https://github.com/wardrik-dev/wardrik/tree/main/sdk/python#readme)
+  covers conversations, tools, events and errors.
+
+## Errors and other routes
 
 Errors return `{"error": {"type": ..., "message": ...}}`. Cancel, stop, remove, triggers and every
 other route are in the [HTTP API reference](/reference/http-api/).

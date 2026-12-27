@@ -24,7 +24,7 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
   The token is the URL's password, with any name before it, as in
   `https://:wdk_...@agents.example.com`, or its name if it has no password. Clients send a URL's
   name and password as `Authorization: Basic`, and the daemon reads the token from it. The
-  `wardrik` command and the TypeScript SDK read `WARDRIK_URL` the same way.
+  `wardrik` command and the SDKs read `WARDRIK_URL` the same way.
 - The daemon listens on `127.0.0.1:4747`. Set [`http`](/reference/config/#http) in `config.yaml` to change it.
 - Authenticated API routes take the token as `Authorization: Bearer <token>`, or in the URL before
   the `@`. Webhooks and chat apps authenticate with their integration secrets or signatures

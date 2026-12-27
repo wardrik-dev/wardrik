@@ -16,6 +16,7 @@ pull requests. They apply to people and to coding agents.
 | `packages/` | Wardrik itself. `wardrik_daemon` is the server that people install. It runs `wardrik`, `wardrik_core`, `wardrik_protocol` and `wardrik_a2ui`. |
 | `extensions/` | Packages that add to Wardrik: channels, tools, harnesses, the gateway and the web dashboard. |
 | `sdk/typescript` | The TypeScript SDK, `@wardrik/sdk` on npm. |
+| `sdk/python` | The Python SDK, `wardrik` on PyPI. |
 | `docs/` | The source of [docs.wardrik.tech](https://docs.wardrik.tech). |
 
 Each Elixir package is its own Hex package, with its own version and CHANGELOG.
@@ -42,9 +43,16 @@ npm ci
 npm run check
 ```
 
+For the Python SDK, you need [uv](https://docs.astral.sh/uv/):
+
+```sh
+cd sdk/python
+uv run scripts/check.py
+```
+
 ## Release
 
-`scripts/release.sh` publishes each package whose version isn't on Hex or npm yet, then tags it
-`<name>-v<version>`. A `wardrik_daemon-v*` tag builds the server's release. The Release workflow
+`scripts/release.sh` publishes each package whose version isn't on Hex, npm or PyPI yet, then tags
+it `<name>-v<version>`. A `wardrik_daemon-v*` tag builds the server's release. The Release workflow
 runs the script when a release pull request merges, and waits for a maintainer to approve the run.
 Several release pull requests can merge before one approval releases them all.
