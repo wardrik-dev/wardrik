@@ -5,6 +5,20 @@ defmodule WardrikDaemon.CLI.People do
   alias WardrikDaemon.CLI.Context
   alias WardrikDaemon.CLI.PrivateFile
   alias WardrikDaemon.Client
+  alias WardrikDaemon.Doctor
+
+  @nouns %{
+    "agents" => "agent",
+    "conversations" => "conversation",
+    "installations" => "chat installation",
+    "knowledge" => "knowledge file",
+    "owned" => "saved setting",
+    "runs" => "workflow run",
+    "secrets" => "secret",
+    "shared" => "shared conversation",
+    "suggestions" => "suggestion",
+    "tokens" => "token"
+  }
 
   @doc "Returns the commands that export and erase a person's data."
   @spec commands() :: [Command.t()]
@@ -82,7 +96,7 @@ defmodule WardrikDaemon.CLI.People do
       removed
       |> Enum.reject(fn {_kind, count} -> count == 0 end)
       |> Enum.sort()
-      |> Enum.map_join(", ", fn {kind, count} -> "#{count} #{kind}" end)
+      |> Enum.map_join(", ", &describe_count/1)
 
     Context.puts(cx, "Erased #{person}: #{describe_counts(counts)}.")
     Enum.each(kept, &Context.puts(cx, "Kept #{&1["what"]}. #{&1["reason"]}"))
@@ -90,4 +104,11 @@ defmodule WardrikDaemon.CLI.People do
 
   defp describe_counts(""), do: "nothing was left"
   defp describe_counts(counts), do: counts
+
+  defp describe_count({kind, count}) do
+    case Map.fetch(@nouns, kind) do
+      {:ok, noun} -> Doctor.pluralize(count, noun)
+      :error -> "#{count} #{kind}"
+    end
+  end
 end

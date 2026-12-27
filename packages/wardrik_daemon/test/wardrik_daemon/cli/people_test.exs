@@ -7,6 +7,9 @@ defmodule WardrikDaemon.CLI.PeopleTest do
     assert {0, _output} =
              wardrik(context, ~w(knowledge put notes.md --user ana), "Ana likes tea.\n")
 
+    assert {0, _output} =
+             wardrik(context, ~w(knowledge put places.md --user ana), "Ana lives in Lyon.\n")
+
     path = Path.join(context.root, "ana.ndjson")
 
     assert {0, output} = wardrik(context, ["person", "export", "acme/@ana", "-o", path])
@@ -26,7 +29,7 @@ defmodule WardrikDaemon.CLI.PeopleTest do
     refute File.exists?(path <> ".partial")
 
     assert {0, output} = wardrik(context, ~w(person erase acme/@ana))
-    assert output =~ "Erased acme/@ana: 1 knowledge."
+    assert output =~ "Erased acme/@ana: 2 knowledge files."
 
     assert {0, "Erased acme/@ana: nothing was left.\n"} =
              wardrik(context, ~w(person erase acme/@ana))
