@@ -26,7 +26,15 @@ storage:
 - Use the primary, not a replica.
 - Add `?ssl=true` for TLS.
 - The daemon keeps 10 connections open unless the URL sets `pool_size`, as in
-  `?pool_size=20`. Keep the total across nodes below the database's `max_connections`.
+  `?pool_size=40`. A node that runs many agents at once writes faster with more connections. On
+  a cluster of three nodes with 4 vCPUs each, 64 messages at once got 37 replies a second with 10
+  connections per node, and 75 replies a second with 40. See
+  [Size a machine](/run/size-a-machine/#clusters) for how this was measured.
+- Keep the total across nodes below the database's `max_connections`, and leave room for other
+  clients and for connecting to the database yourself. Postgres allows 100 connections unless its
+  settings say otherwise, so 6 nodes can keep 15 connections each. If the total is higher, Postgres
+  refuses the connections over its limit. To give each node more connections, raise
+  `max_connections` on the database first, or run fewer, larger nodes.
 - When every connection is busy, a query waits for one. A query fails only after queries have
   waited longer than `queue_target` milliseconds throughout `queue_interval` milliseconds, and it
   has waited twice `queue_target` itself. These are 1000 and 5000 unless the URL sets them, as in
