@@ -341,6 +341,7 @@ defmodule Wardrik.TriggersTest do
 
       assert_receive {:asked, @agent, "Check the queue.", opts}
       assert "sweep-" <> _suffix = first = Keyword.fetch!(opts, :conversation)
+      assert_receive {:last, @agent, "sweep"}
 
       later =
         7200
