@@ -26,8 +26,9 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-# Wardrik's own packages from Hex, at the versions mix.exs names.
-ENV MIX_ENV=prod LANG=C.UTF-8 WARDRIK_HEX=1
+# Wardrik's own packages from Hex, at the versions mix.exs names. The build runs one mix command
+# at a time, and Mix's build lock can wait on its own VM in a fresh container, so it is off.
+ENV MIX_ENV=prod LANG=C.UTF-8 WARDRIK_HEX=1 MIX_OS_CONCURRENCY_LOCK=0
 
 RUN mix local.hex --force && mix local.rebar --force
 
