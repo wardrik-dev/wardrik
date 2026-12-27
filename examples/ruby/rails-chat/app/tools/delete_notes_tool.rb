@@ -3,12 +3,14 @@ class DeleteNotesTool < ApplicationTool
   before_execute :confirm_deleting
 
   def execute
-    "Deleted #{user.notes.destroy_all.size} notes."
+    "Deleted #{describe_notes(user.notes.destroy_all.size)}."
   end
 
   private
 
   def confirm_deleting
-    confirm "Delete your #{user.notes.count} notes?"
+    confirm "Delete your #{describe_notes(user.notes.count)}?"
   end
+
+  def describe_notes(count) = "#{count} #{"note".pluralize(count)}"
 end
