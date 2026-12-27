@@ -72,6 +72,7 @@ defmodule WardrikComputer.MixProject do
     [
       sibling(:wardrik_core, "~> 0.1.8"),
       {:nimble_options, "~> 1.1"},
+      {:k8s, "~> 2.8"},
       {:req, "~> 0.7"},
       {:telemetry, "~> 1.2"},
       {:plug, "~> 1.16", only: :test},

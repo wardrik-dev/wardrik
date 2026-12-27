@@ -512,6 +512,27 @@ defmodule WardrikDaemon.ConfigTest do
              Wardrik.OAuth.Apps.reference(%{owner: Wardrik.Owned.deployment(), name: "github"})
   end
 
+  test "runs computers on Kubernetes when kubernetes is set, with its own built-in linux",
+       context do
+    assert {:ok, config} =
+             read(
+               context,
+               "kubernetes: {kubeconfig: /etc/kube.yaml, namespace: computers, pull_secrets: [ghcr]}\n"
+             )
+
+    assert {WardrikComputer.Kubernetes, kubernetes} = config.computers.adapter
+
+    assert Map.new(kubernetes) == %{
+             kubeconfig: "/etc/kube.yaml",
+             namespace: "computers",
+             pull_secrets: ["ghcr"],
+             prefix: "wardrik"
+           }
+
+    assert [{"linux", linux}] = config.computers.templates
+    assert linux[:image] =~ "mcr.microsoft.com/devcontainers/base"
+  end
+
   test "has the built-in computer linux unless computers declares one of its own", context do
     assert {:ok, config} = read(context, "")
     assert [{"linux", linux}] = config.computers.templates
@@ -727,6 +748,7 @@ defmodule WardrikDaemon.ConfigTest do
       {"harnesses: {c: {command: x, zzz_colour: red}}",
        "harnesses.c.zzz_colour: isn't an option"},
       {"sprites: {colour: red}", "sprites: unknown options [:colour]"},
+      {"kubernetes: {colour: red}", "kubernetes: unknown options [:colour]"},
       {"sprites: {token: t}\ncomputers: {a: 1}",
        "computers.a: is a computer's keys, with an image"},
       {"sprites: {token: t}\ncomputers: {a: {cpus: 1}}",

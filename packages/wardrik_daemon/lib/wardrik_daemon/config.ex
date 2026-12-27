@@ -201,6 +201,43 @@ defmodule WardrikDaemon.Config do
                 ]
               ]
             ],
+            kubernetes: [
+              type: :keyword_list,
+              doc:
+                "A Kubernetes cluster, which computers run on in place of Sprites, one pod for " <>
+                  "each. See `WardrikComputer.Kubernetes`.",
+              keys: [
+                kubeconfig: [
+                  type: :string,
+                  doc:
+                    "The path of a kubeconfig file. Without it, computers run in the cluster " <>
+                      "that the daemon runs in, with its pod's service account."
+                ],
+                context: [
+                  type: :string,
+                  doc: "The kubeconfig's context. Its current context unless set."
+                ],
+                namespace: [
+                  type: :string,
+                  default: "default",
+                  doc: "The namespace that computers' pods run in."
+                ],
+                pull_secrets: [
+                  type: {:list, :string},
+                  doc:
+                    "The names of Secrets in the namespace, of type " <>
+                      "`kubernetes.io/dockerconfigjson`, that log in to private registries."
+                ],
+                prefix: [
+                  type: :string,
+                  default: "wardrik",
+                  doc:
+                    "What its pods' names start with. A pod in the namespace with this prefix " <>
+                      "is deleted once it's unused for a week, so deployments that share a " <>
+                      "namespace each need their own."
+                ]
+              ]
+            ],
             oauth: [
               type: {:map, :string, :any},
               doc:
@@ -652,7 +689,8 @@ defmodule WardrikDaemon.Config do
          {:ok, rest} <- Rest.read(opts[:rest]),
          {:ok, checkouts} <- Harnesses.checkouts(opts[:checkouts]),
          {:ok, media} <- Media.read(opts[:media]),
-         {:ok, computers} <- Computers.read(opts[:computers], opts[:sprites], media),
+         adapter = Computers.adapter(opts[:sprites], opts[:kubernetes]),
+         {:ok, computers} <- Computers.read(opts[:computers], adapter, media),
          {:ok, runners} <- Runners.read(opts[:runners], Computers.names(computers)),
          computers = %{computers | runners: runners},
          {:ok, channels} <- Channels.read(opts[:channels], org),

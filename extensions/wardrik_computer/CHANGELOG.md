@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikComputer.Kubernetes` runs computers as pods in a Kubernetes cluster, one pod for each
+  computer, with commands over `exec`. It connects with a kubeconfig or the service account of the
+  pod that it runs in. Commands' environment variables and written files go on standard input, so
+  they never appear in a request's URL. It can't limit a pod to domains, so a template with
+  `:network` rules doesn't open. See its moduledoc for what else works differently from Sprites.
+
 ## 0.1.5 (2026-12-24)
 
 - `WardrikComputer.prepare/2` runs a template's setup now, so that the next computer starts in

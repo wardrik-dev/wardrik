@@ -330,6 +330,18 @@ defmodule WardrikDaemon.DoctorTest do
     assert find_check(checks, "sprites") == [{:ok, "computers have a token"}]
   end
 
+  test "says whether the Kubernetes cluster answers", context do
+    write(
+      context,
+      "config.yaml",
+      "kubernetes: {kubeconfig: /none/kubeconfig}\ncomputers: {app: {image: node}}\n"
+    )
+
+    assert [{:fail, why}] = find_check(run(context.env), "kubernetes")
+    assert why =~ "the kubeconfig /none/kubeconfig can't be read"
+    assert find_check(run(context.env), "sprites") == []
+  end
+
   test "says whether Sprites takes the token", context do
     write(context, "config.yaml", "sprites: {token: t0k}\ncomputers: {app: {image: node}}\n")
 

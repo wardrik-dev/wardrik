@@ -58,6 +58,22 @@ defmodule WardrikDaemon.ComputersTest do
     assert_received {:asked, ["Bearer saved"]}
   end
 
+  test "gives computers on Kubernetes only their own options" do
+    kubernetes = [namespace: "computers"]
+
+    computers = %Config.Computers{
+      adapter: {WardrikComputer.Kubernetes, kubernetes},
+      templates: []
+    }
+
+    vault = fn _name -> {:error, :not_found} end
+
+    {WardrikComputer, opts} =
+      Computers.child(__MODULE__, %Config{computers: computers}, vault: vault)
+
+    assert opts[:adapter] == {WardrikComputer.Kubernetes, kubernetes}
+  end
+
   test "shares files with the deployment's media token" do
     config = %Config{
       computers: %Config.Computers{

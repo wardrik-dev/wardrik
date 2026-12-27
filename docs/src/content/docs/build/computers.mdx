@@ -10,7 +10,7 @@ import { TabItem, Tabs } from "@astrojs/starlight/components";
 An agent with a computer can clone a repository, run commands, start an app and check it in a
 browser. Each piece of the agent's work gets a Linux computer of its own, which starts from an
 image that you choose. Computers run on [Sprites](https://docs.fly.io/sprites), and you pay Sprites
-for them.
+for them, or as pods in a [Kubernetes cluster](#run-computers-on-kubernetes) of your own.
 
 ## Add the Sprites token
 
@@ -378,13 +378,71 @@ wardrik computer save app --image node:24-bookworm --network github.com --networ
 `--setup` commands can always reach every domain. The computer can also reach the hosts that its image's registry serves the
 image from, so you don't list those.
 
+## Run computers on Kubernetes
+
+Computers can run as pods in a Kubernetes cluster instead of on Sprites. Set `kubernetes` in
+`config.yaml`:
+
+```yaml title="~/.config/wardrik/config.yaml"
+kubernetes:
+  namespace: computers
+  pull_secrets: [ghcr-login]
+```
+
+If the daemon runs in the cluster, it uses its pod's service account. If it runs elsewhere, set
+`kubeconfig` to the path of a kubeconfig file, and `context` if the file's current context isn't
+the right one. The daemon reads the kubeconfig for each request, so a changed file works at once.
+Changing the other `kubernetes` keys needs a restart.
+
+The service account or kubeconfig user needs this Role in the namespace:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: computers, namespace: computers}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, create, patch, delete]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [get, create]
+```
+
+Each computer is one pod, named for the prefix and the computer. The pod's CPU and memory requests
+and limits are the computer's `cpus` and `memory_gb`. Commands run in its container through
+`exec`, and the commands' environment variables and the files that agents write are sent on
+standard input, so they never appear in a request's URL or the cluster's audit log. Pods get no
+service account token, so commands can't call the Kubernetes API. Workflow
+[runners](/reference/config/#runners) that name a computer run their steps in these pods too.
+
+Kubernetes works differently from Sprites in these ways:
+
+- Kubernetes can't fork a prepared computer, so each new computer pulls its image and runs `setup`
+  itself. Put long setup steps in the image instead.
+- A pod doesn't sleep and has no checkpoints. A computer's processes and files stay until the
+  computer is deleted, or until it's unused for a week.
+- If a computer's container stops, as when it runs out of memory, the computer fails, and the agent
+  is told to delete it and start the work again.
+- A URL from `computer_serve` is the pod's address, which opens only inside the cluster. The app
+  doesn't start again if it stops.
+- Kubernetes can't limit a pod to domains, so a computer with `network` rules doesn't start. Use the
+  cluster's NetworkPolicy or egress rules instead. Each pod has the label `computer-prefix` with the
+  deployment's prefix, so a policy can select them.
+- An image from a private registry needs a Secret of type `kubernetes.io/dockerconfigjson` in the
+  namespace, named in `pull_secrets`.
+
+The built-in `linux` computer starts from `mcr.microsoft.com/devcontainers/base:ubuntu-24.04` on
+Kubernetes.
+
 ## Choose who can use it
 
 - A computer belongs to an org or a person. Use `--org ORG` or `--user USER` to say whose it is.
 - For each name, an agent gets its owner's computer. If its owner has none, it gets one that a
   [role](/run/orgs/#roles-and-bindings) with the verb `use` on `computer` lets it use. If there is
   none, it gets the deployment's.
-- Everyone can save computers for their own agents, and those use the deployment's Sprites token.
+- Everyone can save computers for their own agents. Those use the deployment's Sprites token, or
+  its Kubernetes cluster.
 
 To set computers in a file instead, use [`computers` in `config.yaml`](/reference/config/#computers).
 Those can't be changed while Wardrik runs.

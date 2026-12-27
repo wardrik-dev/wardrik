@@ -157,6 +157,10 @@ defmodule WardrikDaemon.CLI.VaultSetupTest do
     write(context, "config.yaml", "sprites: {token: t}\ncomputers: {app: {image: node}}\n")
     secrets = RequiredSecrets.list(dirs)
     refute Enum.any?(secrets, &(&1.name == "SPRITES_TOKEN"))
+
+    write(context, "config.yaml", "kubernetes: {}\ncomputers: {app: {image: node}}\n")
+    secrets = RequiredSecrets.list(dirs)
+    refute Enum.any?(secrets, &(&1.name == "SPRITES_TOKEN"))
   end
 
   test "lists the login of each registry that sprites names", context do

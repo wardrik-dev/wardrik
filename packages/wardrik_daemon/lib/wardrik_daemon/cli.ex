@@ -81,7 +81,7 @@ defmodule WardrikDaemon.CLI do
 
     :ok = :logger.add_handler_filter(:default, :closed_output, {&drop_closed_output/2, []})
 
-    {:ok, _started} = Application.ensure_all_started([:req, :req_llm, :yaml_elixir, :owl])
+    {:ok, _started} = Application.ensure_all_started([:req, :req_llm, :yaml_elixir, :owl, :k8s])
     status = main(argv)
     System.halt(status)
   end

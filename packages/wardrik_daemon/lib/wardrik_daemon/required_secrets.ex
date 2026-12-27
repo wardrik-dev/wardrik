@@ -6,7 +6,8 @@ defmodule WardrikDaemon.RequiredSecrets do
     * the API key of each model provider that `defaults`, the gateway's fallbacks, an agent file,
       its `compaction` or a judge names, unless `models.endpoints` serves the model;
     * `BRAVE_API_KEY`, when an agent has `web_search` and `config.yaml` gives it no key;
-    * `SPRITES_TOKEN`, when `config.yaml` names `computers` and gives them no `sprites.token`;
+    * `SPRITES_TOKEN`, when `config.yaml` names `computers` and gives them no `sprites.token` and
+      no `kubernetes`;
     * the login of each registry that `sprites.registries` names;
     * the keys of `media`, when it gives none. See `WardrikDaemon.Config.Media`;
     * `EVENTS_SECRET`, when `events` gives no `secret`. See `WardrikDaemon.EventWebhook`.
@@ -241,6 +242,7 @@ defmodule WardrikDaemon.RequiredSecrets do
   end
 
   defp list_computer_secrets(%{"sprites" => %{"token" => _token}}), do: []
+  defp list_computer_secrets(%{"kubernetes" => _kubernetes}), do: []
 
   defp list_computer_secrets(%{"computers" => %{} = computers}) when computers != %{} do
     [

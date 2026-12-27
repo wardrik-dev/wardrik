@@ -112,7 +112,7 @@ defmodule WardrikDaemon.Doctor do
       Enum.map(config.mcp, &WardrikDaemon.Doctor.MCP.check(&1, req_options)) ++
       Enum.map(config.harnesses, &harness/1) ++
       Enum.map(config.checkouts, &checkout/1) ++
-      sprites(config.computers, opts) ++
+      computers(config.computers, opts) ++
       media(config.computers.storage, opts) ++
       events(config.events, opts) ++
       Enum.map(config.channels, &channel(&1, req_options)) ++
@@ -122,12 +122,19 @@ defmodule WardrikDaemon.Doctor do
       save(dirs, req_options)
   end
 
-  defp sprites(%Config.Computers{adapter: {adapter, sprites}, templates: templates}, opts) do
-    declared = List.delete(templates, Config.Computers.build_linux())
+  defp computers(
+         %Config.Computers{adapter: {WardrikComputer.Kubernetes, _kubernetes} = adapter},
+         _opts
+       ),
+       do: check_adapter(adapter, "kubernetes", "computer", "")
+
+  defp computers(%Config.Computers{adapter: {adapter, sprites}, templates: templates}, opts) do
+    declared = List.delete(templates, Config.Computers.build_linux(adapter))
     held? = "SPRITES_TOKEN" in Keyword.get(opts, :held, [])
+    adapter = {adapter, [req_options: req_options(opts)] ++ sprites}
 
     if Keyword.has_key?(sprites, :token),
-      do: check_token(adapter, [req_options: req_options(opts)] ++ sprites),
+      do: check_adapter(adapter, "sprites", "Sprite", "refuses sprites.token: "),
       else: check_saved_token(declared, held?)
   end
 
@@ -141,16 +148,16 @@ defmodule WardrikDaemon.Doctor do
          "to use them. Seal it with `wardrik vault put SPRITES_TOKEN --for api_key`"}
     ]
 
-  defp check_token(adapter, sprites) do
-    case adapter.list(sprites) do
+  defp check_adapter({adapter, opts}, check, thing, refusal) do
+    case adapter.list(opts) do
       {:ok, entries} ->
-        [{:ok, "sprites", "answers, with #{pluralize(length(entries), "Sprite")}"}]
+        [{:ok, check, "answers, with #{pluralize(length(entries), thing)}"}]
 
       {:error, why} ->
-        [{:fail, "sprites", "refuses sprites.token: #{why}"}]
+        [{:fail, check, refusal <> why}]
     end
   rescue
-    error in WardrikComputer.Unavailable -> [{:fail, "sprites", Exception.message(error)}]
+    error in WardrikComputer.Unavailable -> [{:fail, check, Exception.message(error)}]
   end
 
   defp events(nil, _opts), do: []
