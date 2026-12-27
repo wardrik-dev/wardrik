@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New interrupt reason `tool_challenge`, with `phrase`, the phrase that the person types to approve
+  the call. `approve` and `decisions` take `phrase` for such a call.
+- New decision cause `app`, for an app policy that a worker serves.
 - The `through` parameter of `agent.timeline` is described with `before`: a read with both returns
   the items that both allow.
 - `agent.calls` is described as returning an empty list while the agent is asleep. Before, it was

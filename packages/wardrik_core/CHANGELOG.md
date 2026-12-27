@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `Wardrik.Tool.Challenge`: a tool's request that a person type a phrase to confirm its call,
+  such as "DO IT!" before a call that deletes data nobody can restore. It works as
+  `Wardrik.Tool.Confirmation` does, and its interrupt is `tool_challenge`.
 - `WardrikCore.move/3` is reliable on a cluster. It runs the move on the node where the agent
   runs, so it reads the state that node saved as the agent stopped, instead of a copy from before
   the stop. It tries the move again, up to three times, when the target's registry still names the

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An interrupt's `reason` can be `tool_challenge`. Such an interrupt has `phrase`, the phrase that
+  the person types to approve the call, and an approval passes it as `phrase`.
 - A tool that declares some arguments with `parameter` still lists the other keywords of
   `execute`, and a keyword without a default stays required. Before, declaring one argument left
   the others out, so the model didn't send them and the call failed with a missing keyword.

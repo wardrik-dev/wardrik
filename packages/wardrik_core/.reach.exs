@@ -23,6 +23,8 @@
       "Wardrik.Runner",
       "Wardrik.Runner.*",
       "Wardrik.Tool",
+      "Wardrik.Tool.Answer",
+      "Wardrik.Tool.Challenge",
       "Wardrik.Tool.Confirmation",
       "Wardrik.Tool.Group",
       "Wardrik.Tool.Name",

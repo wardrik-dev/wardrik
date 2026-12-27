@@ -326,6 +326,7 @@ defmodule Wardrik.EventLog.Encoder do
     |> Value.put("name", decided && decided.name)
     |> Value.put("arguments", decided && decided.arguments)
     |> Value.put("labels", labels(reason))
+    |> Value.put("phrase", phrase(reason))
   end
 
   # The call a person decides on: the one a policy asked about, which may be made inside the call
@@ -335,6 +336,9 @@ defmodule Wardrik.EventLog.Encoder do
 
   defp labels(%{labels: [_ | _] = labels}), do: labels
   defp labels(_reason), do: nil
+
+  defp phrase(%Wardrik.Tool.Challenge{phrase: phrase}), do: phrase
+  defp phrase(_reason), do: nil
 
   defp interruption(%{interrupt: kind, message: message}), do: {kind, message}
 

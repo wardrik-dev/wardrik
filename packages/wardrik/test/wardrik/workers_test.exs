@@ -906,4 +906,199 @@ defmodule Wardrik.WorkersTest do
       10_000 -> flunk("No wardrik.tool_call.completed came.")
     end
   end
+
+  @delete %{
+    "name" => "delete",
+    "description" => "Deletes contacts.",
+    "inputSchema" => %{
+      "type" => "object",
+      "properties" => %{"ids" => %{"type" => "array", "items" => %{"type" => "integer"}}}
+    }
+  }
+
+  @deletion %{"name" => "deletion", "_meta" => %{"policy" => ["workers/delete*"]}}
+
+  defp challenge(text, phrase) do
+    %{
+      "result" => %{
+        "isError" => true,
+        "content" => [%{"type" => "text", "text" => text}],
+        "_meta" => %{"confirmation" => text, "phrase" => phrase}
+      }
+    }
+  end
+
+  defp refusal(text),
+    do: %{"result" => %{"isError" => true, "content" => [%{"type" => "text", "text" => text}]}}
+
+  defp delete_with(policy) do
+    fn
+      {Wardrik.Workers, :call, _call, "deletion", arguments, _meta} -> policy.(arguments)
+      {Wardrik.Workers, :call, _call, "delete", _arguments, _meta} -> @shipped
+    end
+  end
+
+  defp count_deletion(%{"ids" => ids}),
+    do: challenge("You are about to delete #{length(ids)} contacts.", "DO IT!")
+
+  defp ask_delete(fake, scope, id) do
+    answers(fake, [
+      calling([call("call_1", "workers__delete", %{"ids" => [1, 2, 3, 4]})]),
+      answer("Deleted.")
+    ])
+
+    agent = define(scope, id)
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Delete them.")
+    agent
+  end
+
+  test "keeps a policy that a worker serves away from every agent", %{wardrik: wardrik} do
+    worker(wardrik, "acme/@shop", ["acme"], [@delete, @deletion])
+
+    assert tools(wardrik, "acme/triage") == ["workers__delete"]
+  end
+
+  test "waits on a challenge where a worker asks for a phrase, and approves only with the phrase",
+       %{fake: fake, wardrik: wardrik, scope: scope} do
+    confirm = fn {Wardrik.Workers, :call, _call, _name, _arguments, meta} ->
+      if meta["confirmed"], do: @shipped, else: challenge("Delete every contact?", "DO IT!")
+    end
+
+    worker(wardrik, "acme/@shop", ["acme"], [@delete], confirm)
+
+    answers(fake, [calling([call("call_1", "workers__delete", %{})]), answer("Deleted.")])
+    agent = define_open(scope, "acme/wipe")
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Delete everything.")
+
+    assert %{
+             "data" => %{
+               "interrupts" => [
+                 %{
+                   "reason" => "tool_challenge",
+                   "message" => "Delete every contact?",
+                   "phrase" => "DO IT!"
+                 }
+               ]
+             }
+           } = until("wardrik.run.interrupted")
+
+    assert {:error, %Wardrik.Error{type: :invalid_request, message: message}} =
+             Wardrik.Agent.approve(scope, agent: agent, interrupt: "call_1", phrase: "do it")
+
+    assert message =~ ~s("DO IT!")
+
+    assert {:error, %Wardrik.Error{type: :invalid_request}} =
+             Wardrik.Agent.approve(scope, agent: agent, interrupt: "call_1")
+
+    {:ok, _decided} =
+      Wardrik.Agent.approve(scope, agent: agent, interrupt: "call_1", phrase: "DO IT!")
+
+    assert_receive {:called, "delete", _arguments, %{"confirmed" => true}}
+    assert %{"data" => %{"status" => "ok"}} = until_completed()
+  end
+
+  test "lets an app policy set what a person reads, and a phrase, for a call a policy holds", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    worker(wardrik, "acme/@shop", ["acme"], [@delete, @deletion], delete_with(&count_deletion/1))
+    agent = ask_delete(fake, scope, "acme/contacts")
+
+    assert_receive {:called, "deletion", %{"ids" => [1, 2, 3, 4]},
+                    %{"tool" => "workers/delete", "idempotencyKey" => "call_1"}}
+
+    assert %{"data" => %{"decision" => %{"effect" => "ask", "cause" => "no_rule"}}} =
+             until("wardrik.tool_call.decided")
+
+    assert %{
+             "data" => %{
+               "decision" => %{
+                 "effect" => "ask",
+                 "cause" => "app",
+                 "message" => "You are about to delete 4 contacts."
+               }
+             }
+           } = until("wardrik.tool_call.decided")
+
+    assert %{
+             "data" => %{
+               "interrupts" => [
+                 %{
+                   "reason" => "tool_challenge",
+                   "message" => "You are about to delete 4 contacts.",
+                   "phrase" => "DO IT!",
+                   "name" => "workers__delete"
+                 }
+               ]
+             }
+           } = until("wardrik.run.interrupted")
+
+    {:ok, _decided} =
+      Wardrik.Agent.approve(scope, agent: agent, interrupt: "call_1", phrase: "DO IT!")
+
+    assert_receive {:called, "delete", %{"ids" => [1, 2, 3, 4]}, _meta}
+    assert %{"data" => %{"status" => "ok"}} = until_completed()
+    refute_received {:called, "deletion", _arguments, _meta}
+  end
+
+  test "refuses a call that an app policy refuses, without running it", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    refuse = fn _arguments -> refusal("Delete at most 2 contacts at once.") end
+    worker(wardrik, "acme/@shop", ["acme"], [@delete, @deletion], delete_with(refuse))
+    ask_delete(fake, scope, "acme/limited")
+
+    until("wardrik.tool_call.decided")
+
+    assert %{"data" => %{"decision" => %{"effect" => "deny", "cause" => "app"}}} =
+             until("wardrik.tool_call.decided")
+
+    assert %{
+             "data" => %{
+               "reason" => "Delete at most 2 contacts at once.",
+               "decided" => %{"by" => "hook"}
+             }
+           } = until("wardrik.tool_call.denied")
+
+    until("wardrik.run.completed")
+    refute_received {:called, "delete", _arguments, _meta}
+  end
+
+  @tag :capture_log
+  test "asks as the policy would when an app policy keeps the ask or doesn't answer", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    gone = fn _arguments -> %{"error" => %{"message" => "Stopping."}} end
+    worker(wardrik, "acme/@shop", ["acme"], [@delete, @deletion], delete_with(gone))
+    ask_delete(fake, scope, "acme/plain")
+
+    assert_receive {:called, "deletion", _arguments, _meta}
+
+    assert %{"data" => %{"interrupts" => [%{"reason" => "tool_approval"} = interrupt]}} =
+             until("wardrik.run.interrupted")
+
+    refute Map.has_key?(interrupt, "phrase")
+  end
+
+  test "doesn't ask an app policy about a call that a policy allows", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    worker(wardrik, "acme/@shop", ["acme"], [@delete, @deletion], delete_with(&count_deletion/1))
+
+    answers(fake, [calling([call("call_1", "workers__delete", %{"ids" => [1]})]), answer("Done.")])
+
+    agent = define_open(scope, "acme/open")
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Delete one.")
+
+    assert_receive {:called, "delete", _arguments, _meta}
+    assert %{"data" => %{"status" => "ok"}} = until_completed()
+    refute_received {:called, "deletion", _arguments, _meta}
+  end
 end

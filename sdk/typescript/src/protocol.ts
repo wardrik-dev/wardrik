@@ -230,8 +230,18 @@ export interface Tool {
  */
 export interface Interrupt {
   id: string;
-  reason: "tool_approval" | "model_approval" | "ceiling_approval" | "authorization" | "in_doubt";
+  reason:
+    | "tool_approval"
+    | "tool_challenge"
+    | "model_approval"
+    | "ceiling_approval"
+    | "authorization"
+    | "in_doubt";
   message: string;
+  /**
+   * For a tool_challenge, the phrase the person types to approve the call. An approval without it is refused.
+   */
+  phrase?: string;
   tool_call_id?: string;
   /**
    * The tool of the call the person decides on, as the agent names it. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool.
@@ -374,9 +384,9 @@ export interface TriggerPaused {
 export interface Decision {
   effect: "allow" | "ask" | "deny";
   /**
-   * rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content, tool when the tool itself asked a person to confirm the call.
+   * rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content, tool when the tool itself asked a person to confirm the call, app when an app policy that a worker serves asked a person about the call or refused it.
    */
-  cause: "rule" | "no_rule" | "judge" | "label" | "tool";
+  cause: "rule" | "no_rule" | "judge" | "label" | "tool" | "app";
   /**
    * The prompt or refusal. Absent for an allow.
    */
@@ -1006,6 +1016,10 @@ export interface Agents {
  */
 export interface Approve {
   note?: string;
+  /**
+   * The phrase the person typed, for a call whose interrupt gives a phrase.
+   */
+  phrase?: string;
 }
 export interface Ask2 {
   id?: string;
@@ -1294,6 +1308,10 @@ export interface Decisions {
      * For an approval, a note sent to the agent.
      */
     note?: string;
+    /**
+     * For an approval of a call whose interrupt gives a phrase, the phrase the person typed.
+     */
+    phrase?: string;
     /**
      * For a rejection, the reason sent to the agent.
      */

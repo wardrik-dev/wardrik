@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An interrupt's `reason` can be `tool_challenge`. Such an interrupt has `phrase`, the phrase that
+  the person types to approve the call, and an approval passes it as `phrase`.
 - `Wardrik.stop(timeout=25)` and `AsyncWardrik.stop(timeout=25)` stop `work` without losing calls.
   The worker lists no tools, so the server sends new calls to other workers, waits up to `timeout`
   seconds for the calls that are running, then disconnects.

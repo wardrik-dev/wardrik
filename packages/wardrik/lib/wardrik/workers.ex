@@ -53,7 +53,34 @@ defmodule Wardrik.Workers do
        with `confirmed: true` in `meta`.
     3. If the person denies, the call fails with their reason, and the worker doesn't get it again.
 
+  If the result's `_meta.phrase` is text as well, the call waits on a `Wardrik.Tool.Challenge`
+  instead, and the person types the phrase to approve the call.
+
   A worker refuses a call itself by answering with `isError: true` and the reason as its text.
+
+  ## App policies
+
+  A worker can serve a policy for calls that it doesn't run, such as the calls to an MCP server's
+  tools. It offers the policy as a tool whose `_meta.policy` lists the patterns of the calls that
+  the policy decides, as a policy rule names them:
+
+      %{"name" => "contact_deletion", "_meta" => %{"policy" => ["crm/delete_*"]}}
+
+    * No agent gets the tool, whatever its `tools` say.
+    * When a call that a pattern matches is about to wait for a person because a policy asks about
+      it, Wardrik calls the tool with the call's arguments. `meta` holds the same values as for a
+      worker's own call, and `tool`, the name of the call, such as `crm/delete_contact`.
+    * The tool answers as a worker answers its own call. An answer with `_meta.confirmation` sets
+      what the person reads, and `_meta.phrase` makes the person type a phrase. An answer with
+      `isError: true` refuses the call, with its text as the reason. Any other answer keeps the
+      policy's ask as it is.
+    * An app policy can't let a call run. It only decides calls that a policy already holds for
+      a person.
+    * An app policy applies to the agents that its worker may serve.
+
+  If no worker that serves the policy answers, the call asks the person as it would without it.
+  An app policy's refusal is then lost, so put a limit that must always hold in a policy's
+  `deny`.
 
   ## A call that a worker doesn't take
 
@@ -78,10 +105,14 @@ defmodule Wardrik.Workers do
   alias Wardrik.Instance
   alias Wardrik.Policy.Name
   alias Wardrik.Scope
+  alias Wardrik.Tool.Challenge
   alias Wardrik.Tool.Confirmation
   alias Wardrik.Tool.UnavailableError
+  alias Wardrik.ToolCall
   alias Wardrik.Workers.Index
   alias Wardrik.Workers.LostError
+
+  require Logger
 
   @group "workers"
   @prefix "workers__"
@@ -127,6 +158,84 @@ defmodule Wardrik.Workers do
     :ok
   end
 
+  @doc """
+  Asks the app policies that workers serve about `call`, which a policy holds for a person.
+
+  Returns:
+
+    1. `:pass` when no app policy changes the ask, or when no worker that serves one answers.
+    2. `{:park, reason}` when an app policy asks the person itself, with its own message and maybe
+       a phrase. `reason` is a `Wardrik.Tool.Confirmation` or a `Wardrik.Tool.Challenge`.
+    3. `{:error, reason}` when an app policy refuses the call.
+
+  A refusal from any app policy wins. Otherwise the first app policy that asks, by name, decides
+  what the person sees. See `Wardrik.Workers.Policies`.
+  """
+  @spec check(atom(), ToolCall.t(), Context.t()) ::
+          :pass | {:park, Confirmation.t() | Challenge.t()} | {:error, String.t()}
+  def check(instance, %ToolCall{} = call, %Context{agent_id: id} = context) do
+    wardrik = Instance.fetch!(instance)
+    subjects = allow(wardrik, id)
+
+    meta =
+      context
+      |> meta()
+      |> Map.put("tool", Name.format_name(call.name))
+
+    instance
+    |> Index.entries(subjects)
+    |> Enum.filter(&serves?(&1, call.name))
+    |> Enum.group_by(fn entry -> entry.name end)
+    |> Enum.sort()
+    |> Enum.reduce_while(:pass, fn {name, entries}, found ->
+      instance
+      |> ask_policy(name, keep_first_principal(entries), call, {context, meta})
+      |> keep_strictest(found)
+    end)
+  end
+
+  defp ask_policy(instance, name, entries, call, {context, meta}) do
+    pick = &Index.pick(instance, entries, &1)
+    run = &ask(&1, &2, name, call.arguments, context, meta)
+
+    case pick.([]) do
+      nil ->
+        :pass
+
+      first ->
+        first
+        |> ask_each([], pick, run)
+        |> read_policy_answer(name)
+    end
+  end
+
+  defp read_policy_answer({:park, reason}, _name), do: {:park, reason}
+
+  defp read_policy_answer({:error, text, _context}, _name) when is_binary(text),
+    do: {:error, text}
+
+  defp read_policy_answer({:ok, _output, _context}, _name), do: :pass
+
+  defp read_policy_answer({_didnt_answer, message}, name) do
+    Logger.warning(
+      "The app policy #{name} didn't answer, so the call asks as it would without it: #{message}"
+    )
+
+    :pass
+  end
+
+  defp read_policy_answer(_answer, name) do
+    Logger.warning(
+      "The app policy #{name} answered with a result it can't use, so the call asks as it would without it."
+    )
+
+    :pass
+  end
+
+  defp keep_strictest({:error, _reason} = refused, _found), do: {:halt, refused}
+  defp keep_strictest({:park, _reason} = asked, :pass), do: {:cont, asked}
+  defp keep_strictest(_answer, found), do: {:cont, found}
+
   @doc false
   @spec group(atom() | Wardrik.t()) :: atom()
   def group(instance) do
@@ -152,11 +261,17 @@ defmodule Wardrik.Workers do
     wardrik.name
     |> Index.entries(subjects)
     |> Enum.filter(&offered_as?(&1, globs))
+    |> Enum.reject(&policy?/1)
     |> Enum.group_by(fn entry -> entry.name end)
     |> Enum.map(fn {name, entries} -> tool(wardrik, name, keep_first_principal(entries)) end)
   end
 
   defp offered_as?(entry, globs), do: Enum.any?(globs, &Name.glob?(&1, entry.name))
+
+  defp policy?(entry), do: Enum.any?(entry.tools, fn tool -> tool["policy"] != [] end)
+
+  defp serves?(entry, name),
+    do: Enum.any?(entry.tools, fn tool -> Enum.any?(tool["policy"], &Name.match?(&1, name)) end)
 
   defp readable(listed) when is_list(listed), do: Enum.flat_map(listed, &readable_tool/1)
   defp readable(_listed), do: []
@@ -172,7 +287,8 @@ defmodule Wardrik.Workers do
           "description" => describe(tool["description"], tool["title"], name),
           "inputSchema" => schema,
           "annotations" => hints(tool["annotations"]),
-          "timeout" => read_timeout(tool)
+          "timeout" => read_timeout(tool),
+          "policy" => read_policy(tool)
         })
       ]
     else
@@ -201,6 +317,11 @@ defmodule Wardrik.Workers do
     do: Map.filter(annotations, fn {hint, holds} -> hint in @hints and is_boolean(holds) end)
 
   defp hints(_annotations), do: %{}
+
+  defp read_policy(%{"_meta" => %{"policy" => patterns}}) when is_list(patterns),
+    do: for(pattern <- patterns, is_binary(pattern), do: Name.glob(pattern))
+
+  defp read_policy(_tool), do: []
 
   defp read_timeout(%{"_meta" => %{"timeoutMs" => ms}}) when is_integer(ms) and ms > 0, do: ms
   defp read_timeout(_tool), do: @timeout
@@ -301,7 +422,7 @@ defmodule Wardrik.Workers do
       |> keep_first_principal()
 
     pick = &Index.pick(instance, entries, &1)
-    run = &ask(&1, &2, name, arguments, context)
+    run = &ask(&1, &2, name, arguments, context, meta(context))
 
     case pick.([]) do
       nil ->
@@ -336,9 +457,9 @@ defmodule Wardrik.Workers do
   defp lose({:unavailable, message}, _repeatable), do: raise(UnavailableError, message)
   defp lose(answer, _repeatable), do: answer
 
-  defp ask(worker, %{"timeout" => timeout}, name, arguments, context) do
+  defp ask(worker, %{"timeout" => timeout}, name, arguments, context, meta) do
     ref = Process.monitor(worker)
-    send(worker, {__MODULE__, :call, {self(), ref}, name, arguments, meta(context)})
+    send(worker, {__MODULE__, :call, {self(), ref}, name, arguments, meta})
 
     receive do
       {^ref, response} ->
@@ -378,7 +499,9 @@ defmodule Wardrik.Workers do
   defp take_caller_metadata(_message), do: %{}
 
   defp mark_confirmed(context) do
-    if Confirmation.confirmed?(context), do: %{"confirmed" => true}, else: %{}
+    if Confirmation.confirmed?(context) or Challenge.confirmed?(context),
+      do: %{"confirmed" => true},
+      else: %{}
   end
 
   defp conversation(nil), do: %{}
@@ -389,6 +512,13 @@ defmodule Wardrik.Workers do
 
   defp principal(nil), do: %{}
   defp principal(%{id: id}), do: %{"principal" => id}
+
+  defp handle_answer(
+         %{"result" => %{"_meta" => %{"confirmation" => text, "phrase" => phrase}}},
+         context
+       )
+       when is_binary(text) and is_binary(phrase) and phrase != "",
+       do: {:park, Challenge.new(text, phrase, labels: Context.labels(context))}
 
   defp handle_answer(%{"result" => %{"_meta" => %{"confirmation" => text}}}, context)
        when is_binary(text),

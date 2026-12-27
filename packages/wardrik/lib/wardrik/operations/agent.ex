@@ -13,6 +13,7 @@ defmodule Wardrik.Operations.Agent do
   alias Wardrik.Operations.Privacy
   alias Wardrik.Operations.Running
   alias Wardrik.Operations.Snapshot
+  alias Wardrik.Tool.Challenge
 
   @doc "Returns what the agent is doing now."
   @spec read(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
@@ -89,6 +90,9 @@ defmodule Wardrik.Operations.Agent do
   @doc """
   Approves or rejects the calls the agent waits on, all at once.
 
+  An approval of a call that waits on a `Wardrik.Tool.Challenge` gives the phrase as `phrase`, as
+  `approve/2` describes. If one approval lacks it, no decision is applied.
+
   The audit records who decided each call. It has no note, reason, tool or arguments, because the
   conversation may be private to the people in it.
   """
@@ -98,7 +102,9 @@ defmodule Wardrik.Operations.Agent do
 
     with :ok <- Snapshot.check_known(scope.wardrik, key),
          {:ok, pid} <- Running.ensure_awake(scope.wardrik, key),
-         :ok <- waiting_on(pid, key, decisions),
+         waiting = read_waiting(pid),
+         :ok <- waiting_on(waiting, key, decisions),
+         :ok <- check_phrases(waiting, decisions),
          :ok <- resume(pid, decisions, scope) do
       decided = Enum.map(decisions, &handle_decide/1)
       Enum.each(decided, &record_decision(scope, key, &1))
@@ -114,10 +120,20 @@ defmodule Wardrik.Operations.Agent do
     )
   end
 
-  @doc "Approves one call the agent waits on."
+  @doc """
+  Approves one call the agent waits on.
+
+  If the call waits on a `Wardrik.Tool.Challenge`, the input's `phrase` must be the challenge's
+  phrase. Otherwise the approval returns `invalid_request` with a message that gives the phrase,
+  and the call keeps waiting.
+  """
   @spec approve(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def approve(scope, %{"interrupt" => interrupt} = input) do
-    decision = %{"id" => interrupt, "decision" => "approve", "note" => input["note"]}
+    decision =
+      input
+      |> Map.take(["note", "phrase"])
+      |> Map.merge(%{"id" => interrupt, "decision" => "approve"})
+
     decide(scope, decide_input(input, decision))
   end
 
@@ -447,12 +463,13 @@ defmodule Wardrik.Operations.Agent do
     "msg_" <> Base.url_encode64(bytes, padding: false)
   end
 
-  defp waiting_on(pid, key, decisions) do
-    waiting =
-      pid
-      |> WardrikCore.get_parked()
-      |> waiting()
+  defp read_waiting(pid) do
+    pid
+    |> WardrikCore.get_parked()
+    |> waiting()
+  end
 
+  defp waiting_on(waiting, key, decisions) do
     case Enum.reject(decisions, &Map.has_key?(waiting, &1["id"])) do
       [] ->
         :ok
@@ -468,6 +485,22 @@ defmodule Wardrik.Operations.Agent do
     do: Map.new(for {call, {:park, reason}} <- results, do: {call.id, reason})
 
   defp waiting(reason), do: %{"model" => reason}
+
+  defp check_phrases(waiting, decisions) do
+    decisions
+    |> Enum.map(&{&1, waiting[&1["id"]]})
+    |> Enum.find_value(:ok, &refuse_mistyped/1)
+  end
+
+  defp refuse_mistyped({%{"decision" => "approve"} = decision, %Challenge{phrase: phrase}}),
+    do: compare_phrase(decision["phrase"], phrase)
+
+  defp refuse_mistyped(_decision), do: nil
+
+  defp compare_phrase(phrase, phrase), do: nil
+
+  defp compare_phrase(_typed, phrase),
+    do: {:error, Error.new(:invalid_request, "Type \"#{phrase}\" to approve this call.")}
 
   defp resume(pid, decisions, scope) do
     answers = Map.new(decisions, &{&1["id"], answer(&1)})

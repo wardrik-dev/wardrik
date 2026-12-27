@@ -32,7 +32,8 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     policy decides first, so a tool asks only where the policy allows the call, or after a person
     approves the policy's ask. The call then waits on the tool's confirmation, and it's recorded
     as decided with the cause `:tool`. A person answers it by tool call ID, as they answer an ask.
-    A denial refuses the call before the tool runs again.
+    A denial refuses the call before the tool runs again. A tool that asks the person to type a
+    phrase, with a `Wardrik.Tool.Challenge`, is answered the same way.
 
     ## Events
 
@@ -60,6 +61,7 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     alias Wardrik.Policy.Spending
     alias Wardrik.Resume
     alias Wardrik.Tool
+    alias Wardrik.Tool.Challenge
     alias Wardrik.Tool.Confirmation
 
     @impl Wardrik.Middleware
@@ -147,10 +149,26 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
          when is_map_key(input, id),
          do: %{decision | effect: :ask, cause: :tool, message: message}
 
+    defp hold_confirmation(
+           decision,
+           %Resume{reason: %Challenge{message: message}, input: %{} = input},
+           %{id: id}
+         )
+         when is_map_key(input, id),
+         do: %{decision | effect: :ask, cause: :tool, message: message}
+
     defp hold_confirmation(decision, _resume, _call), do: decision
 
     defp record_confirmation(
            {:ok, %Context{response: {:park, %Confirmation{message: message}}} = context} = result,
+           call
+         ) do
+      record_decision(context, call, %Decision{effect: :ask, cause: :tool, message: message})
+      result
+    end
+
+    defp record_confirmation(
+           {:ok, %Context{response: {:park, %Challenge{message: message}}} = context} = result,
            call
          ) do
       record_decision(context, call, %Decision{effect: :ask, cause: :tool, message: message})
@@ -262,6 +280,10 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
          when is_map(input),
          do: Map.get(input, id)
 
+    defp answer(%Context{resume: %Resume{reason: %Challenge{}, input: input}}, %{id: id})
+         when is_map(input),
+         do: Map.get(input, id)
+
     defp answer(%Context{resume: %Resume{reason: :in_doubt, input: input}}, %{id: id})
          when is_map(input),
          do: Map.get(input, id)
@@ -312,9 +334,11 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       )
     end
 
-    defp record_decision(_context, nil, _decision), do: :ok
+    @doc false
+    @spec record_decision(Context.t(), Wardrik.ToolCall.t() | nil, Decision.t()) :: :ok
+    def record_decision(_context, nil, _decision), do: :ok
 
-    defp record_decision(context, call, decision) do
+    def record_decision(context, call, decision) do
       inputs = read_inputs(context, call)
       flags = take_flags(inputs.annotations)
 
@@ -337,6 +361,10 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       |> Map.take([:effect, :cause, :message, :rule, :policy])
       |> Map.reject(fn {_field, value} -> is_nil(value) end)
     end
+
+    @doc false
+    @spec record_denial(Context.t(), Wardrik.ToolCall.t(), String.t()) :: :ok
+    def record_denial(context, call, reason), do: deny(context, call, reason, "hook")
 
     defp deny(_context, nil, _reason, _by), do: :ok
 

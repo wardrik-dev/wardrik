@@ -115,7 +115,7 @@ defmodule Wardrik.Setup do
     |> model_options(wardrik)
     |> credentials(wardrik)
     |> wrap([{Wardrik.Spending, wardrik.name} | wardrik.middleware])
-    |> apply_governance(policies)
+    |> apply_governance(wardrik, policies)
   end
 
   defp milliseconds(:infinity), do: :infinity
@@ -222,8 +222,8 @@ defmodule Wardrik.Setup do
   defp wrap(opts, middleware),
     do: Keyword.update(opts, :middleware, middleware, &(middleware ++ &1))
 
-  defp apply_governance(opts, policies) do
-    middleware = {Wardrik.Policy.Middleware, policies}
-    Keyword.update(opts, :middleware, [middleware], &[middleware | &1])
+  defp apply_governance(opts, wardrik, policies) do
+    middleware = [{Wardrik.Workers.Policies, wardrik.name}, {Wardrik.Policy.Middleware, policies}]
+    Keyword.update(opts, :middleware, middleware, &(middleware ++ &1))
   end
 end

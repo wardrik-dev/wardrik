@@ -19,6 +19,7 @@ defmodule WardrikCore.Agent.Stored do
 
   @core [
     Wardrik.Credentials.Authorization,
+    Wardrik.Tool.Challenge,
     Wardrik.Tool.Confirmation,
     WardrikCore.Retry.Exhausted
   ]

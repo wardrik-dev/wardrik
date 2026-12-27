@@ -679,9 +679,17 @@ class Interrupt(TypedDict):
 
     id: str
     reason: Literal[
-        "tool_approval", "model_approval", "ceiling_approval", "authorization", "in_doubt"
+        "tool_approval",
+        "tool_challenge",
+        "model_approval",
+        "ceiling_approval",
+        "authorization",
+        "in_doubt",
     ]
     message: str
+    phrase: NotRequired[str]
+    """For a tool_challenge, the phrase the person types to approve the call. An approval without it is refused."""
+
     tool_call_id: NotRequired[str]
     name: NotRequired[str]
     """The tool of the call the person decides on, as the agent names it. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool."""
@@ -809,8 +817,8 @@ class Decision(TypedDict):
     """What a policy decided about a call, and why."""
 
     effect: Literal["allow", "ask", "deny"]
-    cause: Literal["rule", "no_rule", "judge", "label", "tool"]
-    """rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content, tool when the tool itself asked a person to confirm the call."""
+    cause: Literal["rule", "no_rule", "judge", "label", "tool", "app"]
+    """rule when a rule named the call, no_rule when the policy's default decided, judge when the judge decided, label when a rule allowed a gated call but the run had read labelled content, tool when the tool itself asked a person to confirm the call, app when an app policy that a worker serves asked a person about the call or refused it."""
 
     message: NotRequired[str]
     """The prompt or refusal. Absent for an allow."""
@@ -1252,6 +1260,8 @@ class Approve(TypedDict):
     """Approves the call as the model requested it, with an optional note sent to the agent alongside the result."""
 
     note: NotRequired[str]
+    phrase: NotRequired[str]
+    """The phrase the person typed, for a call whose interrupt gives a phrase."""
 
 
 class AskAction(TypedDict):
@@ -1497,6 +1507,9 @@ class DecisionsDecisionsItem(TypedDict):
     decision: Literal["approve", "reject"]
     note: NotRequired[str]
     """For an approval, a note sent to the agent."""
+
+    phrase: NotRequired[str]
+    """For an approval of a call whose interrupt gives a phrase, the phrase the person typed."""
 
     reason: NotRequired[str]
     """For a rejection, the reason sent to the agent."""

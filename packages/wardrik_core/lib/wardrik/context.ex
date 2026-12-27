@@ -23,7 +23,8 @@ defmodule Wardrik.Context do
           step: step() | nil,
           messages: [ReqLLM.Message.t()],
           instructions: String.t() | nil,
-          response: ReqLLM.Response.t() | {:ok, term()} | {:error, term()} | nil,
+          response:
+            ReqLLM.Response.t() | {:ok, term()} | {:error, term()} | {:park, term()} | nil,
           capabilities: [entry()],
           credentials: entry() | nil,
           keys: entry() | nil,

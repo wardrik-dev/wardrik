@@ -112,6 +112,25 @@ defmodule WardrikCore.TurnTest do
     defp confirm(false), do: {:park, Confirmation.new("Refund order A1?")}
   end
 
+  defmodule Wipe do
+    @behaviour Wardrik.Capability
+
+    alias Wardrik.Tool.Challenge
+
+    @impl true
+    def tools(_context, _opts) do
+      [Wardrik.Tool.new!(name: "wipe", description: "Deletes everything", run: &wipe/2)]
+    end
+
+    defp wipe(_args, context) do
+      send(context.metadata.test, {:wipe, Challenge.confirmed?(context)})
+      confirm(Challenge.confirmed?(context))
+    end
+
+    defp confirm(true), do: {:ok, "wiped"}
+    defp confirm(false), do: {:park, Challenge.new("Delete everything?", "DO IT!")}
+  end
+
   defmodule Lookup do
     @behaviour Wardrik.Capability
 
@@ -683,6 +702,38 @@ defmodule WardrikCore.TurnTest do
                Turn.resume(context, %Resume{reason: parked, input: %{}})
 
       refute_receive {:refund, _confirmed}
+    end
+  end
+
+  describe "a tool that asks a person to type a phrase" do
+    setup %{context: context} do
+      expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, calling([call("1", "wipe")])} end)
+      context = %{context | capabilities: [Wipe]}
+      {:park, parked, context} = Turn.run(context)
+      assert_receive {:wipe, false}
+      %{context: context, parked: parked}
+    end
+
+    test "parks on the tool's challenge, with its phrase", %{parked: parked} do
+      assert {:tool_calls, [{%{id: "1"}, {:park, %Wardrik.Tool.Challenge{} = asked}}]} = parked
+
+      assert %{interrupt: "tool_challenge", message: "Delete everything?", phrase: "DO IT!"} =
+               asked
+    end
+
+    test "runs the call again, confirmed, when a person approves", %{
+      context: context,
+      parked: parked
+    } do
+      expect(ReqLLM, :stream_text, fn _, messages, _ ->
+        assert %{role: :tool, content: [%{text: "wiped"}]} = List.last(messages)
+        {:ok, answer("done")}
+      end)
+
+      assert {:ok, _context} =
+               Turn.resume(context, %Resume{reason: parked, input: %{"1" => :approve}})
+
+      assert_receive {:wipe, true}
     end
   end
 
