@@ -76,16 +76,39 @@ module Wardrik
   #
   # `execute` returns the result: a String, a Hash, an Array or nil. A raised exception fails the
   # call, and the model reads its message, unless a ::rescue_from handler returns a result instead.
+  #
+  # A tool keeps its rules in hooks, apart from what it does. #deny refuses a call, and #confirm has
+  # a person confirm it first:
+  #
+  #   class RefundTool < ApplicationTool
+  #     before_execute :check_limits
+  #
+  #     def execute(order_id:, amount:)
+  #       Refund.create!(order_id:, amount:)
+  #     end
+  #
+  #     private
+  #
+  #     def check_limits
+  #       deny "Refunds over $5,000 aren't allowed." if arguments[:amount] > 5_000
+  #       confirm "Refund $#{arguments[:amount]} on #{arguments[:order_id]}?" if arguments[:amount] > 500
+  #     end
+  #   end
+  #
+  # See Wardrik::Callbacks for ::before_execute, ::around_execute and ::after_execute.
   class Tool
+    include Callbacks
+
     KEYWORD_PARAMETER_KINDS = %i[keyreq key].freeze
     TOOL_CALL_KEYWORD = :tool_call
     HALT = :wardrik_tool_halt
     CALL = :wardrik_tool_call
+    ARGUMENTS = :wardrik_tool_arguments
     NAME = /\A[A-Za-z0-9_-]{1,55}\z/
     UNDERSCORE_BOUNDARY = /(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/
 
-    Halt = Data.define(:content)
-    private_constant :KEYWORD_PARAMETER_KINDS, :TOOL_CALL_KEYWORD, :HALT, :CALL, :UNDERSCORE_BOUNDARY, :Halt
+    Halt = Data.define(:outcome)
+    private_constant :KEYWORD_PARAMETER_KINDS, :TOOL_CALL_KEYWORD, :HALT, :CALL, :ARGUMENTS, :UNDERSCORE_BOUNDARY, :Halt
 
     INHERITED = %i[@description @namespace @namespace_description @parameters_schema_definition
       @requires_approval @approval_resolver @deferred @exclusive @background @max_run_time
@@ -99,6 +122,7 @@ module Wardrik
         subclass.instance_variable_set(:@declared_parameters, declared_parameters.dup)
         subclass.instance_variable_set(:@provider_options, provider_options.dup)
         subclass.instance_variable_set(:@rescue_handlers, [])
+        subclass.instance_variable_set(:@execute_hooks, execute_hooks.dup)
         INHERITED.each { |ivar| subclass.instance_variable_set(ivar, instance_variable_get(ivar)) }
       end
 
@@ -179,11 +203,16 @@ module Wardrik
       attr_reader :parameters_schema_definition
 
       # Says that a call waits for a person's approval. That is the default: a call to a tool that
-      # isn't ::read_only waits unless the agent's policy allows it. The deployment's policy decides,
-      # so a block given here isn't used.
+      # isn't ::read_only waits unless the agent's policy allows it.
+      #
+      # A block decides per call: given the arguments, it returns whether a person must confirm the
+      # call. It runs as a ::before_execute hook that calls #confirm.
+      #
+      #   requires_approval { |amount:, **| amount > 500 }
       #
       # @return [true]
       def requires_approval(&resolver)
+        before_execute { confirm "Run #{title || name}?" if approval_required?(resolver) } if resolver
         @approval_resolver = resolver
         @requires_approval = true
       end
@@ -438,6 +467,41 @@ module Wardrik
     # @return [Wardrik::ToolCall, nil] nil outside a call
     def context = Fiber[CALL]
 
+    # The arguments of the call that is running, inside `execute` and its hooks, as a frozen Hash
+    # with Symbol keys.
+    #
+    #   before_execute { deny "Too much." if arguments[:amount] > 5_000 }
+    #
+    # @return [Hash{Symbol => Object}] empty outside a call
+    def arguments = Fiber[ARGUMENTS] || {}.freeze
+
+    # Refuses the call. The model reads `reason` as the call's denial. It works from `execute` and
+    # from any hook, and nothing after it runs.
+    #
+    #   deny "Refunds over $5,000 aren't allowed." if amount > 5_000
+    #
+    # @param reason [String]
+    def deny(reason)
+      throw HALT, Halt.new(Outcome.denied(reason.to_s))
+    end
+
+    # Has a person confirm the call before it carries on, showing them `message`, unless they
+    # already did.
+    #
+    # The first time, nothing after it runs, and the call waits for the person. If they approve, the
+    # deployment sends the call again with the same ToolCall#id, ToolCall#confirmed? is true, and
+    # `confirm` returns. If they deny, the model reads their reason. Code before `confirm` runs on
+    # both runs, so call it before the tool changes anything: from a ::before_execute hook, or at
+    # the top of `execute`.
+    #
+    #   confirm "Refund $#{amount} on #{order_id}?" if amount > 500
+    #
+    # @param message [String]
+    # @return [nil]
+    def confirm(message)
+      throw HALT, Halt.new(Outcome.confirmation(message.to_s)) unless context&.confirmed?
+    end
+
     # Returns the JSON Schema of the arguments, declared or read from `execute`'s keywords.
     #
     # @return [Hash]
@@ -445,21 +509,21 @@ module Wardrik
       @parameters_schema ||= read_parameters_schema
     end
 
-    # Runs the tool with keyword arguments, after checking them against `execute`. Returns
-    # `{error: "Invalid tool arguments: ..."}` when they don't fit. Exceptions reach you. Pass
-    # `tool_call:` to set #context, such as in a test.
+    # Runs the tool with keyword arguments, after checking them against `execute`, with its hooks.
+    # Returns `{error: "Invalid tool arguments: ..."}` when they don't fit, `{error: reason}` for a
+    # denied call, and `{confirmation: message}` for a call that waits for a person. Exceptions
+    # reach you. Pass `tool_call:` to set #context. To test a tool, see Wardrik::Testing.
     #
     #   LookupOrder.new.call(number: "R1042")
     #   LookupOrder.new.call(tool_call: Wardrik::ToolCall.new(agent: "agt_1"), number: "R1042")
     #
     # @return [Object] what `execute` returns
     def call(tool_call: nil, **arguments)
-      given = arguments.transform_keys(&:to_sym)
-      problem = check_keywords(given)
-      return {error: "Invalid tool arguments: #{problem}"} if problem
+      outcome = perform(arguments, tool_call || ToolCall.new(name:, arguments:))
+      return outcome.value if outcome.ok?
+      return {confirmation: outcome.message} if outcome.confirmation?
 
-      given[TOOL_CALL_KEYWORD] = tool_call if takes_tool_call?
-      within(tool_call) { halting { execute(**given) } }
+      {error: outcome.reason || outcome.error}
     end
 
     # Runs the tool. Subclasses define it, with a keyword for each argument. A `tool_call:` keyword
@@ -472,7 +536,7 @@ module Wardrik
     #
     #   halt "Filed as #{category}"
     def halt(result = nil)
-      throw HALT, Halt.new(result)
+      throw HALT, Halt.new(Outcome.ok(result))
     end
 
     # Reports progress. It has no effect: the deployment doesn't show progress yet.
@@ -508,38 +572,73 @@ module Wardrik
       }.compact
     end
 
-    # Answers a call from the server, with MCP's `CallToolResult`.
+    # Answers a call from the server, with MCP's `CallToolResult`. It runs inside the configured
+    # Configuration#executor, and is instrumented as `execute.wardrik`. An exception that no
+    # ::rescue_from handler catches fails the call, and goes to Configuration#on_error.
     #
     # @api private
     def answer(arguments, tool_call)
+      outcome = Wardrik.config.wrap { instrument(tool_call) { perform_reporting(arguments, tool_call) } }
+      outcome.to_result(tool_call)
+    end
+
+    # Runs a call with its hooks and handlers, and returns what it came to. Exceptions that no
+    # ::rescue_from handler catches reach you.
+    #
+    # @api private
+    # @return [Wardrik::Outcome]
+    def perform(arguments, tool_call)
       given = arguments.transform_keys(&:to_sym)
       problem = check_keywords(given)
-      return Result.failure("Invalid tool arguments: #{problem}") if problem
+      return Outcome.failure("Invalid tool arguments: #{problem}") if problem
 
-      given[TOOL_CALL_KEYWORD] = tool_call if takes_tool_call?
-      Result.build(run_call(given, tool_call), tool_call)
-    rescue => e
-      Result.failure(e.message.empty? ? e.class.name : e.message)
+      within(tool_call, given) do
+        exclusive? ? self.class.lock.synchronize { settle(given, tool_call) } : settle(given, tool_call)
+      end
     end
 
     private
 
-    def run_call(given, tool_call)
-      within(tool_call) do
-        exclusive? ? self.class.lock.synchronize { run_with_handlers(given) } : run_with_handlers(given)
+    def perform_reporting(arguments, tool_call)
+      perform(arguments, tool_call)
+    rescue => e
+      Wardrik.config.on_error&.call(e, tool_call)
+      Outcome.failure(e.message.empty? ? e.class.name : e.message, exception: e)
+    end
+
+    def instrument(tool_call)
+      return yield unless defined?(ActiveSupport::Notifications)
+
+      ActiveSupport::Notifications.instrument("execute.wardrik", tool: self, context: tool_call) do |payload|
+        yield.tap { |outcome| describe_outcome(payload, outcome) }
       end
     end
 
-    def within(tool_call)
-      previous = Fiber[CALL]
+    def describe_outcome(payload, outcome)
+      payload[:outcome] = outcome.status
+      return unless outcome.exception
+
+      payload[:exception] = [outcome.exception.class.name, outcome.exception.message]
+      payload[:exception_object] = outcome.exception
+    end
+
+    def settle(given, tool_call)
+      given = given.merge(TOOL_CALL_KEYWORD => tool_call) if takes_tool_call?
+      halt = catch(HALT) { return Outcome.ok(run_with_handlers(given)) }
+      halt.outcome
+    end
+
+    def within(tool_call, given)
+      previous = [Fiber[CALL], Fiber[ARGUMENTS]]
       Fiber[CALL] = tool_call
+      Fiber[ARGUMENTS] = given.freeze
       yield
     ensure
-      Fiber[CALL] = previous
+      Fiber[CALL], Fiber[ARGUMENTS] = previous
     end
 
     def run_with_handlers(given)
-      halting { execute(**given) }
+      run_execute_hooks { execute(**given) }
     rescue => e
       handler = self.class.rescue_handler_for(e)
       raise unless handler
@@ -547,9 +646,9 @@ module Wardrik
       handler.is_a?(Proc) ? instance_exec(e, &handler) : send(handler, e)
     end
 
-    def halting
-      result = catch(HALT) { yield }
-      result.is_a?(Halt) ? result.content : result
+    def approval_required?(resolver)
+      takes_keywords = resolver.parameters.any? { |kind, _| %i[key keyreq keyrest].include?(kind) }
+      takes_keywords ? instance_exec(**arguments, &resolver) : instance_exec(arguments, &resolver)
     end
 
     def takes_tool_call?

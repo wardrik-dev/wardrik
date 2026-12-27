@@ -1,0 +1,8 @@
+require "rails_helper"
+require "wardrik/rspec"
+
+RSpec.describe <%= tool_class_name %> do
+  it "answers a call" do
+    expect(call_tool(described_class)).to be_ok
+  end
+end

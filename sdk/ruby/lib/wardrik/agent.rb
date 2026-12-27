@@ -60,10 +60,12 @@ module Wardrik
     #
     # @param content [String] the message
     # @param id [String, nil] the message's ID. A retry with the same ID is queued once. Defaults to a random UUID.
+    # @param metadata [Hash, nil] data for your app's own tools, which read it as `context.metadata`.
+    #   The model doesn't read it.
     # @yieldparam event [Wardrik::Record]
     # @return [Wardrik::RunStream]
-    def stream(content, id: nil, &block)
-      asked = ask(content: content, id: id || SecureRandom.uuid)
+    def stream(content, id: nil, metadata: nil, &block)
+      asked = ask(content: content, id: id || SecureRandom.uuid, **{metadata:}.compact)
       events = @runner.stream("agent.events", {agent: agent, conversation: conversation, after: asked.cursor})
       run_stream = RunStream.new(events, message: asked.id)
       run_stream.each(&block) if block
@@ -87,9 +89,10 @@ module Wardrik
     #
     # @param content [String] the message
     # @param id [String, nil] the message's ID. Defaults to a random UUID.
+    # @param metadata [Hash, nil] data for your app's own tools. See #stream.
     # @return [Wardrik::Reply]
-    def reply(content, id: nil)
-      stream(content, id: id).reply
+    def reply(content, id: nil, metadata: nil)
+      stream(content, id: id, metadata: metadata).reply
     end
   end
 end
