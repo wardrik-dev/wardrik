@@ -36,7 +36,8 @@ defmodule WardrikDaemon.Operations do
   @typedoc """
   An operation: its `:id`, `:summary`, `:description`, `:effect`, HTTP `:method`, `:path`,
   `:parameters`, success `:status`, whether it takes a `:body` (`:required`, `:optional` or
-  `:none`), and one `:input` schema for its parameters and body.
+  `:none`), and one `:input` schema for its parameters and body. The input's `"examples"` are the
+  request body's named examples, each with its name as `"name"`.
   """
   @type operation() :: %{
           id: String.t(),
@@ -85,8 +86,14 @@ defmodule WardrikDaemon.Operations do
                  operation = local.(local, @openapi, operation)
                  parameters = operation["parameters"] || []
 
-                 body =
-                   get_in(operation, ["requestBody", "content", "application/json", "schema"])
+                 content =
+                   get_in(operation, ["requestBody", "content", "application/json"]) || %{}
+
+                 body = content["schema"]
+
+                 examples =
+                   for {name, %{"value" => value}} <- Map.get(content, "examples", %{}),
+                       do: Map.put(value, "name", name)
 
                  input =
                    Enum.reduce(
@@ -123,6 +130,11 @@ defmodule WardrikDaemon.Operations do
                        |> Map.update!("properties", &Map.merge(@definition, &1))
                        |> Map.put("additionalProperties", false),
                      else: input
+
+                 input =
+                   if examples == [],
+                     do: input,
+                     else: Map.put(input, "examples", examples)
 
                  {status, _response} =
                    Enum.find(operation["responses"], fn {status, _response} -> status < "300" end)

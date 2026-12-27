@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The API's description, `openapi.json`, has valid examples for saving a computer. Before, each example
+  had a `name`, which belongs in the request's path, so sending one as the body didn't fit the schema.
 - `wardrik audit` lists each approval and denial of a waiting call, as `wardrik.interrupt.decided`. The
   entry names the person who decided. If an app token acted for them, `assumed_by` lists that token.
   Notify targets that get the audit's changes get these entries too.

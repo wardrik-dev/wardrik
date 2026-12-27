@@ -16,13 +16,10 @@ SCHEMAS = [
     *((generate.title_of(generate.URN + name), generate.read(name)) for name in generate.EVENTS),
     *((generate.pascal(name), schema) for name, schema in generate.DAEMON_SCHEMAS.items()),
 ]
-# Its examples have the computer's name, which the request has in its path.
-NAMED_EXAMPLES = {"ComputerInput"}
 EXAMPLES = [
     pytest.param(name, example, id=f"{name}-{index}")
     for name, schema in SCHEMAS
     for index, example in enumerate(schema.get("examples", []))
-    if name not in NAMED_EXAMPLES
 ]
 
 

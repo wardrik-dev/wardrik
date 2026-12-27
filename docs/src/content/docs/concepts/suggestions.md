@@ -55,4 +55,4 @@ Every agent has the tool `suggest`. An agent suggests to the person or org that 
 
 People decide their own suggestions. For an org's suggestions, a role needs `decide` on the
 `suggestion` kind. The built-in `workers` and `maintainer` roles can read and make suggestions, but
-can't decide them. See [access](/reference/config/#access).
+can't decide them. See [roles and bindings](/reference/config/#roles-and-bindings).
