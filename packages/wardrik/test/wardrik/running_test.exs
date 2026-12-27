@@ -46,10 +46,14 @@ defmodule Wardrik.Operations.RunningTest do
   test "says the store is busy, in plain words, when the store drops the agent's load",
        %{wardrik: wardrik} do
     dropped = %DBConnection.ConnectionError{
-      message: "[Elixir.Wardrik.Store.Ecto.Repo] connection not available and request was dropped"
+      message:
+        "[Elixir.Wardrik.Store.Ecto.Repo] connection not available and request was dropped",
+      reason: :queue_timeout
     }
 
-    stub(WardrikCore, :start_agent, fn _agents, _opts -> {:error, {dropped, []}} end)
+    stacktrace = [{Ecto.Adapters.SQL, :raise_sql_call_error, 1, []}]
+
+    stub(WardrikCore, :start_agent, fn _agents, _opts -> {:error, {dropped, stacktrace}} end)
 
     assert {:error, %Wardrik.Error{type: :unavailable, message: message}} =
              Running.bring(wardrik,
