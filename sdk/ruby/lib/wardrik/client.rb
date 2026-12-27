@@ -109,16 +109,20 @@ module Wardrik
       tool.name
     end
 
-    # Offers tool classes to agents, as Wardrik::Tool subclasses or instances of them. A class gets a
-    # new instance for each call; an instance answers every call itself.
+    # Offers an array of tool classes to agents, as Wardrik::Tool subclasses or instances of them. A
+    # class gets a new instance for each call; an instance answers every call itself. An object that
+    # answers `to_tool` is offered as what `to_tool` returns. `nil` entries are skipped, and
+    # `with_tools(nil)` removes every tool.
     #
-    #   client.with_tools(LookupOrder, RefundOrder).work
+    #   client.with_tools([LookupOrder, RefundOrder]).work
+    #   client.with_tools(ApplicationTool.descendants).work
     #
-    # @param tools [Array<Class, Wardrik::Tool>]
+    # @param tools [Array<Class, Wardrik::Tool, Array, nil>]
     # @return [Wardrik::Client] the client
     # @raise [ArgumentError] for a tool whose name isn't allowed
     def with_tools(*tools)
-      tools.flatten.each { |tool| @worker.add(ToolOffer.new(tool)) }
+      @worker.clear if tools == [nil]
+      tools.flatten.compact.each { |tool| @worker.add(offer(tool)) }
       self
     end
 
@@ -170,6 +174,11 @@ module Wardrik
     private
 
     attr_reader :runner
+
+    def offer(tool)
+      tool = tool.to_tool if tool.respond_to?(:to_tool)
+      ToolOffer.new(tool)
+    end
 
     def split_token(url, token)
       parsed = URI(url)

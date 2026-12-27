@@ -230,7 +230,7 @@ class SendWelcome < OnboardingTool
   def execute(person:, text:) = once("welcome email to #{person}")
 end
 
-Wardrik::Client.new(name: "it").with_tools(CreateAccount, OrderLaptop, SendWelcome).work
+Wardrik::Client.new(name: "it").with_tools([CreateAccount, OrderLaptop, SendWelcome]).work
 ```
 
 `onboarding.rb` asks the agent, and prints what happens to the run:

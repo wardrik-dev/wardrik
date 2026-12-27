@@ -82,7 +82,7 @@ class RefundOrder < Wardrik::Tool
   end
 end
 
-Wardrik::Client.new(name: "shop").with_tools(RefundOrder).work
+Wardrik::Client.new(name: "shop").with_tools([RefundOrder]).work
 ```
 
 In a Rails app, put the class in `app/tools/refund_order.rb` and run `bin/tools`, which

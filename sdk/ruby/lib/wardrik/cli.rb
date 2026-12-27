@@ -35,7 +35,7 @@ module Wardrik
       tools = Wardrik.config.tools
       raise Error, "There are no tools to offer. Add Wardrik::Tool classes to app/tools, or set config.tools." if tools.empty?
 
-      client = Wardrik.client.with_tools(*tools)
+      client = Wardrik.client.with_tools(tools)
       serve(client)
     end
 

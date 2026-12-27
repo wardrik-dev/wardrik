@@ -258,7 +258,8 @@ no new calls, waits up to `shutdown_timeout` seconds for the calls that are runn
 
 ### Without Rails
 
-Pass tool classes to `with_tools`, then call `work`, which answers calls until the process stops:
+Pass an array of tool classes to `with_tools`, then call `work`, which answers calls until the
+process stops:
 
 ```ruby
 require "wardrik"
@@ -269,7 +270,7 @@ class OrderStatus < Wardrik::Tool
   def execute(order_id:) = {id: order_id, status: "shipped"}
 end
 
-Wardrik::Client.new(name: "shop").with_tools(OrderStatus).work
+Wardrik::Client.new(name: "shop").with_tools([OrderStatus]).work
 ```
 
 `client.tool` offers a block instead of a class, with the same settings as keywords:

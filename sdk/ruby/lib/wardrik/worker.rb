@@ -39,6 +39,15 @@ module Wardrik
       session&.announce
     end
 
+    # Removes every tool.
+    def clear
+      session = @lock.synchronize do
+        @tools.clear
+        @session
+      end
+      session&.announce
+    end
+
     # Answers calls until the thread is killed or the process stops. Reconnects after a drop.
     #
     # @raise [Wardrik::APIStatusError] if the server refuses the connection, such as for a revoked token

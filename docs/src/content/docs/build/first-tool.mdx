@@ -163,7 +163,7 @@ class PostStatus < Wardrik::Tool
   end
 end
 
-Wardrik::Client.new(name: "statuspage").with_tools(PostStatus).work
+Wardrik::Client.new(name: "statuspage").with_tools([PostStatus]).work
 ```
 
 </TabItem>

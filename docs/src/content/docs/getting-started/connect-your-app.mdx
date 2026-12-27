@@ -192,7 +192,7 @@ class FindOrder < Wardrik::Tool
   end
 end
 
-Wardrik::Client.new(name: "shop").with_tools(FindOrder).work # reads WARDRIK_URL
+Wardrik::Client.new(name: "shop").with_tools([FindOrder]).work # reads WARDRIK_URL
 ```
 
 Then ask the agent from `app.rb`, in another terminal:

@@ -19,7 +19,7 @@ class CLITest < Minitest::Test
     end
 
     def with_tools(*tools)
-      @tools = tools
+      @tools = tools.flatten
       self
     end
 
