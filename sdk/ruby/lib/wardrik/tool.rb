@@ -165,6 +165,8 @@ module Wardrik
       attr_reader :namespace_description
 
       # Declares an argument. `type:` is "string" by default, and `required:` is true by default.
+      # The keywords of `execute` are arguments without a declaration, so declare only those that
+      # need a type or a description. A keyword without a default stays required.
       #
       #   parameter :units, type: :string, description: "metric or imperial", required: false
       #   parameter :ids, type: :array, of: :integer
@@ -708,8 +710,18 @@ module Wardrik
       schema, block = self.class.parameters_schema_definition
       return stringify(resolve_schema(schema, block)) if schema || block
 
-      declared = self.class.declared_parameters
-      schema_from(declared.any? ? declared : inferred_parameters)
+      schema_from(merge_parameters)
+    end
+
+    def merge_parameters
+      required, = keyword_signature
+      inferred_parameters.merge(self.class.declared_parameters) do |name, _inferred, declared|
+        required.include?(name) ? require_parameter(declared) : declared
+      end
+    end
+
+    def require_parameter(param)
+      Parameter.new(param.name, type: param.type, description: param.description, required: true, of: param.of)
     end
 
     def inferred_parameters
