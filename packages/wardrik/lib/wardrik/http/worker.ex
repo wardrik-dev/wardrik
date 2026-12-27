@@ -28,18 +28,30 @@ defmodule Wardrik.HTTP.Worker do
       changes things.
     * Wardrik pings every `:keepalive` milliseconds and authenticates again. It closes with `1008`
       if that fails.
+    * Each ping also collects the connection's garbage. The connection process keeps what its last
+      message left, such as a large call result, until it collects, and a process that waits
+      collects only when it hibernates. The ping and its pong come at least every `:keepalive`
+      milliseconds, so the connection never waits long enough to hibernate.
   """
 
   @behaviour WebSock
 
   @protocol "2025-06-18"
 
-  @enforce_keys [:scope, :alive?, :keepalive, :name]
-  defstruct [:scope, :alive?, :keepalive, :name, next: 1, pending: %{}]
+  @enforce_keys [:scope, :alive?, :keepalive, :name, :offer, :since]
+  defstruct [:scope, :alive?, :keepalive, :name, :offer, :since, next: 1, pending: %{}]
 
   @impl WebSock
-  def init(%{scope: scope, alive?: alive?, keepalive: keepalive, name: name}) do
-    state = %__MODULE__{scope: scope, alive?: alive?, keepalive: keepalive, name: name}
+  def init(%{scope: scope, alive?: alive?, keepalive: keepalive, name: name, offer: offer}) do
+    state = %__MODULE__{
+      scope: scope,
+      alive?: alive?,
+      keepalive: keepalive,
+      name: name,
+      offer: offer,
+      since: System.system_time()
+    }
+
     keep_alive(state)
 
     params = %{
@@ -86,6 +98,7 @@ defmodule Wardrik.HTTP.Worker do
   def handle_info(_message, state), do: {:ok, state}
 
   defp ping(state) do
+    :erlang.garbage_collect()
     keep_alive(state)
     {:push, {:ping, ""}, state}
   end
@@ -118,7 +131,9 @@ defmodule Wardrik.HTTP.Worker do
   defp answer(:initialize, _refused, state), do: {:stop, :normal, state}
 
   defp answer(:list, %{"result" => %{"tools" => tools}}, state) when is_list(tools) do
-    :ok = state.scope.server.offer(state.scope, tools)
+    offer = %Wardrik.Server.Offer{scope: state.scope, tools: tools, since: state.since}
+    {module, function, args} = state.offer
+    :ok = apply(module, function, [offer | args])
     {:ok, state}
   end
 

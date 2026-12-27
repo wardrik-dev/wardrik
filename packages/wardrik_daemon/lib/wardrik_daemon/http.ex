@@ -44,6 +44,9 @@ defmodule WardrikDaemon.HTTP do
     * `{owner}` is `acme`, `acme%2F%40jon` (a person) or `deployment`.
     * Tokens and permissions work as for Wardrik's routes. See `WardrikDaemon.Authenticator` and
       `WardrikDaemon.Authorizer`.
+    * A request that the daemon passes to `Wardrik.HTTP` leaves the daemon's own options out of
+      its assigns. A worker's WebSocket and an event stream keep their request for as long as they
+      stay open, and the options would cost each of them about 80 KB.
 
   ## Options
 
@@ -327,7 +330,7 @@ defmodule WardrikDaemon.HTTP do
   match "/web/*_rest" do
     case conn.assigns.daemon.web do
       nil ->
-        Wardrik.HTTP.call(conn, conn.assigns.daemon.http)
+        forward(conn)
 
       _key ->
         conn
@@ -337,7 +340,13 @@ defmodule WardrikDaemon.HTTP do
   end
 
   match _ do
-    Wardrik.HTTP.call(conn, conn.assigns.daemon.http)
+    forward(conn)
+  end
+
+  defp forward(%Plug.Conn{assigns: %{daemon: daemon} = assigns} = conn) do
+    conn
+    |> Map.put(:assigns, Map.delete(assigns, :daemon))
+    |> Wardrik.HTTP.call(daemon.http)
   end
 
   defp send_dump(conn, store) do

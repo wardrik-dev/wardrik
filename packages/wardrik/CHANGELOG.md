@@ -35,6 +35,18 @@
   `name_principal/2` still works, and its workers get each principal's ID, but the endpoint logs a
   warning when it starts. Write `use Wardrik.HTTP.Authenticator` in place of the `@behaviour` line,
   or define `name_principal/2`. A later 0.x release makes the callback required.
+- A tool worker's connection no longer copies every other worker's tools when it offers its own,
+  and collects its garbage at each keepalive ping. The connection sends the time it connected in a
+  `Wardrik.Server.Offer`, so a worker that lists its tools again keeps its place. On a 32-thread
+  AMD Ryzen AI Max+ 395, an idle connection held about 1.9 MB at 1,000 workers and 3.1 MB at
+  3,000, and 10,000 workers ran a container out of its 16 GB. Now an idle connection holds about
+  10 KB, and 10,000 workers fit in a 16 GB container with the whole daemon under 1 GB.
+- A `Wardrik.Server` module that defines only the deprecated `offer/2` still receives workers'
+  offers. `Wardrik.HTTP.Endpoint` checks the module once when it starts, calls `offer/2` through
+  `Wardrik.HTTP.OfferAdapter`, and logs a warning that names the module. Define `offer/1` before a
+  later 0.x release removes the adapter.
+- An agent's worker tools are chosen in time that grows with the number of offers, not with its
+  square.
 
 ## 0.1.28 (2026-12-27)
 

@@ -165,7 +165,7 @@ defmodule Wardrik.Testing.Server do
     ]
 
   @impl Wardrik.Server
-  def offer(%Scope{wardrik: name}, tools) do
+  def offer(%Wardrik.Server.Offer{scope: %Scope{wardrik: name}, tools: tools}) do
     tell(name, {:offered, self(), tools})
     :ok
   end

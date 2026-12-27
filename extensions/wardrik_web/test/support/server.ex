@@ -879,7 +879,7 @@ defmodule WardrikWeb.Test.Server do
   def follow(_follow, _opts), do: []
 
   @impl true
-  def offer(_scope, _tools), do: :ok
+  def offer(%Wardrik.Server.Offer{}), do: :ok
 
   @impl true
   def answer(_call, _message), do: :ok

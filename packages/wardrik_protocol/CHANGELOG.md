@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Deprecated: `Wardrik.Server`'s `offer/2` callback. Define `offer/1`, which takes a
+  `Wardrik.Server.Offer` that holds the worker's scope and tools and `since`, the time the worker
+  connected. A module that still defines only `offer/2` keeps receiving offers through an adapter,
+  without `since`, and the HTTP endpoint logs a warning when it starts. A later 0.x release
+  removes `offer/2` and the adapter.
+
 ## 0.1.24 (2026-12-27)
 
 - A message to ask takes `metadata`, data that your app attaches for its own tools. The model doesn't
