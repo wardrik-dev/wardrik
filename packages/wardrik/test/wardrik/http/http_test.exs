@@ -149,6 +149,22 @@ defmodule Wardrik.HTTPTest do
       assert body(conn)["error"]["message"] =~ "stopped while it started"
     end
 
+    test "says when to try again after the store drops a read that a request needs", context do
+      opts = Wardrik.HTTP.init(wardrik: context.wardrik, authenticator: {__MODULE__.Busy, []})
+
+      assert_raise DBConnection.ConnectionError, fn ->
+        "GET"
+        |> conn("/v1/agents")
+        |> Wardrik.HTTP.call(opts)
+      end
+
+      assert_received {_ref, {503, headers, body}}
+      assert {"retry-after", "5"} in headers
+
+      assert %{"error" => %{"type" => "unavailable", "message" => message}} = JSON.decode!(body)
+      assert message == "The server is busy. Try again in a moment."
+    end
+
     test "asks for credentials where none are sent, or the authenticator refuses them", context do
       conn =
         "GET"
@@ -338,4 +354,14 @@ defmodule Wardrik.HTTPTest do
     |> merge_req_headers(headers)
     |> Wardrik.HTTP.call(plug_opts(context))
   end
+end
+
+defmodule Wardrik.HTTPTest.Busy do
+  @moduledoc "Raises the error a store pool raises when it drops a query from its queue."
+
+  use Wardrik.HTTP.Authenticator
+
+  @impl Wardrik.HTTP.Authenticator
+  def authenticate(_request, _opts),
+    do: raise(DBConnection.ConnectionError, "connection not available and request was dropped")
 end
