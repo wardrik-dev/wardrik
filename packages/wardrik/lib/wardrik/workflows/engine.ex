@@ -175,7 +175,7 @@ defmodule Wardrik.Workflows.Engine do
     {:ok, {pid, _meta}} =
       wardrik
       |> servers()
-      |> DurableServer.Supervisor.ensure_started_child(child)
+      |> WardrikCore.Servers.ensure_started_child(child)
 
     pid
   end
@@ -264,7 +264,7 @@ defmodule Wardrik.Workflows.Engine do
     {:ok, {_pid, _meta}} =
       wardrik
       |> servers()
-      |> DurableServer.Supervisor.ensure_started_child(child)
+      |> WardrikCore.Servers.ensure_started_child(child)
 
     :ok
   end

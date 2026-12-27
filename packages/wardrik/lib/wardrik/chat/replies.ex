@@ -5,19 +5,14 @@ defmodule Wardrik.Chat.Replies do
     * Each room has one process in the cluster. It saves its place in Wardrik's store, so no
       answer is lost to a restart.
     * A failed post is retried with backoff, up to eight times. Later posts wait behind it.
-    * A message that comes just after a room's process stops starts the room again. The cluster's
-      registry can still name the stopped process for a moment, so the start is tried again up to
-      three times, with up to 200 milliseconds between tries.
+    * A message that comes just after a room's process stops starts the room again, as
+      `WardrikCore.Servers` describes.
   """
 
   alias Wardrik.Chat.Channel
   alias Wardrik.Chat.Replies.Server
   alias Wardrik.Chat.Replies.State
   alias Wardrik.Chat.Workspace
-
-  require Logger
-
-  @starts [attempts: 3, max_wait: 200]
 
   @doc "Returns the child spec of the supervisor the channel's rooms run under."
   @spec child_spec(Channel.t()) :: Supervisor.child_spec()
@@ -63,7 +58,7 @@ defmodule Wardrik.Chat.Replies do
     {:ok, {pid, _meta}} =
       channel
       |> supervisor()
-      |> start(child)
+      |> WardrikCore.Servers.ensure_started_child(child)
 
     asked = {Keyword.fetch!(opts, :message), Keyword.fetch!(opts, :asker)}
     GenServer.call(pid, {:follow, hold(opts), asked})
@@ -90,30 +85,6 @@ defmodule Wardrik.Chat.Replies do
       nil -> :ok
     end
   end
-
-  defp start(supervisor, child) do
-    @starts
-    |> WardrikCore.Retry.run(
-      fn -> DurableServer.Supervisor.ensure_started_child(supervisor, child) end,
-      transient: &transient/1,
-      announce: &announce(child, &1)
-    )
-    |> take_answer()
-  end
-
-  defp transient({:error, {:shutdown, {:durable, {:fatal_exit, "invalid lock claim" <> _key}}}}),
-    do: :registered
-
-  defp transient(_started), do: nil
-
-  defp announce({_server, opts}, retry) do
-    Logger.warning(
-      "Starting the room #{Keyword.fetch!(opts, :key)} again in #{retry.wait_ms} ms, try #{retry.attempt} of #{retry.attempts}: the registry still names its last process."
-    )
-  end
-
-  defp take_answer({:ok, answer}), do: answer
-  defp take_answer({:spent, answer, _tries}), do: answer
 
   defp hold(opts), do: {Keyword.fetch!(opts, :agent), Keyword.fetch!(opts, :conversation)}
 
