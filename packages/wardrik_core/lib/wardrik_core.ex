@@ -255,8 +255,23 @@ defmodule WardrikCore do
   def list(instance \\ __MODULE__) do
     instance
     |> agents()
-    |> save_keys()
+    |> save_keys("")
     |> Enum.flat_map(&key/1)
+  end
+
+  @doc """
+  Returns the keys of the saved agent `agent_id` and of its saved conversations. It reads only that
+  agent's keys, so its cost doesn't grow with the number of other agents.
+  """
+  @spec list(atom(), String.t()) :: [key()]
+  def list(instance, agent_id) do
+    under = durable({agent_id, nil})
+
+    instance
+    |> agents()
+    |> save_keys(under)
+    |> Enum.flat_map(&key/1)
+    |> Enum.filter(&match?({^agent_id, _conversation}, &1))
   end
 
   @doc """
@@ -692,12 +707,12 @@ defmodule WardrikCore do
 
   # DurableServer's public listing reads every server's state, one read per key. Its backend
   # lists keys alone, so read that listing until DurableServer offers one.
-  defp save_keys(supervisor) do
+  defp save_keys(supervisor, under) do
     %{storage_backend: backend, prefix: prefix} =
       DurableServer.Supervisor.__get_config__(supervisor)
 
     backend
-    |> DurableServer.StorageBackend.list_all_objects_stream(prefix,
+    |> DurableServer.StorageBackend.list_all_objects_stream(prefix <> under,
       error_handler: fn _reason -> :halt end
     )
     |> Stream.map(fn %{key: key} -> String.replace_prefix(key, prefix, "") end)

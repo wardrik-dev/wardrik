@@ -788,6 +788,11 @@ defmodule WardrikCore.AgentTest do
     assert nil == WardrikCore.whereis({id, "C1"})
     assert {id, nil} in WardrikCore.list()
     assert {id, "C1/1696.1234"} in WardrikCore.list()
+    {other, _other} = start_agent(agent_id: id <> "x")
+
+    keys = WardrikCore.list(WardrikCore, id)
+    assert Enum.sort(keys) == [{id, nil}, {id, "C1/1696.1234"}]
+    assert WardrikCore.list(WardrikCore, other) == [{other, nil}]
     assert %{agent_id: ^id, conversation: "C1/1696.1234"} = agent_state(held)
     assert WardrikCore.build_state_key(id) == "test/agents/acme%2Ftriage+%252F%2Fx"
 

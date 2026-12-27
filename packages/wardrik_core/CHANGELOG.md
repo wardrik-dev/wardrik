@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `WardrikCore.list/2` returns the saved keys of one agent and its conversations, reading only that
+  agent's keys.
+
 ## 0.1.13 (2026-12-26)
 
 - An agent whose Anthropic model answers with thinking keeps running. Before, the agent crashed as it

@@ -82,6 +82,31 @@ defmodule Wardrik.TriggersTest do
       assert DateTime.after?(next_at, DateTime.utc_now())
     end
 
+    test "keeps a trigger's timer across reconciles until its next run changes", %{
+      triggers: triggers,
+      store: store
+    } do
+      :ok =
+        Wardrik.Triggers.put(triggers, @agent, [
+          %{"name" => "weekly", "every" => "168h", "prompt" => "Go."}
+        ])
+
+      scheduler = Module.concat(triggers, "Scheduler")
+      key = {@agent, "weekly"}
+      %{timers: %{^key => {_ref, timer, _next_at}}} = :sys.get_state(scheduler)
+
+      for _each <- 1..3, do: :ok = Wardrik.Triggers.reconcile(triggers)
+
+      assert %{timers: %{^key => {_ref, ^timer, _next_at}}} = :sys.get_state(scheduler)
+
+      :ok = come_due(store, "weekly", -3600)
+      :ok = Wardrik.Triggers.reconcile(triggers)
+
+      assert %{timers: %{^key => {_ref, moved, _next_at}}} = :sys.get_state(scheduler)
+      refute moved == timer
+      assert Process.read_timer(timer) == false
+    end
+
     test "gives each agent's earliest scheduled run, in one read", %{triggers: triggers} do
       :ok =
         Wardrik.Triggers.put(triggers, @agent, [

@@ -44,14 +44,14 @@ defmodule Wardrik.Operations.Running do
     agents = Wardrik.agents(wardrik)
 
     whereis(wardrik, key) != nil or Definitions.fetch(wardrik, agent) != :error or
-      key in WardrikCore.list(agents)
+      key in WardrikCore.list(agents, agent)
   end
 
   @doc "Returns the keys of the saved agent `agent` and its conversations."
   @spec list_saved_keys(Wardrik.t(), String.t()) :: [key()]
   def list_saved_keys(wardrik, agent) do
     agents = Wardrik.agents(wardrik)
-    for {^agent, _conversation} = key <- WardrikCore.list(agents), do: key
+    WardrikCore.list(agents, agent)
   end
 
   @doc "Returns the agent `agent`'s definition, or a `not_found` error."

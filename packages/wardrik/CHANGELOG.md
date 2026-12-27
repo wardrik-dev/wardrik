@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Defining an agent no longer slows down as the deployment holds more agents. Before, each define
+  listed every saved agent, and the trigger scheduler read every trigger one at a time each minute
+  while defines waited on it. At 31,000 agents on Postgres, defines fell to 21 a second and some
+  failed; they now stay above 200 a second at 100,000 agents.
+- The trigger scheduler keeps one timer for each trigger. Before, each reconcile started another
+  timer for every trigger without cancelling the last one.
+
 ## 0.1.26 (2026-12-26)
 
 - Forgetting an agent deletes its files too. Before, a new agent with the same ID could read the
