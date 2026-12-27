@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-26)
 
 - `wardrik.ai` connects an agent to the `useChat` hook of the AI SDK. `stream_ui_messages` answers the
   hook's requests, with tool approvals in the chat, and `load_ui_messages` loads a conversation's
