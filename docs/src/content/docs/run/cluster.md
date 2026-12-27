@@ -44,6 +44,22 @@ agents:
 Placement uses load updates received every 10 seconds. A burst of new agents can fill one node
 before agents are assigned to the next.
 
+## Move an agent
+
+Moving an agent copies none of its data. The node that holds the agent saves its state and stops
+it. The new node then reads that state from the store and starts the agent.
+
+| Store | Where the new node reads the agent's state |
+| --- | --- |
+| On disk | from its own disk, because every node keeps a copy of the whole store |
+| Postgres | from the database, in one query |
+| S3 | from the bucket, in one request for each key |
+
+- On disk, each node writes every change to its own copy, and a change to an agent's state waits
+  for a majority of the nodes to accept it. More nodes add memory and room for failover, but they
+  don't add disk space or writes a second.
+- With Postgres or S3, nodes share one store, so the store's own limits apply instead.
+
 ## On one machine
 
 Use short node names for a cluster on one machine. They share the config, the cookie, the vault key and the

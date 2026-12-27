@@ -10,7 +10,7 @@ one configured storage backend.
 
 | Store | Location | Use for |
 | --- | --- | --- |
-| On disk, the default | `~/.local/share/wardrik/store` | one machine, or a cluster with a quorum |
+| On disk, the default | `~/.local/share/wardrik/store`, a full copy on every node | one machine, or a cluster with a quorum |
 | Postgres | one table, `wardrik_store` | persistent state independent of agent machines |
 | S3 | one object per key, in a bucket | persistent state independent of agent machines; no database required |
 
@@ -89,7 +89,9 @@ still waits after the move.
 - The vault key isn't in the dump. On the same machine, the daemon keeps using its own. On a new
   machine, configure the key as [Move to a new machine](#move-to-a-new-machine) describes.
 - For a cluster that keeps its store on disk, run `dump` while the cluster runs. You can't restore
-  into such a cluster, because each node holds a part of the store.
+  into such a cluster, because every write needs a majority of the cluster's nodes, and `restore`
+  opens the store on one node. To restore, remove `cluster` from `config.yaml` and restore on one
+  node, or restore into Postgres or S3.
 
 ## Details
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `wardrik dump` on a cluster that keeps its store on disk says that every write needs a majority
+  of the nodes, instead of saying that each node keeps part of the store. Each node keeps a full
+  copy.
+
 ## 0.1.42 (2026-12-27)
 
 - `wardrik person erase` names each count in the singular or the plural, as

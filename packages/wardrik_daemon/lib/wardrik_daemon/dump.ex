@@ -75,7 +75,7 @@ defmodule WardrikDaemon.Dump do
   defp check_cluster(%{storage: nil, cluster: %Cluster{}}),
     do:
       {:error,
-       "The cluster's nodes each keep part of the store on their disks, so one node can't open it alone. Start the cluster, then run dump. To restore, remove cluster from config.yaml, or use Postgres or S3."}
+       "Every write to the cluster's store needs a majority of its nodes, so one node can't open the store alone. Start the cluster, then run dump. To restore, remove cluster from config.yaml, or use Postgres or S3."}
 
   defp check_cluster(_boot), do: :ok
 
