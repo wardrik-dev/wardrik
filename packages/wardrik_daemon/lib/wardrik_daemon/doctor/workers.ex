@@ -9,8 +9,8 @@ defmodule WardrikDaemon.Doctor.Workers do
   Checks each worker in `config.yaml`'s `workers` by listing its tools, signed with its secrets.
 
     1. With `:vault`, the deployment's secrets, the check signs itself.
-    2. Without it, as `wardrik doctor` runs, the check asks the running daemon, which reads the
-       vault. With no daemon running, it says why the tools aren't listed.
+    2. Without it, the check asks the running daemon, which reads the vault. `wardrik doctor`
+       runs the check this way. With no daemon running, it says why the tools aren't listed.
   """
   @spec check([{String.t(), keyword()}], Dirs.t(), keyword()) :: [WardrikDaemon.Doctor.check()]
   def check([], _dirs, _opts), do: []

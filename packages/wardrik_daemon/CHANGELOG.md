@@ -7,8 +7,8 @@
   token with its `subject` may serve, the app of the deployment's org unless set. `wardrik reload`
   lists each worker's tools again, and `wardrik doctor` lists them.
 - A worker's `url` may use plain `http` at a private or loopback address, at a host that ends in
-  `.svc` or `.cluster.local`, or at a host that the new top-level `http_hosts` names, as
-  `http_hosts: [tools.internal, "*.corp.example"]`. Any other `http` URL is refused, with a
+  `.svc` or `.cluster.local`, or at a host that the new top-level `http_hosts` names, such
+  as `http_hosts: [tools.internal, "*.corp.example"]`. Any other `http` URL is refused, with a
   message that names `http_hosts`.
 - `wardrik approval approve` takes `--phrase` for a call that asks the person to type a phrase.
   At a terminal, `wardrik approval` and `wardrik agent follow` ask for the phrase after you approve

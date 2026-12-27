@@ -290,15 +290,15 @@ workers:
 | Key | Description |
 | --- | --- |
 | `url` | where your app serves its tools; `https`, or `http` at a host that [`http_hosts`](#http_hosts) allows |
-| `secret` | the name of the vault secret that signs each request, not its value; a list of two names while one rotates, as `[SHOP_NEW, SHOP_OLD]` |
-| `subject` | who the worker is, as a token's subject: `app:ORG` or `user:ORG/@NAME`; default: the app of the deployment's org, `app:` and `org` |
+| `secret` | the name of the vault secret that signs each request, not its value; a list of two names while one rotates, such as `[SHOP_NEW, SHOP_OLD]` |
+| `subject` | who the worker is, in a token's subject format: `app:ORG` or `user:ORG/@NAME`; default: the app of the deployment's org, `app:` and `org` |
 
 - The daemon posts each tool call to `url` as one signed request. See
   [Tools over HTTP](/build/http-workers/).
 - Seal the secret with `wardrik vault put SHOP_WORKER_SECRET --for signing_secret`.
 - The worker serves the agents that a token with `subject` may serve. An `app:` worker serves the
   agents of the people in its org.
-- Agents reference the tools as `workers/*`, as for a worker that connects.
+- Agents reference the tools as `workers/*`.
 - `wardrik reload` reads `workers` again and lists each worker's tools again. You can't add a
   worker while the daemon runs any other way: the setting is in `config.yaml` alone, because the
   worker's URL and secret are trusted settings that only the file declares.
@@ -312,15 +312,16 @@ http_hosts: [tools.internal, "*.corp.example"]
 
 A worker's `url` may use plain `http` without this key in three cases:
 
-1. The host is `localhost`, or ends in `.svc` or `.cluster.local`, as a service in the same
-   Kubernetes cluster is named.
+1. The host is `localhost`, or ends in `.svc` or `.cluster.local`. Services in the same Kubernetes
+   cluster have names that end this way.
 2. The host is a private or loopback address: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
    `127.0.0.0/8`, `::1` or `fc00::/7`.
 3. The host resolves only to such addresses when the daemon reads `config.yaml`.
 
-`http_hosts` allows `http` at more hosts. Each entry is a host, as `tools.internal`, or a host that
-starts with `*.`, as `*.corp.example`, which matches every host that ends in `.corp.example` but
-not `corp.example` itself. Quote an entry that starts with `*`.
+`http_hosts` allows `http` at more hosts. Each entry is a host, such as `tools.internal`, or a
+host that starts with `*.`, such as `*.corp.example`. The entry `*.corp.example` matches every
+host that ends in `.corp.example` but not `corp.example` itself. Quote an entry that starts with
+`*`.
 
 You can't use `http` at any other host. The daemon refuses to start, or a reload keeps the running
 configuration, with a message that names the host to add to `http_hosts`. To succeed, serve the

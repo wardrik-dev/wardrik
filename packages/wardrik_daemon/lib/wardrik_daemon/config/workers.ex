@@ -14,7 +14,7 @@ defmodule WardrikDaemon.Config.Workers do
     ],
     subject: [
       type: {:custom, __MODULE__, :check_subject, []},
-      doc: "Who the worker is, as a token's subject: `app:ORG` or `user:ORG/@NAME`."
+      doc: "Who the worker is, in a token's subject format: `app:ORG` or `user:ORG/@NAME`."
     ]
   ]
 
@@ -31,13 +31,13 @@ defmodule WardrikDaemon.Config.Workers do
 
     * The daemon posts each `tools/list` and `tools/call` to `url`, signed with the vault secret
       that `secret` names. See `Wardrik.Workers.Endpoint`.
-    * `secret` names a secret in the deployment's vault, as `wardrik vault put SHOP_WORKER_SECRET
-      --for signing_secret` seals it. It isn't the secret's value. List two names, as
+    * `secret` names a secret in the deployment's vault. `wardrik vault put SHOP_WORKER_SECRET
+      --for signing_secret` seals it. The name isn't the secret's value. List two names, such as
       `[SHOP_NEW, SHOP_OLD]`, to sign with both while you rotate.
-    * `subject` says who the worker is, as a token with that subject would be. It's the app of
-      the deployment's org, `app:ORG`, unless set. An app's worker serves the agents of the people
-      in its org, and gets each person by the ID the app gives them. See
-      `WardrikDaemon.Authenticator`.
+    * `subject` says who the worker is. A token with that subject would get the same scope. The
+      subject is the app of the deployment's org, `app:ORG`, unless set. An app's worker serves
+      the agents of the people in its org, and gets each person by the ID the app gives them.
+      See `WardrikDaemon.Authenticator`.
     * `url` may use plain `http` at a private or loopback address, at a host that ends in `.svc`
       or `.cluster.local`, or at a host that the top-level `http_hosts` names. Any other `http`
       URL is refused, with a message that names `http_hosts`.
@@ -90,5 +90,5 @@ defmodule WardrikDaemon.Config.Workers do
   def check_subject("user:" <> user = subject) when user != "", do: {:ok, subject}
 
   def check_subject(subject),
-    do: {:error, "is app:ORG or user:ORG/@NAME, as a token's subject, not #{inspect(subject)}"}
+    do: {:error, "is app:ORG or user:ORG/@NAME, not #{inspect(subject)}"}
 end
