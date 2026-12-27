@@ -22,7 +22,11 @@ defmodule WardrikDaemon.DumpTest do
   end
 
   test "dumps a daemon as it runs, and restores it into an empty store", context do
-    context = start_daemon(context)
+    context =
+      context
+      |> Map.put(:store, Wardrik.Store.ETS.new(name: :"store #{context.test}"))
+      |> start_daemon()
+
     path = Path.join(context.root, "wardrik.dump")
 
     assert {0, said} = wardrik(context, ["dump", path])
