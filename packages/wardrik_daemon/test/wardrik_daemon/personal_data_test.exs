@@ -173,17 +173,16 @@ defmodule WardrikDaemon.PersonalDataTest do
   end
 
   defp read_store(context) do
-    scope =
-      context.daemon_store.scope
-      |> String.replace_suffix("wardrik_daemon", "")
-      |> String.replace_suffix("/", "")
+    root = String.replace_suffix(context.daemon_store.scope, "wardrik_daemon", "")
 
     decoded =
-      %{context.daemon_store | scope: scope}
+      context.daemon_store
       |> WardrikDaemon.Dump.read()
       |> Enum.map(&JSON.decode!/1)
 
-    for %{"key" => key} = line <- decoded, do: {key, JSON.encode!(line)}
+    for %{"key" => key} = line <- decoded,
+        String.starts_with?(key, root),
+        do: {key, JSON.encode!(line)}
   end
 
   defp export(client, owner) do
