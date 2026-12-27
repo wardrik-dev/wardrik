@@ -4,6 +4,12 @@
 
 - `agent.calls` returns an empty list for a sleeping agent, and the agent stays asleep. Before,
   `agent.calls` returned `not_found` while the agent slept.
+- In a cluster, a stream of an agent's events no longer misses an event that another node writes
+  just after the stream starts. Before, `Wardrik.EventLog.subscribe/2` returned before the other
+  nodes listed the subscription, which took them about 6 ms, so a run that ended in that time
+  reached the stream only after the client timed out and reconnected. Now `subscribe/2` returns
+  once every node lists the subscription, and the nodes send each other subscriptions at once
+  instead of in batches, so they list one in about 0.1 ms.
 - `Wardrik.Store.Adapter` has a new optional callback, `last/3`, that returns the greatest path
   under a prefix with no `/` after it, and `Wardrik.Store.last/3` and `Wardrik.Store.last?/1`
   call it. `Wardrik.Store.ETS` and `Wardrik.Store.Ecto` implement it, so the event log finds the
