@@ -19,7 +19,7 @@ The one exception so far is described in
 ## What a 0.1 release can change
 
 Wardrik is at 0.1 and still growing. Most releases only add features and fix bugs. A release can
-still change `config.yaml`, agent files, the CLI, the HTTP API, the TypeScript SDK or an Elixir
+still change `config.yaml`, agent files, the CLI, the HTTP API, the SDKs or an Elixir
 package's API in a way that needs you to act. When a release does:
 
 1. The changelog line starts with **Breaking:** and says what to change.
@@ -32,13 +32,14 @@ change. Adding one isn't.
 
 ## Changelogs
 
-Each Elixir package and the TypeScript SDK has its own version and its own `CHANGELOG.md`. A release
+Each Elixir package and each SDK has its own version and its own `CHANGELOG.md`. A release
 bumps only the packages that changed.
 
 | Package | Changelog |
 | --- | --- |
 | The server, `wardrik_daemon` | [packages/wardrik_daemon/CHANGELOG.md](packages/wardrik_daemon/CHANGELOG.md) |
 | The TypeScript SDK, `@wardrik/sdk` | [sdk/typescript/CHANGELOG.md](sdk/typescript/CHANGELOG.md) |
+| The Python SDK, `wardrik` | [sdk/python/CHANGELOG.md](sdk/python/CHANGELOG.md) |
 | Each other package | `CHANGELOG.md` in the package's directory under `packages/` or `extensions/` |
 
 - Every change that users can notice has a line in the changelog of each package that it changes.

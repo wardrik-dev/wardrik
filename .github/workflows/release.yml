@@ -1,7 +1,7 @@
 name: Release
 
 # Runs scripts/release.sh --go when a change to a package's version reaches main, as a release
-# pull request does. The script publishes each package whose version isn't on Hex or npm yet, and
+# pull request does. The script publishes each package whose version isn't on Hex, npm or PyPI yet, and
 # tags it <name>-v<version>; it skips what is already published and tagged, so a rerun after a
 # failure finishes the release. Run it by hand from the Actions tab to rerun it.
 #
@@ -23,7 +23,8 @@ name: Release
 #
 # The tags are pushed with the App's token, not GITHUB_TOKEN, because a tag pushed with
 # GITHUB_TOKEN starts no workflow, and a wardrik_daemon-v* tag must start the daemon's.
-# The SDK publishes to npm by trusted publishing, which npmjs.com allows for this workflow.
+# The SDKs publish to npm and PyPI by trusted publishing, which npmjs.com and pypi.org allow for this
+# workflow.
 
 on:
   push:
@@ -32,6 +33,7 @@ on:
       - packages/*/mix.exs
       - extensions/*/mix.exs
       - sdk/typescript/package.json
+      - sdk/python/pyproject.toml
   workflow_dispatch:
 
 permissions:
@@ -69,6 +71,8 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+
+      - uses: astral-sh/setup-uv@v10.4.2
 
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@latest

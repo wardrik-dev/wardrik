@@ -1,0 +1,61 @@
+"""Requests to one server, with one token."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
+from typing import Any
+
+import httpx2
+
+from .._request import Request, Server, encode_query, read_answer, read_error
+from .._version import __version__
+
+# The server sends a comment on a quiet stream every 15 seconds, so a longer silence is a lost
+# connection.
+STREAM_TIMEOUT = httpx2.Timeout(30.0, read=90.0)
+
+
+class AsyncHttp:
+    def __init__(self, client: httpx2.AsyncClient, server: Server, user: str | None) -> None:
+        self.client = client
+        self.server = server
+        self.user = user
+        self._headers = {
+            "authorization": f"Bearer {server.token}",
+            "user-agent": f"wardrik-python/{__version__}",
+        }
+        if user is not None:
+            self._headers["wardrik-user"] = user
+
+    async def call(self, id: str, request: Request) -> Any:
+        """Send the request of the operation `id`, and return its answer."""
+        response = await self.client.request(
+            request.method,
+            self.server.url + request.path,
+            params=encode_query(request.query),
+            headers=self._headers,
+            json=request.body,
+        )
+        if response.status_code >= 400:
+            raise read_error(
+                response.status_code, response.content, response.headers.get("request-id")
+            )
+        return read_answer(id, response.content)
+
+    @asynccontextmanager
+    async def open_stream(
+        self, request: Request, headers: Mapping[str, str]
+    ) -> AsyncIterator[httpx2.Response]:
+        """Open the server-sent events of the request."""
+        async with self.client.stream(
+            request.method,
+            self.server.url + request.path,
+            params=encode_query(request.query),
+            headers={**self._headers, "accept": "text/event-stream", **headers},
+            timeout=STREAM_TIMEOUT,
+        ) as response:
+            if response.status_code >= 400:
+                body = await response.aread()
+                raise read_error(response.status_code, body, response.headers.get("request-id"))
+            yield response

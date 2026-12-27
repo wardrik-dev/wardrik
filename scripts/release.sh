@@ -6,14 +6,14 @@
 # read. The version's bump PR writes it; see test/*/corpus_test.exs.
 #
 #   scripts/release.sh          # dry run: checks everything, changes nothing
-#   scripts/release.sh --go     # publishes to Hex and npm, then tags and pushes the tags
+#   scripts/release.sh --go     # publishes to Hex, npm and PyPI, then tags and pushes the tags
 #
 # .github/workflows/release.yml runs it with --go when a version change reaches main. There, npm
-# trusts the workflow itself, so the script asks npm for no sign-in.
+# and PyPI trust the workflow itself, so the script asks them for no sign-in.
 #
 # Every packages/* and extensions/* directory whose mix.exs has a package() is a Hex package; the
-# TypeScript SDK in sdk/typescript goes to npm. Hex packages publish in the order of their sibling
-# deps, resolved from Hex with WARDRIK_HEX=1.
+# TypeScript SDK in sdk/typescript goes to npm, and the Python SDK in sdk/python to PyPI. Hex
+# packages publish in the order of their sibling deps, resolved from Hex with WARDRIK_HEX=1.
 #
 # It releases the commit checked out, which must be on origin/main: main itself, or an older commit
 # of it, as the workflow checks out the commit that started it.
@@ -34,7 +34,9 @@ for flag in "$@"; do
 done
 NPM_PACKAGE=@wardrik/sdk
 SDK=typescript
-STEPS=(publish_hex publish_npm tag_packages)
+PYPI_PACKAGE=wardrik
+PYTHON=python
+STEPS=(publish_hex publish_npm publish_pypi tag_packages)
 
 hex_packages() {
   local dir
@@ -45,7 +47,7 @@ hex_packages() {
 
 dir_of() {
   case $1 in
-    "$SDK") echo "$ROOT/sdk/$SDK" ;;
+    "$SDK" | "$PYTHON") echo "$ROOT/sdk/$1" ;;
     *) for dir in "$ROOT"/packages/"$1" "$ROOT"/extensions/"$1"; do if [[ -d $dir ]]; then echo "$dir"; return; fi; done ;;
   esac
 }
@@ -60,16 +62,19 @@ problem() { say "  !! $*"; problems=$((problems + 1)); }
 version_of() {
   case $1 in
     "$SDK") node -p "require('$(dir_of "$1")/package.json').version" ;;
+    "$PYTHON") grep -m1 -oE '^version = "[^"]+"' "$(dir_of "$1")/pyproject.toml" | cut -d'"' -f2 ;;
     *) grep -m1 -oE '(@version |version: )"[^"]+"' "$(dir_of "$1")/mix.exs" | cut -d'"' -f2 ;;
   esac
 }
 
 on_hex() { curl -fsS "https://hex.pm/api/packages/$1/releases/$(version_of "$1")" >/dev/null 2>&1; }
 on_npm() { [[ $(npm view "$NPM_PACKAGE@$(version_of $SDK)" version 2>/dev/null) == "$(version_of $SDK)" ]]; }
+on_pypi() { curl -fsS "https://pypi.org/pypi/$PYPI_PACKAGE/$(version_of $PYTHON)/json" >/dev/null 2>&1; }
 
 unpublished() {
   case $1 in
     "$SDK") ! on_npm ;;
+    "$PYTHON") ! on_pypi ;;
     *) ! on_hex "$1" ;;
   esac
 }
@@ -79,7 +84,7 @@ untagged() { ! git -C "$ROOT" ls-remote --exit-code -q --tags origin "$(tag_of "
 
 # What this run releases: each package whose version isn't published or tagged yet, as it starts.
 RELEASING=()
-for repo in "${HEX[@]}" "$SDK"; do
+for repo in "${HEX[@]}" "$SDK" "$PYTHON"; do
   if unpublished "$repo" || untagged "$repo"; then RELEASING+=("$repo"); fi
 done
 releasing() { [[ " ${RELEASING[*]-} " == *" $1 "* ]]; }
@@ -103,6 +108,12 @@ check() {
     user=$(npm whoami 2>/dev/null) || true
     [[ -n $user ]] && say "  npm: $user" || problem "not signed in to npm: npm login"
   fi
+  if releasing "$PYTHON" && unpublished "$PYTHON"; then
+    if [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL-} ]]; then say "  pypi: trusted publishing from GitHub Actions"
+    elif [[ -n ${UV_PUBLISH_TOKEN-} ]]; then say "  pypi: UV_PUBLISH_TOKEN"
+    else problem "no PyPI token: set UV_PUBLISH_TOKEN"
+    fi
+  fi
 
   say "-- repo"
   local repo head tag tagged
@@ -111,7 +122,7 @@ check() {
   [[ -z $(git -C "$ROOT" status --porcelain) ]] || problem "uncommitted changes"
   git -C "$ROOT" merge-base --is-ancestor "$head" origin/main || problem "HEAD isn't on origin/main"
   say "  releasing $(git -C "$ROOT" log -1 --format='%h %s' "$head")"
-  for repo in "${HEX[@]}" "$SDK"; do
+  for repo in "${HEX[@]}" "$SDK" "$PYTHON"; do
     tag=$(tag_of "$repo")
     if tagged=$(git -C "$ROOT" rev-parse -q --verify "refs/tags/$tag^{commit}"); then
       releasing "$repo" && [[ $tagged != "$head" ]] && problem "$tag is on another commit"
@@ -145,11 +156,17 @@ check() {
   elif unpublished "$SDK"; then say "  $NPM_PACKAGE $(version_of $SDK): publish, then tag"
   else say "  $NPM_PACKAGE $(version_of $SDK): on npm, tag"
   fi
+
+  say "-- pypi"
+  if ! releasing "$PYTHON"; then say "  $PYPI_PACKAGE $(version_of $PYTHON): released"
+  elif unpublished "$PYTHON"; then say "  $PYPI_PACKAGE $(version_of $PYTHON): publish, then tag"
+  else say "  $PYPI_PACKAGE $(version_of $PYTHON): on PyPI, tag"
+  fi
 }
 
 tag_packages() {
   local repo tag
-  for repo in "${HEX[@]}" "$SDK"; do
+  for repo in "${HEX[@]}" "$SDK" "$PYTHON"; do
     releasing "$repo" || continue
     tag=$(tag_of "$repo")
     git -C "$ROOT" rev-parse -q --verify "refs/tags/$tag" >/dev/null ||
@@ -178,6 +195,12 @@ publish_hex() {
 publish_npm() {
   releasing "$SDK" && unpublished "$SDK" || return 0
   (cd "$(dir_of $SDK)" && npm ci && npm run check && npm run build && npm publish)
+}
+
+publish_pypi() {
+  releasing "$PYTHON" && unpublished "$PYTHON" || return 0
+  (cd "$(dir_of $PYTHON)" && uv sync --locked && uv run scripts/check.py &&
+    uv build --clear && uv publish)
 }
 
 say "== Release from $ROOT"
