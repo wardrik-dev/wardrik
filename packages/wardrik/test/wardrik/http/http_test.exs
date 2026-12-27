@@ -110,6 +110,18 @@ defmodule Wardrik.HTTPTest do
   end
 
   describe "refusals" do
+    test "says when to try again after an unavailable part of the server" do
+      error = Wardrik.Error.new(:unavailable, "agt_1 is busy starting. Try again.")
+
+      conn =
+        "GET"
+        |> conn("/v1/agents")
+        |> Wardrik.HTTP.Response.error(error)
+
+      assert conn.status == 503
+      assert get_resp_header(conn, "retry-after") == ["5"]
+    end
+
     test "asks for credentials where none are sent, or the authenticator refuses them", context do
       conn =
         "GET"

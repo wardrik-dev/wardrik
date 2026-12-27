@@ -1,5 +1,6 @@
 defmodule Wardrik.KnowledgeTest do
   use ExUnit.Case, async: true
+  use Mimic
 
   import Wardrik.Test.Wardrik
 
@@ -155,6 +156,48 @@ defmodule Wardrik.KnowledgeTest do
     put!(scope, "acme", "AGENTS.md", "Say please.")
     turn = turn(opts)
     assert Context.labels(turn) == []
+  end
+
+  test "an agent lists the shared documents once a turn, however many steps it takes", %{
+    scope: scope,
+    opts: opts
+  } do
+    put!(scope, "acme", "refunds.md", "Refund within 30 days.")
+    test = self()
+
+    stub(Wardrik.Store, :keys, fn store, prefix ->
+      send(test, :keys)
+      call_original(Wardrik.Store, :keys, [store, prefix])
+    end)
+
+    context = %Context{
+      agent_id: "agt_1",
+      step: :turn,
+      messages: [ReqLLM.Context.user("Hi")],
+      capabilities: [{Workspace.Knowledge, opts}]
+    }
+
+    step = fn turn ->
+      for _step <- 1..4, do: assert([_search, _read] = load_tools(turn))
+      {:ok, turn}
+    end
+
+    assert {:ok, %Context{capabilities: [{Workspace.Knowledge, ^opts}]}} =
+             Workspace.Conventions.call(context, step, opts)
+
+    assert count_received(:keys, 0) == length(opts[:owners])
+  end
+
+  defp load_tools(context) do
+    Enum.flat_map(context.capabilities, fn {module, opts} -> module.tools(context, opts) end)
+  end
+
+  defp count_received(message, count) do
+    receive do
+      ^message -> count_received(message, count + 1)
+    after
+      0 -> count
+    end
   end
 
   test "a definition turns the shared knowledge off", %{wardrik: wardrik} do

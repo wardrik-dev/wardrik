@@ -1,6 +1,8 @@
 defmodule Wardrik.EventLog.TailTest do
   use ExUnit.Case, async: true
+  use Mimic
 
+  import ExUnit.CaptureLog
   import Wardrik.EventLog.Test.Events
 
   alias Wardrik.EventLog.Cursor
@@ -26,6 +28,13 @@ defmodule Wardrik.EventLog.TailTest do
     event = %{"type" => "wardrik.agent.stopped", "sequence" => number, "time" => now}
     {:ok, _vsn} = Wardrik.Store.put(store, "events/agt_1/" <> number, event)
     send(self(), {Wardrik.EventLog, {"agt_1", nil}, event})
+  end
+
+  defp emit_unkept(events) do
+    stub(Wardrik.Store, :put, fn _store, _key, _value, _opts -> {:error, :down} end)
+
+    assert capture_log(fn -> emit_stop(events, "agt_1") end) =~
+             "Couldn't keep wardrik.agent.stopped"
   end
 
   describe "subscribing" do
@@ -172,6 +181,21 @@ defmodule Wardrik.EventLog.TailTest do
 
       assert Enum.map(taken, &sequence/1) ==
                ["wardrik.message.delta", "000000000001", "000000000002"]
+    end
+
+    test "passes on an event the store couldn't keep, without a sequence", %{events: events} do
+      send(self(), {Wardrik.EventLog, {"agt_1", nil}, %{"type" => "wardrik.message.delta"}})
+      {:ok, stream} = Wardrik.EventLog.stream(events, ["agt_1"])
+
+      taken =
+        stream
+        |> Stream.each(fn {event, _cursor} ->
+          if event["type"] == "wardrik.message.delta", do: emit_unkept(events)
+        end)
+        |> Enum.take(2)
+
+      assert [{_delta, _cursor}, {%{"type" => "wardrik.agent.stopped"} = stopped, _same}] = taken
+      refute Map.has_key?(stopped, "sequence")
     end
 
     test "takes only the types asked for, and every gap", %{events: events} do

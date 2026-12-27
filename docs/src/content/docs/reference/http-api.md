@@ -52,7 +52,7 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 | `conflict` | `409` | the request conflicts with the current state, such as a call that is no longer pending, a busy agent, or an agent defined by a file |
 | `internal` | `500` | the server failed because of a bug |
 | `not_supported` | `501` | the server doesn't support the request |
-| `unavailable` | `503` | a part of the server, such as the store, is unavailable; retry later |
+| `unavailable` | `503` | a part of the server, such as the store, is unavailable or busy; retry after the seconds in the `Retry-After` header |
 
 ## IDs in paths
 

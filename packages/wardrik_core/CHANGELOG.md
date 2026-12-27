@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `WardrikCore.configure/2` returns `{:error, :timeout}` when the agent doesn't answer within
+  5 seconds, as when it is still loading its state from a busy store, instead of exiting.
+
 ## 0.1.15 (2026-12-27)
 
 - A tool can ask a person to confirm its call by parking on a `Wardrik.Tool.Confirmation`. If the

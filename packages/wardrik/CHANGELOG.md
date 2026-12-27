@@ -7,6 +7,26 @@
   whole machine's memory, so the Nodes page showed room the container didn't have. The new
   `Wardrik.Memory.read/1` reads the limit. `agents.max_memory` still measures the machine's memory,
   so set `agents.max_per_node` in a container.
+- When every Postgres connection is busy, a query waits for one instead of failing after about
+  100 ms. It fails only after queries have waited longer than a second throughout five seconds,
+  and it has waited two seconds itself. A `Wardrik.Store.Ecto` URL can set `pool_size`,
+  `queue_target` and `queue_interval`.
+- An agent whose save the store fails tries the save again up to three times before it stops, so
+  a busy store slows agents down instead of stopping them.
+- An event the store can't keep still reaches the streams that follow its log, without a sequence
+  number. A reply whose `run.completed` couldn't be kept now ends instead of waiting forever.
+- A reply takes fewer store reads. A stream passes on the events that arrive in order without
+  reading them back, finding the end of a log this node writes takes two reads however long it is,
+  and an agent's worker tools are authorized in one call however many workers are connected. A
+  chatty reply with three worker tool calls took 158 queries and now takes 89, and with 100
+  workers connected it took about 1,200.
+- An agent lists its owners' shared documents once a turn, not again before each step.
+- The event log tries again up to three times to keep an event that the store failed to keep,
+  as the new `:retries` option of `Wardrik.EventLog` says, before it logs the event as lost.
+- An agent that doesn't start in time against a busy store answers the request with `503` and a
+  message to try again, not `500`. Every `503` now has a `Retry-After` header of 5 seconds.
+- `Wardrik.Authorizer.authorize_many/1` decides requests of several scopes in one call to the
+  authorizer.
 
 ## 0.1.28 (2026-12-27)
 
