@@ -384,6 +384,32 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/computer_input"
+              },
+              "examples": {
+                "node": {
+                  "value": {
+                    "image": "node:24-bookworm",
+                    "setup": [
+                      "corepack enable"
+                    ]
+                  }
+                },
+                "python": {
+                  "value": {
+                    "image": "python:3.14-bookworm",
+                    "setup": [
+                      "pip install uv"
+                    ]
+                  }
+                },
+                "debian": {
+                  "value": {
+                    "image": "debian:trixie-slim",
+                    "setup": [
+                      "apt-get update && apt-get install -y git curl ca-certificates"
+                    ]
+                  }
+                }
               }
             }
           }
@@ -2795,30 +2821,7 @@
               }
             }
           }
-        },
-        "examples": [
-          {
-            "name": "node",
-            "image": "node:24-bookworm",
-            "setup": [
-              "corepack enable"
-            ]
-          },
-          {
-            "name": "python",
-            "image": "python:3.14-bookworm",
-            "setup": [
-              "pip install uv"
-            ]
-          },
-          {
-            "name": "debian",
-            "image": "debian:trixie-slim",
-            "setup": [
-              "apt-get update && apt-get install -y git curl ca-certificates"
-            ]
-          }
-        ]
+        }
       },
       "apis": {
         "title": "An owner's APIs",
