@@ -19,6 +19,9 @@
   workers were added, so 10,000 workers no longer run a 16 GB container out of memory. A worker's
   WebSocket and an event stream also no longer keep a copy of the daemon's options. See wardrik's
   changelog.
+- Removing an agent with `wardrik agent rm`, `DELETE /v1/agents/{agent}` or an agent's tools also
+  deletes the agent's events and its record, which held its name and owner. Before, the events
+  stayed until retention dropped them. See wardrik 0.1.29.
 
 ## 0.1.41 (2026-12-27)
 

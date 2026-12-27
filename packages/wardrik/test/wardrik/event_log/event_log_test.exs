@@ -100,6 +100,53 @@ defmodule Wardrik.EventLogTest do
              Wardrik.EventLog.activity(events, "agt_1")
   end
 
+  test "deletes one conversation's log, and leaves the agent's own and its other conversations'",
+       %{events: events} do
+    emit_stop(events, "agt_1")
+    emit_stop(events, {"agt_1", "C1"})
+    emit_stop(events, {"agt_1", "C2"})
+
+    assert :ok = Wardrik.EventLog.delete(events, [{"agt_1", "C1"}])
+
+    assert sequences(events, [{"agt_1", "C1"}]) == []
+    assert sequences(events, [{"agt_1", nil}]) == ["000000000001"]
+    assert sequences(events, [{"agt_1", "C2"}]) == ["000000000001"]
+  end
+
+  test "deletes the agent's own log without its conversations'", %{events: events} do
+    emit_stop(events, "agt_1")
+    emit_stop(events, {"agt_1", "C1"})
+
+    assert :ok = Wardrik.EventLog.delete(events, [{"agt_1", nil}])
+
+    assert sequences(events, [{"agt_1", nil}]) == []
+    assert sequences(events, [{"agt_1", "C1"}]) == ["000000000001"]
+  end
+
+  test "forgets what a deleted log's agent was doing", %{events: events} do
+    :ok = Wardrik.EventLog.append(events, "agt_1", {"message.created", "agents/agt_1", %{}})
+    assert %{"pending" => 1} = Wardrik.EventLog.activity(events, "agt_1")
+
+    :ok = Wardrik.EventLog.delete(events, ["agt_1"])
+
+    assert %{"pending" => 0, "doing" => []} = Wardrik.EventLog.activity(events, "agt_1")
+  end
+
+  test "starts a deleted log again at sequence 1", %{events: events} do
+    for _turn <- 1..3,
+        do:
+          :ok = Wardrik.EventLog.append(events, "agt_1", {"message.created", "agents/agt_1", %{}})
+
+    :ok = Wardrik.EventLog.delete(events, ["agt_1"])
+    :ok = Wardrik.EventLog.append(events, "agt_1", {"message.created", "agents/agt_1", %{}})
+
+    assert sequences(events, [{"agt_1", nil}]) == ["000000000001"]
+  end
+
+  test "deletes a log no event was written to", %{events: events} do
+    assert :ok = Wardrik.EventLog.delete(events, ["agt_1", {"agt_2", "C1"}])
+  end
+
   test "follows a log another node writes to, as when an agent moves", %{
     events: events,
     store: store

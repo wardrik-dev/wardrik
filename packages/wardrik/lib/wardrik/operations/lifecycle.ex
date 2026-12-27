@@ -120,7 +120,7 @@ defmodule Wardrik.Operations.Lifecycle do
   defp name_source(wardrik, id),
     do: if(Wardrik.Declarations.declared?(wardrik, id), do: "config", else: "runtime")
 
-  @doc "Stops the agent, and deletes its history, its conversations and its definition."
+  @doc "Stops the agent, and deletes its history, its conversations, its event logs and its definition."
   @spec forget(Scope.t(), map()) :: {:ok, nil} | {:error, Error.t()}
   def forget(%Scope{wardrik: wardrik} = scope, %{"agent" => id}) do
     with :ok <- Snapshot.check_known(wardrik, {id, nil}),
@@ -225,17 +225,24 @@ defmodule Wardrik.Operations.Lifecycle do
     end
   end
 
-  @doc "Stops the agent and deletes all its data, including its conversations and its files."
+  @doc """
+  Stops the agent and deletes all its data: its saved state, its conversations, its event logs, its
+  files, its definition, its triggers, what it spent, and the questions other agents asked it.
+  """
   @spec forget_agent(Wardrik.t(), String.t()) :: :ok | {:error, Error.t()}
   def forget_agent(wardrik, id) do
     tree = Wardrik.Workspace.Agents.tree(id)
+    events = Wardrik.events(wardrik)
+    triggers = Wardrik.triggers(wardrik)
 
     with :ok <- delete(wardrik, id),
          :ok <- Wardrik.Operations.Conversations.delete_agent(wardrik, id),
+         :ok <- Wardrik.EventLog.delete(events, [id]),
          :ok <- Wardrik.Workspace.Files.delete_tree(wardrik.store, tree),
          :ok <- Definitions.delete(wardrik, id),
-         triggers = Wardrik.triggers(wardrik),
-         :ok <- Wardrik.Triggers.put(triggers, id, []) do
+         :ok <- Wardrik.Triggers.put(triggers, id, []),
+         :ok <- Wardrik.Spending.delete(wardrik, id),
+         :ok <- Wardrik.Delegation.delete_agent(wardrik, id) do
       :ok
     else
       {:error, reason} ->

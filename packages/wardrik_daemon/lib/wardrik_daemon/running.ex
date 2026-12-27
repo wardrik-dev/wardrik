@@ -165,7 +165,7 @@ defmodule WardrikDaemon.Running do
             })
           end,
           notify: config.notify,
-          sinks: events,
+          sinks: [{WardrikDaemon.AgentRecords.Cleanup, store: daemon} | events],
           defaults: config.defaults,
           prices: config.prices,
           model_options: config.model_options,

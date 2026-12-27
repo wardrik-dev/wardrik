@@ -682,6 +682,37 @@ defmodule Wardrik.DefinitionsTest do
       assert run!(scope, "agents.list", %{})["agents"] == []
     end
 
+    test "forgets an agent's event logs, what it spent and the questions it was asked", %{
+      wardrik: wardrik,
+      scope: scope
+    } do
+      answers([answer("Hello.")])
+      define(scope, "acme/triage", %{"model" => @model})
+      define(scope, "acme/other", %{"model" => @model})
+      conversation = %{"agent" => "acme/triage", "conversation" => "C1"}
+      run!(scope, "agent.ask", Map.put(conversation, "content", "Hi"))
+      until("wardrik.run.completed")
+
+      Wardrik.Spending.count(wardrik, "acme/triage", %{}, %{input_tokens: 10, usd: 0.01})
+
+      :ok =
+        Wardrik.Delegation.record_ask(wardrik,
+          asker: {"acme/other", nil},
+          agent: "acme/triage",
+          message: "msg_1"
+        )
+
+      run!(scope, "agent.forget", %{"agent" => "acme/triage"})
+
+      store = Wardrik.Store.scope(wardrik.store, "wardrik")
+      events = Wardrik.events(wardrik)
+
+      assert {:ok, %{events: []}} = Wardrik.EventLog.page(events, ["acme/triage"])
+      assert Wardrik.Spending.today(wardrik, "acme/triage") == %{"tokens" => 0, "usd" => 0}
+      assert Wardrik.Store.get(store, "spending/acme/triage") == nil
+      assert Wardrik.Store.keys(store, "delegation/asked/acme%2Ftriage/") == []
+    end
+
     test "forgets an agent's files, so a new agent with its ID starts without them", %{
       scope: scope
     } do

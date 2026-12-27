@@ -51,6 +51,23 @@ defmodule Wardrik.Delegation do
     :ok
   end
 
+  @doc """
+  Deletes the questions the agent `id` was asked and hasn't answered, as when it's forgotten. No
+  answer is sent for them.
+  """
+  @spec delete_agent(Wardrik.t(), String.t()) :: :ok | {:error, term()}
+  def delete_agent(wardrik, id) do
+    store = store(wardrik)
+    agent = URI.encode_www_form(id)
+
+    deleted =
+      for kind <- ["asked", "runs"],
+          key <- Wardrik.Store.keys(store, "delegation/#{kind}/#{agent}/"),
+          do: Wardrik.Store.delete(store, key)
+
+    Enum.find(deleted, :ok, &match?({:error, _reason}, &1))
+  end
+
   @impl GenServer
   def init(wardrik), do: {:ok, wardrik, {:continue, :subscribe}}
 

@@ -150,6 +150,38 @@ defmodule Wardrik.EventLog.Log do
     end
   end
 
+  @doc """
+  Removes the log's events and its index, so nothing of it is left in `store`. A log with no events
+  is removed as well.
+  """
+  @spec delete(Wardrik.Store.t(), Wardrik.EventLog.log()) :: :ok | {:error, term()}
+  def delete(store, log) do
+    prefix = prefix(log)
+
+    deleted =
+      for key <- Wardrik.Store.keys(store, prefix),
+          event_key?(key, prefix),
+          do: Wardrik.Store.delete(store, key)
+
+    with :ok <- Enum.find(deleted, :ok, &match?({:error, _reason}, &1)),
+         do: Wardrik.Store.delete(store, index_key(log))
+  end
+
+  defp event_key?(key, prefix) do
+    key
+    |> String.replace_prefix(prefix, "")
+    |> String.match?(~r/\A\d+\z/)
+  end
+
+  @doc """
+  Returns the keys under which the table `:heads` holds what this node counted of the log: its
+  next sequence number and the last sequence number it kept.
+  """
+  @spec head_keys(Wardrik.Store.t(), Wardrik.EventLog.log()) :: [term()]
+  def head_keys(store, log), do: [head_key(store, log), build_kept_key(store, log)]
+
+  defp head_key(store, log), do: {store.scope, log}
+
   defp handle_append(store, heads, log, event) do
     with {:ok, sequence} <- next(store, heads, log) do
       sequenced = CloudEvent.put_sequence(event, sequence)
@@ -186,8 +218,6 @@ defmodule Wardrik.EventLog.Log do
       :ok
     end
   end
-
-  defp head_key(store, log), do: {store.scope, log}
 
   defp build_kept_key(store, log), do: {:kept, store.scope, log}
 

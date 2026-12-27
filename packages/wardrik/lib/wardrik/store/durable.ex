@@ -466,7 +466,10 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
       end
     end
 
-    defp delete(:ok, store, key), do: drop_all_pages(store, key)
+    defp delete(:ok, store, key) do
+      notes = notes(store)
+      with :ok <- drop_all_pages(store, key), do: Wardrik.Store.delete(notes, key)
+    end
 
     defp delete({:error, :conflict}, store, key) do
       if Wardrik.Store.lookup(store, key) == nil,

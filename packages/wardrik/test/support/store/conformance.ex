@@ -10,6 +10,7 @@ defmodule Wardrik.Store.Conformance do
       unquote(listing())
       unquote(scoping())
       unquote(starting())
+      unquote(event_logs())
     end
   end
 
@@ -272,6 +273,45 @@ defmodule Wardrik.Store.Conformance do
                    start_supervised(Supervisor.child_spec({Wardrik.Store, store}, id: "again"))
 
           assert Wardrik.Store.get(store, key) == "kept"
+        end
+      end
+    end
+  end
+
+  defp event_logs do
+    quote do
+      describe "a Wardrik.Store holding event logs" do
+        setup %{store: store} do
+          unique = System.unique_integer([:positive])
+          scoped = Wardrik.Store.scope(store, "t#{unique}")
+          events = :"events #{unique}"
+          start_supervised!({Wardrik.EventLog, name: events, store: scoped, retention: :infinity})
+          %{events: events, scoped: scoped}
+        end
+
+        test "deletes an agent's logs and leaves other agents' logs", %{
+          events: events,
+          scoped: scoped
+        } do
+          stop = {"agent.stopped", "agents/agt_1", %{"reason" => "normal"}}
+          :ok = Wardrik.EventLog.append(events, "agt_1", stop)
+          :ok = Wardrik.EventLog.append(events, {"agt_1", "C1"}, stop)
+          :ok = Wardrik.EventLog.append(events, "agt_10", stop)
+
+          assert :ok = Wardrik.EventLog.delete(events, ["agt_1"])
+
+          kept =
+            scoped
+            |> Wardrik.Store.scope("wardrik_events")
+            |> Wardrik.Store.keys()
+
+          assert Enum.sort(kept) == ["events/agt_10/000000000001", "logs/agt_10"]
+          assert {:ok, %{events: []}} = Wardrik.EventLog.page(events, ["agt_1"])
+
+          :ok = Wardrik.EventLog.append(events, "agt_1", stop)
+
+          assert {:ok, %{events: [%{"sequence" => "000000000001"}]}} =
+                   Wardrik.EventLog.page(events, ["agt_1"])
         end
       end
     end
