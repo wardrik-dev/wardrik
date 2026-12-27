@@ -103,6 +103,20 @@ defmodule WardrikDaemon.AccessTest do
     end
   end
 
+  test "makes one agent when many requests ask for the same name at once", context do
+    ana = client(context, "user:payments/@ana")
+    made = %{"owner" => "payments/@ana", "name" => "twin", "model" => model()}
+
+    results =
+      1..12
+      |> Task.async_stream(fn _n -> Client.run(ana, "agents.create", made) end, timeout: 30_000)
+      |> Enum.map(fn {:ok, result} -> result end)
+
+    assert [{:ok, %{"id" => id}}] = Enum.filter(results, &match?({:ok, _record}, &1))
+    assert Enum.count(results, &match?({:error, "conflict", _message}, &1)) == 11
+    assert {:ok, %{"agent" => %{"id" => ^id}}} = Client.run(ana, "agent.read", %{"agent" => id})
+  end
+
   test "defines only an agent its owner's route made, with an ID the daemon minted", context do
     ana = client(context, "user:payments/@ana")
     admin = client(context, "user:admin")

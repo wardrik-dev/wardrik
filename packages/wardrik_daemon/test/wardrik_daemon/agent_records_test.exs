@@ -45,6 +45,16 @@ defmodule WardrikDaemon.AgentRecordsTest do
     assert AgentRecords.fetch_by_name(store, "initech", "notes") == :error
     assert AgentRecords.in_org(store, "acme") == [notes]
 
+    assert {:error, {:taken, ^notes}} =
+             AgentRecords.create(store,
+               owner: "acme",
+               name: "notes",
+               source: :api,
+               replaces: &(&1 == notes)
+             )
+
+    notes = AgentRecords.release(store, notes)
+
     assert {:ok, again} =
              AgentRecords.create(store,
                owner: "acme",
@@ -74,6 +84,27 @@ defmodule WardrikDaemon.AgentRecordsTest do
     assert Wardrik.Store.keys(records, "agents/") == ["agents/" <> URI.encode_www_form(notes.id)]
   end
 
+  test "reads a record that an earlier release wrote as holding its name no more", %{store: store} do
+    records = Wardrik.Store.scope(store, "agent_records")
+
+    old = %{
+      "version" => 1,
+      "value" => %{
+        "id" => "agt_old",
+        "org" => "acme",
+        "owner" => "acme",
+        "name" => "notes",
+        "source" => "api",
+        "from" => nil
+      }
+    }
+
+    assert {:ok, %{id: "agt_old", held_until: ~U[1970-01-01 00:00:00Z]}} =
+             AgentRecords.load(1, old["value"])
+
+    assert Wardrik.Store.keys(records, "agents/") == []
+  end
+
   test "reads who holds a name from its claim, before that record reaches this node", %{
     store: store
   } do
@@ -83,7 +114,8 @@ defmodule WardrikDaemon.AgentRecordsTest do
       owner: "acme",
       name: "notes",
       source: :file,
-      from: nil
+      from: nil,
+      held_until: ~U[1970-01-01 00:00:00Z]
     }
 
     records = Wardrik.Store.scope(store, "agent_records", format: AgentRecords)

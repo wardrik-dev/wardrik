@@ -54,8 +54,10 @@ defmodule WardrikDaemon.CreateAgent do
          {:ok, %{"name" => name} = input} <- valid(input),
          {:ok, definition} <- inherit(daemon, scope, owner, input),
          {:ok, record} <- create_record(daemon, {owner, name}, input["from"]),
-         {:ok, _snapshot} <- define(daemon, scope, record, definition),
-         do: {:ok, record}
+         {:ok, _snapshot} <- define(daemon, scope, record, definition) do
+      released = AgentRecords.release(daemon.store, record)
+      {:ok, released}
+    end
   end
 
   @doc "Returns `definition` as a copy takes it: without the triggers and notify targets."
