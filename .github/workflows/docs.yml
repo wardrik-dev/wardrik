@@ -9,8 +9,8 @@ on:
   push:
     branches: [main]
     # GitHub doesn't apply paths to tag pushes, so every release tag deploys.
-    tags: ["wardrik_daemon-v*", "typescript-v*", "python-v*"]
-    paths: ["docs/**", "sdk/typescript/**", "sdk/python/**", "packages/wardrik_daemon/install.sh"]
+    tags: ["wardrik_daemon-v*", "typescript-v*", "python-v*", "ruby-v*"]
+    paths: ["docs/**", "sdk/typescript/**", "sdk/python/**", "sdk/ruby/**", "packages/wardrik_daemon/install.sh"]
   workflow_dispatch:
 
 concurrency:
@@ -35,7 +35,14 @@ jobs:
       - run: npm ci
         working-directory: docs
 
-      # The build writes the SDK references from ../sdk/typescript and ../sdk/python.
+      # ruby-reference.rb reads the Ruby SDK with YARD, from the SDK's bundle.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+          working-directory: sdk/ruby
+
+      # The build writes the SDK references from ../sdk/typescript, ../sdk/python and ../sdk/ruby.
       - run: npm run build
         working-directory: docs
 

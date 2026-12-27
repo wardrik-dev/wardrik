@@ -55,8 +55,12 @@ module Wardrik
     # @return [String] the JSON object
     def to_json(*) = to_h.to_json(*)
 
+    # Says whether another record has the same fields.
+    #
+    # @return [Boolean]
     def ==(other) = other.is_a?(Record) && other.to_h == to_h
 
+    # @return [String] the record's class and fields
     def inspect = "#<#{self.class} #{to_h.inspect}>"
 
     def respond_to_missing?(name, include_private = false) = @fields.key?(name.to_s) || super

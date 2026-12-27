@@ -15,6 +15,9 @@ require_relative "wardrik/run_stream"
 require_relative "wardrik/agent"
 require_relative "wardrik/client"
 require_relative "wardrik/webhook"
+require_relative "wardrik/web_socket"
+require_relative "wardrik/tool"
+require_relative "wardrik/worker"
 
 # The Ruby client for Wardrik, the open-source server for running agents. Start with Wardrik::Client.
 module Wardrik

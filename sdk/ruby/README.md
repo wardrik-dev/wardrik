@@ -166,6 +166,35 @@ end
 
 `client.interrupts.list` lists the calls that wait across every agent the token can reach.
 
+## Give agents tools in your app
+
+`tool` offers a block to agents, and `work` answers their calls. The block runs in your process,
+with your app's code and data:
+
+```ruby
+client = Wardrik::Client.new(name: "shop")
+
+client.tool("order_status", description: "Return an order's status.", read_only: true,
+  input: {order_id: {type: "string", description: "The order's ID, such as ord_1234"}}) do |order_id:|
+  order = Order.find_by(id: order_id) or raise "No order #{order_id}. Order IDs look like ord_1234."
+  {id: order.id, status: order.status}
+end
+
+client.work
+```
+
+- An agent can call the tool when its `tools` include `workers/*` or `workers/order_status`.
+- `input` gives the JSON Schema of each argument. A required keyword of the block is a required
+  argument, and a keyword with a default is optional.
+- A block that takes `context:` gets the call's `agent`, `run` and `idempotency_key`, and can
+  report a `cost`.
+- `read_only: true` says that the tool changes nothing. A call to any other tool waits for a
+  person's approval, unless the agent's policy allows it. `idempotent: true` says that a call
+  that runs again with the same idempotency key has no further effect.
+- Raise an exception to fail the call. The model reads the exception's message.
+- Each call runs in a thread of its own. `work` blocks and reconnects after a drop, so call it in
+  a thread, as `Thread.new { client.work }`, to keep doing other work.
+
 ## Act for the people who use your app
 
 An app token acts for the people of its org, so one token serves all of your app's users. Create
@@ -298,7 +327,7 @@ Run these commands in `sdk/ruby` of a repository checkout:
 ```sh
 bundle install
 bundle exec rake generate  # after the protocol changes
-bundle exec rake           # the generated code, the style check and the tests
+bundle exec rake           # the generated code, the reference, the style check and the tests
 ```
 
 `lib/wardrik/operations.rb` is generated from `../../packages/wardrik_protocol/priv/v1` and
@@ -307,6 +336,8 @@ bundle exec rake           # the generated code, the style check and the tests
 ## Related
 
 - [Connect your app](https://docs.wardrik.tech/getting-started/connect-your-app/)
+- [Tools in your app](https://docs.wardrik.tech/build/tool-workers/)
+- [Ruby SDK reference](https://docs.wardrik.tech/sdk/ruby/readme/)
 - [HTTP API reference](https://docs.wardrik.tech/reference/http-api/)
 - [Events reference](https://docs.wardrik.tech/reference/events/)
 - [`@wardrik/sdk`](https://www.npmjs.com/package/@wardrik/sdk), the TypeScript SDK

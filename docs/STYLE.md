@@ -17,8 +17,8 @@ Wardrik.
 - Keep installation commands, release versions, and examples consistent.
 
 The site covers the daemon, CLI, configuration, agent files, HTTP API, and SDKs.
-Show each SDK example in TypeScript and Python, in `<Tabs syncKey="language">` with TypeScript first. A page about the HTTP API or
-about connecting an app can add Ruby and curl. When an SDK lacks something that the page describes, say so and show what to do instead. Don't assume that readers know Elixir, and don't link to
+Show each SDK example in TypeScript, Python and Ruby, in `<Tabs syncKey="language">` in that order. A page about the HTTP API or
+about connecting an app can add curl. When an SDK lacks something that the page describes, say so and show what to do instead. Don't assume that readers know Elixir, and don't link to
 HexDocs: explain what they need on the page. Document Elixir embedding in HexDocs and package READMEs.
 
 For Elixir packages, use `MyApp.AgentRuntime` in examples, generate option documentation from

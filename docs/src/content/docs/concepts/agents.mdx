@@ -152,6 +152,17 @@ def refund_order(order_id: str, context: ToolContext) -> dict[str, str]:
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby
+client.tool("refund_order", description: "Refund an order in full.", idempotent: true,
+  input: {order_id: {type: "string"}}) do |order_id:, context:|
+  refund = Stripe::Refund.create({payment_intent: order_id}, {idempotency_key: context.idempotency_key})
+  {refund: refund.id}
+end
+```
+
+</TabItem>
 </Tabs>
 
 ## Compaction

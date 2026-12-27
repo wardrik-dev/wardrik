@@ -201,6 +201,24 @@ wardrik.channels.put(
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby
+require "wardrik"
+
+client = Wardrik::Client.new
+
+client.secrets.put("acme", "SLACK_BOT_TOKEN", value: ENV.fetch("SLACK_BOT_TOKEN"), purpose: "api_key")
+client.secrets.put("acme", "SLACK_SIGNING_SECRET", value: ENV.fetch("SLACK_SIGNING_SECRET"), purpose: "signing_secret")
+
+client.channels.put("acme", "support",
+  type: "slack",
+  token: "SLACK_BOT_TOKEN",
+  signing_secret: "SLACK_SIGNING_SECRET",
+  domains: {"acme.com" => "acme"})
+```
+
+</TabItem>
 </Tabs>
 
 From a shell, the same is:

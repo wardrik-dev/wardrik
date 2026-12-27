@@ -136,6 +136,35 @@ threading.Thread(target=wardrik.work, daemon=True).start()
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby title="support.rb"
+require "wardrik"
+require_relative "app" # your app's own DB and Payments
+
+module Support
+  CLIENT = Wardrik::Client.new(name: "support")
+
+  # The server passes the calling agent's ID. Your app maps it to a customer.
+  def self.customer_of(agent) = DB.customers.find_by(agent_id: agent)
+
+  CLIENT.tool("list_orders", description: "List the customer's orders.", read_only: true) do |context:|
+    DB.orders.where(customer: customer_of(context.agent).id)
+  end
+
+  CLIENT.tool("refund_order",
+    description: "Refund part or all of one of the customer's orders, in US dollars.",
+    input: {order_id: {type: "string"}, amount: {type: "number", exclusiveMinimum: 0}},
+    idempotent: true) do |order_id:, amount:, context:|
+    customer = customer_of(context.agent).id
+    Payments.refund(order_id: order_id, customer: customer, amount: amount, idempotency_key: context.idempotency_key)
+  end
+end
+
+Thread.new { Support::CLIENT.work }
+```
+
+</TabItem>
 </Tabs>
 
 <Tabs syncKey="language">
@@ -200,6 +229,31 @@ def answer(customer: Customer, text: str) -> None:
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby title="chat.rb"
+require_relative "support"
+
+# The daemon creates the agent and returns its ID. Store the ID on the customer.
+def agent_for(customer)
+  return customer.agent_id if customer.agent_id
+
+  record = Support::CLIENT.agents.create("shop",
+    name: customer.id,
+    instructions: "You help this customer with their orders. Be brief and kind.",
+    tools: ["workers/*"],
+    policy: "support",
+    notify: {to: ["support"], on: ["parked"]})
+  DB.customers.update(customer.id, agent_id: record.id)
+  record.id
+end
+
+def answer(customer, text)
+  Support::CLIENT.agent(agent_for(customer)).stream(text).text.each { |delta| print delta }
+end
+```
+
+</TabItem>
 </Tabs>
 
 ## Try it
@@ -209,7 +263,7 @@ wardrik restart
 wardrik token create shop-app --subject user:shop/@app     # your app's WARDRIK_TOKEN
 ```
 
-Install the SDK with `npm install @wardrik/sdk zod` or `pip install wardrik`.
+Install the SDK with `npm install @wardrik/sdk zod`, `pip install wardrik` or `gem install wardrik`.
 
 Run your app and ask a customer's agent for a $20 refund. The refund runs. Then ask for $200: the
 call is posted to `#support` with **Approve** and **Deny**.

@@ -9,7 +9,7 @@ import starlightTypeDoc, { createStarlightTypeDocPlugin, typeDocSidebarGroup } f
 // `@wardrik/sdk/ai` has a reference of its own, so the SDK reference's URLs stay as they are.
 const [starlightAiSdkTypeDoc, aiSdkSidebarGroup] = createStarlightTypeDocPlugin();
 
-// python-reference.py writes these pages. The reference's own page lists the types.
+// python-reference.py and ruby-reference.rb write these pages. The reference's own page lists the types.
 const pythonSdkSidebarGroup = {
 	label: 'Python SDK',
 	collapsed: true,
@@ -18,6 +18,16 @@ const pythonSdkSidebarGroup = {
 		{ label: 'wardrik.ai', slug: 'sdk/python/ai' },
 		{ label: 'All classes and types', slug: 'sdk/python/globals' },
 		{ label: 'Classes', collapsed: true, items: [{ autogenerate: { directory: 'sdk/python/classes' } }] },
+	],
+};
+
+const rubySdkSidebarGroup = {
+	label: 'Ruby SDK',
+	collapsed: true,
+	items: [
+		{ label: 'Overview', slug: 'sdk/ruby/readme' },
+		{ label: 'All classes', slug: 'sdk/ruby/globals' },
+		{ label: 'Classes', collapsed: true, items: [{ autogenerate: { directory: 'sdk/ruby/classes' } }] },
 	],
 };
 
@@ -161,7 +171,7 @@ export default defineConfig({
 							id: 'reference',
 							label: 'Reference',
 							link: '/reference/cli/',
-							items: [{ autogenerate: { directory: 'reference' } }, typeDocSidebarGroup, aiSdkSidebarGroup, pythonSdkSidebarGroup],
+							items: [{ autogenerate: { directory: 'reference' } }, typeDocSidebarGroup, aiSdkSidebarGroup, pythonSdkSidebarGroup, rubySdkSidebarGroup],
 						},
 						{ label: 'Cloud', link: 'https://cloud.wardrik.tech' },
 					],

@@ -30,12 +30,14 @@ module Wardrik
     # @param user [String, nil] the person an app token acts for, by their ID in your app. Sent as `Wardrik-User`.
     # @param timeout [Numeric] the seconds a request may take
     # @param stream_timeout [Numeric] the seconds a stream may stay quiet before it reconnects
+    # @param name [String] this process's name as a tool worker
     # @raise [ArgumentError] without a token, or with a token in both the URL and `token:` or `WARDRIK_TOKEN`
-    def initialize(url: nil, token: nil, user: nil, timeout: 60, stream_timeout: 300)
+    def initialize(url: nil, token: nil, user: nil, timeout: 60, stream_timeout: 300, name: "wardrik-ruby")
       @url, @token = split_token(url || ENV.fetch("WARDRIK_URL", "http://127.0.0.1:4747"), token || ENV["WARDRIK_TOKEN"])
       @user = user
-      @options = {timeout: timeout, stream_timeout: stream_timeout}
-      @runner = Runner.new(Http.new(url: @url, token: @token, user: user, **@options))
+      @options = {timeout: timeout, stream_timeout: stream_timeout, name: name}
+      @runner = Runner.new(Http.new(url: @url, token: @token, user: user, timeout: timeout, stream_timeout: stream_timeout))
+      @worker = Worker.new(name)
     end
 
     # Returns a client that acts for one person, with an app token. Makes no request.
@@ -72,6 +74,52 @@ module Wardrik
       runner.call(id, input)
     end
 
+    # Offers a block to agents as a tool. The block runs in this process, in a thread of its own,
+    # once #work runs.
+    #
+    #   client.tool("order_status", description: "Return an order's status.", read_only: true,
+    #     input: {order_id: {type: "string", description: "The order's ID, such as ord_1234"}}) do |order_id:|
+    #     {order_id: order_id, status: "shipped"}
+    #   end
+    #
+    # Agents whose tools include `workers/*`, or `workers/order_status` for this tool alone, can
+    # call it. The block takes each argument as a keyword. A required keyword is a required
+    # argument, and a keyword with a default is optional. A block that takes `context:` gets the
+    # call's Wardrik::ToolContext. Return a string, a hash, an array or nil. Raise an exception to
+    # fail the call: the model reads the exception's message.
+    #
+    # @param name [String] 1 to 55 letters, digits, `_` and `-`
+    # @param description [String] what the tool does. The model reads it.
+    # @param input [Hash{Symbol => Hash}] the JSON Schema of each argument, by the block's keyword
+    # @param title [String, nil] a display name
+    # @param read_only [Boolean] says that the tool changes nothing. A call to any other tool waits
+    #   for a person's approval, unless the agent's policy allows the call.
+    # @param idempotent [Boolean] says that running the tool again with the same idempotency key
+    #   has no further effect. If a call is interrupted, the server runs it again only if the tool
+    #   is idempotent or read-only.
+    # @param timeout [Numeric, nil] the seconds the server waits for an answer, 60 by default
+    # @param max_result_bytes [Integer, nil] the most bytes of an answer that the model reads,
+    #   65,536 by default
+    # @return [String] the tool's name
+    # @raise [ArgumentError] for a name that isn't allowed, or without a block
+    def tool(name, description:, input: {}, title: nil, read_only: false, idempotent: false, timeout: nil, max_result_bytes: nil, &block)
+      tool = Tool.new(name, description: description, input: input, title: title, read_only: read_only,
+        idempotent: idempotent, timeout: timeout, max_result_bytes: max_result_bytes, block: block)
+      @worker.add(tool)
+      tool.name
+    end
+
+    # Answers calls to the tools added with #tool, until the process stops or the thread is killed.
+    # Reconnects after a drop. To keep doing other work, call it in a thread:
+    #
+    #   Thread.new { client.work }
+    #
+    # @return [void]
+    # @raise [Wardrik::APIStatusError] if the server refuses the token
+    def work
+      @worker.work(url: @url, token: @token)
+    end
+
     # Yields each event of some agents whose type is one of `types`, with the cursor after it,
     # until you `break`. Each event arrives at least once, so drop repeats by the event's ID.
     #
@@ -89,6 +137,7 @@ module Wardrik
       events.each { |event| yield event, events.cursor }
     end
 
+    # @return [String] the client's URL and person, never its token
     def inspect = "#<#{self.class} url=#{@url.inspect} user=#{@user.inspect}>"
 
     private

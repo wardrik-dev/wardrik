@@ -75,6 +75,22 @@ if reply.status == "completed":
     print(reply.text)
 ```
 
+The same in Ruby:
+
+```ruby
+require "wardrik"
+
+client = Wardrik::Client.new # reads WARDRIK_URL
+
+support = client.agents.create("default",
+  name: "support",
+  model: "anthropic:claude-haiku-4-5",
+  instructions: "Answer customers' questions in plain words.")
+
+reply = client.agent(support.id).reply("How do I reset my password?")
+puts reply.text if reply.completed?
+```
+
 [TypeScript](sdk/typescript#readme), [Python](sdk/python#readme) and [Ruby](sdk/ruby#readme) have
 SDKs. Any other language can call the [HTTP API](https://docs.wardrik.tech/build/http-api/), which
 has an OpenAPI description at `/v1/openapi.json`.

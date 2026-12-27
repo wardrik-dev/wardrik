@@ -1,6 +1,6 @@
 ---
 title: Use the HTTP API
-description: "Create an agent, send it a message, stream its reply and approve its tool calls, over HTTP or with the TypeScript or Python SDK."
+description: "Create an agent, send it a message, stream its reply and approve its tool calls, over HTTP or with the TypeScript, Python or Ruby SDK."
 sidebar:
   order: 4
 ---
@@ -138,6 +138,26 @@ for event in agent.stream(content="Which incidents need attention?"):
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```sh
+gem install wardrik
+```
+
+```ruby
+require "wardrik"
+
+client = Wardrik::Client.new # reads WARDRIK_URL, with the token in it or in WARDRIK_TOKEN
+agent = client.agent(ENV.fetch("AGENT"))
+
+stream = agent.stream("Which incidents need attention?")
+stream.text.each { |delta| print delta }
+
+reply = stream.reply
+reply.interrupts.each { |interrupt| puts "Approval required: #{interrupt.to_h}" } if reply.waiting?
+```
+
+</TabItem>
 </Tabs>
 
 - The SDK example displays pending approvals. Review them with `wardrik approval`, or use the
@@ -147,8 +167,9 @@ for event in agent.stream(content="Which incidents need attention?"):
   such as `/v1/owners` and `/v1/tokens`.
 - In Python, `AsyncWardrik` has the same methods for `asyncio`.
 - The SDKs also serve tools from your app. See [Tools in your app](/build/tool-workers/).
-- See all methods in the [TypeScript SDK reference](/sdk/typescript/readme/) and the
-  [Python SDK reference](/sdk/python/readme/).
+- In Ruby, the stream ends when the run waits, and `reply` returns the calls that wait.
+- See all methods in the [TypeScript SDK reference](/sdk/typescript/readme/), the
+  [Python SDK reference](/sdk/python/readme/) and the [Ruby SDK reference](/sdk/ruby/readme/).
 
 ## Errors and other routes
 

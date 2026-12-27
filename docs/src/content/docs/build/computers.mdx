@@ -326,6 +326,47 @@ ThreadingHTTPServer(("", 8080), Media).serve_forever()
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```sh
+gem install aws-sdk-s3 rack rackup puma
+```
+
+```ruby title="media.ru"
+require "aws-sdk-s3"
+require "json"
+require "rack"
+require "securerandom"
+
+EXPECTED = "Bearer #{ENV.fetch("MEDIA_TOKEN")}"
+BUCKET = ENV.fetch("BUCKET")
+PUBLIC_URL = ENV.fetch("PUBLIC_URL")
+
+s3 = Aws::S3::Client.new(endpoint: ENV["S3_ENDPOINT"], region: "auto", force_path_style: true)
+signer = Aws::S3::Presigner.new(client: s3)
+
+answer = ->(status, body) { [status, {"content-type" => "application/json"}, [JSON.generate(body)]] }
+
+create_upload = lambda do |file|
+  key = "#{SecureRandom.uuid}/#{file["name"].gsub(/[^A-Za-z0-9_.-]+/, "-")}"
+  url = signer.presigned_url(:put_object, bucket: BUCKET, key: key, content_type: file["type"],
+    content_length: file["bytes"], expires_in: 600)
+  {url: url, headers: {"content-type" => file["type"]}, link: "#{PUBLIC_URL}/#{key}"}
+end
+
+run lambda { |env|
+  request = Rack::Request.new(env)
+  return answer.call(401, {error: "Wrong token."}) unless Rack::Utils.secure_compare(request.get_header("HTTP_AUTHORIZATION").to_s, EXPECTED)
+  return answer.call(200, {}) if request.get?
+
+  file = JSON.parse(request.body.read)
+  return answer.call(413, {error: "Files can have at most 50 MB."}) if file["bytes"] > 50_000_000
+
+  answer.call(201, create_upload.call(file))
+}
+```
+
+</TabItem>
 </Tabs>
 
 Choose a long random token, and run the service with it and the bucket's key:
@@ -336,7 +377,8 @@ MEDIA_TOKEN=... BUCKET=acme-media PUBLIC_URL=https://media.acme.example \
   AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... node media.mts
 ```
 
-For the Python service, run `python media.py` in place of `node media.mts`.
+For the Python service, run `python media.py` in place of `node media.mts`. For the Ruby service, run
+`rackup -p 8080 media.ru`.
 
 Serve it over HTTPS, then seal the same token and save the service's URL:
 

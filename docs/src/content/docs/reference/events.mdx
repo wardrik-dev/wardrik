@@ -76,6 +76,19 @@ wardrik.config.save(**{**saved, "events": events})
 ```
 
 </TabItem>
+<TabItem label="Ruby">
+
+```ruby
+require "wardrik"
+
+client = Wardrik::Client.new
+saved = client.config.read.saved.to_h
+
+events = {url: "https://example.com/wardrik/events", types: ["wardrik.run.completed"]}
+client.config.save(**saved, events: events)
+```
+
+</TabItem>
 </Tabs>
 
 - Saving restarts Wardrik, which takes a few seconds.
