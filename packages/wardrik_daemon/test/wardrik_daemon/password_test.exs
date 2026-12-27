@@ -113,4 +113,12 @@ defmodule WardrikDaemon.PasswordTest do
     assert %{status: 200, body: %{"status" => "ok"}} = Req.get!(context.url <> "/health")
     assert %{status: 200, body: %{"status" => "ready"}} = Req.get!(context.url <> "/ready")
   end
+
+  test "serves its icon without a token", context do
+    context = start(context, %{})
+    icon = Req.get!(context.url <> "/favicon.ico")
+
+    assert %{status: 200, body: <<0, 0, 1, 0, _rest::binary>>} = icon
+    assert ["image/x-icon"] = Req.Response.get_header(icon, "content-type")
+  end
 end
