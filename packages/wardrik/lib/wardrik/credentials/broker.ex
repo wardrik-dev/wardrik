@@ -11,10 +11,18 @@ defmodule Wardrik.Credentials.Broker do
     ],
     credentials: [
       type: {:list, :string},
-      required: true,
+      default: [],
       doc: """
       The credentials the broker answers, by name or glob, as `["gmail", "team-*"]`. Wardrik's
       vault answers the rest.
+      """
+    ],
+    app_rules: [
+      type: {:list, :string},
+      default: [],
+      doc: """
+      The app rules the broker answers, by name, as `["refunds"]`. A policy names its app rules in
+      `app_rules`. See `Wardrik.Policy.AppRule`.
       """
     ],
     req_options: [type: :keyword_list, default: [], doc: "Merged into each `Req` request."]
@@ -23,7 +31,8 @@ defmodule Wardrik.Credentials.Broker do
   # The moduledoc lists the options from the schema above.
   # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
   @moduledoc """
-  Asks a service of your own for credentials, in place of Wardrik's vault.
+  Asks a service of your own for credentials, in place of Wardrik's vault, and for the decisions
+  of app rules.
 
       Wardrik.start_link(
         name: MyApp.AgentRuntime,
@@ -36,8 +45,8 @@ defmodule Wardrik.Credentials.Broker do
 
   For each call that needs a credential the broker answers, Wardrik posts:
 
-      {"credential": "gmail", "principal": "acme/@maria", "agent": "triage", "call": "call_1",
-       "refused": false}
+      {"type": "credential", "credential": "gmail", "principal": "acme/@maria",
+       "agent": "triage", "call": "call_1", "refused": false}
 
   `principal` names who the call acts for. When a person sent the latest message the agent is
   answering, it is that person, even if the agent belongs to someone else. Otherwise it is the
@@ -72,18 +81,33 @@ defmodule Wardrik.Credentials.Broker do
 
   The broker can also list MCP servers. See `list_servers/1`.
 
+  ## App rules
+
+  Before a call to a tool that an app rule in `:app_rules` decides, Wardrik posts the protocol's
+  `call_decide` body with `"type": "decide"`:
+
+      {"type": "decide", "app_rule": "refunds", "agent": "agt_1", "labels": [],
+       "call": {"id": "call_1", "name": "stripe/create_refund", "arguments": {"amount": 12000}},
+       "principal": {"id": "acme/@maria"}}
+
+  The broker answers `200` with the protocol's `call_decision` body, such as
+  `{"effect": "ask", "message": "Refunds over $100 need a person."}`. Wardrik waits as long as the
+  app rule's `timeout` and doesn't retry. See `Wardrik.Policy.AppRule`.
+
   ## Options
 
   #{NimbleOptions.docs(@options)}
   """
 
   @behaviour Wardrik.Credentials
+  @behaviour Wardrik.Policy.AppRule
 
   use GenServer
 
   alias Wardrik.Credentials.Broker.Server
   alias Wardrik.Credentials.Endpoint
   alias Wardrik.Credentials.Request
+  alias Wardrik.Policy.AppRule
   alias Wardrik.Policy.Name
   alias Wardrik.Principal
   alias Wardrik.Triggers.Webhook
@@ -182,6 +206,39 @@ defmodule Wardrik.Credentials.Broker do
       read_servers(answer)
     end
   end
+
+  @doc "Returns whether `wardrik` has a broker that answers the app rule `name`."
+  @spec answers_app_rule?(Wardrik.t(), String.t()) :: boolean()
+  def answers_app_rule?(%Wardrik{broker: nil}, _name), do: false
+  def answers_app_rule?(%Wardrik{broker: %{app_rules: names}}, name), do: name in names
+
+  @doc """
+  Asks the broker of the Wardrik named by `opts`' `:wardrik` to decide the call in `request`,
+  waiting `opts`' `:timeout` milliseconds.
+  """
+  @impl AppRule
+  def decide(%AppRule.Request{} = request, opts) do
+    wardrik =
+      opts
+      |> Keyword.fetch!(:wardrik)
+      |> Wardrik.Instance.fetch!()
+
+    body =
+      request
+      |> AppRule.Request.to_json()
+      |> Map.put("type", "decide")
+      |> JSON.encode!()
+
+    settings = %{wardrik.broker | req_options: decide_options(wardrik.broker, opts[:timeout])}
+
+    with {:ok, secret} <- fetch_secret(wardrik),
+         {:ok, answer} <- post_to_broker(settings, secret, body) do
+      AppRule.Request.read_decision(answer)
+    end
+  end
+
+  defp decide_options(broker, timeout),
+    do: Keyword.merge(broker.req_options, retry: false, receive_timeout: timeout)
 
   @impl Wardrik.Credentials
   def report_refusal(%Request{principal: nil}, _instance), do: :ok
@@ -299,6 +356,7 @@ defmodule Wardrik.Credentials.Broker do
 
     body =
       JSON.encode!(%{
+        type: "credential",
         credential: request.name,
         principal: request.principal.id,
         agent: request.agent,

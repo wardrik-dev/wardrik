@@ -438,6 +438,7 @@ defmodule Wardrik do
               url: String.t(),
               secret: String.t() | {:secret, String.t()},
               credentials: [String.t()],
+              app_rules: [String.t()],
               req_options: keyword(),
               fallback: Wardrik.Context.entry() | nil
             }
@@ -836,6 +837,9 @@ defmodule Wardrik do
 
   @impl Wardrik.Server
   def offer(scope, tools), do: Wardrik.Workers.offer(scope, tools)
+
+  @impl Wardrik.Server
+  def offer_app_rules(scope, names), do: Wardrik.Workers.offer_app_rules(scope, names)
 
   @impl Wardrik.Server
   def answer(call, message), do: Wardrik.Workers.answer(call, message)

@@ -33,6 +33,7 @@ defmodule Wardrik.Policy do
       `:allow` by default.
     * `:budget` - see `Wardrik.Policy.Budget`.
     * `:judge` - see `Wardrik.Policy.Judge`.
+    * `:app_rules` - code in your app that decides calls. See `Wardrik.Policy.AppRule`.
 
   ## Patterns
 
@@ -82,6 +83,7 @@ defmodule Wardrik.Policy do
   Any label `allow_after` names holds gated calls the same way.
   """
 
+  alias Wardrik.Policy.AppRule
   alias Wardrik.Policy.Budget
   alias Wardrik.Policy.Call
   alias Wardrik.Policy.Decision
@@ -90,7 +92,13 @@ defmodule Wardrik.Policy do
   alias Wardrik.Policy.Read
   alias Wardrik.Policy.Rules
 
-  defstruct name: nil, rules: [], default: :allow, by_annotation: %{}, budget: nil, judge: nil
+  defstruct name: nil,
+            rules: [],
+            default: :allow,
+            by_annotation: %{},
+            budget: nil,
+            judge: nil,
+            app_rules: []
 
   @type t() :: %__MODULE__{
           name: String.t() | nil,
@@ -98,19 +106,20 @@ defmodule Wardrik.Policy do
           default: effect(),
           by_annotation: %{String.t() => effect()},
           budget: Budget.t() | nil,
-          judge: Judge.t() | nil
+          judge: Judge.t() | nil,
+          app_rules: [AppRule.t()]
         }
   @type effect() :: :allow | :ask | :deny
   @type decision() :: :allow | {:ask, String.t()} | {:deny, String.t()}
 
-  @keys ~w(allow allow_after ask deny default budget judge)
+  @keys ~w(allow allow_after ask deny default budget judge app_rules)
 
   @doc """
   Builds a policy from a keyword list or map. See the module docs for the keys.
 
       Wardrik.Policy.new!([deny: ["shell/*"], budget: [usd: 5.00]], name: "acme")
 
-  Raises `ArgumentError` if a rule, budget or judge can't be read.
+  Raises `ArgumentError` if a rule, budget, judge or app rule can't be read.
 
   ## Options
 
@@ -125,6 +134,7 @@ defmodule Wardrik.Policy do
       |> strings()
       |> Map.replace_lazy("budget", &budget/1)
       |> Map.replace_lazy("judge", &judge/1)
+      |> Map.replace_lazy("app_rules", &app_rules/1)
 
     case decode(fields, opts) do
       {:ok, policy} -> policy
@@ -150,7 +160,8 @@ defmodule Wardrik.Policy do
            |> Map.get("default", :allow)
            |> Default.decode(),
          {:ok, budget} <- decode_budget(fields["budget"], opts[:timezone]),
-         {:ok, judge} <- handle_decode(Judge, fields["judge"]) do
+         {:ok, judge} <- handle_decode(Judge, fields["judge"]),
+         {:ok, app_rules} <- decode_app_rules(fields["app_rules"]) do
       {:ok,
        %__MODULE__{
          name: opts[:name],
@@ -158,7 +169,8 @@ defmodule Wardrik.Policy do
          default: default,
          by_annotation: by_annotation,
          budget: budget,
-         judge: judge
+         judge: judge,
+         app_rules: app_rules
        }}
     end
   end
@@ -171,7 +183,8 @@ defmodule Wardrik.Policy do
     %{
       "default" => Default.to_json(policy),
       "budget" => policy.budget && Budget.to_json(policy.budget),
-      "judge" => policy.judge && Judge.to_json(policy.judge)
+      "judge" => policy.judge && Judge.to_json(policy.judge),
+      "app_rules" => AppRule.to_json(policy.app_rules)
     }
     |> Map.merge(Rules.to_json(policy.rules))
     |> Read.present()
@@ -189,6 +202,8 @@ defmodule Wardrik.Policy do
     * `:annotations` - the tool's annotations, as `%{read_only: true}`. `%{}` by default.
     * `:labels` - labels for what the run has read, as `["outside"]`. `[]` by default.
     * `:evaluate` - asks a judge's model. See `t:Wardrik.Policy.Judge.evaluate/0`.
+    * `:origin` - where the call comes from, as a `Wardrik.Policy.Origin`. Without it, app rules
+      aren't asked.
   """
   @spec decide(t() | [t()], String.t(), keyword()) :: decision()
   def decide(policies, name, opts \\ []) do
@@ -206,7 +221,8 @@ defmodule Wardrik.Policy do
         resources: [],
         annotations: %{},
         labels: [],
-        evaluate: nil
+        evaluate: nil,
+        origin: nil
       )
 
     call = Call.new(name, opts)
@@ -248,8 +264,20 @@ defmodule Wardrik.Policy do
   defp verdict(policy, call) do
     %{policy | default: Default.for_tool(policy, call)}
     |> Rules.decide(call)
+    |> AppRule.weigh(policy.app_rules, call)
     |> Judge.weigh(policy.judge, call)
   end
+
+  defp decode_app_rules(nil), do: {:ok, []}
+  defp decode_app_rules(rules), do: AppRule.decode(rules)
+
+  @doc """
+  Returns `policy` with each of its app rules answered by `via`, a module that implements
+  `Wardrik.Policy.AppRule` and its options.
+  """
+  @spec answer_app_rules(t(), {module(), keyword()}) :: t()
+  def answer_app_rules(%__MODULE__{app_rules: rules} = policy, via),
+    do: %{policy | app_rules: Enum.map(rules, &AppRule.answer_with(&1, via))}
 
   defp handle_decode(_module, nil), do: {:ok, nil}
   defp handle_decode(module, fields), do: module.decode(fields)
@@ -280,6 +308,18 @@ defmodule Wardrik.Policy do
       judge ->
         judge
     end
+  end
+
+  defp app_rules(rules) do
+    rules
+    |> strings()
+    |> Map.new(fn {name, fields} -> {name, app_rule(fields)} end)
+  end
+
+  defp app_rule(fields) do
+    fields
+    |> strings()
+    |> Map.replace_lazy("on_failure", &to_string/1)
   end
 
   defp strings(fields) do

@@ -105,7 +105,12 @@ defmodule Wardrik.Setup do
   @spec agent(Wardrik.t(), keyword()) :: keyword()
   def agent(%Wardrik{} = wardrik, opts) do
     {policy, opts} = Keyword.pop(opts, :policy)
-    policies = governing(wardrik, policy)
+    app_rules = {Wardrik.AppRules, wardrik: wardrik.name}
+
+    policies =
+      wardrik
+      |> governing(policy)
+      |> Enum.map(&Wardrik.Policy.answer_app_rules(&1, app_rules))
 
     opts
     |> Keyword.put(:events, {Wardrik.EventLog, Wardrik.events(wardrik)})

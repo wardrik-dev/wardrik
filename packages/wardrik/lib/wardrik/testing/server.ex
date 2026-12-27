@@ -16,6 +16,7 @@ defmodule Wardrik.Testing.Server do
     * `{:streamed, id, input}` for each stream.
     * `{:asked, {agent, conversation}, text, principal_id}` for each message.
     * `{:offered, worker, tools}` for each worker's tools.
+    * `{:offered_app_rules, worker, names}` for each worker's app rules.
 
   ## Answers
 
@@ -167,6 +168,12 @@ defmodule Wardrik.Testing.Server do
   @impl Wardrik.Server
   def offer(%Scope{wardrik: name}, tools) do
     tell(name, {:offered, self(), tools})
+    :ok
+  end
+
+  @impl Wardrik.Server
+  def offer_app_rules(%Scope{wardrik: name}, names) do
+    tell(name, {:offered_app_rules, self(), names})
     :ok
   end
 

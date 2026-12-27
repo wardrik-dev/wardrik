@@ -35,19 +35,37 @@ defmodule Wardrik.Workers do
 
   `meta` holds `agent`, the agent's ID, and `conversation`, `run`, `principal` and
   `idempotencyKey`.
+
+  ## App rules
+
+  A worker can also answer app rules, which decide calls before they run. See
+  `Wardrik.Policy.AppRule`. The process holding its connection:
+
+    1. Offers the app rules' names with `offer_app_rules/2`.
+    2. Gets each request as `{Wardrik.Workers, :decide, call, body}`, where `body` is the
+       protocol's `call_decide` body.
+    3. Answers with `answer/2`, giving the JSON-RPC response whose result is the protocol's
+       `call_decision` body.
+    4. Gets `{Wardrik.Workers, :cancel, call}` if Wardrik stops waiting.
+
+  A worker answers an app rule for the agents your authorizer lets it `agent.serve`, as for its
+  tools. Where several workers answer an app rule, one of them answers each request.
   """
 
   @behaviour Wardrik.Capability
+  @behaviour Wardrik.Policy.AppRule
 
   alias Wardrik.Authorizer
   alias Wardrik.Context
   alias Wardrik.Instance
+  alias Wardrik.Policy.AppRule
   alias Wardrik.Policy.Name
   alias Wardrik.Scope
   alias Wardrik.Tool.UnavailableError
   alias Wardrik.Workers.LostError
 
   @group "workers"
+  @app_rules "app_rules"
   @prefix "workers__"
   @name ~r/^[A-Za-z0-9_-]{1,55}$/
   @timeout 60_000
@@ -65,7 +83,70 @@ defmodule Wardrik.Workers do
     Group.join(group, @group, Map.put(meta, :since, since(group)))
   end
 
-  @doc "Answers `call` with the worker's JSON-RPC `tools/call` response."
+  @doc """
+  Offers the app rules named in `names` from the calling process until it exits, or until it
+  offers others. An empty list offers none.
+  """
+  @spec offer_app_rules(Scope.t(), [String.t()]) :: :ok | {:error, term()}
+  def offer_app_rules(%Scope{wardrik: instance} = scope, names) do
+    group = group(instance)
+    meta = %{scope: %{scope | wardrik: Instance.name(instance)}, app_rules: names}
+    Group.join(group, @app_rules, meta)
+  end
+
+  @doc """
+  Asks a worker that offers the app rule in `request` to decide the call, waiting `opts`'
+  `:timeout` milliseconds. `opts`' `:wardrik` names the Wardrik.
+  """
+  @impl AppRule
+  def decide(%AppRule.Request{} = request, opts) do
+    wardrik =
+      opts
+      |> Keyword.fetch!(:wardrik)
+      |> Instance.fetch!()
+
+    case list_answering(wardrik, request) do
+      [] -> {:error, "no tool worker answers it now"}
+      workers -> ask_to_decide(Enum.random(workers), request, Keyword.fetch!(opts, :timeout))
+    end
+  end
+
+  defp list_answering(wardrik, %AppRule.Request{app_rule: name, origin: origin}) do
+    group = group(wardrik)
+
+    for {worker, %{scope: scope, app_rules: names}} <- Group.members(group, @app_rules),
+        name in names,
+        serves?(wardrik, scope, origin.agent),
+        do: worker
+  end
+
+  defp ask_to_decide(worker, request, timeout) do
+    ref = Process.monitor(worker)
+    send(worker, {__MODULE__, :decide, {self(), ref}, AppRule.Request.to_json(request)})
+
+    receive do
+      {^ref, response} ->
+        Process.demonitor(ref, [:flush])
+        read_decision(response)
+
+      {:DOWN, ^ref, :process, _worker, _reason} ->
+        {:error, "the tool worker went away before it answered"}
+    after
+      timeout ->
+        Process.demonitor(ref, [:flush])
+        send(worker, {__MODULE__, :cancel, {self(), ref}})
+        {:error, "it didn't answer within #{timeout} milliseconds"}
+    end
+  end
+
+  defp read_decision(%{"result" => answer}), do: AppRule.Request.read_decision(answer)
+
+  defp read_decision(%{"error" => %{"message" => message}}) when is_binary(message),
+    do: {:error, "the tool worker answered an error: #{message}"}
+
+  defp read_decision(_response), do: {:error, "the tool worker's answer doesn't read"}
+
+  @doc "Answers `call` with the worker's JSON-RPC response to `tools/call` or `calls/decide`."
   @spec answer(call(), map()) :: :ok
   def answer({caller, ref}, response) do
     send(caller, {ref, response})

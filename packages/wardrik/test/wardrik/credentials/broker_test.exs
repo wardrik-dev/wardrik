@@ -52,6 +52,7 @@ defmodule Wardrik.Credentials.BrokerTest do
           url: "https://broker.test/credentials",
           secret: @secret,
           credentials: ["mail", "team-*"],
+          app_rules: ["refunds"],
           req_options: [plug: {Req.Test, __MODULE__}, retry: false]
         ]
       )
@@ -278,5 +279,44 @@ defmodule Wardrik.Credentials.BrokerTest do
   test "hands the credentials it doesn't broker to the rest", %{wardrik: wardrik, asked: asked} do
     assert resolve(wardrik, "github") == {:ok, "fallback github"}
     assert asked.() == []
+  end
+
+  test "asks the broker to decide its app rules with a signed request, and reads its answer", %{
+    wardrik: wardrik,
+    answering: answering,
+    asked: asked
+  } do
+    request = %Wardrik.Policy.AppRule.Request{
+      app_rule: "refunds",
+      name: "stripe__create_refund",
+      arguments: %{"amount" => 12_000},
+      labels: [],
+      origin: %Wardrik.Policy.Origin{
+        call: "call_1",
+        agent: "acme/@maria/mail",
+        principal: maria()
+      }
+    }
+
+    answering.([%{"effect" => "ask", "message" => "Over $100."}, %{"no" => "effect"}])
+    opts = [wardrik: wardrik.name, timeout: 1000]
+
+    assert {:ok, {:ask, "Over $100."}} = Wardrik.AppRules.decide(request, opts)
+
+    assert {:error, "its answer has no effect of allow, ask or deny"} =
+             Broker.decide(request, opts)
+
+    assert [
+             %{
+               "type" => "decide",
+               "app_rule" => "refunds",
+               "call" => %{"id" => "call_1", "name" => "stripe/create_refund"},
+               "principal" => %{"id" => "acme/@maria"}
+             },
+             _again
+           ] = asked.()
+
+    assert Broker.answers_app_rule?(wardrik, "refunds")
+    refute Broker.answers_app_rule?(wardrik, "payouts")
   end
 end

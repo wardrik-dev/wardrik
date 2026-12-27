@@ -18,6 +18,12 @@ defmodule Wardrik.HTTP.Worker do
        `_meta.costUsd`.
     4. Wardrik sends `notifications/cancelled` when it stops waiting on a call.
 
+  A worker that answers app rules lists their names as `_meta.app_rules` in its `initialize`
+  result, and sends `notifications/app_rules/list_changed` with `{"app_rules": [...]}` when the
+  list changes. Wardrik sends `calls/decide` with the protocol's `call_decide` body for each call
+  that an app rule decides, and the worker answers with the protocol's `call_decision` body. See
+  `Wardrik.Policy.AppRule`.
+
     * Agents name the tools `workers/<name>`. A tool without `readOnlyHint` counts as one that
       changes things.
     * Wardrik pings every `:keepalive` milliseconds and authenticates again. It closes with `1008`
@@ -63,6 +69,11 @@ defmodule Wardrik.HTTP.Worker do
     {:push, frame, state}
   end
 
+  def handle_info({Wardrik.Workers, :decide, {caller, _ref} = call, body}, state) do
+    {frame, state} = request(state, "calls/decide", body, {call, Process.monitor(caller)})
+    {:push, frame, state}
+  end
+
   def handle_info({Wardrik.Workers, :cancel, call}, state),
     do: cancel(state, &match?({^call, _monitor}, &1), "The deployment stopped waiting for it.")
 
@@ -88,6 +99,12 @@ defmodule Wardrik.HTTP.Worker do
     {:push, frame, state}
   end
 
+  defp handle_receive(%{"method" => "notifications/app_rules/list_changed"} = message, state) do
+    names = read_app_rules(message["params"])
+    :ok = state.scope.server.offer_app_rules(state.scope, names)
+    {:ok, state}
+  end
+
   defp handle_receive(%{"method" => "ping", "id" => id}, state),
     do: {:push, response(id, %{"result" => %{}}), state}
 
@@ -103,7 +120,8 @@ defmodule Wardrik.HTTP.Worker do
 
   defp handle_receive(_message, state), do: {:ok, state}
 
-  defp answer(:initialize, %{"result" => _result}, state) do
+  defp answer(:initialize, %{"result" => result}, state) do
+    :ok = offer_app_rules(state, result)
     {list, state} = request(state, "tools/list", %{}, :list)
     {:push, [notification("notifications/initialized", %{}), list], state}
   end
@@ -122,6 +140,21 @@ defmodule Wardrik.HTTP.Worker do
     :ok = state.scope.server.answer(call, message)
     {:ok, state}
   end
+
+  defp offer_app_rules(state, %{"_meta" => meta}) do
+    names = read_app_rules(meta)
+    offer_names(state, names)
+  end
+
+  defp offer_app_rules(_state, _result), do: :ok
+
+  defp offer_names(_state, []), do: :ok
+  defp offer_names(state, names), do: state.scope.server.offer_app_rules(state.scope, names)
+
+  defp read_app_rules(%{"app_rules" => names}) when is_list(names),
+    do: Enum.filter(names, &is_binary/1)
+
+  defp read_app_rules(_params), do: []
 
   defp cancel(state, call?, reason) do
     case Enum.find(state.pending, fn {_id, purpose} -> call?.(purpose) end) do

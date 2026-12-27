@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- App rules: code in your app that decides a tool call before it runs. A policy names them in
+  `app_rules`, each with the tools it decides, a `timeout` in seconds and an `on_failure` of `ask`,
+  `deny` or `allow`. A tool worker answers the app rules it lists in `initialize`, and the broker
+  answers those its new `app_rules` option lists. The decision records the app rule's name as
+  `app_rule`, with the cause `:rule`. See `Wardrik.Policy.AppRule`.
+- The broker's credential requests carry `"type": "credential"`, beside `"type": "decide"` for app
+  rules, and the broker's `credentials` option defaults to `[]`.
+- `Wardrik.Policy.explain/3` takes `:origin`, a `Wardrik.Policy.Origin` that says where a call
+  comes from. App rules are asked only for a call with an origin.
 - Breaking: `Wardrik.Workers.UnavailableError` is gone. A call that no connected worker offers raises
   `Wardrik.Tool.UnavailableError`, and is retried as the agent's `retries` allow, whatever the
   tool's hints, so a worker that connects again in that time runs it with the same idempotency key.

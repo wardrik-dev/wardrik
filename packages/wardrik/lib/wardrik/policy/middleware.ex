@@ -176,8 +176,22 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       context
       |> read_inputs(call)
       |> Map.put(:evaluate, &evaluate(context, &1, &2, &3))
+      |> Map.put(:origin, build_origin(context, call))
       |> Map.to_list()
     end
+
+    defp build_origin(context, call) do
+      %Wardrik.Policy.Origin{
+        call: call.id,
+        agent: context.agent_id,
+        conversation: context.conversation,
+        run: read_trace(context.span),
+        principal: Context.acting_for(context)
+      }
+    end
+
+    defp read_trace(%WardrikCore.Span{trace: trace}), do: trace
+    defp read_trace(nil), do: nil
 
     defp read_inputs(context, call) do
       annotations = annotations(Context.tool(context, call))
@@ -292,7 +306,7 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
     defp describe_decision(decision) do
       decision
-      |> Map.take([:effect, :cause, :message, :rule, :policy])
+      |> Map.take([:effect, :cause, :message, :rule, :app_rule, :policy])
       |> Map.reject(fn {_field, value} -> is_nil(value) end)
     end
 

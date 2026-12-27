@@ -4,11 +4,13 @@ defmodule Wardrik.Policy.Decision do
 
     * `:effect` - `:allow`, `:ask` or `:deny`.
     * `:message` - the prompt or refusal. `nil` for an allow.
-    * `:rule` - the rule that decided, for a `:rule` or `:label` cause.
+    * `:rule` - the `allow`, `ask` or `deny` entry that decided, for a `:rule` or `:label` cause.
+    * `:app_rule` - the name of the app rule that decided, for a `:rule` cause. See
+      `Wardrik.Policy.AppRule`.
     * `:policy` - the deciding policy's name.
     * `:measurements` - what a judge's model call used.
     * `:cause` - one of:
-      * `:rule` - a rule named the call.
+      * `:rule` - an `allow`, `ask` or `deny` entry, or an app rule, named the call.
       * `:no_rule` - `default` decided.
       * `:judge` - the judge decided.
       * `:budget` - a model call reached the budget.
@@ -16,12 +18,13 @@ defmodule Wardrik.Policy.Decision do
   """
 
   @enforce_keys [:effect, :cause]
-  defstruct [:effect, :message, :rule, :policy, :cause, measurements: %{}]
+  defstruct [:effect, :message, :rule, :app_rule, :policy, :cause, measurements: %{}]
 
   @type t() :: %__MODULE__{
           effect: :allow | :ask | :deny,
           message: String.t() | nil,
           rule: String.t() | nil,
+          app_rule: String.t() | nil,
           policy: String.t() | nil,
           cause: :rule | :no_rule | :judge | :budget | :label,
           measurements: %{optional(term()) => number()}
