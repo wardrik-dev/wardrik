@@ -190,7 +190,9 @@ error messages, CLI output and prompts for models:
   `git worktree add ../wardrik-<branch> -b <branch> origin/main`. Never create worktrees inside the
   repository.
 - Add a line for each user-facing change under `## Unreleased` in the CHANGELOG of each package
-  that you change. After a rebase over a release pull request, check that your entries are still
+  that you change. If users must change their configuration, agent files, code or commands, start
+  the line with `Breaking:` and add a step to `docs/src/content/docs/run/upgrade-and-back-up.md`.
+  [VERSIONING.md](VERSIONING.md) holds the policy. After a rebase over a release pull request, check that your entries are still
   under `## Unreleased` and not under the released version.
 - Run the gate in each package that you change: `mix precommit`. Tests that fail inside it fail
   only when the VM exits, so the log can end with "passed successfully" after a failure. Write the
