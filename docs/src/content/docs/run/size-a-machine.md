@@ -5,22 +5,22 @@ sidebar:
   order: 1.5
 ---
 
-Agents spend most of their time waiting for models, so a small machine runs many of them. Memory
-sets how many agents a node keeps running. CPU sets how quickly many of them answer at once.
+Agents spend most of their time waiting for models, so one machine runs many of them. Memory sets
+how many agents a node keeps awake. CPU sets how many replies a node finishes each second.
 
 [Wardrik Cloud](https://cloud.wardrik.tech) runs the machine for you.
 
 ## Choose a size
 
-Start with the row that matches your busiest moment.
+Start with the row that matches your busiest moment. The numbers come from the
+[measurements](#measurements) below, where the test model answered in 0.5 seconds.
 
-| Machine | Good for |
-| --- | --- |
-| 1 shared CPU, 1 GB | a person or a small team; up to 50 agents answering at once |
-| 4 shared CPUs, 2 GB | a team; up to 200 agents answering at once |
-| 1 full CPU, 1 GB | steady traffic; up to 500 agents answering at once |
-| 1 full CPU, 2 GB | a product with many users; 1,000 agents answering at once |
-| [A cluster](/run/cluster/) | more agents, or agents that keep running when a machine fails |
+| Machine | Replies a second, with the 95th percentile under 1.1 s | Most replies a second |
+| --- | --- | --- |
+| 2 CPUs, 8 GB | 174 | 210 |
+| 4 CPUs, 16 GB | 192 | 250 |
+| 8 CPUs, 32 GB | 416 | 450 |
+| [A cluster](/run/cluster/) | see [Clusters](#clusters) | |
 
 - A node stops waking agents when 85% of the machine's memory is in use. Memory the system can
   reclaim, such as its file cache, counts as free. The node keeps running the agents it has, and
@@ -28,14 +28,12 @@ Start with the row that matches your busiest moment.
   `max_memory`.
 - In a container or a Kubernetes pod with a memory limit, `max_memory` still measures the memory
   of the whole machine, not the limit. Set `max_per_node` there, so that the container stays under
-  its limit.
+  its limit. [Kubernetes pods](#kubernetes-pods) shows how to choose the number.
 - An agent that stays idle for [`idle_timeout`](/reference/config/), 15 minutes unless set, goes to
-  sleep. A sleeping agent uses no memory and wakes when something asks it. You can have many more
-  agents than a machine keeps awake.
+  sleep. A sleeping agent keeps only a small record in memory and wakes when something asks it.
+  You can have many more agents than a machine keeps awake.
 - `max_per_node` limits the number of agents and conversations a node runs, whether they're busy
   or idle. It has no default.
-- A shared CPU gives each machine a small part of a CPU all the time, and a full one for short
-  bursts. That suits agents that answer a few people at a time.
 
 ```yaml title="~/.config/wardrik/config.yaml"
 agents:
@@ -44,95 +42,184 @@ agents:
 
 ## Estimate memory
 
-Plan for 300 MB for Wardrik. Then add the memory of the agents that are awake and of the turns
-that are waiting for a model.
+Plan for 330 MB for the daemon. Then add the agents that are awake and the replies that are
+streaming at the same time.
 
 | What | Memory |
 | --- | --- |
-| A sleeping agent | a few KB, for its record and its triggers' timers |
-| An awake agent with a short conversation | 0.1 MB |
-| An awake agent with a long conversation | up to 0.5 MB |
-| A turn waiting for its model | 2 to 3 MB |
+| A sleeping agent | about 2.5 KB when the node starts, and up to 7 KB in a node that has run for a while |
+| An awake agent with a short conversation, about 12 messages | about 0.8 MB |
+| An awake agent with a long conversation, 200 messages | about 1.5 MB |
+| A reply that streams to an app, with its agent awake | about 1.4 MB |
 
+- A node that started with 75,000 sleeping agents used 500 to 530 MB. A node that made the same
+  agents while it ran used up to 940 MB, because the runtime keeps memory that it has used once.
+  Plan for 150,000 sleeping agents per GB.
+- The figures for awake agents were measured 25 to 30 seconds after each agent answered a message.
+  They include memory that the runtime had freed but not yet reused.
 - An agent's conversation stops growing in memory when [compaction](/reference/agent-files/#compaction)
   summarises it. Compaction runs when the conversation reaches half of the model's context window.
-  A conversation just below that point is the longest that an awake agent holds.
-- A node makes up to 64 calls to one provider at the same time. Turns that wait for a call to
-  start use little memory.
-- For example, 1,000 awake agents with long conversations and 64 turns waiting for a model need
-  about 300 MB + 500 MB + 200 MB, or 1 GB.
+- For example, 1,000 awake agents with long conversations and 200 streaming replies need about
+  330 MB + 1,500 MB + 280 MB, or 2.1 GB.
 - Leave room for the programs your agents start, such as MCP servers. They can use more memory
   than the agents do.
 - To lower memory use, shorten `idle_timeout`.
 
 ## Estimate CPU
 
-A reply takes 10 to 20 ms of CPU. The rest of the time, the agent waits for its model.
+In the measurements, a reply took 9 to 16 ms of a desktop CPU core and about 36 ms of a cloud
+machine's vCPU. Postgres used about 7 ms of CPU for each reply. The rest of the time, the agent
+waits for its model.
 
-A node makes up to 64 calls to one provider at the same time, and the others wait their turn. This is
-why the times below grow with the number of agents, even when the CPU has room. Agents that use
-several providers wait less. If your provider allows more calls at once, raise
-[`max_per_provider`](/run/model-gateway/#settings), up to 1024. Each turn that waits for its model
-then holds its 2 to 3 MB, so leave memory for them.
+A node makes up to 64 calls to one provider at the same time, and the others wait their turn.
+Agents that use several providers wait less. If your provider allows more calls at once, raise
+[`max_per_provider`](/run/model-gateway/#settings), up to 1024. Each call that streams holds
+memory, so leave memory for them.
 
-## What we measured
+## Read history a page at a time
 
-Every agent got a message at the same moment, which is harder than a normal day. The model was a
-test server that took 4 seconds to answer. The times are from the message to the finished reply.
+An app that reads the whole timeline of a long conversation on every page view spends most of a
+node's CPU on those reads. Read the newest page with `limit`, and read older pages with `before`
+when the person scrolls up. The [HTTP API reference](/reference/http-api/#read-a-timeline) describes
+both parameters.
 
-| Machine | Agents | Half replied within | 95% replied within | Memory |
-| --- | --- | --- | --- | --- |
-| 1 shared CPU, 1 GB | 50 | 6 s | 7 s | 331 MB |
-| 4 shared CPUs, 2 GB | 50 | 5 s | 5 s | 430 MB |
-| 4 shared CPUs, 2 GB | 200 | 10 s | 16 s | 378 MB |
-| 1 full CPU, 1 GB | 50 | 4 s | 4 s | 364 MB |
-| 1 full CPU, 1 GB | 200 | 9 s | 13 s | 356 MB |
-| 1 full CPU, 1 GB | 500 | 17 s | 33 s | 496 MB |
-| 1 full CPU, 2 GB | 1,000 | 34 s | 62 s | 703 MB |
+| Timeline read, 32 at a time, on 8 CPUs | Reads a second | Median time |
+| --- | --- | --- |
+| 12 messages, whole timeline | 771 | 22 ms |
+| 12 messages, `limit=20` | 882 | 17 ms |
+| 200 messages, whole timeline | 95 | 292 ms |
+| 200 messages, `limit=20` | 618 | 24 ms |
 
-- The shared CPUs ran at 6.25% of a CPU each, without bursts. Hosts differ in how much of a CPU they
-  give a shared one.
-- With conversations of about 8,000 words, 500 agents on the full CPU with 1 GB used 646 MB, and half
-  replied within 18 s.
+## Kubernetes pods
 
-## Many agents on one machine
+Set `resources.limits.memory` on every pod, and set `agents.max_per_node` so that the agents fit in
+that limit. You can't rely on `max_memory` in a pod, because `max_memory` measures the memory of the
+whole Kubernetes node, not the pod's limit.
 
-One node held 100,000 agents, each with its own conversation and a weekly trigger, on Postgres. The
-machine was a 32-thread AMD Ryzen AI Max+ 395 with 94 GB of memory, running daemon 0.1.40 and
-Postgres 17 side by side. `idle_timeout` was 60 seconds, so agents fell asleep a minute after they
-answered.
+To choose `max_per_node`, subtract 330 MB for the daemon and the memory for streaming replies from
+the pod's limit. Then divide the rest by the memory of one awake agent from
+[Estimate memory](#estimate-memory). For example, a pod with a 2 GB limit, 200 streaming replies
+and long conversations fits about 900 awake agents and conversations:
 
-| What | Measured |
-| --- | --- |
-| Making agents through `POST /v1/owners/{owner}/agents`, 64 at a time | 220 to 245 a second, from 30,000 to 100,000 agents |
-| Memory with 92,000 agents asleep | 634 MB in all |
-| Time from start to ready with 92,000 agents asleep | 1.2 s |
-| Size of the Postgres database | 1.1 GB |
+```yaml title="values.yaml"
+config:
+  agents:
+    max_per_node: 900
+```
 
-Then a burst of sleeping agents got a message at the same moment. Each one woke, read its
-conversation from Postgres, and answered. The model was a test server.
+[Run on Kubernetes](/run/kubernetes/#memory-limits) covers the rest of the pod's settings.
 
-| Agents woken | Model's answer took | `max_per_provider` | Half replied within | 95% replied within | Peak memory |
-| --- | --- | --- | --- | --- | --- |
-| 1,000 | 4 s | 64, the default | 33 s | 61 s | 1.3 GB |
-| 2,000 | 4 s | 64, the default | 65 s | 122 s | 1.6 GB |
-| 2,000 | 4 s | 1024 | 7.5 s | 11 s | 5.9 GB |
-| 2,000 | 50 ms | 1024 | 4.8 s | 8.6 s | 1.4 GB |
+## Measurements
 
-- With the default limit, the node made 16 calls a second: 64 calls at a time, each taking 4
-  seconds. The burst waited on that limit, not on the machine. The 1,000-agent row matches the same
-  row on a much smaller machine above for this reason.
-- With the limit raised, 2,000 agents answered about as fast as the model did. Each waiting turn held
-  about 2.6 MB, so memory grew to 5.9 GB.
-- With a fast model, the node woke about 230 sleeping agents a second. Waking an agent reads its
-  conversation and its definition from the database, so a faster database wakes agents faster.
+These figures come from main at commit `82de19a5`, which is daemon 0.1.42 and one later store
+change, built from source. The model was a test server that speaks the OpenAI chat API and
+answers after a fixed delay. Every agent stored its records in Postgres 17. Memory is the node
+container's memory as the operating system counts it, read from its control group. CPU is the
+container's CPU time from the same control group.
+
+### One node
+
+The host was an AMD Ryzen AI Max+ 395 with 16 cores, 32 threads and 94 GB of memory. Each node ran
+in a container limited to the CPUs and memory in the table. Postgres ran in its own container,
+limited to 4 CPUs and 16 GB, on the same host. The load generator ran on the same host too. The
+host was otherwise lightly used, and its CPU was 5% to 38% busy during the runs.
+
+| | 2 CPUs, 8 GB | 4 CPUs, 16 GB | 8 CPUs, 32 GB |
+| --- | --- | --- | --- |
+| Memory at start, with 75,000 sleeping agents | 503 MB | 529 MB | 520 MB |
+| Time from start to ready, with 75,000 sleeping agents | 1.5 s | 1.4 s | 1.2 s |
+| Replies a second, with the 95th percentile under 1.1 s | 174 | 192 | 416 |
+| Median and 95th percentile at that rate | 0.71 s, 1.10 s | 0.60 s, 1.01 s | 0.58 s, 0.89 s |
+| Most replies a second | 210 | 250 | 450 |
+| Streams that finished, of 4,096 started at once | 2,080 | 4,096 | 4,096 |
+| 2,000 sleeping agents woken at once, 4 s model: median, 95th percentile | 9.3 s, 14.2 s | 7.4 s, 11.3 s | 6.8 s, 10.8 s |
+| Typical app processes | 8 | 24 | 32 |
+| Chatty app processes | 4 | 8 | 16 |
+| What ran out first | node CPU | node CPU | node CPU |
+
+- **Replies:** apps sent messages to agents with short conversations, from 32 to 2,048 at once,
+  and the model answered after 0.5 s. The time runs from the message to the finished reply.
+- **Streams:** each stream received 60 pieces of text over 30 s. A node streamed up to 1,024
+  replies from one provider at a time, which is the most `max_per_provider` allows, and the
+  other streams waited for a place. On 2 CPUs, 2,016 of the 4,096 streams failed with "busy
+  starting. Try again." because their agents took too long to wake. Retry such a message.
+- **App processes:** each column shows the most app processes that the node served while the
+  95th percentile of a message's reply time stayed within 25% of its time on an idle node. The
+  next section defines the two kinds of process.
+
+### App processes
+
+An app process is one web server or background worker process that talks to the deployment over
+HTTP. The measurements use two kinds:
+
+- **A typical process** serves 32 people at once. Each person loads a page every 1 to 3 seconds,
+  and each page load reads the conversation's whole timeline and its waiting calls. One page load in
+  four sends a message. One message in ten makes the agent call a tool that waits for approval,
+  and the process approves or denies it. Conversations have 10 to 15 messages. The model streams a
+  2-second answer, and each tool step takes 0.5 s. One process sends about 3 messages and loads
+  about 13 pages a second.
+- **A chatty process** serves 8 people at once. Each person sends a message that makes the agent
+  call 2 to 5 tools, and one message in three waits for an approval first. While the reply runs, the
+  process reads the whole timeline and the waiting calls every second. Conversations have 200
+  messages. One process sends about 2 messages a second.
+
+For your own app, compare its messages and timeline reads with these two. An app that reads the
+timeline a page at a time, as [Read history a page at a time](#read-history-a-page-at-a-time)
+describes, serves more processes than the chatty row shows.
+
+### Clusters
+
+Each node was a Fly.io `performance-4x` machine with 4 dedicated vCPUs and 16 GB, in one region.
+Postgres 17 ran on one machine of the same size, and the load generator and the test model ran in
+the same region. Each node kept 40 connections to Postgres, with `?pool_size=40`.
+
+| | 1 node | 3 nodes | 6 nodes |
+| --- | --- | --- | --- |
+| Replies a second, 128 at once: rate, median, 95th percentile | 92, 1.31 s, 2.48 s | 161, 0.75 s, 1.42 s | 158, 0.76 s, 1.35 s |
+| Most replies a second | 106 | 211 | 168 |
+| Typical app processes, in all | 8 | 16 | 8 |
+| Typical app processes, per node | 8 | 5 | 1 |
+| Chatty app processes, in all | 2 | 6 | 12 |
+| Chatty app processes, per node | 2 | 2 | 2 |
+| What ran out first | node CPU | node CPU | work that every node does for the whole cluster |
+
+- One node on a cloud vCPU answered about half as many replies a second as a node with the same
+  CPU count on the desktop host.
+- Three nodes answered twice as many replies as one node. Six nodes answered no more than three,
+  because each node also handles the events of every other node's replies. Add nodes past three
+  for memory, and for agents that keep running when a machine fails, but not for more replies a
+  second.
+- Chatty processes grew with the nodes, because their timeline reads run on the node that holds
+  the agent.
+- On these machines, waking 1,024 or more sleeping agents with streams at the same moment failed
+  some messages with "busy starting. Try again." The same streams finished when the agents were
+  already awake. Retry such a message.
+- With the default 10 connections to Postgres, three nodes answered 37 replies a second with 64
+  messages at once. With 40 connections, they answered 75. On a cluster, raise `pool_size` in the
+  [storage URL](/run/storage/), and keep the total across nodes below the database's
+  `max_connections`.
+
+### How to repeat this
+
+1. Run Postgres 17 and a test model server that answers OpenAI chat requests after a fixed delay,
+   streams a fixed number of pieces, or asks for a given number of tool calls.
+2. Start the daemon with its endpoints pointing at the test server, `idle_timeout: 60`, and
+   `max_per_provider: 1024`.
+3. Define agents through the HTTP API, and give each conversation its messages before the run.
+4. Drive the load with a program that uses an SDK in forked processes, with one thread for each
+   person. Record each reply's time from the message to the finished reply, and each read's time.
+5. Read the node's memory and CPU from its control group once a second: `memory.current`,
+   `memory.stat` and `cpu.stat`.
+6. Raise the load in steps of 60 seconds, and stop when the 95th percentile grows past 25% of its
+   value on an idle node. Repeat a step when the host is busy with other work.
 
 ## Grow
 
 1. Watch memory and CPU on the dashboard's [Nodes](/run/dashboard/) page.
-2. If replies are slow and the CPU is busy, move from a shared CPU to a full one.
+2. If replies are slow and the node's CPU is busy, use a machine with more CPUs, or read
+   timelines a page at a time.
 3. If replies are slow while the CPU has room, your agents wait on `max_per_provider`. Raise it if
-   your provider allows more calls at once, and leave memory for the turns that wait.
+   your provider allows more calls at once, and leave memory for the calls that stream.
 4. If memory is nearly full, use a larger machine or shorten `idle_timeout`.
 5. For more agents than one machine runs, or to keep agents running when a machine fails,
    [run a cluster](/run/cluster/).
