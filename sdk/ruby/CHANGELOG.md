@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.1 (2026-12-27)
+
 - A tool class takes `open_world` when every result holds content from strangers, such as web pages,
   and `label "outside"` labels a single result. `Client#tool` takes `open_world:`, and a block's
   `context.label` does the same. After such a result, the agent's gated calls need a person's

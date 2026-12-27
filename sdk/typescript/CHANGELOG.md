@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.31 (2026-12-27)
+
 - A tool takes `openWorld: true` when every result holds content from strangers, such as web pages,
   and `context.label("outside")` labels a single result. After such a result, the agent's gated calls
   need a person's approval, unless the policy lists them under `allow_after`. A `ToolOutcome` from

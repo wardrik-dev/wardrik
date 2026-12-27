@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.28 (2026-12-27)
+
 - A trigger whose `at` has an offset, such as `2026-11-17T17:00:00Z`, runs again when the agent's
   time zone isn't UTC. Before, the trigger was saved with the agent's zone, didn't read, and never
   ran. A trigger saved that way reads again after the upgrade and runs once, late.
