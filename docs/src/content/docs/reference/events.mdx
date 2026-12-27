@@ -156,6 +156,7 @@ The daemon sends each batch of events as a `POST` request:
 | `wardrik.tool_call.completed` | `tool`, `status`, `replayed`, `error?`, `served_by?`, `cost?` | a tool call returned. `cost` is the cost that the tool reported, without any judge's cost |
 | `wardrik.tool_call.denied` | `tool`, `reason`, `decided` | a call was denied without running |
 | `wardrik.interrupt.resolved` | `interrupt`, `decision`, `reason?`, `note?`, `resolved_by?` | a pending call was approved or denied. `interrupt` has the interrupt's `id`, and the `tool_call_id` of the call it held. `decision` is `expired` when nobody answered within `approval_timeout` |
+| `wardrik.interrupt.decided` | `agent`, `conversation?`, `interrupt`, `decision` | someone approved or denied a pending call. This event is only in the audit log, and names who decided in `actor`. `decision` is `approved` or `rejected` |
 | `wardrik.call.killed` | `agent`, `call` | a running tool call was stopped |
 | `wardrik.subagent.started` | `agent?`, `prompt` | a subagent started a task |
 | `wardrik.subagent.progress` | `agent`, `tool`, `tool_calls` | a subagent started a tool call. **Live** |

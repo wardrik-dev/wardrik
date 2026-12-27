@@ -583,6 +583,18 @@ defmodule WardrikWeb.Test.Server do
              "type" => "wardrik.agent.defined",
              "time" => "2026-11-10T18:00:00Z",
              "data" => %{"agent" => %{"id" => "triage"}, "actor" => %{"id" => "acme/@ana"}}
+           },
+           %{
+             "id" => "a0",
+             "type" => "wardrik.interrupt.decided",
+             "time" => "2026-11-10T17:00:00Z",
+             "data" => %{
+               "agent" => %{"id" => "triage"},
+               "interrupt" => %{"id" => "call_1"},
+               "decision" => "rejected",
+               "actor" => %{"id" => "acme/@ana"},
+               "assumed_by" => [%{"id" => "app:tok_1"}]
+             }
            }
          ],
          "next" => 1

@@ -127,6 +127,9 @@ defmodule WardrikDaemon.CLI.AgentsTest do
     assert failing(context, ["approval", "deny", "triage", "call_1"]) =~
              "doesn't wait on call_1"
 
+    assert {0, audit} = wardrik(context, ["audit"])
+    assert audit =~ ~r/wardrik\.interrupt\.decided \(approved\)\s+admin\s+agents\/triage/
+
     refute footed.(["ls"]) =~ "waits on you"
   end
 

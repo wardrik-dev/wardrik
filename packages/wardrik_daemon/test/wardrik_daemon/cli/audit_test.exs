@@ -22,6 +22,7 @@ defmodule WardrikDaemon.CLI.AuditTest do
     refute printed =~ "Older changes"
     assert printed =~ "agents/three"
     refute printed =~ "agt_"
+    assert printed =~ "via declaration:agents/three.md"
   end
 
   defp list_sequences(context, argv) do

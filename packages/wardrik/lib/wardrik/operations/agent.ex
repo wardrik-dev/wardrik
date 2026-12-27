@@ -85,7 +85,12 @@ defmodule Wardrik.Operations.Agent do
     |> Wardrik.EventLog.head([key])
   end
 
-  @doc "Approves or rejects the calls the agent waits on, all at once."
+  @doc """
+  Approves or rejects the calls the agent waits on, all at once.
+
+  The audit records who decided each call. It has no note, reason, tool or arguments, because the
+  conversation may be private to the people in it.
+  """
   @spec decide(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def decide(scope, %{"decisions" => decisions} = input) do
     key = Running.key(input)
@@ -94,8 +99,18 @@ defmodule Wardrik.Operations.Agent do
          {:ok, pid} <- Running.ensure_awake(scope.wardrik, key),
          :ok <- waiting_on(pid, key, decisions),
          :ok <- resume(pid, decisions, scope) do
-      {:ok, %{"decisions" => Enum.map(decisions, &handle_decide/1)}}
+      decided = Enum.map(decisions, &handle_decide/1)
+      Enum.each(decided, &record_decision(scope, key, &1))
+      {:ok, %{"decisions" => decided}}
     end
+  end
+
+  defp record_decision(scope, key, %{"id" => id, "decision" => decision}) do
+    Changes.record(scope,
+      type: "interrupt.decided",
+      agent: key,
+      data: %{"interrupt" => %{"id" => id}, "decision" => decision}
+    )
   end
 
   @doc "Approves one call the agent waits on."

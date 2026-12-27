@@ -23,7 +23,7 @@ or an S3 bucket.
 | Agents | each agent's definition, its triggers, and the conversation that its model sees | you remove the agent |
 | Conversation records | each conversation's title, which is the start of its first message, its first sender, and the times of its first and latest messages | you remove the agent |
 | Events | each message, model call, tool call, approval and reply, with its content | the [retention](#retention) period ends |
-| Audit log | who changed what, and which calls a policy or a person approved or denied | the [retention](#retention) period ends |
+| Audit log | who changed what, and who approved or denied each call that waited for a person | the [retention](#retention) period ends |
 | Files | each agent's files, and each owner's shared knowledge | you delete them |
 | Secrets and accounts | API keys, OAuth tokens and passwords in the [vault](/build/vault/) | you delete them |
 | Tokens and the password | API tokens and the admin's password, which the store keeps only as hashes | you revoke or change them |

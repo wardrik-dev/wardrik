@@ -244,7 +244,7 @@ defmodule WardrikWeb.Components do
     <details class="row" id={@id}>
       <summary>
         <span class="when" title={write_full(@event["time"], @timezone)}>{ago(@event["time"])}</span>
-        <code class="type">{String.replace_prefix(@event["type"] || "", "wardrik.", "")}</code>
+        <code class="type">{name_type(@event)}</code>
         <.link
           :if={@agent && @dashboard && @event["agent"]}
           class="agent"
@@ -261,6 +261,11 @@ defmodule WardrikWeb.Components do
     </details>
     """
   end
+
+  defp name_type(%{"type" => "wardrik.interrupt." <> name, "data" => %{"decision" => decision}}),
+    do: "interrupt.#{name} (#{decision})"
+
+  defp name_type(event), do: String.replace_prefix(event["type"] || "", "wardrik.", "")
 
   @doc """
   Shows a flash message from a LiveComponent.

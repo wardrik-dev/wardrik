@@ -260,6 +260,45 @@ defmodule Wardrik.OperationsTest do
              run!(scope, "agent.read", %{"agent" => "acme/triage"})
   end
 
+  test "the audit records who decided each call, and who acted for them", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    calls = [
+      call("call_1", "echo", %{"text" => "one"}),
+      call("call_2", "echo", %{"text" => "two"})
+    ]
+
+    answers(fake, [calling(calls), answer("Done.")])
+    start_agent(wardrik, "acme/triage")
+    talk = %{"agent" => "acme/triage"}
+    run!(scope, "agent.ask", Map.put(talk, "content", "Echo twice"))
+    until("wardrik.run.interrupted")
+
+    app = %{scope | actor: {:app, "tok_1"}}
+    denial = Map.merge(talk, %{"interrupt" => "call_2", "reason" => "Private."})
+    run!(app, "agent.approve", Map.merge(talk, %{"interrupt" => "call_1", "note" => "Private."}))
+    until("wardrik.run.interrupted")
+    run!(scope, "agent.deny", denial)
+    until("wardrik.run.completed")
+    assert assert_refused(scope, "agent.deny", denial) == :conflict
+
+    %{"events" => changes} = run!(scope, "audit.list", %{})
+    decided = Enum.filter(changes, &(&1["type"] == "wardrik.interrupt.decided"))
+    actor = %{"id" => "acme/@maria", "name" => "Maria"}
+    about = %{"agent" => %{"id" => "acme/triage"}, "actor" => actor}
+
+    assert Enum.map(decided, & &1["data"]) == [
+             Map.merge(about, %{
+               "interrupt" => %{"id" => "call_1"},
+               "decision" => "approved",
+               "assumed_by" => [%{"id" => "app:tok_1"}]
+             }),
+             Map.merge(about, %{"interrupt" => %{"id" => "call_2"}, "decision" => "rejected"})
+           ]
+  end
+
   test "a waiting call whose tool the agent no longer has is answered as an error",
        %{fake: fake, wardrik: wardrik, scope: scope} do
     test = self()
