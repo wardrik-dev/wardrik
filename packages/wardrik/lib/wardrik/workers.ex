@@ -54,6 +54,19 @@ defmodule Wardrik.Workers do
     3. If the person denies, the call fails with their reason, and the worker doesn't get it again.
 
   A worker refuses a call itself by answering with `isError: true` and the reason as its text.
+
+  ## A call that a worker doesn't take
+
+  A worker that answers a call with a JSON-RPC error didn't run it, such as a worker that is
+  stopping or no longer has the tool.
+
+    1. Wardrik sends the call to the next worker that offers the tool, with the same
+       `idempotencyKey`. It does the same where a worker's connection has already closed.
+    2. If every worker answers with an error, the model reads the last worker's error.
+    3. If every worker's connection has closed, the call raises `Wardrik.Tool.UnavailableError`.
+
+  A worker that stops lists no tools first, so that Wardrik sends it no new calls, then answers
+  the calls it is running before it closes its connection.
   """
 
   @behaviour Wardrik.Capability
@@ -279,14 +292,28 @@ defmodule Wardrik.Workers do
 
       offers ->
         offers
-        |> Enum.random()
-        |> ask(name, arguments, context)
+        |> Enum.shuffle()
+        |> ask_each(name, arguments, context)
         |> lose(repeatable)
     end
   end
 
+  defp ask_each([offer | rest], name, arguments, context) do
+    offer
+    |> ask(name, arguments, context)
+    |> ask_next(rest, name, arguments, context)
+  end
+
+  defp ask_next({didnt_run, _message}, [_next | _rest] = rest, name, arguments, context)
+       when didnt_run in [:refused, :unavailable],
+       do: ask_each(rest, name, arguments, context)
+
+  defp ask_next(answer, _rest, _name, _arguments, _context), do: answer
+
   defp lose({:lost, message}, true), do: raise(LostError, message)
   defp lose({:lost, _message}, false), do: {:park, :in_doubt}
+  defp lose({:refused, message}, _repeatable), do: {:error, message}
+  defp lose({:unavailable, message}, _repeatable), do: raise(UnavailableError, message)
   defp lose(answer, _repeatable), do: answer
 
   defp ask(%{worker: worker, tool: %{"timeout" => timeout}}, name, arguments, context) do
@@ -299,7 +326,7 @@ defmodule Wardrik.Workers do
         handle_answer(response, context)
 
       {:DOWN, ^ref, :process, _worker, :noproc} ->
-        raise UnavailableError, "No worker offers #{name} now, so it didn't run."
+        {:unavailable, "No worker offers #{name} now, so it didn't run."}
 
       {:DOWN, ^ref, :process, _worker, _reason} ->
         {:lost, "The worker running #{name} went away before it answered. It may have run."}
@@ -358,7 +385,7 @@ defmodule Wardrik.Workers do
     do: {:ok, label(text(result), result), measure(context, result)}
 
   defp handle_answer(%{"error" => %{"message" => message}}, _context) when is_binary(message),
-    do: {:error, message}
+    do: {:refused, message}
 
   defp handle_answer(_response, _context),
     do: {:error, "The worker answered with neither a result nor an error."}

@@ -209,3 +209,11 @@ class Wardrik(Operations):
         `work` reconnects after a drop. Raises a `WardrikError` if the server refuses the token.
         """
         self._worker.work_sync(self._http.server)
+
+    def stop(self, timeout: float = 25) -> None:
+        """Stop `work`, from another task or thread.
+
+        `stop` lists no tools, so the server sends no new calls, waits up to `timeout` seconds for
+        the calls that are running, then disconnects.
+        """
+        self._worker.stop_sync(timeout)

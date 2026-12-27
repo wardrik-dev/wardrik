@@ -5,6 +5,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { WebSocketServer, type WebSocket } from "ws";
 import { z } from "zod";
 import { Wardrik, WardrikError } from "../src/index.ts";
+import { jitter } from "../src/worker.ts";
 
 // Wardrik's side of a worker's socket: the MCP client, as Wardrik.HTTP.Worker is.
 class Peer {
@@ -379,6 +380,41 @@ test("opens its socket again after it drops", async () => {
   assert.deepEqual((await second.initialize()).map((tool: any) => tool.name), ["look"]);
   stop.abort();
   await working;
+});
+
+test("stops by listing no tools, refusing new calls, and answering the calls it runs", async () => {
+  const wardrik = new Wardrik({ url, token: "wardrik_secret" });
+  let finish = () => {};
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+  wardrik.tool({ name: "slow", input: z.object({}), execute: async () => (await finished, "Done.") });
+
+  const arriving = next();
+  const working = wardrik.work({ signal: stop.signal });
+  const peer = await arriving;
+  await peer.initialize();
+  const running = peer.request("tools/call", { name: "slow", arguments: {} });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  let stopped = false;
+  const stopping = wardrik.stop({ timeout: 5_000 }).then(() => (stopped = true));
+  await peer.notified("notifications/tools/list_changed");
+  assert.deepEqual((await peer.request("tools/list")).result.tools, []);
+
+  const refused = await peer.request("tools/call", { name: "slow", arguments: {} });
+  assert.equal(refused.error.code, -32602);
+  assert.equal(stopped, false);
+
+  finish();
+  assert.deepEqual((await running).result.content, [{ type: "text", text: "Done." }]);
+  await stopping;
+  await working;
+});
+
+test("waits a random time up to the delay before it connects again", () => {
+  const waits = Array.from({ length: 100 }, () => jitter(4_000));
+
+  assert.ok(waits.every((wait) => wait >= 0 && wait < 4_000));
+  assert.ok(new Set(waits).size > 90);
 });
 
 test("stops when its token is refused", async () => {

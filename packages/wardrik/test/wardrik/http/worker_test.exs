@@ -127,6 +127,34 @@ defmodule Wardrik.HTTP.WorkerTest do
     assert_receive {:worker, %{"method" => "tools/list"}}, @wait
   end
 
+  test "sends no call after a stopping worker lists no tools, and refuses it for the worker",
+       context do
+    worker = connect(context)
+
+    [{connection, _meta}] =
+      context.wardrik
+      |> Wardrik.Workers.group()
+      |> Group.members("workers")
+
+    Worker.send_message(worker, %{
+      "jsonrpc" => "2.0",
+      "method" => "notifications/tools/list_changed"
+    })
+
+    assert_receive {:worker, %{"method" => "tools/list", "id" => list}}, @wait
+    Worker.send_message(worker, %{"jsonrpc" => "2.0", "id" => list, "result" => %{"tools" => []}})
+    Worker.send_message(worker, %{"jsonrpc" => "2.0", "id" => "stop", "method" => "ping"})
+    assert_receive {:worker, %{"id" => "stop", "result" => %{}}}, @wait
+
+    ref = make_ref()
+    send(connection, {Wardrik.Workers, :call, {self(), ref}, "lookup", %{}, %{}})
+
+    assert_receive {^ref, %{"error" => %{"message" => "The worker lists no tool lookup."}}},
+                   @wait
+
+    refute_received {:worker, %{"method" => "tools/call"}}
+  end
+
   test "ignores what doesn't read as JSON-RPC, and goes on", context do
     worker = connect(context)
 

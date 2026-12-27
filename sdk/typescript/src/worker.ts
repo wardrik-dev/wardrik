@@ -3,6 +3,7 @@ import {
   McpServer,
   type CallToolResult,
   type JSONRPCMessage,
+  type RegisteredTool,
   type ServerContext,
   type StandardSchemaWithJSON,
   type Transport,
@@ -217,8 +218,29 @@ export interface WorkOptions {
 }
 
 const firstDelay = 500;
-const lastDelay = 30_000;
+const lastDelay = 10_000;
+const resetAfter = 30_000;
 const keepalive = 15_000;
+/**
+ * Milliseconds to wait for a connection. A server node that has gone often never answers, and a
+ * short wait lets the worker try again sooner, which may reach a node that is up.
+ */
+const connectTimeout = 3_000;
+
+/**
+ * @internal Returns a random wait between 0 and `delay` milliseconds, so that workers that lost
+ * their connections together don't all connect again at the same moment.
+ */
+export function jitter(delay: number): number {
+  return Math.random() * delay;
+}
+
+/** One open socket: its server, and the tools registered on it. */
+interface Connection {
+  server: McpServer;
+  transport: SocketTransport;
+  tools: RegisteredTool[];
+}
 
 /** Converts a tool's return value to MCP's `CallToolResult`. */
 function answer(value: unknown): CallToolResult {
@@ -265,7 +287,8 @@ export class Worker {
   readonly #tools = new Map<string, ToolDefinition<any>>();
   readonly #name: string;
   readonly #version: string;
-  #server: McpServer | undefined;
+  #connection: Connection | undefined;
+  #stopped = new AbortController();
 
   constructor(name: string, version: string) {
     this.#name = name;
@@ -278,7 +301,16 @@ export class Worker {
     const replaced = this.#tools.has(tool.name);
     this.#tools.set(tool.name, tool);
 
-    if (this.#server && !replaced) this.#register(this.#server, tool);
+    if (this.#connection && !replaced) this.#connection.tools.push(this.#register(this.#connection.server, tool));
+  }
+
+  /**
+   * Stops `work`. It lists no tools, so Wardrik sends no new calls, waits up to `timeout`
+   * milliseconds for the calls that are running, then closes the socket.
+   */
+  async stop(timeout: number): Promise<void> {
+    this.#stopped.abort();
+    if (this.#connection) await drain(this.#connection, timeout);
   }
 
   /** Answers calls over a socket until `signal` aborts. Throws a `WardrikError` if the token is refused. */
@@ -286,20 +318,22 @@ export class Worker {
     const { signal } = options;
     const every = options.keepalive ?? keepalive;
     const url = http.url.replace(/^http/, "ws") + "/v1/workers";
+    this.#stopped = new AbortController();
+    const ended = signal ? AbortSignal.any([signal, this.#stopped.signal]) : this.#stopped.signal;
     let delay = firstDelay;
 
-    while (!signal?.aborted) {
+    while (!ended.aborted) {
       try {
         await this.#check(http, signal);
         const opened = Date.now();
         await this.#serve(url, http, signal, every);
-        if (Date.now() - opened > lastDelay) delay = firstDelay;
+        if (Date.now() - opened > resetAfter) delay = firstDelay;
       } catch (error) {
         if (error instanceof WardrikError && error.status < 500) throw error;
-        if (signal?.aborted) return;
+        if (ended.aborted) return;
       }
 
-      await sleep(delay, undefined, signal ? { signal } : {}).catch(() => {});
+      await sleep(jitter(delay), undefined, { signal: ended }).catch(() => {});
       delay = Math.min(delay * 2, lastDelay);
     }
   }
@@ -307,16 +341,18 @@ export class Worker {
   // A WebSocket that is refused says nothing of why, so the credential is
   // tried first with a plain request, which the server answers 426 when it is good.
   async #check(http: Http, signal: AbortSignal | undefined): Promise<void> {
-    await http.send("GET", "/v1/workers", { accept: [426], signal });
+    const late = AbortSignal.timeout(connectTimeout);
+    await http.send("GET", "/v1/workers", { accept: [426], signal: signal ? AbortSignal.any([signal, late]) : late });
   }
 
   async #serve(url: string, http: Http, signal: AbortSignal | undefined, every: number): Promise<void> {
     const server = new McpServer({ name: this.#name, version: this.#version });
-    for (const tool of this.#tools.values()) this.#register(server, tool);
-
     const transport = new SocketTransport(url, http.token);
+    const connection: Connection = { server, transport, tools: [] };
+    for (const tool of this.#tools.values()) connection.tools.push(this.#register(server, tool));
+
     await server.connect(transport);
-    this.#server = server;
+    this.#connection = connection;
 
     const closed = new Promise<void>((resolve) => {
       const onclose = transport.onclose;
@@ -335,18 +371,18 @@ export class Worker {
     } finally {
       clearInterval(pinging);
       signal?.removeEventListener("abort", stop);
-      if (this.#server === server) this.#server = undefined;
+      if (this.#connection === connection) this.#connection = undefined;
     }
   }
 
-  #register(server: McpServer, tool: ToolDefinition<any>): void {
+  #register(server: McpServer, tool: ToolDefinition<any>): RegisteredTool {
     const annotations = {
       ...(tool.idempotent === undefined ? {} : { idempotentHint: tool.idempotent }),
       ...(tool.readOnly === undefined ? {} : { readOnlyHint: tool.readOnly }),
       openWorldHint: tool.openWorld ?? false,
     };
 
-    server.registerTool(
+    return server.registerTool(
       tool.name,
       {
         ...(tool.title === undefined ? {} : { title: tool.title }),
@@ -377,6 +413,26 @@ export class Worker {
   }
 }
 
+/**
+ * Lists no tools and waits until Wardrik sends no more calls: Wardrik answers the ping sent after
+ * the empty list once it has sent its last call. Then waits until it has answered every call, and
+ * closes the socket. It waits `timeout` milliseconds at most in all.
+ */
+async function drain({ server, transport, tools }: Connection, timeout: number): Promise<void> {
+  const deadline = Date.now() + timeout;
+  const listed = transport.nextList();
+  for (const tool of tools) tool.disable();
+  await server.server.sendToolListChanged();
+  await within(listed.then(() => server.server.ping()), deadline);
+  await within(transport.answered(), deadline);
+  await transport.close();
+}
+
+function within(promise: Promise<unknown>, deadline: number): Promise<unknown> {
+  const left = Math.max(deadline - Date.now(), 0);
+  return Promise.race([promise.catch(() => {}), sleep(left, undefined, { ref: false })]);
+}
+
 // Drops the socket where Wardrik doesn't answer a ping in time.
 function ping(server: McpServer, transport: SocketTransport, within: number): void {
   const late = setTimeout(() => void transport.close(), within);
@@ -396,6 +452,9 @@ class SocketTransport implements Transport {
   readonly #token: string;
   #socket: WebSocket | undefined;
   #over = false;
+  #listed: (() => void) | undefined;
+  #answered: (() => void) | undefined;
+  readonly #calls = new Set<unknown>();
 
   constructor(url: string, token: string) {
     this.#url = url;
@@ -408,9 +467,11 @@ class SocketTransport implements Transport {
         headers: { authorization: `Bearer ${this.#token}` },
       });
       let open = false;
+      const late = setTimeout(() => socket.close(), connectTimeout);
 
       socket.onopen = () => {
         open = true;
+        clearTimeout(late);
         resolve();
       };
 
@@ -424,7 +485,9 @@ class SocketTransport implements Transport {
 
       socket.onmessage = (event: MessageEvent) => {
         try {
-          this.onmessage?.(JSON.parse(String(event.data)) as JSONRPCMessage);
+          const message = JSON.parse(String(event.data)) as JSONRPCMessage;
+          this.#follow(message);
+          this.onmessage?.(message);
         } catch (error) {
           this.onerror?.(error as Error);
         }
@@ -436,6 +499,30 @@ class SocketTransport implements Transport {
 
   async send(message: JSONRPCMessage): Promise<void> {
     this.#socket?.send(JSON.stringify(message));
+    if (isListResult(message)) this.#listed?.();
+    if (isAnswer(message)) this.#forget(message.id);
+  }
+
+  /** Keeps the IDs of the calls that Wardrik still waits on. */
+  #follow(message: JSONRPCMessage): void {
+    if (!("method" in message)) return;
+    if (message.method === "tools/call" && "id" in message) this.#calls.add(message.id);
+    if (message.method === "notifications/cancelled") this.#forget(message.params?.["requestId"]);
+  }
+
+  #forget(id: unknown): void {
+    if (this.#calls.delete(id) && this.#calls.size === 0) this.#answered?.();
+  }
+
+  /** Resolves once the transport has sent an answer to every `tools/call` that Wardrik waits on. */
+  answered(): Promise<void> {
+    if (this.#calls.size === 0) return Promise.resolve();
+    return new Promise((resolve) => (this.#answered = resolve));
+  }
+
+  /** Resolves once the transport sends the next answer to a `tools/list`. */
+  nextList(): Promise<void> {
+    return new Promise((resolve) => (this.#listed = resolve));
   }
 
   /** Closes the socket and ends the transport at once, since a peer that has gone may never answer. */
@@ -449,6 +536,14 @@ class SocketTransport implements Transport {
     this.#over = true;
     this.onclose?.();
   }
+}
+
+function isAnswer(message: JSONRPCMessage): message is JSONRPCMessage & { id: unknown } {
+  return "id" in message && ("result" in message || "error" in message);
+}
+
+function isListResult(message: JSONRPCMessage): boolean {
+  return "result" in message && Array.isArray((message.result as { tools?: unknown }).tools);
 }
 
 function describeLimits(tool: ToolDefinition<any>): { _meta?: Record<string, number> } {

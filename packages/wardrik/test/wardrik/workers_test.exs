@@ -404,6 +404,54 @@ defmodule Wardrik.WorkersTest do
                  end
   end
 
+  test "sends a call that a worker doesn't take to the next worker, with the same key", %{
+    wardrik: wardrik
+  } do
+    stopping = %{"error" => %{"code" => -32_602, "message" => "The worker is stopping."}}
+
+    for _worker <- 1..3 do
+      worker(wardrik, "acme/@shop", ["acme"], [@lookup], fn _call -> stopping end)
+    end
+
+    worker(wardrik, "acme/@shop", ["acme"], [@lookup], fn _call ->
+      %{"result" => %{"content" => [%{"type" => "text", "text" => "Shipped."}]}}
+    end)
+
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    context = %Context{agent_id: "acme/triage", step: {:tool_call, %{id: "call_1"}}}
+
+    for _call <- 1..5 do
+      assert {:ok, "Shipped.", %Context{}} = tool.run.(%{}, context)
+    end
+
+    assert read_keys([]) == ["call_1"]
+  end
+
+  defp read_keys(keys) do
+    receive do
+      {:called, "lookup", _arguments, %{"idempotencyKey" => key}} -> read_keys([key | keys])
+    after
+      0 -> Enum.uniq(keys)
+    end
+  end
+
+  test "gives the model the last error where every worker refuses a call", %{
+    wardrik: wardrik
+  } do
+    for _worker <- 1..2 do
+      worker(wardrik, "acme/@shop", ["acme"], [@lookup], fn _call ->
+        %{"error" => %{"code" => -32_602, "message" => "The worker is stopping."}}
+      end)
+    end
+
+    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
+    context = %Context{agent_id: "acme/triage", step: {:tool_call, %{id: "call_1"}}}
+
+    assert {:error, "The worker is stopping."} = tool.run.(%{}, context)
+    assert_received {:called, "lookup", _arguments, _meta}
+    assert_received {:called, "lookup", _arguments, _meta}
+  end
+
   test "waits as long as the worker gives a tool, and cancels a call that takes longer", %{
     wardrik: wardrik
   } do

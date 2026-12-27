@@ -10,6 +10,11 @@
   agent stops before it takes the message, as when the agent's node stops and the agent moves to
   another node. Before, the request returned `500`. The agent didn't keep the message, so sending
   it again with the same ID delivers it once.
+- A tool worker that answers a call with a JSON-RPC error, such as a worker that is stopping, no
+  longer fails the call. Wardrik sends the call to the next worker that offers the tool, with the
+  same `idempotencyKey`, and the model reads the error only if every worker refuses. A worker's
+  connection also refuses, for the worker, a call for a tool that the worker no longer lists, so a
+  worker that lists no tools before it stops gets no new calls.
 - In a cluster, following a workflow run no longer misses a change that another node makes just
   after the follow starts. `Wardrik.Workflows.Engine.subscribe/2` now returns once every node lists
   the subscription, as `Wardrik.EventLog.subscribe/2` does, and the nodes list one in about 0.1 ms.

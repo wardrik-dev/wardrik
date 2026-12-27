@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `Wardrik.stop(timeout=25)` and `AsyncWardrik.stop(timeout=25)` stop `work` without losing calls.
+  The worker lists no tools, so the server sends new calls to other workers, waits up to `timeout`
+  seconds for the calls that are running, then disconnects.
+- A worker waits a random time before it connects again, up to a delay that starts at 0.5 seconds
+  and doubles to at most 10 seconds, so that workers that lost a server node together don't all
+  connect again at once. Before, every worker waited the same delay, of up to 30 seconds.
+  Each attempt waits up to 3 seconds for a connection, not 10, so an attempt that reaches a node
+  that has gone fails sooner.
 - Breaking: `agent.timeline()`, `agent.stream_timeline()` and `load_ui_messages(agent)` read the
   newest 20 items of a conversation, not the whole conversation. Pass `limit` for another page
   size. `more` says whether older items exist, and `before`, the ID of a page's first item, reads

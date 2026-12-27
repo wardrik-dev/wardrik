@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 from collections.abc import Mapping
 from contextlib import suppress
 from typing import Any
@@ -24,8 +25,19 @@ METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 
 FIRST_DELAY = 0.5
-LAST_DELAY = 30.0
+LAST_DELAY = 10.0
+RESET_AFTER = 30.0
 KEEPALIVE = 15.0
+CONNECT_TIMEOUT = 3.0
+DRAINED = "drained"
+
+
+def jitter(delay: float) -> float:
+    """Return a random wait between 0 and `delay` seconds.
+
+    Workers that lost their connections together then don't all connect again at the same moment.
+    """
+    return random.random() * delay
 
 
 class Worker:
@@ -35,6 +47,8 @@ class Worker:
         self._name = name
         self._tools: dict[str, Tool] = {}
         self._session: Session | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._stopped = asyncio.Event()
 
     def add(self, tool: Tool) -> None:
         """Add a tool, in place of any other with its name. An open socket offers it too."""
@@ -47,10 +61,12 @@ class Worker:
         asyncio.run(self.work_async(server))
 
     async def work_async(self, server: Server) -> None:
-        """Answer calls until the task is cancelled. Reconnect after a drop."""
+        """Answer calls until the task is cancelled or `stop` is called. Reconnect after a drop."""
         delay = FIRST_DELAY
         loop = asyncio.get_running_loop()
-        while True:
+        self._loop = loop
+        self._stopped = asyncio.Event()
+        while not self._stopped.is_set():
             started = loop.time()
             try:
                 await self._serve(server)
@@ -64,10 +80,22 @@ class Worker:
                     ) from None
             except (OSError, ConnectionClosed, InvalidHandshake):
                 pass
-            if loop.time() - started > LAST_DELAY:
+            if loop.time() - started > RESET_AFTER:
                 delay = FIRST_DELAY
-            await asyncio.sleep(delay)
+            with suppress(TimeoutError):
+                await asyncio.wait_for(self._stopped.wait(), jitter(delay))
             delay = min(delay * 2, LAST_DELAY)
+
+    def stop_sync(self, within: float) -> None:
+        """Stop `work_sync` from another thread, as `stop_async` does."""
+        if self._loop is not None:
+            asyncio.run_coroutine_threadsafe(self.stop_async(within), self._loop).result()
+
+    async def stop_async(self, within: float) -> None:
+        """List no tools, wait up to `within` seconds for the running calls, then disconnect."""
+        self._stopped.set()
+        if self._session is not None:
+            await self._session.drain(within)
 
     async def _serve(self, server: Server) -> None:
         async with connect(
@@ -76,6 +104,7 @@ class Worker:
             user_agent_header=f"wardrik-python/{__version__}",
             ping_interval=KEEPALIVE,
             ping_timeout=KEEPALIVE,
+            open_timeout=CONNECT_TIMEOUT,
             max_size=None,
         ) as socket:
             session = Session(socket, self._name, self._tools)
@@ -97,6 +126,8 @@ class Session:
         self._tools = tools
         self._loop = asyncio.get_running_loop()
         self._calls: dict[Any, tuple[asyncio.Task[None], ToolContext]] = {}
+        self._closing = False
+        self._drained = asyncio.Event()
 
     async def receive(self, message: Mapping[str, Any]) -> None:
         params = message.get("params") or {}
@@ -106,12 +137,13 @@ class Session:
             case "ping":
                 await self._send_result(message["id"], {})
             case "tools/list":
-                listed = [tool.description for tool in self._tools.values()]
-                await self._send_result(message["id"], {"tools": listed})
+                await self._list(message["id"])
             case "tools/call":
                 await self._start_call(message["id"], params)
             case "notifications/cancelled":
                 self._cancel(params.get("requestId"))
+            case None if message.get("id") == DRAINED:
+                self._drained.set()
             case _ if "id" in message and "method" in message:
                 await self._send_error(message["id"], METHOD_NOT_FOUND, "Method not found")
 
@@ -119,6 +151,23 @@ class Session:
         """Say that the tools changed. Any thread can call this."""
         changed = {"method": "notifications/tools/list_changed"}
         asyncio.run_coroutine_threadsafe(self._send(changed), self._loop)
+
+    async def drain(self, within: float) -> None:
+        """List no tools, and wait until the server sends no more calls, then for the running calls.
+
+        The server answers the `ping` sent after the empty list once it has sent its last call. It
+        waits `within` seconds at most in all, then closes the socket.
+        """
+        deadline = self._loop.time() + within
+        self._drained.clear()
+        self._closing = True
+        await self._send({"method": "notifications/tools/list_changed"})
+        with suppress(TimeoutError):
+            await asyncio.wait_for(self._drained.wait(), within)
+        running = [task for task, _context in self._calls.values()]
+        if running:
+            await asyncio.wait(running, timeout=max(deadline - self._loop.time(), 0))
+        await self._socket.close()
 
     def cancel_all(self) -> None:
         for id in list(self._calls):
@@ -131,10 +180,22 @@ class Session:
             "serverInfo": {"name": self._name, "version": __version__},
         }
 
+    async def _list(self, id: Any) -> None:
+        closing = self._closing
+        listed = [] if closing else [tool.description for tool in self._tools.values()]
+        await self._send_result(id, {"tools": listed})
+        if closing:
+            await self._send({"id": DRAINED, "method": "ping"})
+
     async def _start_call(self, id: Any, params: Mapping[str, Any]) -> None:
         tool = self._tools.get(params["name"])
         if tool is None:
             await self._send_error(id, INVALID_PARAMS, f"There is no tool {params['name']}")
+            return
+        if self._closing:
+            await self._send_error(
+                id, INVALID_PARAMS, "The worker is stopping, so it takes no new calls"
+            )
             return
 
         meta = params.get("_meta") or {}
