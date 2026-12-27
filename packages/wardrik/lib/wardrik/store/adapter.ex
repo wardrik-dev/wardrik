@@ -14,6 +14,9 @@ defmodule Wardrik.Store.Adapter do
     * Values are JSON text, which `Wardrik.Store` writes and reads. Return the JSON written, though
       its spacing and key order may differ.
     * `c:lookup_many/2` and `c:entries/2` are optional. Implement them when batch reads are cheaper.
+    * `c:last/3` is optional. Implement it when the adapter can find the greatest path under a
+      prefix in one read, as an ordered index can. Without it, the event log finds the end of a
+      log by reading one key at a time.
   """
 
   @typedoc "The config the adapter's `new/1` built. Each callback gets it."
@@ -48,5 +51,14 @@ defmodule Wardrik.Store.Adapter do
   @doc "Returns `{path, vsn}` for every path that starts with `prefix`, without reading values."
   @callback versions(config(), prefix :: String.t()) :: [{String.t(), Wardrik.Store.vsn()}]
 
-  @optional_callbacks lookup_many: 2, entries: 2, versions: 2
+  @doc """
+  Returns the greatest path that starts with `prefix` and has no `/` after it, or `nil`. Paths
+  compare byte by byte.
+
+  With `:before`, the path also sorts before that path, so a caller can skip paths whose next
+  byte comes after the ones it looks for.
+  """
+  @callback last(config(), prefix :: String.t(), before: String.t()) :: String.t() | nil
+
+  @optional_callbacks lookup_many: 2, entries: 2, versions: 2, last: 3
 end

@@ -2,6 +2,7 @@ if System.get_env("DATABASE_URL") do
   defmodule Wardrik.Store.EctoTest do
     use ExUnit.Case, async: true
     use Wardrik.Store.Conformance
+    use Wardrik.Store.LastConformance
     use Wardrik.Store.DurableConformance
     use Wardrik.Store.DurablePagesConformance
 

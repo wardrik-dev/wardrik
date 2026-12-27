@@ -27,7 +27,7 @@ defmodule Wardrik.EventLog.Audit do
         span: opts[:span]
       )
 
-    Log.append(settings.audit, @log, event, heads: settings.heads)
+    Log.append(settings.audit, @log, event, heads: settings.heads, search: settings.search)
   end
 
   @doc "Returns up to `limit` changes after the sequence number `at`, and the sequence number of the last one."
@@ -62,6 +62,7 @@ defmodule Wardrik.EventLog.Audit do
     %{
       store: settings.audit,
       heads: settings.heads,
+      search: settings.search,
       deployment: settings.deployment,
       source: CloudEvent.audit_source(settings.deployment),
       subject: "audit"

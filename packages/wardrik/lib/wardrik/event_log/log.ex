@@ -2,6 +2,7 @@ defmodule Wardrik.EventLog.Log do
   @moduledoc false
 
   alias Wardrik.EventLog.CloudEvent
+  alias Wardrik.EventLog.Log.Gallop
 
   @digits 12
   @index "logs/"
@@ -10,37 +11,50 @@ defmodule Wardrik.EventLog.Log do
   @lookahead 16
   @logs_at_once 500
 
+  @typedoc """
+  How a log's last sequence number is found: `Wardrik.EventLog.Log.Seek` where the store's
+  adapter finds its greatest key, `Wardrik.EventLog.Log.Gallop` otherwise.
+  """
+  @type search() :: Wardrik.EventLog.Log.Seek | Wardrik.EventLog.Log.Gallop
+
+  @doc """
+  Returns the search for `store`. The event log chooses it once, when it starts.
+  """
+  @spec choose_search(Wardrik.Store.t()) :: search()
+  def choose_search(store) do
+    if Wardrik.Store.last?(store),
+      do: Wardrik.EventLog.Log.Seek,
+      else: Gallop
+  end
+
   @doc """
   Writes `event` at the log's next sequence number, counted in the table `:heads`. Returns the
   event with its `sequence`.
 
-      Wardrik.EventLog.Log.append(store, {"agt_1", nil}, event, heads: heads)
+      Wardrik.EventLog.Log.append(store, {"agt_1", nil}, event, heads: heads, search: search)
   """
-  @spec append(Wardrik.Store.t(), Wardrik.EventLog.log(), CloudEvent.t(), heads: :ets.table()) ::
+  @spec append(Wardrik.Store.t(), Wardrik.EventLog.log(), CloudEvent.t(),
+          heads: :ets.table(),
+          search: search()
+        ) ::
           {:ok, CloudEvent.t()} | {:error, term()}
   def append(store, log, event, args),
-    do: handle_append(store, Keyword.fetch!(args, :heads), log, event)
+    do: handle_append(store, read_ends(args), log, event)
 
   @doc """
   Returns the sequence number of the log's last event. If every event was dropped, returns the last
   dropped one's.
 
-      Wardrik.EventLog.Log.last(store, {"agt_1", nil}, heads: heads)
-
-  The search starts from the last event this node kept in the log, as the table `:heads` holds it,
-  so a log this node writes to takes two reads, however long it is. Another node may have written
-  after it, as when an agent moves, so the search still reads on from there.
+      Wardrik.EventLog.Log.last(store, {"agt_1", nil}, heads: heads, search: search)
   """
-  @spec last(Wardrik.Store.t(), Wardrik.EventLog.log(), heads: :ets.table()) :: non_neg_integer()
+  @spec last(Wardrik.Store.t(), Wardrik.EventLog.log(), heads: :ets.table(), search: search()) ::
+          non_neg_integer()
   def last(store, log, args) do
-    kept =
-      args
-      |> Keyword.fetch!(:heads)
-      |> read_kept(store, log)
-
-    oldest = oldest(store, log)
-    gallop(store, log, max(oldest - 1, kept), 1)
+    {heads, search} = read_ends(args)
+    search.last(store, log, heads)
   end
+
+  defp read_ends(args), do: {Keyword.fetch!(args, :heads), Keyword.fetch!(args, :search)}
 
   @doc "Returns the oldest sequence number the log holds. If it holds none, returns the next one it will write."
   @spec oldest(Wardrik.Store.t(), Wardrik.EventLog.log()) :: pos_integer()
@@ -178,53 +192,44 @@ defmodule Wardrik.EventLog.Log do
   next sequence number and the last sequence number it kept.
   """
   @spec head_keys(Wardrik.Store.t(), Wardrik.EventLog.log()) :: [term()]
-  def head_keys(store, log), do: [head_key(store, log), build_kept_key(store, log)]
+  def head_keys(store, log), do: [head_key(store, log), Gallop.build_kept_key(store, log)]
 
   defp head_key(store, log), do: {store.scope, log}
 
-  defp handle_append(store, heads, log, event) do
-    with {:ok, sequence} <- next(store, heads, log) do
+  defp handle_append(store, {heads, search} = ends, log, event) do
+    with {:ok, sequence} <- next(store, ends, log) do
       sequenced = CloudEvent.put_sequence(event, sequence)
 
       case Wardrik.Store.put(store, key(log, sequence), sequenced, if_vsn: nil) do
         {:ok, _vsn} ->
-          :ets.insert(heads, {build_kept_key(store, log), sequence})
+          :ok = search.keep(heads, store, log, sequence)
           {:ok, sequenced}
 
         {:error, reason} ->
           :ets.delete(heads, head_key(store, log))
-          retry(reason, store, heads, log, event)
+          retry(reason, store, ends, log, event)
       end
     end
   end
 
   # A conflict means another writer, on this node or another, took the sequence number, so the
   # log moved on. Count from the log again and write at the next one.
-  defp retry(:conflict, store, heads, log, event), do: handle_append(store, heads, log, event)
-  defp retry(reason, _store, _heads, _log, _event), do: {:error, reason}
+  defp retry(:conflict, store, ends, log, event), do: handle_append(store, ends, log, event)
+  defp retry(reason, _store, _ends, _log, _event), do: {:error, reason}
 
-  defp next(store, heads, log) do
-    with :ok <- handle_load(store, heads, log),
+  defp next(store, {heads, _search} = ends, log) do
+    with :ok <- handle_load(store, ends, log),
          do: {:ok, :ets.update_counter(heads, head_key(store, log), 1)}
   end
 
-  defp handle_load(store, heads, log) do
-    if :ets.member(heads, head_key(store, log)), do: :ok, else: load(store, heads, log)
+  defp handle_load(store, {heads, _search} = ends, log) do
+    if :ets.member(heads, head_key(store, log)), do: :ok, else: load(store, ends, log)
   end
 
-  defp load(store, heads, log) do
+  defp load(store, {heads, search}, log) do
     with :ok <- create_index(store, log) do
-      :ets.insert_new(heads, {head_key(store, log), last(store, log, heads: heads)})
+      :ets.insert_new(heads, {head_key(store, log), search.last(store, log, heads)})
       :ok
-    end
-  end
-
-  defp build_kept_key(store, log), do: {:kept, store.scope, log}
-
-  defp read_kept(heads, store, log) do
-    case :ets.lookup(heads, build_kept_key(store, log)) do
-      [{_key, sequence}] -> sequence
-      [] -> 0
     end
   end
 
@@ -267,24 +272,6 @@ defmodule Wardrik.EventLog.Log do
     DateTime.diff(DateTime.utc_now(), at, :millisecond) > @settled_ms
   end
 
-  defp gallop(store, log, known, step) do
-    if written?(store, log, known + step),
-      do: gallop(store, log, known + step, step * 2),
-      else: bisect(store, log, known, known + step)
-  end
-
-  defp bisect(_store, _log, known, missing) when missing - known <= 1, do: known
-
-  defp bisect(store, log, known, missing) do
-    middle = div(known + missing, 2)
-
-    if written?(store, log, middle),
-      do: bisect(store, log, middle, missing),
-      else: bisect(store, log, known, middle)
-  end
-
-  defp written?(store, log, sequence), do: Wardrik.Store.get(store, key(log, sequence)) != nil
-
   defp lookup_dropped(store, log) do
     case Wardrik.Store.lookup(store, index_key(log)) do
       {%{"dropped" => dropped}, vsn} -> {dropped, vsn}
@@ -323,7 +310,9 @@ defmodule Wardrik.EventLog.Log do
     end
   end
 
-  defp key(log, sequence) do
+  @doc "Returns the key the log keeps the event `sequence` under."
+  @spec key(Wardrik.EventLog.log(), non_neg_integer()) :: String.t()
+  def key(log, sequence) do
     padded =
       sequence
       |> Integer.to_string()
@@ -334,7 +323,9 @@ defmodule Wardrik.EventLog.Log do
 
   defp index_key(log), do: @index <> path(log)
 
-  defp prefix(log), do: "events/" <> path(log) <> "/"
+  @doc "Returns what the keys of the log's events start with."
+  @spec prefix(Wardrik.EventLog.log()) :: String.t()
+  def prefix(log), do: "events/" <> path(log) <> "/"
 
   defp path({agent, nil}), do: encode(agent)
   defp path({agent, conversation}), do: encode(agent) <> "/" <> encode(conversation)

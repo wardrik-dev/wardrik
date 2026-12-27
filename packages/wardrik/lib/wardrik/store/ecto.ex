@@ -177,6 +177,45 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
       for [key, vsn] <- rows, do: {key, vsn}
     end
 
+    @doc """
+    Reads the table's primary key backwards from the upper bound, in one query. The key's `"C"`
+    collation sorts it byte by byte, so the index answers without a sort. Rows under the prefix
+    that have a `/` after it are passed over inside the query.
+    """
+    @impl Wardrik.Store.Adapter
+    def last(%Own{}, prefix, opts), do: last(Wardrik.Store.Ecto.Repo, prefix, opts)
+
+    def last(repo, prefix, opts) do
+      past = past(prefix)
+
+      upper =
+        opts
+        |> Keyword.get(:before, past)
+        |> min(past)
+
+      %{rows: rows} =
+        SQL.query!(
+          repo,
+          """
+          SELECT key FROM #{@table}
+          WHERE key >= $1 AND key < $2 AND strpos(substr(key, char_length($1) + 1), '/') = 0
+          ORDER BY key DESC LIMIT 1
+          """,
+          [prefix, upper]
+        )
+
+      Enum.find_value(rows, fn [key] -> key end)
+    end
+
+    defp past(prefix) do
+      {head, [last]} =
+        prefix
+        |> String.to_charlist()
+        |> Enum.split(-1)
+
+      List.to_string(head ++ [last + 1])
+    end
+
     defp write(repo, :error, args) do
       SQL.query(
         repo,

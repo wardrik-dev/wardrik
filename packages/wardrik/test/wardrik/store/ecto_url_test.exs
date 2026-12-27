@@ -2,6 +2,7 @@ if System.get_env("DATABASE_URL") do
   defmodule Wardrik.Store.EctoURLTest do
     use ExUnit.Case, async: true
     use Wardrik.Store.Conformance
+    use Wardrik.Store.LastConformance
 
     alias Ecto.Adapters.Postgres
     alias Ecto.Adapters.SQL

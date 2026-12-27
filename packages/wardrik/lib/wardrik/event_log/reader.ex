@@ -33,7 +33,7 @@ defmodule Wardrik.EventLog.Reader do
   def head(settings, resources) do
     settings.store
     |> list_covered_logs(resources)
-    |> Map.new(fn log -> {log, Log.last(settings.store, log, heads: settings.heads)} end)
+    |> Map.new(&{&1, find_last(settings, &1)})
   end
 
   @doc """
@@ -75,7 +75,7 @@ defmodule Wardrik.EventLog.Reader do
 
     tops =
       case Keyword.fetch!(args, :before) do
-        nil -> Map.new(logs, &{&1, Log.last(settings.store, &1, heads: settings.heads)})
+        nil -> Map.new(logs, &{&1, find_last(settings, &1)})
         cursor -> Map.new(logs, &{&1, Map.get(cursor, &1, 0)})
       end
 
@@ -91,6 +91,9 @@ defmodule Wardrik.EventLog.Reader do
 
     {read, move_tops_back(tops, read)}
   end
+
+  defp find_last(settings, log),
+    do: Log.last(settings.store, log, heads: settings.heads, search: settings.search)
 
   defp before(_store, _log, top, _limit) when top < 1, do: []
 
