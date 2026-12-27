@@ -241,6 +241,23 @@ With an app token, `as_user` names the person that a request acts for, by their 
 wardrik.as_user("cust_42").agents.find("me")
 ```
 
+## Export and erase a person's data
+
+`export_data` yields everything the deployment holds about the person a client acts for, one line
+at a time, and `erase_data` deletes it:
+
+```python
+lines = list(wardrik.as_user("cust_42").export_data())
+erasure = wardrik.as_user("cust_42").erase_data()
+```
+
+- A secret's line has its name and kind, never its value.
+- If the export ends before its last line, iterating raises `ValueError`.
+- `erasure["removed"]` counts what the erasure deleted, and `erasure["kept"]` lists what it kept
+  and why. Calling `erase_data` again removes nothing more.
+- `AsyncWardrik` has the same methods: iterate `export_data()` with `async for`, and await
+  `erase_data()`.
+
 ## Chat with the AI SDK
 
 `wardrik.ai` connects an agent to the `useChat` hook of the [AI SDK](https://ai-sdk.dev), so a React

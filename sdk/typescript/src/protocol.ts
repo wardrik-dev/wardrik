@@ -5558,6 +5558,28 @@ export interface Erasure {
     reason: string;
   }[];
 }
+/**
+ * One line of a person's export. The first line has wardrik_personal_data, person and exported_at. Each line after it has a type, such as conversation or secret, and the fields of that type.
+ */
+export interface PersonalDataLine {
+  /**
+   * What the line holds: token, agent, conversation, file, knowledge, secret, owned, suggestion, run, installation, shared_conversation or audit.
+   */
+  type?: string;
+  /**
+   * The export's format, 1. Only the first line has it.
+   */
+  wardrik_personal_data?: number;
+  /**
+   * The person, as acme/@ana. Only the first line has it.
+   */
+  person?: string;
+  /**
+   * When the export was made. Only the first line has it.
+   */
+  exported_at?: string;
+  [k: string]: unknown;
+}
 
 /** Each event type, and the data its events carry. */
 export interface EventData {

@@ -255,6 +255,7 @@ class Operation:
     output: str | None
     unwrap: str | None
     stream: bool
+    lines: bool
 
     @property
     def prefix(self) -> str:
@@ -282,7 +283,8 @@ def read_operation(document: Schema, path: str, method: str, node: Schema) -> Op
     parameters = [find_parameter(each, document) for each in node.get("parameters", [])]
     answer = next(each for code, each in node["responses"].items() if code.startswith("2"))
     content = answer.get("content", {})
-    output = content.get("application/json", {}).get("schema", {}).get("$ref")
+    answered = content.get("application/json") or content.get("application/x-ndjson", {})
+    output = answered.get("schema", {}).get("$ref")
     body = node.get("requestBody", {}).get("content", {}).get("application/json", {})
 
     return Operation(
@@ -299,6 +301,7 @@ def read_operation(document: Schema, path: str, method: str, node: Schema) -> Op
         output=output,
         unwrap=find_unwrap(output),
         stream="text/event-stream" in content,
+        lines="application/x-ndjson" in content,
     )
 
 
@@ -420,6 +423,9 @@ def write_operation(types: Types, operation: Operation) -> str:
         about += ["", SERVED]
 
     takes = define_input(types, operation, pascal(operation.id) + "Params", None)
+    if operation.lines:
+        returns = f"AsyncIterator[{write_output(operation)}]"
+        return write_method(operation.verb, takes, "read_lines", returns, about)
     written = write_method(operation.verb, takes, "call", write_output(operation), about)
     if not operation.stream:
         return written
@@ -588,7 +594,7 @@ def write_methods(types: Types, operations: list[Operation]) -> str:
     return (
         f'"""A method for every operation."""\n\n{BANNER}\n'
         "from __future__ import annotations\n\n"
-        "import builtins\nfrom typing import Any, Unpack\n\n"
+        "import builtins\nfrom collections.abc import AsyncIterator\nfrom typing import Any, Unpack\n\n"
         "from .. import types\n"
         "from .events import AsyncChangeStream, AsyncEventStream\n"
         "from .runner import AsyncRunner\n\n\n"
@@ -621,6 +627,7 @@ SYNC_WORDS = {
     "aclosing": "closing",
     "aclose": "close",
     "aiter_bytes": "iter_bytes",
+    "aiter_lines": "iter_lines",
     "httpx2.AsyncClient": "httpx2.Client",
     "asyncio.sleep": "time.sleep",
     "import asyncio": "import time",

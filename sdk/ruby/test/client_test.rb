@@ -53,6 +53,42 @@ class ClientTest < Minitest::Test
     assert_equal({id: "agt_1", owner: "shop-customers/@cust_42"}, agent.to_h)
   end
 
+  def test_exports_a_persons_data_line_by_line
+    body = [{"wardrik_personal_data" => 1, "person" => "shop/@cust_42"},
+      {"type" => "secret", "name" => "SHOP_KEY", "kind" => "secret"},
+      {"end" => true}].map { |line| "#{JSON.generate(line)}\n" }.join
+    stub_request(:get, "#{URL}/v1/owners/me/data")
+      .with(headers: {"wardrik-user" => "cust_42"})
+      .to_return(status: 200, body: body, headers: {"content-type" => "application/x-ndjson"})
+
+    lines = client.as("cust_42").export_data.to_a
+    read = []
+    client.as("cust_42").export_data { |line| read << line[:type] }
+
+    assert_equal [{wardrik_personal_data: 1, person: "shop/@cust_42"}, {type: "secret", name: "SHOP_KEY", kind: "secret"}],
+      lines.map(&:to_h)
+    assert_equal [nil, "secret"], read
+  end
+
+  def test_refuses_an_export_without_its_last_line
+    stub_request(:get, "#{URL}/v1/owners/me/data")
+      .to_return(status: 200, body: "#{JSON.generate("wardrik_personal_data" => 1)}\n")
+
+    error = assert_raises(Wardrik::APIConnectionError) { client.as("cust_42").export_data.to_a }
+    assert_match "ended before its last line", error.message
+  end
+
+  def test_erases_a_persons_data
+    stub_request(:delete, "#{URL}/v1/owners/me/data")
+      .with(headers: {"wardrik-user" => "cust_42"})
+      .to_return(json({"person" => "shop/@cust_42", "removed" => {"agents" => 1}, "kept" => []}))
+
+    erasure = client.as("cust_42").erase_data
+
+    assert_equal 1, erasure.removed.agents
+    assert_empty erasure.kept
+  end
+
   def test_retrieves_an_agent
     stub_request(:get, "#{URL}/v1/agents/support").to_return(json({"status" => "idle", "cursor" => "c1"}))
 

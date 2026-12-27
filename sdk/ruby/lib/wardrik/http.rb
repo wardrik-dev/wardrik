@@ -45,6 +45,33 @@ module Wardrik
       end
     end
 
+    # Sends GET to `path`, and yields each line of JSON it answers, parsed, as it arrives. The
+    # answer's last line, `{"end": true}`, says that the answer is whole, so it isn't yielded.
+    #
+    # @raise [Wardrik::APIConnectionError] if the answer ends before that line
+    def read_lines(path, query: {})
+      uri = address(path, query)
+      request = build_request("GET", uri, nil)
+      request["accept"] = "application/x-ndjson"
+      ended = false
+      start(uri, @stream_timeout) do |http|
+        http.request(request) do |response|
+          raise_status(response, response.read_body) if response.code.to_i >= 400
+
+          rest = +""
+          response.read_body do |chunk|
+            rest << chunk
+            *complete, rest = rest.split("\n", -1)
+            complete.reject(&:empty?).each do |text|
+              line = JSON.parse(text)
+              (line == {"end" => true}) ? ended = true : yield(line)
+            end
+          end
+        end
+      end
+      raise APIConnectionError.new("The answer to GET #{path} ended before its last line.", type: "connection") unless ended
+    end
+
     private
 
     def read_stream(response)

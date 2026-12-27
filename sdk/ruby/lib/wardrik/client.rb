@@ -58,6 +58,37 @@ module Wardrik
       self.class.new(url: @url, token: @token, user: user, **@options)
     end
 
+    # Returns everything the deployment holds about the person this client acts for, one line at a
+    # time. The first line names the person, and each line after it has a `type`, such as
+    # `conversation` or `secret`. A secret's line has its name and kind, never its value. With a
+    # block, yields each line; without one, returns an Enumerator that reads the export when it's
+    # iterated.
+    #
+    #   File.open("export.ndjson", "w") do |file|
+    #     client.as(current_user.id.to_s).export_data { |line| file.puts(JSON.generate(line.to_h)) }
+    #   end
+    #
+    # @raise [Wardrik::APIConnectionError] if the export ends before its last line, so a loop that
+    #   finishes has read the whole export
+    # @return [Enumerator<Wardrik::Record>, nil]
+    def export_data(&block)
+      lines = person.export("me")
+      block ? lines.each(&block) && nil : lines
+    end
+
+    # Deletes everything the deployment holds about the person this client acts for: their tokens,
+    # agents, private conversations, secrets, saved settings, knowledge and workflow runs. Calling it
+    # again removes nothing more.
+    #
+    #   erasure = client.as(current_user.id.to_s).erase_data
+    #   erasure.removed.agents # => 1
+    #
+    # @return [Wardrik::Record] how many of each it removed, under `removed`, and what it kept and
+    #   why, under `kept`
+    def erase_data
+      person.erase("me")
+    end
+
     # Returns an agent, or one of its conversations. Makes no request.
     #
     # @param id [String] the agent's ID or name

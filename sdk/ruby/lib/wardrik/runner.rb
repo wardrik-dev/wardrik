@@ -17,6 +17,8 @@ module Wardrik
     # property as that property, and a list that pages as a Page.
     def call(id, input)
       entry = OPERATIONS.fetch(id)
+      return read_lines(id, input) if entry[:lines]
+
       path, query, body = build_request(id, input)
       answer = @http.request_json(entry[:method], path, query: query, body: body)
       return Page.new(self, id, input, answer) if entry[:page]
@@ -30,6 +32,15 @@ module Wardrik
       path, query, = build_request(id, input)
       after = query.delete("after")
       EventStream.new(@http, path, query: query, after: after, head: -> { read_head(id, input) })
+    end
+
+    # Returns an Enumerator of the lines of JSON that operation `id` answers, each a Record. It
+    # sends the request each time it's iterated, and reads each line as it arrives.
+    def read_lines(id, input)
+      path, query, = build_request(id, input)
+      Enumerator.new do |lines|
+        @http.read_lines(path, query: query) { |line| lines << Record.wrap(line) }
+      end
     end
 
     private

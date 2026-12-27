@@ -5,7 +5,7 @@ import pytest
 
 from wardrik import AsyncWardrik, NotFoundError, Wardrik, WardrikError, new_conversation_id
 
-from .server import Fake, error, event, reply, stream
+from .server import Fake, error, event, lines, reply, stream
 
 AGENT = "/v1/agents/agt_1"
 
@@ -48,6 +48,33 @@ class TestRequests:
         wardrik.as_user("cust_42").agent("agt_1").read()
         people = [each.headers.get("wardrik-user") for each in server.received]
         assert people == [None, "cust_42"]
+
+    def test_export_and_erase_a_persons_data(self, server: Fake, wardrik: Wardrik) -> None:
+        head = {"wardrik_personal_data": 1, "person": "shop/@cust_42"}
+        secret = {"type": "secret", "name": "SHOP_KEY", "kind": "secret"}
+        erasure: dict[str, Any] = {"person": "shop/@cust_42", "removed": {"agents": 1}, "kept": []}
+        server.on("GET", "/v1/owners/me/data", lines(head, secret, {"end": True}))
+        server.on("DELETE", "/v1/owners/me/data", reply(200, erasure))
+
+        person = wardrik.as_user("cust_42")
+        assert list(person.export_data()) == [head, secret]
+        assert person.erase_data() == erasure
+        assert [each.headers.get("wardrik-user") for each in server.received] == ["cust_42"] * 2
+
+    def test_refuse_an_export_without_its_last_line(self, server: Fake, wardrik: Wardrik) -> None:
+        server.on("GET", "/v1/owners/me/data", lines({"wardrik_personal_data": 1}))
+        with pytest.raises(ValueError, match="ended before its last line"):
+            list(wardrik.as_user("cust_42").export_data())
+
+    def test_export_a_persons_data_without_blocking(self, server: Fake) -> None:
+        head = {"wardrik_personal_data": 1}
+        server.on("GET", "/v1/owners/me/data", lines(head, {"end": True}))
+
+        async def read() -> list[Any]:
+            async with AsyncWardrik(server.url, token="wdk_secret") as wardrik:
+                return [line async for line in wardrik.as_user("cust_42").export_data()]
+
+        assert asyncio.run(read()) == [head]
 
     def test_put_input_in_the_path_query_and_body(self, server: Fake, wardrik: Wardrik) -> None:
         server.on("GET", "/v1/agents", reply(200, {"agents": [], "next": None}))

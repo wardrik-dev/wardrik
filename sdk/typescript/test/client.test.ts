@@ -84,6 +84,46 @@ describe("requests", () => {
     );
   });
 
+  test("export a person's data line by line, and erase it", async () => {
+    const lines = [
+      { wardrik_personal_data: 1, person: "shop/@cust_42", exported_at: "2026-12-27T09:00:00Z" },
+      { type: "secret", name: "SHOP_KEY", kind: "secret" },
+      { end: true },
+    ];
+    server.on("GET", "/v1/owners/me/data", (_request, response) => {
+      response.writeHead(200, { "content-type": "application/x-ndjson" });
+      response.write(JSON.stringify(lines[0]) + "\n" + JSON.stringify(lines[1]).slice(0, 10));
+      response.end(JSON.stringify(lines[1]).slice(10) + "\n" + JSON.stringify(lines[2]) + "\n");
+    });
+    const erasure = { person: "shop/@cust_42", removed: { agents: 1 }, kept: [] };
+    server.on("DELETE", "/v1/owners/me/data", (_request, response) => json(response, 200, erasure));
+
+    const person = wardrik.as("cust_42");
+    const read = [];
+    for await (const line of person.exportData()) read.push(line);
+
+    assert.deepEqual(read, lines.slice(0, 2));
+    assert.deepEqual(await person.eraseData(), erasure);
+    assert.deepEqual(
+      server.received.map((request) => [request.method, request.headers["wardrik-user"]]),
+      [
+        ["GET", "cust_42"],
+        ["DELETE", "cust_42"],
+      ],
+    );
+  });
+
+  test("throw when an export ends before its last line", async () => {
+    server.on("GET", "/v1/owners/me/data", (_request, response) => {
+      response.writeHead(200, { "content-type": "application/x-ndjson" });
+      response.end(JSON.stringify({ wardrik_personal_data: 1 }) + "\n");
+    });
+
+    await assert.rejects(async () => {
+      for await (const _line of wardrik.as("cust_42").exportData());
+    }, /ended before its last line/);
+  });
+
   test("send a conversation's operations to its routes, with both IDs encoded", async () => {
     const conversation = "/v1/agents/a%2Fb/conversations/C1%2F1696%20.1234";
     server.on("GET", conversation, (_request, response) =>

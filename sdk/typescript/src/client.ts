@@ -3,7 +3,7 @@ import { Agent, type AgentOptions } from "./agent.ts";
 import type { Handlers, ListenOptions } from "./events.ts";
 import { Http } from "./http.ts";
 import { Operations, type Inputs, type OperationId, type Outputs } from "./operations.ts";
-import type { WardrikEvent } from "./protocol.ts";
+import type { Erasure, PersonalDataLine, WardrikEvent } from "./protocol.ts";
 import { Runner, type CallOptions } from "./runner.ts";
 import { Worker, type ToolDefinition, type WorkOptions } from "./worker.ts";
 
@@ -109,6 +109,40 @@ export class Wardrik extends Operations {
    */
   as(user: string): Wardrik {
     return new Wardrik({ ...this.#options, user });
+  }
+
+  /**
+   * Returns everything the deployment holds about the person this client acts for, one line at a
+   * time. The first line names the person, and each line after it has a `type`, such as
+   * `conversation` or `secret`. A secret's line has its name and kind, never its value.
+   *
+   * Iterating throws a `TypeError` if the export ends before its last line, so a loop that
+   * finishes has read the whole export.
+   *
+   * Integration fragment: `session` is your app's signed-in session.
+   *
+   * ```ts
+   * const lines = [];
+   * for await (const line of wardrik.as(session.userId).exportData()) lines.push(line);
+   * ```
+   */
+  exportData(options: CallOptions = {}): AsyncIterable<PersonalDataLine> {
+    return this.person.export("me", options);
+  }
+
+  /**
+   * Deletes everything the deployment holds about the person this client acts for: their tokens,
+   * agents, private conversations, secrets, saved settings, knowledge and workflow runs. Returns how
+   * many of each it removed, and what it kept and why. Calling it again removes nothing more.
+   *
+   * Integration fragment: `session` is your app's signed-in session.
+   *
+   * ```ts
+   * const { removed, kept } = await wardrik.as(session.userId).eraseData();
+   * ```
+   */
+  eraseData(options: CallOptions = {}): Promise<Erasure> {
+    return this.person.erase("me", options);
   }
 
   /**

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 from .._request import build_request
@@ -18,6 +18,10 @@ class Runner:
     def call(self, id: str, input: Mapping[str, Any]) -> Any:
         """Run the operation `id`, and return its answer."""
         return self.http.call(id, build_request(id, input))
+
+    def read_lines(self, id: str, input: Mapping[str, Any]) -> Iterator[Any]:
+        """Return the lines of JSON that the operation `id` answers, one by one."""
+        return self.http.read_lines(id, build_request(id, input))
 
     def stream_events(self, id: str, input: Mapping[str, Any]) -> EventStream:
         """Follow the log that the operation `id` reads."""

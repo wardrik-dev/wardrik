@@ -37,6 +37,8 @@ export class Runner {
     options: CallOptions = {},
   ): Promise<Outputs[Id]> {
     const entry: Entry = operations[id];
+    if ("lines" in entry) return this.lines(id, input, options);
+
     const { path, query, body } = request(id, input as Fields);
     const answer = await this.http.json<Fields | undefined>(
       entry.method,
@@ -45,6 +47,38 @@ export class Runner {
     );
 
     return ("unwrap" in entry ? answer?.[entry.unwrap] : answer) as Outputs[Id];
+  }
+
+  /**
+   * Returns the lines of JSON that operation `id` answers, one by one, as they arrive. The last line
+   * of the answer, `{"end": true}`, says that the answer is whole, so it isn't returned. If the
+   * answer ends without it, iterating throws a `TypeError`.
+   */
+  lines<Id extends OperationId>(id: Id, input: Inputs[Id], options: CallOptions = {}): Outputs[Id] {
+    return this.#lines(id, input as Fields, options) as unknown as Outputs[Id];
+  }
+
+  async *#lines(id: OperationId, input: Fields, options: CallOptions): AsyncGenerator<Fields> {
+    const entry: Entry = operations[id];
+    const { path, query } = request(id, input);
+    const response = await this.http.send(entry.method, path, { query, signal: options.signal });
+    const decoder = new TextDecoder();
+    let rest = "";
+    let ended = false;
+
+    for await (const part of response.body ?? []) {
+      rest += decoder.decode(part, { stream: true });
+      const complete = rest.split("\n");
+      rest = complete.pop()!;
+
+      for (const text of complete.filter((text) => text !== "")) {
+        const line = JSON.parse(text) as Fields;
+        if (line["end"] === true) ended = true;
+        else yield line;
+      }
+    }
+
+    if (!ended) throw new TypeError(`The answer to ${id} ended before its last line`);
   }
 
   /** Returns an `EventStream` of the streamed operation `id`. */

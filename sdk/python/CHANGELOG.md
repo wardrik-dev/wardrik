@@ -5,6 +5,10 @@
 - `ToolContext.user` is the person's ID as your app names it, as `cust_42`, when the
   worker runs with an app token and the server is wardrik_daemon 0.1.42 or later. A worker that
   runs with a `user:` token gets the whole ID, as `acme/@ana`.
+- `wardrik.as_user(id).export_data()` yields everything the deployment holds about a person, one
+  line at a time, and `erase_data()` deletes it. `person.export` and `person.erase` are the
+  operations underneath.
+  They need wardrik_daemon 0.1.42 or later.
 
 ## 0.1.3 (2026-12-27)
 
