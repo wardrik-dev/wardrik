@@ -10,6 +10,7 @@ Mimic.copy(Wardrik.MCP)
 Mimic.copy(WardrikCore)
 Mimic.copy(Wardrik.Store)
 Mimic.copy(Anubis.Client)
+Mimic.copy(DurableServer.Supervisor)
 
 # The runtime the policy tests run their agents on.
 {:ok, _} =
