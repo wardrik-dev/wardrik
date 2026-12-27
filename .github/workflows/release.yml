@@ -27,8 +27,8 @@ name: Release
 # The SDKs publish to npm, PyPI and RubyGems by trusted publishing, which npmjs.com, pypi.org and
 # rubygems.org allow for this workflow in the environment `release`. For RubyGems,
 # configure-rubygems-credentials trades the job's OIDC token for a key that expires within the hour,
-# so no RubyGems key is stored. The variable RUBYGEMS_OWNER_ID, the ID of the account that owns the
-# gem, is needed only for the gem's first release, through a pending trusted publisher.
+# so no RubyGems key is stored. The variable RUBYGEMS_OWNER, the handle or ID of the account that
+# owns the gem, is needed only for the gem's first release, through a pending trusted publisher.
 
 on:
   push:
@@ -97,7 +97,7 @@ jobs:
       - if: steps.gem.outputs.publish == 'true'
         uses: rubygems/configure-rubygems-credentials@v2.2.0
         with:
-          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
+          owner: ${{ vars.RUBYGEMS_OWNER }}
 
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@latest
