@@ -55,6 +55,12 @@ or bytes at a boundary is where type checks belong.
   example, webhook triggers are their own struct, not schedule triggers with `every: nil`.
 - Don't make a struct field optional to avoid building the value earlier. Build the value where
   all its fields are known.
+- Check each defensive line before you keep it, such as a guard, a fallback clause, a default for
+  a value that is always given, or an `if Code.ensure_loaded?/1` around a required dependency.
+  Ask what input reaches that line. If nothing does, remove the line. If a change needs many
+  defensive branches, the design is wrong: change the types so the bad states can't occur,
+  instead of adding a branch to every caller. Don't copy a guard from nearby code without
+  checking that the reason still holds there.
 
 ### Function shape
 
