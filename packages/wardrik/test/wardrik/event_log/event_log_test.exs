@@ -12,26 +12,6 @@ defmodule Wardrik.EventLogTest do
 
   setup :start_events
 
-  defp count_lookups(fun) do
-    test = self()
-
-    stub(Wardrik.Store, :lookup, fn store, key ->
-      send(test, :lookup)
-      call_original(Wardrik.Store, :lookup, [store, key])
-    end)
-
-    fun.()
-    count_received(:lookup, 0)
-  end
-
-  defp count_received(message, count) do
-    receive do
-      ^message -> count_received(message, count + 1)
-    after
-      0 -> count
-    end
-  end
-
   defp failing_once do
     stub(Wardrik.Store, :put, fn store, key, value, opts ->
       call_original(Wardrik.Store, :put, [store, key, value, opts])
@@ -391,17 +371,6 @@ defmodule Wardrik.EventLogTest do
                Wardrik.EventLog.page(events, ["agt_1"],
                  after: Wardrik.EventLog.head(events, ["agt_1"])
                )
-    end
-
-    test "finds the end of a log it writes in as many reads, however long the log", %{
-      events: events
-    } do
-      few = count_lookups(fn -> Wardrik.EventLog.head(events, [{"agt_1", "C1"}]) end)
-
-      for _n <- 1..40, do: emit_stop(events, {"agt_1", "C1"})
-
-      assert count_lookups(fn -> Wardrik.EventLog.head(events, [{"agt_1", "C1"}]) end) == few
-      assert few <= 2
     end
 
     test "pages through every log an agent covers, and no other agent's", %{events: events} do

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `Wardrik.Store.Adapter` has a new optional callback, `last/3`, that returns the greatest path
+  under a prefix with no `/` after it, and `Wardrik.Store.last/3` and `Wardrik.Store.last?/1`
+  call it. `Wardrik.Store.ETS` and `Wardrik.Store.Ecto` implement it, so the event log finds the
+  end of a log in one read on any node, however long the log is. Before, a node that hadn't
+  written the log read about two keys for each doubling of its length. `Wardrik.Store.EKV` and
+  `Wardrik.Store.S3` don't implement it, because neither can read keys in order from the end, so
+  the event log reads one key at a time there as before.
+
 ## 0.1.29 (2026-12-27)
 
 - `deployment.runtime` reports a node's memory against its container's memory limit, under cgroup

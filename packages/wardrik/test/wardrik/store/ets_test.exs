@@ -1,6 +1,7 @@
 defmodule Wardrik.Store.ETSTest do
   use ExUnit.Case, async: true
   use Wardrik.Store.Conformance
+  use Wardrik.Store.LastConformance
 
   setup_all do
     store = Wardrik.Store.ETS.new(name: __MODULE__)

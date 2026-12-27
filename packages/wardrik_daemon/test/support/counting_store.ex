@@ -47,6 +47,12 @@ defmodule WardrikDaemon.Test.CountingStore do
   end
 
   @impl true
+  def last(name, prefix, opts) do
+    count()
+    ETS.last(name, prefix, opts)
+  end
+
+  @impl true
   def lookup_many(name, paths) do
     count()
 

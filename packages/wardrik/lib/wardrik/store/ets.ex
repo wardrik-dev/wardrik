@@ -66,6 +66,36 @@ defmodule Wardrik.Store.ETS do
         do: {path, vsn}
   end
 
+  @doc """
+  Walks the table back from `:before`, or from past the last path under `prefix`, and returns the
+  first path it meets with no `/` after `prefix`.
+  """
+  @impl Wardrik.Store.Adapter
+  def last(name, prefix, opts) do
+    past = prefix <> <<255>>
+
+    upper =
+      opts
+      |> Keyword.get(:before, past)
+      |> min(past)
+
+    name
+    |> :ets.prev(upper)
+    |> Stream.unfold(fn
+      :"$end_of_table" -> nil
+      path -> {path, :ets.prev(name, path)}
+    end)
+    |> Stream.take_while(&String.starts_with?(&1, prefix))
+    |> Enum.find(&direct?(&1, prefix))
+  end
+
+  defp direct?(path, prefix) do
+    path
+    |> binary_part(byte_size(prefix), byte_size(path) - byte_size(prefix))
+    |> String.contains?("/")
+    |> Kernel.not()
+  end
+
   defp first_at_or_after(name, prefix) do
     if :ets.member(name, prefix), do: prefix, else: :ets.next(name, prefix)
   end

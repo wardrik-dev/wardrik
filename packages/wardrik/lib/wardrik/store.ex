@@ -199,6 +199,39 @@ defmodule Wardrik.Store do
     end
   end
 
+  @doc """
+  Returns the greatest of the scope's keys that starts with `prefix` and has no `/` after it, or
+  `nil`. Keys compare byte by byte, so zero-padded numbers sort in order.
+
+      Wardrik.Store.last(store, "events/agt_1/", before: "events/agt_1/:")
+
+  You can call it only on a store whose adapter implements `c:Wardrik.Store.Adapter.last/3`.
+  Check `last?/1` once, where the store is first given, and choose another way to find the key
+  where it returns `false`.
+
+  ## Options
+
+    * `:before` - a key the result sorts before.
+  """
+  @spec last(t(), String.t(), before: key()) :: key() | nil
+  def last(%__MODULE__{adapter: adapter, config: config} = store, prefix, opts \\ [])
+      when is_binary(prefix) do
+    root = path(store, "")
+    bounds = for {:before, key} <- opts, do: {:before, root <> key}
+
+    config
+    |> adapter.last(root <> prefix, bounds)
+    |> strip_root(root)
+  end
+
+  @doc "Returns whether the store's adapter implements `c:Wardrik.Store.Adapter.last/3`."
+  @spec last?(t()) :: boolean()
+  def last?(%__MODULE__{adapter: adapter}),
+    do: Code.ensure_loaded?(adapter) and function_exported?(adapter, :last, 3)
+
+  defp strip_root(nil, _root), do: nil
+  defp strip_root(path, root), do: String.replace_prefix(path, root, "")
+
   @doc false
   @spec list_paths(t()) :: [{String.t(), vsn()}]
   def list_paths(%__MODULE__{adapter: adapter, config: config} = store) do

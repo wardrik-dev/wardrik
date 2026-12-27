@@ -534,6 +534,7 @@ defmodule Wardrik.EventLog do
       sinks: Keyword.fetch!(opts, :sinks),
       retries: Keyword.fetch!(opts, :retries),
       heads: Module.concat(name, "Heads"),
+      search: Log.choose_search(store),
       group: Module.concat(name, "Group")
     }
 
@@ -641,13 +642,17 @@ defmodule Wardrik.EventLog do
 
   defp keep(settings, log, cloud_event) do
     settings.retries
-    |> Retry.run(fn -> Log.append(settings.store, log, cloud_event, heads: settings.heads) end,
+    |> Retry.run(fn -> write_event(settings, log, cloud_event) end,
       transient: &transient/1,
       announce: &announce(log, cloud_event, &1)
     )
     |> take_answer()
     |> publish_kept(settings, log, cloud_event)
   end
+
+  defp write_event(settings, log, cloud_event),
+    do:
+      Log.append(settings.store, log, cloud_event, heads: settings.heads, search: settings.search)
 
   defp transient({:error, :conflict}), do: nil
   defp transient({:error, reason}), do: reason
