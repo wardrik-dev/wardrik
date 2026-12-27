@@ -25,6 +25,10 @@ defmodule WardrikCore.Retry do
     * A model call that raised, such as on a timeout, a rate limit or a 5xx. Not a 4xx other than
       408, 425 and 429.
     * A tool call that raised, crashed or timed out, if its tool is `idempotent` or `read_only`.
+    * Any tool call that raised `Wardrik.Tool.UnavailableError`, because it didn't run.
+    * A tool call resumed or carried on after a restart whose tool isn't offered yet, such as a
+      worker's tool before the worker connects again. The agent lists its tools again before each
+      try.
 
   A tool should return `{:error, reason}` when a retry won't help, and raise when it might.
   """

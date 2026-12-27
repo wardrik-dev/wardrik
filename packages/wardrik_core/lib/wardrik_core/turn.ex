@@ -25,7 +25,7 @@ defmodule WardrikCore.Turn do
   @spec run(Context.t()) :: Wardrik.Middleware.result()
   def run(%Context{} = context) do
     context
-    |> with_tools()
+    |> ToolRunner.load_tools()
     |> Context.run(:turn, fn context -> loop(context, context.max_rounds) end)
   end
 
@@ -34,21 +34,25 @@ defmodule WardrikCore.Turn do
   """
   @spec resume(Context.t(), Resume.t()) :: Wardrik.Middleware.result()
   def resume(%Context{} = context, %Resume{} = resume) do
-    context = %{with_tools(context) | resume: resume}
+    loaded = ToolRunner.load_tools(context)
+    context = %{loaded | resume: resume}
     Context.run(context, :turn, fn context -> reenter(context, resume) end)
   end
 
   @doc """
   Carries on a turn lost while its tools ran, from the checkpoint it saved. The context holds the
   turn's messages as the checkpoint saved them. Each call may already have run. A call whose tool
-  is safe to repeat, `read_only` or `idempotent`, is repeated. Any other parks as `:in_doubt`.
+  is safe to repeat, `read_only` or `idempotent`, is repeated. Any other parks as `:in_doubt`. A
+  call whose tool isn't offered yet, such as a worker's before the worker connects again, is tried
+  again as the agent's `:retries` allow.
   """
   @spec recover(Context.t(), map()) :: Wardrik.Middleware.result()
   def recover(%Context{} = context, %{calls: calls, rounds: rounds} = checkpoint) do
     metadata = Map.merge(context.metadata, checkpoint.metadata)
+    loaded = ToolRunner.load_tools(context)
 
     context = %{
-      with_tools(context)
+      loaded
       | metadata: metadata,
         private: checkpoint.private,
         span: checkpoint.span,
@@ -109,16 +113,6 @@ defmodule WardrikCore.Turn do
     Enum.map(results, fn {call, outcome} ->
       {call, Map.get(rerun_outcomes, call.id, outcome)}
     end)
-  end
-
-  defp with_tools(context) do
-    tools =
-      Enum.flat_map(context.capabilities, fn entry ->
-        {module, opts} = Context.entry(entry)
-        module.tools(context, opts)
-      end)
-
-    %{context | tools: tools}
   end
 
   defp loop(_context, 0), do: {:error, :max_rounds}
@@ -239,10 +233,12 @@ defmodule WardrikCore.Turn do
   end
 
   defp carry_on(context, results, rounds) do
-    answered = append_messages(context, ToolRunner.messages(results, context.tools))
+    loaded = ToolRunner.load_tools(context)
+    messages = ToolRunner.messages(results, context.tools ++ loaded.tools)
+    answered = append_messages(loaded, messages)
 
     case Context.direct_call(answered) do
-      nil -> loop(with_tools(answered), less(rounds))
+      nil -> loop(answered, less(rounds))
       _call -> {:ok, answered}
     end
   end

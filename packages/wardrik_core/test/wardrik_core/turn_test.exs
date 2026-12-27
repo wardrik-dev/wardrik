@@ -27,6 +27,27 @@ defmodule WardrikCore.TurnTest do
     def call(context, next, _opts), do: next.(context)
   end
 
+  defmodule Late do
+    @behaviour Wardrik.Capability
+
+    @impl true
+    def tools(_context, offered) do
+      case Agent.get_and_update(offered, &{&1, &1 + 1}) do
+        0 -> []
+        _asked -> [late()]
+      end
+    end
+
+    defp late do
+      Wardrik.Tool.new!(
+        name: "late",
+        description: "late",
+        run: fn _args, _context -> {:ok, "ran"} end,
+        annotations: [idempotent: true, labels: ["outside"]]
+      )
+    end
+  end
+
   defmodule Named do
     @behaviour Wardrik.Capability
 
@@ -538,6 +559,21 @@ defmodule WardrikCore.TurnTest do
       end)
 
       assert {:ok, _context} = Turn.recover(context, checkpoint(context, "lookup"))
+    end
+
+    test "recover/2 runs a call whose tool is offered only after the turn starts, with its labels",
+         %{context: context} do
+      {:ok, offered} = Agent.start_link(fn -> 0 end)
+      context = %{context | capabilities: [{Late, offered}], retries: [max_wait: 0]}
+
+      expect(ReqLLM, :stream_text, fn _, messages, _ ->
+        assert %{role: :tool, tool_call_id: "1", metadata: %{labels: ["outside"]}} =
+                 List.last(messages)
+
+        {:ok, answer("done")}
+      end)
+
+      assert {:ok, _context} = Turn.recover(context, checkpoint(context, "late"))
     end
 
     test "a call in doubt runs again when a person approves", %{context: context} do

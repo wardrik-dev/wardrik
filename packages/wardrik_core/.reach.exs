@@ -25,6 +25,7 @@
       "Wardrik.Tool",
       "Wardrik.Tool.Group",
       "Wardrik.Tool.Name",
+      "Wardrik.Tool.UnavailableError",
       "Wardrik.ToolCall",
       "Wardrik.ToolGroups"
     ]

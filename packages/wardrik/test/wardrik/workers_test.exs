@@ -252,7 +252,7 @@ defmodule Wardrik.WorkersTest do
     Process.unlink(refusing)
     Process.exit(refusing, :kill)
 
-    assert_raise Wardrik.Workers.UnavailableError,
+    assert_raise Wardrik.Tool.UnavailableError,
                  "No worker offers lookup now, so it didn't run.",
                  fn ->
                    tool.run.(%{}, context)
@@ -377,6 +377,36 @@ defmodule Wardrik.WorkersTest do
 
     assert_receive {:called, "lookup", _arguments, %{"idempotencyKey" => "call_1"}}
     assert %{"data" => %{"status" => "ok"}} = until_completed()
+  end
+
+  test "runs an approved call once its worker connects again, though it may not run twice",
+       %{fake: fake, wardrik: wardrik, scope: scope} do
+    changing = %{@lookup | "annotations" => %{}}
+    first = worker(wardrik, "acme/@shop", ["acme"], [changing])
+
+    answers(fake, [
+      calling([call("call_1", "workers__lookup", %{"order" => "A1"})]),
+      answer("Shipped.")
+    ])
+
+    agent = define(scope, "acme/reconnected")
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Where's A1?")
+
+    assert %{"data" => %{"interrupts" => [%{"reason" => "tool_approval"}]}} =
+             until("wardrik.run.interrupted")
+
+    ref = Process.monitor(first)
+    Process.unlink(first)
+    Process.exit(first, :kill)
+    assert_receive {:DOWN, ^ref, :process, ^first, :killed}
+
+    {:ok, _decided} = Wardrik.Agent.approve(scope, agent: agent, interrupt: "call_1")
+    until("wardrik.tool_call.retrying")
+    worker(wardrik, "acme/@shop", ["acme"], [changing], fn _call -> @shipped end)
+
+    assert_receive {:called, "lookup", _arguments, %{"idempotencyKey" => "call_1"}}, 10_000
+    assert %{"data" => %{"status" => "ok"}} = until_completed()
+    refute_received {:called, "lookup", _arguments, _meta}
   end
 
   defp until_completed do

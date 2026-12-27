@@ -33,6 +33,28 @@ defmodule WardrikCore.ToolRunnerTest do
     end
   end
 
+  defmodule Later do
+    @behaviour Wardrik.Capability
+
+    @impl true
+    def tools(_context, offered: offered) do
+      case Agent.get_and_update(offered, &{&1, &1 + 1}) do
+        0 -> []
+        _asked -> [later()]
+      end
+    end
+
+    defp later do
+      Wardrik.Tool.new!(
+        name: "later",
+        description: "later",
+        schema: [],
+        run: fn _args, %Context{step: {:tool_call, call}} -> {:ok, call.id} end,
+        annotations: [idempotent: true]
+      )
+    end
+  end
+
   setup do
     tools = [
       tool("echo", fn %{text: text}, _context -> {:ok, text} end),
@@ -126,6 +148,40 @@ defmodule WardrikCore.ToolRunnerTest do
       assert [{_, {:error, %RuntimeError{message: "blip"}}}] =
                run(with_tool(context, changing), [call("2", "flaky")])
 
+      refute_received {:retrying, _metadata}
+    end
+
+    test "runs any call again whose tool raised that it didn't run",
+         %{context: context, tries: tries} do
+      unavailable = fn -> raise Wardrik.Tool.UnavailableError, "No worker is connected." end
+      waiting = flaky(tries, unavailable, [])
+
+      assert [{_, {:ok, "done"}}] = run(with_tool(context, waiting), [call("1", "flaky")])
+      assert_receive {:retrying, %{call: %{id: "1"}, attempt: 1}}
+      assert Agent.get(tries, & &1) == 3
+    end
+
+    test "runs a resumed call once its tool is offered again", %{context: context} do
+      {:ok, offered} = Agent.start_link(fn -> 0 end)
+      context = %{context | capabilities: [{Later, offered: offered}]}
+      resume = %{"1" => %Wardrik.Resume{reason: :in_doubt, input: %{}}}
+
+      assert [{_, {:ok, "1"}}] = run(context, [call("1", "later")], resume: resume)
+      assert_receive {:retrying, %{call: %{id: "1"}, reason: %Wardrik.Tool.UnavailableError{}}}
+    end
+
+    test "answers a resumed call whose tool is never offered", %{context: context} do
+      context = %{context | retries: [attempts: 1, max_wait: 0]}
+      resume = %{"1" => %Wardrik.Resume{reason: :in_doubt, input: %{}}}
+
+      assert [{_, {:error, %Wardrik.Tool.UnavailableError{message: message}}}] =
+               run(context, [call("1", "gone")], resume: resume)
+
+      assert message == "gone isn't offered now, so it didn't run."
+    end
+
+    test "answers a call to a tool nobody offers at once", %{context: context} do
+      assert [{_, {:error, "Unknown tool: invented"}}] = run(context, [call("1", "invented")])
       refute_received {:retrying, _metadata}
     end
 

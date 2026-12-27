@@ -25,7 +25,10 @@ defmodule Wardrik.MCP do
     * A server that's down offers no tools and is retried, up to a minute between tries.
     * Tools carry the server's hints as `Wardrik.Tool` annotations. A tool is `gated` unless
       it's read-only.
-    * A transient failure raises `Wardrik.MCP.UnavailableError`, so the tool runner can retry.
+    * A server that can't be reached before a call is sent raises `Wardrik.Tool.UnavailableError`.
+      The call didn't run, so it's retried whatever the tool's hints.
+    * A server that fails transiently while it runs a call raises `Wardrik.MCP.UnavailableError`.
+      The call may have run, so it's retried only if the tool is read-only or idempotent.
     * An error the tool returns reaches the model as the call's error.
     * An HTTP connection that sat idle for 10 seconds isn't reused, because proxies and servers
       close idle connections, and a request sent on a closed one fails.
@@ -207,6 +210,9 @@ defmodule Wardrik.MCP do
 end
 
 defmodule Wardrik.MCP.UnavailableError do
-  @moduledoc "Raised when an MCP server fails transiently. A retry may succeed."
+  @moduledoc """
+  Raised when an MCP server fails transiently while it runs a call. The call may have run, so it's
+  retried only if the tool is read-only or idempotent.
+  """
   defexception [:message]
 end

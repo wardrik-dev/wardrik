@@ -124,6 +124,9 @@ a cluster, the agent resumes from the saved round. Completed calls replay their 
   `idempotent` worker tools.
 - Any other call waits for approval, with the message "This call may have run, but its answer was
   lost."
+- A call whose tool isn't offered yet, such as a worker's tool before the worker connects again,
+  is tried again as the agent's `retries` allow. If the call may have run, it still waits for
+  approval once its tool is back.
 - Each call has a stable idempotency key. Pass it to services that accept one.
 
 <Tabs syncKey="language">
