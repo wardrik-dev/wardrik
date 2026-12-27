@@ -1093,7 +1093,7 @@ export interface Inputs {
     limit?: number | undefined;
     /** Return the items before the item with this ID, to read older pages. */
     before?: string | undefined;
-    /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. */
+    /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. With before, it returns the items that both allow. */
     through?: string | undefined;
     /** The conversation to act on. The agent's own history where left out. */
     conversation?: string | undefined;
@@ -1897,7 +1897,7 @@ export class AgentOperations {
       limit?: number | undefined;
       /** Return the items before the item with this ID, to read older pages. */
       before?: string | undefined;
-      /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. */
+      /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. With before, it returns the items that both allow. */
       through?: string | undefined;
     } = {},
     options: CallOptions = {},
@@ -1917,7 +1917,7 @@ export class AgentOperations {
     input: {
       /** The most items to return: the newest ones. Without it, every item. */
       limit?: number | undefined;
-      /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. */
+      /** Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. With before, it returns the items that both allow. */
       through?: string | undefined;
     } = {},
     options: StreamOptions = {},

@@ -203,7 +203,7 @@ defmodule Wardrik.Operations.Agent do
   With `"limit"`, it returns that many of the newest items, and `"more"` says whether older items
   remain. With `"before"`, an item ID, it returns the items before that item. With `"through"`, an
   item ID, it returns that item and the items before it, so `"through": "run-1", "limit": 1`
-  returns the run alone.
+  returns the run alone. With both, it returns the items that both allow.
   """
   @spec timeline(Wardrik.Scope.t(), map()) :: {:ok, map()}
   def timeline(scope, input) do

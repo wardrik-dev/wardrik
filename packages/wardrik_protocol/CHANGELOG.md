@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The `through` parameter of `agent.timeline` is described with `before`: a read with both returns
+  the items that both allow.
 - `agent.calls` is described as returning an empty list while the agent is asleep. Before, it was
   described as returning `not_found`.
 

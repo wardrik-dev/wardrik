@@ -655,7 +655,7 @@ Each step of a run is `thinking`, `text` or `tool`. A `tool` step has `name`, `a
 | --- | --- | --- |
 | `limit` | integer | the most items to return, the newest ones. Without it, every item |
 | `before` | string | an item ID: return the items before that item, to read older pages |
-| `through` | string | an item ID: return that item and the items before it. With `limit=1`, it returns that item alone, such as one run as `run-<ID>` |
+| `through` | string | an item ID: return that item and the items before it. With `limit=1`, it returns that item alone, such as one run as `run-<ID>`. With `before`, it returns the items that both allow, so the older of the two items decides where the page starts |
 
 ```sh
 curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline?through=run-0af7c&limit=1" \

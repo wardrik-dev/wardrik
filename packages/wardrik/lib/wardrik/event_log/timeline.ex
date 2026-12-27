@@ -88,8 +88,9 @@ defmodule Wardrik.EventLog.Timeline do
 
   The page holds the newest items, up to `:limit` of them. With `:before`, an item ID, it holds the
   items before that item. With `:through`, an item ID, it holds that item and the items before it,
-  so `through: "run-1", limit: 1` holds the run alone. An ID the timeline doesn't have gives an
-  empty page.
+  so `through: "run-1", limit: 1` holds the run alone. With both, it holds the items that both
+  allow, so the older of the two bounds decides where the page starts. An ID the timeline doesn't
+  have gives an empty page.
 
       {items, more?} = Wardrik.EventLog.Timeline.page(timeline, limit: 30)
       {older, more?} = Wardrik.EventLog.Timeline.page(timeline, limit: 30, before: "msg_1")
@@ -98,10 +99,8 @@ defmodule Wardrik.EventLog.Timeline do
   def page(%__MODULE__{items: items, order: order}, opts) do
     opts = Keyword.validate!(opts, [:limit, :before, :through])
 
-    newest =
-      order
-      |> drop_until(opts[:before])
-      |> drop_newer(opts[:through])
+    bounded = [drop_until(order, opts[:before]), drop_newer(order, opts[:through])]
+    newest = Enum.min_by(bounded, &length/1)
 
     {kept, older} = Enum.split(newest, opts[:limit] || length(newest))
 
@@ -119,8 +118,8 @@ defmodule Wardrik.EventLog.Timeline do
 
   It takes events until it has passed the start of the item `:before`, then the starts of `:limit`
   items and one more, so that `page/2` knows whether older items remain. With `:through`, the start
-  of that item counts as the first of them. It stops early where the
-  conversation was cleared. Without `:limit`, it takes every event. An item's later events, such as
+  of that item counts as the first of them. With both, it counts from whichever of the two items
+  started first. It stops early where the conversation was cleared. Without `:limit`, it takes every event. An item's later events, such as
   the end of a run, can come after newer items start, so it keeps every event newer than the
   oldest item it takes.
 
@@ -131,7 +130,7 @@ defmodule Wardrik.EventLog.Timeline do
   def take_page(events, opts) do
     opts = Keyword.validate!(opts, [:limit, :before, :through])
     wanted = if opts[:limit], do: opts[:limit] + 1, else: :all
-    seeking = {opts[:before], opts[:through], wanted}
+    seeking = {bounds(opts[:before], opts[:through]), wanted}
 
     events
     |> Enum.reduce_while({[], seeking}, &take_event/2)
@@ -147,25 +146,34 @@ defmodule Wardrik.EventLog.Timeline do
     end
   end
 
+  defp bounds(before, through) do
+    [before: before, through: through]
+    |> Enum.uniq_by(&elem(&1, 1))
+    |> Enum.filter(&elem(&1, 1))
+  end
+
   defp seek(_seeking, %{"type" => "wardrik.conversation.cleared"}), do: :done
-  defp seek({nil, nil, wanted}, event), do: count_start(wanted, start_of(event))
+  defp seek({[], wanted}, event), do: count_start(wanted, start_of(event))
 
-  defp seek({nil, through, wanted}, event) do
-    if start_of(event) == through,
-      do: count_start(wanted, through),
-      else: {nil, through, wanted}
+  defp seek({bounds, wanted}, event) do
+    event
+    |> start_of()
+    |> pass_bound(bounds, wanted)
   end
 
-  defp seek({before, through, wanted}, event) do
-    if start_of(event) == before,
-      do: {nil, nil, wanted},
-      else: {before, through, wanted}
+  defp pass_bound(start, bounds, wanted) do
+    case List.keytake(bounds, start, 1) do
+      nil -> {bounds, wanted}
+      {{:before, _id}, []} -> {[], wanted}
+      {{:through, id}, []} -> count_start(wanted, id)
+      {_bound, bounds} -> {bounds, wanted}
+    end
   end
 
-  defp count_start(wanted, nil), do: {nil, nil, wanted}
-  defp count_start(:all, _item), do: {nil, nil, :all}
+  defp count_start(wanted, nil), do: {[], wanted}
+  defp count_start(:all, _item), do: {[], :all}
   defp count_start(1, _item), do: :done
-  defp count_start(wanted, _item), do: {nil, nil, wanted - 1}
+  defp count_start(wanted, _item), do: {[], wanted - 1}
 
   defp start_of(%{
          "type" => "wardrik.message.created",

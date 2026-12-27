@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A timeline read with both `before` and `through` returns the items that both allow, so the older
+  of the two items decides where the page starts. Before, `Wardrik.EventLog.Timeline.page/2`
+  returned an empty page when the `through` item was newer than the `before` item, and
+  `Wardrik.EventLog.Timeline.take_page/2` ignored `through`.
 - In a cluster, following a workflow run no longer misses a change that another node makes just
   after the follow starts. `Wardrik.Workflows.Engine.subscribe/2` now returns once every node lists
   the subscription, as `Wardrik.EventLog.subscribe/2` does, and the nodes list one in about 0.1 ms.

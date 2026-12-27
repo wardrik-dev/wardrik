@@ -503,6 +503,40 @@ defmodule Wardrik.EventLog.ViewsTest do
       assert Timeline.take_page(newest_first, []) == Enum.reverse(newest_first)
     end
 
+    test "keeps the items that both :before and :through allow, in take_page/2 and page/2 alike" do
+      newest_first =
+        ~w(m1 m2 m3 m4 m5)
+        |> Enum.map(fn id ->
+          event("message.created", %{
+            "message" => %{
+              "id" => id,
+              "role" => "user",
+              "parts" => [%{"type" => "text", "content" => id}]
+            }
+          })
+        end)
+        |> Enum.reverse()
+
+      read = fn opts ->
+        {items, more} =
+          newest_first
+          |> Timeline.take_page(opts)
+          |> View.fold(Timeline)
+          |> Timeline.page(opts)
+
+        {Enum.map(items, & &1.text), more}
+      end
+
+      assert read.(limit: 2) == {~w(m4 m5), true}
+      assert read.(limit: 2, before: "msg-m4") == {~w(m2 m3), true}
+      assert read.(limit: 2, through: "msg-m4") == {~w(m3 m4), true}
+      assert read.(limit: 2, before: "msg-m4", through: "msg-m5") == {~w(m2 m3), true}
+      assert read.(limit: 2, before: "msg-m5", through: "msg-m3") == {~w(m2 m3), true}
+      assert read.(limit: 2, before: "msg-m3", through: "msg-m3") == {~w(m1 m2), false}
+      assert read.(before: "msg-m4", through: "msg-m2") == {~w(m1 m2), false}
+      assert read.(limit: 2, before: "gone", through: "msg-m3") == {[], false}
+    end
+
     test "waits on a person, and runs on once they answer" do
       timeline =
         View.fold(
