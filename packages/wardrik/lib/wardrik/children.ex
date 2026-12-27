@@ -6,6 +6,7 @@ defmodule Wardrik.Children do
       rest_for_one                the store, then everything else
         one_for_one Parts
           one_for_one Services    the vault, OAuth, MCP servers, tool workers, notices, failures
+            rest_for_one Workers  the workers' group, then this node's index of their offers
           rest_for_one Runtime    the event log, the agents, then Followers
             one_for_one Followers triggers, the sleeper, channels, added channels, listeners,
                                 delegation, the conversations' recorder, workflows
@@ -152,7 +153,14 @@ defmodule Wardrik.Children do
        wardrik.triggers}
   end
 
-  defp workers(wardrik), do: {Group, name: Wardrik.Workers.group(wardrik), log: false}
+  defp workers(wardrik) do
+    children = [
+      {Group, name: Wardrik.Workers.group(wardrik), log: false},
+      {Wardrik.Workers.Index, wardrik}
+    ]
+
+    supervisor(wardrik, Workers, children, :rest_for_one)
+  end
 
   defp channels(wardrik) do
     for {name, {module, opts}} <- wardrik.channels do
