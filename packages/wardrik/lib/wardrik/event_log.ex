@@ -69,6 +69,7 @@ defmodule Wardrik.EventLog do
 
   @default_limit 100
   @max_limit 500
+  @heads_timeout :timer.seconds(5)
 
   @start_options NimbleOptions.new!(
                    name: [type: :atom, required: true, doc: "The registered event log name."],
@@ -473,6 +474,43 @@ defmodule Wardrik.EventLog do
       end
 
     %{events: changes, next: next}
+  end
+
+  @doc """
+  Deletes the logs `resources` names, with every event in them, from the store.
+
+      :ok = Wardrik.EventLog.delete(MyApp.Events, ["agt_1"])
+      :ok = Wardrik.EventLog.delete(MyApp.Events, [{"agt_2", "C1"}])
+
+    * An agent ID deletes the agent's main log and the log of each of its conversations.
+    * Each node in the cluster forgets what it counted of the logs, so a log written again
+      starts at sequence 1.
+    * Subscribers aren't told. Stop the agent before deleting its logs, or its next event starts
+      a new log.
+    * The audit isn't changed. It keeps who changed what until retention drops it.
+  """
+  @spec delete(atom(), resources()) :: :ok | {:error, term()}
+  def delete(events, resources) do
+    settings = settings(events)
+
+    logs =
+      resources
+      |> Enum.flat_map(&expand_log(settings.store, &1))
+      |> Enum.uniq()
+
+    deleted = Enum.map(logs, &Log.delete(settings.store, &1))
+    forget_heads(settings, logs)
+    Enum.find(deleted, :ok, &match?({:error, _reason}, &1))
+  end
+
+  defp expand_log(store, agent) when is_binary(agent), do: Log.logs(store, agent)
+  defp expand_log(_store, {_agent, _conversation} = log), do: [log]
+
+  defp forget_heads(settings, logs) do
+    keys = Enum.flat_map(logs, &[{:activity, &1} | Log.head_keys(settings.store, &1)])
+    nodes = [node() | Node.list()]
+    _results = :erpc.multicall(nodes, Heads, :drop, [settings.heads, keys], @heads_timeout)
+    :ok
   end
 
   @doc "Drops events and audit changes written before `cutoff`. Runs hourly."

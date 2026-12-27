@@ -94,12 +94,14 @@ older messages instead of the messages. To delete these, follow [Delete data](#d
 | a secret | `wardrik vault rm NAME` |
 | an API token | `wardrik token revoke ID` |
 
-`wardrik agent rm` removes the agent's definition, its triggers, its files, its conversations and
-their records. You can't remove an agent that a file in `agents/` defines. Delete the file, then run
-`wardrik reload`.
+`wardrik agent rm` removes the agent's definition, its triggers, its files, its conversations, their
+records and their events. The audit keeps the entry that says who removed the agent until the
+retention period ends. You can't remove an agent that a file in `agents/` defines. Delete the file,
+then run `wardrik reload`.
 
-You can't delete events one by one. The daemon deletes events when the retention period ends. To
-delete them sooner, set a shorter `retention`.
+You can't delete events one by one. The daemon deletes an agent's events when you remove the agent,
+and deletes every other event when the retention period ends. To delete events sooner, set a
+shorter `retention`.
 
 `wardrik dump` writes everything in the store to one file, including conversations and files.
 Secrets stay encrypted in a dump, because the vault key isn't in it. Keep dumps as private as the

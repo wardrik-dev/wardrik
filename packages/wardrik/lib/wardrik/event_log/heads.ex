@@ -44,6 +44,21 @@ defmodule Wardrik.EventLog.Heads do
     end
   end
 
+  @doc """
+  Removes `keys` from the table `heads`, so the next read counts from the store again. Returns
+  `:ok`, and `:ok` on a node that doesn't run the table.
+  """
+  @spec drop(atom(), [term()]) :: :ok
+  def drop(heads, keys) do
+    drop_from(:ets.whereis(heads), keys)
+  end
+
+  defp drop_from(:undefined, _keys), do: :ok
+
+  defp drop_from(table, keys) do
+    Enum.each(keys, &:ets.delete(table, &1))
+  end
+
   defp current(heads, key, initial) do
     case :ets.lookup(heads, key) do
       [{^key, version, value}] -> {version, value}

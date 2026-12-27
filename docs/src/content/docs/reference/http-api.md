@@ -278,7 +278,8 @@ Returns the agent, as [Read an agent](#read-an-agent) does.
 
 `DELETE /v1/agents/{agent}`
 
-Stops the agent and deletes its conversation, definition and triggers. Returns `204`.
+Stops the agent and deletes its conversations, their events, its files, its definition and its
+triggers. Returns `204`.
 
 ```sh
 curl -X DELETE $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WARDRIK_TOKEN"

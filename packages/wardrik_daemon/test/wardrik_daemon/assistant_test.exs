@@ -105,6 +105,17 @@ defmodule WardrikDaemon.AssistantTest do
              )
   end
 
+  test "forgetting a worker removes its record, so nothing of it is left", context do
+    aide = id(context, "acme", "assistant")
+    create(context, aide, @worker)
+    worker = id(context, "acme", "rivals-watch")
+
+    {:ok, nil} = Wardrik.run(context.admin, "agent.forget", %{"agent" => worker})
+
+    assert AgentRecords.fetch(context.daemon_store, worker) == :error
+    assert AgentRecords.fetch_by_name(context.daemon_store, "acme", "rivals-watch") == :error
+  end
+
   # acme's binding names an aide, but growth's aide is no agent of acme.
   test "an assistant can't make a worker in an org it isn't bound in", context do
     aide = id(context, "growth", "aide")

@@ -64,6 +64,14 @@ defmodule Wardrik.Spending do
     end)
   end
 
+  @doc "Deletes what the agent `id` spent, as when it's forgotten."
+  @spec delete(Wardrik.t(), String.t()) :: :ok | {:error, term()}
+  def delete(wardrik, id) do
+    wardrik
+    |> store()
+    |> Wardrik.Store.delete(key(id))
+  end
+
   defp compute_gain(before, measured) do
     Map.new([:input_tokens, :output_tokens, :usd], fn key ->
       {key, Map.get(measured, key, 0) - Map.get(before, key, 0)}

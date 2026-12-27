@@ -56,6 +56,19 @@ defmodule Wardrik.Store.DurablePagesConformance do
           assert [] = Wardrik.Store.keys(pages, key <> "/")
         end
 
+        test "deletes a state's note with the state", %{store: store} = context do
+          key = unique_key(context)
+          {:ok, %{state: backend}} = Durable.init_backend(store: store)
+          durable = Wardrik.Store.scope(store, "durable")
+          {:ok, _vsn} = Wardrik.Store.put(durable, key, %{"vsn" => 1, "meta" => "x"})
+
+          capture_log(fn -> Durable.note(store, key, "it can't be read") end)
+          assert {:ok, _why} = Durable.fetch_unreadable_reason(store, key)
+
+          assert :ok = Durable.delete_object(backend, key)
+          assert :error = Durable.fetch_unreadable_reason(store, key)
+        end
+
         test "can't read a state whose pages are missing",
              %{store: store, backend: backend} = context do
           key = unique_key(context)

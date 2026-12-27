@@ -47,6 +47,12 @@
   later 0.x release removes the adapter.
 - An agent's worker tools are chosen in time that grows with the number of offers, not with its
   square.
+- Forgetting an agent deletes its event logs, the events of every one of its conversations, what it
+  spent, and the questions other agents asked it and it hadn't answered. Before, the events stayed
+  until retention dropped them. The audit still keeps who forgot the agent until retention drops
+  it. `Wardrik.EventLog.delete/2` deletes logs, and each node in the cluster forgets what it counted
+  of them.
+- Deleting an agent's saved state also deletes the note that says why the state couldn't be read.
 
 ## 0.1.28 (2026-12-27)
 
