@@ -136,6 +136,33 @@ defmodule Wardrik.EventLog.ViewsTest do
       assert [%{"interrupts" => [%{"id" => "model"}]}] = parked["doing"]
     end
 
+    test "forgets the calls a stopped process was running, and keeps the calls a parked run waits on" do
+      stopped =
+        View.fold(
+          [
+            event("run.started", run()),
+            event("tool_call.started", tool("a")),
+            event("agent.stopped", %{"agent" => %{"id" => "agt_1"}})
+          ],
+          Activity
+        )
+
+      assert stopped["doing"] == []
+
+      parked =
+        View.fold(
+          [
+            event("run.started", run()),
+            event("run.interrupted", %{"interrupts" => [%{"id" => "model"}]}),
+            event("agent.stopped", %{"agent" => %{"id" => "agt_1"}}),
+            event("agent.started", %{"status" => "parked"})
+          ],
+          Activity
+        )
+
+      assert [%{"interrupts" => [%{"id" => "model"}]}] = parked["doing"]
+    end
+
     test "keeps its time when nothing it does changes" do
       activity = View.fold([event("step.started", %{"step" => %{"name" => "plan"}})], Activity)
 
