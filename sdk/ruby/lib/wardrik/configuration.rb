@@ -89,7 +89,7 @@ module Wardrik
     #
     # @return [Wardrik::Client]
     def client
-      @client ||= Client.new(url: config.url, token: config.token, name: config.name)
+      @client ||= Client.new(url: config.url, token: config.token, name: config.name, default_tools: -> { config.tools })
     end
 
     # @return [Logger]

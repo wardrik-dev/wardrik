@@ -31,13 +31,16 @@ module Wardrik
     # @param timeout [Numeric] the seconds a request may take
     # @param stream_timeout [Numeric] the seconds a stream may stay quiet before it reconnects
     # @param name [String] this process's name as a tool worker
+    # @param default_tools [#call] returns the tool classes that #work offers when it starts, beside
+    #   those added with #tool and #with_tools. Wardrik.client passes `config.tools`.
     # @raise [ArgumentError] without a token, or with a token in both the URL and `token:` or `WARDRIK_TOKEN`
-    def initialize(url: nil, token: nil, user: nil, timeout: 60, stream_timeout: 300, name: "wardrik-ruby")
+    def initialize(url: nil, token: nil, user: nil, timeout: 60, stream_timeout: 300, name: "wardrik-ruby", default_tools: -> { [] })
       @url, @token = split_token(url || ENV.fetch("WARDRIK_URL", "http://127.0.0.1:4747"), token || ENV["WARDRIK_TOKEN"])
       @user = user
       @options = {timeout: timeout, stream_timeout: stream_timeout, name: name}
       @runner = Runner.new(Http.new(url: @url, token: @token, user: user, timeout: timeout, stream_timeout: stream_timeout))
       @worker = Worker.new(name, logger: Wardrik.logger)
+      @default_tools = default_tools
     end
 
     # Returns a client that acts for one person, with an app token. Makes no request.
@@ -127,12 +130,15 @@ module Wardrik
     end
 
     # Answers calls to the tools added with #tool and #with_tools, until #stop or the process stops.
-    # Reconnects after a drop. In a Rails app, run `bin/tools` or Puma's `plugin :wardrik` instead,
-    # which call it.
+    # The client from Wardrik.client also offers `Wardrik.config.tools`: the classes set with
+    # `config.tools`, or else every loaded Wardrik::Tool subclass, which in a Rails app includes the
+    # classes in `app/tools`. Reconnects after a drop. In a Rails app, `bin/tools` and Puma's
+    # `plugin :wardrik` call `Wardrik.client.work`.
     #
     # @return [void]
     # @raise [Wardrik::APIStatusError] if the server refuses the token
     def work
+      with_tools(@default_tools.call)
       @worker.work(url: @url, token: @token)
     end
 

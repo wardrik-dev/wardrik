@@ -45,4 +45,32 @@ class WithToolsTest < Minitest::Test
 
     assert_empty offered(tools.with_tools(nil))
   end
+
+  def test_the_configured_client_offers_the_configured_tools_when_it_works
+    Wardrik.configure do |config|
+      config.url = "http://wdk_test@wardrik.test"
+      config.tools = [Tide]
+    end
+    worker = Wardrik.client.instance_variable_get(:@worker)
+    worker.define_singleton_method(:work) { |**| nil }
+
+    Wardrik.client.with_tools(Forecast).work
+
+    assert_equal %w[forecast tide], worker.tool_names.sort
+  ensure
+    Wardrik.configure { |config| config.tools = nil }
+  end
+
+  def test_a_plain_client_offers_only_the_tools_added_to_it
+    plain = client.with_tools(Forecast)
+    worker = plain.instance_variable_get(:@worker)
+    worker.define_singleton_method(:work) { |**| nil }
+    Wardrik.config.tools = [Tide]
+
+    plain.work
+
+    assert_equal %w[forecast], worker.tool_names
+  ensure
+    Wardrik.config.tools = nil
+  end
 end

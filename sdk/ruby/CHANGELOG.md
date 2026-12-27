@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Wardrik.client.work` offers the tools that `Wardrik.config.tools` returns, as the docs say. Before,
+  it offered only the tools added with `with_tools` or `tool`, so a script that called it directly
+  offered none.
 - A tool can `deny` a call, or `confirm` it with a person first, from `execute` or from the new
   `before_execute`, `around_execute` and `after_execute` hooks, which also take `if:`, `unless:`
   and `skip_*_execute`. `arguments` returns the call's arguments, and `context` adds
