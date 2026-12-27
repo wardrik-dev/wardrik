@@ -891,6 +891,15 @@ table.list td.schedule .tag { margin-right: 6px; }
   .tabs.sticky { top: 56px; }
 }
 
+/* On a phone the agent page's tabs wrap into even columns, so every tab shows without scrolling
+   sideways. Several rows would cover too much of the page while it scrolls, so they don't stay in view. */
+@media (max-width: 700px) {
+  .tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 2px; padding-bottom: 8px; overflow: visible; }
+  .tabs a { padding: 8px; border-bottom: 0; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; }
+  .tabs a.on { background: var(--bg-sunk); }
+  .tabs.sticky { position: static; }
+}
+
 /* Long words, links and errors wrap, so nothing in a conversation makes the page scroll sideways. */
 .timeline { overflow-wrap: anywhere; }
 .timeline > *, .ask dl.args > * { min-width: 0; }
