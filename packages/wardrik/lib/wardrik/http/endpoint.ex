@@ -80,9 +80,14 @@ defmodule Wardrik.HTTP.Endpoint do
 
     * `GET /v1/workers` without a WebSocket upgrade returns `426` once authenticated.
     * Every response has a `request-id` header, the request's own if it sent one.
+    * If a request raises an exception whose `Plug.Exception` status is `503`, such as a store
+      connection that the pool dropped, the response is an `unavailable` error with a
+      `Retry-After` header.
   """
 
   @behaviour Plug
+
+  use Plug.ErrorHandler
 
   import Plug.Conn
 
@@ -96,6 +101,7 @@ defmodule Wardrik.HTTP.Endpoint do
   alias Wardrik.HTTP.Routes
 
   @own [:server, :authenticator, :sign_in, :mcp, :keepalive]
+  @busy "The server is busy. Try again in a moment."
   @request_id Plug.RequestId.init(http_header: "request-id")
 
   @doc "Returns a child spec that serves with Bandit. Other options go to Bandit."
@@ -136,6 +142,12 @@ defmodule Wardrik.HTTP.Endpoint do
     |> Plug.RequestId.call(@request_id)
     |> serve(settings)
   end
+
+  @impl Plug.ErrorHandler
+  def handle_errors(%Plug.Conn{status: 503} = conn, _error),
+    do: Response.error(conn, Error.new(:unavailable, @busy))
+
+  def handle_errors(conn, _error), do: conn
 
   defp serve(%Plug.Conn{method: "GET", path_info: ["v1", "openapi.json"]} = conn, _settings),
     do: Response.json(conn, 200, WardrikProtocol.openapi())

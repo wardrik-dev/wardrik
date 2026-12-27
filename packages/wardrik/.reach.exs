@@ -136,7 +136,11 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
     triggers: ["Wardrik.Triggers", "Wardrik.Triggers.*"],
     expression: ["Wardrik.Expression", "Wardrik.Expression.*"],
     workspace: ["Wardrik.Workspace", "Wardrik.Workspace.*"],
-    http: ["Wardrik.HTTP", "Wardrik.HTTP.*"],
+    http: [
+      "Wardrik.HTTP",
+      "Wardrik.HTTP.*",
+      "Plug.Exception.DBConnection.ConnectionError"
+    ],
     chat: ["Wardrik.Chat", "Wardrik.Chat.*"],
     testing: ["Wardrik.Testing", "Wardrik.Testing.*"]
   ],

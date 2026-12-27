@@ -35,6 +35,12 @@
   `503` with `Retry-After` instead of `500`. This happened when thousands of sleeping agents woke
   at once and the store's connections were all busy. Send the message again with the same `id`.
 
+- If the Postgres store fails a request's read because its connection pool dropped the query, the
+  HTTP API now answers `503` with a `Retry-After` header and an `unavailable` error that says the
+  server is busy. Before, the request answered `500` with an empty body, and the SDKs didn't retry
+  it.
+- If an agent can't start because the store is busy, the `503` now says so in plain words. Before,
+  its message quoted the store's error and an internal module name.
 - In a cluster, following a workflow run no longer misses a change that another node makes just
   after the follow starts. `Wardrik.Workflows.Engine.subscribe/2` now returns once every node lists
   the subscription, as `Wardrik.EventLog.subscribe/2` does, and the nodes list one in about 0.1 ms.
