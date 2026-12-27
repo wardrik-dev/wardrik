@@ -1143,7 +1143,9 @@ export interface CallDecide {
     /**
      * The call's arguments, as the model gave them.
      */
-    arguments: {};
+    arguments: {
+      [k: string]: unknown;
+    };
   };
   agent: AgentId;
   conversation?: ConversationId;

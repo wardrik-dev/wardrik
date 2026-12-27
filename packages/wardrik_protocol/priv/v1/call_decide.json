@@ -39,6 +39,7 @@
         },
         "arguments": {
           "type": "object",
+          "additionalProperties": true,
           "description": "The call's arguments, as the model gave them."
         }
       }
