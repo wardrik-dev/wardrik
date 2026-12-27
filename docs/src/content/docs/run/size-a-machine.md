@@ -76,6 +76,11 @@ Agents that use several providers wait less. If your provider allows more calls 
 [`max_per_provider`](/run/model-gateway/#settings), up to 1024. Each call that streams holds
 memory, so leave memory for them.
 
+The HTTP API's port queues up to 4096 connections that the node hasn't accepted yet. When more
+clients connect at the same moment to a node whose CPUs are busy, some connections are reset.
+Linux lowers the queue to `net.core.somaxconn`, which is 4096 on kernels since 5.4. On an older
+kernel, raise `net.core.somaxconn` to 4096 on the host.
+
 ## Read history a page at a time
 
 An app that reads the whole timeline of a long conversation on every page view spends most of a

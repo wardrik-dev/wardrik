@@ -61,5 +61,30 @@ defmodule WardrikDaemon.ListenerTest do
     assert {:error, _refused} = get(port)
   end
 
+  test "queues 4096 connections that aren't accepted yet, unless the host sets its own backlog" do
+    for {island, backlog} <- [
+          {[shutdown_timeout: 100], 4_096},
+          {[shutdown_timeout: 100, transport_options: [backlog: 64]], 64}
+        ] do
+      bandit = [
+        plug: Hello,
+        port: free_port(),
+        ip: {127, 0, 0, 1},
+        thousand_island_options: island
+      ]
+
+      listener = start_supervised!({WardrikDaemon.Listener, bandit: bandit, retry: 60_000})
+      %{server: server} = :sys.get_state(listener)
+
+      %{listener_span: %{start_metadata: %{transport_options: transport}}} =
+        server
+        |> ThousandIsland.Server.listener_pid()
+        |> :sys.get_state()
+
+      assert transport[:backlog] == backlog
+      :ok = stop_supervised(WardrikDaemon.Listener)
+    end
+  end
+
   defp get(port, opts \\ []), do: Req.get("http://127.0.0.1:#{port}/", [retry: false] ++ opts)
 end
