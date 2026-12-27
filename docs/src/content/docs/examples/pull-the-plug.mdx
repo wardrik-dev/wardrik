@@ -81,8 +81,8 @@ wardrik.tool({
   description: "Create a new hire's account in one system.",
   input: z.object({ person: z.string(), system: z.enum(["google", "github", "slack"]) }),
   idempotent: true,
-  run: ({ person, system }, { idempotencyKey, signal }) =>
-    once(idempotencyKey, `${system} account for ${person}`, signal),
+  execute: ({ person, system }, context) =>
+    once(context.idempotencyKey, `${system} account for ${person}`, context.signal),
 });
 
 wardrik.tool({
@@ -90,7 +90,7 @@ wardrik.tool({
   description: "Order a new hire's laptop.",
   input: z.object({ person: z.string() }),
   idempotent: true,
-  run: ({ person }, { idempotencyKey, signal }) => once(idempotencyKey, `laptop for ${person}`, signal),
+  execute: ({ person }, context) => once(context.idempotencyKey, `laptop for ${person}`, context.signal),
 });
 
 wardrik.tool({
@@ -98,8 +98,8 @@ wardrik.tool({
   description: "Email a new hire their welcome.",
   input: z.object({ person: z.string(), text: z.string() }),
   idempotent: true,
-  run: ({ person }, { idempotencyKey, signal }) =>
-    once(idempotencyKey, `welcome email to ${person}`, signal),
+  execute: ({ person }, context) =>
+    once(context.idempotencyKey, `welcome email to ${person}`, context.signal),
 });
 
 const working = wardrik.work();
