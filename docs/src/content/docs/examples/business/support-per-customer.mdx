@@ -17,9 +17,6 @@ message.
 ```yaml title="~/.config/wardrik/config.yaml"
 org: shop
 
-http:
-  trusted_workers: true
-
 orgs:
   shop: {policy: support}
 
@@ -45,8 +42,6 @@ bindings:
   - {org: shop, role: support, subjects: [user:shop/@maria, user:shop/@sam]}
 ```
 
-- `trusted_workers: true` marks your app's results as trusted. Without it, every refund after an
-  order lookup would need approval.
 - The `support` policy limits every agent in the org, regardless of its definition. An org's policy
   can only restrict its agents, so each agent also names the policy, which allows the small refunds.
 

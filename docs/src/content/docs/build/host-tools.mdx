@@ -169,5 +169,6 @@ whether the call completed. Wardrik runs the call again if the tool is read-only
   first.
 - `work` pings every 15 seconds. In TypeScript, set `keepalive` in milliseconds to change it. You
   can't change it in Python or Ruby.
-- A worker's results are [untrusted content](/concepts/outside-content/), unless `config.yaml`
-  sets `http: {trusted_workers: true}`.
+- A worker's results are trusted, unless the tool declares open world or labels a result `outside`.
+  See [Untrusted content](/concepts/outside-content/). To treat every worker's results as
+  untrusted, set `http: {trusted_workers: false}` in `config.yaml`.

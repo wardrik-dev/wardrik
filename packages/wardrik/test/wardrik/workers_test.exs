@@ -131,21 +131,113 @@ defmodule Wardrik.WorkersTest do
     assert tool.description =~ "Looks an order up."
     assert Wardrik.Tool.annotation(tool, :read_only)
     refute Wardrik.Tool.annotation(tool, :gated)
-    assert Wardrik.Tool.annotation(tool, :labels) == ["outside"]
+    assert Wardrik.Tool.annotation(tool, :labels) == []
   end
 
-  test "gates a tool unless it's read-only, and trusts what workers say only where told to", %{
-    wardrik: wardrik
-  } do
+  test "gates a tool unless it's read-only, and labels only open-world tools unless told not to trust workers",
+       %{wardrik: wardrik} do
     changing = %{@lookup | "annotations" => %{}}
-    worker(wardrik, "acme/@shop", ["acme"], [changing])
+    browsing = %{@lookup | "name" => "browse", "annotations" => %{"openWorldHint" => true}}
+    worker(wardrik, "acme/@shop", ["acme"], [changing, browsing])
+
+    tools =
+      %Context{agent_id: "acme/triage"}
+      |> Wardrik.Workers.tools(wardrik: wardrik.name)
+      |> Map.new(fn tool -> {tool.name, tool} end)
+
+    assert Wardrik.Tool.annotation(tools["workers__lookup"], :gated)
+    assert Wardrik.Tool.annotation(tools["workers__lookup"], :labels) == []
+    assert Wardrik.Tool.annotation(tools["workers__browse"], :labels) == ["outside"]
+
+    distrusting = %{Wardrik.Instance.fetch!(wardrik.name) | trusted_workers: false}
+
+    labels =
+      %Context{agent_id: "acme/triage"}
+      |> Wardrik.Workers.tools(wardrik: distrusting)
+      |> Enum.map(&Wardrik.Tool.annotation(&1, :labels))
+
+    assert labels == [["outside"], ["outside"]]
+  end
+
+  test "labels a result that the worker labels", %{wardrik: wardrik} do
+    worker(wardrik, "acme/@shop", ["acme"], [@lookup], fn
+      {Wardrik.Workers, :call, _call, _name, %{"order" => "A1"}, _meta} ->
+        %{
+          "result" => %{
+            "content" => [%{"type" => "text", "text" => "A customer's note."}],
+            "_meta" => %{"labels" => ["outside", 42]}
+          }
+        }
+
+      {Wardrik.Workers, :call, _call, _name, %{"order" => "A2"}, _meta} ->
+        %{
+          "result" => %{
+            "isError" => true,
+            "content" => [%{"type" => "text", "text" => "A stranger's error."}],
+            "_meta" => %{"labels" => ["outside"]}
+          }
+        }
+
+      _message ->
+        %{"result" => %{"content" => [%{"type" => "text", "text" => "Shipped."}]}}
+    end)
 
     [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: wardrik.name)
-    assert Wardrik.Tool.annotation(tool, :gated)
+    context = %Context{agent_id: "acme/triage", step: {:tool_call, %{id: "call_1"}}}
 
-    trusting = %{Wardrik.Instance.fetch!(wardrik.name) | trusted_workers: true}
-    [tool] = Wardrik.Workers.tools(%Context{agent_id: "acme/triage"}, wardrik: trusting)
-    assert Wardrik.Tool.annotation(tool, :labels) == []
+    assert {:ok,
+            %ReqLLM.ToolResult{output: "A customer's note.", metadata: %{labels: ["outside"]}},
+            _context} = tool.run.(%{"order" => "A1"}, context)
+
+    assert {:error,
+            %ReqLLM.ToolResult{output: "A stranger's error.", metadata: %{labels: ["outside"]}},
+            _context} = tool.run.(%{"order" => "A2"}, context)
+
+    assert {:ok, "Shipped.", _context} = tool.run.(%{"order" => "A3"}, context)
+  end
+
+  test "runs one allowed worker call after another without asking, until a result is labelled",
+       %{fake: fake, wardrik: wardrik, scope: scope} do
+    refund = %{@lookup | "name" => "refund", "annotations" => %{}}
+
+    worker(wardrik, "acme/@shop", ["acme"], [refund], fn
+      {Wardrik.Workers, :call, _call, _name, %{"order" => "A3"}, _meta} ->
+        %{
+          "result" => %{
+            "content" => [%{"type" => "text", "text" => "Refunded. The customer wrote back."}],
+            "_meta" => %{"labels" => ["outside"]}
+          }
+        }
+
+      _message ->
+        %{"result" => %{"content" => [%{"type" => "text", "text" => "Refunded."}]}}
+    end)
+
+    answers(fake, [
+      calling([call("call_1", "workers__refund", %{"order" => "A1"})]),
+      calling([call("call_2", "workers__refund", %{"order" => "A2"})]),
+      calling([call("call_3", "workers__refund", %{"order" => "A3"})]),
+      calling([call("call_4", "workers__refund", %{"order" => "A4"})]),
+      answer("Done.")
+    ])
+
+    {:ok, agent} =
+      Wardrik.Agent.define(scope, "acme/refunds",
+        model: "anthropic:claude-haiku-4-5",
+        tools: ["workers/*"],
+        policy: Wardrik.Policy.new!(allow: ["workers/refund"])
+      )
+
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Refund A1 to A4.")
+
+    assert_receive {:called, "refund", %{"order" => "A1"}, _meta}
+    assert_receive {:called, "refund", %{"order" => "A2"}, _meta}
+    assert_receive {:called, "refund", %{"order" => "A3"}, _meta}
+
+    assert %{"data" => %{"interrupts" => [%{"id" => "call_4", "labels" => ["outside"]}]}} =
+             until("wardrik.run.interrupted")
+
+    refute_received {:called, "refund", %{"order" => "A4"}, _meta}
   end
 
   test "gives an agent only the worker tools it names", %{wardrik: wardrik, scope: scope} do

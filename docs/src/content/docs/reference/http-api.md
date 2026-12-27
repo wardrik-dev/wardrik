@@ -2530,6 +2530,8 @@ curl "$WARDRIK_URL/v1/docs/page?url=https://docs.wardrik.tech/build/triggers/" \
 - Messages are JSON-RPC 2.0, one per text frame, as MCP `2025-06-18`.
 - Wardrik is the client. It sends `initialize`, `tools/list`, `tools/call` and `notifications/cancelled`.
 - A call's `_meta` has the calling `agent` and an `idempotencyKey`. Return `_meta.costUsd` to report cost.
+- A tool annotated `openWorldHint: true` in `tools/list` returns [untrusted content](/concepts/outside-content/)
+  in every result. To label one result, return `_meta.labels`, such as `["outside"]`.
 - Agents with `workers/*` in `tools` see each worker tool as `workers__NAME`.
 - A request with a valid token that isn't a WebSocket upgrade returns `426`. The socket closes with
   `1008` when the token is revoked or expires.

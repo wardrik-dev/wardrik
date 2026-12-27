@@ -10,7 +10,12 @@ defmodule Wardrik.Workers do
       defaults to `["*"]`.
     * The model sees each as `workers__<name>`.
     * A tool is gated unless every worker offering it marks it read-only.
-    * Results are labelled `"outside"` unless Wardrik's `:trusted_workers` is `true`.
+    * A tool's results are labelled `"outside"` if its `tools/list` annotations say
+      `openWorldHint: true`, because the tool returns content from outside, such as web pages or
+      email. A worker can also label one result: its `CallToolResult`'s `_meta.labels` lists
+      labels, such as `["outside"]`, that the result carries.
+    * Results carry no other label, since a worker runs the app's own code. If Wardrik's
+      `:trusted_workers` is `false`, every result is labelled `"outside"`.
     * Wardrik waits 60 seconds for a call's answer, unless the worker's `tools/list` gives the
       tool `_meta.timeoutMs`, in milliseconds. A call that isn't answered in time is cancelled
       and counts as lost.
@@ -227,7 +232,7 @@ defmodule Wardrik.Workers do
       idempotent: read_only or every?(offers, "idempotentHint"),
       destructive: not read_only and not every?(offers, "destructiveHint", false),
       gated: not read_only,
-      labels: labels(trusted),
+      labels: labels(offers, trusted),
       timeout: longest_timeout(offers) + 5_000
     ] ++ smallest_limit(offers)
   end
@@ -247,8 +252,13 @@ defmodule Wardrik.Workers do
     |> Enum.max()
   end
 
-  defp labels(true), do: []
-  defp labels(false), do: ["outside"]
+  defp labels(offers, true), do: label_open_world(Enum.any?(offers, &open_world?/1))
+  defp labels(_offers, false), do: ["outside"]
+
+  defp open_world?(offer), do: offer.tool["annotations"]["openWorldHint"] == true
+
+  defp label_open_world(true), do: ["outside"]
+  defp label_open_world(false), do: []
 
   defp every?(offers, hint, holds \\ true),
     do: Enum.all?(offers, fn offer -> offer.tool["annotations"][hint] == holds end)
@@ -333,20 +343,36 @@ defmodule Wardrik.Workers do
        do: {:park, Confirmation.new(text, labels: Context.labels(context))}
 
   defp handle_answer(%{"result" => %{"isError" => true} = result}, context),
-    do: {:error, text(result), measure(context, result)}
+    do: {:error, label(text(result), result), measure(context, result)}
 
   defp handle_answer(%{"result" => %{"structuredContent" => structured} = result}, context)
        when is_map(structured),
-       do: {:ok, structured, measure(context, result)}
+       do: {:ok, label(structured, result), measure(context, result)}
 
   defp handle_answer(%{"result" => %{} = result}, context),
-    do: {:ok, text(result), measure(context, result)}
+    do: {:ok, label(text(result), result), measure(context, result)}
 
   defp handle_answer(%{"error" => %{"message" => message}}, _context) when is_binary(message),
     do: {:error, message}
 
   defp handle_answer(_response, _context),
     do: {:error, "The worker answered with neither a result nor an error."}
+
+  defp label(output, result) do
+    result
+    |> read_labels()
+    |> put_labels(output)
+  end
+
+  defp read_labels(%{"_meta" => %{"labels" => labels}}) when is_list(labels),
+    do: Enum.filter(labels, &is_binary/1)
+
+  defp read_labels(_result), do: []
+
+  defp put_labels([], output), do: output
+
+  defp put_labels(labels, output),
+    do: %ReqLLM.ToolResult{output: output, metadata: %{labels: Enum.uniq(labels)}}
 
   defp measure(context, %{"_meta" => %{"costUsd" => usd}}) when is_number(usd) and usd >= 0,
     do: Context.measure(context, :usd, usd)

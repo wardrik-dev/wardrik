@@ -17,8 +17,16 @@ Wardrik treats these sources as untrusted:
 - `web_search`, and `deep_research` when its researchers read outside content;
 - MCP servers not marked as [trusted](/build/mcp/#trust-a-servers-results), and the tools of a
   trusted server that are annotated `openWorldHint: true`;
-- tool workers, unless `http.trusted_workers: true`;
+- the tools of a tool worker that declare open world, which a worker sends as the annotation
+  `openWorldHint: true`;
+- a single result that a tool labels `outside`;
 - files written during turns that read untrusted content.
+
+A tool worker runs your app's own code, so Wardrik trusts its results by default. A worker tool
+that always returns untrusted content, such as web pages or email, declares open world. A tool that
+returns untrusted content only sometimes, such as an email body for one call and a status for the
+next, labels each result that holds it. To treat every result of every tool worker as untrusted,
+set `http: {trusted_workers: false}` in `config.yaml`.
 
 The conversation keeps the `outside` label until `wardrik agent clear AGENT`.
 

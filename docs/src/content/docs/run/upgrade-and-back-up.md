@@ -61,6 +61,18 @@ Wardrik is at 0.1. A release can still change `config.yaml`, agent files, the CL
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
 
+### To 0.1.41: tool workers are trusted
+
+A tool worker's results are now trusted by default. Before, every result labelled the conversation
+as having read [untrusted content](/concepts/outside-content/), so each gated call after it asked a
+person even when `allow` named the tool. Now those calls run as the policy says. A worker tool that
+declares open world, or a result that a tool labels `outside`, still marks the conversation.
+
+You need no step if your workers run your own code. To keep the old behaviour:
+
+1. In `config.yaml`, set `http: {trusted_workers: false}`.
+2. Run `wardrik restart`.
+
 ### To 0.1.19: a webhook's `when`
 
 A webhook trigger's `when` is now one expression on `event`, the request's JSON body, such as

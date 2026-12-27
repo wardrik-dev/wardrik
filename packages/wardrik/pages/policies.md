@@ -115,7 +115,8 @@ Content from outside is:
 
 - `web_search` results.
 - an MCP server's answers, unless the server is `trusted: true`.
-- a worker's answers, unless Wardrik's `:trusted_workers` is `true`.
+- a worker's answers to a tool annotated `openWorldHint: true`, and any answer the worker labels
+  `"outside"` in `_meta.labels`. If Wardrik's `:trusted_workers` is `false`, every worker answer.
 - what a feed or webhook trigger brings.
 - a message from an agent that read any of these.
 
