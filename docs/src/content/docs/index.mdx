@@ -151,18 +151,15 @@ wardrik.work()
 </TabItem>
 <TabItem label="Ruby">
 
-```ruby title="shop/tools.rb" mark={7}
-require "stripe"
-require "wardrik"
+```ruby title="app/tools/refund_order.rb" mark={5}
+class RefundOrder < ApplicationTool
+  description "Refund an order in full."
 
-client = Wardrik::Client.new(name: "shop")
-
-client.tool("refund_order", description: "Refund an order in full.", input: {order_id: {type: "string"}}) do |order_id:|
-  refund = Stripe::Refund.create({payment_intent: order_id})
-  {refund: refund.id}
+  def execute(order_id:)
+    refund = Stripe::Refund.create({payment_intent: order_id})
+    {refund: refund.id}
+  end
 end
-
-client.work
 ```
 
 </TabItem>

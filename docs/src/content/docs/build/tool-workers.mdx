@@ -72,16 +72,21 @@ gem install wardrik
 ```ruby
 require "wardrik"
 
-client = Wardrik::Client.new(name: "shop")
+class RefundOrder < Wardrik::Tool
+  description "Refund an order in full."
+  idempotent
 
-client.tool("refund_order", description: "Refund an order in full.", idempotent: true,
-  input: {order_id: {type: "string"}}) do |order_id:, context:|
-  refund = Stripe::Refund.create({payment_intent: order_id}, {idempotency_key: context.idempotency_key})
-  {refund: refund.id}
+  def execute(order_id:)
+    refund = Stripe::Refund.create({payment_intent: order_id}, {idempotency_key: context.id})
+    {refund: refund.id}
+  end
 end
 
-client.work
+Wardrik::Client.new(name: "shop").with_tools(RefundOrder).work
 ```
+
+In a Rails app, put the class in `app/tools/refund_order.rb` and run `bin/tools`, which
+`bin/rails generate wardrik:install` adds.
 
 </TabItem>
 </Tabs>

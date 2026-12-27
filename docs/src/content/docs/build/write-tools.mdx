@@ -41,11 +41,14 @@ def find_order(
 <TabItem label="Ruby">
 
 ```ruby
-client.tool("find_order",
-  description: "Find the order associated with a Stripe payment intent, including items, address, and dates.",
-  input: {payment_intent: {type: "string", description: "Stripe payment intent ID, such as pi_123"}},
-  read_only: true) do |payment_intent:|
-  orders.by_payment_intent(payment_intent)
+class FindOrder < ApplicationTool
+  description "Find the order associated with a Stripe payment intent, including items, address, and dates."
+  parameter :payment_intent, description: "Stripe payment intent ID, such as pi_123"
+  read_only
+
+  def execute(payment_intent:)
+    Order.find_by(payment_intent:)
+  end
 end
 ```
 
@@ -86,16 +89,19 @@ runs in a thread, so it doesn't hold up other calls.
 
 | Part | Description |
 | --- | --- |
-| the first argument | the name: 1 to 55 letters, digits, `_` and `-` |
+| the class's name | the name, underscored, without a trailing `Tool`: `FindOrder` is `find_order`; override `self.tool_name` to choose another |
 | `description` | the description sent to the model |
+| `parameter :name, type:, description:, required:` | an argument's type and description for the model; `type:` is `string` by default |
+| `parameters` | the whole JSON Schema of the arguments, in place of `parameter` |
 | `title` | a display name |
-| `input` | the JSON Schema of each argument, keyed by the block's keyword; `description` documents an argument for the model |
 | `read_only` | marks the tool as read-only, removing the default approval requirement; explicit policy rules still apply |
 | `idempotent` | safe to retry with the same idempotency key without repeating its effects |
-| the block's `context:` keyword | receives the call's `agent`, `run`, `idempotency_key`, `cancelled?` and `cost`; the model doesn't see it |
+| `timeout`, `max_result_bytes` | how long the server waits for a call, and how much of a result the model reads |
+| `context` inside `execute` | the call's `id`, which is its idempotency key, `agent`, `run`, `cancelled?` and `cost`; the model doesn't see it |
 
-A required keyword is a required argument, and a keyword with a default is optional. Each call runs
-in a thread of its own, so a slow call doesn't hold up other calls.
+`execute`'s keywords are the arguments. A required keyword is a required argument, and a keyword
+with a default is optional. Each call gets a new instance of the class and runs in a thread of its
+own, so a slow call doesn't hold up other calls.
 
 </TabItem>
 </Tabs>
@@ -137,12 +143,16 @@ def order_status(order_id: str) -> dict[str, str]:
 <TabItem label="Ruby">
 
 ```ruby
-client.tool("order_status", description: "Return an order's status.", read_only: true,
-  input: {order_id: {type: "string"}}) do |order_id:|
-  order = orders.find(order_id)
-  raise ArgumentError, "No order #{order_id}. Order IDs look like ord_1234." unless order
+class OrderStatus < ApplicationTool
+  description "Return an order's status."
+  read_only
 
-  {id: order.id, status: order.status}
+  def execute(order_id:)
+    order = Order.find_by(id: order_id)
+    raise ArgumentError, "No order #{order_id}. Order IDs look like ord_1234." unless order
+
+    {id: order.id, status: order.status}
+  end
 end
 ```
 
@@ -176,8 +186,13 @@ Import `ToolContext` from `wardrik`.
 <TabItem label="Ruby">
 
 ```ruby
-client.tool("list_orders", description: "List the customer's orders.", read_only: true) do |context:|
-  db.orders.where(agent: context.agent)
+class ListOrders < ApplicationTool
+  description "List the customer's orders."
+  read_only
+
+  def execute
+    Order.where(agent: context.agent).as_json
+  end
 end
 ```
 
@@ -216,11 +231,13 @@ def find_person(email: str, context: ToolContext) -> dict[str, Any]:
 <TabItem label="Ruby">
 
 ```ruby
-client.tool("find_person", description: "Find a person by their email address.", read_only: true,
-  input: {email: {type: "string"}}) do |email:, context:|
-  found = enrich.lookup(email)
-  context.cost(0.01)
-  found
+class FindPerson < ApplicationTool
+  description "Find a person by their email address."
+  read_only
+
+  def execute(email:)
+    Enrich.lookup(email).tap { context.cost(0.01) }
+  end
 end
 ```
 
@@ -263,10 +280,14 @@ def refund_order(order_id: str, context: ToolContext) -> dict[str, str]:
 <TabItem label="Ruby">
 
 ```ruby
-client.tool("refund_order", description: "Refund an order in full.", idempotent: true,
-  input: {order_id: {type: "string"}}) do |order_id:, context:|
-  refund = Stripe::Refund.create({payment_intent: order_id}, {idempotency_key: context.idempotency_key})
-  {refund: refund.id}
+class RefundOrder < ApplicationTool
+  description "Refund an order in full."
+  idempotent
+
+  def execute(order_id:)
+    refund = Stripe::Refund.create({payment_intent: order_id}, {idempotency_key: context.id})
+    {refund: refund.id}
+  end
 end
 ```
 
