@@ -235,6 +235,10 @@ __all__ = [
     "HealthMissingItem",
     "HookRequest",
     "Interrupt",
+    "InterruptDecidedData",
+    "InterruptDecidedDataAgent",
+    "InterruptDecidedDataInterrupt",
+    "InterruptDecidedEvent",
     "InterruptResolvedData",
     "InterruptResolvedDataInterrupt",
     "InterruptResolvedEvent",
@@ -3400,6 +3404,27 @@ class FileWrittenData(TypedDict):
     assumed_by: NotRequired[AssumedBy]
 
 
+class InterruptDecidedDataAgent(TypedDict):
+    id: str
+    """The agent's ID."""
+
+
+class InterruptDecidedDataInterrupt(TypedDict):
+    id: str
+    """The interrupt's ID."""
+
+
+class InterruptDecidedData(TypedDict):
+    """Someone approved or rejected a call that an agent was waiting on. It says who decided, for the audit log. The conversation's own log has interrupt.resolved, with the note or the reason."""
+
+    agent: InterruptDecidedDataAgent
+    conversation: NotRequired[ConversationId]
+    interrupt: InterruptDecidedDataInterrupt
+    decision: Literal["approved", "rejected"]
+    actor: NotRequired[Principal]
+    assumed_by: NotRequired[AssumedBy]
+
+
 class InterruptResolvedDataInterrupt(TypedDict):
     id: str
     tool_call_id: NotRequired[str]
@@ -5345,6 +5370,11 @@ class FileWrittenEvent(EventEnvelope):
     data: FileWrittenData
 
 
+class InterruptDecidedEvent(EventEnvelope):
+    type: Literal["wardrik.interrupt.decided"]
+    data: InterruptDecidedData
+
+
 class InterruptResolvedEvent(EventEnvelope):
     type: Literal["wardrik.interrupt.resolved"]
     data: InterruptResolvedData
@@ -5990,6 +6020,7 @@ WardrikEvent: TypeAlias = (
     | EventsDroppedEvent
     | FileRemovedEvent
     | FileWrittenEvent
+    | InterruptDecidedEvent
     | InterruptResolvedEvent
     | KnowledgeRemovedEvent
     | KnowledgeWrittenEvent
@@ -6072,6 +6103,7 @@ EventType: TypeAlias = Literal[
     "wardrik.events.dropped",
     "wardrik.file.removed",
     "wardrik.file.written",
+    "wardrik.interrupt.decided",
     "wardrik.interrupt.resolved",
     "wardrik.knowledge.removed",
     "wardrik.knowledge.written",

@@ -36,7 +36,8 @@ Each event is a [CloudEvent](https://cloudevents.io):
 - Deltas, progress and `activity.changed` aren't stored. Only connected subscribers receive them.
 - Each turn has a trace ID, and each tool call is a span. Events include W3C `traceparent` metadata. With
   [OTLP export](/run/opentelemetry/) on, the daemon exports the same trace to your backend.
-- Changes people make, such as defining an agent, are in the audit log: `wardrik audit`.
+- Changes people make, such as defining an agent, and the calls that people approve or deny, are in
+  the audit log: `wardrik audit`.
 
 ## Following over HTTP
 

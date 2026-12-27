@@ -60,7 +60,8 @@ send it messages or clear it. Everyone else who
 may read the agent, admins included, sees what surrounds the conversation: that it exists, who
 started it, its status, and its runs and their cost. They may cancel or stop it. A person who may
 decide the agent's tool calls sees each call in it that waits for a decision, with the call's
-arguments but without the rest of the conversation, and decides it.
+arguments but without the rest of the conversation, and decides it. The audit log records who
+decided each call, without the call's tool, its arguments or the person's note.
 
 An agent works for the person whose private conversation it is in. While it works there, its
 tools also read that person's other private conversations, so it can find what the person said

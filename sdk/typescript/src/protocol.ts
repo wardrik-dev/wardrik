@@ -3366,6 +3366,27 @@ export interface FileWrittenData {
   assumed_by?: AssumedBy;
 }
 /**
+ * Someone approved or rejected a call that an agent was waiting on. It says who decided, for the audit log. The conversation's own log has interrupt.resolved, with the note or the reason.
+ */
+export interface InterruptDecidedData {
+  agent: {
+    /**
+     * The agent's ID.
+     */
+    id: string;
+  };
+  conversation?: ConversationId;
+  interrupt: {
+    /**
+     * The interrupt's ID.
+     */
+    id: string;
+  };
+  decision: "approved" | "rejected";
+  actor?: Principal;
+  assumed_by?: AssumedBy;
+}
+/**
  * A person answered an interrupt, or nobody did within the approval timeout.
  */
 export interface InterruptResolvedData {
@@ -5463,6 +5484,7 @@ export interface EventData {
   "wardrik.events.dropped": EventsDroppedData;
   "wardrik.file.removed": FileRemovedData;
   "wardrik.file.written": FileWrittenData;
+  "wardrik.interrupt.decided": InterruptDecidedData;
   "wardrik.interrupt.resolved": InterruptResolvedData;
   "wardrik.knowledge.removed": KnowledgeRemovedData;
   "wardrik.knowledge.written": KnowledgeWrittenData;

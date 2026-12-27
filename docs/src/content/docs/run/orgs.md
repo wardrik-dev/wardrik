@@ -182,7 +182,8 @@ curl -s -X POST -H "authorization: Bearer $APP_TOKEN" -H "wardrik-user: cust_42"
   names them.
 - A request with an app token and no `Wardrik-User` header is refused with `401`. So is a request
   that names a person with any other kind of token.
-- The audit records each change as the person's, and lists the app token in `assumed_by`.
+- The audit records each change, and each call approved or denied, as the person's. It lists the app
+  token in `assumed_by`.
 - Agent names are unique in an org, so give each person's agent a name of its own, such as
   `assistant-cust_42`. Set the agent's `display_name` to the name people see, such as
   `Assistant`. Wardrik shows the display name in chats and notices, and your app reads it from
@@ -200,7 +201,8 @@ An app token can act for every person in its org, so treat it like your database
   close within 15 seconds. See [`token revoke`](/reference/cli/#tokens) and
   [Revoke a token](/reference/http-api/#revoke-a-token) over HTTP.
 - To see what a token did, read the [audit log](/reference/http-api/#read-the-audit-log) with
-  `wardrik audit`. Each change the token made lists the token in `assumed_by`.
+  `wardrik audit`. Each change, approval and denial that the token made lists the token in
+  `assumed_by`. The audit doesn't list the messages that the token sent.
 
 ## The `wardrik` command's token
 

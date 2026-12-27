@@ -239,6 +239,8 @@ defmodule WardrikWeb.DashboardTest do
     {:ok, view, html} = live(conn, "/ops/audit")
     assert html =~ "agent.defined"
     assert has_element?(view, "#event-a1 .preview", "Ana Silva · Triage desk")
+    assert has_element?(view, "#event-a0 .type", "interrupt.decided (rejected)")
+    assert has_element?(view, "#event-a0 .preview", "app:tok_1")
     render_click(view, "more", %{})
     newest = %{"limit" => 100, "order" => "newest"}
     assert {"audit.list", newest} in Server.list_asks()

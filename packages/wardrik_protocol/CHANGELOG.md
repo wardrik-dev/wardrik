@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The event `interrupt.decided`, which the audit has for each call that someone approves or rejects.
+
 ## 0.1.22 (2026-12-26)
 
 - A trigger definition takes `history`, `keep` or `clear`. With `clear`, each run starts in a new

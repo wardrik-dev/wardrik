@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `wardrik audit` lists each approval and denial of a waiting call, as `wardrik.interrupt.decided`. The
+  entry names the person who decided. If an app token acted for them, `assumed_by` lists that token.
+  Notify targets that get the audit's changes get these entries too.
+- `wardrik audit` names the app, agent or file that acted for a person, as `acme/@ana via app:mzxw6ytboi`.
 - Requests that make agents of the same name at the same time no longer race: one request makes the
   agent and the others get `409`. Before, a request could answer with the ID of an agent that another
   request had replaced, and that ID then answered `404`.

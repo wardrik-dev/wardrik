@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The event type `wardrik.interrupt.decided`, which the audit log has for each approval and denial.
+
 ## 0.1.1 (2026-12-26)
 
 - `wardrik.ai` connects an agent to the `useChat` hook of the AI SDK. `stream_ui_messages` answers the

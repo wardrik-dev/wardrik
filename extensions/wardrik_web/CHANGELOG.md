@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Audit page lists each approval and denial of a waiting call, with the decision beside its type.
 - The Triggers table cuts a long When value, such as a feed URL, short with an ellipsis and shows the
   whole value when you hover over it, so the table stays inside its card.
 

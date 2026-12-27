@@ -80,6 +80,8 @@ defmodule WardrikDaemon.CLI.Admin do
         switches: [limit: :integer, before: :integer],
         summary: "what people changed, newest first",
         details: [
+          "Lists changes, and each call that someone approved or denied. An app or agent that acted for",
+          "the person is named after them, as acme/@ana via app:mzxw6ytboi.",
           "--limit sets how many to list, #{@changes} by default. When older changes remain, the last line",
           "gives the command that lists them, with --before."
         ],
@@ -199,9 +201,29 @@ defmodule WardrikDaemon.CLI.Admin do
     do: Context.puts(cx, Owl.Data.tag("Older changes: #{command}", :light_black))
 
   defp change(event, names) do
-    who = get_in(event, ["data", "actor", "id"])
-    [event["time"], event["type"], name_agent(who, names), name_subject(event["subject"], names)]
+    [
+      event["time"],
+      name_change(event),
+      name_actors(event["data"], names),
+      name_subject(event["subject"], names)
+    ]
   end
+
+  defp name_change(%{"type" => type, "data" => %{"decision" => decision}}),
+    do: "#{type} (#{decision})"
+
+  defp name_change(%{"type" => type}), do: type
+
+  defp name_actors(%{"assumed_by" => assumers} = data, names) do
+    who =
+      data
+      |> Map.delete("assumed_by")
+      |> name_actors(names)
+
+    "#{who} via #{Enum.map_join(assumers, ", ", &name_agent(&1["id"], names))}"
+  end
+
+  defp name_actors(data, names), do: name_agent(get_in(data, ["actor", "id"]), names)
 
   defp name_subject("agents/" <> id, names), do: "agents/" <> name_agent(id, names)
   defp name_subject(subject, _names), do: subject
