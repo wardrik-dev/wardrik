@@ -5937,7 +5937,7 @@ class AgentTimelineParams(TypedDict):
     """Return the items before the item with this ID, to read older pages."""
 
     through: NotRequired[str]
-    """Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID."""
+    """Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. With before, it returns the items that both allow."""
 
 
 class AgentTimelineStreamParams(TypedDict):
@@ -5947,7 +5947,7 @@ class AgentTimelineStreamParams(TypedDict):
     """The most items to return: the newest ones. Without it, every item."""
 
     through: NotRequired[str]
-    """Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID."""
+    """Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. With before, it returns the items that both allow."""
 
 
 class AgentRunsParams(TypedDict):

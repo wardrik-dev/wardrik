@@ -5548,7 +5548,7 @@
         "name": "through",
         "in": "query",
         "required": false,
-        "description": "Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID.",
+        "description": "Return the item with this ID and the items before it. With limit 1, it returns that item alone, such as one run as run-ID. With before, it returns the items that both allow.",
         "schema": {
           "type": "string"
         }

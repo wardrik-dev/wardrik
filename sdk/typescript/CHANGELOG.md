@@ -7,6 +7,8 @@
   size. `more` says whether older items exist, and `before`, the ID of a page's first item, reads
   the page before it. `agent.eachTimelinePage()` yields every page, newest first, to read the
   whole conversation. `loadUIMessages(agent, { before })` loads older messages.
+- The reference for `through` on `timeline` says that a read with both `before` and `through`
+  returns the items that both allow.
 - The reference for `calls` says that it returns an empty list while the agent is asleep, with
   wardrik_daemon 0.1.43 or later.
 - A request that the server answers with `503` and a `Retry-After` header, as when an agent is busy
