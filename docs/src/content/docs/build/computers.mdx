@@ -381,7 +381,7 @@ image from, so you don't list those.
 ## Run computers on Kubernetes
 
 Computers can run as pods in a Kubernetes cluster instead of on Sprites. Set `kubernetes` in
-`config.yaml`:
+`config.yaml`. If `config.yaml` sets both `kubernetes` and `sprites`, computers run on Kubernetes.
 
 ```yaml title="~/.config/wardrik/config.yaml"
 kubernetes:
@@ -432,8 +432,8 @@ Kubernetes works differently from Sprites in these ways:
 - An image from a private registry needs a Secret of type `kubernetes.io/dockerconfigjson` in the
   namespace, named in `pull_secrets`.
 
-The built-in `linux` computer starts from `mcr.microsoft.com/devcontainers/base:ubuntu-24.04` on
-Kubernetes.
+On Kubernetes, the built-in `linux` computer starts from
+`mcr.microsoft.com/devcontainers/base:ubuntu-24.04`, pinned to one digest.
 
 ## Choose who can use it
 
