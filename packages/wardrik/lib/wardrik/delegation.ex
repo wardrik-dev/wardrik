@@ -6,24 +6,49 @@ defmodule Wardrik.Delegation do
       In answer to your message msg_x1:
       Two deposits match no invoice: …
 
-    * The answer arrives as a new message once the run completes, fails or is cancelled.
+    * The answer arrives as a new message once the run completes, fails, is cancelled or runs out
+      of time.
     * It's sent for the answering agent's principal, with actor `{:agent, id}`.
     * It carries the answering conversation's labels.
-    * Questions are kept in the store, so answers survive a restart.
+    * Questions are kept in the store until they're answered, so answers survive a restart.
+    * If the asking agent can't take the answer yet, as while it starts, delegation tries again
+      after a wait that doubles from a second up to a minute.
+    * If a node stops during the run that answers a question, the agent runs the question again
+      elsewhere, and that run answers it.
+    * Each node answers for the runs that start and end on that node. The event log hands the
+      node's run events to its delegation process through a `Wardrik.Sink`, so the work grows with
+      the runs on the node and not with every event in the cluster. The process reads the
+      questions for all the run events it has waiting in one store read.
   """
 
   use GenServer
 
   alias Wardrik.Context
+  alias Wardrik.Event
   alias Wardrik.Operations.Running
   alias Wardrik.Principal
 
   require Logger
 
+  @batch 500
+  @first_wait :timer.seconds(1)
+  @last_wait :timer.minutes(1)
+
+  @ends ~w(wardrik.run.completed wardrik.run.failed wardrik.run.cancelled
+           wardrik.run.deadline_exceeded)
+
   @doc "Starts delegation."
   @spec start_link(Wardrik.t()) :: GenServer.on_start()
-  def start_link(wardrik),
-    do: GenServer.start_link(__MODULE__, wardrik, name: Module.concat(wardrik.name, Delegation))
+  def start_link(wardrik), do: GenServer.start_link(__MODULE__, wardrik, name: name(wardrik.name))
+
+  @doc false
+  @spec sink(atom()) :: {module(), keyword()}
+  def sink(name),
+    do: {Wardrik.Sink.Cast, server: name(name), types: ["wardrik.run.started" | @ends]}
+
+  @doc "Returns the process name of the delegation of the Wardrik instance named `name`."
+  @spec name(atom()) :: atom()
+  def name(name), do: Module.concat(name, Delegation)
 
   @doc """
   Records that `:asker`, as `{agent, conversation}`, sent `:agent` the `:message`.
@@ -69,42 +94,92 @@ defmodule Wardrik.Delegation do
   end
 
   @impl GenServer
-  def init(wardrik), do: {:ok, wardrik, {:continue, :subscribe}}
+  def init(wardrik),
+    do: {:ok, %{wardrik: wardrik, wait: @first_wait, retry: false}, {:continue, :catch_up}}
 
   @impl GenServer
-  def handle_continue(:subscribe, wardrik) do
-    events = Wardrik.events(wardrik)
-    :ok = Wardrik.EventLog.subscribe(events, :all)
+  def handle_continue(:catch_up, state), do: {:noreply, catch_up_all(state)}
 
-    wardrik
-    |> pending()
-    |> Enum.each(&catch_up(wardrik, &1))
-
-    {:noreply, wardrik}
+  @impl GenServer
+  def handle_cast({:event, %Event{} = event}, state) do
+    events = take_queued([event], @batch)
+    result = see(state.wardrik, events)
+    {:noreply, plan(state, result)}
   end
 
   @impl GenServer
-  def handle_info({Wardrik.EventLog, log, event}, wardrik) do
-    see(wardrik, log, event)
-    {:noreply, wardrik}
+  def handle_info(:retry, state), do: {:noreply, catch_up_all(%{state | retry: false})}
+
+  defp catch_up_all(state) do
+    result =
+      state.wardrik
+      |> pending()
+      |> Enum.map(&catch_up(state.wardrik, &1))
+      |> combine()
+
+    plan(state, result)
   end
 
-  defp see(wardrik, log, %{"type" => "wardrik.run.started", "data" => %{"run" => run}}) do
-    run
-    |> Map.get("message_ids", [])
-    |> Enum.each(&take(wardrik, log, run["id"], &1))
+  defp plan(state, :none), do: state
+  defp plan(state, :sent), do: %{state | wait: @first_wait}
+  defp plan(%{retry: true} = state, :kept), do: state
+
+  defp plan(state, :kept) do
+    Process.send_after(self(), :retry, state.wait)
+    %{state | retry: true, wait: min(state.wait * 2, @last_wait)}
   end
 
-  defp see(wardrik, log, %{"type" => "wardrik.run.completed", "data" => data}),
-    do: answer(wardrik, log, data["run"]["id"], "#{Wardrik.Reply.text(data["messages"])}")
+  defp combine(results), do: Enum.find([:kept, :sent], :none, &(&1 in results))
 
-  defp see(wardrik, log, %{"type" => "wardrik.run.failed", "data" => data}),
-    do: answer(wardrik, log, data["run"]["id"], "It couldn't answer: #{data["error"]["message"]}")
+  defp take_queued(events, 0), do: Enum.reverse(events)
 
-  defp see(wardrik, log, %{"type" => "wardrik.run.cancelled", "data" => data}),
-    do: answer(wardrik, log, data["run"]["id"], "It stopped before it answered.")
+  defp take_queued(events, left) do
+    receive do
+      {:"$gen_cast", {:event, %Event{} = event}} -> take_queued([event | events], left - 1)
+    after
+      0 -> Enum.reverse(events)
+    end
+  end
 
-  defp see(_wardrik, _log, _event), do: :ok
+  defp see(wardrik, events) do
+    store = store(wardrik)
+
+    events
+    |> Enum.flat_map(&list_asked/1)
+    |> take(store)
+
+    events
+    |> Enum.flat_map(&list_ended/1)
+    |> answer(wardrik, store)
+  end
+
+  defp list_asked(%Event{type: "wardrik.run.started", data: %{"run" => run}} = event) do
+    log = {event.agent, event.conversation}
+
+    for id <- Map.get(run, "message_ids", []),
+        do: {key("asked", log, id), {key("runs", log, run["id"]), id}}
+  end
+
+  defp list_asked(_event), do: []
+
+  defp list_ended(%Event{type: type, data: %{"run" => %{"id" => run}}} = event)
+       when type in @ends do
+    log = {event.agent, event.conversation}
+    [{key("runs", log, run), {log, event}}]
+  end
+
+  defp list_ended(_event), do: []
+
+  defp describe(%Event{type: "wardrik.run.completed", data: data}),
+    do: "#{Wardrik.Reply.text(data["messages"])}"
+
+  defp describe(%Event{type: "wardrik.run.failed", data: data}),
+    do: "It couldn't answer: #{data["error"]["message"]}"
+
+  defp describe(%Event{type: "wardrik.run.cancelled"}), do: "It stopped before it answered."
+
+  defp describe(%Event{type: "wardrik.run.deadline_exceeded"}),
+    do: "It ran out of time before it answered."
 
   defp pending(wardrik) do
     store = store(wardrik)
@@ -141,41 +216,93 @@ defmodule Wardrik.Delegation do
       |> Wardrik.events()
       |> Wardrik.EventLog.page([log], after: cursor, limit: 500)
 
-    Enum.each(events, &see(wardrik, log, &1))
-    if events != [], do: catch_up(wardrik, log, next)
-  end
+    result =
+      events
+      |> Enum.map(&Event.from_json/1)
+      |> then(&see(wardrik, &1))
 
-  defp take(wardrik, log, run, id) do
-    store = store(wardrik)
-
-    with %{} = asker <- Wardrik.Store.get(store, key("asked", log, id)) do
-      {:ok, _vsn} =
-        Wardrik.Store.put(store, key("runs", log, run), %{"asker" => asker, "message" => id})
-
-      :ok = Wardrik.Store.delete(store, key("asked", log, id))
+    case events do
+      [] -> result
+      _more -> combine([result, catch_up(wardrik, log, next)])
     end
   end
 
-  defp answer(wardrik, log, run, said) do
-    store = store(wardrik)
-    key = key("runs", log, run)
+  defp take([], _store), do: :ok
 
-    with %{"asker" => asker, "message" => id} <- Wardrik.Store.get(store, key) do
-      {from, _conversation} = log
-      text = "From agent #{from}:\nIn answer to your message #{id}:\n#{said}"
+  defp take(asked, store) do
+    found =
+      asked
+      |> Enum.map(&elem(&1, 0))
+      |> then(&Wardrik.Store.lookup_many(store, &1))
 
-      with {:ok, scope} <- scope(wardrik, log, from) do
-        input = %{"content" => text, "id" => "answer_" <> id}
+    for {key, {runs, id}} <- asked, Map.has_key?(found, key) do
+      {asker, _vsn} = Map.fetch!(found, key)
+      {:ok, _vsn} = Wardrik.Store.put(store, runs, %{"asker" => asker, "message" => id})
+    end
 
-        Wardrik.run(
-          scope,
-          "agent.ask",
-          Map.merge(input, Map.reject(asker, &(elem(&1, 1) == nil)))
-        )
+    :ok
+  end
+
+  defp answer([], _wardrik, _store), do: :none
+
+  defp answer(ended, wardrik, store) do
+    found =
+      ended
+      |> Enum.map(&elem(&1, 0))
+      |> then(&Wardrik.Store.lookup_many(store, &1))
+
+    results =
+      for {key, {log, event}} <- ended, Map.has_key?(found, key) do
+        {%{"message" => id} = record, _vsn} = Map.fetch!(found, key)
+
+        wardrik
+        |> send_answer(log, record, event)
+        |> settle(store, [key, key("asked", log, id)])
       end
 
-      :ok = Wardrik.Store.delete(store, key)
+    combine(results)
+  end
+
+  defp settle(:kept, _store, _keys), do: :kept
+
+  defp settle(result, store, keys) do
+    Enum.each(keys, &(:ok = Wardrik.Store.delete(store, &1)))
+    result
+  end
+
+  defp send_answer(wardrik, log, %{"asker" => asker, "message" => id}, event) do
+    {from, _conversation} = log
+    text = "From agent #{from}:\nIn answer to your message #{id}:\n#{describe(event)}"
+
+    input =
+      asker
+      |> Map.reject(&(elem(&1, 1) == nil))
+      |> Map.merge(%{"content" => text, "id" => "answer_" <> id})
+
+    case scope(wardrik, log, from) do
+      {:ok, scope} ->
+        scope
+        |> Wardrik.run("agent.ask", input)
+        |> report_sent(from, asker["agent"])
+
+      :error ->
+        :dropped
     end
+  end
+
+  defp report_sent({:ok, _message}, _from, _to), do: :sent
+
+  defp report_sent({:error, %Wardrik.Error{type: :unavailable} = error}, from, to) do
+    Logger.warning(
+      "#{from} couldn't send its answer to #{to} yet, and tries again: #{Exception.message(error)}"
+    )
+
+    :kept
+  end
+
+  defp report_sent({:error, error}, from, to) do
+    Logger.warning("#{from} couldn't send its answer to #{to}: #{Exception.message(error)}")
+    :dropped
   end
 
   defp scope(wardrik, log, from) do

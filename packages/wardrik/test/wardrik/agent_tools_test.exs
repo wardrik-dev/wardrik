@@ -1,8 +1,11 @@
 defmodule Wardrik.AgentToolsTest do
   use ExUnit.Case, async: true
+  use Mimic
 
   import Wardrik.Test.LLM
   import Wardrik.Test.Wardrik
+
+  alias Wardrik.Test.Allow
 
   @model "anthropic:claude-haiku-4-5"
 
@@ -17,7 +20,7 @@ defmodule Wardrik.AgentToolsTest do
         name: :"wardrik #{context.test}",
         authorizer:
           {Wardrik.Test.Authorizer,
-           test: self(), decide: Map.get(context, :decide, &Wardrik.Test.Allow.authorize(&1, []))},
+           test: self(), decide: Map.get(context, :decide, &Allow.authorize(&1, []))},
         resolver: {Wardrik.Test.Owned, :"wardrik #{context.test}"},
         store: store,
         policies: [relay: [allow_after: %{"outside" => ["agent_ask"]}]]
@@ -27,7 +30,7 @@ defmodule Wardrik.AgentToolsTest do
     start_supervised!({Wardrik, wardrik})
     event_log = Wardrik.events(wardrik)
     :ok = Wardrik.EventLog.subscribe(event_log, :all)
-    %{fake: fake, scope: owner(wardrik)}
+    %{fake: fake, scope: owner(wardrik), wardrik: wardrik}
   end
 
   # Answers by what the last message says, since two agents' turns run at once.
@@ -356,6 +359,180 @@ defmodule Wardrik.AgentToolsTest do
     assert rest =~ "4"
   end
 
+  test "answers after the deployment restarts", %{fake: fake, scope: scope, wardrik: wardrik} do
+    model(fake, [
+      {"Ask the worker",
+       calling([call("a1", "agent_ask", %{"agent" => "acme/worker", "content" => "Sum 2 and 2"})])},
+      {"msg_", answer("Asked.")},
+      {"Sum 2 and 2", answer("4")},
+      {"From agent acme/worker", answer("It's 4.")}
+    ])
+
+    define(scope, "acme/worker", %{"model" => @model})
+
+    define(scope, "acme/front", %{
+      "model" => @model,
+      "tools" => ["agents/*"],
+      "policy" => %{"allow" => ["agent_ask"]}
+    })
+
+    followers = Module.concat(scope.wardrik, Followers)
+    :ok = Supervisor.terminate_child(followers, Wardrik.Delegation)
+    run!(scope, "agent.ask", %{"agent" => "acme/front", "content" => "Ask the worker"})
+
+    for agent <- ["acme/worker", "acme/front"],
+        do:
+          assert_receive(
+            {Wardrik.EventLog, {^agent, nil}, %{"type" => "wardrik.run.completed"}},
+            5_000
+          )
+
+    :ok = stop_supervised(Wardrik)
+    refute_received {:prompted, "From agent" <> _rest}
+    start_supervised!({Wardrik, wardrik})
+
+    assert_receive {:prompted, "From agent acme/worker:\nIn answer to your message msg_" <> rest},
+                   10_000
+
+    assert rest =~ "4"
+  end
+
+  test "answers a question in the run that runs it again after the first run's node stopped", %{
+    fake: fake,
+    scope: scope
+  } do
+    model(fake, [{"From agent acme/worker", answer("It's 4.")}])
+    define(scope, "acme/worker", %{"model" => @model})
+    define(scope, "acme/front", %{"model" => @model})
+
+    :ok =
+      Wardrik.Delegation.record_ask(scope.wardrik,
+        asker: {"acme/front", nil},
+        agent: "acme/worker",
+        message: "msg_1"
+      )
+
+    delegation = Wardrik.Delegation.name(scope.wardrik)
+
+    for event <- [
+          worker_event("wardrik.run.started", %{"id" => "run_1", "message_ids" => ["msg_1"]}),
+          worker_event("wardrik.run.started", %{"id" => "run_2", "message_ids" => ["msg_1"]}),
+          worker_event("wardrik.run.completed", %{"id" => "run_2"}, %{
+            "messages" => [
+              %{"role" => "assistant", "parts" => [%{"type" => "text", "content" => "4"}]}
+            ]
+          })
+        ],
+        do: GenServer.cast(delegation, {:event, event})
+
+    assert_receive {:prompted,
+                    "From agent acme/worker:\nIn answer to your message msg_1:\n4" <> _sent},
+                   5_000
+  end
+
+  defp worker_event(type, run, data \\ %{}) do
+    Wardrik.Event.from_json(%{
+      "id" => "evt_" <> run["id"],
+      "type" => type,
+      "source" => "test",
+      "specversion" => "1.0",
+      "agent" => "acme/worker",
+      "data" => Map.put(data, "run", run)
+    })
+  end
+
+  test "an agent's run sends delegation its start and its end, and no other event", %{
+    fake: fake,
+    scope: scope
+  } do
+    model(fake, [{"Hello", answer("Hi there.")}])
+    define(scope, "acme/worker", %{"model" => @model})
+
+    delegation =
+      scope.wardrik
+      |> Wardrik.Delegation.name()
+      |> Process.whereis()
+
+    1 = :erlang.trace(delegation, true, [:receive])
+    run!(scope, "agent.ask", %{"agent" => "acme/worker", "content" => "Hello"})
+    received = receive_until_end(delegation, [])
+    1 = :erlang.trace(delegation, false, [:receive])
+
+    assert [] = for({Wardrik.EventLog, _log, _event} = message <- received, do: message)
+
+    assert ["wardrik.run.started", "wardrik.run.completed"] =
+             for({:"$gen_cast", {:event, %Wardrik.Event{type: type}}} <- received, do: type)
+  end
+
+  defp receive_until_end(pid, received) do
+    receive do
+      {:trace, ^pid, :receive,
+       {:"$gen_cast", {:event, %Wardrik.Event{type: "wardrik.run.completed"}}} = message} ->
+        Enum.reverse([message | received])
+
+      {:trace, ^pid, :receive, message} ->
+        receive_until_end(pid, [message | received])
+    after
+      5_000 -> Enum.reverse(received)
+    end
+  end
+
+  test "sends an answer again when the asking agent can't take it yet", %{
+    fake: fake,
+    scope: scope
+  } do
+    model(fake, [
+      {"Ask the worker",
+       calling([call("a1", "agent_ask", %{"agent" => "acme/worker", "content" => "Sum 2 and 2"})])},
+      {"msg_", answer("Asked.")},
+      {"Sum 2 and 2", answer("4")},
+      {"From agent acme/worker", answer("It's 4.")}
+    ])
+
+    define(scope, "acme/worker", %{"model" => @model})
+
+    define(scope, "acme/front", %{
+      "model" => @model,
+      "tools" => ["agents/*"],
+      "policy" => %{"allow" => ["agent_ask"]}
+    })
+
+    delegation =
+      scope.wardrik
+      |> Wardrik.Delegation.name()
+      |> Process.whereis()
+
+    {:ok, tries} = Agent.start_link(fn -> 0 end)
+    Mimic.allow(WardrikCore, self(), delegation)
+
+    stub(WardrikCore, :ask, fn
+      pid, text, %{id: "answer_" <> _id} = metadata ->
+        refuse_first(tries, pid, text, metadata)
+
+      pid, text, metadata ->
+        call_original(WardrikCore, :ask, [pid, text, metadata])
+    end)
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        run!(scope, "agent.ask", %{"agent" => "acme/front", "content" => "Ask the worker"})
+
+        assert_receive {:prompted,
+                        "From agent acme/worker:\nIn answer to your message msg_" <> _rest},
+                       10_000
+      end)
+
+    assert log =~ "acme/worker couldn't send its answer to acme/front yet, and tries again"
+    assert Agent.get(tries, & &1) == 2
+  end
+
+  defp refuse_first(tries, pid, text, metadata) do
+    case Agent.get_and_update(tries, &{&1, &1 + 1}) do
+      0 -> exit({:timeout, {GenServer, :call, [pid]}})
+      _later -> call_original(WardrikCore, :ask, [pid, text, metadata])
+    end
+  end
+
   test "a message an agent sends carries what its run had read, and so does the answer", %{
     fake: fake,
     scope: scope
@@ -464,7 +641,7 @@ defmodule Wardrik.AgentToolsTest do
   end
 
   def no_agents(%{actor: {:agent, _id}, action: "agent.read"}), do: {:error, :forbidden}
-  def no_agents(request), do: Wardrik.Test.Allow.authorize(request, [])
+  def no_agents(request), do: Allow.authorize(request, [])
 
   @tag decide: &__MODULE__.no_agents/1
   test "acts for its resolved principal, as itself, so an authorizer can refuse an agent what its principal may do",
@@ -492,5 +669,40 @@ defmodule Wardrik.AgentToolsTest do
 
     assert %{"agent" => %{"id" => "acme/worker"}} =
              run!(acme, "agent.read", %{"agent" => "acme/worker"})
+  end
+
+  def no_answers(%{actor: {:agent, "acme/worker"}, action: "agent.ask"}), do: {:error, :forbidden}
+  def no_answers(request), do: Allow.authorize(request, [])
+
+  @tag decide: &__MODULE__.no_answers/1
+  test "logs an answer that the asked agent may not send", %{fake: fake, scope: scope} do
+    model(fake, [
+      {"Ask the worker",
+       calling([call("a1", "agent_ask", %{"agent" => "acme/worker", "content" => "Sum 2 and 2"})])},
+      {"msg_", answer("Asked.")},
+      {"Sum 2 and 2", answer("4")}
+    ])
+
+    define(scope, "acme/worker", %{"model" => @model})
+
+    define(scope, "acme/front", %{
+      "model" => @model,
+      "tools" => ["agents/*"],
+      "policy" => %{"allow" => ["agent_ask"]}
+    })
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        run!(scope, "agent.ask", %{"agent" => "acme/front", "content" => "Ask the worker"})
+
+        assert_receive {:authorize, %{actor: {:agent, "acme/worker"}, action: "agent.ask"}},
+                       5_000
+
+        scope.wardrik
+        |> Wardrik.Delegation.name()
+        |> :sys.get_state()
+      end)
+
+    assert log =~ "acme/worker couldn't send its answer to acme/front"
   end
 end

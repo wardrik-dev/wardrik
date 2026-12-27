@@ -135,9 +135,10 @@ defmodule Wardrik.Children do
      retention: wardrik.retention,
      sinks:
        [
-         {Wardrik.Notify.Sink, server: Wardrik.Notify.Server.name(wardrik.name)},
+         Wardrik.Notify.Server.sink(wardrik.name),
          {Wardrik.Operations.Conversations.Sink,
-          server: Wardrik.Operations.Conversations.Recorder.name(wardrik.name)}
+          server: Wardrik.Operations.Conversations.Recorder.name(wardrik.name)},
+         Wardrik.Delegation.sink(wardrik.name)
        ] ++ wardrik.sinks}
   end
 
