@@ -3,7 +3,14 @@ from typing import Any
 
 import pytest
 
-from wardrik import AsyncWardrik, NotFoundError, Wardrik, WardrikError, new_conversation_id
+from wardrik import (
+    AsyncWardrik,
+    NotFoundError,
+    UnavailableError,
+    Wardrik,
+    WardrikError,
+    new_conversation_id,
+)
 
 from .server import Fake, error, event, lines, reply, stream
 
@@ -125,6 +132,47 @@ class TestErrors:
             wardrik.agent("agt_1").read()
         assert (caught.value.status, caught.value.type) == (404, "not_found")
         assert caught.value.request_id == "req_test"
+
+    def test_send_a_request_again_after_a_503_with_retry_after(
+        self, server: Fake, wardrik: Wardrik
+    ) -> None:
+        busy = error("unavailable", "agt_1 is busy starting. Try again.")
+        asked = {"message": {"id": "msg_1", "cursor": "c1"}}
+        server.on(
+            "POST",
+            f"{AGENT}/messages",
+            reply(503, busy, {"retry-after": "0"}),
+            reply(200, asked),
+        )
+        assert wardrik.agent("agt_1").ask(content="hi", id="msg_1")["cursor"] == "c1"
+        assert [each.body["id"] for each in server.received] == ["msg_1", "msg_1"]
+
+    def test_raise_a_503_after_its_retries(self, server: Fake) -> None:
+        busy = reply(503, error("unavailable", "The store is busy."), {"retry-after": "0"})
+        server.on("GET", AGENT, busy)
+        with (
+            Wardrik(server.url, token="wdk_test", max_retries=1) as wardrik,
+            pytest.raises(UnavailableError),
+        ):
+            wardrik.agent("agt_1").read()
+        assert len(server.received) == 2
+
+    def test_raise_a_503_without_retry_after_at_once(self, server: Fake, wardrik: Wardrik) -> None:
+        server.on("GET", AGENT, reply(503, error("unavailable", "The store is busy.")))
+        with pytest.raises(UnavailableError):
+            wardrik.agent("agt_1").read()
+        assert len(server.received) == 1
+
+    def test_send_a_request_again_from_the_async_client(self, server: Fake) -> None:
+        busy = reply(503, error("unavailable", "Starting."), {"retry-after": "0"})
+        server.on("GET", AGENT, busy, reply(200, snapshot("c1")))
+
+        async def read() -> str:
+            async with AsyncWardrik(server.url, token="wdk_test") as wardrik:
+                return str((await wardrik.agent("agt_1").read())["cursor"])
+
+        assert asyncio.run(read()) == "c1"
+        assert len(server.received) == 2
 
     @pytest.mark.parametrize("body", [None, ["no"], {"error": "no"}])
     def test_read_an_answer_that_is_not_the_apis(

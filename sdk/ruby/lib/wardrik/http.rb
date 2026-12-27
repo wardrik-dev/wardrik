@@ -13,21 +13,26 @@ module Wardrik
   class Http
     CONNECTION_ERRORS = [SocketError, SystemCallError, IOError, EOFError, OpenSSL::SSL::SSLError, Net::HTTPBadResponse].freeze
 
+    # The longest `Retry-After`, in seconds, that a request waits before it's sent again.
+    LONGEST_RETRY_AFTER = 60
+
     attr_reader :url
 
-    def initialize(url:, token:, user:, timeout:, stream_timeout:)
+    def initialize(url:, token:, user:, timeout:, stream_timeout:, max_retries: 2)
       @url = url.sub(%r{/+\z}, "")
       @token = token
       @user = user
       @timeout = timeout
       @stream_timeout = stream_timeout
+      @max_retries = max_retries
     end
 
-    # Sends `method` to `path`, and returns the parsed JSON body, or nil if it's empty.
+    # Sends `method` to `path`, and returns the parsed JSON body, or nil if it's empty. A `503`
+    # with a `Retry-After` of at most a minute is sent again after that many seconds, up to
+    # `max_retries` times.
     def request_json(method, path, query: {}, body: nil)
       uri = address(path, query)
-      request = build_request(method, uri, body)
-      response = start(uri, @timeout) { |http| http.request(request) }
+      response = send_request(method, uri, body, @max_retries)
       raise_status(response, response.body) if response.code.to_i >= 400
 
       response.body.to_s.empty? ? nil : JSON.parse(response.body)
@@ -73,6 +78,23 @@ module Wardrik
     end
 
     private
+
+    def send_request(method, uri, body, retries)
+      request = build_request(method, uri, body)
+      response = start(uri, @timeout) { |http| http.request(request) }
+      wait = retry_after(response)
+      return response if retries.zero? || wait.nil?
+
+      sleep(wait)
+      send_request(method, uri, body, retries - 1)
+    end
+
+    def retry_after(response)
+      return unless response.code.to_i == 503
+
+      seconds = Integer(response["retry-after"].to_s, exception: false)
+      seconds if seconds&.between?(0, LONGEST_RETRY_AFTER)
+    end
 
     def read_stream(response)
       raise_status(response, response.read_body) if response.code.to_i >= 400

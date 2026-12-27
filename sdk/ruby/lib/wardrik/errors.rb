@@ -92,10 +92,16 @@ module Wardrik
   # 500 and above: the server failed, or is starting or stopping.
   class InternalServerError < APIStatusError; end
 
+  # 503: a part of the server, such as the store, is unavailable or busy. The client sends a request
+  # again after the seconds in the `Retry-After` header, up to `max_retries` times, before it raises
+  # this. The API's error type is `unavailable`.
+  class UnavailableError < InternalServerError; end
+
   # The error class of each status. Other statuses of 500 and above are InternalServerError, and the
   # rest are APIStatusError.
   APIStatusError::CLASSES = {400 => InvalidRequestError, 401 => UnauthorizedError, 403 => ForbiddenError,
-                             404 => NotFoundError, 409 => ConflictError, 422 => UnprocessableEntityError, 429 => RateLimitError}.freeze
+                             404 => NotFoundError, 409 => ConflictError, 422 => UnprocessableEntityError, 429 => RateLimitError,
+                             503 => UnavailableError}.freeze
 
   # A tool asked the person a question with Tool#ask, which a tool can't do while it runs.
   class InputRequiredError < Error; end

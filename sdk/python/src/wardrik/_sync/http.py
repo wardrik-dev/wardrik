@@ -4,13 +4,14 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any
 
 import httpx2
 
-from .._request import Request, Server, encode_query, read_answer, read_error
+from .._request import Request, Server, encode_query, read_answer, read_error, retry_after
 from .._version import __version__
 
 # The server sends a comment on a quiet stream every 15 seconds, so a longer silence is a lost
@@ -19,10 +20,13 @@ STREAM_TIMEOUT = httpx2.Timeout(30.0, read=90.0)
 
 
 class Http:
-    def __init__(self, client: httpx2.Client, server: Server, user: str | None) -> None:
+    def __init__(
+        self, client: httpx2.Client, server: Server, user: str | None, max_retries: int = 2
+    ) -> None:
         self.client = client
         self.server = server
         self.user = user
+        self.max_retries = max_retries
         self._headers = {
             "authorization": f"Bearer {server.token}",
             "user-agent": f"wardrik-python/{__version__}",
@@ -31,19 +35,32 @@ class Http:
             self._headers["wardrik-user"] = user
 
     def call(self, id: str, request: Request) -> Any:
-        """Send the request of the operation `id`, and return its answer."""
-        response = self.client.request(
+        """Send the request of the operation `id`, and return its answer.
+
+        A `503` with a `Retry-After` of at most a minute is sent again after that many seconds, up
+        to `max_retries` times.
+        """
+        response = self._send(request)
+        for _ in range(self.max_retries):
+            seconds = retry_after(response)
+            if seconds is None:
+                break
+            time.sleep(seconds)
+            response = self._send(request)
+        if response.status_code >= 400:
+            raise read_error(
+                response.status_code, response.content, response.headers.get("request-id")
+            )
+        return read_answer(id, response.content)
+
+    def _send(self, request: Request) -> httpx2.Response:
+        return self.client.request(
             request.method,
             self.server.url + request.path,
             params=encode_query(request.query),
             headers=self._headers,
             json=request.body,
         )
-        if response.status_code >= 400:
-            raise read_error(
-                response.status_code, response.content, response.headers.get("request-id")
-            )
-        return read_answer(id, response.content)
 
     def read_lines(self, id: str, request: Request) -> Iterator[Any]:
         """Send the request of the operation `id`, and yield each line of JSON it answers.

@@ -32,6 +32,8 @@ class AsyncWardrik(AsyncOperations):
       other token.
     - `name` is this process's name as a tool worker.
     - `timeout` is the number of seconds that a request may take.
+    - `max_retries` is how many times a request is sent again after the server answers `503` with
+      a `Retry-After` header, waiting the seconds it names.
     - `http_client` sends the requests, with its own timeout in place of `timeout`.
 
     Raises a `ValueError` without a token, or with a token in both the URL and `token` or
@@ -46,13 +48,15 @@ class AsyncWardrik(AsyncOperations):
         user: str | None = None,
         name: str = "wardrik-sdk",
         timeout: float = 60.0,
+        max_retries: int = 2,
         http_client: httpx2.AsyncClient | None = None,
     ) -> None:
         server = read_server(
             url or os.environ.get("WARDRIK_URL") or "http://127.0.0.1:4747",
             token or os.environ.get("WARDRIK_TOKEN"),
         )
-        self._http = AsyncHttp(http_client or httpx2.AsyncClient(timeout=timeout), server, user)
+        client = http_client or httpx2.AsyncClient(timeout=timeout)
+        self._http = AsyncHttp(client, server, user, max_retries)
         self._name = name
         self._worker = Worker(name)
         super().__init__(AsyncRunner(self._http))
@@ -87,6 +91,7 @@ class AsyncWardrik(AsyncOperations):
             token=server.token,
             user=user,
             name=self._name,
+            max_retries=self._http.max_retries,
             http_client=self._http.client,
         )
 

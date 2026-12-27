@@ -196,6 +196,51 @@ describe("requests", () => {
     });
   });
 
+  test("send a request again after a 503 with Retry-After, with the same message ID", async () => {
+    let tries = 0;
+    server.on("POST", path + "/messages", (_request, response) => {
+      tries += 1;
+      if (tries === 1) {
+        response.setHeader("retry-after", "0");
+        return json(response, 503, error("unavailable", "agt_01JF8X5RQ2 is busy starting. Try again."));
+      }
+      json(response, 200, { message: { id: "msg_1", cursor: "c1" } });
+    });
+
+    const asked = await wardrik.agent(id).ask({ content: "hi", id: "msg_1" });
+
+    assert.equal(asked.cursor, "c1");
+    assert.deepEqual(
+      server.received.map((request) => (request.body as { id: string }).id),
+      ["msg_1", "msg_1"],
+    );
+  });
+
+  test("throw the 503 after its retries", async () => {
+    server.on("GET", path, (_request, response) => {
+      response.setHeader("retry-after", "0");
+      json(response, 503, error("unavailable", "The store is busy."));
+    });
+
+    const once = new Wardrik({ url: server.url, token: "wardrik_secret", maxRetries: 1 });
+    await assert.rejects(once.agent(id).read(), (thrown: unknown) => {
+      assert.ok(thrown instanceof WardrikError);
+      assert.equal(thrown.status, 503);
+      assert.equal(thrown.type, "unavailable");
+      return true;
+    });
+    assert.equal(server.received.length, 2);
+  });
+
+  test("not send a 503 again without Retry-After", async () => {
+    server.on("GET", path, (_request, response) =>
+      json(response, 503, error("unavailable", "The store is busy.")),
+    );
+
+    await assert.rejects(wardrik.agent(id).read(), WardrikError);
+    assert.equal(server.received.length, 1);
+  });
+
   test("need a token", () => {
     const previous = process.env.WARDRIK_TOKEN;
     delete process.env.WARDRIK_TOKEN;

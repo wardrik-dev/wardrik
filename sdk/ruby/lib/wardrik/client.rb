@@ -30,15 +30,17 @@ module Wardrik
     # @param user [String, nil] the person an app token acts for, by their ID in your app. Sent as `Wardrik-User`.
     # @param timeout [Numeric] the seconds a request may take
     # @param stream_timeout [Numeric] the seconds a stream may stay quiet before it reconnects
+    # @param max_retries [Integer] how many times a request is sent again after the server answers
+    #   503 with a `Retry-After` header, waiting the seconds it names. 2 by default.
     # @param name [String] this process's name as a tool worker
     # @param default_tools [#call] returns the tool classes that #work offers when it starts, beside
     #   those added with #tool and #with_tools. Wardrik.client passes `config.tools`.
     # @raise [ArgumentError] without a token, or with a token in both the URL and `token:` or `WARDRIK_TOKEN`
-    def initialize(url: nil, token: nil, user: nil, timeout: 60, stream_timeout: 300, name: "wardrik-ruby", default_tools: -> { [] })
+    def initialize(url: nil, token: nil, user: nil, timeout: 60, stream_timeout: 300, max_retries: 2, name: "wardrik-ruby", default_tools: -> { [] })
       @url, @token = split_token(url || ENV.fetch("WARDRIK_URL", "http://127.0.0.1:4747"), token || ENV["WARDRIK_TOKEN"])
       @user = user
-      @options = {timeout: timeout, stream_timeout: stream_timeout, name: name}
-      @runner = Runner.new(Http.new(url: @url, token: @token, user: user, timeout: timeout, stream_timeout: stream_timeout))
+      @options = {timeout: timeout, stream_timeout: stream_timeout, max_retries: max_retries, name: name}
+      @runner = Runner.new(Http.new(url: @url, token: @token, user: user, timeout: timeout, stream_timeout: stream_timeout, max_retries: max_retries))
       @worker = Worker.new(name, logger: Wardrik.logger)
       @default_tools = default_tools
     end

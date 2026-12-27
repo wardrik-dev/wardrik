@@ -392,6 +392,8 @@ Read the reply from the [events](#read-events) after `cursor`.
 
 To send a message again safely, such as after a `503` or a lost connection, use the same `id`. The
 response has the `cursor` from before the first message, so you can still read its reply.
+The TypeScript, Python and Ruby SDKs send a request again by themselves after a `503` with a
+`Retry-After` header, up to 2 times, and a message keeps its `id`.
 
 A message with `call` makes one tool call without the agent's model. The agent's policy decides
 the call. A call that no rule of the policy allows waits for a person to approve it, even when the

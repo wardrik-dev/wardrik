@@ -41,6 +41,9 @@ client = Wardrik::Client.new
   URL carries a token and `token:` or `WARDRIK_TOKEN` gives another.
 - `timeout:` is the number of seconds a request may take, 60 by default. `stream_timeout:` is the
   number of seconds a stream may stay quiet before it reconnects, 300 by default.
+- `max_retries:` is how many times a request is sent again after the server answers `503` with a
+  `Retry-After` header, as when an agent is busy starting, 2 by default. The client waits the
+  seconds that the header names. A message sent again keeps its `id`, so the agent gets it once.
 
 ### Rails
 
@@ -637,6 +640,7 @@ help.
 | `Wardrik::ConflictError` | 409: the request conflicts with what is there. |
 | `Wardrik::RateLimitError` | 429: too many requests, or a budget is spent. |
 | `Wardrik::InternalServerError` | 500 and above. |
+| `Wardrik::UnavailableError` | 503: a part of the server is unavailable or busy, after `max_retries` tries. A subclass of `Wardrik::InternalServerError`. |
 | `Wardrik::APIConnectionError` | The server couldn't be reached. `Wardrik::APITimeoutError` is a subclass. |
 
 ## Development
