@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- On a phone, the tabs of an agent's page wrap into even columns, so every tab shows without scrolling
+  sideways.
+
 ## 0.1.28 (2026-12-27)
 
 - The Audit page lists each approval and denial of a waiting call, with the decision beside its type.
