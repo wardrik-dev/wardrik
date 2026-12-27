@@ -76,7 +76,7 @@ defmodule Wardrik.Workflows.Engine do
        ] ++ Keyword.take(wardrik.triggers, [:reconcile])}
 
     children = [
-      {Group, name: watchers(wardrik), log: false},
+      {Wardrik.Membership, watchers(wardrik)},
       {Task.Supervisor, name: tasks(wardrik)},
       servers,
       triggers,
@@ -239,13 +239,16 @@ defmodule Wardrik.Workflows.Engine do
   @doc """
   Subscribes the calling process to the run `id`. It receives `{Wardrik.Workflows.Engine, run}` each
   time the run changes, the last time when it ends.
+
+  In a cluster, `subscribe/2` returns once every node lists the subscription, so the calling
+  process receives each change that any node makes after `subscribe/2` returns.
   """
   @spec subscribe(atom() | Wardrik.t(), String.t()) :: :ok
   def subscribe(instance, id) do
     instance
     |> Instance.fetch!()
     |> watchers()
-    |> Group.join(id)
+    |> Wardrik.Membership.join([{id, %{}}])
   end
 
   @doc false

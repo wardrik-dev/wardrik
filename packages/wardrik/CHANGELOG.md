@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- In a cluster, following a workflow run no longer misses a change that another node makes just
+  after the follow starts. `Wardrik.Workflows.Engine.subscribe/2` now returns once every node lists
+  the subscription, as `Wardrik.EventLog.subscribe/2` does, and the nodes list one in about 0.1 ms.
 - `agent.calls` returns an empty list for a sleeping agent, and the agent stays asleep. Before,
   `agent.calls` returned `not_found` while the agent slept.
 - In a cluster, a stream of an agent's events no longer misses an event that another node writes
