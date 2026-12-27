@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.28 (2026-12-27)
+
 - The Audit page lists each approval and denial of a waiting call, with the decision beside its type.
 - The Triggers table fits inside its card. One Schedule column shows each trigger's kind and when it
   runs, a feed shows its host and the last part of its path, a webhook trigger's next run says

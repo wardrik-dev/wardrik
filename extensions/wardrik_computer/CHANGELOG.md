@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.6 (2026-12-27)
+
 - `WardrikComputer.Kubernetes` runs computers as pods in a Kubernetes cluster, one pod for each
   computer, with commands over `exec`. It connects with a kubeconfig or the service account of the
   pod that it runs in. Commands' environment variables and written files go on standard input, so

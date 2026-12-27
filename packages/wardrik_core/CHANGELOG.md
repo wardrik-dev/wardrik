@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.14 (2026-12-27)
+
 - An agent can go to sleep by itself: `:idle_timeout` stops it after it stays idle that long, and
   `:sleep` takes a `WardrikCore.Sleep` that runs first. The defaults keep agents awake, as before.
 - An agent that loads by itself and gets no settings asks for them again, after one second and then
