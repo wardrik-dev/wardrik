@@ -1048,6 +1048,12 @@ export interface Ask2 {
    */
   private?: boolean;
   /**
+   * Data that your app attaches to the message for its own tools, such as the ID of the account that the person works in. The model doesn't read it. A tool worker gets it with each call in the run that the message starts.
+   */
+  metadata?: {
+    [k: string]: unknown;
+  };
+  /**
    * What the app that sends the message knows about what the person is doing, such as the page they are on. The agent reads it after the message. The conversation, and its title, show only the message.
    */
   context?: string;

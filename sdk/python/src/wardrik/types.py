@@ -1286,6 +1286,9 @@ class Ask(TypedDict):
     private: NotRequired[bool]
     """Whether a new conversation is private to the sender. A message that starts a conversation directly, not through a channel, a trigger or another agent, makes it private without this. A message in an existing conversation ignores it."""
 
+    metadata: NotRequired[dict[str, Any]]
+    """Data that your app attaches to the message for its own tools, such as the ID of the account that the person works in. The model doesn't read it. A tool worker gets it with each call in the run that the message starts."""
+
     context: NotRequired[str]
     """What the app that sends the message knows about what the person is doing, such as the page they are on. The agent reads it after the message. The conversation, and its title, show only the message."""
 

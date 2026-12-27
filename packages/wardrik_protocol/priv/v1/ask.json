@@ -83,6 +83,11 @@
       "type": "boolean",
       "description": "Whether a new conversation is private to the sender. A message that starts a conversation directly, not through a channel, a trigger or another agent, makes it private without this. A message in an existing conversation ignores it."
     },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Data that your app attaches to the message for its own tools, such as the ID of the account that the person works in. The model doesn't read it. A tool worker gets it with each call in the run that the message starts."
+    },
     "context": {
       "type": "string",
       "minLength": 1,
