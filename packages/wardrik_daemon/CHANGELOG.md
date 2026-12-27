@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.39 (2026-12-26)
 
 - `wardrik agent rm` deletes the agent's files too. Before, a new agent with the same ID could read
   the files of the agent that was removed. See wardrik 0.1.26.

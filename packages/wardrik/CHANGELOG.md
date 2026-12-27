@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.26 (2026-12-26)
 
 - Forgetting an agent deletes its files too. Before, a new agent with the same ID could read the
   files of the agent that was forgotten.
