@@ -41,7 +41,7 @@ defmodule WardrikCore.Agent.Stored do
   def dump(%State{unreadable: {_reason, json}}), do: json
 
   def dump(%State{} = state) do
-    kept = requeue(state)
+    kept = settle(state)
 
     core = %{
       "agent_id" => state.agent_id,
@@ -67,18 +67,9 @@ defmodule WardrikCore.Agent.Stored do
     }
   end
 
-  defp requeue(%State{state: :running, checkpoint: %{}} = state), do: %{state | state: :due}
-  defp requeue(%State{state: :running, parked: %{}} = state), do: %{state | state: :waiting}
-
-  defp requeue(%State{state: :running} = state),
-    do: %{
-      state
-      | state: :idle,
-        in_flight: [],
-        pending_messages: state.in_flight ++ state.pending_messages
-    }
-
-  defp requeue(state), do: state
+  defp settle(%State{state: :running, checkpoint: %{}} = state), do: %{state | state: :due}
+  defp settle(%State{state: :running, parked: %{}} = state), do: %{state | state: :waiting}
+  defp settle(state), do: state
 
   @doc """
   Reads a kept state, all but what waits on its middleware's formats. A state that can't be read

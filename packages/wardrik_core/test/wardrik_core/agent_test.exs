@@ -202,6 +202,38 @@ defmodule WardrikCore.AgentTest do
     assert [:user, :assistant] = Enum.map(messages, & &1.role)
   end
 
+  test "an agent stopped before its run calls a tool finishes that run when it starts again" do
+    test = self()
+
+    ReqLLM
+    |> expect(:stream_text, fn _, _, _ ->
+      send(test, :generating)
+      receive do: (:never -> :ok)
+    end)
+    |> expect(:stream_text, fn _, messages, _ ->
+      assert [:user] = Enum.map(messages, & &1.role)
+      {:ok, answer("done")}
+    end)
+
+    {id, agent} = start_agent()
+    WardrikCore.ask(agent, "hi")
+    assert_receive {[:turn, :start], %{agent_id: ^id, kind: :run, span: span}}
+    assert_receive :generating
+
+    assert :ok = WardrikCore.stop(agent)
+    assert_receive {[:agent, :stop], %{agent_id: ^id}}
+    refute_received {[:turn, :stop], %{agent_id: ^id}}
+
+    {^id, agent} = start_agent(agent_id: id)
+    assert_receive {[:agent, :start], %{agent_id: ^id, state: :due}}
+    assert_receive {[:turn, :start], %{agent_id: ^id, kind: :recover, span: ^span}}
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok, span: ^span}}
+    refute_received {[:turn, :start], %{agent_id: ^id, kind: :run}}
+
+    assert %{state: :idle, checkpoint: nil, messages: messages} = agent_state(agent)
+    assert [:user, :assistant] = Enum.map(messages, & &1.role)
+  end
+
   test "an agent killed while its tools run comes back by itself and finishes its turn" do
     Process.register(self(), WardrikCore.AgentTest)
     backend = {WardrikCore.Backends.MemoryStore, name: :crash_test}

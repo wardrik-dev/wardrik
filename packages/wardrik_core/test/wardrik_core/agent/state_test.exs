@@ -58,12 +58,7 @@ defmodule WardrikCore.Agent.StateTest do
     setup do
       context = Wardrik.Context.new(agent_id: "agent_1", middleware: [ParkTools])
 
-      state =
-        [agent_id: "agent_1", model: "moonshotai:kimi-k3", context: context]
-        |> State.new()
-        |> Map.put(:task, Task.async(fn -> :ok end))
-        |> Map.put(:state, :running)
-
+      state = State.new(agent_id: "agent_1", model: "moonshotai:kimi-k3", context: context)
       %{state: state}
     end
 
@@ -77,6 +72,8 @@ defmodule WardrikCore.Agent.StateTest do
     end
 
     defp ask(text), do: ReqLLM.Context.user(text, %{id: "msg_" <> text})
+
+    defp running(state), do: %{state | state: :running, task: Task.async(fn -> :ok end)}
 
     test "keeps the state as JSON, without how the agent is configured", %{state: state} do
       state = put_in(state.context.instructions, "Be brief.")
@@ -96,13 +93,24 @@ defmodule WardrikCore.Agent.StateTest do
       assert configured.context.instructions == "Be brief."
     end
 
-    test "a running turn comes back idle with its messages queued first", %{state: state} do
-      state = %{state | in_flight: [ask("taken")], pending_messages: [ask("queued")]}
+    test "a run that ran no calls yet comes back due under its span, with the rest queued",
+         %{state: state} do
+      span = WardrikCore.Span.root()
 
-      assert %State{state: :idle, task: nil, in_flight: [], pending_messages: pending} =
-               keep(state)
+      state =
+        state
+        |> running()
+        |> Map.merge(%{in_flight: [ask("taken")], pending_messages: [ask("queued")]})
 
-      assert Enum.map(pending, & &1.metadata.id) == ["msg_taken", "msg_queued"]
+      context = %{state.context | messages: [ask("taken")], span: span}
+      state = State.put_checkpoint(state, WardrikCore.Turn.checkpoint(context, [], 10))
+
+      assert %State{
+               state: :due,
+               in_flight: [%{metadata: %{id: "msg_taken"}}],
+               pending_messages: [%{metadata: %{id: "msg_queued"}}],
+               checkpoint: %{history: 1, added: [], calls: [], rounds: 10, span: ^span}
+             } = keep(state)
     end
 
     test "a parked turn round trips, with what its calls answered as the model saw it",
@@ -153,7 +161,7 @@ defmodule WardrikCore.Agent.StateTest do
         measurements: %{}
       }
 
-      state = %{state | parked: parked, in_flight: [ask("taken")]}
+      state = %{running(state) | parked: parked, in_flight: [ask("taken")]}
 
       assert %State{
                state: :waiting,
@@ -176,7 +184,7 @@ defmodule WardrikCore.Agent.StateTest do
       }
 
       assert %State{state: :due, checkpoint: ^checkpoint} =
-               keep(%{state | checkpoint: checkpoint})
+               keep(%{running(state) | checkpoint: checkpoint})
     end
 
     test "keeps a state whose model no longer resolves", %{state: state} do
