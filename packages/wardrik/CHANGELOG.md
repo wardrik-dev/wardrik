@@ -23,6 +23,9 @@
   could fail while the cluster's registry still named the stopped process, so the message went
   unanswered or the run didn't carry on. Rooms, runs and agents start through
   `WardrikCore.Servers`.
+- An agent stopped during a tool call no longer shows that call as running until it starts again.
+  When an agent stops, its activity keeps only the calls a parked run waits on for a person, so
+  pending approvals still show while it is asleep.
 
 ## 0.1.29 (2026-12-27)
 

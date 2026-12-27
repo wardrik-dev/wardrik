@@ -226,6 +226,54 @@ defmodule Wardrik.OperationsTest do
     end
   end
 
+  test "shows a stopped agent running nothing, and keeps the calls it waits on until it starts again",
+       %{fake: fake, wardrik: wardrik, scope: scope} do
+    events = Wardrik.events(wardrik)
+
+    answers(fake, [
+      calling([call("call_1", "block", %{})]),
+      calling([call("call_2", "echo", %{"text" => "hi"})])
+    ])
+
+    {:ok, _agent} =
+      Wardrik.start_agent(wardrik,
+        agent_id: "acme/triage",
+        model: "anthropic:claude-haiku-4-5",
+        capabilities: [{Wardrik.Test.Blocking, self()}]
+      )
+
+    run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Block"})
+    assert_receive {:running, "call_1", _pid}
+    until("wardrik.tool_call.started")
+
+    assert %{"doing" => [%{"type" => "wardrik.tool_call.started"}]} =
+             Wardrik.EventLog.activity(events, {"acme/triage", nil})
+
+    run!(scope, "agent.stop", %{"agent" => "acme/triage"})
+    until("wardrik.agent.stopped")
+
+    assert %{"doing" => []} = Wardrik.EventLog.activity(events, {"acme/triage", nil})
+
+    assert [%{"id" => "acme/triage", "status" => "asleep"}] =
+             run!(scope, "agents.list", %{})["agents"]
+
+    ask = %{"agent" => "acme/triage", "conversation" => "ana"}
+    start_agent(wardrik, "acme/triage", conversation: "ana")
+    run!(scope, "agent.ask", Map.put(ask, "content", "Echo hi"))
+    until("wardrik.run.interrupted")
+    run!(scope, "agent.stop", ask)
+    until("wardrik.agent.stopped")
+
+    assert %{"doing" => [%{"interrupts" => [%{"id" => "call_2"}]}]} =
+             Wardrik.EventLog.activity(events, {"acme/triage", "ana"})
+
+    start_agent(wardrik, "acme/triage", conversation: "ana")
+    until("wardrik.agent.started")
+
+    assert %{"status" => "parked", "interrupts" => [%{"id" => "call_2"}]} =
+             run!(scope, "agent.read", ask)
+  end
+
   test "waits on each call until it's decided, in any order", %{
     fake: fake,
     wardrik: wardrik,
