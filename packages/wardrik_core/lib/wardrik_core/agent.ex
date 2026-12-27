@@ -15,6 +15,8 @@ defmodule WardrikCore.Agent do
   @longest :timer.hours(24)
   @hour :timer.hours(1)
   @minute :timer.minutes(1)
+  @first_configure 1_000
+  @last_configure :timer.minutes(10)
 
   @impl DurableServer
   def dump_state(%State{} = state), do: State.dump(state)
@@ -39,7 +41,7 @@ defmodule WardrikCore.Agent do
 
     # DurableServer's init can't return a continue, so configure and drain the queue by message.
     # credo:disable-for-next-line WardrikCore.Credo.Check.NoSelfSend
-    if state.context == nil, do: send(self(), :configure)
+    if state.context == nil, do: send(self(), {:configure, @first_configure})
     # credo:disable-for-next-line WardrikCore.Credo.Check.NoSelfSend
     send(self(), :maybe_run)
 
@@ -156,18 +158,19 @@ defmodule WardrikCore.Agent do
   def handle_info(:maybe_run, state), do: {:noreply, state, {:continue, :maybe_run}}
 
   # A start or `configure/2` may have given it its settings first.
-  def handle_info(:configure, %State{configure: {module, opts}, context: nil} = state) do
+  def handle_info({:configure, wait}, %State{configure: {module, opts}, context: nil} = state) do
     # One that can't read its state waits; the next start or configure is told why.
     case settings(state, module, opts) do
       {:ok, settings} ->
         {:noreply, configure(state, WardrikCore.settings!(settings)), {:continue, :maybe_run}}
 
       :none ->
+        Process.send_after(self(), {:configure, min(wait * 2, @last_configure)}, wait)
         {:noreply, state}
     end
   end
 
-  def handle_info(:configure, state), do: {:noreply, state}
+  def handle_info({:configure, _wait}, state), do: {:noreply, state}
 
   def handle_info({ref, result}, %State{task: %Task{ref: ref}} = state) do
     Process.demonitor(ref, [:flush])

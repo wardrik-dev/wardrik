@@ -62,6 +62,22 @@ defmodule WardrikCore.AgentTest do
     def configure(_key, settings), do: {:ok, settings}
   end
 
+  defmodule Late do
+    @behaviour WardrikCore.Configure
+
+    @impl true
+    def configure(_key, {counter, settings}) do
+      case :counters.get(counter, 1) do
+        0 ->
+          :counters.add(counter, 1, 1)
+          :none
+
+        _asked ->
+          {:ok, settings}
+      end
+    end
+  end
+
   defmodule Blocking do
     @behaviour Wardrik.Capability
 
@@ -271,6 +287,31 @@ defmodule WardrikCore.AgentTest do
 
     assert Enum.map(tools_again, &ReqLLM.Tool.to_schema/1) ==
              Enum.map(tools, &ReqLLM.Tool.to_schema/1)
+  end
+
+  test "a loaded agent asks for its settings again when it got none the first time" do
+    backend = {WardrikCore.Backends.MemoryStore, name: :late_settings}
+    start_supervised!({WardrikCore.Backends.MemoryStore, name: :late_settings})
+    counter = :counters.new(1, [])
+    settings = [model: "anthropic:claude-haiku-4-5", capabilities: [Echo]]
+
+    start_supervised!(
+      {WardrikCore,
+       name: LateSettings,
+       prefix: "late/",
+       backend: backend,
+       configure: {Late, {counter, settings}},
+       discovery_interval_ms: 50,
+       initial_discovery_delay_ms: 0}
+    )
+
+    id = "agent-#{System.unique_integer([:positive])}"
+    {:ok, agent} = WardrikCore.start_agent(LateSettings, [agent_id: id] ++ settings)
+    assert_receive {[:agent, :start], %{agent_id: ^id}}
+    Process.exit(agent, :kill)
+
+    assert_receive {[:agent, :start], %{agent_id: ^id}}, 5_000
+    assert :counters.get(counter, 1) == 1
   end
 
   test "an agent lost while its tools run recovers the batch without asking the model again" do
