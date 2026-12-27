@@ -16,6 +16,17 @@ module Wardrik
       Wardrik.config.logger = Rails.logger
     end
 
+    # Copies the log to standard output in development, as `rails server` does, so that `bin/tools`
+    # shows each call.
+    #
+    # @api private
+    def self.log_to_stdout
+      return unless Rails.env.development?
+      return if ActiveSupport::Logger.logger_outputs_to?(Rails.logger, $stdout, $stderr)
+
+      Rails.logger.broadcast_to(ActiveSupport::Logger.new($stdout))
+    end
+
     # Loads the classes in `app/tools`, so that the worker finds them.
     #
     # @api private

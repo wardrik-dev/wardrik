@@ -31,6 +31,7 @@ module Wardrik
     # @raise [Wardrik::Error] when there are no tools to offer
     def run
       @requires.each { |file| require File.expand_path(file) }
+      Railtie.log_to_stdout if defined?(Railtie)
       tools = Wardrik.config.tools
       raise Error, "There are no tools to offer. Add Wardrik::Tool classes to app/tools, or set config.tools." if tools.empty?
 

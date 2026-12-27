@@ -31,6 +31,7 @@ Puma::Plugin.create do
 
   def run_worker
     status = 1
+    Process.setproctitle("tools worker of puma #{@puma_pid}")
     Thread.new { watch_puma }
     load_app
     require "wardrik/cli"
