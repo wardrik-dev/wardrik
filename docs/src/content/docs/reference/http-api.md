@@ -376,6 +376,7 @@ Queues a message for the agent. Returns `202`.
 | `call` | object | a tool call for the agent to make itself, in place of `content`: `tool`, the tool's name as policies write it, and its `arguments` |
 | `id` | string | a message ID that you choose; the agent ignores a message with the ID of one of its last 100 |
 | `context` | string | what your app knows about what the person is doing, such as the page they are on; the agent reads it after the message, and the conversation and its title show only the message |
+| `metadata` | object | data that your app attaches for its own tools, such as the ID of the person's account; the model doesn't read it, and a tool worker gets it with each call in the run that the message starts |
 
 ```sh
 curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/messages -H "Authorization: Bearer $WARDRIK_TOKEN" \

@@ -17,7 +17,11 @@ defmodule WardrikCore.Agent.Stored do
 
   require Logger
 
-  @core [Wardrik.Credentials.Authorization, WardrikCore.Retry.Exhausted]
+  @core [
+    Wardrik.Credentials.Authorization,
+    Wardrik.Tool.Confirmation,
+    WardrikCore.Retry.Exhausted
+  ]
   @deferred ["private", "checkpoint", "parked"]
   @states %{"idle" => :idle, "due" => :due, "waiting" => :waiting}
 

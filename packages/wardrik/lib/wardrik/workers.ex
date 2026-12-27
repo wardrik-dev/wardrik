@@ -34,7 +34,21 @@ defmodule Wardrik.Workers do
     4. Gets `{Wardrik.Workers, :cancel, call}` if Wardrik stops waiting.
 
   `meta` holds `agent`, the agent's ID, and `conversation`, `run`, `principal` and
-  `idempotencyKey`.
+  `idempotencyKey`. It holds `confirmed: true` when a person approved the call's confirmation,
+  and `metadata`, the metadata that the app attached to the message that started the run.
+
+  ## A worker's confirmation
+
+  A worker can ask a person to confirm a call. It answers the call with a `CallToolResult` whose
+  `_meta.confirmation` is the text the person reads. Give the result `isError: true` too, so that
+  a server that doesn't read `confirmation` fails the call instead of running on.
+
+    1. The call waits for a person on a `Wardrik.Tool.Confirmation`.
+    2. If the person approves, Wardrik sends the call again, with the same `idempotencyKey`, and
+       with `confirmed: true` in `meta`.
+    3. If the person denies, the call fails with their reason, and the worker doesn't get it again.
+
+  A worker refuses a call itself by answering with `isError: true` and the reason as its text.
   """
 
   @behaviour Wardrik.Capability
@@ -44,6 +58,7 @@ defmodule Wardrik.Workers do
   alias Wardrik.Instance
   alias Wardrik.Policy.Name
   alias Wardrik.Scope
+  alias Wardrik.Tool.Confirmation
   alias Wardrik.Tool.UnavailableError
   alias Wardrik.Workers.LostError
 
@@ -286,6 +301,22 @@ defmodule Wardrik.Workers do
     |> Map.merge(conversation(context.conversation))
     |> Map.merge(run(context.span))
     |> Map.merge(principal(Context.acting_for(context)))
+    |> Map.merge(mark_confirmed(context))
+    |> Map.merge(read_caller_metadata(context.messages))
+  end
+
+  defp read_caller_metadata(messages) do
+    messages
+    |> Enum.reverse()
+    |> Enum.find(fn message -> message.role == :user end)
+    |> take_caller_metadata()
+  end
+
+  defp take_caller_metadata(%{metadata: %{metadata: %{} = caller}}), do: %{"metadata" => caller}
+  defp take_caller_metadata(_message), do: %{}
+
+  defp mark_confirmed(context) do
+    if Confirmation.confirmed?(context), do: %{"confirmed" => true}, else: %{}
   end
 
   defp conversation(nil), do: %{}
@@ -296,6 +327,10 @@ defmodule Wardrik.Workers do
 
   defp principal(nil), do: %{}
   defp principal(%{id: id}), do: %{"principal" => id}
+
+  defp handle_answer(%{"result" => %{"_meta" => %{"confirmation" => text}}}, context)
+       when is_binary(text),
+       do: {:park, Confirmation.new(text, labels: Context.labels(context))}
 
   defp handle_answer(%{"result" => %{"isError" => true} = result}, context),
     do: {:error, text(result), measure(context, result)}

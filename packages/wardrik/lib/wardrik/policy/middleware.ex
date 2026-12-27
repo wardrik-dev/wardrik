@@ -26,6 +26,14 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       * A note reaches the model beside the result. A reason reaches it as the call's error.
       * An answer to an `:in_doubt` call also answers its ask.
 
+    ## A tool's own confirmation
+
+    A tool can ask a person to confirm its call, as `Wardrik.Tool.Confirmation` describes. The
+    policy decides first, so a tool asks only where the policy allows the call, or after a person
+    approves the policy's ask. The call then waits on the tool's confirmation, and it's recorded
+    as decided with the cause `:tool`. A person answers it by tool call ID, as they answer an ask.
+    A denial refuses the call before the tool runs again.
+
     ## Events
 
     Each decision is set on the step's span as `"wardrik.policy.decision"`. These go through
@@ -52,6 +60,7 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     alias Wardrik.Policy.Spending
     alias Wardrik.Resume
     alias Wardrik.Tool
+    alias Wardrik.Tool.Confirmation
 
     @impl Wardrik.Middleware
     def formats, do: [Ask, Spending.Spent, Spending.Counted]
@@ -99,6 +108,7 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
         policies
         |> Wardrik.Policy.explain(call.name, decide_opts(context, call))
         |> hold_direct(Context.direct_call(context), call)
+        |> hold_confirmation(context.resume, call)
 
       emit(:decision, context, call, %{decision: decision})
 
@@ -107,7 +117,13 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
         |> decide(decision)
         |> Context.add_reported(decision.measurements)
 
-      follow(decision, context, call, next, next)
+      run = fn context ->
+        context
+        |> next.()
+        |> record_confirmation(call)
+      end
+
+      follow(decision, context, call, run, run)
     end
 
     defp hold_direct(
@@ -120,6 +136,28 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
     end
 
     defp hold_direct(decision, _direct, _call), do: decision
+
+    defp hold_confirmation(%Decision{effect: :deny} = decision, _resume, _call), do: decision
+
+    defp hold_confirmation(
+           decision,
+           %Resume{reason: %Confirmation{message: message}, input: %{} = input},
+           %{id: id}
+         )
+         when is_map_key(input, id),
+         do: %{decision | effect: :ask, cause: :tool, message: message}
+
+    defp hold_confirmation(decision, _resume, _call), do: decision
+
+    defp record_confirmation(
+           {:ok, %Context{response: {:park, %Confirmation{message: message}}} = context} = result,
+           call
+         ) do
+      record_decision(context, call, %Decision{effect: :ask, cause: :tool, message: message})
+      result
+    end
+
+    defp record_confirmation(result, _call), do: result
 
     defp record_spending(context, next, policies) do
       with {:ok, context} <- next.(context), do: {:ok, Spending.record(context, policies)}
@@ -219,6 +257,10 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
 
     defp answer(%Context{resume: %Resume{reason: %Ask{}, input: input}}, call) when is_map(input),
       do: Map.get(input, answer_id(call))
+
+    defp answer(%Context{resume: %Resume{reason: %Confirmation{}, input: input}}, %{id: id})
+         when is_map(input),
+         do: Map.get(input, id)
 
     defp answer(%Context{resume: %Resume{reason: :in_doubt, input: input}}, %{id: id})
          when is_map(input),
