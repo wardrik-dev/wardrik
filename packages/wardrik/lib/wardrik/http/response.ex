@@ -16,6 +16,8 @@ defmodule Wardrik.HTTP.Response do
     unavailable: 503
   }
 
+  @retry_after "5"
+
   @doc "Sends `operation`'s output with its success status, or the error."
   @spec answer(Plug.Conn.t(), WardrikProtocol.operation(), {:ok, term()} | {:error, Error.t()}) ::
           Plug.Conn.t()
@@ -33,7 +35,10 @@ defmodule Wardrik.HTTP.Response do
 
   def relay(conn, {:error, %Error{} = error}), do: error(conn, error)
 
-  @doc "Sends `error` with the HTTP status for its type, as `404` for `:not_found`."
+  @doc """
+  Sends `error` with the HTTP status for its type, as `404` for `:not_found`. A `503` for
+  `:unavailable` says to retry after 5 seconds, in a `Retry-After` header.
+  """
   @spec error(Plug.Conn.t(), Error.t()) :: Plug.Conn.t()
   def error(conn, %Error{type: type} = error) do
     conn
@@ -50,5 +55,6 @@ defmodule Wardrik.HTTP.Response do
   end
 
   defp challenge(conn, :unauthorized), do: put_resp_header(conn, "www-authenticate", "Bearer")
+  defp challenge(conn, :unavailable), do: put_resp_header(conn, "retry-after", @retry_after)
   defp challenge(conn, _type), do: conn
 end

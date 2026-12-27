@@ -131,6 +131,9 @@ defmodule Wardrik.Operations.Running do
       {:error, {:unreadable, reason}} ->
         unreadable(wardrik, key, reason)
 
+      {:error, :timeout} ->
+        busy(key)
+
       {:error, reason} ->
         {:error,
          Error.new(:unavailable, "#{describe(key)} didn't start: #{Reason.message(reason)}")}
@@ -192,9 +195,13 @@ defmodule Wardrik.Operations.Running do
     case WardrikCore.configure(pid, Keyword.drop(opts, [:agent_id, :conversation])) do
       :ok -> {:ok, pid}
       {:error, :not_running} -> {:error, :not_running}
+      {:error, :timeout} -> busy(key)
       {:error, {:unreadable, reason}} -> unreadable(wardrik, key, reason)
     end
   end
+
+  defp busy(key),
+    do: {:error, Error.new(:unavailable, "#{describe(key)} is busy starting. Try again.")}
 
   defp configure_started(wardrik, key, pid, opts) do
     case handle_configure(wardrik, key, pid, opts) do

@@ -235,12 +235,18 @@ defmodule WardrikCore do
 
   An agent that stopped before it answered, as one just deleted that a lookup still found,
   returns `{:error, :not_running}`.
+
+  An agent that doesn't answer within 5 seconds, as one still loading its state from a busy store,
+  returns `{:error, :timeout}`. The agent still takes the settings once it answers.
   """
   @spec configure(GenServer.server(), keyword()) ::
-          :ok | {:error, {:unreadable, String.t()}} | {:error, :not_running}
+          :ok | {:error, {:unreadable, String.t()}} | {:error, :not_running} | {:error, :timeout}
   def configure(agent, opts) do
     GenServer.call(agent, {:configure, settings!(opts)})
   catch
+    :exit, {:timeout, {GenServer, :call, _call}} ->
+      {:error, :timeout}
+
     :exit, {reason, {GenServer, :call, _call}} when reason in [:noproc, :normal, :shutdown] ->
       {:error, :not_running}
 

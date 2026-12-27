@@ -20,6 +20,11 @@
   and an agent's worker tools are authorized in one call however many workers are connected. A
   chatty reply with three worker tool calls took 158 queries and now takes 89, and with 100
   workers connected it took about 1,200.
+- An agent lists its owners' shared documents once a turn, not again before each step.
+- The event log tries again up to three times to keep an event that the store failed to keep,
+  as the new `:retries` option of `Wardrik.EventLog` says, before it logs the event as lost.
+- An agent that doesn't start in time against a busy store answers the request with `503` and a
+  message to try again, not `500`. Every `503` now has a `Retry-After` header of 5 seconds.
 - `Wardrik.Authorizer.authorize_many/1` decides requests of several scopes in one call to the
   authorizer.
 

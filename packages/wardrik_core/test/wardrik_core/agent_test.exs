@@ -960,6 +960,17 @@ defmodule WardrikCore.AgentTest do
     assert {:error, :not_running} = WardrikCore.configure(agent, max_rounds: 3)
   end
 
+  test "configure/2 answers :timeout for an agent that doesn't answer in time" do
+    agent =
+      spawn_link(fn ->
+        receive do
+          :stop -> :ok
+        end
+      end)
+
+    assert {:error, :timeout} = WardrikCore.configure(agent, max_rounds: 3)
+  end
+
   test "list/1 includes every saved agent" do
     {id, _agent} = start_agent()
 
