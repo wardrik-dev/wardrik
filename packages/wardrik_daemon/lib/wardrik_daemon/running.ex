@@ -153,6 +153,7 @@ defmodule WardrikDaemon.Running do
           vault_keys: keys,
           mcp: config.mcp,
           workers: build_workers(config, name, daemon),
+          http_hosts: config.http_hosts,
           channels:
             config.channels
             |> link_dashboard(Config.chat_url(config))

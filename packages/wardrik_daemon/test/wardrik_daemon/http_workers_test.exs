@@ -169,7 +169,7 @@ defmodule WardrikDaemon.HTTPWorkersTest do
       }
     }
 
-    assert {:ok, workers} = Workers.read(section, "growth")
+    assert {:ok, workers} = Workers.read(section, "growth", [])
 
     assert Map.new(workers) == %{
              "shop" => [
@@ -185,15 +185,21 @@ defmodule WardrikDaemon.HTTPWorkersTest do
            }
 
     for {worker, message} <- [
-          {%{"url" => "http://shop.internal/tools", "secret" => "S"}, "isn't an https URL"},
+          {%{"url" => "http://shop.internal/tools", "secret" => "S"},
+           "Use https, or add shop.internal to http_hosts"},
           {%{"url" => "https://shop.example.com"}, "required :secret option not found"},
           {%{"url" => "https://shop.example.com", "secret" => "S", "subject" => "agent:x"},
            "is app:ORG or user:ORG/@NAME"},
           {"https://shop.example.com", "is a worker's keys"}
         ] do
-      assert {:error, "workers.shop: " <> why} = Workers.read(%{"shop" => worker}, "growth")
+      assert {:error, "workers.shop" <> why} = Workers.read(%{"shop" => worker}, "growth", [])
       assert why =~ message
     end
+
+    internal = %{"shop" => %{"url" => "http://shop.internal/tools", "secret" => "S"}}
+    assert {:ok, [{"shop", shop}]} = Workers.read(internal, "growth", ["*.internal"])
+    assert shop[:url] == "http://shop.internal/tools"
+    assert {:ok, _workers} = Workers.read(internal, "growth", ["shop.internal"])
   end
 
   test "doctor says why it can't list a worker's tools", context do

@@ -3,7 +3,8 @@ defmodule WardrikDaemon.Config.Workers do
     url: [
       type: {:custom, Wardrik.Workers.Endpoint, :check_url, []},
       required: true,
-      doc: "Where the app serves its tools. `https`, or `http` at a loopback address."
+      doc:
+        "Where the app serves its tools. `https`, or `http` at a host that `Wardrik.HTTPHosts` allows."
     ],
     secret: [
       type: {:or, [:string, {:list, :string}]},
@@ -37,6 +38,9 @@ defmodule WardrikDaemon.Config.Workers do
       the deployment's org, `app:ORG`, unless set. An app's worker serves the agents of the people
       in its org, and gets each person by the ID the app gives them. See
       `WardrikDaemon.Authenticator`.
+    * `url` may use plain `http` at a private or loopback address, at a host that ends in `.svc`
+      or `.cluster.local`, or at a host that the top-level `http_hosts` names. Any other `http`
+      URL is refused, with a message that names `http_hosts`.
     * `wardrik reload` reads the section again, and has each worker list its tools again. A worker
       can't be added while the daemon runs any other way.
 
@@ -52,23 +56,33 @@ defmodule WardrikDaemon.Config.Workers do
 
   @doc """
   Returns the workers `section` names, each with its subject, `app:ORG` for `org` unless set, or
-  the key that doesn't read.
+  the key that doesn't read. A `url` on plain `http` must be at a host that `http_hosts` allows.
   """
-  @spec read(map(), String.t()) :: {:ok, [{String.t(), entry()}]} | {:error, String.t()}
-  def read(section, org), do: Options.each(section, &read_worker(&1, &2, org))
+  @spec read(map(), String.t(), [String.t()]) ::
+          {:ok, [{String.t(), entry()}]} | {:error, String.t()}
+  def read(section, org, http_hosts),
+    do: Options.each(section, &read_worker(&1, &2, org, http_hosts))
 
-  defp read_worker(name, worker, org) when is_map(worker) do
+  defp read_worker(name, worker, org, http_hosts) when is_map(worker) do
     path = "workers.#{name}"
 
-    with {:ok, opts} <- Options.validate(worker, @options, path) do
+    with {:ok, opts} <- Options.validate(worker, @options, path),
+         {:ok, _url} <- check_http_host(path, opts[:url], http_hosts) do
       secrets = List.wrap(opts[:secret])
       subject = Keyword.get(opts, :subject, "app:" <> org)
       {:ok, [url: opts[:url], secrets: secrets, subject: subject]}
     end
   end
 
-  defp read_worker(name, _worker, _org),
+  defp read_worker(name, _worker, _org, _http_hosts),
     do: {:error, "workers.#{name}: is a worker's keys, with a url and a secret"}
+
+  defp check_http_host(path, url, http_hosts) do
+    case Wardrik.HTTPHosts.check(url, http_hosts) do
+      {:ok, url} -> {:ok, url}
+      {:error, message} -> {:error, "#{path}.url: #{message}"}
+    end
+  end
 
   @doc false
   @spec check_subject(term()) :: {:ok, String.t()} | {:error, String.t()}

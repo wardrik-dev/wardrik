@@ -74,6 +74,7 @@ notify:
 | [`models`](#models) | `{}` | prices, call options and the gateway for models |
 | [`mcp`](#mcp) | `{}` | MCP servers |
 | [`workers`](#workers) | `{}` | tool workers that your app serves at a URL |
+| [`http_hosts`](#http_hosts) | `[]` | hosts that a worker's URL may reach over plain `http` |
 | [`harnesses`](#harnesses) | `{}` | coding agents over ACP |
 | [`computers`, `sprites`, `kubernetes`](#computers) | `{}` | computers that agents work in, and where they run |
 | [`runners`](#runners) | `{}` | where the `run:` steps of workflows run |
@@ -288,7 +289,7 @@ workers:
 
 | Key | Description |
 | --- | --- |
-| `url` | where your app serves its tools; `https`, or `http` at a loopback address such as `localhost` |
+| `url` | where your app serves its tools; `https`, or `http` at a host that [`http_hosts`](#http_hosts) allows |
 | `secret` | the name of the vault secret that signs each request, not its value; a list of two names while one rotates, as `[SHOP_NEW, SHOP_OLD]` |
 | `subject` | who the worker is, as a token's subject: `app:ORG` or `user:ORG/@NAME`; default: the app of the deployment's org, `app:` and `org` |
 
@@ -302,6 +303,35 @@ workers:
   worker while the daemon runs any other way: the setting is in `config.yaml` alone, because the
   worker's URL and secret are trusted settings that only the file declares.
 - `wardrik doctor` lists each worker's tools.
+
+## http_hosts
+
+```yaml
+http_hosts: [tools.internal, "*.corp.example"]
+```
+
+A worker's `url` may use plain `http` without this key in three cases:
+
+1. The host is `localhost`, or ends in `.svc` or `.cluster.local`, as a service in the same
+   Kubernetes cluster is named.
+2. The host is a private or loopback address: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
+   `127.0.0.0/8`, `::1` or `fc00::/7`.
+3. The host resolves only to such addresses when the daemon reads `config.yaml`.
+
+`http_hosts` allows `http` at more hosts. Each entry is a host, as `tools.internal`, or a host that
+starts with `*.`, as `*.corp.example`, which matches every host that ends in `.corp.example` but
+not `corp.example` itself. Quote an entry that starts with `*`.
+
+You can't use `http` at any other host. The daemon refuses to start, or a reload keeps the running
+configuration, with a message that names the host to add to `http_hosts`. To succeed, serve the
+tools over `https`, or add the host.
+
+The setting has three entry points:
+
+- In `config.yaml`, the `http_hosts` key.
+- In Elixir, the `:http_hosts` option of `Wardrik.start_link/1`, a list of the same patterns.
+- While the daemon runs, edit `config.yaml` and run `wardrik reload`. A changed `config.yaml`
+  restarts what runs, and the new list applies from then on.
 
 ## harnesses
 
