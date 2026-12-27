@@ -213,6 +213,24 @@ class ToolTest < Minitest::Test
     refute_includes Wardrik::Tool.offerable, abstract
   end
 
+  class PartlyDeclaredTool < Wardrik::Tool
+    description "Refund part of an order."
+    parameter :amount, type: :integer, description: "Cents to refund"
+    parameter :note, required: false
+    parameter :reason, required: false
+
+    def execute(order_id:, amount:, reason:, note: nil) = {order_id:, amount:, reason:, note:}
+  end
+
+  def test_declared_parameters_refine_the_keywords_of_execute
+    schema = PartlyDeclaredTool.new.describe["inputSchema"]
+
+    assert_equal %w[order_id amount reason note], schema["properties"].keys
+    assert_equal({"type" => "string"}, schema["properties"]["order_id"])
+    assert_equal({"type" => "integer", "description" => "Cents to refund"}, schema["properties"]["amount"])
+    assert_equal %w[order_id amount reason], schema["required"]
+  end
+
   def test_ask_raises_because_a_tool_cannot_ask_while_it_runs
     assert_raises(Wardrik::InputRequiredError) { Weather.new.ask("Window or aisle?") }
   end

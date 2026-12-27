@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A tool that declares some arguments with `parameter` still lists the other keywords of
+  `execute`, and a keyword without a default stays required. Before, declaring one argument left
+  the others out, so the model didn't send them and the call failed with a missing keyword.
 - Breaking: `agent.timeline` reads the newest 20 items of a conversation, not the whole
   conversation. Pass `limit:` for another page size. `more` says whether older items exist, and
   `before:`, the ID of a page's first item, reads the page before it. `agent.each_timeline_page`
