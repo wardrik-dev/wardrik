@@ -9,11 +9,14 @@ defmodule WardrikDaemon.Doctor do
       ok    mcp linear     lists 23 tools at mcp.linear.app:443
       ok    mcp github     answers at api.githubcopilot.com:443; each user's account reaches it, so its tools aren't listed here
       FAIL  mcp notes      runs npx, which isn't on this machine's PATH
+      ok    worker shop    lists 2 tools at shop.example.com:443: refund_order, lookup_order
       ok    agents         2 agent files and 1 policy read
 
     * It can't open a running daemon's store, so a `${NAME}` only the vault holds goes unchecked.
     * An MCP server at a URL is asked for its tools, unless each user's account or the vault
       reaches it.
+    * A tool worker at a URL is asked for its tools with a signed request. Its secret is in the
+      vault, so `wardrik doctor` asks the running daemon to sign it.
     * If `config.yaml` doesn't read, nothing after it is checked.
   """
 
@@ -110,6 +113,7 @@ defmodule WardrikDaemon.Doctor do
     [storage(config, dirs), vault(config, dirs, env), brave(config, opts)] ++
       check_broker(config.wardrik[:broker]) ++
       Enum.map(config.mcp, &WardrikDaemon.Doctor.MCP.check(&1, req_options)) ++
+      WardrikDaemon.Doctor.Workers.check(config.workers, dirs, opts) ++
       Enum.map(config.harnesses, &harness/1) ++
       Enum.map(config.checkouts, &checkout/1) ++
       computers(config.computers, opts) ++

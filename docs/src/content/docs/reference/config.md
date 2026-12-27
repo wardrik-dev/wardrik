@@ -73,6 +73,7 @@ notify:
 | [`defaults`](#defaults) | `{}` | default values for keys a definition omits |
 | [`models`](#models) | `{}` | prices, call options and the gateway for models |
 | [`mcp`](#mcp) | `{}` | MCP servers |
+| [`workers`](#workers) | `{}` | tool workers that your app serves at a URL |
 | [`harnesses`](#harnesses) | `{}` | coding agents over ACP |
 | [`computers`, `sprites`, `kubernetes`](#computers) | `{}` | computers that agents work in, and where they run |
 | [`runners`](#runners) | `{}` | where the `run:` steps of workflows run |
@@ -274,6 +275,33 @@ mcp:
 
 Agents reference a server's tools as `github/*`. Orgs and users add their own with
 [`wardrik server save`](/reference/cli/#mcp-servers-notify-targets-and-oauth-apps).
+
+## workers
+
+```yaml
+workers:
+  shop:
+    url: https://shop.example.com/wardrik/tools
+    secret: SHOP_WORKER_SECRET
+    subject: app:shop-customers
+```
+
+| Key | Description |
+| --- | --- |
+| `url` | where your app serves its tools; `https`, or `http` at a loopback address such as `localhost` |
+| `secret` | the name of the vault secret that signs each request, not its value; a list of two names while one rotates, as `[SHOP_NEW, SHOP_OLD]` |
+| `subject` | who the worker is, as a token's subject: `app:ORG` or `user:ORG/@NAME`; default: the app of the deployment's org, `app:` and `org` |
+
+- The daemon posts each tool call to `url` as one signed request. See
+  [Tools over HTTP](/build/http-workers/).
+- Seal the secret with `wardrik vault put SHOP_WORKER_SECRET --for signing_secret`.
+- The worker serves the agents that a token with `subject` may serve. An `app:` worker serves the
+  agents of the people in its org.
+- Agents reference the tools as `workers/*`, as for a worker that connects.
+- `wardrik reload` reads `workers` again and lists each worker's tools again. You can't add a
+  worker while the daemon runs any other way: the setting is in `config.yaml` alone, because the
+  worker's URL and secret are trusted settings that only the file declares.
+- `wardrik doctor` lists each worker's tools.
 
 ## harnesses
 

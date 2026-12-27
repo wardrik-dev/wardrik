@@ -14,6 +14,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Config.Rest
   alias WardrikDaemon.Config.Runners
   alias WardrikDaemon.Config.Sources
+  alias WardrikDaemon.Config.Workers
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
   alias WardrikDaemon.SavedConfig
@@ -139,6 +140,11 @@ defmodule WardrikDaemon.Config do
               type: {:map, :string, :any},
               default: %{},
               doc: "Coding agents agents may call. See `WardrikDaemon.Config.Harnesses`."
+            ],
+            workers: [
+              type: {:map, :string, :any},
+              default: %{},
+              doc: "Tool workers that an app serves at a URL. See `WardrikDaemon.Config.Workers`."
             ],
             rest: [
               type: {:map, :string, :any},
@@ -429,6 +435,7 @@ defmodule WardrikDaemon.Config do
             gateway: [],
             mcp: [],
             harnesses: [],
+            workers: [],
             rest: [],
             checkouts: [],
             computers: Computers.none(),
@@ -464,6 +471,7 @@ defmodule WardrikDaemon.Config do
           gateway: keyword(),
           mcp: keyword(),
           harnesses: [{String.t(), keyword()}],
+          workers: [{String.t(), Workers.entry()}],
           rest: [{String.t(), Rest.t()}],
           checkouts: [{String.t(), keyword()}],
           computers: Computers.t(),
@@ -690,6 +698,7 @@ defmodule WardrikDaemon.Config do
 
     with {:ok, mcp} <- MCP.read(opts[:mcp]),
          {:ok, harnesses} <- Harnesses.read(opts[:harnesses]),
+         {:ok, workers} <- Workers.read(opts[:workers], org),
          {:ok, rest} <- Rest.read(opts[:rest]),
          {:ok, checkouts} <- Harnesses.checkouts(opts[:checkouts]),
          {:ok, media} <- Media.read(opts[:media]),
@@ -735,6 +744,7 @@ defmodule WardrikDaemon.Config do
         gateway: gateway,
         mcp: mcp,
         harnesses: harnesses,
+        workers: workers,
         rest: rest,
         checkouts: checkouts,
         computers: computers,
