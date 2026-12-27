@@ -219,7 +219,9 @@ defmodule WardrikWeb.TriggersComponent do
                 </div>
               </td>
               <td data-label="Kind"><span class="tag">{kind(trigger)}</span></td>
-              <td data-label="When"><code>{when_text(trigger, @agent)}</code></td>
+              <td data-label="When">
+                <code class="clip" title={when_text(trigger, @agent)}>{when_text(trigger, @agent)}</code>
+              </td>
               <td data-label="Next run" class="when">
                 {next_run(@next_runs[trigger["name"]], @paused[trigger["name"]])}
               </td>

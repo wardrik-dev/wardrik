@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Triggers table cuts a long When value, such as a feed URL, short with an ellipsis and shows the
+  whole value when you hover over it, so the table stays inside its card.
+
 ## 0.1.27 (2026-12-26)
 
 - The chat page names the open agent and the open chat at its top, and each name opens a menu that

@@ -159,6 +159,7 @@ table.list { width: 100%; border-collapse: collapse; }
 table.list th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--bg-sunk); white-space: nowrap; }
 table.list td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
 table.list td code { font-size: 12px; color: var(--muted); white-space: nowrap; }
+table.list td code.clip { display: inline-block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 table.list td .sub { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub.bad, .bad { color: var(--bad); }
 table.list td.when { white-space: nowrap; }
