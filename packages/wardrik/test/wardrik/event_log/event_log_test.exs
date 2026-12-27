@@ -322,14 +322,14 @@ defmodule Wardrik.EventLogTest do
   end
 
   test "keeps an event whose first write fails", %{events: events} do
-    emit_stop(events, "agt_1")
+    emit_stop(events, "agt_retried")
     failing_once()
 
-    logged = capture_log(fn -> emit_stop(events, "agt_1") end)
-    assert logged =~ "Retrying to keep wardrik.agent.stopped"
-    refute logged =~ "Couldn't keep"
+    logged = capture_log(fn -> emit_stop(events, "agt_retried") end)
+    assert logged =~ ~s(Retrying to keep wardrik.agent.stopped for {"agt_retried", nil})
+    refute logged =~ ~s(Couldn't keep wardrik.agent.stopped for {"agt_retried", nil})
 
-    assert sequences(events, ["agt_1"]) == ["000000000001", "000000000002"]
+    assert sequences(events, ["agt_retried"]) == ["000000000001", "000000000002"]
   end
 
   describe "covers?/2" do
