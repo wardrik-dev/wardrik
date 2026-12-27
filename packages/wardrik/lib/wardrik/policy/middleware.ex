@@ -176,11 +176,11 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
       context
       |> read_inputs(call)
       |> Map.put(:evaluate, &evaluate(context, &1, &2, &3))
-      |> Map.put(:origin, build_origin(context, call))
+      |> Map.put(:origin, build_origin(context, call, answer(context, call)))
       |> Map.to_list()
     end
 
-    defp build_origin(context, call) do
+    defp build_origin(context, call, nil) do
       %Wardrik.Policy.Origin{
         call: call.id,
         agent: context.agent_id,
@@ -189,6 +189,8 @@ if Code.ensure_loaded?(Wardrik.Middleware) do
         principal: Context.acting_for(context)
       }
     end
+
+    defp build_origin(_context, _call, _answer), do: nil
 
     defp read_trace(%WardrikCore.Span{trace: trace}), do: trace
     defp read_trace(nil), do: nil

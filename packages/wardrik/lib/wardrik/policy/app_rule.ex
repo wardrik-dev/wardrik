@@ -30,7 +30,8 @@ defmodule Wardrik.Policy.AppRule do
   answers one that its `app_rules` lists. See `Wardrik.Workers` and `Wardrik.Credentials.Broker`.
   The decision names the app rule in `:app_rule`, with the cause `:rule`.
 
-  `explain` and `replay` don't ask app rules, so app rules don't change what they return.
+  `explain` and `replay` don't ask app rules, so app rules don't change what they return. A call
+  that resumes with a person's answer isn't asked about again.
 
   ## Answering app rules
 

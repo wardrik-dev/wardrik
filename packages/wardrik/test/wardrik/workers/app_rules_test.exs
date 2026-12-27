@@ -136,6 +136,10 @@ defmodule Wardrik.Workers.AppRulesTest do
     assert %{"data" => %{"interrupts" => [%{"reason" => "tool_approval"}]}} =
              until("wardrik.run.interrupted")
 
+    {:ok, _decided} = Wardrik.Agent.approve(scope, agent: asking, interrupt: "call_1")
+    assert_receive {:called, "refund", _arguments}, 5_000
+    refute_received :asked
+
     denying = define(scope, "acme/denying", [])
 
     Model.answer(fake, [
