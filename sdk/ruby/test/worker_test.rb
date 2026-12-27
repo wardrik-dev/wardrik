@@ -17,7 +17,7 @@ class WorkerTest < Minitest::Test
 
   def setup
     @socket = FakeSocket.new
-    tool = Wardrik::Tool.new("find_order", description: "Find an order.", input: {number: {type: "string"}}, title: nil,
+    tool = Wardrik::BlockTool.new("find_order", description: "Find an order.", input: {number: {type: "string"}}, title: nil,
       read_only: true, idempotent: false, timeout: nil, max_result_bytes: nil,
       block: proc { |number:, context:| "#{number} for #{context.agent}" })
     @session = Wardrik::Worker::Session.new(@socket, "shop", -> { {"find_order" => tool} })

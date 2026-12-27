@@ -37,7 +37,7 @@ module Wardrik
       @user = user
       @options = {timeout: timeout, stream_timeout: stream_timeout, name: name}
       @runner = Runner.new(Http.new(url: @url, token: @token, user: user, timeout: timeout, stream_timeout: stream_timeout))
-      @worker = Worker.new(name)
+      @worker = Worker.new(name, logger: Wardrik.logger)
     end
 
     # Returns a client that acts for one person, with an app token. Makes no request.
@@ -103,16 +103,28 @@ module Wardrik
     # @return [String] the tool's name
     # @raise [ArgumentError] for a name that isn't allowed, or without a block
     def tool(name, description:, input: {}, title: nil, read_only: false, idempotent: false, timeout: nil, max_result_bytes: nil, &block)
-      tool = Tool.new(name, description: description, input: input, title: title, read_only: read_only,
+      tool = BlockTool.new(name, description: description, input: input, title: title, read_only: read_only,
         idempotent: idempotent, timeout: timeout, max_result_bytes: max_result_bytes, block: block)
       @worker.add(tool)
       tool.name
     end
 
-    # Answers calls to the tools added with #tool, until the process stops or the thread is killed.
-    # Reconnects after a drop. To keep doing other work, call it in a thread:
+    # Offers tool classes to agents, as Wardrik::Tool subclasses or instances of them. A class gets a
+    # new instance for each call; an instance answers every call itself.
     #
-    #   Thread.new { client.work }
+    #   client.with_tools(LookupOrder, RefundOrder).work
+    #
+    # @param tools [Array<Class, Wardrik::Tool>]
+    # @return [Wardrik::Client] the client
+    # @raise [ArgumentError] for a tool whose name isn't allowed
+    def with_tools(*tools)
+      tools.flatten.each { |tool| @worker.add(ToolOffer.new(tool)) }
+      self
+    end
+
+    # Answers calls to the tools added with #tool and #with_tools, until #stop or the process stops.
+    # Reconnects after a drop. In a Rails app, run `bin/tools` or Puma's `plugin :wardrik` instead,
+    # which call it.
     #
     # @return [void]
     # @raise [Wardrik::APIStatusError] if the server refuses the token
@@ -120,19 +132,34 @@ module Wardrik
       @worker.work(url: @url, token: @token)
     end
 
+    # Stops #work from another thread. It answers no new calls, waits up to `timeout` seconds for
+    # the calls that are running, then disconnects.
+    #
+    # @param timeout [Numeric] seconds
+    # @return [void]
+    def stop(timeout: 25)
+      @worker.stop(timeout: timeout)
+    end
+
     # Yields each event of some agents whose type is one of `types`, with the cursor after it,
     # until you `break`. Each event arrives at least once, so drop repeats by the event's ID.
+    # Without a block, it returns an Enumerator.
     #
     #   client.listen(agents: ["support"], types: ["wardrik.run.completed"], after: saved) do |event, cursor|
     #     save(event, cursor)
     #   end
+    #
+    #   client.listen(agents: ["support"], types: ["wardrik.run.completed"]).first(10)
     #
     # @param agents [Array<String>] the agents' IDs
     # @param types [Array<String>] the event types
     # @param after [String, nil] the cursor to resume after, or nil for events from now on
     # @yieldparam event [Wardrik::Record]
     # @yieldparam cursor [String] the cursor after the event
+    # @return [Enumerator, void] an Enumerator without a block
     def listen(agents:, types:, after: nil)
+      return enum_for(:listen, agents: agents, types: types, after: after) unless block_given?
+
       events = runner.stream("events.list", {agents: agents, types: types, after: after})
       events.each { |event| yield event, events.cursor }
     end

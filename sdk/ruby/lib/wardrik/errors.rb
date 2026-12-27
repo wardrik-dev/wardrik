@@ -89,6 +89,9 @@ module Wardrik
   APIStatusError::CLASSES = {400 => BadRequestError, 401 => AuthenticationError, 403 => PermissionDeniedError,
                              404 => NotFoundError, 409 => ConflictError, 422 => UnprocessableEntityError, 429 => RateLimitError}.freeze
 
+  # A tool asked the person a question with Tool#ask, which a tool can't do while it runs.
+  class InputRequiredError < Error; end
+
   # A webhook request whose signature doesn't match its body.
   class SignatureError < Error; end
 end

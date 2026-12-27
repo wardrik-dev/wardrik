@@ -44,11 +44,33 @@ client = Wardrik::Client.new
 
 ### Rails
 
-Make one client when the app boots, in an initializer:
+Add the gem, then run the install generator:
+
+```sh
+bundle add wardrik
+bin/rails generate wardrik:install
+```
+
+The generator adds `config/initializers/wardrik.rb`, `app/tools/application_tool.rb` and
+`bin/tools`. In a Rails app, the gem reads its settings by convention:
+
+- The URL comes from `WARDRIK_URL`, or else from `wardrik.url` in the app's credentials. The token
+  comes from the URL, from `WARDRIK_TOKEN`, or else from `wardrik.token` in the credentials.
+- The worker is named for the app, and logs to `Rails.logger`.
+
+Change a setting in the initializer:
 
 ```ruby
 # config/initializers/wardrik.rb
-Rails.application.config.wardrik = Wardrik::Client.new(url: Rails.application.credentials.wardrik_url)
+Wardrik.configure do |config|
+  config.name = "storefront"
+end
+```
+
+`Wardrik.client` returns the client that the settings describe, made once:
+
+```ruby
+reply = Wardrik.client.agent("support").reply("Where is order 1042?")
 ```
 
 A client holds no connection between requests, so threads and processes can share one client.
@@ -168,32 +190,102 @@ end
 
 ## Give agents tools in your app
 
-`tool` offers a block to agents, and `work` answers their calls. The block runs in your process,
-with your app's code and data:
+A tool is a class whose `execute` runs in your app, with your app's code and data. In a Rails app,
+tools live in `app/tools`:
+
+```ruby
+# app/tools/order_status.rb
+class OrderStatus < ApplicationTool
+  description "Returns an order's status"
+  parameter :order_id, description: "The order's ID, such as ord_1234"
+  read_only
+
+  def execute(order_id:)
+    order = Order.find_by(id: order_id) or raise "No order #{order_id}. Order IDs look like ord_1234."
+    {id: order.id, status: order.status}
+  end
+end
+```
+
+`bin/rails generate wardrik:tool OrderStatus` writes a new tool class.
+
+- The model calls the tool by its class's name, underscored: `order_status`. An agent can call it
+  when its `tools` include `workers/*` or `workers/order_status`.
+- `execute`'s keywords are the arguments. A required keyword is a required argument, and a
+  keyword with a default is optional. `parameter` gives an argument a `type:` and a
+  `description:`, and `parameters` takes a whole JSON Schema.
+- `execute` returns a String, a Hash, an Array or nil. Raise an exception to fail the call, and
+  the model reads its message. `rescue_from` turns an exception into a result instead, and `halt`
+  ends the call with a result.
+- `context` returns the call inside `execute`: its `id`, which is also its idempotency key, its
+  `agent` and `run`, and `cost(usd)` to report what it cost.
+
+These class methods change what the deployment does with a tool:
+
+| Method | What it does |
+| --- | --- |
+| `read_only` | Says that the tool changes nothing. A call to any other tool waits for a person's approval, unless the agent's policy allows it. |
+| `idempotent` | Says that a call that runs again with the same `context.id` has no further effect. |
+| `title "Order status"` | Sets the name people see for the tool. |
+| `timeout 10.seconds` | Sets how long the server waits for a call. 60 seconds by default. |
+| `max_result_bytes 16.kilobytes` | Sets the most bytes of a result that the model reads. 65,536 by default. |
+| `exclusive` | Runs the tool's calls one at a time in this process. |
+
+`timeout` and `max_result_bytes` also take plain numbers of seconds and bytes, so the gem needs no
+ActiveSupport.
+
+### Run the tools
+
+The worker connects to the deployment and answers calls to every tool class. Run it in one of
+two ways:
+
+1. Run `bin/tools` as a process of its own, such as a line in a `Procfile`:
+
+   ```
+   web: bin/rails server
+   tools: bin/tools
+   ```
+
+2. Run it beside Puma, which starts the worker after it boots and stops it when it stops. Add the
+   plugin to `config/puma.rb`:
+
+   ```ruby
+   plugin :wardrik
+   ```
+
+The worker logs each call, and reconnects after a drop. On SIGTERM or SIGINT, the worker answers
+no new calls, waits up to `shutdown_timeout` seconds for the calls that are running, then stops.
+
+### Without Rails
+
+Pass tool classes to `with_tools`, then call `work`, which answers calls until the process stops:
+
+```ruby
+require "wardrik"
+
+class OrderStatus < Wardrik::Tool
+  description "Returns an order's status"
+
+  def execute(order_id:) = {id: order_id, status: "shipped"}
+end
+
+Wardrik::Client.new(name: "shop").with_tools(OrderStatus).work
+```
+
+`client.tool` offers a block instead of a class, with the same settings as keywords:
 
 ```ruby
 client = Wardrik::Client.new(name: "shop")
 
-client.tool("order_status", description: "Return an order's status.", read_only: true,
-  input: {order_id: {type: "string", description: "The order's ID, such as ord_1234"}}) do |order_id:|
-  order = Order.find_by(id: order_id) or raise "No order #{order_id}. Order IDs look like ord_1234."
-  {id: order.id, status: order.status}
+client.tool("order_status", description: "Returns an order's status", read_only: true,
+  input: {order_id: {type: "string"}}) do |order_id:, context:|
+  {id: order_id, status: "shipped", agent: context.agent}
 end
 
 client.work
 ```
 
-- An agent can call the tool when its `tools` include `workers/*` or `workers/order_status`.
-- `input` gives the JSON Schema of each argument. A required keyword of the block is a required
-  argument, and a keyword with a default is optional.
-- A block that takes `context:` gets the call's `agent`, `run` and `idempotency_key`, and can
-  report a `cost`.
-- `read_only: true` says that the tool changes nothing. A call to any other tool waits for a
-  person's approval, unless the agent's policy allows it. `idempotent: true` says that a call
-  that runs again with the same idempotency key has no further effect.
-- Raise an exception to fail the call. The model reads the exception's message.
-- Each call runs in a thread of its own. `work` blocks and reconnects after a drop, so call it in
-  a thread, as `Thread.new { client.work }`, to keep doing other work.
+`client.stop` stops `work` from another thread, after the calls that are running finish.
 
 ## Act for the people who use your app
 
