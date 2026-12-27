@@ -33,17 +33,25 @@ defmodule Wardrik.HTTP.Worker do
       `c:Wardrik.HTTP.Authenticator.name_principal/2` returns for the principal the call acts for.
     * Agents name the tools `workers/<name>`. A tool without `readOnlyHint` counts as one that
       changes things.
-    * Wardrik pings every `:keepalive` milliseconds and authenticates again. It closes with `1008`
-      if that fails.
-    * Each ping also collects the connection's garbage. The connection process keeps what its last
-      message left, such as a large call result, until it collects, and a process that waits
-      collects only when it hibernates. The ping and its pong come at least every `:keepalive`
-      milliseconds, so the connection never waits long enough to hibernate.
+    * Wardrik authenticates the request again before it sends each call. If that fails, the worker
+      doesn't get the call, Wardrik sends the call to the next worker that offers the tool, and
+      Wardrik closes the socket with `1008`.
+    * Wardrik pings every `:keepalive` milliseconds, and authenticates again at every 4th ping, so
+      every minute at the default. It closes with `1008` if that fails. An idle worker whose
+      token is revoked is closed within that time, and it gets no call after the revocation.
+    * A ping also collects the connection's garbage if the worker sent 16 KiB or more since the
+      last collection. The connection process keeps what its last message left, such as a large
+      call result, until it collects, and a process that waits collects only when it hibernates.
+      The ping and its pong come at least every `:keepalive` milliseconds, so the connection never
+      waits long enough to hibernate.
   """
 
   @behaviour WebSock
 
   @protocol "2025-06-18"
+  @authenticate_every 4
+  @collect_bytes 16_384
+  @refused "The worker's credentials no longer work, so the call didn't run."
 
   @enforce_keys [:scope, :alive?, :keepalive, :name, :offer, :since]
   defstruct [
@@ -55,7 +63,9 @@ defmodule Wardrik.HTTP.Worker do
     :since,
     next: 1,
     pending: %{},
-    listed: MapSet.new()
+    listed: MapSet.new(),
+    pings: 0,
+    received: 0
   ]
 
   @impl WebSock
@@ -83,6 +93,8 @@ defmodule Wardrik.HTTP.Worker do
 
   @impl WebSock
   def handle_in({text, [opcode: :text]}, state) do
+    state = %{state | received: state.received + byte_size(text)}
+
     case JSON.decode(text) do
       {:ok, message} -> handle_receive(message, state)
       {:error, _reason} -> {:ok, state}
@@ -93,9 +105,10 @@ defmodule Wardrik.HTTP.Worker do
 
   @impl WebSock
   def handle_info({Wardrik.Workers, :call, call, name, arguments, meta}, state) do
-    state.listed
-    |> MapSet.member?(name)
-    |> send_call(call, name, arguments, meta, state)
+    case state.alive?.() do
+      true -> list_call(state, call, name, arguments, meta)
+      false -> refuse_call(state, call)
+    end
   end
 
   def handle_info({Wardrik.Workers, :cancel, call}, state),
@@ -105,13 +118,37 @@ defmodule Wardrik.HTTP.Worker do
     do: cancel(state, &match?({_call, ^monitor}, &1), "The call was stopped.")
 
   def handle_info(:keepalive, state) do
-    case state.alive?.() do
-      true -> ping(state)
-      false -> {:stop, :normal, {1008, "The request no longer authenticates."}, state}
+    state = %{state | pings: state.pings + 1}
+
+    case rem(state.pings, @authenticate_every) do
+      0 -> authenticate_again(state)
+      _between -> ping(state)
     end
   end
 
   def handle_info(_message, state), do: {:ok, state}
+
+  defp authenticate_again(state) do
+    case state.alive?.() do
+      true -> ping(state)
+      false -> close(state)
+    end
+  end
+
+  defp close(state), do: {:stop, :normal, {1008, "The request no longer authenticates."}, state}
+
+  defp refuse_call(state, call) do
+    :ok =
+      state.scope.server.answer(call, %{"error" => %{"code" => -32_603, "message" => @refused}})
+
+    close(state)
+  end
+
+  defp list_call(state, call, name, arguments, meta) do
+    state.listed
+    |> MapSet.member?(name)
+    |> send_call(call, name, arguments, meta, state)
+  end
 
   defp send_call(false, call, name, _arguments, _meta, state) do
     refusal = %{"error" => %{"code" => -32_602, "message" => "The worker lists no tool #{name}."}}
@@ -127,10 +164,17 @@ defmodule Wardrik.HTTP.Worker do
   end
 
   defp ping(state) do
-    :erlang.garbage_collect()
+    state = collect(state, state.received >= @collect_bytes)
     keep_alive(state)
     {:push, {:ping, ""}, state}
   end
+
+  defp collect(state, true) do
+    :erlang.garbage_collect()
+    %{state | received: 0}
+  end
+
+  defp collect(state, false), do: state
 
   defp handle_receive(%{"method" => "notifications/tools/list_changed"}, state) do
     {frame, state} = request(state, "tools/list", %{}, :list)

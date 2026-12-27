@@ -102,6 +102,34 @@ defmodule Wardrik.HTTP.Endpoint.WorkerTest do
                    @wait
   end
 
+  test "refuses a call without sending it once the worker no longer authenticates", context do
+    http =
+      start_supervised!(
+        {Wardrik.HTTP.Endpoint,
+         server: {Server, context.name},
+         authenticator: {Wardrik.HTTP.Test.Authenticator, []},
+         port: 0,
+         keepalive: 60_000},
+        id: :idle
+      )
+
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(http)
+    {_worker, pid} = connect(%{context | url: "ws://localhost:#{port}/v1/workers"})
+    Wardrik.HTTP.Test.Authenticator.revoke(context.name, "wrk_shop")
+
+    ref = make_ref()
+    send(pid, {Wardrik.Workers, :call, {self(), ref}, "lookup", %{}, %{"run" => "r1"}})
+
+    assert_receive {^ref,
+                    %{"error" => %{"message" => "The worker's credentials no longer work" <> _}}},
+                   @wait
+
+    assert_receive {:worker_closed, {:remote, 1008, "The request no longer authenticates."}},
+                   @wait
+
+    refute_received {:worker, %{"method" => "tools/call"}}
+  end
+
   test "refuses a socket that doesn't authenticate, and asks one that does to upgrade", context do
     assert {:error, %WebSockex.RequestError{code: 401}} =
              Worker.start(context.url, "wrk_nope", self())
