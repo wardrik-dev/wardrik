@@ -42,4 +42,23 @@ defmodule Wardrik.Operations.RunningTest do
     assert pid != stopped
     assert Process.alive?(pid)
   end
+
+  test "says the store is busy, in plain words, when the store drops the agent's load",
+       %{wardrik: wardrik} do
+    dropped = %DBConnection.ConnectionError{
+      message: "[Elixir.Wardrik.Store.Ecto.Repo] connection not available and request was dropped"
+    }
+
+    stub(WardrikCore, :start_agent, fn _agents, _opts -> {:error, {dropped, []}} end)
+
+    assert {:error, %Wardrik.Error{type: :unavailable, message: message}} =
+             Running.bring(wardrik,
+               agent_id: "acme/dropped",
+               model: "anthropic:claude-haiku-4-5",
+               capabilities: [Wardrik.Test.Tools]
+             )
+
+    assert message ==
+             "acme/dropped didn't start because the store is busy. Try again in a moment."
+  end
 end

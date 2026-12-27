@@ -138,8 +138,7 @@ defmodule Wardrik.Operations.Running do
         {:error, Error.new(:unavailable, "#{describe(key)} stopped while it started. Try again.")}
 
       {:error, reason} ->
-        {:error,
-         Error.new(:unavailable, "#{describe(key)} didn't start: #{Reason.message(reason)}")}
+        fail_start(key, reason)
     end
   end
 
@@ -205,6 +204,19 @@ defmodule Wardrik.Operations.Running do
 
   defp busy(key),
     do: {:error, Error.new(:unavailable, "#{describe(key)} is busy starting. Try again.")}
+
+  defp fail_start(key, {%{__struct__: DBConnection.ConnectionError}, _stacktrace}),
+    do:
+      {:error,
+       Error.new(
+         :unavailable,
+         "#{describe(key)} didn't start because the store is busy. Try again in a moment."
+       )}
+
+  defp fail_start(key, reason),
+    do:
+      {:error,
+       Error.new(:unavailable, "#{describe(key)} didn't start: #{Reason.message(reason)}")}
 
   defp configure_started(wardrik, key, pid, opts) do
     case handle_configure(wardrik, key, pid, opts) do
