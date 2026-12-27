@@ -231,6 +231,19 @@ class ToolTest < Minitest::Test
     assert_equal %w[order_id amount reason], schema["required"]
   end
 
+  def test_offers_only_the_class_that_a_name_names_after_a_reload
+    stale = Class.new(Wardrik::Tool) { def execute = "old" }
+    Object.const_set(:ReloadedTool, stale)
+    Object.send(:remove_const, :ReloadedTool)
+    fresh = Class.new(Wardrik::Tool) { def execute = "new" }
+    Object.const_set(:ReloadedTool, fresh)
+
+    assert_includes Wardrik::Tool.offerable, fresh
+    refute_includes Wardrik::Tool.offerable, stale
+  ensure
+    Object.send(:remove_const, :ReloadedTool)
+  end
+
   def test_ask_raises_because_a_tool_cannot_ask_while_it_runs
     assert_raises(Wardrik::InputRequiredError) { Weather.new.ask("Window or aisle?") }
   end

@@ -34,6 +34,7 @@ CLASSES = {
     "Replies, tools and chat": {
         "_reply.py": ["CompletedReply", "WaitingReply", "FailedReply", "CancelledReply"],
         "_tools.py": ["ToolContext"],
+        "_handler.py": ["Handler"],
         "_chat.py": ["UIMessage"],
     },
     "Errors": {"_error.py": ["WardrikError"]},

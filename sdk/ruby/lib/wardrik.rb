@@ -24,6 +24,7 @@ require_relative "wardrik/tool"
 require_relative "wardrik/block_tool"
 require_relative "wardrik/tool_offer"
 require_relative "wardrik/worker"
+require_relative "wardrik/handler"
 require_relative "wardrik/railtie" if defined?(Rails::Railtie)
 
 # The Ruby client for Wardrik, the open-source server for running agents. Start with Wardrik::Client.

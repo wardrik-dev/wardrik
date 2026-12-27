@@ -105,11 +105,17 @@ In a Rails app, put the class in `app/tools/refund_order.rb` and run `bin/tools`
 - In Ruby, `execute`'s keywords are the arguments, `parameter` describes one, and the model reads
   `description`.
 
+Your app can also serve the same tools from a route in its web server, with `wardrik.handler()`.
+Then your app keeps no connection open, but Wardrik must reach your app's URL, and each tool must
+answer within your HTTP timeout. Use `work()` for tools that take longer. See
+[Tools over HTTP](/build/http-workers/).
+
 ## In this section
 
 - [Add your first tool](/build/first-tool/): from an empty directory to a service.
 - [Write tools](/build/write-tools/): arguments, results, errors, cost, and retries.
 - [Host your tools](/build/host-tools/): in your app or standalone, and across deploys.
+- [Tools over HTTP](/build/http-workers/): Wardrik sends each call to a route in your app.
 
 See all methods in the [TypeScript SDK reference](/sdk/typescript/readme/), the
 [Python SDK reference](/sdk/python/readme/) and the [Ruby SDK reference](/sdk/ruby/readme/).

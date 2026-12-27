@@ -180,6 +180,32 @@ def refund_order(number: str, context: ToolContext) -> str:
   holds such content only this time, such as a customer's email. After such a result, the agent's
   gated calls need a person's approval, unless its policy lists them under `allow_after`.
 
+### Answer calls over HTTP
+
+`handler` returns an ASGI app that answers calls to the same tools over signed HTTP requests, so
+your app keeps no socket open. The deployment lists your app's URL under `workers:` in its
+`config.yaml`, and signs each request with a secret that your app also holds. This example adds the
+app to a FastAPI app:
+
+```python
+import os
+
+app.add_route(
+    "/wardrik/tools",
+    wardrik.handler(secret=os.environ["SHOP_WORKER_SECRET"]),
+    methods=["POST"],
+)
+```
+
+- `secret` defaults to `WARDRIK_WORKER_SECRET`. Pass a list while you rotate the secret.
+- The app refuses a request that isn't signed with the secret, or was signed more than five
+  minutes ago, with `401`.
+- A function that isn't `async` runs in a thread, so a slow call doesn't hold up other requests.
+- Each call must answer within your server's HTTP timeout. Use `work` for tools that take longer.
+- `context.cancelled` is never set: if Wardrik stops waiting, it closes the connection.
+- Add the app as a route, not with `app.mount`, which redirects `/wardrik/tools` to
+  `/wardrik/tools/`.
+
 ### Deny or confirm a call
 
 A tool can refuse a call, or have a person confirm it first. Write the rules as a function, and

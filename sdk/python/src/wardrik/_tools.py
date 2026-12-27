@@ -58,7 +58,10 @@ class ToolContext:
     """`True` when a person approved this call's `confirm`, so the call runs again."""
 
     cancelled: threading.Event = field(default_factory=threading.Event)
-    """Set when the server stops waiting for the call. An `async` tool is cancelled as well."""
+    """Set when the server stops waiting for the call. An `async` tool is cancelled as well.
+
+    It is never set for a call that comes through `handler`.
+    """
 
     _cost_usd: float | None = None
 

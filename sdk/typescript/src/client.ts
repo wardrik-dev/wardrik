@@ -5,7 +5,7 @@ import { Http } from "./http.ts";
 import { Operations, type Inputs, type OperationId, type Outputs } from "./operations.ts";
 import type { Erasure, PersonalDataLine, WardrikEvent } from "./protocol.ts";
 import { Runner, type CallOptions } from "./runner.ts";
-import { Worker, type ToolDefinition, type WorkOptions } from "./worker.ts";
+import { Worker, type HandlerOptions, type ToolDefinition, type WorkOptions } from "./worker.ts";
 
 /** This SDK's version. */
 export const version = "0.1.32";
@@ -237,5 +237,27 @@ export class Wardrik extends Operations {
    */
   stop(options: { timeout?: number } = {}): Promise<void> {
     return this.#worker.stop(options.timeout ?? 25_000);
+  }
+
+  /**
+   * Returns a fetch handler that answers calls to the tools added with `tool`, one signed HTTP
+   * request from Wardrik at a time. Mount it at the URL that the deployment's `workers:` setting
+   * names. Use it in place of `work` when Wardrik can reach your app and every tool answers within
+   * your HTTP timeout.
+   *
+   * Integration fragment: `app` is your Hono app.
+   *
+   * ```ts
+   * const tools = wardrik.handler();
+   * app.post("/wardrik/tools", (c) => tools(c.req.raw));
+   * ```
+   *
+   * The handler answers a request that the secret signed in the last five minutes, and refuses
+   * any other with `401`. A tool's `context.signal` never aborts: if Wardrik stops waiting, it
+   * closes the connection.
+   * Throws a `TypeError` without a secret.
+   */
+  handler(options: HandlerOptions = {}): (request: Request) => Promise<Response> {
+    return this.#worker.handler(options);
   }
 }
