@@ -66,6 +66,7 @@ defmodule Wardrik.Operations.Agent do
       |> put_action(input)
       |> put_call(input)
       |> put_context(input)
+      |> put_caller_metadata(input)
       |> put_actor(scope.actor)
       |> put_private(input)
       |> put_for(scope.context)
@@ -406,6 +407,11 @@ defmodule Wardrik.Operations.Agent do
 
   defp put_context(metadata, %{"context" => context}), do: Map.put(metadata, :context, context)
   defp put_context(metadata, _input), do: metadata
+
+  defp put_caller_metadata(metadata, %{"metadata" => caller}),
+    do: Map.put(metadata, :metadata, caller)
+
+  defp put_caller_metadata(metadata, _input), do: metadata
 
   defp put_actor(metadata, nil), do: metadata
   defp put_actor(metadata, actor), do: Map.put(metadata, :actor, actor)

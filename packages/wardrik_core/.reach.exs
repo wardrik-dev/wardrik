@@ -23,6 +23,7 @@
       "Wardrik.Runner",
       "Wardrik.Runner.*",
       "Wardrik.Tool",
+      "Wardrik.Tool.Confirmation",
       "Wardrik.Tool.Group",
       "Wardrik.Tool.Name",
       "Wardrik.Tool.UnavailableError",

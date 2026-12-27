@@ -8,14 +8,18 @@ defmodule Wardrik.HTTP.Worker do
       {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
        "params": {"name": "refund_order", "arguments": {"order": "A1"},
                   "_meta": {"agent": "agt_1", "run": "4bf92f35...",
-                            "principal": "user_42", "idempotencyKey": "call_1"}}}
+                            "principal": "user_42", "idempotencyKey": "call_1",
+                            "metadata": {"account": "acct_7"}}}}
 
     1. Wardrik sends `initialize`, then `notifications/initialized`.
     2. Wardrik sends `tools/list`. Send `notifications/tools/list_changed` to be listed again.
        Give a tool that takes longer than 60 seconds `_meta.timeoutMs`, in milliseconds. Give a
        tool whose answers need more than 64 KiB `_meta.maxResultBytes`.
     3. Wardrik sends `tools/call` for each call. Answer with a `CallToolResult`, and its cost as
-       `_meta.costUsd`.
+       `_meta.costUsd`. To ask a person to confirm the call first, answer with `isError: true` and
+       the text the person reads as `_meta.confirmation`. If the person approves, Wardrik sends the
+       call again with the same `idempotencyKey` and `_meta.confirmed: true`. See
+       `Wardrik.Workers`.
     4. Wardrik sends `notifications/cancelled` when it stops waiting on a call.
 
     * Agents name the tools `workers/<name>`. A tool without `readOnlyHint` counts as one that

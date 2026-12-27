@@ -3,6 +3,7 @@ defmodule WardrikCore.ToolRunner do
   alias Wardrik.Context
   alias Wardrik.Resume
   alias Wardrik.Tool
+  alias Wardrik.Tool.Confirmation
   alias Wardrik.Tool.UnavailableError
   alias Wardrik.ToolCall
   alias WardrikCore.Event
@@ -304,8 +305,10 @@ defmodule WardrikCore.ToolRunner do
   end
 
   defp run_tool(%Context{tools: tools} = context, call) do
-    case InDoubt.check(context, call) do
-      :run -> {:ok, handle_answer(context, Tool.call(tools, call, context))}
+    with :run <- InDoubt.check(context, call),
+         :run <- Confirmation.check(context, call) do
+      {:ok, handle_answer(context, Tool.call(tools, call, context))}
+    else
       answer -> {:ok, handle_answer(context, answer)}
     end
   end

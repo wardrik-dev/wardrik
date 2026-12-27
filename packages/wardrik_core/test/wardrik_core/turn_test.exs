@@ -87,6 +87,31 @@ defmodule WardrikCore.TurnTest do
     end
   end
 
+  defmodule Refund do
+    @behaviour Wardrik.Capability
+
+    alias Wardrik.Tool.Confirmation
+
+    @impl true
+    def tools(_context, _opts) do
+      [
+        Wardrik.Tool.new!(
+          name: "refund",
+          description: "Refunds an order",
+          run: &refund/2
+        )
+      ]
+    end
+
+    defp refund(_args, context) do
+      send(context.metadata.test, {:refund, Confirmation.confirmed?(context)})
+      confirm(Confirmation.confirmed?(context))
+    end
+
+    defp confirm(true), do: {:ok, "refunded"}
+    defp confirm(false), do: {:park, Confirmation.new("Refund order A1?")}
+  end
+
   defmodule Lookup do
     @behaviour Wardrik.Capability
 
@@ -601,6 +626,63 @@ defmodule WardrikCore.TurnTest do
 
       denied = %{"1" => {:deny, "It may have run already."}}
       assert {:ok, _context} = Turn.resume(parked, %Resume{reason: reason, input: denied})
+    end
+  end
+
+  describe "a tool that asks a person to confirm its call" do
+    setup %{context: context} do
+      expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, calling([call("1", "refund")])} end)
+      context = %{context | capabilities: [Refund]}
+      {:park, parked, context} = Turn.run(context)
+      assert_receive {:refund, false}
+      %{context: context, parked: parked}
+    end
+
+    test "parks on the tool's confirmation", %{parked: parked} do
+      assert {:tool_calls, [{%{id: "1"}, {:park, %Wardrik.Tool.Confirmation{} = asked}}]} =
+               parked
+
+      assert %{interrupt: "tool_approval", message: "Refund order A1?"} = asked
+    end
+
+    test "runs the call again, confirmed, when a person approves", %{
+      context: context,
+      parked: parked
+    } do
+      expect(ReqLLM, :stream_text, fn _, messages, _ ->
+        assert %{role: :tool, content: [%{text: "refunded"}]} = List.last(messages)
+        {:ok, answer("done")}
+      end)
+
+      assert {:ok, _context} =
+               Turn.resume(context, %Resume{reason: parked, input: %{"1" => :approve}})
+
+      assert_receive {:refund, true}
+    end
+
+    test "answers with the person's reason, without running the tool, when they deny", %{
+      context: context,
+      parked: parked
+    } do
+      expect(ReqLLM, :stream_text, fn _, messages, _ ->
+        assert %{role: :tool, content: [%{text: text}]} = List.last(messages)
+        assert text =~ "Not this one."
+        {:ok, answer("done")}
+      end)
+
+      denied = %{"1" => {:deny, "Not this one."}}
+      assert {:ok, _context} = Turn.resume(context, %Resume{reason: parked, input: denied})
+      refute_receive {:refund, _confirmed}
+    end
+
+    test "parks again on the same confirmation when nobody answers it", %{
+      context: context,
+      parked: parked
+    } do
+      assert {:park, ^parked, _context} =
+               Turn.resume(context, %Resume{reason: parked, input: %{}})
+
+      refute_receive {:refund, _confirmed}
     end
   end
 

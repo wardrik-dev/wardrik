@@ -409,6 +409,155 @@ defmodule Wardrik.WorkersTest do
     refute_received {:called, "lookup", _arguments, _meta}
   end
 
+  @confirmation %{
+    "result" => %{
+      "isError" => true,
+      "content" => [%{"type" => "text", "text" => "Refund $600 on A1?"}],
+      "_meta" => %{"confirmation" => "Refund $600 on A1?"}
+    }
+  }
+
+  defp confirm_first({Wardrik.Workers, :call, _call, _name, _arguments, meta}) do
+    if meta["confirmed"], do: @shipped, else: @confirmation
+  end
+
+  defp define_open(scope, id) do
+    {:ok, agent} =
+      Wardrik.Agent.define(scope, id,
+        model: "anthropic:claude-haiku-4-5",
+        tools: ["workers/*"],
+        policy: Wardrik.Policy.new!(allow: ["workers/*"])
+      )
+
+    agent
+  end
+
+  test "waits on a person where the worker asks to confirm, and sends the call again confirmed",
+       %{fake: fake, wardrik: wardrik, scope: scope} do
+    worker(wardrik, "acme/@shop", ["acme"], [%{@lookup | "annotations" => %{}}], &confirm_first/1)
+
+    answers(fake, [
+      calling([call("call_1", "workers__lookup", %{"order" => "A1"})]),
+      answer("Refunded.")
+    ])
+
+    agent = define_open(scope, "acme/refunds")
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Refund A1.")
+
+    assert_receive {:called, "lookup", _arguments, first}
+    refute Map.has_key?(first, "confirmed")
+
+    assert %{"data" => %{"decision" => %{"effect" => "allow"}}} =
+             until("wardrik.tool_call.decided")
+
+    assert %{
+             "data" => %{
+               "decision" => %{
+                 "effect" => "ask",
+                 "cause" => "tool",
+                 "message" => "Refund $600 on A1?"
+               }
+             }
+           } = until("wardrik.tool_call.decided")
+
+    assert %{
+             "data" => %{
+               "interrupts" => [
+                 %{
+                   "id" => "call_1",
+                   "reason" => "tool_approval",
+                   "message" => "Refund $600 on A1?"
+                 }
+               ]
+             }
+           } = until("wardrik.run.interrupted")
+
+    {:ok, _decided} = Wardrik.Agent.approve(scope, agent: agent, interrupt: "call_1")
+
+    assert_receive {:called, "lookup", _arguments,
+                    %{"confirmed" => true, "idempotencyKey" => "call_1"}}
+
+    assert %{"data" => %{"decision" => "approved"}} = until("wardrik.interrupt.resolved")
+    assert %{"data" => %{"status" => "ok"}} = until_completed()
+    refute_received {:called, "lookup", _arguments, _meta}
+  end
+
+  test "refuses the call without sending it again where a person denies the worker's confirmation",
+       %{fake: fake, wardrik: wardrik, scope: scope} do
+    worker(wardrik, "acme/@shop", ["acme"], [%{@lookup | "annotations" => %{}}], &confirm_first/1)
+
+    answers(fake, [
+      calling([call("call_1", "workers__lookup", %{"order" => "A1"})]),
+      answer("I won't refund it.")
+    ])
+
+    agent = define_open(scope, "acme/refused")
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Refund A1.")
+    assert_receive {:called, "lookup", _arguments, _meta}
+    until("wardrik.run.interrupted")
+
+    {:ok, _decided} =
+      Wardrik.Agent.deny(scope, agent: agent, interrupt: "call_1", reason: "Too much.")
+
+    assert %{"data" => %{"reason" => "Too much.", "decided" => %{"by" => "person"}}} =
+             until("wardrik.tool_call.denied")
+
+    until("wardrik.run.completed")
+    refute_received {:called, "lookup", _arguments, _meta}
+  end
+
+  test "asks again only for the worker's confirmation after a person approves the policy's ask",
+       %{fake: fake, wardrik: wardrik, scope: scope} do
+    worker(wardrik, "acme/@shop", ["acme"], [%{@lookup | "annotations" => %{}}], &confirm_first/1)
+
+    answers(fake, [
+      calling([call("call_1", "workers__lookup", %{"order" => "A1"})]),
+      answer("Refunded.")
+    ])
+
+    agent = define(scope, "acme/twice")
+    {:ok, _message} = Wardrik.Agent.ask(scope, agent, "Refund A1.")
+
+    assert %{"data" => %{"interrupts" => [%{"id" => "call_1"}]}} =
+             until("wardrik.run.interrupted")
+
+    refute_received {:called, "lookup", _arguments, _meta}
+    {:ok, _decided} = Wardrik.Agent.approve(scope, agent: agent, interrupt: "call_1")
+    assert_receive {:called, "lookup", _arguments, first}
+    refute Map.has_key?(first, "confirmed")
+
+    assert %{"data" => %{"interrupts" => [%{"message" => "Refund $600 on A1?"}]}} =
+             until("wardrik.run.interrupted")
+
+    {:ok, _decided} = Wardrik.Agent.approve(scope, agent: agent, interrupt: "call_1")
+    assert_receive {:called, "lookup", _arguments, %{"confirmed" => true}}
+    assert %{"data" => %{"status" => "ok"}} = until_completed()
+  end
+
+  test "sends a worker the metadata of the message that started the run", %{
+    fake: fake,
+    wardrik: wardrik,
+    scope: scope
+  } do
+    worker(wardrik, "acme/@shop", ["acme"], [@lookup], fn _call -> @shipped end)
+
+    answers(fake, [
+      calling([call("call_1", "workers__lookup", %{"order" => "A1"})]),
+      answer("It shipped.")
+    ])
+
+    define(scope, "acme/accounts")
+
+    run!(scope, "agent.ask", %{
+      "agent" => "acme/accounts",
+      "content" => "Where's A1?",
+      "metadata" => %{"account" => "acct_7"}
+    })
+
+    assert_receive {:called, "lookup", _arguments, %{"metadata" => %{"account" => "acct_7"}}}
+    until_completed()
+  end
+
   defp until_completed do
     receive do
       {Wardrik.EventLog, _log, %{"type" => "wardrik.tool_call.completed"} = event} -> event

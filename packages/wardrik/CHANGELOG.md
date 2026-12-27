@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A message to ask takes `metadata`, which the model doesn't read. A tool worker gets it with each
+  call in the run that the message starts, as `_meta.metadata`.
+- A tool worker can ask a person to confirm a call: it answers with `_meta.confirmation`, and the call
+  waits on the same approval card as a policy's ask. If the person approves, the worker gets the call
+  again with the same `idempotencyKey` and `_meta.confirmed: true`. The audit records the wait as a
+  `tool_call.decided` with the cause `tool`. The policy still decides first.
 - Breaking: `Wardrik.Workers.UnavailableError` is gone. A call that no connected worker offers raises
   `Wardrik.Tool.UnavailableError`, and is retried as the agent's `retries` allow, whatever the
   tool's hints, so a worker that connects again in that time runs it with the same idempotency key.
