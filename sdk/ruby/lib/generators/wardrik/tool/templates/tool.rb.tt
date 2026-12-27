@@ -1,0 +1,6 @@
+class <%= tool_class_name %> < ApplicationTool
+  description "TODO: say what this tool does"
+
+  def execute
+  end
+end

@@ -1,0 +1,38 @@
+# frozen_string_literal: true
+
+module Wardrik
+  # Sets the gem up in a Rails app. The deployment's URL and token come from `WARDRIK_URL` and
+  # `WARDRIK_TOKEN`, or else from `wardrik.url` and `wardrik.token` in the app's credentials. The
+  # worker is named for the app and logs to `Rails.logger`.
+  class Railtie < Rails::Railtie
+    initializer "wardrik.configuration", before: :load_config_initializers do |app|
+      credentials = app.credentials.wardrik || {}
+      Wardrik.config.url ||= ENV.fetch("WARDRIK_URL") { credentials[:url] }
+      Wardrik.config.token ||= ENV.fetch("WARDRIK_TOKEN") { credentials[:token] }
+      Wardrik.config.name = app.class.module_parent_name.underscore.dasherize
+    end
+
+    initializer "wardrik.logger", after: :initialize_logger do
+      Wardrik.config.logger = Rails.logger
+    end
+
+    # Copies the log to standard output in development, as `rails server` does, so that `bin/tools`
+    # shows each call.
+    #
+    # @api private
+    def self.log_to_stdout
+      return unless Rails.env.development?
+      return if ActiveSupport::Logger.logger_outputs_to?(Rails.logger, $stdout, $stderr)
+
+      Rails.logger.broadcast_to(ActiveSupport::Logger.new($stdout))
+    end
+
+    # Loads the classes in `app/tools`, so that the worker finds them.
+    #
+    # @api private
+    def self.load_tools
+      path = Rails.root.join("app/tools")
+      Rails.autoloaders.main.eager_load_dir(path) if path.directory?
+    end
+  end
+end

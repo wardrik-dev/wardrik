@@ -3,7 +3,7 @@ class Message < ApplicationRecord
 
   belongs_to :user
 
-  validates :role, inclusion: {in: %w[user assistant]}
+  validates :role, inclusion: { in: %w[user assistant] }
 
   scope :ordered, -> { order(:id) }
 
@@ -52,7 +52,7 @@ class Message < ApplicationRecord
   end
 
   def broadcast_message
-    broadcast_replace_to user, :messages, partial: "messages/message", locals: {message: self}
+    broadcast_replace_to user, :messages, partial: "messages/message", locals: { message: self }
   end
 
   def monotonic_now = Process.clock_gettime(Process::CLOCK_MONOTONIC)

@@ -138,30 +138,40 @@ threading.Thread(target=wardrik.work, daemon=True).start()
 </TabItem>
 <TabItem label="Ruby">
 
-```ruby title="support.rb"
-require "wardrik"
-require_relative "app" # your app's own DB and Payments
+In a Rails app, each tool is a class in `app/tools`, and `bin/tools` or Puma's `plugin :wardrik`
+runs the worker that answers the agents' calls:
 
-module Support
-  CLIENT = Wardrik::Client.new(name: "support")
+```ruby title="app/tools/support_tool.rb"
+class SupportTool < ApplicationTool
+  private
 
   # The server passes the calling agent's ID. Your app maps it to a customer.
-  def self.customer_of(agent) = DB.customers.find_by(agent_id: agent)
+  def customer = Customer.find_by!(agent_id: context.agent)
+end
+```
 
-  CLIENT.tool("list_orders", description: "List the customer's orders.", read_only: true) do |context:|
-    DB.orders.where(customer: customer_of(context.agent).id)
-  end
+```ruby title="app/tools/list_orders.rb"
+class ListOrders < SupportTool
+  description "List the customer's orders."
+  read_only
 
-  CLIENT.tool("refund_order",
-    description: "Refund part or all of one of the customer's orders, in US dollars.",
-    input: {order_id: {type: "string"}, amount: {type: "number", exclusiveMinimum: 0}},
-    idempotent: true) do |order_id:, amount:, context:|
-    customer = customer_of(context.agent).id
-    Payments.refund(order_id: order_id, customer: customer, amount: amount, idempotency_key: context.idempotency_key)
+  def execute
+    customer.orders.as_json
   end
 end
+```
 
-Thread.new { Support::CLIENT.work }
+```ruby title="app/tools/refund_order.rb"
+class RefundOrder < SupportTool
+  description "Refund part or all of one of the customer's orders, in US dollars."
+  parameter :amount, type: :number, description: "The amount to refund, more than 0"
+  parameter :order_id
+  idempotent
+
+  def execute(order_id:, amount:)
+    Payments.refund(order_id:, customer: customer.id, amount:, idempotency_key: context.id)
+  end
+end
 ```
 
 </TabItem>
@@ -231,25 +241,31 @@ def answer(customer: Customer, text: str) -> None:
 </TabItem>
 <TabItem label="Ruby">
 
-```ruby title="chat.rb"
-require_relative "support"
+```ruby title="app/models/customer.rb"
+class Customer < ApplicationRecord
+  has_many :orders
 
-# The daemon creates the agent and returns its ID. Store the ID on the customer.
-def agent_for(customer)
-  return customer.agent_id if customer.agent_id
+  # The daemon creates the agent and returns its ID. Store the ID on the customer.
+  def agent_id
+    super || create_agent
+  end
 
-  record = Support::CLIENT.agents.create("shop",
-    name: customer.id,
-    instructions: "You help this customer with their orders. Be brief and kind.",
-    tools: ["workers/*"],
-    policy: "support",
-    notify: {to: ["support"], on: ["parked"]})
-  DB.customers.update(customer.id, agent_id: record.id)
-  record.id
-end
+  def answer(text, &)
+    Wardrik.client.agent(agent_id).stream(text).text.each(&)
+  end
 
-def answer(customer, text)
-  Support::CLIENT.agent(agent_for(customer)).stream(text).text.each { |delta| print delta }
+  private
+
+  def create_agent
+    record = Wardrik.client.agents.create("shop",
+      name: id.to_s,
+      instructions: "You help this customer with their orders. Be brief and kind.",
+      tools: ["workers/*"],
+      policy: "support",
+      notify: {to: ["support"], on: ["parked"]})
+    update!(agent_id: record.id)
+    record.id
+  end
 end
 ```
 

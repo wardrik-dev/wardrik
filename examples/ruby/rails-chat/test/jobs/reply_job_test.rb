@@ -14,20 +14,20 @@ class ReplyJobTest < ActiveJob::TestCase
     ReplyJob.perform_now(@answer, "Hi")
 
     @answer.reload
-    assert_equal ["completed", "Hello, Ana.", "run1"], [@answer.status, @answer.content, @answer.run]
-    assert_turbo_stream_broadcasts [users(:ana), :messages]
+    assert_equal [ "completed", "Hello, Ana.", "run1" ], [ @answer.status, @answer.content, @answer.run ]
+    assert_turbo_stream_broadcasts [ users(:ana), :messages ]
   end
 
   test "keeps the calls that wait for a person" do
     stub_ask
     stub_events("c1", started, delta("Saving it."),
-      event("wardrik.run.interrupted", interrupts: [{id: "call_1", name: "write_file", message: "write_file needs your approval.", arguments: {path: "notes.txt"}}]))
+      event("wardrik.run.interrupted", interrupts: [ { id: "call_1", name: "write_file", message: "write_file needs your approval.", arguments: { path: "notes.txt" } } ]))
 
     ReplyJob.perform_now(@answer, "Save a note")
 
     @answer.reload
     assert @answer.waiting?
-    assert_equal ["call_1"], @answer.interrupts.map { |interrupt| interrupt["id"] }
+    assert_equal [ "call_1" ], @answer.interrupts.map { |interrupt| interrupt["id"] }
     assert_equal "c12", @answer.cursor
   end
 
@@ -38,6 +38,6 @@ class ReplyJobTest < ActiveJob::TestCase
     FollowJob.perform_now(message)
 
     message.reload
-    assert_equal ["completed", "I'll save that note. Saved."], [message.status, message.content]
+    assert_equal [ "completed", "I'll save that note. Saved." ], [ message.status, message.content ]
   end
 end

@@ -184,39 +184,61 @@ asyncio.run(main())
 </TabItem>
 <TabItem label="Ruby">
 
-```ruby title="onboarding.rb"
+The tools run in `tools.rb`, which answers calls until it stops:
+
+```ruby title="tools.rb"
 require "wardrik"
 
-client = Wardrik::Client.new(name: "it")
+class OnboardingTool < Wardrik::Tool
+  DONE = {}
 
-# Keep each call's result under its idempotency key, so a retried call doesn't run twice.
-done = {}
-once = lambda do |context, what|
-  done.fetch(context.idempotency_key) do
-    puts "[it] #{what}..."
-    sleep 3
-    puts "[it] #{what}: done"
-    done[context.idempotency_key] = "#{what}: done"
+  private
+
+  # Keep each call's result under its idempotency key, so a retried call doesn't run twice.
+  def once(what)
+    DONE.fetch(context.id) do
+      puts "[it] #{what}..."
+      sleep 3
+      puts "[it] #{what}: done"
+      DONE[context.id] = "#{what}: done"
+    end
   end
 end
 
-client.tool("create_account", description: "Create a new hire's account in one system.", idempotent: true,
-  input: {person: {type: "string"}, system: {type: "string", enum: %w[google github slack]}}) do |person:, system:, context:|
-  once.call(context, "#{system} account for #{person}")
+class CreateAccount < OnboardingTool
+  description "Create a new hire's account in one system."
+  parameters type: "object", required: %w[person system], additionalProperties: false, properties: {
+    person: {type: "string"},
+    system: {type: "string", enum: %w[google github slack]}
+  }
+  idempotent
+
+  def execute(person:, system:) = once("#{system} account for #{person}")
 end
 
-client.tool("order_laptop", description: "Order a new hire's laptop.", idempotent: true,
-  input: {person: {type: "string"}}) do |person:, context:|
-  once.call(context, "laptop for #{person}")
+class OrderLaptop < OnboardingTool
+  description "Order a new hire's laptop."
+  idempotent
+
+  def execute(person:) = once("laptop for #{person}")
 end
 
-client.tool("send_welcome", description: "Email a new hire their welcome.", idempotent: true,
-  input: {person: {type: "string"}, text: {type: "string"}}) do |person:, text:, context:|
-  once.call(context, "welcome email to #{person}")
+class SendWelcome < OnboardingTool
+  description "Email a new hire their welcome."
+  idempotent
+
+  def execute(person:, text:) = once("welcome email to #{person}")
 end
 
-working = Thread.new { client.work }
-agent = client.agent(ENV.fetch("AGENT"))
+Wardrik::Client.new(name: "it").with_tools([CreateAccount, OrderLaptop, SendWelcome]).work
+```
+
+`onboarding.rb` asks the agent, and prints what happens to the run:
+
+```ruby title="onboarding.rb"
+require "wardrik"
+
+agent = Wardrik::Client.new.agent(ENV.fetch("AGENT"))
 
 agent.stream("Ana and Ben start on Monday. Please set them both up.") do |event|
   case event.type
@@ -225,8 +247,6 @@ agent.stream("Ana and Ben start on Monday. Please set them both up.") do |event|
   when "wardrik.run.completed", "wardrik.run.cancelled" then puts "[agent] #{event.type}"
   end
 end
-
-working.join
 ```
 
 </TabItem>
@@ -266,7 +286,8 @@ WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_... python onboard
 
 ```sh
 gem install wardrik
-WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_... ruby onboarding.rb
+export WARDRIK_URL=http://127.0.0.1:4848 WARDRIK_TOKEN=... AGENT=agt_...
+ruby tools.rb & ruby onboarding.rb
 ```
 
 </TabItem>

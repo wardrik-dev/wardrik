@@ -7,4 +7,6 @@ plugin :tmp_restart
 
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"] || ENV.fetch("RAILS_ENV", "development") == "development"
 
+plugin :wardrik if ENV["WARDRIK_IN_PUMA"] || ENV.fetch("RAILS_ENV", "development") == "development"
+
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]

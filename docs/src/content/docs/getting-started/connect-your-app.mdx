@@ -177,20 +177,30 @@ Order 1042 has shipped. It should arrive on Tuesday.
 gem install wardrik
 ```
 
-This app gives the agent a block to call. The block runs in your app.
+This app gives the agent a tool to call. The tool's `execute` runs in your app. `work` answers the
+agent's calls until the process stops, so run `tools.rb` in a terminal of its own:
+
+```ruby title="tools.rb"
+require "wardrik"
+
+class FindOrder < Wardrik::Tool
+  description "Find an order by its number."
+  read_only
+
+  def execute(number:)
+    {number:, status: "shipped", arrives: "Tuesday"}
+  end
+end
+
+Wardrik::Client.new(name: "shop").with_tools([FindOrder]).work # reads WARDRIK_URL
+```
+
+Then ask the agent from `app.rb`, in another terminal:
 
 ```ruby title="app.rb"
 require "wardrik"
 
-client = Wardrik::Client.new(name: "shop") # reads WARDRIK_URL
-
-# Agents call this block, and it runs here, in your app.
-client.tool("find_order", description: "Find an order by its number.", read_only: true,
-  input: {number: {type: "string"}}) do |number:|
-  {number: number, status: "shipped", arrives: "Tuesday"}
-end
-
-Thread.new { client.work }
+client = Wardrik::Client.new
 
 # The agent is created once. Later runs find it, with its conversations.
 support = client.agents.find("default", name: "support").first ||

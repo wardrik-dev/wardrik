@@ -18,12 +18,17 @@ module Wardrik
     LAST_DELAY = 30.0
     KEEPALIVE = 15.0
 
-    def initialize(name)
+    def initialize(name, logger: nil)
       @name = name
+      @logger = logger
       @tools = {}
       @session = nil
+      @stopping = false
       @lock = Mutex.new
     end
+
+    # @return [Array<String>] the names of the tools it offers
+    def tool_names = @lock.synchronize { @tools.keys }
 
     # Adds a tool, in place of any other with its name. An open connection offers it too.
     def add(tool)
@@ -34,35 +39,69 @@ module Wardrik
       session&.announce
     end
 
+    # Removes every tool.
+    def clear
+      session = @lock.synchronize do
+        @tools.clear
+        @session
+      end
+      session&.announce
+    end
+
     # Answers calls until the thread is killed or the process stops. Reconnects after a drop.
     #
     # @raise [Wardrik::APIStatusError] if the server refuses the connection, such as for a revoked token
     def work(url:, token:)
+      @lock.synchronize { @stopping = false }
       delay = FIRST_DELAY
-      loop do
+      until stopping?
         started = monotonic_now
-        serve(url, token)
-      rescue WebSocket::Closed, APIConnectionError, APIStatusError => e
-        raise if e.is_a?(APIStatusError) && e.status < 500
+        begin
+          serve(url, token)
+        rescue WebSocket::Closed, APIConnectionError, APIStatusError => e
+          raise if e.is_a?(APIStatusError) && e.status < 500
+          break if stopping?
 
-        delay = FIRST_DELAY if monotonic_now - started > LAST_DELAY
-        sleep(delay)
-        delay = [delay * 2, LAST_DELAY].min
+          delay = FIRST_DELAY if monotonic_now - started > LAST_DELAY
+          log(:warn) { "Lost the connection to #{url} (#{e.message}). Connecting again in #{delay} s." }
+          sleep(delay)
+          delay = [delay * 2, LAST_DELAY].min
+        end
       end
+      log(:info) { "Stopped." }
+    end
+
+    # Stops #work: it answers no new calls, waits up to `timeout` seconds for the calls that are
+    # running, then closes the connection.
+    def stop(timeout:)
+      session = @lock.synchronize do
+        @stopping = true
+        @session
+      end
+      return unless session
+
+      log(:info) { "Stopping: waiting up to #{timeout.to_f} s for #{session.running} running calls." }
+      session.drain(timeout.to_f)
+      session.close
     end
 
     private
 
     def serve(url, token)
       socket = WebSocket.open("#{url}/v1/workers", headers: {"Authorization" => "Bearer #{token}", "User-Agent" => "wardrik-ruby/#{VERSION}"}, keepalive: KEEPALIVE)
-      session = Session.new(socket, @name, -> { @lock.synchronize { @tools.dup } })
+      session = Session.new(socket, @name, -> { @lock.synchronize { @tools.dup } }, logger: @logger)
       @lock.synchronize { @session = session }
+      log(:info) { "Connected to #{url}, offering #{tool_names.join(", ")}." }
       loop { session.receive(JSON.parse(socket.read)) }
     ensure
       @lock.synchronize { @session = nil }
       session&.cancel_all
       socket&.close
     end
+
+    def stopping? = @lock.synchronize { @stopping }
+
+    def log(level, &) = @logger&.public_send(level, &)
 
     def monotonic_now
       Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -72,12 +111,29 @@ module Wardrik
     #
     # @api private
     class Session
-      def initialize(socket, name, read_tools)
+      def initialize(socket, name, read_tools, logger: nil)
         @socket = socket
         @name = name
         @read_tools = read_tools
+        @logger = logger
         @calls = {}
+        @threads = {}
+        @closing = false
         @lock = Mutex.new
+      end
+
+      def running = @lock.synchronize { @calls.size }
+
+      def drain(timeout)
+        @lock.synchronize { @closing = true }
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+        @lock.synchronize { @threads.values }.each do |thread|
+          thread.join([deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max)
+        end
+      end
+
+      def close
+        @socket.close
       end
 
       def receive(message)
@@ -115,18 +171,36 @@ module Wardrik
       def start_call(id, params)
         tool = @read_tools.call[params["name"]]
         return send_error(id, INVALID_PARAMS, "There is no tool #{params["name"]}") unless tool
+        return send_error(id, INVALID_PARAMS, "The worker is stopping, so it takes no new calls") if @lock.synchronize { @closing }
 
         meta = params["_meta"] || {}
-        context = ToolContext.new(agent: meta["agent"], run: meta["run"], idempotency_key: meta["idempotencyKey"])
-        @lock.synchronize { @calls[id] = context }
-        Thread.new { answer(id, tool, params["arguments"] || {}, context) }
+        arguments = params["arguments"] || {}
+        context = ToolCall.new(id: meta["idempotencyKey"], name: params["name"], arguments: arguments, agent: meta["agent"], run: meta["run"])
+        @lock.synchronize do
+          @calls[id] = context
+          @threads[id] = Thread.new { answer(id, tool, arguments, context) }
+        end
       end
 
       def answer(id, tool, arguments, context)
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         result = tool.call(arguments, context)
+        report(context, result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
         send_result(id, result) unless context.cancelled?
       ensure
-        @lock.synchronize { @calls.delete(id) }
+        @lock.synchronize do
+          @calls.delete(id)
+          @threads.delete(id)
+        end
+      end
+
+      def report(context, result, seconds)
+        milliseconds = (seconds * 1000).round
+        if result["isError"]
+          @logger&.warn { "#{context.name} failed in #{milliseconds} ms: #{result.dig("content", 0, "text")}" }
+        else
+          @logger&.info { "#{context.name} answered in #{milliseconds} ms." }
+        end
       end
 
       def cancel(id)

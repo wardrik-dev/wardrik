@@ -1,5 +1,6 @@
 ENV["RAILS_ENV"] ||= "test"
-ENV["WARDRIK_URL"] = "http://wdk_app@wardrik.test"
+ENV["WARDRIK_URL"] = "http://wdk_tools@wardrik.test"
+ENV["WARDRIK_APP_URL"] = "http://wdk_app@wardrik.test"
 require_relative "../config/environment"
 require "rails/test_help"
 require "webmock/minitest"
@@ -11,21 +12,21 @@ module WardrikStubs
 
   def stub_ask(cursor: "c1")
     stub_request(:post, "#{URL}/v1/agents/#{AGENT}/messages")
-      .to_return(status: 202, body: {message: {id: "m1", cursor: cursor}}.to_json, headers: {"content-type" => "application/json"})
+      .to_return(status: 202, body: { message: { id: "m1", cursor: cursor } }.to_json, headers: { "content-type" => "application/json" })
   end
 
   def stub_events(after, *events)
     body = events.each_with_index.map { |event, index| "id: c#{index + 10}\ndata: #{event.to_json}\n\n" }.join
-    stub_request(:get, "#{URL}/v1/agents/#{AGENT}/events").with(headers: {"last-event-id" => after})
-      .to_return(status: 200, body: body, headers: {"content-type" => "text/event-stream"})
+    stub_request(:get, "#{URL}/v1/agents/#{AGENT}/events").with(headers: { "last-event-id" => after })
+      .to_return(status: 200, body: body, headers: { "content-type" => "text/event-stream" })
   end
 
   def event(type, data = {})
-    {type: type, data: data, traceparent: "00-run1-span-01"}
+    { type: type, data: data, traceparent: "00-run1-span-01" }
   end
 
   def started
-    event("wardrik.run.started", run: {id: "run1", message_ids: ["m1"]})
+    event("wardrik.run.started", run: { id: "run1", message_ids: [ "m1" ] })
   end
 
   def delta(text)

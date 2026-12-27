@@ -1,0 +1,79 @@
+# frozen_string_literal: true
+
+require "logger"
+
+module Wardrik
+  # The settings that Wardrik.configure sets.
+  #
+  #   Wardrik.configure do |config|
+  #     config.name = "shop"
+  #   end
+  class Configuration
+    # @return [String, nil] the deployment's URL, which can carry the token. Defaults to
+    #   `ENV["WARDRIK_URL"]`, then to `wardrik.url` in a Rails app's credentials.
+    attr_accessor :url
+
+    # @return [String, nil] the token. Defaults to `ENV["WARDRIK_TOKEN"]`, then to `wardrik.token`
+    #   in a Rails app's credentials.
+    attr_accessor :token
+
+    # @return [String] this app's name as a tool worker. In a Rails app, the app's name.
+    attr_accessor :name
+
+    # @return [Logger] where the worker logs. `Rails.logger` in a Rails app.
+    attr_writer :logger
+
+    # @return [Numeric] the seconds a stopping worker waits for the calls that are running
+    attr_accessor :shutdown_timeout
+
+    # @return [Array<Class>] the tool classes the worker offers
+    attr_writer :tools
+
+    def initialize
+      @name = "wardrik-ruby"
+      @shutdown_timeout = 25
+    end
+
+    # @return [Logger]
+    def logger
+      @logger ||= Logger.new($stderr, progname: "wardrik")
+    end
+
+    # The tool classes the worker offers: those set with `tools=`, or else every Wardrik::Tool
+    # subclass that is loaded. In a Rails app, the classes in `app/tools` are loaded first.
+    #
+    # @return [Array<Class>]
+    def tools
+      return @tools if @tools
+
+      Railtie.load_tools if defined?(Railtie)
+      Tool.offerable
+    end
+  end
+
+  class << self
+    # @return [Wardrik::Configuration]
+    def config
+      @config ||= Configuration.new
+    end
+
+    # Sets the gem's settings, in a Rails app's `config/initializers/wardrik.rb`.
+    #
+    # @yieldparam config [Wardrik::Configuration]
+    # @return [void]
+    def configure
+      yield config
+      @client = nil
+    end
+
+    # The client that Wardrik.configure describes, made once.
+    #
+    # @return [Wardrik::Client]
+    def client
+      @client ||= Client.new(url: config.url, token: config.token, name: config.name)
+    end
+
+    # @return [Logger]
+    def logger = config.logger
+  end
+end

@@ -139,30 +139,31 @@ require "json"
 require "net/http"
 require "wardrik"
 
-page = ENV.fetch("STATUSPAGE_PAGE_ID")
-key = ENV.fetch("STATUSPAGE_API_KEY")
+class PostStatus < Wardrik::Tool
+  PAGE = ENV.fetch("STATUSPAGE_PAGE_ID")
+  KEY = ENV.fetch("STATUSPAGE_API_KEY")
 
-client = Wardrik::Client.new(name: "statuspage")
-
-client.tool("post_status",
-  description: "Open an incident on the public status page, with its first update.",
-  input: {
+  description "Open an incident on the public status page, with its first update."
+  parameters type: "object", required: %w[name status body], additionalProperties: false, properties: {
     name: {type: "string", description: "The incident's title, as customers see it"},
     status: {type: "string", enum: %w[investigating identified monitoring resolved]},
     body: {type: "string", description: "The first update, in plain words"}
-  }) do |name:, status:, body:|
-  response = Net::HTTP.post(
-    URI("https://api.statuspage.io/v1/pages/#{page}/incidents"),
-    JSON.generate(incident: {name: name, status: status, body: body}),
-    "authorization" => "OAuth #{key}", "content-type" => "application/json"
-  )
-  raise "Statuspage returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+  }
 
-  incident = JSON.parse(response.body)
-  {id: incident["id"], shortlink: incident["shortlink"]}
+  def execute(name:, status:, body:)
+    response = Net::HTTP.post(
+      URI("https://api.statuspage.io/v1/pages/#{PAGE}/incidents"),
+      JSON.generate(incident: {name:, status:, body:}),
+      "authorization" => "OAuth #{KEY}", "content-type" => "application/json"
+    )
+    raise "Statuspage returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+    incident = JSON.parse(response.body)
+    {id: incident["id"], shortlink: incident["shortlink"]}
+  end
 end
 
-client.work
+Wardrik::Client.new(name: "statuspage").with_tools([PostStatus]).work
 ```
 
 </TabItem>

@@ -17,5 +17,5 @@ Gem::Specification.new do |spec|
     "changelog_uri" => "https://github.com/wardrik-dev/wardrik/blob/main/sdk/ruby/CHANGELOG.md",
     "rubygems_mfa_required" => "true"
   }
-  spec.files = Dir["lib/**/*.rb", "README.md", "CHANGELOG.md", "LICENSE"]
+  spec.files = Dir["lib/**/*.rb", "lib/**/*.tt", "README.md", "CHANGELOG.md", "LICENSE"]
 end

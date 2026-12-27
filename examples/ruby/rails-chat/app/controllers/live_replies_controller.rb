@@ -9,7 +9,7 @@ class LiveRepliesController < ApplicationController
     response.headers["Cache-Control"] = "no-cache"
     sse = SSE.new(response.stream)
     stream = open_stream
-    stream.text.each { |delta| sse.write({delta: delta}, event: "delta", id: resume_id(stream)) }
+    stream.text.each { |delta| sse.write({ delta: delta }, event: "delta", id: resume_id(stream)) }
     sse.write(stream.reply.to_h, event: "reply")
   ensure
     sse&.close

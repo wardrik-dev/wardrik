@@ -4,12 +4,12 @@ class ChatTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   setup do
-    post session_path, params: {name: "Ana"}
+    post session_path, params: { name: "Ana" }
   end
 
   test "sends a message and queues its reply" do
     assert_enqueued_with(job: ReplyJob) do
-      post messages_path, params: {content: "Hi"}, as: :turbo_stream
+      post messages_path, params: { content: "Hi" }, as: :turbo_stream
     end
 
     assert_response :success
@@ -39,7 +39,7 @@ class ChatTest < ActionDispatch::IntegrationTest
     stub_ask
     stub_events("c1", started, delta("Hel"), delta("lo"), event("wardrik.run.completed"))
 
-    get live_reply_path, params: {content: "Hi"}
+    get live_reply_path, params: { content: "Hi" }
 
     assert_equal "text/event-stream", response.media_type
     assert_includes response.body, %(event: delta\nid: run1:c11\ndata: {"delta":"Hel"})

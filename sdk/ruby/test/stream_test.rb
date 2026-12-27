@@ -43,4 +43,13 @@ class StreamTest < Minitest::Test
 
     assert_equal "wardrik.run.started", client.agent("support").stream_events.first.type
   end
+
+  def test_listen_returns_an_enumerator_without_a_block
+    stub_request(:get, "#{URL}/v1/events?agents=a&types=wardrik.run.started").with(headers: {"last-event-id" => "c1"})
+      .to_return(sse([event("wardrik.run.started"), "c2"], [event("wardrik.run.started", run: "run2"), "c3"]))
+
+    listened = client.listen(agents: ["a"], types: ["wardrik.run.started"], after: "c1").first(2)
+
+    assert_equal %w[c2 c3], listened.map(&:last)
+  end
 end
