@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.42 (2026-12-27)
+
 - The dashboard's Nodes page shows a node's memory against its container's or pod's memory limit,
   where one is set. The Kubernetes guide and the Helm chart's values say to set
   `resources.limits.memory` and `agents.max_per_node`, because `agents.max_memory` measures the

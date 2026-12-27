@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.16 (2026-12-27)
+
 - `WardrikCore.configure/2` returns `{:error, :timeout}` when the agent doesn't answer within
   5 seconds, as when it is still loading its state from a busy store, instead of exiting.
 

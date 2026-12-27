@@ -2229,7 +2229,7 @@ export interface Runtime {
        */
       load_15?: number;
       /**
-       * The machine's total memory.
+       * The memory available to the node: the container's memory limit when one is set, and otherwise the machine's total memory.
        */
       memory_total_bytes?: number;
       /**

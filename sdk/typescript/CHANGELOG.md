@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.32 (2026-12-27)
+
 - `context.user` is the person's ID as your app names it, as `cust_42`, when the
   worker runs with an app token and the server is wardrik_daemon 0.1.42 or later. A worker that
   runs with a `user:` token gets the whole ID, as `acme/@ana`.
