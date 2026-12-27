@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.41 (2026-12-27)
+
 - Breaking: a tool worker's results are trusted by default. After a worker tool returns, calls
   that the policy allows keep running without approval, where before every gated call asked a
   person. This loosens a security gate. A worker tool that declares open world

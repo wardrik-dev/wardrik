@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.15 (2026-12-27)
+
 - A tool can ask a person to confirm its call by parking on a `Wardrik.Tool.Confirmation`. If the
   person approves, the call runs again with the same ID, and `Wardrik.Tool.Confirmation.confirmed?/1`
   returns `true`. If the person denies, the call fails with their reason and the tool doesn't run.
