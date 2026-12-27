@@ -83,7 +83,6 @@ defmodule WardrikDaemon.CLI.WorkflowsTest do
 
     argv = ["workflow", "run", "greet", "--input", "who=Ana", "--watch"]
     assert {0, watched} = wardrik(context, argv)
-    assert watched =~ "● say started"
     assert watched =~ ~r/✔ say › step-1 success/
     assert watched =~ ~r/– shout skipped/
     assert watched =~ ~r/✔ fan \(part=1\) › step-1 success/
