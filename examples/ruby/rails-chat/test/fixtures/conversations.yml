@@ -1,0 +1,9 @@
+notes:
+  agent: notes
+  wardrik_id: cnv_1
+research:
+  agent: research
+  wardrik_id: cnv_2
+bos:
+  agent: bos
+  wardrik_id: cnv_3

@@ -2,13 +2,13 @@ class InterruptsController < ApplicationController
   before_action :find_message
 
   def approve
-    current_user.agent.approve(params[:id])
+    @message.conversation.wardrik.approve(params[:id])
     @message.answer(params[:id])
     head :no_content
   end
 
   def deny
-    current_user.agent.deny(params[:id], reason: "The person denied it.")
+    @message.conversation.wardrik.deny(params[:id], reason: "The person denied it.")
     @message.answer(params[:id])
     head :no_content
   end

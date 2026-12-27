@@ -8,16 +8,16 @@ require "turbo/broadcastable/test_helper"
 
 module WardrikStubs
   URL = "http://wardrik.test"
-  AGENT = "agt_1"
+  CONVERSATION = "#{URL}/v1/agents/agt_1/conversations/cnv_1"
 
   def stub_ask(cursor: "c1")
-    stub_request(:post, "#{URL}/v1/agents/#{AGENT}/messages")
+    stub_request(:post, "#{CONVERSATION}/messages")
       .to_return(status: 202, body: { message: { id: "m1", cursor: cursor } }.to_json, headers: { "content-type" => "application/json" })
   end
 
   def stub_events(after, *events)
     body = events.each_with_index.map { |event, index| "id: c#{index + 10}\ndata: #{event.to_json}\n\n" }.join
-    stub_request(:get, "#{URL}/v1/agents/#{AGENT}/events").with(headers: { "last-event-id" => after })
+    stub_request(:get, "#{CONVERSATION}/events").with(headers: { "last-event-id" => after })
       .to_return(status: 200, body: body, headers: { "content-type" => "text/event-stream" })
   end
 

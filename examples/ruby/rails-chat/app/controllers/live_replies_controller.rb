@@ -1,7 +1,9 @@
 class LiveRepliesController < ApplicationController
   include ActionController::Live
 
-  def index
+  before_action :find_conversation
+
+  def new
   end
 
   def show
@@ -19,8 +21,12 @@ class LiveRepliesController < ApplicationController
 
   def open_stream
     run, cursor = request.headers["Last-Event-ID"].to_s.split(":", 2)
-    agent = current_user.agent
+    agent = @conversation.wardrik
     cursor.present? ? agent.follow(run, after: cursor) : agent.stream(params.require(:content))
+  end
+
+  def find_conversation
+    @conversation = current_user.conversations.find(params[:conversation_id])
   end
 
   def resume_id(stream) = "#{stream.run}:#{stream.cursor}"

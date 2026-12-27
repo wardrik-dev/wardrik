@@ -532,7 +532,8 @@ end
 ```
 
 The [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
-shows both ways in a Rails 8 app, with approvals and one agent for each person.
+shows both ways in a Rails 8 app, where each person has several agents, each with its own
+conversations, and approves their calls.
 
 ## Lists
 

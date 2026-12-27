@@ -342,29 +342,41 @@ if reply.status == "waiting":
 </TabItem>
 <TabItem label="Ruby">
 
-A Rails app shows each interrupt with Approve and Deny buttons, and a controller answers them:
+A Rails app saves the reply's interrupts on the message that waits, shows each one with Approve
+and Deny buttons, and answers through the agent of the message's conversation:
 
 ```erb
-<% reply.interrupts.each do |interrupt| %>
-  <p><%= interrupt.message %></p>
-  <%= button_to "Approve", approve_interrupt_path(interrupt.id) %>
-  <%= button_to "Deny", deny_interrupt_path(interrupt.id) %>
+<% message.interrupts.each do |interrupt| %>
+  <p><%= interrupt["message"] %></p>
+  <%= button_to "Approve", approve_message_interrupt_path(message, interrupt["id"]) %>
+  <%= button_to "Deny", deny_message_interrupt_path(message, interrupt["id"]) %>
 <% end %>
 ```
 
 ```ruby
 class InterruptsController < ApplicationController
+  before_action :find_message
+
   def approve
-    current_user.agent.approve(params[:id])
+    @message.conversation.wardrik.approve(params[:id])
     head :no_content
   end
 
   def deny
-    current_user.agent.deny(params[:id], reason: "The person denied it.")
+    @message.conversation.wardrik.deny(params[:id], reason: "The person denied it.")
     head :no_content
+  end
+
+  private
+
+  def find_message
+    @message = current_user.messages.find(params[:message_id])
   end
 end
 ```
+
+`Conversation#wardrik` returns `client.agent(agent_id, conversation: conversation_id)` for the
+deployment's agent and conversation that the app's records keep.
 
 `reply.waiting?` says whether the reply waits. The
 [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)

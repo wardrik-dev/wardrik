@@ -1,7 +1,7 @@
 class Message < ApplicationRecord
   BROADCAST_EVERY = 0.1
 
-  belongs_to :user
+  belongs_to :conversation
 
   validates :role, inclusion: { in: %w[user assistant] }
 
@@ -48,11 +48,11 @@ class Message < ApplicationRecord
   end
 
   def broadcast_text(text)
-    Turbo::StreamsChannel.broadcast_update_to(user, :messages, target: "message_#{id}_content", html: ERB::Util.html_escape(text))
+    Turbo::StreamsChannel.broadcast_update_to(conversation, target: "message_#{id}_content", html: ERB::Util.html_escape(text))
   end
 
   def broadcast_message
-    broadcast_replace_to user, :messages, partial: "messages/message", locals: { message: self }
+    broadcast_replace_to conversation, partial: "messages/message", locals: { message: self }
   end
 
   def monotonic_now = Process.clock_gettime(Process::CLOCK_MONOTONIC)

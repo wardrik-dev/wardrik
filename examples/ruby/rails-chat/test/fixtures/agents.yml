@@ -1,0 +1,12 @@
+notes:
+  user: ana
+  name: Notes
+  wardrik_id: agt_1
+research:
+  user: ana
+  name: Research
+  wardrik_id: agt_2
+bos:
+  user: bo
+  name: Bo's agent
+  wardrik_id: agt_3

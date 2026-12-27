@@ -1,0 +1,18 @@
+<h1>Your agents</h1>
+
+<% @agents.each do |agent| %>
+  <section class="agent">
+    <h2><%= agent.name %></h2>
+    <ul>
+      <% agent.conversations.each do |conversation| %>
+        <li><%= link_to "Conversation from #{l(conversation.created_at, format: :short)}", conversation %></li>
+      <% end %>
+    </ul>
+    <%= button_to "New conversation", agent_conversations_path(agent) %>
+  </section>
+<% end %>
+
+<%= form_with url: agents_path do |form| %>
+  <%= form.text_field :name, required: true, placeholder: "Name a new agent, such as Notes" %>
+  <%= form.submit "Create agent" %>
+<% end %>

@@ -4,7 +4,7 @@ class ReplyJobTest < ActiveJob::TestCase
   include Turbo::Broadcastable::TestHelper
 
   setup do
-    @answer = users(:ana).messages.create!(role: "assistant", status: "streaming")
+    @answer = conversations(:notes).messages.create!(role: "assistant", status: "streaming")
   end
 
   test "streams the reply into the message" do
@@ -15,7 +15,7 @@ class ReplyJobTest < ActiveJob::TestCase
 
     @answer.reload
     assert_equal [ "completed", "Hello, Ana.", "run1" ], [ @answer.status, @answer.content, @answer.run ]
-    assert_turbo_stream_broadcasts [ users(:ana), :messages ]
+    assert_turbo_stream_broadcasts conversations(:notes)
   end
 
   test "keeps the calls that wait for a person" do

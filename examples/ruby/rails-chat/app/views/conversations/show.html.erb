@@ -1,0 +1,10 @@
+<%= turbo_stream_from @conversation %>
+
+<h1><%= @conversation.agent.name %></h1>
+<p><%= link_to "Live reply", new_conversation_live_reply_path(@conversation) %></p>
+
+<div id="messages">
+  <%= render @messages %>
+</div>
+
+<%= render "messages/form", conversation: @conversation %>

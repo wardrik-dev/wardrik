@@ -1,9 +1,10 @@
 # Rails chat
 
-This example is a Rails 8 app where each person who signs in chats with their own agent. The
-reply streams into the page as the model writes it, and a tool call that waits for a person shows
-Approve and Deny buttons. The agent also calls a tool that runs in the app: `PastQuestionsTool`
-reads the person's earlier questions from the app's database.
+This example is a Rails 8 app where each person who signs in creates their own agents, and starts
+conversations with each of them. The reply streams into the page as the model writes it, and a
+tool call that waits for a person shows Approve and Deny buttons. The agents also call tools that
+run in the app: `PastQuestionsTool` reads the person's earlier questions from the app's database,
+and `ClearQuestionsTool` deletes them once the person confirms.
 
 The app uses Turbo, Stimulus, importmap, Solid Queue, Solid Cable and SQLite. It needs no Node.
 
@@ -37,9 +38,10 @@ bin/setup
 ```
 
 `bin/setup` installs the gems, prepares the databases and starts the server, with the job worker
-and the tool worker inside it. Open http://localhost:3000, sign in with any name, and ask a
-question. Ask the agent to save a note to see an approval. Ask it what you asked before to see it
-call `PastQuestionsTool`.
+and the tool worker inside it. Open http://localhost:3000, sign in with any name, create an agent,
+start a conversation with it, and ask a question. Ask the agent to save a note to see the policy's
+approval. Ask it what you asked before to see it call `PastQuestionsTool`. Ask it to forget your
+questions to see `ClearQuestionsTool` ask you to confirm.
 
 - `WARDRIK_APP_URL` can also be set as `wardrik.app_url`, and `WARDRIK_URL` as `wardrik.url`, in
   `bin/rails credentials:edit`.
@@ -67,12 +69,17 @@ To keep the worker inside Puma in production, set `WARDRIK_IN_PUMA=1`.
 | File | What it does |
 | --- | --- |
 | `config/initializers/wardrik.rb` | Sets the tool worker's settings, and reads the app token's URL once, at boot. |
-| `app/models/user.rb` | Gives each person a client that acts for them with `client.as`, and creates their agent once, with the tool `workers/past_questions`. |
+| `app/models/user.rb` | Gives each person a client that acts for them with `client.as`. A person has many agents, and many conversations through them. |
+| `app/models/agent.rb` | Keeps the deployment's agent ID in `wardrik_id`. Creating an agent creates the deployment's agent, with the tools `workers/past_questions` and `workers/clear_questions`. |
+| `app/models/conversation.rb` | Keeps the deployment's conversation ID in `wardrik_id`. `Conversation#wardrik` returns `client.agent(id, conversation:)`. |
+| `app/controllers/agents_controller.rb` | Lists the person's agents, and creates one. |
+| `app/controllers/conversations_controller.rb` | Starts a conversation with one of the person's agents, found with `current_user.agents.find`. |
 | `app/tools/past_questions_tool.rb` | A tool class. `context.agent` names the calling agent, so the tool finds the person who owns it. |
-| `app/controllers/messages_controller.rb` | Saves the question and an empty answer, then enqueues `ReplyJob`. |
-| `app/jobs/reply_job.rb` | Calls `agent.stream` and hands the stream to the answer. |
+| `app/tools/clear_questions_tool.rb` | A tool class whose `before_execute` hook calls `confirm`, so the questions are deleted only after the person approves. |
+| `app/controllers/messages_controller.rb` | Saves the question and an empty answer in the conversation, then enqueues `ReplyJob`. |
+| `app/jobs/reply_job.rb` | Calls `stream` on the conversation's agent and hands the stream to the answer. |
 | `app/models/message.rb` | Reads `stream.text`, broadcasts the text at most every 100 milliseconds, then saves `stream.reply`. |
-| `app/controllers/interrupts_controller.rb` | Calls `agent.approve` or `agent.deny`, then enqueues `FollowJob`. |
+| `app/controllers/interrupts_controller.rb` | Finds the message among the person's own, calls `approve` or `deny` on its conversation's agent, then enqueues `FollowJob`. |
 | `app/jobs/follow_job.rb` | Calls `agent.follow` to stream the rest of the run from the saved cursor. |
 | `app/controllers/live_replies_controller.rb` | Streams a reply as server-sent events, with no job. |
 
@@ -82,8 +89,8 @@ waiting call has an answer.
 
 ## Choose a job or server-sent events
 
-The Chat page uses a job and Turbo Streams. The Live page uses `ActionController::Live` and
-server-sent events.
+A conversation's page uses a job and Turbo Streams. Its Live reply page uses
+`ActionController::Live` and server-sent events.
 
 1. Choose a job for chat. The reply keeps going if the person closes the tab or reloads the page,
    every open tab sees the same text, and approvals fit in the same flow. A job needs a queue and

@@ -9,5 +9,5 @@ class PastQuestionsTool < ApplicationTool
 
   private
 
-  def user = User.find_by!(agent_id: context.agent)
+  def user = Agent.find_by!(wardrik_id: context.agent).user
 end

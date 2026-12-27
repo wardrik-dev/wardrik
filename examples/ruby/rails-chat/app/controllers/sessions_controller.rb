@@ -7,7 +7,7 @@ class SessionsController < ApplicationController
   def create
     user = User.find_or_create_by!(name: params.require(:name).strip)
     session[:user_id] = user.id
-    redirect_to root_path
+    redirect_to agents_path
   end
 
   def destroy
