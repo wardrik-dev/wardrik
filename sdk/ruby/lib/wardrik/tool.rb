@@ -41,10 +41,9 @@ module Wardrik
   #     end
   #   end
   #
-  # A tool class reads as a RubyLLM tool: ::description, ::parameter, ::parameters, `execute`,
-  # #halt and ::rescue_from work the same way, so a RubyLLM tool becomes a Wardrik tool when its
-  # superclass changes. The class methods ::title, ::read_only, ::idempotent and ::max_result_bytes
-  # add what the deployment reads about a tool.
+  # ::description, ::parameter and ::parameters describe the tool to the model. ::title,
+  # ::read_only, ::idempotent, ::timeout and ::max_result_bytes set what the deployment reads about
+  # the tool.
   #
   # When no parameters are declared, the arguments come from `execute`'s keywords: a required
   # keyword is a required string, and a keyword with a default is optional. Declare a parameter to
@@ -53,17 +52,17 @@ module Wardrik
   # `execute` returns the result: a String, a Hash, an Array or nil. A raised exception fails the
   # call, and the model reads its message, unless a ::rescue_from handler returns a result instead.
   class Tool
-    KEYWORD_PARAMETER_KINDS = %i[keyreq key].freeze # :nodoc:
-    TOOL_CALL_KEYWORD = :tool_call # :nodoc:
-    HALT = :wardrik_tool_halt # :nodoc:
-    CALL = :wardrik_tool_call # :nodoc:
-    NAME = /\A[A-Za-z0-9_-]{1,55}\z/ # :nodoc:
-    UNDERSCORE_BOUNDARY = /(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/ # :nodoc:
+    KEYWORD_PARAMETER_KINDS = %i[keyreq key].freeze
+    TOOL_CALL_KEYWORD = :tool_call
+    HALT = :wardrik_tool_halt
+    CALL = :wardrik_tool_call
+    NAME = /\A[A-Za-z0-9_-]{1,55}\z/
+    UNDERSCORE_BOUNDARY = /(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/
     TYPES = {"integer" => "integer", "int" => "integer", "number" => "number", "float" => "number",
-             "double" => "number", "boolean" => "boolean", "array" => "array", "object" => "object"}.freeze # :nodoc:
+             "double" => "number", "boolean" => "boolean", "array" => "array", "object" => "object"}.freeze
 
-    # The result of #halt.
-    Halt = Data.define(:content) # :nodoc:
+    Halt = Data.define(:content)
+    private_constant :KEYWORD_PARAMETER_KINDS, :TOOL_CALL_KEYWORD, :HALT, :CALL, :UNDERSCORE_BOUNDARY, :TYPES, :Halt
 
     INHERITED = %i[@description @namespace @namespace_description @parameters_schema_definition
       @requires_approval @approval_resolver @deferred @exclusive @background @max_run_time
@@ -179,7 +178,8 @@ module Wardrik
       # @return [Boolean]
       def exclusive? = @exclusive || false
 
-      # Accepted, so that a RubyLLM tool loads. A tool's call is answered when `execute` returns.
+      # Marks the tool to run in the background. It has no effect: a call is answered when `execute`
+      # returns.
       #
       # @return [true]
       def background
@@ -189,7 +189,7 @@ module Wardrik
       # @return [Boolean]
       def background? = @background || false
 
-      # Accepted, so that a RubyLLM tool loads. Use ::timeout to limit a call.
+      # Sets a run time, or returns it. It has no effect. Use ::timeout to limit a call.
       #
       # @param seconds [Numeric, nil]
       # @return [Numeric, nil]
@@ -211,8 +211,8 @@ module Wardrik
         self
       end
 
-      # Accepted, so that a RubyLLM tool loads. The deployment decides which tools an agent sees
-      # first.
+      # Marks the tool to load later. It has no effect: the deployment decides which tools an agent
+      # sees first.
       #
       # @return [true]
       def defer
@@ -449,7 +449,7 @@ module Wardrik
       throw HALT, Halt.new(result)
     end
 
-    # Accepted, so that a RubyLLM tool runs. The deployment doesn't show progress yet.
+    # Reports progress. It has no effect: the deployment doesn't show progress yet.
     #
     # @return [nil]
     def progress(_message = nil, value: nil, total: nil) = nil
@@ -462,7 +462,9 @@ module Wardrik
       raise InputRequiredError, "The tool #{name} asked #{message.inspect}, but a tool can't ask questions while it runs."
     end
 
-    # Accepted, so that a RubyLLM tool loads. A tool's call is answered when `execute` returns.
+    # A call is answered when `execute` returns, so this is never called.
+    #
+    # @raise [NotImplementedError]
     def resume(_task, **)
       raise NotImplementedError, "A tool's call is answered when execute returns, so resume isn't called."
     end
