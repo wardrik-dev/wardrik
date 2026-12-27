@@ -341,7 +341,7 @@ module Wardrik
 
       # List an agent's running tool calls.
       #
-      # Returns not_found while the agent is asleep.
+      # Returns an empty list while the agent is asleep, and leaves it asleep.
       #
       # @param input [Hash] the operation's other fields
       def calls(**input)

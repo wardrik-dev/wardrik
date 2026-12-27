@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The reference for `calls` says that it returns an empty list while the agent is asleep, with
+  wardrik_daemon 0.1.43 or later.
+
 ## 0.1.32 (2026-12-27)
 
 - `context.user` is the person's ID as your app names it, as `cust_42`, when the

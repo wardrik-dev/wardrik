@@ -523,7 +523,8 @@ defmodule Wardrik.DefinitionsTest do
 
       assert %{"status" => "asleep"} = run!(scope, "agent.read", %{"agent" => "acme/triage"})
       assert %{"agents" => [%{"status" => "asleep"}]} = run!(scope, "agents.list", %{})
-      assert assert_refused(scope, "agent.calls", %{"agent" => "acme/triage"}) == :not_found
+      assert %{"calls" => []} = run!(scope, "agent.calls", %{"agent" => "acme/triage"})
+      assert %{"status" => "asleep"} = run!(scope, "agent.read", %{"agent" => "acme/triage"})
 
       run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Hi"})
       until("wardrik.run.completed")
@@ -1384,6 +1385,14 @@ defmodule Wardrik.DefinitionsTest do
 
       assert assert_refused(scope, "agent.kill", %{"agent" => "acme/triage", "call" => "call_1"}) ==
                :not_found
+    end
+
+    test "lists no calls once the agent sleeps, and leaves it asleep", %{scope: scope} do
+      run!(scope, "agent.stop", %{"agent" => "acme/triage"})
+      until("wardrik.agent.stopped")
+
+      assert %{"calls" => []} = run!(scope, "agent.calls", %{"agent" => "acme/triage"})
+      assert %{"status" => "asleep"} = run!(scope, "agent.read", %{"agent" => "acme/triage"})
     end
 
     test "cancels and forgets the agents it names", %{scope: scope} do
