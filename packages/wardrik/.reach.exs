@@ -1,4 +1,4 @@
-# Wardrik is one package of subsystems: store, tool_cache, event_log, policy, vault, oauth, mcp,
+# Wardrik is one package of subsystems: store, membership, tool_cache, event_log, policy, vault, oauth, mcp,
 # expression, triggers, workspace, http, chat and testing. Each calls only the subsystems it builds
 # on, listed in `allowed`. The rest of Wardrik (app) wires them together, and may call any. Tests' helpers
 # (support) may call anything.
@@ -7,8 +7,9 @@
 # rest of Wardrik are named in app ahead of the subsystems.
 allowed = [
   store: [],
+  membership: [],
   tool_cache: [],
-  event_log: [:store],
+  event_log: [:store, :membership],
   policy: [],
   vault: [:store],
   oauth: [:vault, :store],
@@ -125,6 +126,7 @@ layers = Keyword.keys(allowed) ++ [:app, :support]
       "Wardrik.Vault.TestGrants"
     ],
     store: ["Wardrik.Store", "Wardrik.Store.*"],
+    membership: ["Wardrik.Membership"],
     tool_cache: ["Wardrik.ToolCache"],
     event_log: ["Wardrik.EventLog", "Wardrik.EventLog.*", "Wardrik.Sink"],
     policy: ["Wardrik.Policy", "Wardrik.Policy.*"],
