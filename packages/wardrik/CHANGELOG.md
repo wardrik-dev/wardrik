@@ -6,6 +6,10 @@
   of the two items decides where the page starts. Before, `Wardrik.EventLog.Timeline.page/2`
   returned an empty page when the `through` item was newer than the `before` item, and
   `Wardrik.EventLog.Timeline.take_page/2` ignored `through`.
+- `agent.ask` returns `unavailable`, which HTTP answers with `503` and `Retry-After`, when the
+  agent stops before it takes the message, as when the agent's node stops and the agent moves to
+  another node. Before, the request returned `500`. The agent didn't keep the message, so sending
+  it again with the same ID delivers it once.
 - In a cluster, following a workflow run no longer misses a change that another node makes just
   after the follow starts. `Wardrik.Workflows.Engine.subscribe/2` now returns once every node lists
   the subscription, as `Wardrik.EventLog.subscribe/2` does, and the nodes list one in about 0.1 ms.
