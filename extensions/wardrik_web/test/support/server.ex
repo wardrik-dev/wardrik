@@ -896,6 +896,17 @@ defmodule WardrikWeb.Test.Server do
       }
     ]
 
+  defp read_triggers("watcher"),
+    do: [
+      %{
+        "name" => "releases",
+        "feed" => "https://github.com/wardrik-dev/wardrik/releases.atom",
+        "every" => "1h",
+        "prompt" => "Read the release."
+      },
+      %{"name" => "deploys", "webhook" => %{"verify" => "shared"}, "prompt" => "A deploy."}
+    ]
+
   defp read_triggers(_agent),
     do: [%{"name" => "sweep", "every" => "*/30 * * * *", "prompt" => "Sweep."}]
 end

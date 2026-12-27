@@ -150,9 +150,10 @@ defmodule WardrikWeb.TriggersComponent do
     end
   end
 
-  defp next_run(_next_at, %{"reason" => "failures"}), do: "paused after failures"
-  defp next_run(_next_at, %{}), do: "paused"
-  defp next_run(next_at, nil), do: ago(next_at)
+  defp next_run(_trigger, _next_at, %{"reason" => "failures"}), do: "paused after failures"
+  defp next_run(_trigger, _next_at, %{}), do: "paused"
+  defp next_run(%{"webhook" => _}, _next_at, nil), do: "on request"
+  defp next_run(_trigger, next_at, nil), do: ago(next_at)
 
   defp remove(socket, name),
     do:
@@ -178,21 +179,51 @@ defmodule WardrikWeb.TriggersComponent do
   defp when_text(%{"webhook" => _} = trigger, agent),
     do: "POST /v1/hooks/#{URI.encode(agent, &URI.char_unreserved?/1)}/#{trigger["name"]}"
 
-  defp when_text(%{"feed" => feed} = trigger, _agent),
-    do:
-      Enum.join(
-        [
-          Enum.join(List.wrap(feed), ", ")
-          | List.wrap(trigger["every"] && "every #{trigger["every"]}")
-        ],
-        " · "
-      )
+  defp when_text(%{"feed" => feed} = trigger, _agent) do
+    urls =
+      feed
+      |> List.wrap()
+      |> Enum.join(", ")
+
+    join_every(urls, trigger)
+  end
 
   defp when_text(trigger, _agent) do
     [trigger["every"] || trigger["at"], trigger["timezone"]]
     |> Enum.reject(&is_nil/1)
     |> Enum.join(" · ")
   end
+
+  defp short_when(%{"feed" => feed} = trigger, _agent) do
+    urls =
+      feed
+      |> List.wrap()
+      |> Enum.map_join(", ", &shorten_url/1)
+
+    join_every(urls, trigger)
+  end
+
+  defp short_when(trigger, agent), do: when_text(trigger, agent)
+
+  defp join_every(text, %{"every" => every}), do: "#{text} · every #{every}"
+  defp join_every(text, _trigger), do: text
+
+  defp shorten_url(url) do
+    url
+    |> URI.parse()
+    |> shorten_parts(url)
+  end
+
+  defp shorten_parts(%URI{host: host, path: path}, url) when is_binary(host) do
+    segments = String.split(path || "", "/", trim: true)
+    shorten_segments(host, segments, url)
+  end
+
+  defp shorten_parts(_uri, url), do: url
+
+  defp shorten_segments(host, [], _url), do: host
+  defp shorten_segments(host, [only], _url), do: "#{host}/#{only}"
+  defp shorten_segments(host, segments, _url), do: "#{host}/…/#{List.last(segments)}"
 
   @impl true
   def render(assigns) do
@@ -208,23 +239,23 @@ defmodule WardrikWeb.TriggersComponent do
         <table :if={@triggers != []} class="list stack">
           <thead>
             <tr>
-              <th>Name</th><th>Kind</th><th>When</th><th>Next run</th><th>Last run</th><th></th>
+              <th>Name</th><th>Schedule</th><th>Next run</th><th>Last run</th><th></th>
             </tr>
           </thead>
           <tbody>
-            <tr :for={trigger <- @triggers || []}>
+            <tr :for={{trigger, index} <- Enum.with_index(@triggers || [])}>
               <td class="lead">
                 <b>{trigger["name"]}</b>
                 <div :if={trigger["prompt"] || trigger["prompt_file"]} class="sub">
                   {trigger["prompt"] || "reads #{trigger["prompt_file"]}"}
                 </div>
               </td>
-              <td data-label="Kind"><span class="tag">{kind(trigger)}</span></td>
-              <td data-label="When">
-                <code class="clip" title={when_text(trigger, @agent)}>{when_text(trigger, @agent)}</code>
+              <td data-label="Schedule" class="schedule">
+                <span class="tag">{kind(trigger)}</span>
+                <code class="clip" title={when_text(trigger, @agent)}>{short_when(trigger, @agent)}</code>
               </td>
               <td data-label="Next run" class="when">
-                {next_run(@next_runs[trigger["name"]], @paused[trigger["name"]])}
+                {next_run(trigger, @next_runs[trigger["name"]], @paused[trigger["name"]])}
               </td>
               <td data-label="Last run">
                 <.last_run
@@ -234,29 +265,62 @@ defmodule WardrikWeb.TriggersComponent do
                 />
               </td>
               <td class="num">
-                <span class="actions" style="justify-content: flex-end">
+                <button
+                  type="button"
+                  class="btn small row-menu-button"
+                  popovertarget={"trigger-menu-#{index}"}
+                  style={"anchor-name: --trigger-menu-#{index}"}
+                  aria-label={"Actions for #{trigger["name"]}"}
+                  title="Actions"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle
+                      cx="19"
+                      cy="12"
+                      r="2"
+                    />
+                  </svg>
+                </button>
+                <nav
+                  id={"trigger-menu-#{index}"}
+                  class="row-menu"
+                  style={"position-anchor: --trigger-menu-#{index}"}
+                  popover
+                  aria-label={"Actions for #{trigger["name"]}"}
+                >
                   <button
-                    class="btn small"
+                    type="button"
+                    popovertarget={"trigger-menu-#{index}"}
+                    popovertargetaction="hide"
                     phx-click="edit"
                     phx-value-name={trigger["name"]}
                     phx-target={@myself}
                   >Edit</button>
                   <button
-                    class="btn small"
+                    type="button"
+                    popovertarget={"trigger-menu-#{index}"}
+                    popovertargetaction="hide"
                     phx-click={if @paused[trigger["name"]], do: "resume", else: "pause"}
                     phx-value-name={trigger["name"]}
                     phx-target={@myself}
                   >{if @paused[trigger["name"]], do: "Resume", else: "Pause"}</button>
                   <button
-                    class="btn small danger"
+                    type="button"
+                    class="danger"
+                    popovertarget={"trigger-menu-#{index}"}
+                    popovertargetaction="hide"
                     phx-click="remove"
                     phx-value-name={trigger["name"]}
                     phx-target={@myself}
                     data-confirm={"Remove #{trigger["name"]}?"}
-                  >
-                    Remove
-                  </button>
-                </span>
+                  >Remove</button>
+                </nav>
               </td>
             </tr>
           </tbody>
