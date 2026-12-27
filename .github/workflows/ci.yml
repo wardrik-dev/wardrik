@@ -23,12 +23,16 @@ jobs:
     name: ${{ matrix.package }}
     needs: packages
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         package: ${{ fromJSON(needs.packages.outputs.list) }}
     env:
       MIX_ENV: test
+      # Each job runs one mix command at a time, so the build lock guards nothing here. On a fresh
+      # runner the lock can wait on its own VM forever when the kernel hands out the same port twice.
+      MIX_OS_CONCURRENCY_LOCK: "0"
     defaults:
       run:
         working-directory: ${{ matrix.package }}
