@@ -1,0 +1,6 @@
+<h1>Sign in</h1>
+<%= form_with url: session_path do |form| %>
+  <%= form.label :name, "Your name" %>
+  <%= form.text_field :name, required: true, autofocus: true %>
+  <%= form.submit "Sign in" %>
+<% end %>

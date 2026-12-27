@@ -147,22 +147,19 @@ helpdesk = client.agents.find("default", name: "helpdesk").first ||
     policy: {ask: ["write_file"]})
 
 question = ARGV.first || "How do I reset my password?"
-client.agent(helpdesk.id).stream(question) do |event|
-  case event.type
-  when "wardrik.message.delta"
-    print event.data.delta
-  when "wardrik.run.interrupted"
-    puts "\nA tool call waits for a person. Run approve.rb."
-    break
-  when "wardrik.run.completed"
-    puts
-  end
-end
+stream = client.agent(helpdesk.id).stream(question)
+stream.text.each { |delta| print delta }
+puts
+puts "A tool call waits for a person. Run approve.rb." if stream.reply.waiting?
 ```
 
 ```sh
 ruby ask.rb "How do I reset my password?"
 ```
+
+The [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
+streams replies into a Rails 8 app with Turbo, and shows Approve and Deny buttons for the calls
+that wait.
 
 </TabItem>
 <TabItem label="Python">

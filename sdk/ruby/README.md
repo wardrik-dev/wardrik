@@ -115,16 +115,36 @@ it, and methods that act only on the agent, such as `define`, ignore it.
 
 ## Stream a reply
 
-`stream` sends a message and yields the events of the run that answers it, until the run ends:
+`stream` sends a message and returns a stream of the run that answers it. `text` yields only
+the text as it arrives:
 
 ```ruby
-client.agent("support").stream("Write a haiku about queues.") do |event|
-  print event.data.delta if event.type == "wardrik.message.delta"
+stream = client.agent("support").stream("Write a haiku about queues.")
+stream.text.each { |delta| print delta }
+reply = stream.reply
+```
+
+`reply` returns the finished reply: its `status`, its `text`, the calls that wait, and the `run`.
+The stream ends when the run completes, fails or is cancelled, and also when the run waits for a
+person, so a background job never blocks on a decision.
+
+Iterate the stream itself to get every event of the run, or pass a block:
+
+```ruby
+client.agent("support").stream("Look up order 1042.") do |event|
+  puts event.type
 end
 ```
 
-Without a block, `stream` returns an `Enumerator`. The
-[events reference](https://docs.wardrik.tech/reference/events/) lists every event type.
+The [events reference](https://docs.wardrik.tech/reference/events/) lists every event type.
+
+After a person answers a waiting call, or after a dropped connection, `follow` reads the rest of
+the same run from the stream's `cursor`:
+
+```ruby
+stream = agent.follow(reply.run, after: stream.cursor)
+stream.text.each { |delta| print delta }
+```
 
 ## Approve a call
 
@@ -170,6 +190,40 @@ customer.agent(assistant.id).reply("What can you do?")
 - Each person reaches only what they own. Another person's agent raises a `Wardrik::NotFoundError`.
 - [App tokens](https://docs.wardrik.tech/run/orgs/#app-tokens-act-for-your-own-users) explains how
   to set up the org.
+
+## Stream in Rails
+
+The gem has no Rails dependency, and Rails needs no extra code from it. There are two ways to
+stream a reply to a browser:
+
+1. **A background job with Turbo Streams.** A controller saves the message and enqueues a job.
+   The job reads `stream.text` and broadcasts the text with
+   `Turbo::StreamsChannel.broadcast_update_to`, at most every 100 milliseconds. The reply keeps
+   going if the person closes the tab, and a waiting call shows Approve and Deny buttons. Choose
+   this way for chat that people come back to.
+2. **`ActionController::Live` with server-sent events.** The controller writes each delta with
+   Rails' own `ActionController::Live::SSE`. Every record has `to_json`, and `stream.cursor` is a
+   good event ID for resuming. Each open stream holds a server thread until the run ends. Choose
+   this way for short answers where a job queue is too much.
+
+```ruby
+class RepliesController < ApplicationController
+  include ActionController::Live
+
+  def show
+    response.headers["Content-Type"] = "text/event-stream"
+    sse = SSE.new(response.stream)
+    stream = Wardrik::Client.new.agent("support").stream(params.require(:content))
+    stream.text.each { |delta| sse.write({delta: delta}, event: "delta") }
+    sse.write(stream.reply.to_h, event: "reply")
+  ensure
+    sse&.close
+  end
+end
+```
+
+The [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
+shows both ways in a Rails 8 app, with approvals and one agent for each person.
 
 ## Lists
 

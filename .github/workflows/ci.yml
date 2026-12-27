@@ -115,3 +115,18 @@ jobs:
           bundler-cache: true
           working-directory: sdk/ruby
       - run: bundle exec rake check
+
+  # The Rails example's tests, against the Ruby SDK in this repository.
+  rails-chat:
+    name: rails-chat
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: examples/ruby/rails-chat
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: examples/ruby/rails-chat
+      - run: bin/rails db:prepare test

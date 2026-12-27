@@ -1,0 +1,4 @@
+<%= form_with url: messages_path, id: "message_form" do |form| %>
+  <%= form.text_area :content, rows: 2, required: true, placeholder: "Ask the assistant", autofocus: true %>
+  <%= form.submit "Send" %>
+<% end %>
