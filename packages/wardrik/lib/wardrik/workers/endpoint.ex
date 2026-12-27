@@ -498,15 +498,10 @@ defmodule Wardrik.Workers.Endpoint do
 
   defp read_secrets(%__MODULE__{scope: scope, secrets: secrets}) do
     wardrik = Instance.fetch!(scope.wardrik)
-    named = Enum.map(secrets, &{:secret, &1})
+    read = Enum.map(secrets, &Wardrik.Vault.Lookup.read(wardrik, &1))
 
-    resolved =
-      wardrik
-      |> Wardrik.Vault.Lookup.resolve_secrets("tool worker", named)
-      |> Keyword.values()
-
-    if Enum.all?(resolved, &is_binary/1),
-      do: {:ok, resolved},
+    if Enum.all?(read, &match?({:ok, value} when is_binary(value), &1)),
+      do: {:ok, Enum.map(read, fn {:ok, value} -> value end)},
       else: {:error, "The deployment hasn't sealed the tool worker's secret."}
   end
 end

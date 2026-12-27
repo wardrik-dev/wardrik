@@ -8,6 +8,8 @@
   connected worker's. `Wardrik.Workers.refuse/2` answers a call that never reached the worker's
   code, and `Wardrik.Triggers.Webhook.sign/3` signs with several secrets, for rotating one.
   `deployment.reload` lists each endpoint's tools again. Each endpoint has its own pool of up to
+  1,000 connections on each node. An endpoint whose secret isn't sealed logs one warning for
+  each listing.
   1,000 connections on each node.
   `deployment.reload` lists each endpoint's tools again.
 - `Wardrik.Chat.Answer` has `phrase`, what a member typed for a call that asks for a phrase.

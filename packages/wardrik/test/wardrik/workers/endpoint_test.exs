@@ -295,6 +295,16 @@ defmodule Wardrik.Workers.EndpointTest do
     assert [%{problem: "The deployment hasn't sealed" <> _, tools: []}] = until_listed(wardrik)
     refute_received {:request, _message, _headers}
 
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        :ok = Endpoint.list_again(wardrik.name)
+        until_listed(wardrik)
+      end)
+
+    assert [_before, _after] = String.split(log, "didn't list its tools")
+
+    refute log =~ "isn't sealed"
+
     seal(wardrik, {"deployment", "SHOP_WORKER_SECRET"}, @new)
     admin = Wardrik.as(wardrik.name, %Wardrik.Principal{id: "deployment"})
     {:ok, %{"problems" => []}} = Wardrik.run(admin, "deployment.reload", %{})
