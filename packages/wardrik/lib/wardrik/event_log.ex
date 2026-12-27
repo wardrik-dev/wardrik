@@ -28,7 +28,9 @@ defmodule Wardrik.EventLog do
   `subscribe/2` also takes `:all`, for every agent's events as they happen. To ship every event
   out, to your warehouse or tracing, give the events a `Wardrik.Sink`.
 
-  If the store can't keep an event, the event log logs an error and still sends the event to the
+  If the store fails to keep an event, the event log tries again up to three times, after waits
+  that double from about a second up to four seconds, as the `:retries` option says. If the last
+  try fails too, the event log logs an error and still sends the event to the
   processes that follow the log, without a sequence number, as it sends message deltas. A stream
   that waits for the end of a run therefore still ends. A later read of the log doesn't have the
   event.
@@ -52,6 +54,7 @@ defmodule Wardrik.EventLog do
   alias Wardrik.EventLog.Subscribers
   alias Wardrik.EventLog.Tail
   alias Wardrik.EventLog.View
+  alias WardrikCore.Retry
 
   require Logger
 
@@ -88,6 +91,12 @@ defmodule Wardrik.EventLog do
                      type: {:list, :any},
                      default: [],
                      doc: "Wardrik.Sink modules or {module, opts} entries called after storage."
+                   ],
+                   retries: [
+                     type: :keyword_list,
+                     default: [attempts: 3, max_wait: 4_000],
+                     doc:
+                       "How often to try again to keep an event that the store failed to keep, as `WardrikCore.Retry` takes it."
                    ]
                  )
 
@@ -485,6 +494,7 @@ defmodule Wardrik.EventLog do
       deployment: Keyword.fetch!(opts, :deployment),
       retention: Keyword.fetch!(opts, :retention),
       sinks: Keyword.fetch!(opts, :sinks),
+      retries: Keyword.fetch!(opts, :retries),
       heads: Module.concat(name, "Heads"),
       group: Module.concat(name, "Group")
     }
@@ -592,18 +602,36 @@ defmodule Wardrik.EventLog do
   end
 
   defp keep(settings, log, cloud_event) do
-    case Log.append(settings.store, log, cloud_event, heads: settings.heads) do
-      {:ok, sequenced} ->
-        Subscribers.publish(settings.group, log, sequenced)
-        {:kept, sequenced}
+    settings.retries
+    |> Retry.run(fn -> Log.append(settings.store, log, cloud_event, heads: settings.heads) end,
+      transient: &transient/1,
+      announce: &announce(log, cloud_event, &1)
+    )
+    |> take_answer()
+    |> publish_kept(settings, log, cloud_event)
+  end
 
-      {:error, reason} ->
-        Logger.error(
-          "Couldn't keep #{cloud_event["type"]} for #{inspect(log)}: #{inspect(reason)}"
-        )
+  defp transient({:error, :conflict}), do: nil
+  defp transient({:error, reason}), do: reason
+  defp transient({:ok, _sequenced}), do: nil
 
-        Subscribers.publish(settings.group, log, cloud_event)
-    end
+  defp announce(log, cloud_event, retry) do
+    Logger.warning(
+      "Retrying to keep #{cloud_event["type"]} for #{inspect(log)} in #{retry.wait_ms} ms, try #{retry.attempt} of #{retry.attempts}: #{inspect(retry.reason)}"
+    )
+  end
+
+  defp take_answer({:ok, answer}), do: answer
+  defp take_answer({:spent, answer, _tries}), do: answer
+
+  defp publish_kept({:ok, sequenced}, settings, log, _cloud_event) do
+    Subscribers.publish(settings.group, log, sequenced)
+    {:kept, sequenced}
+  end
+
+  defp publish_kept({:error, reason}, settings, log, cloud_event) do
+    Logger.error("Couldn't keep #{cloud_event["type"]} for #{inspect(log)}: #{inspect(reason)}")
+    Subscribers.publish(settings.group, log, cloud_event)
   end
 
   defp settings(events) do

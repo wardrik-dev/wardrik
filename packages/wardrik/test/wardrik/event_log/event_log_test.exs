@@ -40,6 +40,12 @@ defmodule Wardrik.EventLogTest do
     expect(Wardrik.Store, :put, fn _store, _key, _value, _opts -> {:error, :down} end)
   end
 
+  defp failing(fun) do
+    stub(Wardrik.Store, :put, fn _store, _key, _value, _opts -> {:error, :down} end)
+    fun.()
+    stub(Wardrik.Store, :put, &call_original(Wardrik.Store, :put, [&1, &2, &3, &4]))
+  end
+
   test "keeps each agent's events in order, numbered from 1 with no gaps", %{events: events} do
     for _n <- 1..3, do: emit_stop(events, "agt_1")
 
@@ -270,10 +276,8 @@ defmodule Wardrik.EventLogTest do
   end
 
   test "keeps nothing for a log it couldn't list", %{events: events} do
-    failing_once()
-
-    assert capture_log(fn -> emit_stop(events, "agt_1") end) =~
-             ~s(Couldn't keep wardrik.agent.stopped for {"agt_1", nil})
+    logged = capture_log(fn -> failing(fn -> emit_stop(events, "agt_1") end) end)
+    assert logged =~ ~s(Couldn't keep wardrik.agent.stopped for {"agt_1", nil})
 
     emit_stop(events, "agt_1")
 
@@ -282,12 +286,21 @@ defmodule Wardrik.EventLogTest do
 
   test "leaves no gap when an event's write fails", %{events: events} do
     emit_stop(events, "agt_1")
-    failing_once()
-
-    assert capture_log(fn -> emit_stop(events, "agt_1") end) =~
-             "Couldn't keep wardrik.agent.stopped"
+    logged = capture_log(fn -> failing(fn -> emit_stop(events, "agt_1") end) end)
+    assert logged =~ "Couldn't keep wardrik.agent.stopped"
 
     emit_stop(events, "agt_1")
+
+    assert sequences(events, ["agt_1"]) == ["000000000001", "000000000002"]
+  end
+
+  test "keeps an event whose first write fails", %{events: events} do
+    emit_stop(events, "agt_1")
+    failing_once()
+
+    logged = capture_log(fn -> emit_stop(events, "agt_1") end)
+    assert logged =~ "Retrying to keep wardrik.agent.stopped"
+    refute logged =~ "Couldn't keep"
 
     assert sequences(events, ["agt_1"]) == ["000000000001", "000000000002"]
   end

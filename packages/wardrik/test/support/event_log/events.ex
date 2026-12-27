@@ -9,7 +9,12 @@ defmodule Wardrik.EventLog.Test.Events do
     store = Wardrik.Store.ETS.new(name: :"store #{context.test}")
     events = :"events #{context.test}"
     start_supervised!({Wardrik.Store, store})
-    start_supervised!({Wardrik.EventLog, name: events, store: store, deployment: "test"})
+
+    start_supervised!(
+      {Wardrik.EventLog,
+       name: events, store: store, deployment: "test", retries: [attempts: 3, max_wait: 0]}
+    )
+
     trim_events(events)
     %{events: events, store: store}
   end
