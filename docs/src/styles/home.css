@@ -79,7 +79,7 @@
 .cloud-pill:hover { border-color: var(--sl-color-text-accent); background: color-mix(in srgb, var(--sl-color-text-accent) 18%, transparent); color: var(--sl-color-white); }
 .cloud-pill-tag { padding: 0.1875rem 0.625rem; border-radius: 999px; background: var(--sl-color-text-accent); color: var(--sl-color-black); font-size: 0.75rem; font-weight: 600; }
 
-/* The wordmark, as the hero's eyebrow. */
+/* The wordmark as the hero's eyebrow. */
 .home-brand { margin: 0; color: var(--sl-color-white); font-size: 1.75rem; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
 
 .home-hero .hero > .hero-html { width: 100%; max-width: 30rem; }

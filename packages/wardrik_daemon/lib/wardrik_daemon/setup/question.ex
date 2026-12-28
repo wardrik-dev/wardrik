@@ -2,8 +2,8 @@ defmodule WardrikDaemon.Setup.Question do
   @moduledoc """
   A yes or no question a setup step asks.
 
-    * `:key` - required. Names it for `--set` and `--answers`, as `coding.claude`.
-    * `:label` - required. What's asked, as `Found Claude Code. Let agents use it?`.
+    * `:key` - required. Names it for `--set` and `--answers`, such as `coding.claude`.
+    * `:label` - required. What's asked, such as `Found Claude Code. Let agents use it?`.
     * `:default` - the answer on Enter. `true` unless set.
 
   Without a terminal, the answer is the one given, or else `--yes`.

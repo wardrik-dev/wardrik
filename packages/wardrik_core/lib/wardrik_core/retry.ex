@@ -16,7 +16,7 @@ defmodule WardrikCore.Retry do
 
     * `:attempts` - retries after the first try. `6` by default.
     * `:max_wait` - the longest wait between tries, in milliseconds. Waits double from 1 second,
-      or last as long as a provider's `Retry-After` says. `60_000` by default.
+      or last for the time in a provider's `Retry-After`. `60_000` by default.
     * `:on_exhausted` - when a model call runs out of retries, `:ask` a person
       (see `WardrikCore.Retry.Exhausted`) or `:fail` the turn. `:ask` by default.
 

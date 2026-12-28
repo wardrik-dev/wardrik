@@ -36,7 +36,7 @@ defmodule Wardrik.HTTP.Response do
   def relay(conn, {:error, %Error{} = error}), do: error(conn, error)
 
   @doc """
-  Sends `error` with the HTTP status for its type, as `404` for `:not_found`. A `503` for
+  Sends `error` with the HTTP status for its type, such as `404` for `:not_found`. A `503` for
   `:unavailable` says to retry after 5 seconds, in a `Retry-After` header.
   """
   @spec error(Plug.Conn.t(), Error.t()) :: Plug.Conn.t()

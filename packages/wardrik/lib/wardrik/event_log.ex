@@ -29,8 +29,8 @@ defmodule Wardrik.EventLog do
   out, to your warehouse or tracing, give the events a `Wardrik.Sink`.
 
   If the store fails to keep an event, the event log tries again up to three times, after waits
-  that double from about a second up to four seconds, as the `:retries` option says. If the last
-  try fails too, the event log logs an error and still sends the event to the
+  that double from about a second up to four seconds. The `:retries` option sets these numbers.
+  If the last try fails too, the event log logs an error and still sends the event to the
   processes that follow the log, without a sequence number. A stream
   that waits for the end of a run therefore still ends. A later read of the log doesn't have the
   event.
@@ -98,7 +98,7 @@ defmodule Wardrik.EventLog do
                      type: :keyword_list,
                      default: [attempts: 3, max_wait: 4_000],
                      doc:
-                       "How often to try again to keep an event that the store failed to keep, as `WardrikCore.Retry` takes it."
+                       "How often to try again to keep an event that the store failed to keep, with the options of `WardrikCore.Retry`."
                    ]
                  )
 
@@ -307,7 +307,7 @@ defmodule Wardrik.EventLog do
   ## Options
 
     * `:after` - the cursor to read after. The next event written unless set.
-    * `:types` - the event types to take, as `["wardrik.run.completed"]`. Every type unless set.
+    * `:types` - the event types to take, such as `["wardrik.run.completed"]`. Every type unless set.
       A `wardrik.events.dropped` always comes through.
   """
   @spec stream(atom(), resources(), keyword()) ::
@@ -388,7 +388,7 @@ defmodule Wardrik.EventLog do
   Folds a log's newest kept events into a `Wardrik.EventLog.View`. Returns its state and the cursor
   after.
 
-  `take` gets the log's events newest first, as a stream, and returns the ones to fold, oldest first.
+  `take` gets a stream of the log's events, newest first, and returns the ones to fold, oldest first.
   Reading stops where `take` stops, so a view that needs only the newest events doesn't read the
   whole log.
 
@@ -601,7 +601,7 @@ defmodule Wardrik.EventLog do
   end
 
   # The cache holds the activity with the last sequence it folded. Another node can write to the
-  # log too, as when an agent moves, so a gap is read from the log.
+  # log too, for example when an agent moves, so a gap is read from the log.
   defp advance(settings, log, event, {sequence, activity} = cached) do
     if Log.sequence(event) == sequence + 1,
       do: {sequence + 1, Activity.handle_event(event, activity)},

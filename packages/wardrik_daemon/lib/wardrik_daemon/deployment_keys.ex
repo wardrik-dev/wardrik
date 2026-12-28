@@ -11,7 +11,7 @@ defmodule WardrikDaemon.DeploymentKeys do
 
   ## Options
 
-    * `:vault` - required. The deployment's secrets, as `t:WardrikDaemon.Config.vault/0`.
+    * `:vault` - required. The deployment's secrets, a `t:WardrikDaemon.Config.vault/0`.
   """
 
   @behaviour Wardrik.Keys

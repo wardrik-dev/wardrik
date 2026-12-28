@@ -8,11 +8,11 @@ defmodule WardrikDaemon.Authorizer do
         authorizer: {WardrikDaemon.Authorizer, %{access: config.access, store: store}}
       )
 
-    * A token's user is `user:` and their owner, as `user:acme/@ana`, plus `group:NAME` for each
-      of its groups.
+    * A token's user is `user:` and their owner, such as `user:acme/@ana`, plus `group:NAME` for
+      each of its groups.
     * An agent calling tools is `agent:NAME`. It gets its own bindings, never its owner's. An agent
-      made from another, as a person's own assistant is made from `assistant`, is also bound as
-      that agent is, since it's defined as that agent is.
+      made from another agent, such as a person's own assistant made from `assistant`, gets that
+      agent's bindings, because it has that agent's definition.
     * An agent may read itself, and set and remove its own triggers, without a binding. These are
       what its `self/*` tools do. Its policy decides whether each change waits for a person.
     * Everyone may do anything to what they own: their agents, secrets, servers, webhooks,
@@ -183,7 +183,7 @@ defmodule WardrikDaemon.Authorizer do
   # What a trusted server returns no longer makes gated calls wait for a person, so a role decides.
   defp decide(%Request{action: "mcp_server.trust"} = request, opts), do: bind(request, opts)
 
-  # Using what another owner holds, as an OAuth app, is for its owner's people alone, and the
+  # Using what another owner holds, such as an OAuth app, is for its owner's people alone, and the
   # deployment's is for everyone. No role grants more.
   defp decide(%Request{action: action, resource: {_kind, owner}} = request, _opts)
        when action in @uses do
@@ -353,7 +353,7 @@ defmodule WardrikDaemon.Authorizer do
 
   defp member(_verb, _request, _opts), do: {:error, :forbidden}
 
-  # The member's user, deciding as they would themselves.
+  # The member's user decides, with the user's own permissions.
   defp as_user(request, opts) do
     user = %{request | actor: nil}
     if owns?(user, opts), do: :ok, else: bind(user, opts)

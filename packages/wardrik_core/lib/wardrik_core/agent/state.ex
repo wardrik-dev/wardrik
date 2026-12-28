@@ -87,7 +87,7 @@ defmodule WardrikCore.Agent.State do
         asked: Enum.take([id | state.asked], @remembered)
     }
 
-  @doc "Takes the next batch off the queue, as the messages in flight."
+  @doc "Takes the next batch off the queue and keeps it as the messages in flight."
   @spec take_batch(t()) :: {[ReqLLM.Message.t()], t()}
   def take_batch(%__MODULE__{} = state) do
     {batch, rest} = next_batch(state.pending_messages)
@@ -176,7 +176,7 @@ defmodule WardrikCore.Agent.State do
 
   def reject_waiting(%__MODULE__{parked: %{}}, reason), do: %{"model" => {:deny, reason}}
 
-  @doc "Notes the calls answered, by `input` and the answers kept, as the turn it resumes starts."
+  @doc "Notes the calls answered, by `input` and the answers kept, when the turn it resumes starts."
   @spec note_answered(t(), term()) :: t()
   def note_answered(%__MODULE__{} = state, input),
     do: %{
@@ -326,7 +326,7 @@ defmodule WardrikCore.Agent.State do
     put_in(state.context.private, kept)
   end
 
-  @doc "What survives a restart, as JSON. See `WardrikCore.Agent.Stored`."
+  @doc "Dumps what survives a restart to JSON. See `WardrikCore.Agent.Stored`."
   @spec dump(t()) :: map()
   def dump(%__MODULE__{} = state), do: Stored.dump(state)
 

@@ -3,13 +3,13 @@ defmodule WardrikDaemon.CLI.Table do
 
   alias WardrikDaemon.CLI.Context
 
-  @doc "Writes `answer` as JSON if the command was given `--json`, or prints `table` as `print/2` does."
+  @doc "Writes `answer` as JSON if the command was given `--json`, or prints `table` with `print/2`."
   @spec show(Context.t(), term(), table()) :: :ok
   def show(cx, answer, table), do: Context.show(cx, answer, fn _answer -> print(cx, table) end)
 
   @typedoc """
   A table's `:header`, its `:rows`, and what to say if there are none, `:empty`. A cell is a
-  value, or `{value, style}` to show it in a colour, as `{"parked", :yellow}`.
+  value, or `{value, style}` to show it in a colour, such as `{"parked", :yellow}`.
   """
   @type table() :: [header: [String.t()], rows: [[term()]], empty: String.t()]
 

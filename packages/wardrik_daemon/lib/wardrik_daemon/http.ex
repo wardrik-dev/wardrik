@@ -33,7 +33,7 @@ defmodule WardrikDaemon.HTTP do
   | `POST /v1/tokens/web` | a sign-in link for the dashboard |
   | `PUT /v1/password` | sets the admin's password; see `WardrikDaemon.Password` |
   | `GET /v1/docs`, `GET /v1/docs/page` | searches and reads Wardrik's documentation; see `WardrikDaemon.Docs` |
-  | `POST /mcp` | Wardrik's operations and these, as MCP tools, with `priv/mcp_instructions.md` as the server's instructions; see `Wardrik.HTTP.MCP` |
+  | `POST /mcp` | Wardrik's operations and these as MCP tools, with `priv/mcp_instructions.md` as the server's instructions; see `Wardrik.HTTP.MCP` |
   | `/web` | the dashboard; see `WardrikDaemon.Web` |
   | `GET /oauth/callback` | shows the code that finishes a browser sign-in |
   | `GET /v1/dump` | everything the store holds, for the admin alone; see `WardrikDaemon.Dump` |
@@ -59,10 +59,11 @@ defmodule WardrikDaemon.HTTP do
     * `:editor` - required. The `WardrikDaemon.ConfigEditor` that reads and saves settings.
     * `:health` - required. The `WardrikDaemon.Health` that checks the deployment.
     * `:web` - the dashboard's secret key base, or `nil` while it's off. See `WardrikDaemon.Web`.
-    * `:docs` - required. Where the `docs` operations read the documentation, as a
-      `WardrikDaemon.Docs`.
-    * `:retry` - milliseconds between tries for a port another node on this machine holds, as
-      `WardrikDaemon.Listener` takes it. Without it, a port that's taken fails the start.
+    * `:docs` - required. A `WardrikDaemon.Docs` that says where the `docs` operations read the
+      documentation.
+    * `:retry` - milliseconds between tries for a port another node on this machine holds. It
+      has the same meaning as `WardrikDaemon.Listener`'s `:retry`. Without it, a port that's taken
+      fails the start.
 
   Other options go to Bandit, such as `:port` and `:ip`.
   """
@@ -108,7 +109,7 @@ defmodule WardrikDaemon.HTTP do
       else: Bandit.child_spec(bandit)
   end
 
-  @doc "Returns the daemon's own routes, as OpenAPI."
+  @doc "Returns the daemon's own routes as an OpenAPI description."
   @spec openapi() :: map()
   def openapi, do: @openapi
 
@@ -121,7 +122,7 @@ defmodule WardrikDaemon.HTTP do
   @spec operation(String.t()) :: Operations.operation() | nil
   def operation(id), do: Operations.get(id)
 
-  @doc "Returns the daemon's own routes, as `{method, path}` in OpenAPI's form."
+  @doc "Returns the daemon's own routes as `{method, path}` in OpenAPI's form."
   @spec routes() :: [{String.t(), String.t()}]
   def routes,
     do: for(%{method: method, path: path} <- Operations.list(), do: {method, path})
@@ -291,7 +292,7 @@ defmodule WardrikDaemon.HTTP do
       else: Response.json(conn, 503, %{"status" => "starting"})
   end
 
-  # Wardrik's operations and the daemon's, as tools.
+  # Wardrik's operations and the daemon's as tools.
   match "/mcp" do
     conn = Plug.RequestId.call(conn, @request_id)
     daemon = conn.assigns.daemon

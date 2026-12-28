@@ -2,13 +2,13 @@ defmodule WardrikRest.OpenAPI.Schema do
   @moduledoc """
   Turns OpenAPI 3.0 and 3.1 schemas into JSON Schema for `WardrikRest.Spec`.
 
-    * A reference to `#/components/schemas/NAME` stays a reference, as `%{"$ref" => "NAME"}`.
-      Other references within the document are followed; references to other files are left as
-      any value.
+    * A reference to `#/components/schemas/NAME` stays a reference, written `%{"$ref" => "NAME"}`.
+      Other references within the document are followed; references to other files are left as any
+      value.
     * Fields the API only returns (`readOnly`) are left out, with them in `required`.
     * Kept: `type`, `enum`, `const`, `pattern`, `description`, `properties`, `required`, `items`,
       `additionalProperties`, `oneOf`, `anyOf` and `allOf`. `nullable` and a `"null"` type are
-      dropped, as a tool's arguments may leave a field out.
+      dropped, because a tool's arguments may leave a field out.
   """
 
   @kept ["type", "enum", "const", "pattern", "description", "required"]
@@ -23,7 +23,7 @@ defmodule WardrikRest.OpenAPI.Schema do
     end
   end
 
-  @doc "Returns `schema`, from `document`, as JSON Schema."
+  @doc "Returns `schema`, from `document`, in JSON Schema."
   @spec json(map() | boolean(), map()) :: map()
   def json(schema, document), do: json(schema, document, [])
 

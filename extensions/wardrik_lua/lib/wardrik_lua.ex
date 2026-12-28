@@ -1,6 +1,6 @@
 defmodule WardrikLua do
   @moduledoc """
-  Lua 5.3 for agents, as the `run_lua` tool.
+  Gives agents Lua 5.3 through the `run_lua` tool.
 
   Application integration fragment. Start the required processes before calling these functions.
   See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_lua#readme) for complete setup.
@@ -44,7 +44,7 @@ defmodule WardrikLua do
     * `:tools` - which of the agent's tools the code may call: `:all` (the default) or
       `:read_only`. With `:read_only`, `run_lua` is read only itself, so a policy that allows
       read-only tools allows it, and a run lost in a restart runs again.
-    * `:library` - where scripts and modules come from, as `{module, opts}`. See
+    * `:library` - a `{module, opts}` tuple that says where scripts and modules come from. See
       `WardrikLua.Library`. Without one, code runs only as given.
   """
 

@@ -171,7 +171,7 @@
               "resident": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Memory the operating system has given the node, as top shows it. It's more than total, because the allocators keep memory free for reuse. Absent where the node can't read it."
+                "description": "Memory the operating system has given the node. This is the figure that top shows. It's more than total, because the allocators keep memory free for reuse. Absent where the node can't read it."
               }
             }
           },
@@ -189,7 +189,7 @@
               "properties": {
                 "module": {
                   "type": "string",
-                  "description": "The module, as Elixir writes it, such as Phoenix.PubSub or :supervisor."
+                  "description": "The module in Elixir syntax, such as Phoenix.PubSub or :supervisor."
                 },
                 "application": {
                   "type": "string",
@@ -359,7 +359,7 @@
               "load_1": {
                 "type": "number",
                 "minimum": 0,
-                "description": "The average number of processes waiting to run over the last minute, as the uptime command shows it."
+                "description": "The one-minute load average that the uptime command shows: the average number of processes waiting to run over the last minute."
               },
               "load_5": {
                 "type": "number",

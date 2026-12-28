@@ -19,7 +19,7 @@ defmodule WardrikA2UI.Action do
 
   ## Options
 
-    * `:at` - when the person clicked, as a `DateTime`. Defaults to now.
+    * `:at` - the `DateTime` when the person clicked. Defaults to now.
   """
   @spec build(Scope.t(), map(), keyword()) :: {:ok, map()} | {:error, Error.t()}
   def build(scope, component, opts \\ [])

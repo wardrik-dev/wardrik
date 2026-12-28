@@ -27,7 +27,7 @@ defmodule Wardrik.Workspace.Spec do
     with {:ok, path} <- Path.normalize(path), do: mount(spec, path)
   end
 
-  @doc "Returns `path` as the agent sees it, prefixed with `shared/<name>/` for a shared mount."
+  @doc "Returns the path that the agent sees for `path`, prefixed with `shared/<name>/` for a shared mount."
   @spec format_path(Mount.t(), String.t()) :: String.t()
   def format_path(%Mount{name: nil}, path), do: path
   def format_path(%Mount{name: name}, path), do: "shared/#{name}/#{path}"

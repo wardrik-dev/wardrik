@@ -14,7 +14,7 @@ defmodule WardrikDaemon.Config.MCP do
 
     * A server has `command` (with `args`, `env`) or `url` (with `headers`), not both.
     * `url` is the full endpoint, used as given. A server whose `credential` gives each user's
-      URL, as a broker may, leaves it out.
+      URL, such as a broker's, leaves it out.
     * It takes `Wardrik.MCP.Server`'s options too, except `transport` and `owner`.
     * `credential` is `credential_name`. `timeout` is in seconds.
     * Orgs and people add their own servers. See Wardrik's `servers.*` operations.
@@ -25,7 +25,10 @@ defmodule WardrikDaemon.Config.MCP do
   @transport ~w(command args env url headers)
   @managed ~w(transport owner credential_name)
 
-  @doc "Returns the servers `section` names, as `Wardrik.MCP` takes them, or the key that doesn't read."
+  @doc """
+  Returns the servers `section` names in the shape that `Wardrik.MCP` takes, or the key that
+  doesn't read.
+  """
   @spec read(map()) :: {:ok, keyword()} | {:error, String.t()}
   def read(section) do
     Options.load_modules([Wardrik.MCP.Server])

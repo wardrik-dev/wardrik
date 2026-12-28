@@ -1,8 +1,8 @@
 const alphabet = "abcdefghijklmnopqrstuvwxyz234567";
 
 /**
- * Returns an ID for a new conversation: `conv_` followed by 16 random characters, as the daemon
- * makes them. To start the conversation, send its first message with this ID.
+ * Returns an ID for a new conversation: `conv_` followed by 16 random characters, the same
+ * form of ID that the daemon makes. To start the conversation, send its first message with this ID.
  */
 export function newConversationId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(10));

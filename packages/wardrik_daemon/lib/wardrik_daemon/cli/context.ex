@@ -182,7 +182,7 @@ defmodule WardrikDaemon.CLI.Context do
       else: {:error, "There's no agent #{name} in #{org}."}
   end
 
-  @doc "Returns the IDs of the agents `names` names, as `agent/2` finds each."
+  @doc "Returns the IDs of the agents `names` names. `agent/2` finds each one."
   @spec agents(t(), [String.t()]) :: {:ok, [String.t()]} | {:error, String.t()}
   def agents(cx, names) do
     found = Enum.map(names, &agent(cx, &1))
@@ -217,7 +217,7 @@ defmodule WardrikDaemon.CLI.Context do
   def owner(cx, %{user: user}, _default), do: "#{cx.org}/@#{String.trim_leading(user, "@")}"
   def owner(_cx, _flags, default), do: default
 
-  @doc "Returns each `NAME=VALUE` that the repeated `switch` gives, as `{name, value}`."
+  @doc "Returns a `{name, value}` tuple for each `NAME=VALUE` that the repeated `switch` gives."
   @spec read_pairs(map(), atom()) :: {:ok, [{String.t(), String.t()}]} | {:error, String.t()}
   def read_pairs(flags, switch) do
     pairs =

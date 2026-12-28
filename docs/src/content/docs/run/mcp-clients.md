@@ -73,8 +73,8 @@ claude mcp add --transport http wardrik http://127.0.0.1:4747/mcp \
 - Each route of the [HTTP API](/reference/http-api/) is one tool, named after its operation with
   `_` for `.`. For example, `agent.ask` is `agent_ask` and `tokens.create` is `tokens_create`.
 - A tool's arguments are the route's path parameters, query parameters and body, together.
-- Each call is checked against the token's access, as the HTTP route is. A refused call returns
-  the error to the client.
+- Each call needs the same access from the token that the call's HTTP route needs. A refused call
+  returns the error to the client.
 - Webhook and chat app deliveries are not tools.
 - Tools that only read are marked read-only. Tools that delete are marked destructive.
 

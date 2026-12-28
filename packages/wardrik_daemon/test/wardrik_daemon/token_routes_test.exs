@@ -226,7 +226,7 @@ defmodule WardrikDaemon.TokenRoutesTest do
 
     for subject <- ["app:growth/@ana", "app:deployment", "app:growth/x"] do
       assert {:error, "invalid_request", message} = create(ops, subject)
-      assert message =~ "or an app, as app:acme"
+      assert message =~ "or an app (app:ORG, such as app:acme)"
     end
   end
 
@@ -242,7 +242,7 @@ defmodule WardrikDaemon.TokenRoutesTest do
           "user:growth/ana"
         ] do
       assert {:error, "invalid_request", message} = create(ops, subject)
-      assert message =~ "expected a user, as user:acme/@ana"
+      assert message =~ "expected a user (user:ORG/@PERSON, such as user:acme/@ana)"
     end
   end
 

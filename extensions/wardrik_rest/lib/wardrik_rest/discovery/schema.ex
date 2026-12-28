@@ -2,8 +2,8 @@ defmodule WardrikRest.Discovery.Schema do
   @moduledoc """
   Turns Discovery schemas into JSON Schema types for `WardrikRest.Spec`.
 
-  A reference to another schema stays a reference, as `%{"$ref" => "Campaign"}`, by the schema's
-  short name: a prefix ending in `__`, as Google Ads' `GoogleAdsGoogleadsV24Resources__`, is
+  A reference to another schema stays a reference, such as `%{"$ref" => "Campaign"}`, by the schema's
+  short name: a prefix ending in `__`, such as Google Ads' `GoogleAdsGoogleadsV24Resources__`, is
   dropped where the rest is still unique. Fields the API only returns are left out, and so are
   the `UNSPECIFIED` and `UNKNOWN` values Google gives its enums, which no request may send.
   """

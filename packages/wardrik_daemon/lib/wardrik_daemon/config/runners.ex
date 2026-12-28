@@ -15,10 +15,10 @@ defmodule WardrikDaemon.Config.Runners do
     * `computer` - the name of a computer in `computers`. Each workflow run gets a computer of
       its own, made from that computer's settings, and deleted when the run ends. Jobs of one
       run with the same `runs-on` share the computer, so they share its files.
-    * `local: true` - steps run as commands on the machine that the daemon runs on, as the user
-      that the daemon runs as. Each workflow run gets a directory of its own under the daemon's
-      data directory, and the directory is deleted when the run ends. Declare a local runner
-      only when the people who write workflows may run commands as that user.
+    * `local: true` - steps run as commands on the machine that the daemon runs on. Each step acts
+      as the user that the daemon runs as. Each workflow run gets a directory of its own under the
+      daemon's data directory, and the directory is deleted when the run ends. Declare a local
+      runner only when the people who write workflows may run commands as that user.
 
   Runners belong to the deployment. Of the built-in roles, only `admin` and `operator` can use
   them. A binding in `deployment` gives another role `use` on a runner. See
@@ -35,7 +35,7 @@ defmodule WardrikDaemon.Config.Runners do
   def read(section, computers), do: Options.each(section || %{}, &read_runner(&1, &2, computers))
 
   @doc """
-  Returns the runners as Wardrik's `:runners` option takes them. A local runner keeps its
+  Returns the runners in the shape of Wardrik's `:runners` option. A local runner keeps its
   machines in `root/NAME`; a computer runner makes them with the `WardrikComputer` named
   `computers`.
   """

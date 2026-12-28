@@ -24,7 +24,7 @@ defmodule Wardrik.Runner do
       same runner gets the same `machine`, so the steps share their files.
     * A step's `key` is unique to one attempt at the step. A runner that is given a key it already
       ran waits for that command, or returns its result, instead of running it again.
-    * A step's script writes outputs to the file in `$WARDRIK_OUTPUT`, as `name=value` lines, and
+    * A step's script writes outputs as `name=value` lines to the file in `$WARDRIK_OUTPUT`, and
       Markdown for people to read to the file in `$WARDRIK_SUMMARY`. `Wardrik.Runner.Script`
       builds a script that sets both, and reads the outputs.
     * A step that exits with a status other than `0` is a `Wardrik.Runner.Result`, not an error.

@@ -60,7 +60,8 @@ If an agent calls the server before its owner connects, the call pauses. The sig
 added to the conversation or a notice. Get it from:
 
 - the notice's **Show link** button in Slack, visible only to the user who clicks it;
-- `GET /v1/agents/{agent}/interrupts/{interrupt}/authorization`, as `{"url": ..., "code": ...}`.
+- `GET /v1/agents/{agent}/interrupts/{interrupt}/authorization`, which returns
+  `{"url": ..., "code": ...}`.
 
 Once the account is connected, the call resumes.
 
@@ -166,8 +167,8 @@ broker answers `200` with each server by name:
 
 - Each server needs `credential`. Leave out `url` when the broker gives the URL with each
   credential. `trusted` is `false` unless set.
-- The daemon saves each server as one of the deployment's servers, as the admin. A server that is
-  saved again keeps the `gated` and `except` names it has, which a pack may have added.
+- Acting as the admin, the daemon saves each server as one of the deployment's servers. A server
+  that is saved again keeps the `gated` and `except` names it has, which a pack may have added.
 - The daemon removes a deployment server that signs in with a credential the broker answers, when
   the broker no longer lists it.
 - The daemon leaves alone a server that `config.yaml` declares, or that was saved with another
@@ -184,9 +185,9 @@ Notes:
 - `refused` is `true` after a service refused the last token the broker gave.
 - Without `expires_in`, the daemon asks the broker on every call.
 - The broker can answer each agent differently, because the daemon keeps a token per agent.
-- An MCP server whose broker always gives a URL leaves out `url`, as below. Each user then
-  reaches it at their own URL, such as a tenant's endpoint or a proxy that adds the real
-  credential on the way out.
+- An MCP server whose broker always gives a URL leaves out `url`. The example below shows such a
+  server. Each user then reaches it at their own URL, such as a tenant's endpoint or a proxy that
+  adds the real credential on the way out.
 - Headers from the broker replace the server's own headers of the same name.
 - `wardrik doctor` checks that the broker answers.
 

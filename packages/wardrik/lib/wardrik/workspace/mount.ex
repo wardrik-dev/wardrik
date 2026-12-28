@@ -3,7 +3,8 @@ defmodule Wardrik.Workspace.Mount do
   A tree an agent sees.
 
     * `:tree` - the tree's name in the store.
-    * `:name` - where it's shown, as `shared/<name>/`. `nil` for the agent's own tree.
+    * `:name` - the name of the directory it's shown in, `shared/<name>/`. `nil` for the agent's
+      own tree.
     * `:mode` - `:write`, or `:read` for read only. `:write` unless set.
   """
 

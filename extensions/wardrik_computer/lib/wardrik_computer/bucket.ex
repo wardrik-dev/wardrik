@@ -18,7 +18,7 @@ defmodule WardrikComputer.Bucket do
     keys: [
       type: {:tuple, [:atom, :any]},
       doc:
-        "A `Wardrik.Keys` module that gives the access key, as `{module, opts}`. Each request asks it for the keys `MEDIA_ACCESS_KEY_ID` and `MEDIA_SECRET_ACCESS_KEY`, for `:principal`, so new ones work at once."
+        "A `{module, opts}` tuple for the `Wardrik.Keys` module that gives the access key. Each request asks it for the keys `MEDIA_ACCESS_KEY_ID` and `MEDIA_SECRET_ACCESS_KEY`, for `:principal`, so new ones work at once."
     ],
     principal: [
       type: {:struct, Wardrik.Principal},

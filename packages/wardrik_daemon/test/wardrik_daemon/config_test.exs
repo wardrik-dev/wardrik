@@ -812,13 +812,13 @@ defmodule WardrikDaemon.ConfigTest do
       {"channels: {slack: {type: slack, members: {U1: ana}}}",
        "channels.slack: invalid map in :members option"},
       {"channels: {slack: {type: slack, members: {U1: user:ana}}}",
-       "is a person in an org, as user:acme/@ana, or user:admin, not \"user:ana\""},
+       "is user:admin or a person in an org, such as user:acme/@ana, not \"user:ana\""},
       {"channels: {slack: {type: slack, members: {U1: user:acme}}}",
-       "is a person in an org, as user:acme/@ana, or user:admin, not \"user:acme\""},
+       "is user:admin or a person in an org, such as user:acme/@ana, not \"user:acme\""},
       {"channels: {slack: {type: slack, domains: {acme: acme}}}",
-       "is an email domain, as acme.com, not \"acme\""},
+       "is an email domain, such as acme.com, not \"acme\""},
       {"channels: {slack: {type: slack, domains: {acme.com: acme/@ana}}}",
-       "is an org, as acme, not \"acme/@ana\""},
+       "is an org, such as acme, not \"acme/@ana\""},
       {"channels: {slack: {type: slack, unmapped_members: allow}}",
        "channels.slack: unknown options [:unmapped_members]"},
       {"channels: {slack: {type: slack, req_options: {zzz_frob: 1}}}",
@@ -930,7 +930,10 @@ defmodule WardrikDaemon.ConfigTest do
           "{acme/runbooks: {read: [triage]}}"
         ] do
       assert {:error, why} = read(context, "workspace: {shared: #{shared}}")
-      assert why =~ "is an agent, as agent:NAME, holding read and write", shared
+
+      assert why =~
+               "the key is agent:NAME, and the value holds read and write, each a list of agent:NAME",
+             shared
     end
 
     assert {:error, why} = read(context, "workspace: {trees: {}}")

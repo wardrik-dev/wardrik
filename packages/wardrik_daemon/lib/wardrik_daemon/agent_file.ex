@@ -12,9 +12,9 @@ defmodule WardrikDaemon.AgentFile do
 
     * The file name is the agent's name: `agents/triage.md` is `triage`. A name is unique in its org.
     * `org` - the deployment's `org`, or one in `config.yaml`'s `orgs`. The owner's org unless set.
-    * `owner` - its org, or a person in it, as `"@jon"` or `acme/@jon`. Its org unless set.
-    * `base` - instructions that belong to the release, as `base: assistant`. The body follows them.
-      See `WardrikDaemon.Instructions`.
+    * `owner` - its org, or a person in it, such as `"@jon"` or `acme/@jon`. Its org unless set.
+    * `base` - instructions that belong to the release, such as `base: assistant`. The body follows
+      them. See `WardrikDaemon.Instructions`.
     * Every other key is part of the `Wardrik.Definition`. Missing keys come from `defaults`.
   """
 
@@ -42,7 +42,7 @@ defmodule WardrikDaemon.AgentFile do
     end
   end
 
-  @doc "Reads the frontmatter of the file at `path`, as it's written, without `defaults`."
+  @doc "Reads the frontmatter of the file at `path` exactly as it's written, without `defaults`."
   @spec read_fields(Path.t()) :: {:ok, map()} | {:error, String.t()}
   def read_fields(path) do
     with {:ok, text} <- File.read(path),
@@ -55,7 +55,7 @@ defmodule WardrikDaemon.AgentFile do
   end
 
   @doc """
-  Splits an agent file's `text` into its frontmatter, as it's written, and its body, the
+  Splits an agent file's `text` into its frontmatter, exactly as it's written, and its body, the
   instructions. A file without frontmatter is all body.
   """
   @spec split(String.t()) :: {:ok, map(), String.t()} | {:error, String.t()}
@@ -115,7 +115,7 @@ defmodule WardrikDaemon.AgentFile do
       do: :ok,
       else:
         {:error,
-         "is owned by #{inspect(given)}: give its org, #{org}, or a person in it, as #{org}/@jon"}
+         "is owned by #{inspect(given)}: give its org, #{org}, or a person in it, such as #{org}/@jon"}
   end
 
   # An owner a file names holds its org, unless it's a person in the file's own.

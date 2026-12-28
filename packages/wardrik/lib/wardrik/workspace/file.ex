@@ -46,7 +46,7 @@ defmodule Wardrik.Workspace.File do
   def labels(%__MODULE__{} = file), do: Map.get(file, :labels, [])
 
   @doc """
-  Wraps a tool's `answer` with the labels of `files`, as `{:ok, %ReqLLM.ToolResult{}}`. Returns
+  Wraps a tool's `answer` with the labels of `files` in `{:ok, %ReqLLM.ToolResult{}}`. Returns
   `{:ok, answer}` when there are none.
   """
   @spec label_answer(map(), [t()]) :: {:ok, map() | ReqLLM.ToolResult.t()}

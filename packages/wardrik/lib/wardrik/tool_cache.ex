@@ -1,7 +1,7 @@
 defmodule Wardrik.ToolCache do
   @moduledoc """
   Keeps large tool data that every agent reads, such as an MCP server's tools or an HTTP API's
-  description, as one copy that every process shares.
+  description, in one copy that every process shares.
 
       :ok = Wardrik.ToolCache.put({MyApp.MCP, "github"}, tools)
       tools = Wardrik.ToolCache.get({MyApp.MCP, "github"}, [])

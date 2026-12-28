@@ -41,7 +41,7 @@
           },
           "server": {
             "type": "string",
-            "description": "The server's name, as its owner or the deployment's configuration names it."
+            "description": "The name that the server's owner or the deployment's configuration gives the server."
           },
           "owner": {
             "type": "string",

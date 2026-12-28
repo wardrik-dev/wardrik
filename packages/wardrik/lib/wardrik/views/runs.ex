@@ -10,7 +10,7 @@ defmodule Wardrik.Views.Runs do
       #=> %{runs: 12, failed: 1, tool_calls: 40, input_tokens: 51_200, output_tokens: 8_300, cost_micro_usd: 91_000, last_at: "..."}
 
   It takes `Wardrik.Event`s, or events as `Wardrik.run/3` and `Wardrik.stream/3` answer them.
-  `Wardrik.Agent.runs/3` answers the same once, as JSON.
+  `Wardrik.Agent.runs/3` answers the same runs once, in JSON.
 
   Each run has `:id`, `:status`, `:started_at`, `:finished_at`, `:source` (who started it),
   `:model`, `:tool_calls`, `:tool_errors`, `:input_tokens`, `:output_tokens`, `:cost_micro_usd` and
@@ -18,7 +18,7 @@ defmodule Wardrik.Views.Runs do
 
   ## Options
 
-    * `:events` - `true` to keep each run's events, oldest first, as its `:events`. `false` unless
+    * `:events` - `true` to keep each run's events, oldest first, in its `:events`. `false` unless
       set.
   """
 

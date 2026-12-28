@@ -42,8 +42,8 @@ client = Wardrik::Client.new
 - `timeout:` is the number of seconds a request may take, 60 by default. `stream_timeout:` is the
   number of seconds a stream may stay quiet before it reconnects, 300 by default.
 - `max_retries:` is how many times a request is sent again after the server answers `503` with a
-  `Retry-After` header, as when an agent is busy starting, 2 by default. The client waits the
-  seconds that the header names. A message sent again keeps its `id`, so the agent gets it once.
+  `Retry-After` header, for example when an agent is busy starting, 2 by default. The client waits
+  the seconds that the header names. A message sent again keeps its `id`, so the agent gets it once.
 
 ### Rails
 
@@ -314,8 +314,8 @@ end
 
 ### Hooks
 
-`before_execute`, `around_execute` and `after_execute` run code around `execute`, as Active Job's
-`before_perform`, `around_perform` and `after_perform` run around `perform`:
+`before_execute`, `around_execute` and `after_execute` run code before, around and after
+`execute`:
 
 ```ruby
 class ApplicationTool < Wardrik::Tool
@@ -379,7 +379,7 @@ end
 | `conversation` | The conversation's ID, or nil for the agent's main conversation. |
 | `run` | The run's ID, which the run's events also carry. |
 | `user` | The ID of the person or principal that the call acts for, such as the person your app names with `client.as`. |
-| `metadata` | The metadata that your app attached to the message that started the run, as a frozen Hash with Symbol keys. Empty when it attached none. |
+| `metadata` | The metadata that your app attached to the message that started the run, in a frozen Hash with Symbol keys. Empty when it attached none. |
 | `logger` | The gem's logger, `Rails.logger` in a Rails app. |
 | `to_h` | The fields above as a Hash, for a log line or an error report. |
 
@@ -391,7 +391,7 @@ agent.reply("Refund order A1.", metadata: {account_id: Current.account.id})
 
 ### Test a tool
 
-`call_tool` calls a tool as the deployment would, with its hooks and `rescue_from` handlers, and
+`call_tool` calls a tool through the deployment's steps, with its hooks and `rescue_from` handlers, and
 returns a `Wardrik::Outcome`. `confirmed: true` runs the call as it runs after a person confirms
 it, and `context:` sets the call's `user`, `metadata` and other fields. The outcome's `labels` holds
 the labels that the call put on its result with `label`.

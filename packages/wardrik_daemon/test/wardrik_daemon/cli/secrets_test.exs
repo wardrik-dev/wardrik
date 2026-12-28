@@ -124,7 +124,7 @@ defmodule WardrikDaemon.CLI.SecretsTest do
     assert {0, reloaded} = wardrik(context, ["reload"])
 
     assert reloaded =~
-             "! The deployment started triage over. #{context.env["WARDRIK_CONFIG_DIR"]}/agents/triage.md: #{triage} started over, as its saved state couldn't be read: it holds a gone_reason, which none of its middleware or capabilities reads."
+             "! The deployment started triage over. #{context.env["WARDRIK_CONFIG_DIR"]}/agents/triage.md: #{triage} started over because its saved state couldn't be read: it holds a gone_reason, which none of its middleware or capabilities reads."
 
     assert {0, status} = wardrik(context, ["status"])
     assert status =~ "The deployment runs at http://127.0.0.1:"

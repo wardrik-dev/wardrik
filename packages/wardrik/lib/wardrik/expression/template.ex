@@ -5,7 +5,7 @@ defmodule Wardrik.Expression.Template do
       {:ok, template} = Wardrik.Expression.Template.parse("Fix ${{ event.issue.id }}.", ["event"])
       {:ok, "Fix 42."} = Wardrik.Expression.Template.render(template, %{"event" => %{"issue" => %{"id" => 42}}})
 
-  Each expression's value is put in the text as `Wardrik.Expression.to_text/1` writes it: `null`
+  `Wardrik.Expression.to_text/1` writes each expression's value into the text: `null`
   as nothing, and a list or map as JSON. Text without `${{` is kept as it is.
   """
 

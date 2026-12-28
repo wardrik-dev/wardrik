@@ -10,7 +10,7 @@ defmodule WardrikDaemon.Agents do
       reload's problems say why.
     * a changed file's agent gets its new definition and keeps its ID.
     * a removed file's agent is forgotten.
-    * agents made from a file's agent, as members' own are, are defined again from it.
+    * agents made from a file's agent, such as members' own agents, are defined again from it.
     * a file that doesn't read keeps its last definition, and the log says why.
     * a file can't take a name another agent of its org has, nor change its agent's owner.
     * nodes reloading at once give a new file one agent: the first to claim its name.

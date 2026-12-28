@@ -35,7 +35,7 @@ defmodule WardrikComputer.Tools do
 
   @share "Share an image or video from this work's computer, such as a screenshot for a pull request, and get a link to it. Anyone with the link can open it without signing in, so look at the file first and don't share private data. Takes PNG, JPEG, GIF, WebP, MP4 and WebM up to 100 MB. Returns `markdown` to paste into a pull request or comment. If it says until when the file is available, keep that line, because the file is deleted afterwards."
 
-  @delete "Delete this work's computer and everything in it. This can't be undone. Do it when the work is finished, such as when its pull request is merged or closed. Push anything worth keeping first."
+  @delete "Delete this work's computer and everything in it. This can't be undone. Do it when the work is finished, for example when its pull request is merged or closed. Push anything worth keeping first."
 
   @spec new(map(), Template.t(), String.t()) :: [Wardrik.Tool.t()]
   def new(settings, template, prefix) do

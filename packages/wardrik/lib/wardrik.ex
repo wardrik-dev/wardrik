@@ -59,7 +59,8 @@ defmodule Wardrik do
             name: [type: :atom, required: true, doc: "What Wardrik is reached by."],
             store: [
               type: {:or, [{:struct, Wardrik.Store}, {:tuple, [:atom, :keyword_list]}]},
-              doc: "Where agents and events are kept, as `{adapter, opts}`. In memory unless set."
+              doc:
+                "An `{adapter, opts}` tuple that says where agents and events are kept. In memory unless set."
             ],
             deployment: [
               type: :string,
@@ -68,7 +69,7 @@ defmodule Wardrik do
             ],
             policy: [
               type: {:or, [{:struct, Wardrik.Policy}, :keyword_list, {:map, :any, :any}]},
-              doc: "The policy every agent is held to, as `[deny: [\"shell/*\"]]`."
+              doc: "The policy every agent is held to, such as `[deny: [\"shell/*\"]]`."
             ],
             vault_keys: [
               type: {:list, :string},
@@ -103,7 +104,7 @@ defmodule Wardrik do
                 page: [
                   type: :string,
                   required: true,
-                  doc: "Where sign-ins return, as `\"https://agents.example.com/oauth\"`."
+                  doc: "Where sign-ins return, such as `\"https://agents.example.com/oauth\"`."
                 ],
                 resolver: [
                   type: :mod_arg,
@@ -116,9 +117,9 @@ defmodule Wardrik do
                   type: {:list, {:tuple, [{:or, [:atom, :string]}, :keyword_list]}},
                   default: [],
                   doc: """
-                  The deployment's OAuth apps, by name, each as `Wardrik.OAuth.Provider` takes
-                  it, less `:key`, with its `:client_secret`. Held by `"deployment"`. See
-                  `Wardrik.OAuth.Apps`.
+                  The deployment's OAuth apps, by name, each with the options of
+                  `Wardrik.OAuth.Provider` except `:key`, and with its `:client_secret`. Held by
+                  `"deployment"`. See `Wardrik.OAuth.Apps`.
                   """
                 ],
                 client_name: [
@@ -137,30 +138,31 @@ defmodule Wardrik do
             mcp: [
               type: {:list, {:tuple, [{:or, [:atom, :string]}, :keyword_list]}},
               default: [],
-              doc: "MCP servers to start, as `[github: [transport: ...]]`. See `Wardrik.MCP`."
+              doc:
+                "MCP servers to start, such as `[github: [transport: ...]]`. See `Wardrik.MCP`."
             ],
             capabilities: [
               type: @named,
               default: [],
-              doc: "Tools definitions name, as `[files: {MyApp.Files, []}]`."
+              doc: "Tools that definitions name, such as `[files: {MyApp.Files, []}]`."
             ],
             tool_sets: [
               type: @named,
               default: [],
               doc:
-                ~s(Names that stand for several `tools` entries, as `[assistant: ["self/*", "files"]]`.) <>
+                ~s(Names that stand for several `tools` entries, such as `[assistant: ["self/*", "files"]]`.) <>
                   " A definition that lists `assistant` gets every entry in the set."
             ],
             policies: [
               type: @named,
               default: [],
-              doc: "Policies definitions name, as `[careful: [ask: [\"github/*\"]]]`."
+              doc: "Policies that definitions name, such as `[careful: [ask: [\"github/*\"]]]`."
             ],
             defaults: [
               type: {:map, {:or, [:atom, :string]}, :any},
               default: %{},
               doc:
-                "Defaults for every definition, as `%{\"model\" => \"anthropic:claude-haiku-4-5\"}`."
+                "Defaults for every definition, such as `%{\"model\" => \"anthropic:claude-haiku-4-5\"}`."
             ],
             middleware: [type: {:list, @entry}, default: [], doc: "Wraps every agent's calls."],
             idle_timeout: [
@@ -181,22 +183,22 @@ defmodule Wardrik do
               type: {:custom, Wardrik.Triggers.Clock, :check_zone, []},
               default: "Etc/UTC",
               doc: """
-              The deployment's IANA time zone, as `"America/Los_Angeles"`. An agent works in this
-              zone unless its definition sets `timezone`. A trigger, a workflow's schedule or a
+              The deployment's IANA time zone, such as `"America/Los_Angeles"`. An agent works in
+              this zone unless its definition sets `timezone`. A trigger, a workflow's schedule or a
               budget without a `timezone` of its own reads its times in it.
               """
             ],
             channels: [
               type: @named,
               default: [],
-              doc: "Chat apps, as `[slack: {WardrikSlack, opts}]`. See `Wardrik.Channel`."
+              doc: "Chat apps, such as `[slack: {WardrikSlack, opts}]`. See `Wardrik.Channel`."
             ],
             runners: [
               type: @named,
               default: [],
               doc: """
               Where the `run:` steps of workflow jobs run, by the name that a job's `runs-on`
-              gives, as `[local: {Wardrik.Runner.Local, root: "/var/lib/myapp/runs"}]`. See
+              gives, such as `[local: {Wardrik.Runner.Local, root: "/var/lib/myapp/runs"}]`. See
               `Wardrik.Runner` and `Wardrik.Workflows.Engine`.
               """
             ],
@@ -204,8 +206,8 @@ defmodule Wardrik do
               type: @named,
               default: [],
               doc: """
-              The deployment's workflows, by name, as a workflow file holds them. No owner can
-              save a workflow with one of their names. See `Wardrik.Workflow` and
+              The deployment's workflows, by name, with the same fields as a workflow file. No owner
+              can save a workflow with one of their names. See `Wardrik.Workflow` and
               `Wardrik.Workflows`.
               """
             ],
@@ -222,8 +224,8 @@ defmodule Wardrik do
               type: {:or, [:mod_arg, nil]},
               default: nil,
               doc: """
-              Your app's operations that a suggestion's steps can name, beside Wardrik's, as a
-              `Wardrik.HostOperations` with its config. `nil` for Wardrik's alone.
+              A `Wardrik.HostOperations` with its config, for your app's operations that a
+              suggestion's steps can name beside Wardrik's. `nil` for Wardrik's alone.
               """
             ],
             added_channels: [
@@ -243,8 +245,8 @@ defmodule Wardrik do
             directory: [
               type: :mod_arg,
               doc: """
-              The `Wardrik.AgentDirectory` that finds agents by name for workflow steps, as
-              `{module, config}`. Without one, a step names an agent by its ID.
+              A `{module, config}` tuple for the `Wardrik.AgentDirectory` that finds agents by
+              name for workflow steps. Without one, a step names an agent by its ID.
               """
             ],
             declarations: [
@@ -254,7 +256,8 @@ defmodule Wardrik do
             resolver: [
               type: :mod_arg,
               required: true,
-              doc: "The `Wardrik.Resolver` that says what each agent gets, as `{module, config}`."
+              doc:
+                "A `{module, config}` tuple for the `Wardrik.Resolver` that says what each agent gets."
             ],
             triggers: [
               type: :keyword_list,
@@ -290,7 +293,8 @@ defmodule Wardrik do
             authorizer: [
               type: :mod_arg,
               required: true,
-              doc: "The `Wardrik.Authorizer` that says who may do what, as `{module, config}`."
+              doc:
+                "A `{module, config}` tuple for the `Wardrik.Authorizer` that says who may do what."
             ],
             retention: [type: @timeout, default: 30, doc: "Days events are kept, or `:infinity`."],
             backend: [
@@ -359,7 +363,7 @@ defmodule Wardrik do
               default: [],
               keys: [*: [type: :keyword_list, keys: Wardrik.Workers.Endpoint.schema()]],
               doc: """
-              Tool workers that your app serves at a URL, by name, as
+              Tool workers that your app serves at a URL, by name, such as
               `[shop: [url: "https://shop.example.com/wardrik/tools", secret: {:secret, "SHOP"}, scope: scope]]`.
               Wardrik posts each tool call to the URL, signed. See `Wardrik.Workers.Endpoint`.
               """
@@ -390,8 +394,8 @@ defmodule Wardrik do
               type: :keyword_list,
               default: [],
               doc: """
-              Options for every agent's model calls, as `ReqLLM` takes them, such as
-              `[temperature: 0.2]`. An agent's own `model_options` merge over them.
+              `ReqLLM` options for every agent's model calls, such as `[temperature: 0.2]`. An
+              agent's own `model_options` merge over them.
               """
             ],
             endpoints: [
@@ -703,7 +707,7 @@ defmodule Wardrik do
         Wardrik.subagent(context, "Find this week's releases.", name: "researcher")
 
     * It uses the caller's model, middleware and tools, so the caller's policies apply.
-    * Its events are recorded in the caller's run, as `wardrik.subagent.*`.
+    * Its events are recorded in the caller's run as `wardrik.subagent.*` events.
     * It returns `{:error, reason, measurements}` if it fails. Either way, add the measurements
       to the context with `Wardrik.Context.measure/2`.
     * It can't wait for a person's approval. If a tool call needs one, the subagent fails.
@@ -727,10 +731,10 @@ defmodule Wardrik do
 
       :asked = Wardrik.ask_handed_off(MyApp.AgentRuntime, ask)
 
-  The agent gets the trigger's name and labels, the same ones it gets without the handoff. The
-  ask's `:overlap` decides what happens when the agent is busy. Returns
-  `:busy` when the agent wasn't asked because of it. To ask after the agent's current turn
-  instead, set `overlap: :queue` first. Returns `:no_agent` if the agent can't be started.
+  The agent gets the trigger's name and labels. Without the handoff, the agent gets the same name
+  and labels. The ask's `:overlap` decides what happens when the agent is busy. Returns `:busy`
+  when the agent wasn't asked because of it. To ask after the agent's current turn instead, set
+  `overlap: :queue` first. Returns `:no_agent` if the agent can't be started.
   """
   @spec ask_handed_off(atom(), Wardrik.Triggers.Target.Ask.t()) :: :asked | :busy | :no_agent
   def ask_handed_off(instance, %Wardrik.Triggers.Target.Ask{} = ask) do
@@ -774,7 +778,7 @@ defmodule Wardrik do
       do:
         raise(
           ArgumentError,
-          "#{inspect(type)} isn't an event type. Use lowercase words joined by dots, as \"my_app.refund.issued\"."
+          "#{inspect(type)} isn't an event type. Use lowercase words joined by dots, such as \"my_app.refund.issued\"."
         )
   end
 
@@ -830,7 +834,7 @@ defmodule Wardrik do
 
   ## Options
 
-    * `:actor` - who acts for `principal`, as `{:agent, id}` or `{:channel, name}`.
+    * `:actor` - who acts for `principal`, such as `{:agent, id}` or `{:channel, name}`.
     * `:context` - what your authorizer may read. `%{}` unless set.
   """
   @spec as(atom() | t(), Principal.t() | String.t(), keyword()) :: Scope.t()

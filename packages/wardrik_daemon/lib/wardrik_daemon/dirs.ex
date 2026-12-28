@@ -39,11 +39,11 @@ defmodule WardrikDaemon.Dirs do
     }
   end
 
-  @doc "Returns the path of `name` in the config directory, as `agents` or `config.yaml`."
+  @doc "Returns the path of `name` in the config directory, such as `agents` or `config.yaml`."
   @spec config(t(), String.t()) :: Path.t()
   def config(%__MODULE__{config: config}, name), do: Path.join(config, name)
 
-  @doc "Returns the path of `name` in the data home, as `cli_token`."
+  @doc "Returns the path of `name` in the data home, such as `cli_token`."
   @spec data_home(t(), String.t()) :: Path.t()
   def data_home(%__MODULE__{data_home: data_home}, name), do: Path.join(data_home, name)
 

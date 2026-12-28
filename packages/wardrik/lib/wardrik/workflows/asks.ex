@@ -6,12 +6,12 @@ defmodule Wardrik.Workflows.Asks do
 
   @ended ["wardrik.run.completed", "wardrik.run.failed", "wardrik.run.cancelled"]
 
-  @typedoc ~s(Tokens and cost, as `"input_tokens"`, `"output_tokens"` and `"micro_usd"`.)
+  @typedoc ~s(Tokens and cost in `"input_tokens"`, `"output_tokens"` and `"micro_usd"`.)
   @type usage() :: %{String.t() => non_neg_integer()}
 
   @doc """
-  Asks the agent that the run's owner calls `name`, as `Wardrik.AgentDirectory` finds it, in the
-  attempt's own conversation and waits for its answer. Asking again with the
+  Asks the agent that the run's owner calls `name` in the attempt's own conversation, and waits for
+  its answer. `Wardrik.AgentDirectory` finds the agent by `name`. Asking again with the
   same attempt waits for the same answer, so a step that restarts doesn't ask twice.
 
   Returns the answer, or why there is none, with the tokens and cost of the agent's runs in the

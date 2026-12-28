@@ -22,11 +22,11 @@ defmodule Wardrik.Membership do
   @doc """
   Joins the calling process to each `{key, meta}` of `joins` in `group`.
 
-  Returns once every other node in the cluster lists each join, so a message that any node sends to
-  the key's members after this returns reaches the calling process. A node that hasn't listed a
-  join within #{@settle} ms, as when the network between the nodes is down, lists it once it
-  catches up. A node that joins the cluster after this returns gets the joins with the rest of the
-  group, when it connects.
+  Returns once every other node in the cluster lists each join, so a message that any node sends
+  to the key's members after this returns reaches the calling process. A node that hasn't listed a
+  join within #{@settle} ms, for example when the network between the nodes is down, lists it once
+  it catches up. A node that joins the cluster after this returns gets the joins with the rest of
+  the group, when it connects.
   """
   @spec join(atom(), [{String.t(), map()}]) :: :ok
   def join(group, joins) do

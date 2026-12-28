@@ -56,7 +56,7 @@ defmodule Wardrik.UnreadableTest do
                  })
 
         assert message ==
-                 "acme/refused can't start, as its saved state can't be read: #{@why}. Define it again to start it over; its definition, files and events stay."
+                 "acme/refused can't start because its saved state can't be read: #{@why}. Define it again to start it over; its definition, files and events stay."
 
         assert assert_refused(context.scope, "agent.ask", %{
                  "agent" => "acme/refused",
@@ -91,7 +91,7 @@ defmodule Wardrik.UnreadableTest do
     assert %{"reset" => [reset], "status" => status} =
              run!(context.scope, "agent.define", %{"agent" => "acme/old", "model" => @model})
 
-    assert reset == "acme/old started over, as its saved state couldn't be read: #{@why}."
+    assert reset == "acme/old started over because its saved state couldn't be read: #{@why}."
     assert status in ["idle", "running"]
     assert Durable.fetch_unreadable_reason(context.store, key) == :error
 
@@ -106,7 +106,7 @@ defmodule Wardrik.UnreadableTest do
       assert %{"reset" => [reset]} =
                run!(context.scope, "agent.define", %{"agent" => "acme/old", "model" => @model})
 
-      assert reset == "acme/old started over, as its saved state couldn't be read: #{@why}."
+      assert reset == "acme/old started over because its saved state couldn't be read: #{@why}."
     end)
   end
 

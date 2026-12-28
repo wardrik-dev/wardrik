@@ -17,8 +17,8 @@ defmodule Wardrik.Conversation do
       private and the caller isn't one of its participants.
     * `:started_at` - the time the first message arrived.
     * `:last_message_at` - the time the latest message arrived.
-    * `:sender` - the person who sent the first message, as `%{"id" => id}`. `nil` when Wardrik
-      doesn't know the sender.
+    * `:sender` - the person who sent the first message, in the form `%{"id" => id}`. `nil`
+      when Wardrik doesn't know the sender.
     * `:via` - what sent the first message for its sender, such as `%{"channel" => "slack"}`.
       `nil` when the sender sent the message directly.
     * `:trigger` - the name of the trigger that sent the first message. `nil` when no trigger

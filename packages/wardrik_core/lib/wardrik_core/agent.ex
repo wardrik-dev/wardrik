@@ -262,7 +262,7 @@ defmodule WardrikCore.Agent do
       :none
   end
 
-  # A loaded agent starts once it's configured, as only then are its events known.
+  # A loaded agent starts once it's configured, because only then are its events known.
   defp configure(%State{context: nil} = state, settings) do
     state = State.configure(state, settings)
     if State.ready?(state), do: start(state)

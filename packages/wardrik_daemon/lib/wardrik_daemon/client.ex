@@ -84,7 +84,8 @@ defmodule WardrikDaemon.Client do
 
   @doc """
   Returns the next events on an opened stream. Waits at most `timeout`. Returns `:done` once the
-  stream ends, and `{:error, :closed}` if the connection drops, as when the daemon's node stops.
+  stream ends, and `{:error, :closed}` if the connection drops, for example when the daemon's node
+  stops.
   """
   @spec next(Req.Response.t(), timeout()) ::
           {:ok, [map()], Req.Response.t()} | :done | :timeout | {:error, :closed}

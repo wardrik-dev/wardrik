@@ -1,8 +1,8 @@
 # WardrikACP
 
-Gives [WardrikCore](https://hexdocs.pm/wardrik_core) agents coding agents, such as Claude Code, as
-tools. Each coding agent runs over the [Agent Client Protocol](https://agentclientprotocol.com)
-(ACP).
+Gives [WardrikCore](https://hexdocs.pm/wardrik_core) agents tools that run
+coding agents, such as Claude Code. Each coding agent runs over the
+[Agent Client Protocol](https://agentclientprotocol.com) (ACP).
 
 ## Install
 
@@ -98,7 +98,7 @@ Each permission request from the coding agent runs through the agent's middlewar
 
 | ACP request | Tool call |
 |---|---|
-| tool kind | name, as `claude__execute` (`claude/execute` in a policy) |
+| tool kind | name, such as `claude__execute` (`claude/execute` in a policy) |
 | `rawInput` | arguments, such as `%{"command" => "mix test"}` |
 | `locations` | resources, so `"claude/edit(lib/*)"` matches by path |
 

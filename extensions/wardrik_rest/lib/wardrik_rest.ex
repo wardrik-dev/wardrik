@@ -24,7 +24,7 @@ defmodule WardrikRest do
   If you use `WardrikCore` without Wardrik, put the same entry in the agent's `:capabilities`,
   and set the agent's `:credentials`.
 
-    * Each tool is named `<api>__<operation>`, as `ga4__properties_runReport`, and takes the
+    * Each tool is named `<api>__<operation>`, such as `ga4__properties_runReport`, and takes the
       operation's path, query and body arguments.
     * `GET`s and the operations given as `:read_only` are read-only; the rest need a person's
       approval unless the policy allows them.
@@ -88,10 +88,12 @@ defmodule WardrikRest do
         name: API.describe(api),
         group: build_group(api),
         description:
-          "Gives the fields of an object #{api.name}'s tools name instead of listing, as #{example}.",
+          "Gives the fields of a type that #{api.name}'s tools name without listing its fields, such as the type #{example}.",
         schema: %{
           "type" => "object",
-          "properties" => %{"type" => %{"type" => "string", "description" => "As #{example}."}},
+          "properties" => %{
+            "type" => %{"type" => "string", "description" => "A type name, such as #{example}."}
+          },
           "required" => ["type"]
         },
         run: fn %{"type" => type}, _context -> describe(api, type) end,

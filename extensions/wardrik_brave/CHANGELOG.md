@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tool descriptions and errors read more plainly.
 - Web search without a key says that whoever runs the deployment gives it one in `brave.api_key`.
 
 ## 0.1.1 (2026-12-23)

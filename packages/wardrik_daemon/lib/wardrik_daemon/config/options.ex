@@ -96,7 +96,7 @@ defmodule WardrikDaemon.Config.Options do
   def atom(other), do: other
 
   # A schema's own options are found by name, so whether an atom happens to exist never decides
-  # it. Options with no names of their own, as `[]` or `*:`, are any atom that exists.
+  # it. Options with no names of their own, such as `[]` or `*:`, are any atom that exists.
   defp option(key, schema, path) do
     found =
       if schema == [] or Keyword.has_key?(schema, :*) do

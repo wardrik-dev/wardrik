@@ -19,7 +19,7 @@ defmodule WardrikWeb.Assets do
     "app-#{Base.encode16(:crypto.hash(:md5, @css), case: :lower)}.css" => {"text/css", @css}
   }
 
-  @doc "Returns the names of the JavaScript and CSS files, as `{js, css}`."
+  @doc "Returns the names of the JavaScript and CSS files in a `{js, css}` tuple."
   @spec names() :: {String.t(), String.t()}
   def names do
     names = Map.keys(@assets)

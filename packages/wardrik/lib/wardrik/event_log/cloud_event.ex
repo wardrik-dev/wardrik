@@ -83,7 +83,7 @@ defmodule Wardrik.EventLog.CloudEvent do
   def source(deployment, agent),
     do: "wardrik://#{deployment}/agents/" <> URI.encode(agent, &URI.char_unreserved?/1)
 
-  @doc "Returns the `subject` of an event about `agent`, as `\"agents/agt_1\"`."
+  @doc "Returns the `subject` of an event about `agent`, such as `\"agents/agt_1\"`."
   @spec subject(String.t()) :: String.t()
   def subject(agent), do: "agents/" <> URI.encode(agent, &URI.char_unreserved?/1)
 

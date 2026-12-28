@@ -25,7 +25,7 @@ defmodule Wardrik.Workflow.Fields do
          "#{where}: #{name} must start with a letter or _ and hold only letters, digits, _ and -"}
   end
 
-  def check_name(_name, where), do: {:error, "#{where} is a name, as text"}
+  def check_name(_name, where), do: {:error, "#{where} is a name given as text"}
 
   @doc "Returns the text at `key`, `default` if it's missing."
   @spec fetch_text(map(), String.t(), String.t(), String.t() | nil) ::
@@ -49,7 +49,7 @@ defmodule Wardrik.Workflow.Fields do
         parse_expression(text, contexts, "#{where}.#{key}")
 
       _other ->
-        {:error, "#{where}: #{key} is an expression, as text"}
+        {:error, "#{where}: #{key} is an expression given as text"}
     end
   end
 
@@ -121,7 +121,7 @@ defmodule Wardrik.Workflow.Fields do
     end
   end
 
-  @doc "Returns the names at `key`, a name or a list of names, as a list."
+  @doc "Returns the names at `key`, a name or a list of names, in a list."
   @spec fetch_names(map(), String.t(), String.t()) :: {:ok, [String.t()]} | {:error, String.t()}
   def fetch_names(fields, key, where) do
     case Map.get(fields, key, []) do

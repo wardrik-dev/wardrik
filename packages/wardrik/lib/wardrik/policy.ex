@@ -38,7 +38,7 @@ defmodule Wardrik.Policy do
 
       "web_search"                            # one tool
       "github/*"                              # every tool from the github MCP server
-      "write_file(notes/*)"                   # what the call acts on, given as :resources
+      "write_file(notes/*)"                   # what the call acts on, from :resources
       "books/create_bill(amount >= 1000)"     # an argument; =, !=, >, >=, < and <=
       "email/send(to != *@acme.com)"          # commas join conditions that must all hold
 
@@ -165,7 +165,7 @@ defmodule Wardrik.Policy do
 
   def decode(_fields, _opts), do: {:error, "a policy is a map of allow, ask, deny and default"}
 
-  @doc "Encodes a policy as the map `decode/2` reads, without its `:name`."
+  @doc "Encodes a policy into the map that `decode/2` reads, without its `:name`."
   @spec to_json(t()) :: map()
   def to_json(%__MODULE__{} = policy) do
     %{
@@ -186,8 +186,8 @@ defmodule Wardrik.Policy do
 
     * `:arguments` - the call's arguments, with string keys. `%{}` by default.
     * `:resources` - what the call acts on, such as file paths. `[]` by default.
-    * `:annotations` - the tool's annotations, as `%{read_only: true}`. `%{}` by default.
-    * `:labels` - labels for what the run has read, as `["outside"]`. `[]` by default.
+    * `:annotations` - the tool's annotations, such as `%{read_only: true}`. `%{}` by default.
+    * `:labels` - labels for what the run has read, such as `["outside"]`. `[]` by default.
     * `:evaluate` - asks a judge's model. See `t:Wardrik.Policy.Judge.evaluate/0`.
   """
   @spec decide(t() | [t()], String.t(), keyword()) :: decision()

@@ -89,7 +89,10 @@ defmodule WardrikSlack do
   alias WardrikSlack.NextSteps
   alias WardrikSlack.Progress
 
-  @doc "Returns the options it takes beyond `Wardrik.Chat`'s, as a `NimbleOptions` schema."
+  @doc """
+  Returns the `NimbleOptions` schema of the options that `WardrikSlack` takes beyond the options of
+  `Wardrik.Chat`.
+  """
   @spec schema() :: NimbleOptions.t()
   def schema, do: @schema
 

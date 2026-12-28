@@ -118,7 +118,7 @@ defmodule WardrikWeb.Timeline do
   def forget_shown(socket), do: assign(socket, :shown, [])
 
   @doc """
-  Shows the newest page of the conversation, as `agent.timeline` returns it for the input from
+  Shows the newest page of the conversation that `agent.timeline` returns for the input from
   `limit_to_page/1`. Sends the browser the items that are new or changed since the last call, and
   keeps the older items that the reader scrolled back to.
 
@@ -155,7 +155,7 @@ defmodule WardrikWeb.Timeline do
   end
 
   @doc """
-  Shows one element of `agent.timeline`'s stream, as `WardrikWeb.Follow` hands it on with
+  Shows one element of `agent.timeline`'s stream that `WardrikWeb.Follow` hands on with
   `on_event`: the newest page, the items that an event changed, the conversation cleared, or a
   piece of an answer as the model streams it.
 
@@ -324,8 +324,9 @@ defmodule WardrikWeb.Timeline do
   def handle_event("older", _params, socket), do: socket
 
   @doc """
-  Sends `content` to the page's agent as `"ask"` does, with `extra` added to the input, such as
-  `%{"context" => "The person is on the MCP servers page."}`. The page shows only `content`.
+  Sends `content` to the page's agent, and adds `extra` to the input, such as
+  `%{"context" => "The person is on the MCP servers page."}`. The page shows only `content`. The
+  `"ask"` event calls this function with an empty `extra`.
   """
   @spec ask(Phoenix.LiveView.Socket.t(), String.t(), map()) :: Phoenix.LiveView.Socket.t()
   def ask(socket, content, extra) do
@@ -492,8 +493,9 @@ defmodule WardrikWeb.Timeline do
   The conversation's messages and runs, oldest first.
 
   `chat` shows it as a chat: no run headers, costs or models. The agent's thinking and tool calls
-  fold into one line between the pieces of its answer, as `WardrikWeb.Timeline.Chunk` groups them.
-  A call that failed, a surface and a call that waits for a person always show.
+  fold into one line between the pieces of its answer. `WardrikWeb.Timeline.Chunk` groups the
+  thinking and tool calls into those lines. A call that failed, a surface and a call that waits
+  for a person always show.
   """
   attr :items, :any, required: true, doc: "The page's `@streams.items`."
   attr :more, :boolean, default: false, doc: "Whether older items remain: the page's `@more`."
@@ -630,8 +632,8 @@ defmodule WardrikWeb.Timeline do
   end
 
   @doc """
-  The name a person reads for tool `name`: an MCP tool's `server__tool` as `server/tool`, as
-  policies name it.
+  The name a person reads for tool `name`: an MCP tool's `server__tool` as `server/tool`, the
+  name that policies use.
   """
   @spec tool_name(String.t() | nil) :: String.t()
   def tool_name(nil), do: "a tool"
@@ -730,8 +732,8 @@ defmodule WardrikWeb.Timeline do
   end
 
   @doc """
-  Markdown, as HTML. Raw HTML and unsafe links in it are dropped. A table wider than the page
-  scrolls sideways in its own box, and a block of code has a button that copies it.
+  Markdown rendered as HTML. Raw HTML and unsafe links in it are dropped. A table wider than the
+  page scrolls sideways in its own box, and a block of code has a button that copies it.
   """
   attr :text, :string, required: true
 
@@ -802,7 +804,7 @@ defmodule WardrikWeb.Timeline do
   attr :id, :string, required: true
   attr :step, :map, required: true
 
-  # One step of folded work, as a row that opens to its details.
+  # One step of folded work in a row that opens to its details.
   defp call(%{step: %{"type" => "thinking"}} = assigns) do
     ~H"""
     <details class="call" id={@id} phx-mounted={JS.ignore_attributes(["open"])}>

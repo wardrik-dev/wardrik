@@ -10,7 +10,7 @@ defmodule Wardrik.Triggers.Webhook.Hmac do
 
   ## Fields
 
-    * `:header` - the name of the header that holds the signature, as the service documents it.
+    * `:header` - the name of the header that holds the signature, from the service's documentation.
       The name is matched without regard to case.
     * `:prefix` - the text that comes before the signature in the header, such as `"sha256="`.
       Defaults to `""`, for a header that holds only the signature.

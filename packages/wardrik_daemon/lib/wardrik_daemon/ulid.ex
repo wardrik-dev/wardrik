@@ -27,7 +27,7 @@ defmodule WardrikDaemon.ULID do
   end
 
   @doc """
-  Returns the ULID after `last`, as `{time, random}`. A later `time` takes `random`; otherwise `last` plus one.
+  Returns the ULID after `last` as `{time, random}`. A later `time` takes `random`; otherwise `last` plus one.
   """
   @spec next({non_neg_integer(), non_neg_integer()}, non_neg_integer(), non_neg_integer()) ::
           {non_neg_integer(), non_neg_integer()}

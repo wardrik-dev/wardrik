@@ -6,7 +6,7 @@ defmodule Mix.Tasks.Wardrik do
       # Runs the daemon in the foreground
       mix wardrik serve
 
-      # Runs any other command, as the release's `bin/wardrik` does
+      # Runs any other command of the release's `bin/wardrik`
       mix wardrik ask assistant "What's on today?"
   """
 

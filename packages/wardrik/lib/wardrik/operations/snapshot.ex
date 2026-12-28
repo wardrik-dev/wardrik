@@ -55,9 +55,9 @@ defmodule Wardrik.Operations.Snapshot do
   defp describe_asleep(reason), do: %{"status" => "unreadable", "problem" => reason}
 
   @doc """
-  Returns the agent `key`'s `"status"`, as `list_standings/2` does. A sleeping agent that crashed for
-  good is `"crashed"`, with the `"problem"` and `"crashed_at"`. That reads the agent's whole saved
-  state, so lists leave it out.
+  Returns the agent `key`'s `"status"`. A sleeping agent that crashed for good is `"crashed"`, with
+  the `"problem"` and `"crashed_at"`. That reads the agent's whole saved state, so
+  `list_standings/2` and other lists leave it out.
   """
   @spec read_standing(Wardrik.t(), Running.key(), map()) :: map()
   def read_standing(wardrik, key, activity) do
@@ -90,7 +90,7 @@ defmodule Wardrik.Operations.Snapshot do
     Map.put(standing, "crashed_at", crashed_at)
   end
 
-  @doc "Returns the agent `key`'s summary, as lists show it."
+  @doc "Returns the agent `key`'s summary in the shape that lists show."
   @spec summary(Wardrik.t(), Running.key()) :: map()
   def summary(wardrik, key) do
     batch = Batch.read(wardrik, [key])
@@ -98,9 +98,9 @@ defmodule Wardrik.Operations.Snapshot do
   end
 
   @doc """
-  Returns one summary for each agent in `agents`, as `agents.list` lists them. Each entry of
-  `agents` is the agent's ID and the keys of its conversations. What the summaries need is read once
-  for all the agents.
+  Returns one summary for each agent in `agents` in the shape that `agents.list` lists. Each entry
+  of `agents` is the agent's ID and the keys of its conversations. What the summaries need is read
+  once for all the agents.
 
     * `"status"` - the most pressing status of the agent's conversations: `"unreadable"`, then
       `"parked"`, `"running"`, `"idle"` and `"asleep"`.

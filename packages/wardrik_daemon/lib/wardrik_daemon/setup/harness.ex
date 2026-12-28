@@ -17,8 +17,9 @@ defmodule WardrikDaemon.Setup.Harness do
   def build_add_changes(name, text) do
     [
       {:entry, "config.yaml", "harnesses", name,
-       "# A tool of the same name, as tools: [#{name}]. It works in a scratch directory, or\n" <>
-         "# in a checkout, as checkouts: {app: ~/src/app}, on a branch of its own.\n" <> text},
+       "# Agents get a tool of the same name: tools: [#{name}]. It works in a scratch directory,\n" <>
+         "# or on a branch of its own in a checkout, such as checkouts: {app: ~/src/app}.\n" <>
+         text},
       {:write, "policies/coding.yaml", policy()}
     ]
   end

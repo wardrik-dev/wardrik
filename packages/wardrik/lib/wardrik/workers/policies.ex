@@ -10,8 +10,8 @@ defmodule Wardrik.Workers.Policies do
 
     1. If no app policy changes the ask, the call waits on the policy's ask.
     2. If an app policy asks the person itself, the call waits on its
-       `Wardrik.Tool.Confirmation` or `Wardrik.Tool.Challenge` instead. A person answers it by
-       tool call ID, as they answer the policy's ask.
+       `Wardrik.Tool.Confirmation` or `Wardrik.Tool.Challenge` instead. A person answers the
+       confirmation, the challenge and the policy's ask by tool call ID.
     3. If an app policy refuses the call, the call fails with its reason.
 
   The second and third are recorded as decided, with the cause `:app`. A call that a policy

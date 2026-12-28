@@ -173,7 +173,8 @@ Wardrik.Agent.define(scope, "agt_01JF8Y2DGS",
 )
 ```
 
-- It posts in the workspace your resolver gives the agent, as `channels: %{"slack" => "T0123"}`.
+- The agent posts in the workspace that your resolver gives it, for example with
+  `channels: %{"slack" => "T0123"}`.
 - The app posts in any public channel. Invite it into private ones.
 - It never answers its own posts.
 

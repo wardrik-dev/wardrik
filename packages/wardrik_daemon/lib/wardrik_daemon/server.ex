@@ -16,10 +16,10 @@ defmodule WardrikDaemon.Server do
 
     * `:env` - required. The environment.
     * `:name` - the Wardrik's name. `WardrikDaemon.Wardrik` unless set.
-    * `:capabilities` - more tools agents may name, as Wardrik's option takes them, beside
+    * `:capabilities` - more tools agents may name, in the shape that Wardrik's option takes, beside
       `WardrikDaemon.Capabilities.all/1`'s.
     * `:store` - a store to use instead of the one on disk, for tests.
-    * `:docs` - where the documentation is read from, as a `WardrikDaemon.Docs`. The docs site
+    * `:docs` - a `WardrikDaemon.Docs` that says where the documentation is read from. The docs site
       unless set.
     * `:shutdown_timeout` - milliseconds the HTTP API waits for open requests as it stops. 15
       seconds unless set. A `follow` stream stays open until then.
@@ -76,8 +76,9 @@ defmodule WardrikDaemon.Server do
   end
 
   @doc """
-  Builds the store that `storage` names, as `WardrikDaemon.Config.bootstrap/2` returns it: `nil` for
-  the data directory, shared with `cluster`'s nodes. Starts nothing.
+  Builds the store that `storage` names. `storage` has the form that
+  `WardrikDaemon.Config.bootstrap/2` returns: `nil` for the data directory,
+  shared with `cluster`'s nodes. Starts nothing.
   """
   @spec build_store(nil | {atom(), term()}, Cluster.t() | nil, module(), Dirs.t()) ::
           Wardrik.Store.t()

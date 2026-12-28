@@ -5,7 +5,7 @@ defmodule Wardrik.Operations.Conversations do
   messages arrived. `Wardrik.Operations.Conversations.Recorder` writes the records as messages
   arrive. `list/2` serves the `conversations.list` operation.
 
-    * The title is the start of the first message, as the timeline shows that message.
+    * The title is the start of the first message's text in the timeline.
     * A record stays after event retention drops the events it was made from.
     * Forgetting an agent deletes the records of its conversations. Clearing a conversation keeps
       its record.
@@ -136,8 +136,8 @@ defmodule Wardrik.Operations.Conversations do
   end
 
   @doc """
-  Writes the record of the conversation `key` from its first message, `data`, as the
-  `message.created` event encodes it, unless the conversation has a record. `agent.ask` writes it
+  Writes the record of the conversation `key` from its first message, `data`, in the encoding of the
+  `message.created` event, unless the conversation has a record. `agent.ask` writes it
   before the message reaches the agent, so a private conversation is never without its record.
   """
   @spec start(Wardrik.t(), Wardrik.EventLog.log(), map()) :: :ok
@@ -200,7 +200,7 @@ defmodule Wardrik.Operations.Conversations do
   end
 
   @doc """
-  Puts the title of the conversation `key` into `output`, as `"title"`, when `scope` reads the
+  Puts the title of the conversation `key` into `output` under `"title"`, when `scope` reads the
   conversation. Leaves `output` as it is for an agent's main conversation, and for a conversation
   that has no record yet.
   """

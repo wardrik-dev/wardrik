@@ -21,7 +21,7 @@ defmodule WardrikWeb.Router do
             resolver: [
               type: {:tuple, [:atom, :any]},
               required: true,
-              doc: "The `WardrikWeb.Resolver` to use, as `{module, opts}`."
+              doc: "A `{module, opts}` tuple for the `WardrikWeb.Resolver` to use."
             ],
             on_mount: [
               type: {:list, :any},
@@ -39,9 +39,9 @@ defmodule WardrikWeb.Router do
               keys: Enum.map(WardrikWeb.SettingPage.keys(), &{&1, [type: :mod_arg]}),
               default: [],
               doc: """
-              The settings pages to turn on, as `{module, opts}` for each page. `:servers`,
-              `:secrets`, `:notify_targets`, `:oauth_apps`, `:computers`, `:apis`, `:channels` and `:prices` take a
-              `WardrikWeb.Settings`.
+              A `{module, opts}` tuple for each settings page to turn on. `:servers`, `:secrets`,
+              `:notify_targets`, `:oauth_apps`, `:computers`, `:apis`, `:channels` and `:prices`
+              take a `WardrikWeb.Settings`.
               `:connections` takes a `WardrikWeb.Connections`, `:knowledge` takes a
               `WardrikWeb.Knowledge`, `:policies` takes a `WardrikWeb.Policies`, and `:workflows` takes a
               `WardrikWeb.Workflows`.
@@ -51,8 +51,8 @@ defmodule WardrikWeb.Router do
               type: {:or, [:mod_arg, nil]},
               default: nil,
               doc: """
-              Turns on the Health and Settings pages for a Wardrik daemon, as `{module, opts}`.
-              The module is a `WardrikWeb.Deployment`.
+              A `{module, opts}` tuple for a `WardrikWeb.Deployment`, which turns on the Health and
+              Settings pages for a daemon.
               """
             ],
             title: [
@@ -67,8 +67,9 @@ defmodule WardrikWeb.Router do
               type: {:or, [:mod_arg, nil]},
               default: nil,
               doc: """
-              The owners whose suggestions the Approvals page shows, as `{module, opts}`. The
-              module is a `WardrikWeb.Suggestions`. Without it, the page shows the person's own.
+              A `{module, opts}` tuple for a `WardrikWeb.Suggestions`, which returns the owners
+              whose suggestions the Approvals page shows. Without it, the page shows the person's
+              own.
               """
             ],
             socket_path: [
@@ -85,46 +86,48 @@ defmodule WardrikWeb.Router do
               type: {:or, [{:tuple, [:atom, :atom]}, nil]},
               default: nil,
               doc: """
-              The function component to show at the top of the sidebar in place of the dashboard's
-              `:title`, as `{module, function}`. It gets the page's assigns.
+              A `{module, function}` pair for the function component to show at the top of the
+              sidebar in place of the dashboard's `:title`. It gets the page's assigns.
               """
             ],
             sidebar_pages: [
               type: {:or, [{:tuple, [:atom, :atom]}, nil]},
               default: nil,
               doc: """
-              The function component that lists the pages in the sidebar in place of the dashboard's own
-              list, as `{module, function}`. It gets the page's assigns, with the page's path in
-              `@here`. `@chats` is always empty, because the chat page lists the chats itself.
+              A `{module, function}` pair for the function component that lists the pages in the
+              sidebar in place of the dashboard's own list. It gets the page's assigns, with the
+              page's path in `@here`. `@chats` is always empty, because the chat page lists the
+              chats itself.
               """
             ],
             topbar: [
               type: {:or, [{:tuple, [:atom, :atom]}, nil]},
               default: nil,
               doc: """
-              The function component to show at the right end of the bar at the top of narrow screens,
-              where the sidebar is a menu, as `{module, function}`. It gets the page's assigns. Use it
-              for what a person on a phone should see without opening the menu, such as notifications.
+              A `{module, function}` pair for the function component to show at the right end of
+              the bar at the top of narrow screens, where the sidebar is a menu. It gets the page's
+              assigns. Use it for what a person on a phone should see without opening the menu,
+              such as notifications.
               """
             ],
             sidebar_footer: [
               type: {:or, [{:tuple, [:atom, :atom]}, nil]},
               default: nil,
               doc: """
-              The function component to show at the bottom of the sidebar in place of the link to the
-              documentation, as `{module, function}`. It gets the page's assigns.
+              A `{module, function}` pair for the function component to show at the bottom of the
+              sidebar in place of the link to the documentation. It gets the page's assigns.
               """
             ],
             assistant: [
               type: {:or, [{:tuple, [:atom, :atom]}, nil]},
               default: nil,
               doc: """
-              The function that finds the agent that a person chats with beside the settings pages,
-              as `{module, function}`. The function takes the page's `Wardrik.Scope` and returns the
-              agent's ID, or `nil` when the person has no assistant. Each message in the chat
-              describes the page to the agent. When a page's `WardrikWeb.Settings` implements
-              `c:WardrikWeb.Settings.save_tool/1`, the page's form fills in from the agent's call of
-              that tool. The chat is off while this option is `nil`.
+              A `{module, function}` pair for the function that finds the agent that a person
+              chats with beside the settings pages. The function takes the page's `Wardrik.Scope`
+              and returns the agent's ID, or `nil` when the person has no assistant. Each message
+              in the chat describes the page to the agent. When a page's `WardrikWeb.Settings`
+              implements `c:WardrikWeb.Settings.save_tool/1`, the page's form fills in from the
+              agent's call of that tool. The chat is off while this option is `nil`.
               """
             ],
             pause_after: [
@@ -133,7 +136,7 @@ defmodule WardrikWeb.Router do
               doc: """
               How long a page that nobody uses stays live, in milliseconds. The page then sends no
               requests until the person clicks or returns to the browser window. Set it if your
-              Wardrik server sleeps when it's idle, because an open page would keep it awake.
+              daemon sleeps when it's idle, because an open page would keep it awake.
               """
             ],
             live_session: [

@@ -118,7 +118,7 @@ defmodule WardrikA2UI.Catalog do
   @doc """
   Checks `component` against the catalog's schema for its type.
 
-  The error's `:path` points into the component, as `/text`. A surface puts the component's place
+  The error's `:path` points into the component, such as `/text`. A surface puts the component's place
   in its message in front.
   """
   @spec check(t(), map()) :: :ok | {:error, Error.t()}

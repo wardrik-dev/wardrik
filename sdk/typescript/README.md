@@ -427,9 +427,10 @@ doesn't issue real refunds.
 
 A refused request throws a `WardrikError` with `status`, `type` (like `not_found` or `forbidden`) and `requestId`.
 
-If the server answers `503` with a `Retry-After` header, as when an agent is busy starting, the client waits that many
-seconds and sends the request again, up to 2 times. Set `maxRetries` in `new Wardrik()` to change how many times. A
-message sent again keeps its `id`, so the agent gets it once.
+If the server answers `503` with a `Retry-After` header, for example when an agent is busy starting,
+the client waits that many seconds and sends the request again, up to 2 times. Set `maxRetries` in
+`new Wardrik()` to change how many times. A message sent again keeps its `id`, so the agent gets it
+once.
 
 ## Development
 

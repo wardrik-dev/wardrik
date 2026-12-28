@@ -47,7 +47,9 @@ defmodule WardrikLua.Modules do
   end
 
   defp load(_args, lua, _run),
-    do: {:error, ~s(require takes a module name, as require "lib.csv" for lib/csv.lua), lua}
+    do:
+      {:error, ~s(require takes a module name. For example, require "lib.csv" loads lib/csv.lua.),
+       lua}
 
   defp load_new(name, lua, run) do
     with {:ok, path} <- path(name),

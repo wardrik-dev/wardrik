@@ -88,7 +88,7 @@ defmodule Wardrik.Setup do
     * `:input`, `:output` - rates. Required without `:priced_as`.
     * `:cache_read`, `:cache_write` - optional rates.
     * `:priced_as` - a model whose catalog price to use, instead of rates.
-    * `:markup` - added on top, as `0.1`. `0` unless set.
+    * `:markup` - added on top, such as `0.1`. `0` unless set.
 
   Raises `ArgumentError` on an invalid price.
   """

@@ -2,7 +2,7 @@ defmodule WardrikDaemon.HostOperations do
   @moduledoc """
   The daemon's operations that a suggestion's steps can name: `agents.create`, so an agent can
   suggest a new agent for an org or a person. Accepting the suggestion creates the agent for its
-  owner, as the person who accepts it, when they may create agents for that owner.
+  owner, acting as the person who accepts it, when they may create agents for that owner.
   """
 
   @behaviour Wardrik.HostOperations

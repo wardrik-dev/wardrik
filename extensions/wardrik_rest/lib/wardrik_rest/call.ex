@@ -3,7 +3,7 @@ defmodule WardrikRest.Call do
   Makes one call to an operation for an agent.
 
     * The credentials of the operation's first scheme alternative the API has sources for go in
-      as its description says, with the API's `:headers` and the header arguments given.
+      where its description puts them, with the API's `:headers` and the header arguments given.
     * A `401` tells the agent's `Wardrik.Credentials` the token was refused, then the call is
       made once more with a fresh one.
     * A `429`, a `5xx` or no answer raises `WardrikRest.Unavailable`, so the tool runner retries.
@@ -30,7 +30,7 @@ defmodule WardrikRest.Call do
           context: Context.t()
         }
 
-  @doc "Calls `operation` of `api` with the tool's `args`, as whoever `context` acts for."
+  @doc "Calls `operation` of `api` with the tool's `args`, acting for whoever `context` acts for."
   @spec run(API.t(), Operation.t(), map(), Context.t()) ::
           {:ok, term()} | {:error, String.t()} | {:park, Wardrik.Credentials.Authorization.t()}
   def run(%API{} = api, %Operation{} = operation, args, %Context{} = context) do
@@ -164,7 +164,7 @@ defmodule WardrikRest.Call do
   defp encode_body(%Operation{encoding: :json}, body), do: [json: body]
   defp encode_body(%Operation{encoding: :form}, body), do: [form: form(body, nil)]
 
-  # Nested as card[number]=4242 and items[0][price]=p_1, as form-encoded APIs such as Stripe's take.
+  # Nested as card[number]=4242 and items[0][price]=p_1, the shape that form-encoded APIs take.
   defp form(%{} = map, prefix) do
     map
     |> Enum.sort()

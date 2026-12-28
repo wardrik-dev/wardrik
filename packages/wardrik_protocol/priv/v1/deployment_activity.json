@@ -21,7 +21,7 @@
         "null"
       ],
       "format": "date-time",
-      "description": "When what a running agent does last changed, such as when the last answer finished. null when no agent runs."
+      "description": "When what a running agent does last changed, for example when the last answer finished. null when no agent runs."
     },
     "next_at": {
       "type": [

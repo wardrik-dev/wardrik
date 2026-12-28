@@ -60,8 +60,8 @@ defmodule Wardrik.Testing.Model do
   end
 
   @doc """
-  Returns the messages a call sent, as `ReqLLM.Message`s: each part of their text, and each tool
-  call and tool result.
+  Returns the `ReqLLM.Message`s a call sent: each part of their text, and each tool call and tool
+  result.
   """
   @spec messages(map()) :: [ReqLLM.Message.t()]
   def messages(%{"messages" => messages}), do: Enum.map(messages, &message/1)

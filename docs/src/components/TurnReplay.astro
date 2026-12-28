@@ -232,7 +232,7 @@ const scenarios: Scenario[] = [
 	.replay-scenario { position: relative; grid-area: 1 / 1; min-width: 0; }
 	.replay-scenario[hidden] { display: block; visibility: hidden; }
 
-	/* The terminal: one dark ground in both themes, as code is everywhere. */
+	/* The terminal: one dark ground in both themes. */
 	.replay-terminal { overflow: hidden; border: 1px solid #23272e; border-radius: 12px; background: #0f1115; color: #e6e8eb; box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.5); }
 	.replay-task { margin: 0; padding: 0.875rem 1.125rem; border-bottom: 1px solid #23272e; color: #e6e8eb; font-size: 0.875rem; line-height: 1.5; }
 	.replay-task > span { margin-inline-end: 0.5rem; color: #9aa3ae; }
@@ -242,7 +242,7 @@ const scenarios: Scenario[] = [
 	.replay-label { margin-inline-start: auto; color: #9aa3ae; font-family: var(--sl-font); font-size: 0.6875rem; white-space: nowrap; }
 	.replay-terminal pre { margin: 0; padding: 1rem 1.125rem 2rem; overflow: hidden; background: none; font-size: 0.75rem; line-height: 1.9; transition: opacity 250ms; }
 	.replay-terminal pre code { font-family: var(--sl-font-mono); font-size: inherit; }
-	/* A line is cut to the width, as the printer cuts it to the terminal's. */
+	/* A line is cut to the terminal's width, with an ellipsis. */
 	.replay-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 	.start { color: #7dd3e0; }
 	.ok { color: #6ccb8e; }
@@ -273,7 +273,7 @@ const scenarios: Scenario[] = [
 	.replay-chip-wait { background: var(--sl-color-accent-low); color: var(--sl-color-text-accent); }
 	.replay-chip-ok { background: var(--sl-color-green-low); color: var(--sl-color-green); }
 	.replay-chip-no { background: var(--sl-color-red-low); color: var(--sl-color-red); }
-	/* Whole, the call reads as Slack posts it: the tool, then the question. */
+	/* The whole call shows the tool, then the question. */
 	.replay-notice .replay-call { display: flex; flex-wrap: wrap; column-gap: 0.5rem; margin-top: 0.25rem; color: var(--sl-color-white); }
 	.replay-notice .replay-read { margin-top: 0.25rem; color: var(--sl-color-gray-3); font-size: 0.75rem; font-style: italic; }
 	.replay-notice .replay-args { margin: 0.5rem 0 0; padding: 0.375rem 0.625rem; overflow: hidden; border-radius: 4px; background: var(--sl-color-gray-6); color: var(--sl-color-gray-2); text-overflow: ellipsis; white-space: nowrap; }

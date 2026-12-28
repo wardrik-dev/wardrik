@@ -11,7 +11,7 @@ defmodule WardrikWeb.Knowledge do
         settings: [knowledge: {MyApp.WardrikKnowledge, []}]
   """
 
-  @typedoc "Your options, as given in the router."
+  @typedoc "Your options, given in the router."
   @type opts() :: term()
 
   @doc "Returns the owners whose knowledge the person may see, in the order the page lists them."

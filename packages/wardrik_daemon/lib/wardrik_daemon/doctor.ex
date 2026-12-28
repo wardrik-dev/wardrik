@@ -45,11 +45,12 @@ defmodule WardrikDaemon.Doctor do
       see the vault.
     * `:saved` - the settings that people saved, which fill in what `config.yaml` leaves out. See
       `WardrikDaemon.SavedConfig`. None unless set.
-    * `:vault` - the deployment's secrets, as `t:WardrikDaemon.Config.vault/0`. The checks need it for
-      each secret in `:held`.
+    * `:vault` - the deployment's secrets, a `t:WardrikDaemon.Config.vault/0`. The checks need it
+      for each secret in `:held`.
     * `:wardrik` - the name of the running Wardrik. The agent files are checked against the notify
-      targets, MCP servers, channels, computers and APIs that people saved in it, as well as those in
-      `config.yaml`. Without it, the checks see only those in `config.yaml`, as `wardrik doctor` does.
+      targets, MCP servers, channels, computers and APIs that people saved in it, as well as those
+      in `config.yaml`. Without it, the checks see only those in `config.yaml`. `wardrik doctor`
+      runs the checks without it.
   """
   @spec run(%{String.t() => String.t()}, keyword()) :: [check()]
   def run(env, opts \\ []) do
@@ -100,7 +101,7 @@ defmodule WardrikDaemon.Doctor do
 
   defp skip_check(name), do: {:ok, "${#{name}}"}
 
-  @doc "Returns `count` of `thing`, as `1 key` or `2 keys`."
+  @doc "Returns `count` of `thing`, such as `1 key` or `2 keys`."
   @spec pluralize(non_neg_integer(), String.t()) :: String.t()
   def pluralize(1, thing), do: "1 #{thing}"
   def pluralize(count, "policy"), do: "#{count} policies"
@@ -245,7 +246,7 @@ defmodule WardrikDaemon.Doctor do
 
   defp unreadable(%{"problem" => problem} = agent) do
     {:fail, "saved",
-     "#{name_agent(agent)} can't start, as its saved state can't be read: #{problem}. Define it again to start it over: `wardrik reload` does for agents in agents/."}
+     "#{name_agent(agent)} can't start because its saved state can't be read: #{problem}. Define the agent again to start it over. For an agent in agents/, run `wardrik reload`."}
   end
 
   defp name_agent(%{"display_name" => name, "id" => id}), do: "#{name} (#{id})"
@@ -462,7 +463,7 @@ defmodule WardrikDaemon.Doctor do
   defp describe_callback({:ok, %Req.Response{status: status}}, base_url),
     do:
       {:fail, "oauth",
-       "#{base_url} answered #{status}, not as this daemon does, so #{base_url}/oauth doesn't reach it; check base_url"}
+       "#{base_url}/v1/openapi.json answered #{status}, not with this daemon's OpenAPI document, so #{base_url}/oauth doesn't reach this daemon; check base_url"}
 
   defp describe_callback({:error, %Req.TransportError{reason: :timeout}}, base_url),
     do:

@@ -80,7 +80,7 @@ defmodule Wardrik.Chat.Installations.Stored do
 
   @doc """
   Returns the channel and workspace of each installation that `owner` holds in Wardrik's store
-  `store`, as `{channel, workspace}`.
+  `store`, in `{channel, workspace}` pairs.
   """
   @spec list_owned(Wardrik.Store.t(), String.t()) :: [{String.t(), String.t()}]
   def list_owned(store, owner) do

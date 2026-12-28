@@ -14,11 +14,11 @@ defmodule Wardrik.Chat.Outbound do
     * `{:waiting, [%Wardrik.Chat.Waiting{}]}` - calls the agent waits on a person for.
     * `{:failed, reason}` - why a run failed.
     * `{:said, text}` - a line about what happened, such as who decided a call.
-    * `{:surface, id, messages}` - a surface that the agent showed with the tool `show`, as every
-      A2UI message about it so far, oldest first. See `Wardrik.SurfaceTools`. Show it in one
-      message: deliver returns `{:ok, shown}` with the message's ID, and a later post of the same
-      surface carries it in `:shown`, to change that message. A surface that the messages delete
-      has its message deleted.
+    * `{:surface, id, messages}` - a surface that the agent showed with the tool `show`.
+      `messages` holds every A2UI message about the surface so far, oldest first. See
+      `Wardrik.SurfaceTools`. Show it in one message: deliver returns `{:ok, shown}` with the
+      message's ID, and a later post of the same surface carries it in `:shown`, to change that
+      message. A surface that the messages delete has its message deleted.
     * `{:notice, %Wardrik.Notice{}}` - what an agent did while nobody watched. Posted in the room.
       Read its calls with `Wardrik.Chat.Waiting.from_notice/1`.
 

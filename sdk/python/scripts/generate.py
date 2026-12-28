@@ -515,7 +515,7 @@ def make_types() -> Types:
     literals = ", ".join(repr(f"wardrik.{name}") for name in EVENTS)
     types.add_alias("EventType", f"Literal[{literals}]")
 
-    # A page's events are typed by their type, as a stream's are.
+    # Type each event in a page by its `type`.
     page = types.written["Events"]
     types.written["Events"] = page.replace("list[CloudEvent]", "list[WardrikEvent]")
     if types.written["Events"] == page:

@@ -35,7 +35,7 @@ defmodule WardrikA2UI.Surface do
 
   @doc """
   Creates a surface from the body of a `createSurface` message, drawing from `catalogs`. Its data
-  model is applied before its components, as the spec says.
+  model is applied before its components, because the A2UI spec sets that order.
   """
   @spec create(map(), [Catalog.t(), ...]) :: {:ok, t()} | {:error, Error.t()}
   def create(%{"surfaceId" => id} = body, [first | _rest] = catalogs) do
@@ -81,8 +81,9 @@ defmodule WardrikA2UI.Surface do
   end
 
   @doc """
-  Sets the data at `path` (a JSON Pointer), as `updateDataModel` does and as an input writes what a
-  person enters. A `nil` value removes the key, and `"/"` replaces the whole model.
+  Sets the data at `path` (a JSON Pointer). An `updateDataModel` message sets data this way, and so
+  does an input that writes what a person enters. A `nil` value removes the key, and `"/"`
+  replaces the whole model.
   """
   @spec put_data(t(), String.t(), term()) :: t()
   def put_data(%__MODULE__{} = surface, path, value),

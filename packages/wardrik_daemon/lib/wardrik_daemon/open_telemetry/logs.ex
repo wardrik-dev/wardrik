@@ -8,7 +8,7 @@ defmodule WardrikDaemon.OpenTelemetry.Logs do
 
     * `exception.type` - the exception's module, such as `RuntimeError`, or `throw` or `exit`.
     * `exception.message` - the exception's message, or the value thrown, or the exit reason.
-    * `exception.stacktrace` - the stack trace, formatted as Elixir prints it.
+    * `exception.stacktrace` - the stack trace, in Elixir's format.
   """
 
   @handler :otel_logs

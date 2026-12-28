@@ -143,7 +143,7 @@ defmodule WardrikDaemon.SettingsTools do
         "type" => "object",
         "required" => ["name"],
         "properties" => %{
-          "name" => %{"type" => "string", "description" => "Its name, as settings_list shows it"},
+          "name" => %{"type" => "string", "description" => "Its name from settings_list"},
           "owner" => @owner
         }
       },
@@ -206,7 +206,10 @@ defmodule WardrikDaemon.SettingsTools do
         "type" => "object",
         "required" => ["name", "purpose"],
         "properties" => %{
-          "name" => %{"type" => "string", "description" => "The secret's name, as GITHUB_TOKEN"},
+          "name" => %{
+            "type" => "string",
+            "description" => "The secret's name, such as GITHUB_TOKEN"
+          },
           "purpose" => %{
             "enum" => @purposes,
             "description" =>

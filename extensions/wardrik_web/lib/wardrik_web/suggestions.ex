@@ -15,7 +15,7 @@ defmodule WardrikWeb.Suggestions do
   suggestions the person may not list.
   """
 
-  @typedoc "Your options, as given in the router."
+  @typedoc "Your options, given in the router."
   @type opts() :: term()
 
   @doc "Returns the owners whose suggestions the person may decide, in the order the page lists them."

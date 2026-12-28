@@ -15,7 +15,7 @@ defmodule Wardrik.Workflow.Action do
   ## Options
 
     * `:contexts` - the contexts its expressions may name.
-    * `:at` - where the step is, for messages, as `jobs.test.steps[0]`.
+    * `:at` - where the step is, for messages, such as `jobs.test.steps[0]`.
   """
   @callback decode(fields :: map(), opts :: [contexts: [String.t()], at: String.t()]) ::
               {:ok, struct()} | {:error, String.t()}

@@ -13,8 +13,8 @@ defmodule Wardrik.Workflow.Ask do
           notes:
             type: string
 
-    * `agent` is the name that the run's owner gave the agent, as `Wardrik.AgentDirectory` finds
-      it. Without a directory, it is the agent's ID.
+    * `agent` is the name that the run's owner gave the agent. `Wardrik.AgentDirectory` finds the
+      agent by that name. Without a directory, it is the agent's ID.
     * Each step of each run asks in a conversation of its own.
     * `outputs` names what the agent must give back, each with a JSON Schema. The agent gives every
       one of them with the tool `workflow_result`, and the step's outputs hold them, so `if` and
@@ -109,7 +109,8 @@ defmodule Wardrik.Workflow.Ask do
   defp fetch_agent(%{"agent" => agent}, _where) when is_binary(agent) and agent != "",
     do: {:ok, agent}
 
-  defp fetch_agent(_fields, where), do: {:error, "#{where}: agent is an agent's name, as text"}
+  defp fetch_agent(_fields, where),
+    do: {:error, "#{where}: agent is an agent's name given as text"}
 
   defp fetch_prompt(fields, contexts, where) do
     case Fields.fetch_template(fields, "prompt", contexts, where) do

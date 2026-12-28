@@ -43,8 +43,8 @@ defmodule WardrikA2UI.Expression do
   end
 
   @doc """
-  Runs a component's `@checks` and returns the ones that fail, as validation results with a
-  `"message"` and a `"severity"`.
+  Runs a component's `@checks` and returns the ones that fail. Each one is a validation result with
+  a `"message"` and a `"severity"`.
   """
   @spec check(Scope.t(), [map()]) :: [map()]
   def check(%Scope{} = scope, rules), do: Enum.flat_map(rules, &run_rule(scope, &1))

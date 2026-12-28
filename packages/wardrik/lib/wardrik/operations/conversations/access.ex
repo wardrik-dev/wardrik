@@ -10,8 +10,8 @@ defmodule Wardrik.Operations.Conversations.Access do
   @type t() :: :shared | {:private, [String.t()]}
 
   @doc """
-  Returns who reads a conversation whose first message is `data`, as the `message.created`
-  event encodes it.
+  Returns who reads a conversation whose first message is `data`, in the encoding of the
+  `message.created` event.
 
     * A message sent for a person, by a scope whose context has `:acts_for`, starts a
       conversation private to that person.

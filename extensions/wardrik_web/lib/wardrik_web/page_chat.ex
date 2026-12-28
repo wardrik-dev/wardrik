@@ -242,7 +242,8 @@ defmodule WardrikWeb.PageChat do
   defp read_state(_step, _interrupt), do: :running
 
   @doc """
-  Shows on the page where the assistant's call stands, as `reload/2` and `put_change/3` return it.
+  Shows on the page where the assistant's call stands, in the shape that `reload/2` and
+  `put_change/3` return.
 
   The socket's `call` assign holds the call, `:working` while the assistant works without one, or
   `nil`. For a new call, or a call whose state changed, `take` returns the socket with the call's
@@ -288,7 +289,7 @@ defmodule WardrikWeb.PageChat do
 
   @doc """
   Lists the links of the chat's Details menu, each as a label and a path: the conversation on the chat
-  page, then the assistant's tabs, as on the chat page. The `input` names the
+  page, then the assistant's tabs that the chat page shows. The `input` names the
   assistant and the conversation. It's `nil`, and the list is empty, until the chat first opens.
   """
   @spec list_links(WardrikWeb.Dashboard.t(), map() | nil) :: [{String.t(), String.t()}]
@@ -335,8 +336,8 @@ defmodule WardrikWeb.PageChat do
   end
 
   @doc """
-  The chat, as a panel that slides in from the right edge of the window. Before anyone writes in
-  the conversation, the chat shows `hint` and offers `prompts` that the person can click to send.
+  Shows the chat in a panel that slides in from the right edge of the window. Before anyone writes
+  in the conversation, the chat shows `hint` and offers `prompts` that the person can click to send.
   A page whose assistant only answers questions gives a `hint` that says so.
   """
   attr :chat, :boolean, required: true

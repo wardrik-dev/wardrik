@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:definition_read",
-  "title": "A definition, as read",
-  "description": "What agent.definition answers: the last definition sent, as it was sent, and the tools it names that don't exist yet.",
+  "title": "A definition as sent",
+  "description": "What agent.definition answers: the last definition sent, unchanged, and the tools it names that don't exist yet.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -5,7 +5,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
 
         {WardrikCore, backend: {Wardrik.Store.Durable, store: store}}
 
-    Agents are kept under the store's `durable` scope, as JSON. DurableServer's own data about
+    Agents are kept as JSON under the store's `durable` scope. DurableServer's own data about
     each, such as which node runs it, is kept beside it in DurableServer's form. Another
     DurableServer kept here returns JSON from its `dump_state/1`.
 
@@ -22,12 +22,12 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     an agent after each step of a long conversation therefore writes only the last page or two,
     not the whole conversation again.
 
-    A save that the store fails, as when every connection to it stays busy, is tried again up to
-    three times, after waits that double from about a second up to four seconds. DurableServer
-    stops the agent only if the last try fails too, since a save it can't make is a lost change.
-    The agent waits meanwhile, so a busy store slows agents down instead of stopping them. A save
-    that conflicts with another write isn't tried again. A page that a failed save wrote, or that
-    the store failed to remove, stays in the store until the agent is discarded.
+    A save that the store fails, for example when every connection to it stays busy, is tried
+    again up to three times, after waits that double from about a second up to four seconds.
+    DurableServer stops the agent only if the last try fails too, since a save it can't make is a
+    lost change. The agent waits meanwhile, so a busy store slows agents down instead of stopping
+    them. A save that conflicts with another write isn't tried again. A page that a failed save
+    wrote, or that the store failed to remove, stays in the store until the agent is discarded.
 
     Listings name each saved state and its version, without the state itself. DurableServer's
     discovery then reads only the states it might start, and doesn't read sleeping agents again
@@ -331,9 +331,9 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     end
 
     @doc """
-    Returns why each of the saved states `keys` that can't be read can't be, by key, as
-    `fetch_unreadable_reason/2` returns it. The others are left out. It reads the notes of all the
-    keys at once, and then only the states that have one.
+    Returns, by key, why each of the saved states `keys` that can't be read can't be. Each reason
+    is what `fetch_unreadable_reason/2` returns. The others are left out. It reads the notes of all
+    the keys at once, and then only the states that have one.
     """
     @spec list_unreadable_reasons(Wardrik.Store.t(), [String.t()]) :: %{String.t() => String.t()}
     def list_unreadable_reasons(store, keys) do
@@ -357,8 +357,8 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     defp lookup_states(durable, keys), do: Wardrik.Store.lookup_many(durable, keys)
 
     @doc """
-    Reads the saved state `key`. Returns `:ok` if it's readable or there's none, or why it
-    can't be read, noting it as `fetch_unreadable_reason/2` returns it.
+    Reads the saved state `key`. Returns `:ok` if it's readable or there's none, or the
+    reason that `fetch_unreadable_reason/2` returns when it can't be read.
     """
     @spec check(Wardrik.Store.t(), String.t()) :: :ok | {:error, String.t()}
     def check(store, key) do
@@ -378,8 +378,8 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     end
 
     @doc """
-    Notes that the agent reading the saved state `key` found it unreadable, and why, as
-    `fetch_unreadable_reason/2` returns it until the state is written again.
+    Notes that the agent reading the saved state `key` found it unreadable, and why.
+    `fetch_unreadable_reason/2` returns the reason until the state is written again.
     """
     @spec note(Wardrik.Store.t(), String.t(), String.t()) :: :ok
     def note(store, key, reason) do
@@ -391,7 +391,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
       end
     end
 
-    @doc "Removes the saved state `key` and its note, as when starting it over."
+    @doc "Removes the saved state `key` and its note, for example when starting it over."
     @spec discard(Wardrik.Store.t(), String.t()) :: :ok | {:error, term()}
     def discard(store, key) do
       durable = durable(store)

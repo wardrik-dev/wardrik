@@ -270,7 +270,7 @@ mcp:
 | `credential_env` | the environment variable for a command server's credential |
 | `timeout` | the longest a call may run, in seconds; default `60` |
 | `max_result_bytes` | the most bytes of a result the model reads; a longer result keeps its start and end; default `131072` |
-| `cost` | each call's cost, as `{usd: 0.001}` |
+| `cost` | each call's cost, such as `{usd: 0.001}` |
 | `gated` | tools that need approval: `true`, `false`, or globs; default: tools not marked read-only |
 | `trusted` | `true` disables the `outside` label on the server's results |
 
@@ -411,7 +411,7 @@ computers:
 | `token` | the access token; default: the deployment's secret `SPRITES_TOKEN`, sealed `--for api_key` |
 | `prefix` | how the names of this deployment's computers start; default `wardrik` |
 | `base_url` | the URL of the Sprites API, such as a proxy of your own |
-| `registries` | private registries that images come from, as each registry's host and the deployment's secret that holds its login, `USER:TOKEN`, such as `{ghcr.io: GHCR_LOGIN}`. Docker Hub's host is `docker.io`. |
+| `registries` | private registries that images come from. Each entry maps a registry's host to the deployment's secret that holds its login, `USER:TOKEN`, such as `{ghcr.io: GHCR_LOGIN}`. Docker Hub's host is `docker.io`. |
 
 To run computers as pods in a Kubernetes cluster instead, set `kubernetes`. Then `sprites` is
 passed over.
@@ -431,8 +431,9 @@ kubernetes: {namespace: computers, pull_secrets: [ghcr-login]}
 See [Run computers on Kubernetes](/build/computers/#run-computers-on-kubernetes) for the Role that
 the daemon needs and what works differently.
 
-Agents reference a computer by its name, as `tools: [app]`. Orgs and users add their own with
-[`wardrik computer save`](/reference/cli/#computers). See [Give agents computers](/build/computers/).
+Agents reference a computer by its name in `tools`, such as `tools: [app]`. Orgs and users add their
+own with [`wardrik computer save`](/reference/cli/#computers). See [Give agents
+computers](/build/computers/).
 
 One computer is built in: `linux`, which can build and check most projects from scratch. An entry
 named `linux` in `computers` replaces it. See
@@ -452,7 +453,7 @@ exactly one of these keys:
 | `runners` key | Description |
 | --- | --- |
 | `computer` | the name of a computer in [`computers`](#computers). Each workflow run gets a new computer with that computer's settings, and Wardrik deletes the computer when the run ends. |
-| `local` | `true` runs the steps as commands on the daemon's machine, as the user that the daemon runs as. Each workflow run gets a new directory in `runs/` in `WARDRIK_DATA_HOME`, and Wardrik deletes the directory when the run ends. |
+| `local` | `true` runs the steps as commands on the daemon's machine. The commands run as the user that the daemon runs as. Each workflow run gets a new directory in `runs/` in `WARDRIK_DATA_HOME`, and Wardrik deletes the directory when the run ends. |
 
 A local runner can do anything that the daemon's user can do. Declare one only when everyone who
 can write workflows may run commands as that user.
@@ -518,17 +519,17 @@ rest:
 | `auth` | a source for each scheme the description names: `{credential: NAME}` or `{key: NAME}` |
 | `headers` | headers every call sends, each a source or a string |
 | `schemes` | extra schemes that the description doesn't name, each `bearer`, `{header: NAME}` or `{query: NAME}`. Every operation sends them before its own schemes, and `auth` gives each one a source |
-| `argument_headers` | headers that each tool takes as optional arguments, each with a description, as `{login-customer-id: The manager account's ID}` |
+| `argument_headers` | headers that each tool takes as optional arguments, each with a description, such as `{login-customer-id: The manager account's ID}` |
 | `only` | the operations to offer, by name or glob; default: every operation Wardrik can sign in to |
 | `read_only` | operations that change nothing, beyond `GET`s |
 | `idempotent` | operations safe to repeat, beyond `GET`, `PUT` and `DELETE` |
 | `timeout` | the longest a call may run, in seconds; default `30` |
-| `max_result_bytes` | the most bytes of an answer the model reads, as JSON; a longer answer keeps its start and end; default `131072` |
-| `max_schema_bytes` | the size, as JSON, that each tool's schema is cut to where possible. Deeper objects are replaced by their names, and the tool `NAME__describe` returns their fields; default `16384` |
+| `max_result_bytes` | the most bytes of an answer's JSON that the model reads; a longer answer keeps its start and end; default `131072` |
+| `max_schema_bytes` | the JSON size that each tool's schema is cut to where possible. Deeper objects are replaced by their names, and the tool `NAME__describe` returns their fields; default `16384` |
 | `trusted` | `true` disables the `outside` label on the API's results |
 
 Each API is a tool group of the same name: an agent file lists `tools: [ga4]` and gets one tool
-per operation, as `ga4__properties_runReport`. If an API's tool definitions are larger than 4 KB
+per operation, such as `ga4__properties_runReport`. If an API's tool definitions are larger than 4 KB
 together, the agent [opens the tools it needs](/build/mcp/#servers-with-many-tools), so you can offer a
 whole API. Use `only` to limit what agents can do with it.
 
@@ -612,7 +613,7 @@ channels:
 | `offering`, `deciding` | the messages shown in a room with no agent, and to a member who can't approve a call |
 | `joining` | the message shown to a member that `members` and `domains` don't map, such as where to link their account; unless set, it says to ask an admin |
 | `reasoning` | whether a thread shows the model's reasoning while the agent works; `true` unless set |
-| `prompts` | the prompts suggested when a member starts a conversation with the app, such as when Slack's Messages tab opens. Slack shows the first four. Default: Wardrik's own prompts; `[]` for none |
+| `prompts` | the prompts suggested when a member starts a conversation with the app, for example when Slack's Messages tab opens. Slack shows the first four. Default: Wardrik's own prompts; `[]` for none |
 | `message_content` | Discord only: whether the bot reads the text of every message, which needs **Message Content Intent** on the bot; `true` unless set |
 | `api_url` | Discord only: where the bot calls Discord's API; `https://discord.com/api/v10` unless set. A relay that serves the API sets it, with `signing_secret` |
 
@@ -712,7 +713,7 @@ storage:
 | `bucket` | required | the bucket, which must exist |
 | `endpoint` | required | the service's URL; requests are path-style |
 | `access_key_id`, `secret_access_key` | required | the key |
-| `region` | `us-east-1` | the region, as the service names it |
+| `region` | `us-east-1` | the service's name for the region |
 | `session_token` | none | for temporary credentials |
 | `prefix` | `wardrik` | the object key prefix within the bucket |
 | `headers` | `{}` | headers sent with every request |
@@ -730,7 +731,7 @@ cluster:
 | Key | Description |
 | --- | --- |
 | `nodes` | short names for nodes on one machine, or full names, one per machine |
-| `dns` | a name whose A and AAAA records are the nodes, as `wardrik@ADDRESS` |
+| `dns` | a name whose A and AAAA records are the nodes; each node is named `wardrik@ADDRESS` |
 | `size` | the number of nodes, with `dns` |
 
 The daemon reads `cluster` when it starts. See [Run a cluster](/run/cluster/).

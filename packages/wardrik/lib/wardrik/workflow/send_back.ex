@@ -54,7 +54,7 @@ defmodule Wardrik.Workflow.SendBack do
   ## Options
 
     * `:contexts` - the contexts its expressions may name.
-    * `:at` - where it is, for messages, as `jobs.review.send-back`.
+    * `:at` - where it is, for messages, such as `jobs.review.send-back`.
   """
   @spec decode(term(), contexts: [String.t()], at: String.t()) ::
           {:ok, t()} | {:error, String.t()}

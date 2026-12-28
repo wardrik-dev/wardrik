@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:timeline",
   "title": "A timeline",
-  "description": "What agent.timeline answers: the agent's conversation as a person reads it, oldest first.",
+  "description": "What agent.timeline answers: the agent's conversation for a person to read, oldest first.",
   "type": "object",
   "additionalProperties": false,
   "required": [

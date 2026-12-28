@@ -108,7 +108,8 @@ defmodule WardrikDaemon.Doctor.Agents do
     end
   end
 
-  # Resolves as the daemon does, but nothing is installed in a channel here, so nothing's looked up.
+  # Resolves with the daemon's steps, but nothing is installed in a channel here, so nothing's
+  # looked up.
   defp resolving(config, policies, store, instance) do
     %{
       org: config.org,

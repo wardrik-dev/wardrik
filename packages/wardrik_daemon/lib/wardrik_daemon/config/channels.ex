@@ -39,7 +39,8 @@ defmodule WardrikDaemon.Config.Channels do
         {:map, {:custom, WardrikDaemon.ChannelMembers, :domain, []},
          {:custom, WardrikDaemon.ChannelMembers, :org, []}},
       default: %{},
-      doc: "The org each email domain's members are users in, as `ana@acme.com` is `acme/@ana`."
+      doc:
+        "The org each email domain's members are users in. For example, `ana@acme.com` is `acme/@ana`."
     ],
     joining: [
       type: :string,
@@ -58,7 +59,10 @@ defmodule WardrikDaemon.Config.Channels do
     ]
   ]
 
-  @doc "Returns the channels `section` names, as Wardrik's `:channels` option takes them, serving `org`'s agents."
+  @doc """
+  Returns the channels `section` names, in the shape that Wardrik's `:channels` option takes,
+  serving `org`'s agents.
+  """
   @spec read(map(), String.t()) :: {:ok, keyword()} | {:error, String.t()}
   def read(section, org) do
     Options.load_modules([Req.Steps])
@@ -66,14 +70,14 @@ defmodule WardrikDaemon.Config.Channels do
   end
 
   @doc """
-  Reads one channel, `{name, channel}`, as `read/2` reads each, serving `org`'s agents, or every
-  org's for `"*"`.
+  Reads one channel, `{name, channel}`, serving `org`'s agents, or every org's for `"*"`. `read/2`
+  reads each channel with this function.
   """
   @spec read_channel({String.t(), map()}, String.t()) ::
           {:ok, {module(), keyword()}} | {:error, String.t()}
   def read_channel({name, channel}, org), do: channel(name, channel, org)
 
-  @doc "Returns the kind of channel that `adapter` runs, as `type` names it."
+  @doc "Returns the kind of channel that `adapter` runs, by its `type` name."
   @spec type(module()) :: String.t()
   def type(adapter) do
     {type, ^adapter} = Enum.find(@types, &match?({_type, ^adapter}, &1))

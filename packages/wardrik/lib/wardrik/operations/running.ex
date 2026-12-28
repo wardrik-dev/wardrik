@@ -66,8 +66,8 @@ defmodule Wardrik.Operations.Running do
   @doc """
   Starts the agent `opts` describe, or reconfigures it from its next turn.
 
-  A lookup can still find an agent for a moment after it stopped, as after it was deleted on
-  another node. Such an agent is started again.
+  A lookup can still find an agent for a moment after it stopped, for example after it was
+  deleted on another node. Such an agent is started again.
   """
   @spec bring(Wardrik.t(), keyword()) :: {:ok, pid()} | {:error, Error.t()}
   def bring(wardrik, opts) do
@@ -92,7 +92,7 @@ defmodule Wardrik.Operations.Running do
   def put_conversation(opts, conversation), do: Keyword.put(opts, :conversation, conversation)
 
   @doc """
-  Gives an agent that loads by itself, such as after a crash, its settings from its definition.
+  Gives an agent that loads by itself, for example after a crash, its settings from its definition.
   An agent started from code without one waits until it's started again.
   """
   @impl WardrikCore.Configure
@@ -176,7 +176,7 @@ defmodule Wardrik.Operations.Running do
         saved = save_key(wardrik, key),
         {:error, reason} <- [Durable.check(wardrik.store, saved)] do
       :ok = Durable.discard(wardrik.store, saved)
-      "#{describe(key)} started over, as its saved state couldn't be read: #{reason}."
+      "#{describe(key)} started over because its saved state couldn't be read: #{reason}."
     end
   end
 
@@ -235,7 +235,7 @@ defmodule Wardrik.Operations.Running do
     {:error,
      Error.new(
        :conflict,
-       "#{describe(key)} can't start, as its saved state can't be read: #{reason}. Define it again to start it over; its definition, files and events stay."
+       "#{describe(key)} can't start because its saved state can't be read: #{reason}. Define it again to start it over; its definition, files and events stay."
      )}
   end
 

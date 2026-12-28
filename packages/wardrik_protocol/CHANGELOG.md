@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Operation, event and schema descriptions say the concrete thing instead of ", as …", for example
+  "in the shape of a policy file". The Hex description now reads "CloudEvents for its events and
+  OpenAPI for its operations".
 - New interrupt reason `tool_challenge`, with `phrase`, the phrase that the person types to approve
   the call. `approve` and `decisions` take `phrase` for such a call.
 - New decision cause `app`, for an app policy that a worker serves.

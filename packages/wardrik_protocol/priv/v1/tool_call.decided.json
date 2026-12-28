@@ -16,7 +16,7 @@
       "items": {
         "type": "string"
       },
-      "description": "What the call acts on, as the tool names it, such as file paths."
+      "description": "The tool's names for what the call acts on, such as file paths."
     },
     "annotations": {
       "type": "object",

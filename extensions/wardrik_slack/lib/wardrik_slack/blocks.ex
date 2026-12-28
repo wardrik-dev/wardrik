@@ -41,7 +41,7 @@ defmodule WardrikSlack.Blocks do
     end
   end
 
-  @doc "Returns a `plain_text` object, as buttons and options take."
+  @doc "Returns a `plain_text` object in the shape that buttons and options take."
   @spec plain(String.t()) :: map()
   def plain(text), do: %{type: "plain_text", text: text}
 

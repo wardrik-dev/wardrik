@@ -40,7 +40,7 @@ defmodule Wardrik.Chat.Replies.State do
   """
   @type surface() :: %{id: String.t(), messages: [map()], shown: String.t() | nil}
 
-  @typedoc "A conversation, as the agent's ID and the conversation's."
+  @typedoc "A conversation: the agent's ID and the conversation's."
   @type conversation() :: {agent :: String.t(), conversation :: String.t() | nil}
 
   @type t() :: %__MODULE__{
@@ -78,7 +78,7 @@ defmodule Wardrik.Chat.Replies.State do
   @spec new(String.t(), String.t()) :: t()
   def new(workspace, room), do: %__MODULE__{workspace: workspace, room: room}
 
-  @doc "Returns the part of `state` saved between restarts, as JSON."
+  @doc "Returns the JSON map of the part of `state` saved between restarts."
   @spec dump(t()) :: map()
   def dump(state) do
     %{
@@ -116,7 +116,7 @@ defmodule Wardrik.Chat.Replies.State do
   end
 
   @doc """
-  Restores the state from `dump/1`'s result, as version `vsn` saved it.
+  Restores the state from a `dump/1` result that version `vsn` saved.
 
   Version 2 kept no askers and no progress, version 3 no suggested prompts, and version 4 no
   surfaces.

@@ -424,7 +424,7 @@ confirm "Delete #{ids.size} contacts? This can't be undone.", phrase: "DELETE"
 </TabItem>
 </Tabs>
 
-Your app's own approval screen sends the phrase that the person typed with the approval, as
+Your app's own approval screen sends the phrase that the person typed with the approval, in
 `phrase`. If the phrase is missing or wrong, the approval returns `400` with a message that gives
 the phrase. The interrupt's `phrase` field holds it.
 
@@ -507,7 +507,7 @@ Outside Rails, call `client.with_policies("crm/delete_subscriber" => SubscriberD
 </TabItem>
 </Tabs>
 
-A pattern names calls as the agent's policy names them, so `crm/delete_*` matches every tool of the
+A pattern uses the tool names of the agent's policy, so `crm/delete_*` matches every tool of the
 `crm` server whose name starts with `delete_`. The context's `name` is the held call's name, such as
 `crm/delete_subscriber`, and its `metadata`, `agent` and `user` are the held call's.
 

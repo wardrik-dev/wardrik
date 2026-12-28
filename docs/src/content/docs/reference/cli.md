@@ -51,12 +51,12 @@ wardrik completion fish > ~/.config/fish/completions/wardrik.fish
 | --- | --- |
 | `pack install NAME\|PATH [--as NAME] [--prefix PREFIX] [--set KEY=VALUE] [--answers FILE] [--yes]` | installs a pack of agents from [wardrik-dev/packs](https://github.com/wardrik-dev/packs), or from a folder; see [Install a pack](/build/packs/) |
 
-`NAME` is a pack in the main branch of wardrik-dev/packs. `PATH` is a folder in the same format, and
-it contains a `/`, as `./my-pack` does. The command shows each agent's tools and triggers, what its
-policy lets it do without asking, and what the pack needs, and it asks before it changes anything.
-It then asks the pack's questions, each secret that the vault doesn't hold, and which MCP servers
-each account uses. `--set accounts.SLOT=SERVER,SERVER` answers an account. `--as` names the agent of
-a one-agent pack, and `--prefix` goes before the name of every agent.
+`NAME` is a pack in the main branch of wardrik-dev/packs. `PATH` is a folder in the same format,
+such as `./my-pack`. A `PATH` always contains a `/`. The command shows each agent's tools and
+triggers, what its policy lets it do without asking, and what the pack needs, and it asks before it
+changes anything. It then asks the pack's questions, each secret that the vault doesn't hold, and
+which MCP servers each account uses. `--set accounts.SLOT=SERVER,SERVER` answers an account. `--as`
+names the agent of a one-agent pack, and `--prefix` goes before the name of every agent.
 
 ```sh
 wardrik pack install release-watch
@@ -362,8 +362,8 @@ echo "$ANTHROPIC_API_KEY" | wardrik vault put ANTHROPIC_API_KEY --for api_key --
 | `token revoke ID` | revokes a token immediately |
 | `password` | sets the admin's password, asked for or read from stdin; the last one stops working at once |
 
-- `--subject` is a user, as `user:acme/@ana`, an agent, as `agent:triage` or
-  `agent:growth/triage`, or an app, as `app:shop-customers`. An app token acts for the people of
+- `--subject` is a user (`user:acme/@ana`), an agent (`agent:triage` or
+  `agent:growth/triage`) or an app (`app:shop-customers`). An app token acts for the people of
   its org. See [App tokens](/run/orgs/#app-tokens-act-for-your-own-users).
 - `--groups` sets groups for [bindings](/reference/config/#roles-and-bindings) to match.
 - `--expires` takes `s`, `m`, `h` or `d`; default `30d`.
@@ -378,10 +378,10 @@ wardrik token revoke mzxw6ytboi
 
 | Command | Does |
 | --- | --- |
-| `person export PERSON [-o FILE]` | writes everything the deployment holds about a person, as lines of JSON |
+| `person export PERSON [-o FILE]` | writes everything the deployment holds about a person, one JSON object per line |
 | `person erase PERSON` | deletes everything the deployment holds about a person, and says what it kept and why |
 
-- `PERSON` is a person in an org, as `acme/@ana`.
+- `PERSON` is a person in an org, such as `acme/@ana`.
 - Without `-o`, `person export` writes to standard output. With `-o`, it writes the file only once
   the export is whole.
 - `person erase` asks for no confirmation. Run it again to check that nothing of the person is
@@ -409,11 +409,11 @@ wardrik person erase acme/@ana
 | `status` | prints the URL, and the agent count per node |
 | `web [AGENT]` | opens the [dashboard](/run/dashboard/)'s chat in your browser, signed in, with AGENT if given; `--print` only prints the link |
 | `reload [AGENT...]` | rereads agent files on every node |
-| `config show` | shows the [settings](/run/dashboard/#change-settings) saved while the daemon runs, as JSON |
+| `config show` | shows the [settings](/run/dashboard/#change-settings) saved while the daemon runs, in JSON |
 | `config save FILE` | replaces the saved settings with those in FILE. Wardrik applies changed `models` settings while it runs, and restarts to use any other |
 | `dump [FILE]` | copies everything the store holds to FILE, or to standard output, while the daemon runs or is stopped; only the admin can |
 | `restore FILE` | fills an empty store from a dump, while the daemon is stopped; `-` reads standard input |
-| `audit [--limit N] [--before N]` | prints the audit log, newest first, 100 entries at a time. An entry is a change, or a call that someone approved or denied. The WHO column names the person, and any app token that acted for them, as `shop-customers/@cust_42 via app:mzxw6ytboi`; the last line gives the command that prints the older ones |
+| `audit [--limit N] [--before N]` | prints the audit log, newest first, 100 entries at a time. An entry is a change, or a call that someone approved or denied. The WHO column names the person, and any app token that acted for them, such as `shop-customers/@cust_42 via app:mzxw6ytboi`; the last line gives the command that prints the older ones |
 | `failure KEY` | prints a failure that had no plain words, by the key its message gave, such as `fail_k3m9q2x7v4bnq5r`, for an hour after it happened |
 | `uninstall [--purge] [--yes]` | stops the daemon and removes what install.sh installed; keeps the config, keys and store unless `--purge` |
 

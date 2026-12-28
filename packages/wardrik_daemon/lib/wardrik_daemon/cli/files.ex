@@ -17,7 +17,7 @@ defmodule WardrikDaemon.CLI.Files do
         arguments: "AGENT [GLOB]",
         count: {1, :any},
         summary: "an agent's files, newest first",
-        details: ["GLOB, as skills/**, lists only the paths it matches."],
+        details: ["GLOB, such as skills/**, lists only the paths it matches."],
         run: &list/3
       },
       %Command{

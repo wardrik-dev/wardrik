@@ -14,14 +14,13 @@ defmodule WardrikDaemon.OwnedChannels do
           "domains" => %{"acme.com" => "acme"}
         })
 
-    * An org's channel serves its agents. The deployment's serves every org's, as a channel that
-      `config.yaml` gives to `"*"` does.
+    * An org's channel serves its agents. The deployment's channel serves every org's agents.
     * It takes the options of a channel in `config.yaml`. See `WardrikDaemon.Config.Channels`.
     * `token`, `signing_secret`, `app_token` and `client_secret` name secrets that the owner holds,
       in place of their values. The channel reads each one when it uses it, so a new secret takes
       effect at once.
     * An org's channel maps email domains and members only to that org.
-    * A channel's name is in its address, as `/v1/channels/support/events`, so one name is one
+    * A channel's name is in its address, such as `/v1/channels/support/events`, so one name is one
       channel in the whole deployment.
     * Saving a channel starts it on every node, and saving it again starts it again with what was
       saved. Removing it stops it. A channel that an agent lists in its `channels` isn't removed.
@@ -134,8 +133,8 @@ defmodule WardrikDaemon.OwnedChannels do
   end
 
   @doc """
-  Returns the saved channels as Wardrik's `:added_channels` takes them. A channel that no longer
-  reads is logged and left out.
+  Returns the saved channels in the shape of Wardrik's `:added_channels` option. A channel that no
+  longer reads is logged and left out.
   """
   @spec list_started(place()) :: [{String.t(), {module(), keyword()}}]
   def list_started(place) do

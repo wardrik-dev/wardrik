@@ -31,8 +31,7 @@ module Wardrik
       Wardrik.config.logger = Rails.logger
     end
 
-    # Copies the log to standard output in development, as `rails server` does, so that `bin/tools`
-    # shows each call.
+    # Copies the log to standard output in development so that `bin/tools` shows each call.
     #
     # @api private
     def self.log_to_stdout

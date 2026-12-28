@@ -12,7 +12,7 @@ defmodule Wardrik.Workspace.Knowledge do
     * The agent reads each owner's `AGENTS.md` before every turn. See
       `Wardrik.Workspace.Conventions`.
     * `knowledge_search` finds the other files that best answer a question, and `knowledge_read`
-      reads one. A file's path starts with its owner, as `acme/refunds.md`.
+      reads one. A file's path starts with its owner, such as `acme/refunds.md`.
     * A change reaches each agent on its next turn.
     * An agent whose owners have no files gets no tools and no added instructions.
     * The labels of the files an agent reads, such as `"outside"`, are added to its turn.
@@ -85,7 +85,7 @@ defmodule Wardrik.Workspace.Knowledge do
     Tool.new!(
       name: "knowledge_read",
       description: "Read a shared document whole, by the path knowledge_search returned.",
-      schema: [path: [type: :string, required: true, doc: "The document, as acme/refunds.md"]],
+      schema: [path: [type: :string, required: true, doc: "The path, such as acme/refunds.md"]],
       run: fn args, _context -> handle_read(opts, args.path) end,
       annotations: [read_only: true, idempotent: true]
     )

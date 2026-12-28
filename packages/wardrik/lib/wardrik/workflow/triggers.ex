@@ -19,10 +19,11 @@ defmodule Wardrik.Workflow.Triggers do
       `"0 9 * * 1-5"` or `"@daily"`, and an optional `timezone` that the expression is read in,
       the deployment's time zone unless set. A scheduled run's `event` is `{schedule: CRON}`.
     * `webhook` - starts a run for each request sent to the workflow's webhook URL that verifies.
-      `secret` names the signing secret, as `${NAME}`. `verify` is `shared` (default), `standard`
-      or `hmac`, with `header` and `prefix` as `Wardrik.Triggers.Trigger` describes them. With
-      `when`, an expression on `event`, only requests for which it's true start a run. A webhook
-      run's `event` is the request's JSON body, and what its agent steps are asked is labeled
+      `secret` names the signing secret in the form `${NAME}`. `verify` is `shared` (default),
+      `standard` or `hmac`. With `hmac`, the webhook also takes `header` and `prefix`. See
+      `Wardrik.Triggers.Trigger`.
+      With `when`, an expression on `event`, only requests for which it's true start a run. A
+      webhook run's `event` is the request's JSON body, and what its agent steps are asked is labeled
       `outside`.
 
   Runs that these start take each input's default, so every required input needs a `default`.
@@ -35,9 +36,9 @@ defmodule Wardrik.Workflow.Triggers do
   @webhook_keys ["secret", "verify", "header", "prefix", "when"]
 
   @doc """
-  Reads `schedule` and `webhook` from the fields of `on`. Returns the fields of each trigger, as
-  `Wardrik.Triggers.Trigger.decode/2` reads them, named `schedule-1`, `schedule-2`, ... and
-  `webhook`.
+  Reads `schedule` and `webhook` from the fields of `on`. Returns the fields that
+  `Wardrik.Triggers.Trigger.decode/2` reads for each trigger, named `schedule-1`, `schedule-2`, ...
+  and `webhook`.
   """
   @spec decode(map()) :: {:ok, [map()]} | {:error, String.t()}
   def decode(on) do
@@ -75,7 +76,7 @@ defmodule Wardrik.Workflow.Triggers do
   end
 
   defp decode_schedules(_schedules),
-    do: {:error, "on.schedule is a list, as [{cron: \"0 9 * * *\"}]"}
+    do: {:error, "on.schedule is a list, such as [{cron: \"0 9 * * *\"}]"}
 
   defp reverse_decoded({:ok, decoded}), do: {:ok, Enum.reverse(decoded)}
   defp reverse_decoded(error), do: error
@@ -98,7 +99,7 @@ defmodule Wardrik.Workflow.Triggers do
   end
 
   defp decode_schedule(_schedule, index),
-    do: {:error, "on.schedule[#{index - 1}] has a cron expression, as cron: \"0 9 * * *\""}
+    do: {:error, "on.schedule[#{index - 1}] has a cron expression, such as cron: \"0 9 * * *\""}
 
   defp decode_webhook(nil), do: {:ok, []}
 
@@ -111,7 +112,7 @@ defmodule Wardrik.Workflow.Triggers do
   end
 
   defp decode_webhook(_webhook),
-    do: {:error, "on.webhook is a map with secret, as secret: ${WEBHOOK_SECRET}"}
+    do: {:error, "on.webhook is a map with secret, such as secret: ${WEBHOOK_SECRET}"}
 
   defp check(fields, where) do
     case Trigger.decode(fields) do

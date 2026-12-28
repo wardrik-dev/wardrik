@@ -12,9 +12,9 @@ defmodule Wardrik.EventLog.Tail do
   Streams `{event, cursor}` after the cursor `:after`, of the `:types` given or `:all`. With `nil`
   for `:after`, starts at what's written next.
 
-  An event that arrives right after the last one passed on is passed on as it came, without a read.
-  The log is read from the last one passed on after a gap, as when another node wrote to the log,
-  and when a later event arrived before this one.
+  An event that arrives right after the last one passed on is passed on as it came, without a
+  read. The log is read from the last one passed on after a gap, for example when another node
+  wrote to the log, and when a later event arrived before this one.
 
       Wardrik.EventLog.Tail.stream(settings, ["agt_1"], after: nil, types: :all)
   """

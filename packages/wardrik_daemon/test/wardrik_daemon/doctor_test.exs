@@ -123,9 +123,9 @@ defmodule WardrikDaemon.DoctorTest do
 
     assert find_check(run(context.env), "saved") == [
              {:fail,
-              "acme.old can't start, as its saved state can't be read: #{why}. Define it again to start it over: `wardrik reload` does for agents in agents/."},
+              "acme.old can't start because its saved state can't be read: #{why}. Define the agent again to start it over. For an agent in agents/, run `wardrik reload`."},
              {:fail,
-              "Older (acme.older) can't start, as its saved state can't be read: #{why}. Define it again to start it over: `wardrik reload` does for agents in agents/."}
+              "Older (acme.older) can't start because its saved state can't be read: #{why}. Define the agent again to start it over. For an agent in agents/, run `wardrik reload`."}
            ]
 
     Req.Test.stub(__MODULE__, &Req.Test.json(&1, %{"agents" => [], "next" => nil}))
@@ -470,7 +470,11 @@ defmodule WardrikDaemon.DoctorTest do
 
     write(context, "config.yaml", "org: acme\nbase_url: http://other.test\n" <> oauth)
 
-    assert [{:fail, "http://other.test answered 404, not as this daemon does" <> _}] =
+    assert [
+             {:fail,
+              "http://other.test/v1/openapi.json answered 404, not with this daemon's OpenAPI document" <>
+                _}
+           ] =
              find_check(run(context.env), "oauth")
   end
 
@@ -543,7 +547,9 @@ defmodule WardrikDaemon.DoctorTest do
     assert Enum.any?(agents, fn {:fail, why} -> why =~ "odd.md" end)
     assert Enum.any?(agents, fn {:fail, why} -> why =~ ~s(far.md: is in the org "globex") end)
 
-    assert {:fail, "lost.md: workspace.shared.team: names no agent of acme, as agent:NAME"} in agents
+    assert {:fail,
+            "lost.md: workspace.shared.team: names no agent of acme. Name an agent of acme as agent:NAME, such as agent:runbooks."} in agents
+
     assert Enum.any?(agents, fn {:fail, why} -> why =~ "never.md: A trigger doesn't read" end)
     refute Enum.any?(agents, fn {:fail, why} -> why =~ "daily.md" end)
 

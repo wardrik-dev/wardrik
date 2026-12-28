@@ -64,7 +64,7 @@ defmodule WardrikDaemon.ConfigEditor do
 
   @doc """
   Saves `settings` in place of those saved before, and has every node use them if they changed.
-  Returns the settings as `read/2` does.
+  Returns the settings in the shape of `read/2`'s answer.
   """
   @spec save(t(), Scope.t(), settings: SavedConfig.settings(), schema: map()) ::
           {:ok, map()} | {:error, Error.t()}

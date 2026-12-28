@@ -1,13 +1,13 @@
 defmodule WardrikWeb.Drafts do
   @moduledoc """
-  The answers an agent is writing, as markdown, or what the agent is doing while it writes none.
+  The answers an agent is writing in markdown, or what the agent is doing while it writes none.
 
   A page shows it under `WardrikWeb.Timeline.timeline/1`, with the ID `"drafts"`:
 
       <.live_component module={WardrikWeb.Drafts} id="drafts" chat={true} doing={@read["activity"]} />
 
     * `:chat` - whether to leave out the header. Defaults to `false`.
-    * `:doing` - the agent's activity while a run goes, as `agent.read` gives it. Optional.
+    * `:doing` - the agent's activity while a run goes, from `agent.read`. Optional.
 
   `WardrikWeb.Timeline.add_draft/2` updates it. It's a LiveComponent so that new text updates only
   this element. An update to the page itself makes the browser walk every element of the timeline.

@@ -18,7 +18,7 @@ defmodule WardrikDaemon.Cluster do
         dns: wardrik.internal
         size: 3
 
-  `WARDRIK_NODE` says which node this one is, as `wardrik start --node a` sets it.
+  `WARDRIK_NODE` says which node this one is. `wardrik start --node a` sets it.
 
     * A short name is one of several nodes on this machine. Node `a` runs as
       `wardrik_a@localhost`, with a store and logs of its own under `nodes/a/`. The nodes share
@@ -72,7 +72,7 @@ defmodule WardrikDaemon.Cluster do
         {:ok, %__MODULE__{dns: dns, size: size}}
 
       {nil, dns, nil} when is_binary(dns) ->
-        {:error, "cluster.size: is required with dns, as the number of nodes"}
+        {:error, "cluster.size: is required with dns. Set it to the number of nodes."}
 
       _neither ->
         {:error, "cluster: holds nodes, or dns and size"}
@@ -92,7 +92,7 @@ defmodule WardrikDaemon.Cluster do
   end
 
   @doc """
-  Returns the node `name` names, as `WARDRIK_NODE` or `cluster.nodes` gives it.
+  Returns the node `name` names. `WARDRIK_NODE` or `cluster.nodes` gives the name.
 
       :wardrik_a@localhost = WardrikDaemon.Cluster.node_name("a")
       :wardrik@box1 = WardrikDaemon.Cluster.node_name("wardrik@box1")

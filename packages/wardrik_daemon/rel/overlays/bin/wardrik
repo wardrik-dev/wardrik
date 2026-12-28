@@ -1,8 +1,8 @@
 #!/bin/sh
 # The command you run, also as rik. serve, start, stop, restart, pid, logs, service and uninstall
 # run here; every other command is the CLI, which reaches the daemon over its HTTP API. serve,
-# start, stop, restart, pid, logs and service take --node NAME, the node of a cluster they act on,
-# as WARDRIK_NODE sets it.
+# start, stop, restart, pid, logs and service take --node NAME, the node of a cluster they act on.
+# WARDRIK_NODE sets the same value.
 set -e
 
 readlink_f () {
@@ -49,7 +49,7 @@ case "${1:-}" in
     while [ $# -gt 0 ]; do
       case "$1" in
         --node)
-          WARDRIK_NODE="${2:?"--node takes a node's name, as cluster.nodes names it"}"
+          WARDRIK_NODE="${2:?"--node takes a node's name from cluster.nodes"}"
           shift 2
           ;;
         --node=*)
@@ -139,7 +139,7 @@ case "${1:-help}" in
       start_daemon
     elif [ "$pid" = "$(service_pid)" ]; then
       systemctl --user restart "$service"
-      echo "Wardrik is starting again, as the service $service. See what it logs with: journalctl --user -u $service"
+      echo "The daemon is starting again as the service $service. See what it logs with: journalctl --user -u $service"
     else
       stop_daemon "$pid"
       start_daemon

@@ -8,9 +8,9 @@ defmodule Wardrik.EventLog.Log.Gallop do
   greatest key. If every event was dropped, returns the last dropped one's.
 
   The search reads one key at a time: it doubles its step until a number has no event, then halves
-  the gap. It starts from the last event this node kept in the log, as the table `heads` holds
-  it, so a log this node writes to takes two reads, however long it is. Another node may have
-  written after it, as when an agent moves, so the search still reads on from there.
+  the gap. It starts from the last event this node kept in the log, which the table `heads`
+  holds, so a log this node writes to takes two reads, however long it is. Another node may have
+  written after it, for example when an agent moves, so the search still reads on from there.
   """
   @spec last(Wardrik.Store.t(), Wardrik.EventLog.log(), :ets.table()) :: non_neg_integer()
   def last(store, log, heads) do

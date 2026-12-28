@@ -1,8 +1,8 @@
 defmodule Wardrik.Operations.Secrets do
   @moduledoc false
 
-  # An owner's secrets, sealed in the vault. The owner is the vault's principal ID, as the caller
-  # names it: Wardrik never reads it.
+  # An owner's secrets, sealed in the vault. The owner is the principal ID that the caller gives
+  # the vault, and Wardrik never reads it.
 
   alias Wardrik.Error
   alias Wardrik.Operations.Changes
@@ -51,7 +51,7 @@ defmodule Wardrik.Operations.Secrets do
     end
   end
 
-  @doc "Removes the owner's secret. Removing none answers as removing one does."
+  @doc "Removes the owner's secret. Returns `{:ok, nil}`, even when the owner has no such secret."
   @spec delete(Scope.t(), map()) :: {:ok, nil} | {:error, Error.t()}
   def delete(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name}) do
     with :ok <- sealing(wardrik) do

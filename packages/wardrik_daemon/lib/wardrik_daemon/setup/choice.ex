@@ -2,9 +2,9 @@ defmodule WardrikDaemon.Setup.Choice do
   @moduledoc """
   A question a setup step asks with one answer out of several.
 
-    * `:key` - required. Names it for `--set` and `--answers`, as `approvals`.
+    * `:key` - required. Names it for `--set` and `--answers`, such as `approvals`.
     * `:label` - required. What's asked.
-    * `:options` - required. Each answer and what it means, as `{"balanced", "Balanced: ..."}`.
+    * `:options` - required. Each answer and what it means, such as `{"balanced", "Balanced: ..."}`.
     * `:default` - required. The answer on Enter, and without a terminal where none is given.
   """
 

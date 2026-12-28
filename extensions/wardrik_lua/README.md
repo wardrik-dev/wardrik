@@ -66,8 +66,7 @@ end
 return lines
 ```
 
-- Each call goes through the agent's middleware, so its policy decides each one as it decides
-  the model's calls.
+- Each call goes through the agent's middleware, so the agent's policy decides each one.
 - A call returns what the tool answers, decoded from JSON, or raises its error. `pcall` catches
   it.
 - A call that needs a person's approval fails inside Lua. The model makes that call on its own.

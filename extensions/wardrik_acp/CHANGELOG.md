@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The package description and the `:harnesses` and `:checkouts` option docs read more plainly.
+
 ## 0.1.1 (2026-12-23)
 
 - A task resumed after a restart says that the deployment restarted.

@@ -14,7 +14,7 @@ export WARDRIK_URL=http://127.0.0.1:4747
 curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
-- One variable can carry both the URL and the token, as `DATABASE_URL` does for a database:
+- One variable can carry both the URL and the token:
 
   ```sh
   export WARDRIK_URL=https://wdk_...@agents.example.com
@@ -100,8 +100,8 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
 
 Each agent is listed once. `display_name` is its name for people to read: its definition's
 `display_name`, or else its name. It has `id`, `description`, `model`, `status`, `pending`, `node`,
-`next_run` and `spent_today`, as [Read an agent](#read-an-agent) describes them, with these
-differences:
+`next_run` and `spent_today`. These fields are the same as in [Read an agent](#read-an-agent), with
+these differences:
 
 - `status` is the most pressing status of the agent's conversations: `unreadable`, then `parked`,
   `running`, `idle` and `asleep`.
@@ -178,7 +178,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WARDRIK_TO
 | `crashed_at` | string | while `crashed`, when the agent last crashed |
 | `node` | string or null | the node the agent runs on; `null` while it is asleep |
 | `pending` | integer | messages queued behind the current one |
-| `activity` | object | what the agent is doing, as [`activity`](/reference/events/#shared-types) describes |
+| `activity` | object | what the agent is doing; see [`activity`](/reference/events/#shared-types) |
 | `interrupts` | array | calls pending approval |
 | `cursor` | string | the current position in the agent's event log; pass it as `after` to read later events |
 | `next_run` | string or null | when the agent's next clock trigger runs |
@@ -226,7 +226,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/definition -H "Authorization: Bearer 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `definition` | object | the definition, as it was sent |
+| `definition` | object | the definition that was sent |
 | `source` | string | `config` means that an [agent file](/reference/agent-files/) declares the agent, and only the file can change it. `runtime` means that the agent was defined through the API |
 | `missing` | array | configured tools that are unavailable, such as tools from a disconnected MCP server |
 | `next_runs` | object | when each trigger runs next, by trigger name; `null` for a webhook trigger |
@@ -374,7 +374,7 @@ Queues a message for the agent. Returns `202`.
 | --- | --- | --- |
 | `content` | string | the text |
 | `parts` | array | the text as parts, in place of `content` |
-| `call` | object | a tool call for the agent to make itself, in place of `content`: `tool`, the tool's name as policies write it, and its `arguments` |
+| `call` | object | a tool call for the agent to make itself, in place of `content`: `tool`, the tool's name in policies, and its `arguments` |
 | `id` | string | a message ID that you choose; the agent ignores a message with the ID of one of its last 100 |
 | `context` | string | what your app knows about what the person is doing, such as the page they are on; the agent reads it after the message, and the conversation and its title show only the message |
 | `metadata` | object | data that your app attaches for its own tools, such as the ID of the person's account; the model doesn't read it, and a tool worker gets it with each call in the run that the message starts |
@@ -390,9 +390,9 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/messages -H "Authorization: Bearer $W
 
 Read the reply from the [events](#read-events) after `cursor`.
 
-To send a message again safely, such as after a `503` or a lost connection, use the same `id`. The
-response has the `cursor` from before the first message, so you can still read its reply.
-The TypeScript, Python and Ruby SDKs send a request again by themselves after a `503` with a
+To send a message again safely, for example after a `503` or a lost connection, use the same `id`.
+The response has the `cursor` from before the first message, so you can still read its reply. The
+TypeScript, Python and Ruby SDKs send a request again by themselves after a `503` with a
 `Retry-After` header, up to 2 times, and a message keeps its `id`.
 
 A message with `call` makes one tool call without the agent's model. The agent's policy decides
@@ -570,7 +570,7 @@ Only a device sign-in includes `code`.
 
 `GET /v1/events`
 
-Returns agents' [events](/reference/events/), as a JSON page or a server-sent event stream.
+Returns agents' [events](/reference/events/) in a JSON page or a server-sent event stream.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -675,7 +675,7 @@ change:
 - `items`: the items that changed, whole. Show each one in place of the item with the same `id`, or
   after the others if it's new.
 - `cleared`: `true` where the conversation was cleared. The items before it are gone.
-- `delta`: a piece of text that the model streams, as `message`, the message's ID, and `text`. The
+- `delta`: a piece of text that the model streams. It has `message`, the message's ID, and `text`. The
   run holds the whole text once the step ends.
 
 The events carry no cursor. When the stream drops, open it again for a fresh page.
@@ -833,7 +833,7 @@ Sends a webhook request to the agent's webhook trigger. Returns `202`.
 - The body can be any content type. Wardrik passes the body and headers to the agent as sent.
 - A repeated request sends only one message.
 - The route returns `404` if the trigger doesn't exist or the secret doesn't match. It returns
-  `503` when the sender should retry later, such as while the trigger is paused.
+  `503` when the sender should retry later, for example while the trigger is paused.
 
 ```sh
 curl $WARDRIK_URL/v1/hooks/agt_01JF8X5RQ2/issues \
@@ -1014,7 +1014,7 @@ curl $WARDRIK_URL/v1/deployment/activity -H "Authorization: Bearer $WARDRIK_TOKE
 
 - `busy` is `true` while an agent answers a message, runs a tool, or has messages queued. An
   agent that waits for a person isn't busy.
-- `since` is when what a running agent does last changed, such as when the last answer finished.
+- `since` is when what a running agent does last changed, for example when the last answer finished.
   It is `null` when no agent runs.
 - `next_at` is the earliest time that work is due: a trigger's next run, or the time when an
   agent stops waiting for a person who hasn't answered. It is `null` when nothing is due. Work
@@ -1272,7 +1272,7 @@ curl $WARDRIK_URL/v1/owners/acme/servers -H "Authorization: Bearer $WARDRIK_TOKE
              {"owner": "deployment", "name": "github", "source": "config", "url": "https://api.githubcopilot.com/mcp/", "auth": "oauth"}]}
 ```
 
-`settings` is what a runtime server was saved with, in the form that
+`settings` is what a runtime server was saved with, in the fields that
 [Save a server](#save-a-server) takes. A server saved before Wardrik kept its settings has only
 its `url`, and `auth` where Wardrik can tell it.
 
@@ -1378,7 +1378,7 @@ Completes a browser sign-in with the code from its page. Five wrong codes cancel
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `code` | string, required | the code, as `BCDF-GHJK` |
+| `code` | string, required | the code, such as `BCDF-GHJK` |
 
 ```sh
 curl $WARDRIK_URL/v1/connections/linear/pair -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -1537,7 +1537,7 @@ The request waits while the setup runs, which can take a few minutes. It needs t
 curl -X POST $WARDRIK_URL/v1/owners/acme/computers/app/prepare -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
-The request returns the computer, as [List computers](#list-computers) shows it.
+The request returns the computer in the shape that [List computers](#list-computers) shows.
 
 ### Remove a computer
 
@@ -1593,8 +1593,8 @@ in the configuration has the same name, the request returns `409`.
 | `read_only` | array of strings | operations that change nothing, beyond `GET`s |
 | `idempotent` | array of strings | operations that are safe to repeat, beyond `GET`, `PUT` and `DELETE` |
 | `timeout` | number | the longest a call may run, in seconds; default `30` |
-| `max_result_bytes` | integer | the most bytes of an answer that the model reads, as JSON; default `131072` |
-| `max_schema_bytes` | integer | the size, as JSON, that each tool's schema is cut to where possible; default `16384` |
+| `max_result_bytes` | integer | the most bytes of an answer's JSON that the model reads; default `131072` |
+| `max_schema_bytes` | integer | the JSON size that each tool's schema is cut to where possible; default `16384` |
 | `trusted` | boolean | `true` leaves the `outside` label off the API's results |
 
 ```sh
@@ -1663,7 +1663,7 @@ secrets for the owner first. A name that `config.yaml` or another owner uses ret
 | `client_secret` | string | the name of the owner's secret that holds the app's client secret, sealed for `client_secret` |
 | `redirect_uri` | string | where Slack sends someone once they've added the app |
 | `domains` | object | the org each email domain's members are users in. An org's app maps only to that org |
-| `members` | object | the user each member acts as, by member ID, as `user:acme/@ana`. An org's app maps only to people in that org |
+| `members` | object | the user each member acts as, by member ID, such as `user:acme/@ana`. An org's app maps only to people in that org |
 | `direct` | string or object | the agent that answers direct messages, or `{"agent": NAME, "per": "member"}` |
 | `prompts` | array of strings | the prompts suggested when a member starts a conversation with the app |
 | `offering`, `deciding` | string | what a room with no agent, and a member who may not decide, are told |
@@ -1709,7 +1709,7 @@ matches.
 
 `GET /v1/owners/{owner}/knowledge/file?path=PATH`
 
-Returns `file`, as the list has it, and its `content`. Returns `404` if there's no file at the path.
+Returns `file` with the fields that the list gives, and its `content`. Returns `404` if there's no file at the path.
 
 ### Search shared files
 
@@ -1785,7 +1785,7 @@ the policy apply the new version from their next turn. No reload is needed.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `policy` | object, required | `allow`, `ask`, `deny`, `default`, `budget` and `judge`, as a policy file holds them |
+| `policy` | object, required | `allow`, `ask`, `deny`, `default`, `budget` and `judge`, in the shape of a policy file |
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/owners/acme/policies/coding -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -1865,7 +1865,7 @@ started keep the version that they started with.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `workflow` | object, required | `name`, `on`, `env` and `jobs`, as a workflow file holds them. You can leave out `name`, because the name in the path is used. |
+| `workflow` | object, required | `name`, `on`, `env` and `jobs`, in the shape of a workflow file. You can leave out `name`, because the name in the path is used. |
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/owners/acme/workflows/fix-issue -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -1942,7 +1942,7 @@ Returns the run with each job, listed after the jobs that it needs, and each ste
 entry for each combination in `instances`, each with its `matrix` values.
 
 Each step has `started_at` and `finished_at`. An agent step has `usage`, the tokens and cost of the
-agent's runs, as `input_tokens`, `output_tokens` and `micro_usd`. Other steps have `null`.
+agent's runs. `usage` has `input_tokens`, `output_tokens` and `micro_usd`. Other steps have `null`.
 
 Each job also has its `name`, the IDs of the jobs that it `needs`, and its `send_back`, with `to`
 and `max_iterations`, or `null`. When a send-back runs the job again, its `sent_back` holds `from`,
@@ -1974,12 +1974,12 @@ Each entry of `jobs` describes one job of the newest run's workflow:
 | `runs` and `success` | How many times the job ran to success or failure, and how many times it succeeded. |
 | `duration_ms` | How long the job took. |
 | `sent_back` | In how many runs a send-back ran the job again. |
-| `iterations` | How many times the job ran in one run, counting its first run, as `p50` and `p95`. |
+| `iterations` | The `p50` and `p95` of how many times the job ran in one run, counting its first run. |
 | `steps` | Each step of the job, with `runs`, `success`, `duration_ms` and `usage`. |
 
-A step's `usage` adds up the tokens and cost of an agent step's runs, as `input_tokens`,
-`output_tokens` and `micro_usd`. It is `null` for a `run:` step. For a job with a matrix, the
-steps of every combination count together.
+A step's `usage` adds up the tokens and cost of an agent step's runs in three fields:
+`input_tokens`, `output_tokens` and `micro_usd`. It is `null` for a `run:` step. For a job with a
+matrix, the steps of every combination count together.
 
 ```sh
 curl "$WARDRIK_URL/v1/owners/acme/workflows/fix-issue/stats" \
@@ -2034,8 +2034,8 @@ suggestion has a title, a reason with the evidence, and steps. Each step is an o
 input. Every agent can make a suggestion to the person or org that it works for with its tool
 `suggest`. A person accepts or declines each suggestion.
 
-- Accepting a suggestion runs its steps in order, as the person who accepts it. In a step's input,
-  the owner `me` is the suggestion's owner.
+- Accepting a suggestion runs its steps in order, acting as the person who accepts it. In a step's
+  input, the owner `me` is the suggestion's owner.
 - Before any step runs, Wardrik checks that the person may run every step. If the person may not
   run one step, no step runs, and the suggestion stays open.
 - If a step fails, the steps after it don't run, and the steps before it stay done. The
@@ -2096,7 +2096,7 @@ it, or the agent that acts for the caller.
 
 `POST /v1/owners/{owner}/suggestions/{name}/accept`
 
-Accepts an open suggestion and runs its steps, as described at the start of this section. Returns
+Accepts an open suggestion and runs its steps. The start of this section describes how. Returns
 the suggestion with `status` `accepted`, or `failed` when a step failed. If the caller may not run
 a step, the request returns that step's error, such as `403`, and the suggestion stays open. A
 suggestion that isn't open returns `409`.
@@ -2234,7 +2234,7 @@ under `missing`, with the names to add.
 Shows what installing the pack would do, and saves nothing. The answer lists these things:
 
 - the agents, with their tools, triggers and policy;
-- the workflows, as the pack writes them;
+- each workflow's name and the definition that the pack holds;
 - each policy's rules and budget;
 - what the pack needs;
 - what installing would save;
@@ -2281,7 +2281,7 @@ curl $WARDRIK_URL/v1/owners/acme/packs/preview -H "Authorization: Bearer $WARDRI
 
 `POST /v1/owners/{owner}/packs`
 
-Installs the pack for the owner. Wardrik saves each part with its own request, as the caller.
+Installs the pack for the owner. Wardrik saves each part with its own request, acting as the caller.
 The caller needs the same permissions that saving each part by hand needs. Wardrik saves the
 parts in this order:
 
@@ -2342,8 +2342,8 @@ curl $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN"
 
 `PUT /v1/config`
 
-Replaces the saved settings, so send every setting you want to keep. Returns the settings as
-`GET /v1/config` does.
+Replaces the saved settings, so send every setting you want to keep. Returns the settings in
+the shape of `GET /v1/config`.
 
 | Field | Settings |
 | --- | --- |
@@ -2407,9 +2407,9 @@ curl $WARDRIK_URL/v1/health -H "Authorization: Bearer $WARDRIK_TOKEN"
 
 `GET /v1/dump`
 
-Streams everything the store holds, as lines of JSON. Only the admin can call it. `wardrik dump`
-uses it, and [`wardrik restore`](/run/upgrade-and-back-up/#back-up) reads the result. The last line
-is `{"end": true}`. If that line is missing, the dump isn't whole.
+Streams everything that the store holds. Each line is a JSON object. Only the admin can call it.
+`wardrik dump` uses it, and [`wardrik restore`](/run/upgrade-and-back-up/#back-up) reads the result.
+The last line is `{"end": true}`. If that line is missing, the dump isn't whole.
 
 ```sh
 curl $WARDRIK_URL/v1/dump -H "Authorization: Bearer $WARDRIK_TOKEN" -o wardrik.dump
@@ -2427,9 +2427,9 @@ these routes.
 
 `GET /v1/owners/{owner}/data`
 
-Streams what the deployment holds about the person, as lines of JSON. The first line names the
-person and the time of the export, and the last line is `{"end": true}`. If that line is missing,
-the export isn't whole. Each line between has a `type`:
+Streams what the deployment holds about the person. Each line is a JSON object. The first line names
+the person and the time of the export, and the last line is `{"end": true}`. If that line is
+missing, the export isn't whole. Each line between has a `type`:
 
 | `type` | What the line holds |
 | --- | --- |
@@ -2594,7 +2594,7 @@ curl "$WARDRIK_URL/v1/docs?query=triggers" -H "Authorization: Bearer $WARDRIK_TO
 
 `GET /v1/docs/page?url=URL`
 
-Returns the page at a URL that a search returned, as Markdown. Returns `404` for any other URL.
+Returns the Markdown of the page at a URL that a search returned. Returns `404` for any other URL.
 
 ```sh
 curl "$WARDRIK_URL/v1/docs/page?url=https://docs.wardrik.tech/build/triggers/" \
@@ -2609,12 +2609,12 @@ curl "$WARDRIK_URL/v1/docs/page?url=https://docs.wardrik.tech/build/triggers/" \
 
 `GET /v1/workers` accepts outbound WebSocket connections from tool workers. See [Tools in your app](/build/tool-workers/).
 
-- Messages are JSON-RPC 2.0, one per text frame, as MCP `2025-06-18`.
+- Messages follow MCP `2025-06-18`. Each message is JSON-RPC 2.0, one per text frame.
 - Wardrik is the client. It sends `initialize`, `tools/list`, `tools/call` and `notifications/cancelled`.
 - A call's `_meta` has the calling `agent` and an `idempotencyKey`. Return `_meta.costUsd` to report cost.
 - A call's `_meta.principal` names the person the call acts for. A worker that connects with an
-  app token gets the person's ID in your app, as `cust_42`. A worker that connects with a `user:`
-  token gets the whole ID, as `acme/@ana`.
+  app token gets the person's ID in your app, such as `cust_42`. A worker that connects with a `user:`
+  token gets the whole ID, such as `acme/@ana`.
 - A worker that connects with an [app token](/run/orgs/#app-tokens-act-for-your-own-users) and no
   `Wardrik-User` header serves the agents of every person in the token's org, with no binding.
   This route is the only one that takes an app token without `Wardrik-User`. A worker that

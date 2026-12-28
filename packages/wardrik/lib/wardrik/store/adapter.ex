@@ -15,8 +15,8 @@ defmodule Wardrik.Store.Adapter do
       its spacing and key order may differ.
     * `c:lookup_many/2` and `c:entries/2` are optional. Implement them when batch reads are cheaper.
     * `c:last/3` is optional. Implement it when the adapter can find the greatest path under a
-      prefix in one read, as an ordered index can. Without it, the event log finds the end of a
-      log by reading one key at a time.
+      prefix in one read, such as with an ordered index. Without it, the event log finds the end of
+      a log by reading one key at a time.
   """
 
   @typedoc "The config the adapter's `new/1` built. Each callback gets it."
@@ -25,14 +25,14 @@ defmodule Wardrik.Store.Adapter do
   @doc "Returns the child that runs the adapter."
   @callback child_spec(config()) :: Supervisor.child_spec()
 
-  @doc "Writes `value` under `path`. Takes `:if_vsn` as `Wardrik.Store.put/4` does."
+  @doc "Writes `value` under `path`. Takes the `:if_vsn` option of `Wardrik.Store.put/4`."
   @callback put(config(), path :: String.t(), value :: String.t(), keyword()) ::
               {:ok, Wardrik.Store.vsn() | nil} | {:error, :conflict | term()}
 
   @doc "Returns `{value, vsn}` for `path`, or `nil`."
   @callback lookup(config(), path :: String.t()) :: {String.t(), Wardrik.Store.vsn()} | nil
 
-  @doc "Removes `path`. Returns `:ok` if it isn't there. Takes `:if_vsn` as `Wardrik.Store.delete/3` does."
+  @doc "Removes `path`. Returns `:ok` if it isn't there. Takes the `:if_vsn` option of `Wardrik.Store.delete/3`."
   @callback delete(config(), path :: String.t(), keyword()) :: :ok | {:error, :conflict | term()}
 
   @doc "Returns every path that starts with `prefix`."

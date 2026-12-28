@@ -17,7 +17,7 @@ defmodule WardrikDaemon.Config.Access do
     names: [
       type: {:list, :string},
       doc:
-        "The resources, exactly: agents by name, as `triage`, and the rest by ID. Every one " <>
+        "The resources, exactly: agents by name, such as `triage`, and the rest by ID. Every one " <>
           "unless set."
     ]
   ]
@@ -37,7 +37,7 @@ defmodule WardrikDaemon.Config.Access do
       type: {:list, {:custom, __MODULE__, :subject, []}},
       required: true,
       doc:
-        "Who it gives the role to: a user, as `user:acme/@ana`, `group:NAME`, or `agent:NAME` " <>
+        "Who it gives the role to: a user, such as `user:acme/@ana`; `group:NAME`; or `agent:NAME` " <>
           "for the agent of that name in the binding's org. In `deployment`, an agent is the " <>
           "deployment's own org's."
     ]
@@ -144,7 +144,7 @@ defmodule WardrikDaemon.Config.Access do
           home: String.t() | nil
         }
 
-  @doc "Returns the deployment's admin, as a principal ID."
+  @doc "Returns the deployment's admin as a principal ID."
   @spec admin() :: String.t()
   def admin, do: @admin
 

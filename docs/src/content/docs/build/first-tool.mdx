@@ -61,7 +61,7 @@ wardrik.tool({
   name: "post_status",
   description: "Open an incident on the public status page, with its first update.",
   input: z.object({
-    name: z.string().describe("The incident's title, as customers see it"),
+    name: z.string().describe("The incident's title that customers see"),
     status: z.enum(["investigating", "identified", "monitoring", "resolved"]),
     body: z.string().describe("The first update, in plain words"),
   }),
@@ -107,7 +107,7 @@ wardrik = Wardrik(name="statuspage")
 
 @wardrik.tool()
 def post_status(
-    name: Annotated[str, Field(description="The incident's title, as customers see it")],
+    name: Annotated[str, Field(description="The incident's title that customers see")],
     status: Literal["investigating", "identified", "monitoring", "resolved"],
     body: Annotated[str, Field(description="The first update, in plain words")],
 ) -> dict[str, Any]:
@@ -145,7 +145,7 @@ class PostStatus < Wardrik::Tool
 
   description "Open an incident on the public status page, with its first update."
   parameters type: "object", required: %w[name status body], additionalProperties: false, properties: {
-    name: {type: "string", description: "The incident's title, as customers see it"},
+    name: {type: "string", description: "The incident's title that customers see"},
     status: {type: "string", enum: %w[investigating identified monitoring resolved]},
     body: {type: "string", description: "The first update, in plain words"}
   }

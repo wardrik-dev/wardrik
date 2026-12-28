@@ -1,8 +1,8 @@
 defmodule Wardrik.Failure do
   @moduledoc """
-  A failure that had no plain words, as `Wardrik.Failures.get/2` reads it.
+  A failure that had no plain words, which `Wardrik.Failures.get/2` reads.
 
-    * `:key` - its key, as its message gave it.
+    * `:key` - its key from its message.
     * `:at` - when it happened.
     * `:reason` - its reason as text, shortened, with values that look like secrets removed.
   """

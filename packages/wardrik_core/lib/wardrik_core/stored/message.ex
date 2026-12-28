@@ -2,7 +2,7 @@ defmodule WardrikCore.Stored.Message do
   @moduledoc false
 
   # Keeps a conversation's messages as JSON that reads back the same, so the model is sent the
-  # same request after a restart. Parts are named as the protocol names them: `text`,
+  # same request after a restart. Parts have the protocol's names: `text`,
   # `reasoning`, `uri`, `blob`, `file`, and `provider_block` for a provider's own. What a
   # provider attaches, such as a thought signature, is kept with `WardrikCore.Stored.Term`.
 
@@ -29,7 +29,7 @@ defmodule WardrikCore.Stored.Message do
   @spec dump([Message.t()]) :: [Wardrik.Format.json()]
   def dump(messages) when is_list(messages), do: Enum.map(messages, &dump_message/1)
 
-  @doc "Reads messages back. Throws `{:unreadable, reason}`, as `WardrikCore.Stored.Term` does."
+  @doc "Reads messages back. Throws `{:unreadable, reason}` for a message it can't read."
   @spec load_messages([Wardrik.Format.json()]) :: [Message.t()]
   def load_messages(messages) when is_list(messages), do: Enum.map(messages, &read_message/1)
 
@@ -223,7 +223,7 @@ defmodule WardrikCore.Stored.Message do
   defp dump_tool_output(output), do: Term.json_round_trip(output)
 
   # Earlier releases stored what a tool answered under "other", with its atoms. Reads it with its
-  # atoms as strings, as it's stored now, so an agent saved then loads.
+  # atoms as strings, which is how it's stored now, so an agent saved then loads.
   defp take_old_tool_output(%{"$atom_keys" => %{"tool_output" => stored_output} = fields}) do
     old_tool_output =
       stored_output

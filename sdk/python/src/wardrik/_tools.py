@@ -44,7 +44,8 @@ class ToolContext:
     """The same each time the server runs this call. Pass it to whatever the tool changes."""
 
     id: str | None = None
-    """The call's ID. It stays the same when the call runs again, such as after a confirmation."""
+    """The call's ID. It stays the same when the call runs again, for example after a
+    confirmation."""
 
     name: str | None = None
     """The call's name: the tool's own name, or, in an app policy, the name of the call that the
@@ -56,8 +57,9 @@ class ToolContext:
     user: str | None = None
     """The person that the call acts for.
 
-    A worker that runs with an app token gets the ID that your app names with `user`, as `cust_42`.
-    A worker that runs with a `user:` token gets the whole ID, as `acme/@ana`.
+    A worker that runs with an app token gets the ID that your app names with `user`, such as
+    `cust_42`.
+    A worker that runs with a `user:` token gets the whole ID, such as `acme/@ana`.
     """
 
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -176,7 +178,7 @@ class Tool:
     arguments: TypeAdapter[dict[str, Any]]
     context_names: tuple[str, ...]
     description: Mapping[str, Any]
-    """The tool as MCP's `tools/list` gives it."""
+    """The tool's entry in MCP's `tools/list`."""
 
     before: tuple[Callable[..., Any], ...] = ()
     """Run before the function, in order, with the arguments each names, to `deny` or `confirm`."""

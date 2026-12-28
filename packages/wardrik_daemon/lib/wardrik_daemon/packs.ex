@@ -12,7 +12,7 @@ defmodule WardrikDaemon.Packs do
           "answers" => %{"work" => "A Phoenix app", "projects" => "phoenixframework/phoenix"}
         })
 
-  Installing runs one operation for each thing the pack saves, as the caller, in this order:
+  Installing runs one operation for each thing the pack saves, acting as the caller, in this order:
 
     1. `secrets.put` for each secret, `servers.put`, `apis.put`, `computers.put` and
        `notify_targets.put` for each entry the pack needs.

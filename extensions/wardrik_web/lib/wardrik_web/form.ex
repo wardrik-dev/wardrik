@@ -235,7 +235,7 @@ defmodule WardrikWeb.Form do
 
   defp read(_kind, _schema, _params, _path), do: :none
 
-  # Send a required object with no properties, such as {"none": {}}, as {}.
+  # Send {} for a required object with no properties, such as {"none": {}}.
   defp read(:empty, _schema, _params, _path, true), do: {:ok, %{}}
   defp read(kind, schema, params, path, _required), do: read(kind, schema, params, path)
 
@@ -346,7 +346,7 @@ defmodule WardrikWeb.Form do
   attr :models, :list,
     default: [],
     doc:
-      "The models to choose from in each `model` field, as `{name, id}`. Without any, it's a text field."
+      "`{name, id}` tuples for the models to choose from in each `model` field. Without any, it's a text field."
 
   @spec fields(map()) :: Phoenix.LiveView.Rendered.t()
   def fields(assigns) do
@@ -551,7 +551,7 @@ defmodule WardrikWeb.Form do
   attr :id, :string, required: true
   attr :name, :string, required: true
   attr :value, :any, default: nil
-  attr :models, :list, required: true, doc: "The models to choose from, as `{name, id}`."
+  attr :models, :list, required: true, doc: "`{name, id}` tuples for the models to choose from."
 
   @spec model_picker(map()) :: Phoenix.LiveView.Rendered.t()
   def model_picker(assigns) do

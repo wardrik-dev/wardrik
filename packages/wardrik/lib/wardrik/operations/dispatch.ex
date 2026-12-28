@@ -31,8 +31,8 @@ defmodule Wardrik.Operations.Dispatch do
 
   @doc """
   Checks that the operation `id` would run in `scope` with `input`, without running it: that it
-  exists, that `input` matches its schema, and that the scope may run it. Returns the input as the
-  operation would take it.
+  exists, that `input` matches its schema, and that the scope may run it. Returns the input that the
+  operation takes.
   """
   @spec check(Scope.t(), String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def check(%Scope{wardrik: instance} = scope, id, input) do
@@ -126,8 +126,8 @@ defmodule Wardrik.Operations.Dispatch do
            "deployment"
          )
 
-  # What an owner holds is authorized on the owner, named as the caller names it. Wardrik never
-  # reads it: the authorizer decides who may act for it.
+  # What an owner holds is authorized on the owner, under the caller's name for the owner. Wardrik
+  # never reads it: the authorizer decides who may act for it.
   defp authorize(scope, %{subject: kind, action: action}, %{"owner" => owner})
        when kind in @held do
     resource = {String.to_existing_atom(kind), owner}

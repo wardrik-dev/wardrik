@@ -27,7 +27,7 @@ defmodule Wardrik.Workflows.Steps do
 
     * `:scope` - whom the steps act for.
     * `:runner` - the runner that the job's `runs-on` names, or `nil`.
-    * `:keys` - the `Wardrik.Keys` that `secrets` reads, as `{module, opts}`, or `nil`.
+    * `:keys` - the `{module, opts}` of the `Wardrik.Keys` that `secrets` reads, or `nil`.
     * `:report` - called with each `Wardrik.Workflows.StepRun` as it ends.
     * `:instance` - for a job with a `strategy`, the index of the combination to run.
   """

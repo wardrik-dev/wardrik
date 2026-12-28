@@ -61,7 +61,7 @@ defmodule WardrikDaemon.Pairings do
   def pair(pairings, {%Principal{} = principal, credential}, code),
     do: GenServer.call(pairings, {:pair, {principal.id, credential}, normal(code)})
 
-  @doc "Returns `code` as it's shown, as `BCDF-GHJK`."
+  @doc "Returns `code` with a dash after its fourth letter, such as `BCDF-GHJK`."
   @spec format_code(String.t()) :: String.t()
   def format_code(<<first::binary-size(4), last::binary-size(4)>>), do: first <> "-" <> last
 

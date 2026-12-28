@@ -3,7 +3,7 @@ defmodule Wardrik.Policy.Replay do
   The result of `Wardrik.Policy.replay/2`: what an edited policy would decide about past tool
   calls.
 
-    * `:changed` - each call whose effect would change, as a `Wardrik.Policy.Replay.Change`.
+    * `:changed` - a `Wardrik.Policy.Replay.Change` for each call whose effect would change.
     * `:unchanged` - how many calls would have the same effect.
     * `:unanswered` - each `Wardrik.Policy.Record` that needs a judge answer the log doesn't
       have, such as an answer to a new question.

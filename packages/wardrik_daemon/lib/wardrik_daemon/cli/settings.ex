@@ -13,7 +13,7 @@ defmodule WardrikDaemon.CLI.Settings do
       %Command{
         name: "config show",
         group: @group,
-        summary: "show the settings saved while the daemon runs, as JSON",
+        summary: "show in JSON the settings saved while the daemon runs",
         details: [
           "Write them to a file, edit it, and save it with config save. With --json, also shows the",
           "settings that config.yaml has, which win over saved ones."

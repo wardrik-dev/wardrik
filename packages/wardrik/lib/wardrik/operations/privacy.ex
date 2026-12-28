@@ -18,7 +18,7 @@ defmodule Wardrik.Operations.Privacy do
 
   Anyone else whom the authorizer lets read the agent sees what surrounds the conversation: that
   it exists, who started it, its status, its runs and their cost. They may cancel, stop and move
-  it, as the authorizer allows. Whoever the authorizer lets decide the agent's calls sees each
+  it if the authorizer allows. Whoever the authorizer lets decide the agent's calls sees each
   call in it that waits on a person, without the rest of the conversation, and decides it.
 
   Your app starts a conversation for a person, such as a report for them, with a scope whose
@@ -33,7 +33,7 @@ defmodule Wardrik.Operations.Privacy do
   someone else. Its tools act for the scope's principal, not for the person, so they reach only
   what that principal may reach.
 
-  The authorizer gets the participants in the request's context, as `:participants`, so a host
+  The authorizer gets the participants in the request's context under `:participants`, so a host
   can narrow who acts on a conversation further.
   """
 
@@ -129,7 +129,7 @@ defmodule Wardrik.Operations.Privacy do
     do: %{activity | "doing" => Enum.map(doing, &Map.delete(&1, "interrupts"))}
 
   @doc """
-  Returns `listed`, a conversation as `conversations.list` lists it, as `scope` may see it. A
+  Returns what `scope` may see of `listed`, a conversation from `conversations.list`. A
   private conversation names its participants, and loses its title for anyone else.
   """
   @spec describe(map(), Scope.t(), Access.t()) :: map()

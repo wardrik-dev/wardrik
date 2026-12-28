@@ -36,7 +36,8 @@ defmodule Wardrik.Reason do
   To choose the words for a reason of your own, make it an exception, or a struct or map with a
   `message` string.
 
-  A call to a process that failed, as `GenServer.call/3` exits, gets the words of why it failed.
+  An exit from a call to a process that failed, such as a `GenServer.call/3` exit, gets the words of
+  why it failed.
 
   A reason with no words, such as an unknown tuple, gets a general sentence with a key, such as
   `fail_k3m9q2x7v4bn`. The reason itself is logged as a warning with the key, for whoever runs the

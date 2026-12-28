@@ -1,6 +1,6 @@
 defmodule WardrikWeb.RunStats do
   @moduledoc """
-  Shows how the newest runs of a workflow went, as `workflow_runs.stats` gives them: a table with a
+  Shows how the newest runs of a workflow went, from `workflow_runs.stats`: a table with a
   row for each job and a row for each of its steps.
 
   Each row shows how many times the job or step ran, how many of those succeeded, its median and
@@ -14,7 +14,7 @@ defmodule WardrikWeb.RunStats do
 
   attr :stats, :map,
     required: true,
-    doc: "The workflow's stats, as `workflow_runs.stats` gives them."
+    doc: "The workflow's stats in the shape that `workflow_runs.stats` gives."
 
   @spec table(map()) :: Phoenix.LiveView.Rendered.t()
   def table(assigns) do

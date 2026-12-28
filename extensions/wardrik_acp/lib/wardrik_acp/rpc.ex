@@ -7,21 +7,21 @@ defmodule WardrikACP.RPC do
           | {:result, term(), term()}
           | {:error, term(), map()}
 
-  @doc "Encodes a request, as one line."
+  @doc "Encodes a request as one line."
   @spec request(term(), String.t(), map()) :: iodata()
   def request(id, method, params),
     do: line(%{"jsonrpc" => "2.0", "id" => id, "method" => method, "params" => params})
 
-  @doc "Encodes a notification, as one line."
+  @doc "Encodes a notification as one line."
   @spec notification(String.t(), map()) :: iodata()
   def notification(method, params),
     do: line(%{"jsonrpc" => "2.0", "method" => method, "params" => params})
 
-  @doc "Encodes the result of the request `id`, as one line."
+  @doc "Encodes the result of the request `id` as one line."
   @spec result(term(), term()) :: iodata()
   def result(id, result), do: line(%{"jsonrpc" => "2.0", "id" => id, "result" => result})
 
-  @doc "Encodes an error answering the request `id`, as one line."
+  @doc "Encodes an error answering the request `id` as one line."
   @spec error(term(), integer(), String.t()) :: iodata()
   def error(id, code, message),
     do:

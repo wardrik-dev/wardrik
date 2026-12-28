@@ -113,7 +113,7 @@ defmodule Wardrik.Triggers.TriggerTest do
                "prompt" => "Go."
              })
 
-    assert {:error, "a webhook's prefix is text, as sha256="} =
+    assert {:error, "a webhook's prefix is text, such as sha256="} =
              Trigger.decode(%{
                "webhook" => %{
                  "secret" => "${HOOK}",
@@ -144,7 +144,7 @@ defmodule Wardrik.Triggers.TriggerTest do
             "a webhook's when doesn't read: action isn't a context. The contexts here are event"} =
              decode.("action")
 
-    assert {:error, "a webhook's when is an expression, as text"} =
+    assert {:error, "a webhook's when is an expression given as text"} =
              decode.(%{"action" => "opened"})
   end
 
@@ -185,7 +185,7 @@ defmodule Wardrik.Triggers.TriggerTest do
     encoded = Trigger.encode(trigger)
     refute Map.has_key?(encoded, "ask_in")
 
-    assert {:error, "ask_in is a conversation's ID, as text"} =
+    assert {:error, "ask_in is a conversation's ID given as text"} =
              Trigger.decode(%{fields | "ask_in" => 7})
   end
 

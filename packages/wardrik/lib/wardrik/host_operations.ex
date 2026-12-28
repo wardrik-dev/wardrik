@@ -2,7 +2,7 @@ defmodule Wardrik.HostOperations do
   @moduledoc """
   Operations that your app runs beside Wardrik's, which a suggestion's steps can name. An agent
   can then suggest, for example, an agent that only your app knows how to make. Give the module to
-  Wardrik's `:host_operations` option, as `{module, config}`.
+  Wardrik's `:host_operations` option in a `{module, config}` tuple.
 
       host_operations: {MyApp.SuggestedOperations, %{repo: MyApp.Repo}}
 
@@ -14,7 +14,7 @@ defmodule Wardrik.HostOperations do
   alias Wardrik.Error
   alias Wardrik.Server.Request
 
-  @typedoc "Your config, as given in the option."
+  @typedoc "Your config from the option."
   @type config() :: term()
 
   @doc "Returns the JSON Schema of the operation `id`'s input, or `nil` when your app has no such operation."

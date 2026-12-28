@@ -43,7 +43,7 @@ defmodule Wardrik.Runner.Script do
   end
 
   @doc """
-  Reads outputs as a script writes them to `$WARDRIK_OUTPUT`: `name=value` lines, and values on
+  Reads the outputs that a script writes to `$WARDRIK_OUTPUT`: `name=value` lines, and values on
   several lines between `name<<DELIMITER` and a line that holds only `DELIMITER`.
 
       Wardrik.Runner.Script.read_outputs("verdict=pass\\nnotes<<EOF\\nTwo lines\\nof notes\\nEOF\\n")

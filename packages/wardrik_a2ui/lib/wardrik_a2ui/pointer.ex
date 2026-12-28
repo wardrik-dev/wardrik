@@ -1,6 +1,7 @@
 defmodule WardrikA2UI.Pointer do
   @moduledoc """
-  Reads and writes a surface's data model by JSON Pointer (RFC 6901), as A2UI binds values.
+  Reads and writes a surface's data model by JSON Pointer (RFC 6901). A2UI binds values by JSON
+  Pointer.
 
       iex> WardrikA2UI.Pointer.fetch(%{"user" => %{"name" => "Ana"}}, "/user/name")
       {:ok, "Ana"}

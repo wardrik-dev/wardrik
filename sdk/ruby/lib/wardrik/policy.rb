@@ -14,10 +14,10 @@ module Wardrik
   #     config.policies = {"crm/delete_subscriber" => SubscriberDeletion}
   #   end
   #
-  # Each key is the pattern of the calls that the policy decides, as the agent's policy names
-  # them, such as `crm/delete_*`. When the agent's policy holds a matching call for a person, the
-  # deployment calls the app policy with the held call's arguments. ToolCall#name is the held
-  # call's name, and ToolCall#metadata, #agent and #user are the held call's.
+  # Each key is the pattern of the calls that the policy decides, in the tool names of the agent's
+  # policy, such as `crm/delete_*`. When the agent's policy holds a matching call for a person, the
+  # deployment calls the app policy with the held call's arguments. ToolCall#name is the held call's
+  # name, and ToolCall#metadata, #agent and #user are the held call's.
   #
   # The app policy answers in the same ways as a tool:
   #

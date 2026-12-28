@@ -5,15 +5,15 @@ defmodule Wardrik.Credentials.Broker do
       type: {:or, [:string, {:tuple, [{:in, [:secret]}, :string]}]},
       required: true,
       doc: """
-      Signs requests both ways, as [Standard Webhooks](https://www.standardwebhooks.com/)
-      specifies. A string, as `"whsec_..."`, or `{:secret, name}` from the deployment's secrets.
+      Signs requests both ways with the [Standard Webhooks](https://www.standardwebhooks.com/)
+      scheme. A string, such as `"whsec_..."`, or `{:secret, name}` from the deployment's secrets.
       """
     ],
     credentials: [
       type: {:list, :string},
       required: true,
       doc: """
-      The credentials the broker answers, by name or glob, as `["gmail", "team-*"]`. Wardrik's
+      The credentials the broker answers, by name or glob, such as `["gmail", "team-*"]`. Wardrik's
       vault answers the rest.
       """
     ],

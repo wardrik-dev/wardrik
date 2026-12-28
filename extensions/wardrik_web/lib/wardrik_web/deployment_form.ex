@@ -59,7 +59,7 @@ defmodule WardrikWeb.DeploymentForm do
   end
 
   @doc """
-  Returns each field that `settings` has a value for, with the value as the form holds it.
+  Returns each field that `settings` has a value for, with the form's value.
 
       [{"max_per_node", 200}, {"max_concurrency", [%{"model" => "openai:gpt-5", "calls" => 8}]}]
   """

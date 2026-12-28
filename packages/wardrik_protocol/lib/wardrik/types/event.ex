@@ -1,6 +1,6 @@
 defmodule Wardrik.Event do
   @moduledoc """
-  One event, as a CloudEvent.
+  One event in CloudEvent form.
 
   `type` is like `"wardrik.run.completed"`, and `data` follows the protocol's schema for that type.
   An app's own event has its own type, such as `"my_app.refund.issued"`, and its own `data`. See

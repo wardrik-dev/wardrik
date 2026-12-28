@@ -36,7 +36,7 @@ defmodule WardrikComputer.Kubernetes do
                type: :keyword_list,
                default: [],
                doc:
-                 "Merged into the connection, as `K8s.Conn.from_file/2` takes them, such as `insecure_skip_tls_verify: true`."
+                 "Options that `K8s.Conn.from_file/2` takes, merged into the connection, such as `insecure_skip_tls_verify: true`."
              ]
            )
 
@@ -60,9 +60,9 @@ defmodule WardrikComputer.Kubernetes do
       setup. A long setup belongs in the image instead.
     * Kubernetes has no checkpoints, and a pod doesn't sleep. A computer's processes and files
       stay until it's deleted.
-    * If the container stops, as when it runs out of memory, the computer fails, and each call
-      says to delete it and start the work again. Kubernetes doesn't restart it, because a restart
-      would lose what `setup` installed.
+    * If the container stops, for example when it runs out of memory, the computer fails, and each
+      call says to delete it and start the work again. Kubernetes doesn't restart it, because a
+      restart would lose what `setup` installed.
     * A URL from `computer_serve` is the pod's address, which opens only inside the cluster. The
       app doesn't start again if it stops.
     * Kubernetes can't limit a pod to domains, so a template with `:network` rules doesn't open.

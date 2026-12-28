@@ -28,7 +28,7 @@ defmodule WardrikWeb.Connections do
       until the account is connected.
   """
 
-  @typedoc "Your options, as given in the router."
+  @typedoc "Your options, given in the router."
   @type opts() :: term()
 
   @typedoc "An error the page shows."

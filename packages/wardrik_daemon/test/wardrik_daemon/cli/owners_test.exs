@@ -250,7 +250,7 @@ defmodule WardrikDaemon.CLI.OwnersTest do
     assert {0, listed} = wardrik(context, ["token", "ls"])
     refute listed =~ id
 
-    assert failing(context, ["token", "create", "x"]) =~ "Give the token's --subject"
+    assert failing(context, ["token", "create", "x"]) =~ "The token needs a --subject"
 
     assert failing(context, [
              "token",
@@ -266,7 +266,7 @@ defmodule WardrikDaemon.CLI.OwnersTest do
     assert failing(context, ["token", "create", "x", "--subject", "group:eng"]) =~ "subject"
 
     assert failing(context, ~w(token create x --subject user:ana)) =~
-             "expected a user, as user:acme/@ana"
+             "expected a user (user:ORG/@PERSON, such as user:acme/@ana)"
 
     # An agent is named as other commands name it, and its token acts as its ID.
     triage = id(context, "acme", "triage")

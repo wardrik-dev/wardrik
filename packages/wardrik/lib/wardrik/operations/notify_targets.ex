@@ -70,9 +70,9 @@ defmodule Wardrik.Operations.NotifyTargets do
   end
 
   @doc """
-  Returns the targets `principal`'s agents route to, by name, as `Wardrik.Resolved`'s `:notify`
-  takes them: its own of each name, else the one another owner lets it use, else the
-  deployment's. A name more than one other owner's would do for is left out.
+  Returns the targets `principal`'s agents route to, by name, with the shape of
+  `Wardrik.Resolved`'s `:notify`: its own of each name, else the one another owner lets it
+  use, else the deployment's. A name more than one other owner's would do for is left out.
   """
   @spec list_reached(Wardrik.t(), Principal.t()) :: %{
           String.t() => Wardrik.Resolved.notify_target()

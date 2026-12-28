@@ -251,7 +251,7 @@ same requests:
 - Each request is a `POST` with one JSON-RPC 2.0 message as its body. The messages are MCP's
   `tools/list` and `tools/call`, the same messages that `work()` receives. A call's `params._meta`
   carries its `idempotencyKey`, `agent`, `run`, `principal`, `metadata` and `confirmed`.
-- Each request is signed as Standard Webhooks specifies. `webhook-id` is random for each request,
+- Each request carries a Standard Webhooks signature. `webhook-id` is random for each request,
   and `webhook-timestamp` is the time in seconds. `webhook-signature` holds `v1,` and the base64
   HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`, with the key that the `whsec_` secret
   encodes in base64. While a secret rotates, the header holds one signature for each secret,

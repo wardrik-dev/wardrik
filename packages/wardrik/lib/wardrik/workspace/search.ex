@@ -31,7 +31,8 @@ defmodule Wardrik.Workspace.Search do
         }
 
   @doc """
-  Returns up to `:limit` hits for `query` among `files`, given as `{path, file}`, best first.
+  Returns up to `:limit` hits for `query` among `files`, best first. `files` holds `{path, file}`
+  tuples.
   Returns `{:error, message}` for a query with no words to search for.
 
   ## Options

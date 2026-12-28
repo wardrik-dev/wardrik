@@ -61,14 +61,14 @@ defmodule WardrikACP do
              harnesses: [
                type: {:list, {:tuple, [{:or, [:atom, :string]}, :keyword_list]}},
                default: [],
-               doc: "Coding agents, as a list of name and options. See `WardrikACP.Harness`."
+               doc: "Coding agents, each a name and options. See `WardrikACP.Harness`."
              ],
              checkouts: [
                type:
                  {:list, {:tuple, [{:or, [:atom, :string]}, {:or, [:string, :keyword_list]}]}},
                default: [],
                doc:
-                 "Git repositories coding agents work in, as a list of name and path or options. See `WardrikACP.Checkout`."
+                 "Git repositories that coding agents work in, each a name and a path or options. See `WardrikACP.Checkout`."
              ],
              sweep: [
                type: {:or, [:pos_integer, {:in, [:infinity]}]},
@@ -157,7 +157,7 @@ defmodule WardrikACP do
   ## Options
 
     * `:name` - required. The `WardrikACP` name.
-    * `:harnesses` - required. A coding agent's name or a list of them, as `:claude`.
+    * `:harnesses` - required. A coding agent's name or a list of them, such as `:claude`.
     * `:checkouts` - the checkouts the tools may work in. All of them by default. Work outside
       a checkout is always offered.
   """

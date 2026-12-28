@@ -23,8 +23,8 @@ defmodule Wardrik.Triggers.Clock do
   @shortest 60
 
   @doc """
-  Parses a cron expression, as `"0 9 * * 1"` or `"@daily"`, or an interval of at least a minute,
-  as `"30m"`. Units are `s`, `m`, `h` and `d`.
+  Parses a cron expression, such as `"0 9 * * 1"` or `"@daily"`, or an interval of at least a
+  minute, such as `"30m"`. Units are `s`, `m`, `h` and `d`.
   """
   @spec parse(String.t()) :: {:ok, t()} | {:error, String.t()}
   def parse(every) when is_binary(every) do
@@ -35,7 +35,7 @@ defmodule Wardrik.Triggers.Clock do
   end
 
   @doc """
-  Parses a single time, as `"2026-11-17T09:00"`, read in the trigger's time zone, or
+  Parses a single time, such as `"2026-11-17T09:00"` in the trigger's time zone, or
   `"2026-11-17T17:00:00Z"` with an offset.
   """
   @spec parse_at(String.t()) :: {:ok, t()} | {:error, String.t()}
@@ -57,7 +57,7 @@ defmodule Wardrik.Triggers.Clock do
   def instant?(_clock), do: false
 
   @doc """
-  Returns `{:ok, timezone}` if `timezone` names a time zone, as `Europe/Berlin`, or
+  Returns `{:ok, timezone}` if `timezone` names a time zone, such as `Europe/Berlin`, or
   `{:error, message}`. Wardrik's `:timezone` option is checked with it.
   """
   @spec check_zone(term()) :: {:ok, String.t()} | {:error, String.t()}
@@ -67,7 +67,7 @@ defmodule Wardrik.Triggers.Clock do
       else: {:error, "#{inspect(timezone)} is not a time zone, such as America/Los_Angeles"}
   end
 
-  @doc "Returns whether `timezone` names a time zone, as `Europe/Berlin`."
+  @doc "Returns whether `timezone` names a time zone, such as `Europe/Berlin`."
   @spec zone?(String.t()) :: boolean()
   def zone?(timezone), do: match?({:ok, _now}, DateTime.now(timezone, Tz.TimeZoneDatabase))
 
@@ -122,7 +122,9 @@ defmodule Wardrik.Triggers.Clock do
   end
 
   defp unread(at),
-    do: {:error, "#{inspect(at)} is not a time, as 2026-11-17T09:00 or 2026-11-17T17:00:00Z"}
+    do:
+      {:error,
+       "#{inspect(at)} is not a time. Write a time such as 2026-11-17T09:00, or 2026-11-17T17:00:00Z with an offset"}
 
   defp interval(seconds) when seconds >= @shortest, do: {:ok, {:interval, seconds}}
   defp interval(_seconds), do: {:error, "an interval is at least a minute"}

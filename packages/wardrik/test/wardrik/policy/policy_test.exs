@@ -240,7 +240,7 @@ defmodule Wardrik.PolicyTest do
             {%{"question" => "Publish?", "ask" => 1.5},
              "a question's ask is a probability between 0 and 1"},
             {%{"question" => "Publish?", "ask" => 0.5, "tools" => ["publish(posts/*)"]},
-             "a question's tools name tools alone, as books/*, without their arguments"}
+             "a question's tools are tool names alone, such as books/*, without arguments"}
           ] do
         assert {:error, ^message} =
                  Wardrik.Policy.decode(%{"judge" => %{"questions" => [question]}})

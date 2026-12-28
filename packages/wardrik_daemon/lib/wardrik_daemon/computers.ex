@@ -6,7 +6,7 @@ defmodule WardrikDaemon.Computers do
       tools: [app]
 
     * The agent's org must use the computer. See `WardrikDaemon.Config.Orgs`.
-    * Each tool is named `<computer>__<tool>`, as `app__run`.
+    * Each tool is named `<computer>__<tool>`, such as `app__run`.
 
   It also starts the process that runs every computer, including those that owners save. See
   `WardrikDaemon.OwnedComputers`, `WardrikDaemon.Config.Computers` and `WardrikComputer`.
@@ -27,7 +27,7 @@ defmodule WardrikDaemon.Computers do
 
   ## Options
 
-    * `:vault` - required. The deployment's secrets, as `t:WardrikDaemon.Config.vault/0`.
+    * `:vault` - required. The deployment's secrets, a `t:WardrikDaemon.Config.vault/0`.
   """
   @spec child(atom(), Config.t(), vault: Config.vault()) :: {module(), keyword()}
   def child(wardrik, %Config{computers: computers}, opts) do
@@ -49,7 +49,7 @@ defmodule WardrikDaemon.Computers do
   defp put_keys(nil, _keys), do: nil
   defp put_keys({module, opts}, keys), do: {module, opts ++ keys}
 
-  @doc "Returns each computer by name, as Wardrik's `:capabilities` option takes them."
+  @doc "Returns each computer by name, in the shape that Wardrik's `:capabilities` option takes."
   @spec capabilities(atom(), Wardrik.Store.t(), Config.t()) :: [{String.t(), {module(), map()}}]
   def capabilities(wardrik, store, config) do
     for {name, _template} <- config.computers.templates,

@@ -67,7 +67,8 @@ defmodule WardrikDaemon.CLI do
         Access.commands() ++ VaultSetup.commands() ++ Tokens.commands() ++ People.commands()
 
   @doc """
-  Runs the command `argv` names, as `bin/wardrik` does, then halts the VM with its exit status.
+  Runs the command `argv` names, then halts the VM with its exit status. `bin/wardrik` runs commands
+  through this function.
 
   Logs go to standard error, since standard output carries what the command answers, such as
   its JSON or, for `mcp serve`, its MCP messages. If the reader of standard output closes it, such as
@@ -99,7 +100,7 @@ defmodule WardrikDaemon.CLI do
   @doc """
   Runs the command `argv` names. Returns the exit status.
 
-  If standard output closes before the command finishes, such as when `head` has read enough,
+  If standard output closes before the command finishes, for example when `head` has read enough,
   the command stops there and returns `0`, because the reader got what it asked for.
 
   ## Options

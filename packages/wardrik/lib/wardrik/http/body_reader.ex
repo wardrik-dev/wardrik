@@ -10,7 +10,7 @@ defmodule Wardrik.HTTP.BodyReader do
 
   import Plug.Conn
 
-  @doc "Reads the body as `Plug.Conn.read_body/2` does, and keeps a copy."
+  @doc "Reads the body with `Plug.Conn.read_body/2`, and keeps a copy."
   @spec read_body(Plug.Conn.t(), keyword()) ::
           {:ok, binary(), Plug.Conn.t()} | {:more, binary(), Plug.Conn.t()} | {:error, term()}
   def read_body(conn, opts) do

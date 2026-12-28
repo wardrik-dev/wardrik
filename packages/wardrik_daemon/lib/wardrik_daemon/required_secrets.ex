@@ -263,7 +263,7 @@ defmodule WardrikDaemon.RequiredSecrets do
         name: name,
         purpose: "api_key",
         uses: ["computers' images from #{host}"],
-        ask: "The login for #{host}, as USER:TOKEN, so computers can pull its images."
+        ask: "The login for #{host} in the form USER:TOKEN, so computers can pull its images."
       }
     end
   end

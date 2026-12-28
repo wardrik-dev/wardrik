@@ -7,7 +7,8 @@ defmodule WardrikA2UI.Functions do
   boolean. `formatString` and `@index` read the surface, so `WardrikA2UI.Expression` runs them, and
   `openUrl` runs only when a person clicks.
 
-  Numbers, amounts and dates are written in English, as `1,234.5`, `$1,234.50` and `Jan 16, 2026`.
+  Numbers, amounts and dates are written in English, for example `1,234.5`, `$1,234.50` and
+  `Jan 16, 2026`.
 
   `regex` takes the A2UI dialect: patterns of at most 256 characters, without backreferences,
   lookbehind, named groups, `\\p{...}` or inline flags. Instead of the spec's static check for

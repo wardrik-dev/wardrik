@@ -3,8 +3,8 @@ defmodule Wardrik.Workflow.Result do
   How a step ended: `:success` or `:failure`, its `outputs` by name, the Markdown `summary` it
   wrote for people, and its `log`, what it printed or why it failed.
 
-  An agent step's `usage` holds the tokens and cost of the agent's runs, as `"input_tokens"`,
-  `"output_tokens"` and `"micro_usd"`. Other steps leave it `nil`.
+  An agent step's `usage` holds the tokens and cost of the agent's runs in three fields:
+  `"input_tokens"`, `"output_tokens"` and `"micro_usd"`. Other steps leave it `nil`.
   """
 
   @enforce_keys [:status]

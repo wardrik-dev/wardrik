@@ -19,7 +19,7 @@ On macOS, Homebrew installs it too: `brew install wardrik-dev/tap/wardrik`, then
 
 - At a terminal, the install goes on to `wardrik init`, which prompts for a model provider, model,
   and API key, and offers to open the chat in your browser. `WARDRIK_NO_INIT=1` skips it; then run
-  `wardrik init` yourself, as `wardrik init --org acme` to name the org.
+  `wardrik init` yourself, such as `wardrik init --org acme` to name the org.
 - Select Anthropic to run the agent-file example below.
 - It creates configuration files under `~/.config/wardrik` and starts the daemon.
 - Existing files are preserved. On systemd, the daemon runs as a user service.

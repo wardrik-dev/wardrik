@@ -25,7 +25,7 @@ defmodule Wardrik.Triggers.Target.Ask do
     * `:body` - for a webhook trigger, the request's whole body. `nil` otherwise.
     * `:labels` - `["outside"]` when the prompt holds feed entries or a webhook body. `[]`
       otherwise.
-    * `:conversation` - the conversation to ask in, as the trigger's `ask_in` names it. A new
+    * `:conversation` - the conversation that the trigger's `ask_in` names. A new
       conversation for each run when the trigger's `history` is `:clear`. `nil` for the agent's
       main conversation.
   """

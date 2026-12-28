@@ -65,7 +65,7 @@ defmodule WardrikDaemon.CLI.Occupant do
     end)
   end
 
-  # Where there's no /proc, as on macOS, its environment is unknown.
+  # Where there's no /proc, such as on macOS, its environment is unknown.
   defp environ(pid) do
     case File.read("/proc/#{pid}/environ") do
       {:ok, environ} -> parse_environ(environ)
@@ -73,7 +73,7 @@ defmodule WardrikDaemon.CLI.Occupant do
     end
   end
 
-  @doc "Returns the variables of an environment as `/proc/PID/environ` holds them."
+  @doc "Reads the variables from the contents of a `/proc/PID/environ` file."
   @spec parse_environ(binary()) :: %{String.t() => String.t()}
   def parse_environ(environ) do
     for pair <- String.split(environ, <<0>>, trim: true),

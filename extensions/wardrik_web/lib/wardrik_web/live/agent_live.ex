@@ -561,7 +561,7 @@ defmodule WardrikWeb.AgentLive do
 
   attr :runs, :list, required: true
   attr :totals, :map, required: true
-  attr :run, :map, default: nil, doc: "The open run, as its timeline item."
+  attr :run, :map, default: nil, doc: "The open run's timeline item."
   attr :run_id, :string, default: nil
   attr :open, :any, required: true, doc: "Returns the path that opens a run."
   attr :converse, :any, required: true, doc: "Returns the path of a conversation's timeline."

@@ -5,7 +5,7 @@ defmodule WardrikDaemon.Keys do
       echo "$KEY" | wardrik vault put ZAI_API_KEY --org acme --for api_key
 
   It looks for a secret sealed for `api_key` by the key's name: the agent's owner's, else one
-  another owner lets it use, as `WardrikDaemon.Authorizer` allows `secret.use` (its org's), else
+  another owner lets it use through `WardrikDaemon.Authorizer`'s `secret.use` (its org's), else
   the deployment's, with `config.yaml`'s `deployment_keys: true` (the default).
 
   Where none holds it, the library reads the environment.

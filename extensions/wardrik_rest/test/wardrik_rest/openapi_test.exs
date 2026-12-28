@@ -219,7 +219,7 @@ defmodule WardrikRest.OpenAPITest do
       assert {:ok, %{"properties" => %{"referrer" => referrer}}} =
                describe.run.(%{"type" => "Customer"}, nil)
 
-      assert referrer["description"] == "A Customer, as above."
+      assert referrer["description"] == "The Customer type described above."
 
       assert {:error, "shop has no type shop__post_orders/nothing." <> _names} =
                describe.run.(%{"type" => "shop__post_orders/nothing"}, nil)

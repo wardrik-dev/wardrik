@@ -48,10 +48,10 @@ defmodule Wardrik.HTTP.Authenticator do
               {:ok, Wardrik.Scope.t()} | {:error, Wardrik.Error.t()}
 
   @doc """
-  Returns what a tool worker in the name's `scope` sees for the principal ID `principal`, as the
+  Returns what a tool worker in the name's `scope` sees for the principal ID `principal` in the
   `principal` of each call's `_meta`. A worker is told only of the calls of agents that your
-  authorizer lets its scope `agent.serve`, so name the principal as the worker's own app knows it.
-  `use Wardrik.HTTP.Authenticator` returns the ID unchanged.
+  authorizer lets its scope `agent.serve`, so name the principal by the ID that the worker's own
+  app uses. `use Wardrik.HTTP.Authenticator` returns the ID unchanged.
   """
   @callback name_principal(Name.t(), opts :: term()) :: String.t()
 

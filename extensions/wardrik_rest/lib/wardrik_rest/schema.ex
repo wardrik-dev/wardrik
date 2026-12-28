@@ -1,11 +1,11 @@
 defmodule WardrikRest.Schema do
   @moduledoc """
-  Fits an operation's arguments into a size budget, as the JSON Schema of its tool.
+  Fits an operation's arguments into a size budget for the JSON Schema of its tool.
 
-  Objects are listed as deep as the budget allows, the same depth for every argument, whether
-  they're the spec's types or written in place. An object past that depth is left as an object
-  that names it: a type by its name, and one written in place by its path from the tool or the
-  type it's in. One inside itself is `"A FilterExpression, as above."`.
+  Objects are listed down to the depth that the budget allows, the same depth for every argument,
+  whether they're the spec's types or written in place. An object past that depth is left as an
+  object that names it: a type by its name, and one written in place by its path from the tool or
+  the type it's in. One inside itself is `"The FilterExpression type described above."`.
 
       %{"type" => "object", "description" => "A Campaign; ads__describe gives its fields."}
 
@@ -153,9 +153,14 @@ defmodule WardrikRest.Schema do
     type = Map.get(how.types, ref, %{})
 
     cond do
-      ref in seen -> {%{"type" => "object", "description" => "A #{ref}, as above."}, []}
-      depth == 0 and object?(type) -> {describe_ref(ref, how.describe), [ref]}
-      true -> inline(type, how, depth, {[ref | seen], ref})
+      ref in seen ->
+        {%{"type" => "object", "description" => "The #{ref} type described above."}, []}
+
+      depth == 0 and object?(type) ->
+        {describe_ref(ref, how.describe), [ref]}
+
+      true ->
+        inline(type, how, depth, {[ref | seen], ref})
     end
   end
 

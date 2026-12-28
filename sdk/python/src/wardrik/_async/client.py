@@ -221,12 +221,13 @@ class AsyncWardrik(AsyncOperations):
                     )
 
         An app policy decides how a person is asked about calls that your app doesn't run, such as
-        the calls to an MCP server's tools. Agents never get it as a tool. Each pattern names calls
-        as the agent's policy names them, such as `crm/delete_*`.
+        the calls to an MCP server's tools. Agents never get it as a tool. Each pattern uses the
+        tool names of the agent's policy, such as `crm/delete_*`.
 
         When the agent's policy holds a matching call for a person, the server calls the function
         with the held call's arguments. The function takes the arguments that it names and ignores
-        the others. `context.name` is the held call's name. The function answers as a tool does:
+        the others. `context.name` is the held call's name. The function answers in one of three
+        ways:
 
         1. `context.confirm(message)` sets what the person reads. With `phrase`, the person must
            type the phrase.
@@ -238,7 +239,7 @@ class AsyncWardrik(AsyncOperations):
         under `deny`. An exception that the function raises refuses the call.
 
         - `name` defaults to the function's name.
-        - `before` lists functions that run first, as for `tool`.
+        - `before` lists functions that run first.
         """
 
         def add(function: Function) -> Function:
@@ -276,9 +277,9 @@ class AsyncWardrik(AsyncOperations):
         without its trailing slash. Use it in place of `work` when the server can reach your app
         and every tool answers within your HTTP timeout.
 
-        - `secret` is the secret that the server signs each request with, as `whsec_...`. Pass a
-          list while you rotate the secret: the app accepts a request that any of them signed. It
-          defaults to `WARDRIK_WORKER_SECRET`.
+        - `secret` is the secret that the server signs each request with, which starts with
+          `whsec_`. Pass a list while you rotate the secret: the app accepts a request that any of
+          them signed. It defaults to `WARDRIK_WORKER_SECRET`.
 
         The app refuses a request that isn't signed, or was signed more than five minutes ago, with
         `401`. A synchronous tool runs in a thread. A tool's `context.cancelled` is never set: if

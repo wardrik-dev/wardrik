@@ -2,7 +2,7 @@ defmodule Wardrik.Suggestion do
   @moduledoc """
   A way to help that an agent or a person suggests to an owner.
 
-    * `:owner` - who the suggestion is for, as your app names them.
+    * `:owner` - your app's name for who the suggestion is for.
     * `:name` - the suggestion's name, which stays the same while the idea stays the same.
     * `:made_by` - the ID of the agent that made the suggestion, or the principal who made it.
     * `:title` - the idea in one plain sentence.
@@ -11,7 +11,7 @@ defmodule Wardrik.Suggestion do
       `"operation"` and `"input"`.
     * `:status` - `:open` until someone accepts or declines the suggestion, then `:accepted`,
       `:declined`, or `:failed` when a step failed.
-    * `:note` - why the suggestion was declined, as the person said, or why a step failed.
+    * `:note` - why the suggestion was declined, in the person's words, or why a step failed.
     * `:made_at`, `:decided_at` - when the suggestion was made, and accepted or declined.
     * `:decided_by` - who accepted or declined the suggestion.
   """

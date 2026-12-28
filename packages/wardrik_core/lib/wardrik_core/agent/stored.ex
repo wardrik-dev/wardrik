@@ -317,7 +317,7 @@ defmodule WardrikCore.Agent.Stored do
     value
   end
 
-  # What a call answered is kept as the model is shown it.
+  # What a call answered is kept in the text that the model is shown.
   defp outcome({:park, reason}), do: %{"park" => reason(reason)}
   defp outcome({:ok, output}), do: %{"ok" => output(output)}
 

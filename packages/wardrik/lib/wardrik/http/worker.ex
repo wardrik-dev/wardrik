@@ -3,7 +3,7 @@ defmodule Wardrik.HTTP.Worker do
   The tool workers' WebSocket at `GET /v1/workers`. Wardrik is the MCP client over it.
 
   A worker is an MCP server that connects in. It serves the agents your authorizer lets it
-  `agent.serve`. Messages are JSON-RPC 2.0, one per text frame, as MCP `2025-06-18` says:
+  `agent.serve`. Messages are JSON-RPC 2.0, one per text frame, following MCP `2025-06-18`:
 
       {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
        "params": {"name": "refund_order", "arguments": {"order": "A1"},

@@ -17,7 +17,7 @@ defmodule Wardrik.Workspace.Files do
 
   alias Wardrik.Workspace.File
 
-  @typedoc "A file's version, as the model is shown it."
+  @typedoc "A file's version, in the text that the model is shown."
   @type version() :: String.t()
 
   @doc """

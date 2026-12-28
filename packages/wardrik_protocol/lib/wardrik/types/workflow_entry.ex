@@ -2,12 +2,12 @@ defmodule Wardrik.WorkflowEntry do
   @moduledoc """
   A workflow an owner keeps.
 
-    * `:owner` - who keeps it, as your app names them, or `"deployment"`.
+    * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - the name that `Wardrik.Workflows.run/2` takes.
     * `:source` - `:config` for a workflow in Wardrik's configuration, `:runtime` for a saved one.
     * `:saved_by` - who saved it last. Runs that its schedule or webhook starts act for them. `nil`
       for a workflow in Wardrik's configuration, whose runs act for the deployment.
-    * `:workflow` - the workflow, as a workflow file holds it: `"name"`, `"on"`, `"env"` and
+    * `:workflow` - the workflow in the shape of a workflow file: `"name"`, `"on"`, `"env"` and
       `"jobs"`.
   """
 
@@ -41,9 +41,9 @@ defmodule Wardrik.WorkflowStats do
 
     * `:workflow` - the workflow's name.
     * `:runs` - how many runs the stats count, and `:success`, how many of them succeeded.
-    * `:duration_ms` - how long the runs took in milliseconds, as a map with `"p50"`, the median,
+    * `:duration_ms` - how long the runs took in milliseconds: a map with `"p50"`, the median,
       and `"p95"`. `nil` when no run has ended.
-    * `:jobs` - each job, as a map with `"id"`, `"name"`, `"runs"`, `"success"`, `"duration_ms"`,
+    * `:jobs` - each job: a map with `"id"`, `"name"`, `"runs"`, `"success"`, `"duration_ms"`,
       `"sent_back"`, how many runs sent its work back, `"iterations"`, how many times it ran in a
       run, and `"steps"`. Each step is a map with `"id"`, `"name"`, `"runs"`, `"success"`,
       `"duration_ms"` and `"usage"`, the tokens and cost that an agent step used, added up.

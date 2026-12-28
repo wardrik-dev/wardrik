@@ -63,7 +63,7 @@ defmodule WardrikLua.Run do
   def messages(%__MODULE__{table: table}),
     do: for({{:message, _n}, message} <- :ets.tab2list(table), do: message)
 
-  @doc "Returns the turn's context with what the run has read so far, as its next call sees it."
+  @doc "Returns the turn's context with what the run has read so far. The run's next call sees this context."
   @spec context_so_far(t()) :: Context.t()
   def context_so_far(%__MODULE__{context: context} = run),
     do: %{context | messages: context.messages ++ messages(run)}

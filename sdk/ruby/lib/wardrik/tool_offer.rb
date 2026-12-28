@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Wardrik
-  # A Wardrik::Tool class or instance, as the worker offers it.
+  # A Wardrik::Tool class or instance that the worker offers.
   #
   # @api private
   class ToolOffer

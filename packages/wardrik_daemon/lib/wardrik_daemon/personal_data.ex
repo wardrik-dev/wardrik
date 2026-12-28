@@ -10,7 +10,8 @@ defmodule WardrikDaemon.PersonalData do
   API's `GET` and `DELETE /v1/owners/{owner}/data` and the `wardrik person` commands run the
   operations `person.export` and `person.erase`, which check who may call them first.
 
-  `export/3` returns the lines of an export, as maps, framed as a store dump is:
+  `export/3` returns the lines of an export as maps. The lines have the same framing as a store
+  dump:
 
     1. `{"wardrik_personal_data": 1, "person": ..., "exported_at": ...}` comes first.
     2. One line for each thing found, with its `"type"`: `token` (name and expiry only), `agent`
@@ -75,7 +76,7 @@ defmodule WardrikDaemon.PersonalData do
   ]
 
   @doc """
-  Checks that `owner` is a person in an org, as `acme/@ana`. An org and the deployment hold no
+  Checks that `owner` is a person in an org, such as `acme/@ana`. An org and the deployment hold no
   personal data of their own, so they get an `invalid_request` error.
   """
   @spec check_person(String.t()) :: :ok | {:error, Error.t()}
@@ -111,7 +112,7 @@ defmodule WardrikDaemon.PersonalData do
   end
 
   @doc """
-  Returns the lines of the person's export, as maps, lazily. See the module's docs for the lines.
+  Returns the lines of the person's export as maps, lazily. See the module's docs for the lines.
   `:by` is the scope that asked.
   """
   @spec export(map(), String.t(), by: Wardrik.Scope.t()) :: {:ok, Enumerable.t()}
@@ -152,8 +153,8 @@ defmodule WardrikDaemon.PersonalData do
 
   @doc """
   Erases what the deployment holds about the person `person`, in the order the module's docs give.
-  `:by` is the scope that asked: what the person saved is removed through its operations, as
-  `:by`, and the audit records that `:by` erased the person.
+  `:by` is the scope that asked: what the person saved is removed through its operations,
+  acting as `:by`, and the audit records that `:by` erased the person.
   """
   @spec erase(map(), String.t(), by: Wardrik.Scope.t()) ::
           {:ok, Erasure.t()} | {:error, Error.t()}

@@ -46,7 +46,7 @@ defmodule Wardrik.Channels do
   @arities %{install_url: 2, complete_install: 2, uninstall: 2}
 
   @doc """
-  Starts the chat app `name` on this node, as `{name, {adapter, opts}}`. Returns an error if
+  Starts the chat app given as `{name, {adapter, opts}}` on this node. Returns an error if
   there's a chat app of that name here already, or if it doesn't start.
   """
   @spec add(atom(), {String.t(), {module(), keyword()}}) :: :ok | {:error, String.t()}

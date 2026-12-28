@@ -1,6 +1,6 @@
 defmodule WardrikDaemon.Operations do
   @moduledoc """
-  The daemon's own operations, as `priv/openapi.json` describes them, run for a caller. Its HTTP
+  The daemon's own operations, which `priv/openapi.json` describes, run for a caller. Its HTTP
   routes and its MCP tools both run them.
 
       operations = WardrikDaemon.Operations.new(daemon, scope)
@@ -33,7 +33,7 @@ defmodule WardrikDaemon.Operations do
   @enforce_keys [:daemon, :scope]
   defstruct @enforce_keys
 
-  @typedoc "The daemon, as `WardrikDaemon.HTTP` holds it, and the scope its caller acts in."
+  @typedoc "The daemon that `WardrikDaemon.HTTP` holds, and the scope its caller acts in."
   @type t() :: %__MODULE__{daemon: map(), scope: Wardrik.Scope.t()}
 
   @typedoc """
@@ -259,7 +259,7 @@ defmodule WardrikDaemon.Operations do
     perform_saved(operations, saved, input)
   end
 
-  # A caller's connections are their own, as the principal their token acts as.
+  # A caller's connections belong to the principal that their token acts as.
   defp perform(%{daemon: daemon, scope: scope}, "connections.pair", input) do
     %{"provider" => provider, "code" => code} = input
 

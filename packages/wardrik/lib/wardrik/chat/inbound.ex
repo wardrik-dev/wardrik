@@ -11,10 +11,11 @@ defmodule Wardrik.Chat.Inbound do
     * `:sender` - a `Wardrik.Chat.Member`.
     * `:text` - the text, without any mention of the bot.
     * `:mentioned?` - whether it mentioned the bot. `false` unless set.
-    * `:direct?` - whether it was sent to the bot directly, as a direct message. The channel's
+    * `:direct?` - whether it was sent to the bot directly in a direct message. The channel's
       `:agents` chooses the agent that answers it. `false` unless set.
     * `:action` - for a click on a surface that the agent showed, the A2UI `action` it sent. The
-      agent gets the action in place of `:text`, as `agent.ask` gives it. `nil` unless set.
+      agent gets the action in place of `:text`, in the shape that `agent.ask` gives it. `nil` unless
+      set.
     * `:data_model` - with `:action`, the surface's data model, when the surface asks to send it.
       `nil` unless set.
   """

@@ -26,15 +26,15 @@ defmodule WardrikProtocol do
   @typedoc """
   An operation from `openapi.json`.
 
-    * `:id` - its `operationId`, as `"agent.ask"`.
+    * `:id` - its `operationId`, such as `"agent.ask"`.
     * `:summary` and `:description` - what it does.
     * `:method` and `:path` - its HTTP route.
     * `:conversation` - its route for one of the agent's conversations, or `nil`.
     * `:action` - what the caller must be allowed to do.
     * `:effect` - `"read"`, `"change"` or `"destructive"`.
     * `:subject` - what it acts on: `"agent"`, `"agents"`, `"deployment"`, `"hook"`,
-      `"channel"`, or what an owner holds, as `"secret"`. An owner's is authorized on
-      `{:secret, owner}`, the owner as the caller names it.
+      `"channel"`, or what an owner holds, such as `"secret"`. An owner's is authorized on
+      `{:secret, owner}`, with the caller's name for the owner.
     * `:parameters` - which input fields go in the HTTP path or query.
     * `:input` - one schema for its parameters and body together. A hook's or channel's body is
       the request as it came, so its input is its `x-wardrik-input`.

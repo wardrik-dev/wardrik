@@ -41,7 +41,7 @@ defmodule WardrikDaemon.Docs do
     end
   end
 
-  @doc "Returns the page at `url`, as `search/2` gave it, with its Markdown."
+  @doc "Returns the page at `url`, in the shape that `search/2` gave it, with its Markdown."
   @spec read(t(), String.t()) :: {:ok, %{String.t() => String.t()}} | {:error, Error.t()}
   def read(%__MODULE__{} = docs, url) do
     with {:ok, pages} <- load_pages(docs), do: find_page(pages, url)

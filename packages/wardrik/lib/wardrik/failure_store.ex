@@ -40,8 +40,8 @@ defmodule Wardrik.FailureStore do
   def name(instance), do: Module.concat(instance, FailureStore)
 
   @doc """
-  Returns the failure kept as `key` on this node, as `failures.get` answers it, or `:error` when
-  there's none, as while the store restarts.
+  Returns the failure kept as `key` on this node in the shape that `failures.get` answers, or
+  `:error` when there's none, for example while the store restarts.
   """
   @spec fetch(atom(), String.t()) :: {:ok, map()} | :error
   def fetch(instance, key) do

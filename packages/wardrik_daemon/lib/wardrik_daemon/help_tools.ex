@@ -11,8 +11,7 @@ defmodule WardrikDaemon.HelpTools do
   | `docs_search` | Finds the documentation pages that answer a question, with each page's URL. |
   | `docs_read` | Reads one documentation page as Markdown. |
 
-  The documentation comes from the daemon's `WardrikDaemon.Docs`, as the `docs.search` and
-  `docs.read` operations read it.
+  The documentation comes from the daemon's `WardrikDaemon.Docs`.
   """
 
   @behaviour Wardrik.Capability
@@ -39,7 +38,7 @@ defmodule WardrikDaemon.HelpTools do
       Tool.new!(
         name: "wardrik_doctor",
         description:
-          "Check this deployment as wardrik doctor does: its env file, config.yaml, vault, MCP servers, channels, harnesses and agent files. Answers each check as ok, warn or fail, with what it found.",
+          "Run the checks of wardrik doctor on this deployment: its env file, config.yaml, vault, MCP servers, channels, harnesses and agent files. Answers each check as ok, warn or fail, with what it found.",
         schema: %{"type" => "object", "properties" => %{}},
         run: fn _args, _context -> {:ok, %{"checks" => checks(daemon.env)}} end,
         annotations: [read_only: true, idempotent: true, timeout: 60_000]
@@ -54,7 +53,7 @@ defmodule WardrikDaemon.HelpTools do
           "properties" => %{
             "query" => %{
               "type" => "string",
-              "description" => "What to look for, as triggers or edit an agent file"
+              "description" => "What to look for, such as \"triggers\" or \"edit an agent file\""
             }
           }
         },

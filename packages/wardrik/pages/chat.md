@@ -173,4 +173,4 @@ Alternative channel option fragments: replace `token:` and `owner:` with one of 
 ## Notices
 
 `notify: "slack:#ops"` in a definition posts in `#ops`. The workspace is the one your resolver gives
-the agent, as `%Wardrik.Resolved{channels: %{"slack" => "T0123"}}`.
+the agent in `%Wardrik.Resolved{channels: %{"slack" => "T0123"}}`.

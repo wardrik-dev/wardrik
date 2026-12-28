@@ -110,8 +110,8 @@ The service posts to `{base_url}/v1/hooks/{agent}/{trigger}`:
 https://agents.acme.example/v1/hooks/agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN/issues
 ```
 
-- The request authenticates with the secret, as `Authorization: Bearer SECRET` or as the last path
-  segment, `.../issues/SECRET`.
+- The request authenticates with the secret, either in the header `Authorization: Bearer SECRET` or
+  as the last path segment, `.../issues/SECRET`.
 - `verify: standard` checks a [Standard Webhooks](https://www.standardwebhooks.com/) signature
   instead.
 - `verify: hmac` checks a signature that the service sends in a header of its own. See

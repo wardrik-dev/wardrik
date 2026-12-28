@@ -56,8 +56,7 @@ defmodule Wardrik.MCP do
              servers: [
                type: {:list, {:tuple, [{:or, [:atom, :string]}, :keyword_list]}},
                default: [],
-               doc:
-                 "Servers to start with, as a list of name and options. See `Wardrik.MCP.Server`."
+               doc: "Servers to start with, each a name and options. See `Wardrik.MCP.Server`."
              ],
              store: [
                type: :any,
@@ -100,8 +99,8 @@ defmodule Wardrik.MCP do
 
   @doc """
   Adds the server `name`, or replaces the server with that name and closes its connections.
-  Options are as in `Wardrik.MCP.Server`, as data, not functions. You can't replace a server
-  given in `:servers`.
+  The options are those of `Wardrik.MCP.Server`. Give them as data, not functions. You can't
+  replace a server given in `:servers`.
 
       :ok =
         Wardrik.MCP.put(MyApp.MCP, "linear",
@@ -195,7 +194,7 @@ defmodule Wardrik.MCP do
   ## Options
 
     * `:name` - required. The `Wardrik.MCP` name.
-    * `:servers` - required. A server name or a list of them, as `:github` or
+    * `:servers` - required. A server name or a list of them, such as `:github` or
       `["github", "linear"]`.
   """
   @impl Wardrik.Capability

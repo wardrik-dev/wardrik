@@ -23,10 +23,10 @@ defmodule Wardrik.MCP.Server do
               required: true,
               doc: """
               `{:stdio, command: ..., args: ..., env: ...}` or
-              `{:streamable_http, url: ..., headers: ...}`, as `url: "https://mcp.linear.app/mcp"`.
+              `{:streamable_http, url: ..., headers: ...}`, such as `url: "https://mcp.linear.app/mcp"`.
               A command gets its `env` plus #{Enum.map_join(@inherited, ", ", &"`#{&1}`")}, and
               nothing else from your app's environment. A header's value is a string,
-              `{:secret, name}`, or a list of both, as `["Bearer ", {:secret, "LINEAR_TOKEN"}]`.
+              `{:secret, name}`, or a list of both, such as `["Bearer ", {:secret, "LINEAR_TOKEN"}]`.
               A server over HTTP may leave out `url` if its credential is a
               `Wardrik.Credentials.Endpoint` that gives one.
               """
@@ -38,16 +38,16 @@ defmodule Wardrik.MCP.Server do
             only: [
               type: {:list, :string},
               doc:
-                "The server's tools to offer, by name or glob, as `[\"search_*\"]`. Every tool unless set."
+                "The server's tools to offer, by name or glob, such as `[\"search_*\"]`. Every tool unless set."
             ],
             except: [
               type: {:list, :string},
-              doc: "The server's tools to leave out, by name or glob, as `[\"delete_*\"]`."
+              doc: "The server's tools to leave out, by name or glob, such as `[\"delete_*\"]`."
             ],
             prefix: [
               type: :string,
               doc: """
-              The prefix for tool names, as `"linear"` for `linear__search_issues`. The server's
+              The prefix for tool names, such as `"linear"` for `linear__search_issues`. The server's
               name unless set.
               """
             ],
@@ -81,7 +81,8 @@ defmodule Wardrik.MCP.Server do
             ],
             cost: [
               type: {:or, [:keyword_list, {:fun, 1}]},
-              doc: "Each call's cost, as `[usd: 0.001]`, or a function of the server's result."
+              doc:
+                "Each call's cost, such as `[usd: 0.001]`, or a function of the server's result."
             ],
             gated: [
               type: {:or, [:boolean, {:list, :string}]},

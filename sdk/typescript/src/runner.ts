@@ -50,7 +50,7 @@ export class Runner {
   }
 
   /**
-   * Returns the lines of JSON that operation `id` answers, one by one, as they arrive. The last line
+   * Returns each line of JSON that operation `id` answers as soon as the line arrives. The last line
    * of the answer, `{"end": true}`, says that the answer is whole, so it isn't returned. If the
    * answer ends without it, iterating throws a `TypeError`.
    */

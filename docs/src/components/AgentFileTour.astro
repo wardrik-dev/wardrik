@@ -34,8 +34,8 @@ notify: {to: [accounting], on: [parked, failed]}
 ---
 You keep the books. Say what you will post before you post it.`;
 
-// The MCP server quickbooks/* names: Intuit's, as examples/business/books.md
-// runs it. Its tools take their arguments under `params`.
+// quickbooks/* names Intuit's MCP server, which examples/business/books.md runs. Its tools
+// take their arguments under `params`.
 const server = `mcp:
   quickbooks:
     command: node
@@ -56,7 +56,7 @@ const parts = [
 	{ id: 'notify', label: 'Notify', lines: [28], title: 'Notifications', body: 'Pending approvals and failures are posted to #accounting.', href: '/build/notices/', link: 'Notifications' },
 ];
 
-// `code` in a part's body, as code.
+// `code` in a part's body becomes a code element.
 const inline = (text: string) => text.split(/`([^`]+)`/).map((piece, index) => (index % 2 ? `<code>${piece}</code>` : piece)).join('');
 ---
 

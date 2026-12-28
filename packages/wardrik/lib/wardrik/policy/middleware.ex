@@ -27,12 +27,12 @@ defmodule Wardrik.Policy.Middleware do
 
   ## A tool's own confirmation
 
-  A tool can ask a person to confirm its call, as `Wardrik.Tool.Confirmation` describes. The
+  A tool can ask a person to confirm its call. `Wardrik.Tool.Confirmation` describes how. The
   policy decides first, so a tool asks only where the policy allows the call, or after a person
-  approves the policy's ask. The call then waits on the tool's confirmation, and it's recorded
-  as decided with the cause `:tool`. A person answers it by tool call ID, as they answer an ask.
-  A denial refuses the call before the tool runs again. A tool that asks the person to type a
-  phrase, with a `Wardrik.Tool.Challenge`, is answered the same way.
+  approves the policy's ask. The call then waits on the tool's confirmation, and it's recorded as
+  decided with the cause `:tool`. A person answers both the tool's confirmation and a policy's ask
+  by tool call ID. A denial refuses the call before the tool runs again. A tool that asks the
+  person to type a phrase, with a `Wardrik.Tool.Challenge`, is answered the same way.
 
   ## Events
 

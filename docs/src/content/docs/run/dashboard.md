@@ -26,8 +26,8 @@ see [From another machine](#from-another-machine).
 - A session lasts 30 days, set by [`web.session_days`](/reference/config/#web). When a page loads
   with less than half of the session left, the session starts again, so a dashboard in use stays
   signed in.
-- Each page checks permissions as the HTTP API does. A user sees and changes only what their
-  [roles](/run/orgs/) allow.
+- Each page checks the same permissions that the HTTP API checks. A user sees and changes only what
+  their [roles](/run/orgs/) allow.
 - A program can get a link with [`POST /v1/tokens/web`](/reference/http-api/#create-a-sign-in-link).
   Only user tokens can sign in.
 

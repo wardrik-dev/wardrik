@@ -33,7 +33,7 @@ After you confirm, the command does these steps:
 4. It adds the pack's `local` settings, such as roles and shared workspaces, to `config.yaml`, and
    restarts the daemon.
 5. It saves the pack's secrets, servers, policies, agents and workflows, and sends the pack's first
-   message. Then it shows the agent's reply, as `wardrik ask` does.
+   message. Then it shows the agent's reply.
 
 A workflow that doesn't read, once every question is answered, stops the install before anything
 is saved. A workflow that the pack installs belongs to the same owner as its agents, and a run that
@@ -75,8 +75,8 @@ NOTES_KEY=... wardrik pack install ./notes --yes \
 ## What it can't add
 
 A harness runs a program on this machine, so `pack install` doesn't add one. If a pack needs a
-harness that `config.yaml` doesn't have, add it yourself, as `wardrik init` does for Claude Code,
-and then install the pack again.
+harness that `config.yaml` doesn't have, add the harness yourself and then install the pack
+again. For Claude Code, `wardrik init` adds the harness.
 
 An account needs an MCP server that you added first. If you have none, the command tells you to add
 one:

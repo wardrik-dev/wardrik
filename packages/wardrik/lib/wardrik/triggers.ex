@@ -51,7 +51,7 @@ defmodule Wardrik.Triggers do
                      type: {:or, [:mod_arg, nil]},
                      default: nil,
                      doc:
-                       "A `Wardrik.Triggers.Handoff` asked before the agent, as `{module, opts}`."
+                       "A `{module, opts}` tuple for the `Wardrik.Triggers.Handoff` to ask before the agent."
                    ],
                    req_options: [
                      type: :keyword_list,
@@ -310,7 +310,7 @@ defmodule Wardrik.Triggers do
       `when`.
     * `{:error, :not_found}` - no such webhook trigger, or the request fails to verify.
     * `{:error, :paused}` - the trigger is paused. See `pause/2`.
-    * `{:error, status}` - the agent wasn't asked, as `:busy`.
+    * `{:error, status}` - the agent wasn't asked, for a reason such as `:busy`.
   """
   @spec deliver(atom(),
           agent_id: String.t(),

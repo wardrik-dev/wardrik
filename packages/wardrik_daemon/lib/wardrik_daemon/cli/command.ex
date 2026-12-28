@@ -18,12 +18,13 @@ defmodule WardrikDaemon.CLI.Command do
     * `:name` - required. The words that name it.
     * `:group` - required. Its heading in help.
     * `:summary` - required. One line on what it does.
-    * `:arguments` - its arguments in help, as `AGENT MESSAGE`.
+    * `:arguments` - its arguments in help, such as `AGENT MESSAGE`.
     * `:details` - more lines for its own help.
-    * `:switches` - its options, as `OptionParser` takes them.
-    * `:aliases` - one-letter names for its options, as `OptionParser` takes them, as `[o: :output]`.
+    * `:switches` - its options in the shape that `OptionParser` takes.
+    * `:aliases` - one-letter names for its options in the shape that `OptionParser` takes, such as
+      `[o: :output]`.
     * `:count` - how many arguments: a number, or `{least, :any}`. `0` unless set.
-    * `:shortcut` - a shorter name, as `ls`.
+    * `:shortcut` - a shorter name, such as `ls`.
     * `:run` - takes the arguments, switches and `WardrikDaemon.CLI.Context`. `nil` for a
       command `bin/wardrik` runs itself.
   """
@@ -67,7 +68,7 @@ defmodule WardrikDaemon.CLI.Command do
   def takes?(%__MODULE__{count: {least, :any}}, count), do: count >= least
   def takes?(%__MODULE__{count: expected}, count), do: count == expected
 
-  @doc "Returns how `command` is typed, as `agent show AGENT [--json]`."
+  @doc "Returns how `command` is typed, such as `agent show AGENT [--json]`."
   @spec usage(t()) :: String.t()
   def usage(%__MODULE__{} = command) do
     [command.name, command.arguments, options(command.switches)]

@@ -128,8 +128,8 @@ Wardrik.Agent.trigger_resume(scope, agent: "agt_digest", trigger: "daily")
 ```
 
 - A paused trigger doesn't run. Its webhook answers `503`, so the service sends again later.
-- Set `max_failures` and a trigger pauses itself after that many failed runs in a row, as when
-  its feed can't be read. Any other run sets the count back to none.
+- Set `max_failures` and a trigger pauses itself after that many failed runs in a row, such as
+  when its feed can't be read. Any other run sets the count back to none.
 - Resuming runs it next at its first time after now. Runs it missed while paused don't run.
 - Defining the agent again keeps a paused trigger paused.
 - The audit records each pause as `trigger.paused`, with its reason, `requested` or `failures`,

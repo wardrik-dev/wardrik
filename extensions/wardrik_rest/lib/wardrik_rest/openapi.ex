@@ -24,14 +24,14 @@ defmodule WardrikRest.OpenAPI do
     * A JSON body's fields become arguments beside them, and a field named like a parameter is
       left out. A body that isn't an object of fields is one argument, `body`. An
       `application/x-www-form-urlencoded` body is sent form-encoded. An operation whose body is
-      only some other type, as a file upload, is left out.
+      only some other type, such as a file upload, is left out.
     * Its security, or the document's, gives its schemes: `http` `bearer`, `oauth2` and
       `openIdConnect` as a bearer token, and `apiKey` in a header or the query, each by its name
-      in `components/securitySchemes`. An alternative needing any other scheme, as HTTP basic,
+      in `components/securitySchemes`. An alternative needing any other scheme, such as HTTP basic,
       is left out, and an operation with none left can't be offered.
     * `components/schemas` become the spec's types. See `WardrikRest.OpenAPI.Schema`.
     * Its `servers` are never read: the API's `:base_url` says where it's reached, with any path
-      a server has, as `/v1`.
+      a server has, such as `/v1`.
   """
 
   @behaviour WardrikRest.Reader
@@ -236,7 +236,7 @@ defmodule WardrikRest.OpenAPI do
 
   defp schema({_type, media}), do: media["schema"] || %{}
 
-  # An object's fields become arguments; anything else is the whole body, as `body`.
+  # An object's fields become arguments; anything else is the whole body, in the argument `body`.
   defp fields(document, schema, required, taken) do
     object = Schema.resolve(schema, document)
 
@@ -322,7 +322,7 @@ defmodule WardrikRest.OpenAPI do
   defp describe(schema, nil), do: schema
   defp describe(schema, description), do: Map.put(schema, "description", text(description))
 
-  # YAML block scalars end in a newline, as Meta's `operationId: |` does.
+  # YAML block scalars, such as `operationId: |`, end in a newline.
   defp text(value) when is_binary(value), do: String.trim(value)
   defp text(_none), do: nil
 end

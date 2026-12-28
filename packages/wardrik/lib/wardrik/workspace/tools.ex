@@ -83,7 +83,7 @@ defmodule Wardrik.Workspace.Tools do
   @path [
     type: :string,
     required: true,
-    doc: "The file, relative to the workspace, as notes/today.md"
+    doc: "The file, relative to the workspace, such as notes/today.md"
   ]
 
   defp read_file do
@@ -116,7 +116,7 @@ defmodule Wardrik.Workspace.Tools do
        old: [
          type: :string,
          required: true,
-         doc: "The text to replace, exactly as the file has it"
+         doc: "The exact text to replace, copied from the file"
        ],
        new: [type: :string, required: true, doc: "What replaces it"],
        all: [type: :boolean, doc: "Replace each place it appears, not exactly one"]

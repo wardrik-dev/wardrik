@@ -35,10 +35,10 @@ defmodule Wardrik.Policy.Budget do
     * `:per` - `:turn`, `:day`, `:week`, `:month` or `:total`. `:day` by default.
     * `:timezone` - where a day, week or month begins. Weeks begin on Monday. Defaults to the
       deployment's time zone, Wardrik's `:timezone`.
-    * `:grant` - how much more an approval allows, as `[usd: 2.00]`. Another limit's worth by
-      default.
-    * `:price` - dollars per million tokens, as `[input: 0.60, output: 2.20]`, for calls that report
-      no cost.
+    * `:grant` - how much more an approval allows, such as `[usd: 2.00]`. Another limit's worth
+      by default.
+    * `:price` - dollars per million tokens, such as `[input: 0.60, output: 2.20]`, for calls
+      that report no cost.
     * `:on_exhausted` - `:ask` a person, or `:deny`. `:ask` by default.
   """
 
@@ -115,7 +115,7 @@ defmodule Wardrik.Policy.Budget do
 
   def decode(_fields, _opts), do: {:error, "a budget is a map of #{Enum.join(@fields, ", ")}"}
 
-  @doc "Encodes a budget as the map `decode/1` reads. Leaves out what the budget doesn't set."
+  @doc "Encodes a budget into the map that `decode/1` reads. Leaves out what the budget doesn't set."
   @spec to_json(t()) :: map()
   def to_json(%__MODULE__{} = budget) do
     Read.present(%{
@@ -131,7 +131,7 @@ defmodule Wardrik.Policy.Budget do
 
   @doc """
   Checks what was spent against the budget. Returns `:allow`, or `{:ask, prompt}` or
-  `{:deny, message}` as `:on_exhausted` says.
+  `{:deny, message}`. `:on_exhausted` decides which.
 
       iex> policy = Wardrik.Policy.new!(budget: [usd: 5.00, on_exhausted: :deny])
       iex> Wardrik.Policy.Budget.check(policy.budget, %{usd: 5.02}, spender: "acme's agents have")

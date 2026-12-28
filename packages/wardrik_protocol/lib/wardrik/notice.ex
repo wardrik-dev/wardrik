@@ -74,7 +74,7 @@ defmodule Wardrik.Notice do
   @spec event(t()) :: String.t()
   def event(%__MODULE__{kind: kind}), do: name_event(kind)
 
-  @doc "Returns every notice's event name, as `event/1` gives them."
+  @doc "Returns the event name of every kind of notice. `event/1` gives one notice's event name."
   @spec list_events() :: [String.t()]
   def list_events, do: Enum.map(kinds(), &name_event/1)
 

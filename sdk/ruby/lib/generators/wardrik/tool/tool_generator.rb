@@ -15,7 +15,8 @@ module Wardrik
         template "tool.rb", File.join("app/tools", class_path, "#{file_name_with_suffix}.rb")
       end
 
-      # Writes a spec when the app has `spec/`, as rspec-rails sets up, and a test otherwise.
+      # Writes a spec when the app has the `spec/` directory that rspec-rails sets up, and a test
+      # otherwise.
       def create_test_file
         if File.directory?(File.join(destination_root, "spec"))
           template "tool_spec.rb", File.join("spec/tools", class_path, "#{file_name_with_suffix}_spec.rb")

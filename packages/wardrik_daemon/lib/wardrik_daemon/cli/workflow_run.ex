@@ -109,7 +109,7 @@ defmodule WardrikDaemon.CLI.WorkflowRun do
   defp tag_status("running"), do: Owl.Data.tag("running", :cyan)
   defp tag_status(status), do: Owl.Data.tag(status, :yellow)
 
-  @doc "Returns how long a run, job or step took, as `850 ms`, `4.2s` or `3m 10s`, or `—` while it runs."
+  @doc "Returns how long a run, job or step took, such as `850 ms`, `4.2s` or `3m 10s`, or `—` while it runs."
   @spec say_took(map()) :: String.t()
   def say_took(%{"started_at" => started, "finished_at" => finished})
       when is_binary(started) and is_binary(finished) do

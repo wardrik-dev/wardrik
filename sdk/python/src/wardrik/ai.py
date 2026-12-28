@@ -50,7 +50,7 @@ def stream_ui_messages(
     *,
     on_error: Callable[[Exception], str] = hide_error,
 ) -> AsyncGenerator[str, None] | Generator[str, None, None]:
-    """Answer a request from `useChat`, as the body of a streaming response.
+    """Answer a request from `useChat` with the body of a streaming response.
 
         @app.post("/api/chat")
         async def chat(request: Request) -> StreamingResponse:
@@ -101,7 +101,7 @@ def load_ui_messages(
     `approval-requested` state, and the person can still answer it.
 
     - `limit` sets how many messages to load.
-    - To load older messages, such as when the person scrolls up, pass the ID of the first message
-      you have as `before`. If the conversation has no older messages, the list is empty.
+    - To load older messages, for example when the person scrolls up, pass the ID of the first
+      message you have as `before`. If the conversation has no older messages, the list is empty.
     """
     return agent._load_ui_messages(input)

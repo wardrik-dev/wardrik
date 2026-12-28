@@ -1,6 +1,6 @@
 defmodule WardrikDaemon.Config.Sources do
   @moduledoc """
-  Reads where secrets come from, as `rest`'s `auth` and `computers`' `secrets` give them:
+  Reads where secrets come from in `rest`'s `auth` and `computers`' `secrets`:
   `{credential: NAME}` or `{key: NAME}`.
   """
 
@@ -9,8 +9,9 @@ defmodule WardrikDaemon.Config.Sources do
   @type source() :: {:credential, String.t()} | {:key, String.t()}
 
   @doc """
-  Replaces `opts`' `key`, as `path` writes it, with the source of each name in it. `read` reads
-  one, or returns `:error`.
+  Replaces the map under `opts`' `key` with the source of each name in it. `path` is where `key`
+  sits in `config.yaml`, such as `rest.github`, and errors start with it. `read` reads one source,
+  or returns `:error`.
   """
   @spec put(keyword(), atom(), String.t(), (term() -> {:ok, term()} | :error)) ::
           {:ok, keyword()} | {:error, String.t()}

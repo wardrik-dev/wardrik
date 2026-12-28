@@ -97,7 +97,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "description": "A low-cardinality code, as OpenTelemetry's error.type."
+          "description": "A low-cardinality code that follows OpenTelemetry's error.type attribute."
         },
         "message": {
           "type": "string"
@@ -142,7 +142,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Token usage, as gen_ai.usage.* without the prefix."
+      "description": "Token usage, with the field names of gen_ai.usage.* without the prefix."
     },
     "cost": {
       "type": "object",
@@ -236,7 +236,7 @@
       "required": [
         "id"
       ],
-      "description": "What answered a tool call, as the tool names it, such as a tool worker's principal."
+      "description": "The tool's name for what answered a tool call, such as a tool worker's principal."
     },
     "run": {
       "type": "object",
@@ -338,7 +338,7 @@
         },
         "name": {
           "type": "string",
-          "description": "The tool of the call the person decides on, as the agent names it. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool."
+          "description": "The agent's name for the tool of the call that the person decides on. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool."
         },
         "arguments": {
           "type": "object",
@@ -453,7 +453,7 @@
       "required": [
         "type"
       ],
-      "description": "One thing an agent is doing, as the type of the event that set it, with that event's details."
+      "description": "One thing an agent is doing: the type of the event that set it, with that event's details."
     },
     "activity": {
       "type": "object",
@@ -696,7 +696,7 @@
         },
         "rule": {
           "type": "string",
-          "description": "The pattern of the rule that decided, as the policy writes it. Present when cause is rule or label."
+          "description": "The pattern of the rule that decided, copied from the policy. Present when cause is rule or label."
         },
         "policy": {
           "type": "string",
@@ -771,7 +771,7 @@
       "properties": {
         "channel": {
           "type": "string",
-          "description": "The channel's name, as slack."
+          "description": "The channel's name, such as slack."
         },
         "agent": {
           "$ref": "urn:wardrik:schema:v1:defs#/$defs/agent_id"

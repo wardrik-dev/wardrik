@@ -4,7 +4,7 @@ defmodule Wardrik.Notify.Webhook do
     secret: [
       type: {:or, [:string, {:tuple, [{:in, [:secret]}, :string]}, nil]},
       doc:
-        "Signs the body in `x-wardrik-signature`, as a string or `{:secret, name}`. See `sign/2`."
+        "Signs the body in `x-wardrik-signature` with a string or `{:secret, name}`. See `sign/2`."
     ],
     req_options: [type: :keyword_list, default: [], doc: "Merged into the `Req` request."]
   ]

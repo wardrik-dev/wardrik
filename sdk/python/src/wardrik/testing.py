@@ -62,7 +62,7 @@ async def call_tool_async(
     context: Mapping[str, Any] | None = None,
     **arguments: Any,
 ) -> ToolOutcome:
-    """Call a function that `tool` decorated, as `call_tool` does, from async code."""
+    """From async code, call a function that `tool` decorated. Sync code uses `call_tool`."""
     tool: Tool | None = getattr(function, TOOL, None)
     if tool is None:
         raise TypeError(f"{function.__name__} isn't a tool. Decorate it with tool first.")

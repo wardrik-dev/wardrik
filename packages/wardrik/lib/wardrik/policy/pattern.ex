@@ -16,7 +16,8 @@ defmodule Wardrik.Policy.Pattern do
 
   @call ~r/\A([^()]+)\((.*)\)\z/s
   @list_hint "a [ ] list splits a rule at its commas, so quote a rule with several conditions " <>
-               "there, as \"tool(a > 1, b = 2)\", or write the rules one to a line, each after a -"
+               "there, such as \"tool(a > 1, b = 2)\", " <>
+               "or write the rules one to a line, each after a -"
 
   @spec parse(term()) :: {:ok, t()} | {:error, String.t()}
   def parse(source) when is_binary(source) and source != "" do
@@ -60,7 +61,7 @@ defmodule Wardrik.Policy.Pattern do
   defp misplace(source),
     do:
       "#{inspect(source)}, which is not a tool pattern; what a call acts on goes in " <>
-        "parentheses after the tool, as shell(git status)"
+        "parentheses after the tool, such as shell(git status)"
 
   defp report_unbalanced(source, opened?) do
     what =

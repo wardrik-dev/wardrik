@@ -6,7 +6,7 @@ defmodule Wardrik.Providers do
       #=> {:ok, %Wardrik.OAuthApp{owner: "acme", name: "linear", ...}}
 
   A sign-in names one app by its owner and name. Using another owner's is `provider.use` on
-  `{:provider, owner}`, as your authorizer decides.
+  `{:provider, owner}`. Your authorizer decides whether to allow it.
   """
 
   use Wardrik.Operations.Functions, prefix: "providers"

@@ -16,14 +16,14 @@ defmodule Wardrik.Triggers.Trigger do
 
   ## Keys
 
-    * `every` - a cron expression, as `"0 9 * * 1"` or `"@daily"`, or an interval of at least a
-      minute, as `"30m"`, `"2h"` or `"1d"`.
-    * `at` - a single time, as `"2026-11-17T09:00"` in `timezone`, or `"2026-11-17T17:00:00Z"`
-      with an offset and no `timezone`. It runs once.
+    * `every` - a cron expression, such as `"0 9 * * 1"` or `"@daily"`, or an interval of at least
+      a minute, such as `"30m"`, `"2h"` or `"1d"`.
+    * `at` - a single time, such as `"2026-11-17T09:00"` in `timezone`, or
+      `"2026-11-17T17:00:00Z"` with an offset and no `timezone`. It runs once.
     * `webhook` - `%{"secret" => "${NAME}", "verify" => "shared"}`. `verify` is `"shared"`
       (default), `"standard"` or `"hmac"`. With `"hmac"`, `header` names the header that holds
       the signature, and the optional `prefix` is the text before the signature in that header,
-      as `"sha256="`. With `when`, an expression on `event`, the request's JSON body, the agent
+      such as `"sha256="`. With `when`, an expression on `event`, the request's JSON body, the agent
       is asked only about requests for which the expression is true. For example,
       `"event.action == 'completed'"`. See `Wardrik.Expression` and `Wardrik.Triggers.Webhook`.
     * `prompt` - what the agent is asked.
@@ -267,7 +267,7 @@ defmodule Wardrik.Triggers.Trigger do
 
   defp ask_in(nil), do: :ok
   defp ask_in(conversation) when is_binary(conversation) and conversation != "", do: :ok
-  defp ask_in(_conversation), do: {:error, "ask_in is a conversation's ID, as text"}
+  defp ask_in(_conversation), do: {:error, "ask_in is a conversation's ID given as text"}
 
   defp check_history(:clear, conversation) when is_binary(conversation),
     do:
@@ -300,7 +300,7 @@ defmodule Wardrik.Triggers.Trigger do
          do: {:ok, %{secret: secret, verify: verify, when: expression}}
   end
 
-  defp webhook(_fields), do: {:error, "a webhook names its secret, as ${NAME}"}
+  defp webhook(_fields), do: {:error, "a webhook names its secret in the form ${NAME}"}
 
   defp read_verify(:hmac, %{"header" => header} = fields)
        when is_binary(header) and header != "" do
@@ -317,7 +317,7 @@ defmodule Wardrik.Triggers.Trigger do
   defp build_hmac(prefix, header) when is_binary(prefix),
     do: {:ok, %Hmac{header: header, prefix: prefix}}
 
-  defp build_hmac(_prefix, _header), do: {:error, "a webhook's prefix is text, as sha256="}
+  defp build_hmac(_prefix, _header), do: {:error, "a webhook's prefix is text, such as sha256="}
 
   defp parse_when(text) when is_binary(text) do
     case Expression.parse(text, ["event"]) do
@@ -329,7 +329,7 @@ defmodule Wardrik.Triggers.Trigger do
   defp parse_when(texts) when is_list(texts),
     do: explain_when(texts, "it's one expression, not a list")
 
-  defp parse_when(_when), do: {:error, "a webhook's when is an expression, as text"}
+  defp parse_when(_when), do: {:error, "a webhook's when is an expression given as text"}
 
   defp explain_when(old, why) do
     case Conditions.rewrite(old) do

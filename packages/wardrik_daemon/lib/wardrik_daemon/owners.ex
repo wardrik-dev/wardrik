@@ -2,7 +2,7 @@ defmodule WardrikDaemon.Owners do
   @moduledoc """
   Who owns each agent, and what an owner is.
 
-  An owner is `deployment`, an org such as `acme`, or a person in one, as `acme/@jon`.
+  An owner is `deployment`, an org such as `acme`, or a person in one, such as `acme/@jon`.
   A user's ID is the person's owner, so `acme/@jon` is the user `user:acme/@jon`.
   An agent's owner is in its record, never its ID. See `WardrikDaemon.AgentRecords`.
   """

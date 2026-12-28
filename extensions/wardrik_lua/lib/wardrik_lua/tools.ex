@@ -4,8 +4,8 @@ defmodule WardrikLua.Tools do
 
       local file = tools.read_file{path = "notes.md"}
 
-    * Each call runs through `WardrikCore.call_tool/2`, so the agent's policy decides it as it
-      decides the model's calls, and the run's limits count it.
+    * Each call runs through `WardrikCore.call_tool/2`, so the agent's policy decides it, and the
+      run's limits count it.
     * A call answers the value its tool answered, decoded from JSON, or raises its error. Catch
       an error with `pcall`.
     * Later calls see the labels of what the run read before them.
@@ -71,12 +71,15 @@ defmodule WardrikLua.Tools do
         {:ok, %{}}
 
       _list ->
-        {:error, ~s(give a tool one table of named arguments, as tools.read_file{path = "a.md"})}
+        {:error,
+         ~s(give a tool one table of named arguments, for example tools.read_file{path = "a.md"})}
     end
   end
 
   defp arguments(_lua, _args),
-    do: {:error, ~s(give a tool one table of named arguments, as tools.read_file{path = "a.md"})}
+    do:
+      {:error,
+       ~s(give a tool one table of named arguments, for example tools.read_file{path = "a.md"})}
 
   defp execute(call, lua, run) do
     {tag, message, measured} =

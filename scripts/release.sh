@@ -20,7 +20,7 @@
 # wardrik_protocol must release every SDK too. The dry run prints the release pull request's title.
 #
 # It releases the commit checked out, which must be on origin/main: main itself, or an older commit
-# of it, as the workflow checks out the commit that started it.
+# of it, because the workflow checks out the commit that started it.
 #
 # Each package is tagged <name>-v<its version> on that commit, after every package is published:
 # wardrik_daemon-v* starts the daemon's release build, which fetches its deps from Hex. Safe to rerun
@@ -92,7 +92,7 @@ unpublished() {
 tag_of() { echo "$1-v$(version_of "$1")"; }
 untagged() { ! git -C "$ROOT" ls-remote --exit-code -q --tags origin "$(tag_of "$1")" >/dev/null; }
 
-# What this run releases: each package whose version isn't published or tagged yet, as it starts.
+# What this run releases: each package whose version isn't published or tagged yet when the run starts.
 RELEASING=()
 for repo in "${HEX[@]}" "${SDKS[@]}"; do
   if unpublished "$repo" || untagged "$repo"; then RELEASING+=("$repo"); fi

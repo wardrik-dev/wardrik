@@ -11,43 +11,44 @@ defmodule WardrikRest.API do
             name: [
               type: :string,
               required: true,
-              doc: "The prefix of the tools' names, as `\"ga4\"` for `ga4__properties_runReport`."
+              doc:
+                "The prefix of the tools' names, such as `\"ga4\"` for `ga4__properties_runReport`."
             ],
             base_url: [
               type: :string,
               required: true,
               doc:
-                "Where the API is reached, as `\"https://analyticsdata.googleapis.com/\"`. Never read from the description."
+                "Where the API is reached, such as `\"https://analyticsdata.googleapis.com/\"`. Never read from the description."
             ],
             auth: [
               type: {:map, :string, :any},
               default: %{},
               doc:
-                "The source of each scheme the description names, as `%{\"oauth2\" => {:credential, \"google\"}}`."
+                "The source of each scheme the description names, such as `%{\"oauth2\" => {:credential, \"google\"}}`."
             ],
             schemes: [
               type: {:map, :string, :any},
               default: %{},
               doc:
-                "Schemes the description doesn't name, each sent on every operation before its own, as `%{\"token\" => :bearer}`, `{:header, name}` or `{:query, name}`. `:auth` gives each a source."
+                "Schemes that the description doesn't name, by name, such as `%{\"token\" => :bearer}`. Each scheme is `:bearer`, `{:header, name}` or `{:query, name}`, and is sent on every operation before the operation's own schemes. `:auth` gives each scheme a source."
             ],
             headers: [
               type: {:map, :string, :any},
               default: %{},
               doc:
-                "Headers every call sends that the description doesn't name, each a source, as `%{\"developer-token\" => {:key, \"ADS_TOKEN\"}}`."
+                "Headers every call sends that the description doesn't name, each a source, such as `%{\"developer-token\" => {:key, \"ADS_TOKEN\"}}`."
             ],
             argument_headers: [
               type: {:map, :string, :string},
               default: %{},
               doc:
-                "Headers each tool takes as optional arguments, by name with what they're for, as `%{\"login-customer-id\" => \"The manager account's ID\"}`."
+                "Headers each tool takes as optional arguments, by name with what they're for, such as `%{\"login-customer-id\" => \"The manager account's ID\"}`."
             ],
             only: [
               type: {:list, :string},
               default: ["*"],
               doc:
-                "The operations to offer, by name or glob, as `[\"properties_run*\"]`. Every operation it can sign in to unless set."
+                "The operations to offer, by name or glob, such as `[\"properties_run*\"]`. Every operation it can sign in to unless set."
             ],
             read_only: [
               type: {:list, :string},
@@ -74,13 +75,13 @@ defmodule WardrikRest.API do
               type: :pos_integer,
               default: 128 * 1024,
               doc:
-                "Bytes of an answer the model reads, as JSON. A longer one keeps its start and end, with a note to ask for less."
+                "The most bytes of an answer that the model reads, measured as encoded JSON. A longer answer keeps its start and end, with a note to ask for less."
             ],
             max_schema_bytes: [
               type: :pos_integer,
               default: 16 * 1024,
               doc:
-                "Bytes of each tool's schema, as JSON, where it can be. Types deeper than fit are named instead, and the `<name>__describe` tool gives their fields."
+                "The most bytes of each tool's schema, measured as encoded JSON, where the schema fits. Types deeper than the limit allows are named instead, and the `<name>__describe` tool gives their fields."
             ],
             egress: [
               type: {:fun, 1},
@@ -110,7 +111,7 @@ defmodule WardrikRest.API do
           read_only: ["properties_run*"]
         )
 
-  Load it once, as your app starts or adds the API, and give it to agents as
+  Load it once, when your app starts or adds the API, and give it to agents as
   `{WardrikRest, apis: [analytics]}`.
 
   ## Where secrets come from
@@ -272,7 +273,7 @@ defmodule WardrikRest.API do
     {if(required == [], do: schema, else: Map.put(schema, "required", Enum.sort(required))), cut}
   end
 
-  @doc "Returns the name of the tool that describes `api`'s types, as `ads__describe`."
+  @doc "Returns the name of the tool that describes `api`'s types, such as `ads__describe`."
   @spec describe(t() | String.t()) :: String.t()
   def describe(%__MODULE__{name: name}), do: describe(name)
   def describe(name), do: "#{name}__describe"
@@ -401,7 +402,7 @@ defmodule WardrikRest.API do
     end
   end
 
-  @doc "Returns the name of `operation`'s tool, as `ga4__properties_runReport`."
+  @doc "Returns the name of `operation`'s tool, such as `ga4__properties_runReport`."
   @spec tool_name(String.t(), Operation.t()) :: String.t()
   def tool_name(prefix, %Operation{name: name}), do: "#{prefix}__#{name}"
 

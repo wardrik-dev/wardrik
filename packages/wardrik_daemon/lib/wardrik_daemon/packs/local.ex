@@ -18,7 +18,7 @@ defmodule WardrikDaemon.Packs.Local do
     * `roles` - each role, by name.
     * `bindings` - each binding: a binding with the same `org` and `role` that names every one of
       its `subjects`.
-    * `workspace` - each agent in `shared`, as `agent:NAME`.
+    * `workspace` - each agent in `shared`, written `agent:NAME`.
 
   A key it doesn't know is reported as missing, so a setting it can't check is never passed over.
   """
@@ -26,7 +26,7 @@ defmodule WardrikDaemon.Packs.Local do
   alias WardrikDaemon.Config
 
   @doc """
-  Returns each of `local`'s settings that `config` doesn't hold, as its path in `config.yaml`,
+  Returns the path in `config.yaml` of each of `local`'s settings that `config` doesn't hold,
   such as `harnesses.claude`.
   """
   @spec list_missing(map(), Config.t()) :: [String.t()]

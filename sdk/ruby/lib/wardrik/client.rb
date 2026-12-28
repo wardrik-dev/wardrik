@@ -105,7 +105,7 @@ module Wardrik
     #
     #   client.run("agent.ask", agent: "support", content: "Hi")
     #
-    # @param id [String] the operation's ID, as the HTTP API reference names it
+    # @param id [String] the operation's ID from the HTTP API reference
     # @return [Wardrik::Record, Wardrik::Page, Array, String, nil]
     def run(id, **input)
       runner.call(id, input)
@@ -149,10 +149,10 @@ module Wardrik
       tool.name
     end
 
-    # Offers an array of tool classes to agents, as Wardrik::Tool subclasses or instances of them. A
-    # class gets a new instance for each call; an instance answers every call itself. An object that
-    # answers `to_tool` is offered as what `to_tool` returns. `nil` entries are skipped, and
-    # `with_tools(nil)` removes every tool.
+    # Offers an array of tool classes to agents. Each entry is a Wardrik::Tool subclass or an instance
+    # of one. A class gets a new instance for each call; an instance answers every call itself. An
+    # object that answers `to_tool` is offered as the tool that `to_tool` returns. `nil` entries are skipped,
+    # and `with_tools(nil)` removes every tool.
     #
     #   client.with_tools([LookupOrder, RefundOrder]).work
     #   client.with_tools(ApplicationTool.descendants).work
@@ -203,9 +203,9 @@ module Wardrik
     # ToolCall#cancelled? stays false. The client from Wardrik.client also offers
     # `Wardrik.config.tools`, read again for each request. In a Rails app, mount Wardrik.handler.
     #
-    # @param secret [String, Array<String>, nil] the secret that the server signs each request with,
-    #   as `whsec_...`. Pass an array while you rotate it: the app accepts a request that any of them
-    #   signed. Defaults to `ENV["WARDRIK_WORKER_SECRET"]`.
+    # @param secret [String, Array<String>, nil] the secret that the server signs each request
+    #   with, which starts with `whsec_`. Pass an array while you rotate it: the app accepts a
+    #   request that any of them signed. Defaults to `ENV["WARDRIK_WORKER_SECRET"]`.
     # @return [Wardrik::Handler]
     # @raise [ArgumentError] without a secret
     def handler(secret: nil)

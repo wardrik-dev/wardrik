@@ -48,7 +48,8 @@ bindings:
   - {org: acme, role: delegate, subjects: [agent:dispatch]}
 ```
 
-The asked agent sends its reply with its own permissions, as a message to the agent that asked.
+The asked agent sends its reply as a message to the agent that asked. The asked agent sends the
+message with its own permissions.
 Give the asked agent the `ask` verb on that agent too, through a binding for its own name. If the
 asked agent may not send the message, the reply isn't sent, and the daemon logs a warning that
 names both agents:

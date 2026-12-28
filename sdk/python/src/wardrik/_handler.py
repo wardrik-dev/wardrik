@@ -25,7 +25,7 @@ TOLERANCE = 5 * 60
 class Handler:
     """An ASGI app that answers each signed request from the server with the worker's tools.
 
-    Each request carries one JSON-RPC message, signed as Standard Webhooks specifies. The handler
+    Each request carries one JSON-RPC message, with a Standard Webhooks signature. The handler
     answers a request that one of its secrets signed in the last five minutes, and refuses any other
     with `401`. A synchronous tool runs in a thread, so it doesn't hold up other requests.
     """

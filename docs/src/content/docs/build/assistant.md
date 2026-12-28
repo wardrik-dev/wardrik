@@ -78,9 +78,9 @@ wardrik vault put GITHUB_TOKEN --for header --org acme
 
 The assistant also changes the deployment's [settings](/run/dashboard/#change-settings): limits,
 model endpoints, the defaults for agents, orgs, which workspaces agents share, and where shared
-files are kept. It sets model prices, reloads `config.yaml` and moves agents between nodes. Each
-change waits for your approval, as its policy says. A setting that `config.yaml` sets wins over a
-saved one.
+files are kept. It sets model prices, reloads `config.yaml` and moves agents between nodes. The
+assistant's policy makes each change wait for your approval. A setting that `config.yaml` sets wins
+over a saved one.
 
 A secret is read only for its purpose: `header` for an MCP server's token, `api_key` for a model's
 or tool's key, `client_secret` for an OAuth app, `signing_secret` for signing notices. The
@@ -100,8 +100,8 @@ most $2 a day". The assistant writes a [policy](/reference/policies/) for the wo
 about, checks it, and replays it against a worker's recent calls to say what it would have held.
 Saving the policy and giving it to the workers each wait for your approval.
 
-To take a limit back, say so, as "never mind, don't ask me about that". The assistant saves the
-policy again without the rule, which also waits for your approval.
+To take a limit back, tell the assistant, for example "never mind, don't ask me about that". The
+assistant saves the policy again without the rule, which also waits for your approval.
 
 A worker's policy only adds rules to the assistant's policy: a worker can ask or refuse more often,
 but can never run a call that the assistant's policy asks about. To let such a call through, change

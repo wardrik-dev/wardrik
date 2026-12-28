@@ -12,7 +12,7 @@ defmodule WardrikDaemon.ChannelMembers do
     * `domains` maps an email domain to an org. A member whose email address is `ana@acme.com`
       acts as `user:acme/@ana`.
     * `members` maps a member ID to a user, and wins over `domains`. A user is a person in an org,
-      as `user:acme/@ana`, or `user:admin`.
+      such as `user:acme/@ana`, or `user:admin`.
     * A member acts as their user, with that user's bindings.
     * Anyone else is refused. `joining` is what they're told, such as where to link their account.
       Unless set, they're told to ask an admin.
@@ -71,14 +71,16 @@ defmodule WardrikDaemon.ChannelMembers do
   def user(other), do: not_user(other)
 
   defp not_user(other),
-    do: {:error, "is a person in an org, as user:acme/@ana, or user:admin, not #{inspect(other)}"}
+    do:
+      {:error,
+       "is user:admin or a person in an org, such as user:acme/@ana, not #{inspect(other)}"}
 
   @doc false
   @spec domain(String.t()) :: {:ok, String.t()} | {:error, String.t()}
   def domain(domain) do
     if Regex.match?(~r/\A[^@\s]+\.[^@\s]+\z/, domain),
       do: {:ok, String.downcase(domain)},
-      else: {:error, "is an email domain, as acme.com, not #{inspect(domain)}"}
+      else: {:error, "is an email domain, such as acme.com, not #{inspect(domain)}"}
   end
 
   @doc false
@@ -86,6 +88,6 @@ defmodule WardrikDaemon.ChannelMembers do
   def org(org) do
     if org != "deployment" and Owners.valid?(org) and Owners.person(org) == nil,
       do: {:ok, org},
-      else: {:error, "is an org, as acme, not #{inspect(org)}"}
+      else: {:error, "is an org, such as acme, not #{inspect(org)}"}
   end
 end

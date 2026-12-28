@@ -28,7 +28,7 @@ defmodule WardrikBrave.WebSearch do
       name: "web_search",
       description: describe(settings(brave, context)),
       schema: [
-        query: [type: :string, required: true, doc: "What you want to know, as a search query"],
+        query: [type: :string, required: true, doc: "A search query for what you want to know"],
         count: [
           type: {:in, 1..50},
           doc:
@@ -42,7 +42,7 @@ defmodule WardrikBrave.WebSearch do
         published_between: [
           type: :string,
           doc:
-            ~s(Only pages published in a window, as "2025-01-01to2025-06-30". Prefer freshness unless the dates matter.)
+            ~s(Only pages published in a window, such as "2025-01-01to2025-06-30". Prefer freshness unless the dates matter.)
         ],
         max_tokens: [
           type: {:in, 1_024..32_768},
@@ -102,7 +102,8 @@ defmodule WardrikBrave.WebSearch do
     if Regex.match?(@between, between),
       do: {:ok, between},
       else:
-        {:error, ~s(published_between is "YYYY-MM-DDtoYYYY-MM-DD", as "2025-01-01to2025-06-30".)}
+        {:error,
+         ~s(published_between is "YYYY-MM-DDtoYYYY-MM-DD", such as "2025-01-01to2025-06-30".)}
   end
 
   defp window(args), do: {:ok, args[:freshness]}

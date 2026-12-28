@@ -5,10 +5,10 @@ defmodule WardrikDaemon.Resolver do
     * The agent acts for its owner, from its record. An agent with no record gets nothing.
     * It shows people its record's name, unless its definition gives a `display_name`.
     * It's held to `"*"`'s policy and its org's, and their shared budgets. See `WardrikDaemon.Orgs`.
-    * It reaches its owner's MCP server of each name, else the one its owner may use as
-      `WardrikDaemon.Authorizer` allows, else the deployment's that serves its org. It reaches
-      notify targets, saved computers and saved APIs the same way. See
-      `WardrikDaemon.OwnedComputers` and `WardrikDaemon.OwnedAPIs`.
+    * It reaches its owner's MCP server of each name, else the one that `WardrikDaemon.Authorizer`
+      lets its owner use, else the deployment's that serves its org. It reaches notify targets,
+      saved computers and saved APIs the same way. See `WardrikDaemon.OwnedComputers` and
+      `WardrikDaemon.OwnedAPIs`.
     * A channel, from `config.yaml` or saved, posts its notices in the workspace its owner added
       it to, else its org's. See `WardrikDaemon.OwnedChannels`.
     * It mounts the workspaces `workspace.shared` gives it.
@@ -144,9 +144,9 @@ defmodule WardrikDaemon.Resolver do
   end
 
   @doc """
-  Returns the MCP servers that `owner`'s agents in `org` reach, by name, as `Wardrik.Resolved`'s
-  `:servers` takes them. A server that `config.yaml` declares reaches only the orgs it serves. Where
-  Wardrik isn't running, such as for the doctor, only those servers are reached.
+  Returns the MCP servers that `owner`'s agents in `org` reach, by name, in the shape that
+  `Wardrik.Resolved`'s `:servers` takes. A server that `config.yaml` declares reaches only the orgs
+  it serves. Where Wardrik isn't running, such as for the doctor, only those servers are reached.
   """
   @spec list_servers(map(), String.t(), String.t()) :: %{String.t() => String.t()}
   def list_servers(%{wardrik: wardrik, config: config}, owner, org) do

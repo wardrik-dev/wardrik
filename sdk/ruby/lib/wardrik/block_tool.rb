@@ -23,7 +23,7 @@ module Wardrik
       @description = build_description(description, title, {read_only:, idempotent:, open_world:}, timeout, max_result_bytes)
     end
 
-    # The tool as MCP's `tools/list` gives it.
+    # The tool's entry in MCP's `tools/list`.
     def describe
       @description
     end

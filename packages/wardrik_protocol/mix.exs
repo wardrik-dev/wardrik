@@ -7,7 +7,7 @@ defmodule WardrikProtocol.MixProject do
       version: "0.1.25",
       elixir: "~> 1.20",
       description:
-        "What Wardrik sends and takes: its events, as CloudEvents, and its operations, as OpenAPI.",
+        "What Wardrik sends and takes: CloudEvents for its events and OpenAPI for its operations.",
       package: package(),
       docs: [
         main: "readme",
@@ -96,8 +96,8 @@ defmodule WardrikProtocol.MixProject do
     end)
   end
 
-  # Wardrik's own packages come from this repository, or from Hex with WARDRIK_HEX=1, as when
-  # publishing.
+  # Wardrik's own packages come from this repository, or from Hex with WARDRIK_HEX=1. Publishing
+  # sets WARDRIK_HEX=1.
   defp sibling(name, requirement, opts \\ []) do
     if System.get_env("WARDRIK_HEX"),
       do: {name, requirement, opts},

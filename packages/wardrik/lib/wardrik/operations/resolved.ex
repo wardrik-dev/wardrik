@@ -1,14 +1,14 @@
 defmodule Wardrik.Operations.Resolved do
   @moduledoc false
 
-  # Shows what the app's resolver gives an agent, as Wardrik reads it. Notify targets the app
-  # delivers itself are listed by name alone: their options can hold secrets.
-
   alias Wardrik.Operations.Snapshot
   alias Wardrik.Resolved
   alias Wardrik.Resolver
 
-  @doc "Returns what the app gives the agent."
+  @doc """
+  Shows what an agent gets from the app's resolver. Notify targets that the app delivers itself are
+  listed by name alone, because their options can hold secrets.
+  """
   @spec agent(Wardrik.Scope.t(), map()) :: {:ok, map()} | {:error, Wardrik.Error.t()}
   def agent(%Wardrik.Scope{wardrik: wardrik}, %{"agent" => id}) do
     with :ok <- Snapshot.check_known(wardrik, {id, nil}),

@@ -28,7 +28,7 @@ defmodule Wardrik.Testing.Server do
       agent's main one. Each is titled by its first message, and sent by whoever sent that
       message. It takes the `agent`, `sender` and `query` filters, and gives one page.
     * `agent.read` says whether the conversation waits on a person.
-    * A message is answered as `Wardrik.Testing.Script` says.
+    * `Wardrik.Testing.Script` decides how a message is answered.
     * A stream with `"after" => "nope"` fails with `:invalid_request`.
     * Following `acme/broken` fails partway, and `acme/waiting` waits on `call_1`. Any other agent
       replies `"Re: "` and the input.

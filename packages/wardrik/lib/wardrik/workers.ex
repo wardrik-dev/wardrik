@@ -64,7 +64,7 @@ defmodule Wardrik.Workers do
 
   A worker can serve a policy for calls that it doesn't run, such as the calls to an MCP server's
   tools. It offers the policy as a tool whose `_meta.policy` lists the patterns of the calls that
-  the policy decides, as a policy rule names them:
+  the policy decides, in the syntax of a policy rule:
 
       %{"name" => "contact_deletion", "_meta" => %{"policy" => ["crm/delete_*"]}}
 
@@ -80,7 +80,7 @@ defmodule Wardrik.Workers do
       a person.
     * An app policy applies to the agents that its worker may serve.
 
-  If no worker that serves the policy answers, the call asks the person as it would without it.
+  If no worker that serves the policy answers, the call asks the person.
   An app policy's refusal is then lost, so put a limit that must always hold in a policy's
   `deny`.
 
@@ -236,16 +236,14 @@ defmodule Wardrik.Workers do
   defp read_policy_answer({:ok, _output, _context}, _name), do: :pass
 
   defp read_policy_answer({_didnt_answer, message}, name) do
-    Logger.warning(
-      "The app policy #{name} didn't answer, so the call asks as it would without it: #{message}"
-    )
+    Logger.warning("The app policy #{name} didn't answer, so the call asks a person: #{message}")
 
     :pass
   end
 
   defp read_policy_answer(_answer, name) do
     Logger.warning(
-      "The app policy #{name} answered with a result it can't use, so the call asks as it would without it."
+      "The app policy #{name} answered with a result it can't use, so the call asks a person."
     )
 
     :pass

@@ -18,14 +18,14 @@
     },
     "name": {
       "type": "string",
-      "description": "What agents' definitions name, as policy: coding."
+      "description": "What agents' definitions name, such as policy: coding."
     },
     "source": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/source"
     },
     "policy": {
       "type": "object",
-      "description": "The policy's rules, as a policy file holds them: allow, ask, deny, default, budget and judge."
+      "description": "The policy's rules in the shape of a policy file: allow, ask, deny, default, budget and judge."
     },
     "agents": {
       "type": "array",

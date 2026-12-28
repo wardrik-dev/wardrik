@@ -8,7 +8,7 @@ defmodule WardrikDiscord.Commands do
     * A command's options are its operation's inputs. A list of plain values takes them separated
       by commas. Any other list, or an object, takes JSON. Text that isn't JSON is passed as it
       is, and the operation says what's wrong with it.
-    * `/help` says what the bot does, as `WardrikDiscord.Onboarding` says it.
+    * `/help` says what the bot does in the words of `WardrikDiscord.Onboarding`.
     * A command runs as the member who used it, so it does only what they may do. Its answer
       shows to them alone. An answer with a URL has a button that opens it, such as the sign-in
       that `/connections connect` starts.
@@ -34,7 +34,7 @@ defmodule WardrikDiscord.Commands do
   @subcommand 1
   @command 2
 
-  @doc "Returns the commands to register, as Discord takes them."
+  @doc "Returns the commands to register with Discord, each a map in the shape that Discord's API takes."
   @spec list() :: [map()]
   def list do
     operations =
@@ -191,8 +191,8 @@ defmodule WardrikDiscord.Commands do
   defp put_bound(option, key, value), do: Map.put(option, key, value)
 
   @doc """
-  Answers a slash command: `/help` at once, and an operation once it has run, as the member who
-  used it.
+  Answers a slash command: `/help` at once, and an operation once it has run. The
+  operation acts as the member who used the command.
   """
   @spec answer(Workspace.t(), map()) :: :ok
   def answer(workspace, %{"data" => %{"name" => "help"}} = interaction),

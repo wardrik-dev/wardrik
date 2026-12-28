@@ -10,7 +10,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The person, as acme/@ana."
+          "description": "The person, such as acme/@ana."
         },
         "removed": {
           "type": "object",

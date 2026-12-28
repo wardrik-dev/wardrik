@@ -1,6 +1,6 @@
 defmodule WardrikWeb.SuggestionCard do
   @moduledoc """
-  A suggestion that waits on a person, as `suggestions.list` returns it: the idea, why it would
+  A suggestion that waits on a person, from `suggestions.list`: the idea, why it would
   help, who suggested it, and the steps that accepting it runs. The person accepts it, or declines
   it with a note.
 

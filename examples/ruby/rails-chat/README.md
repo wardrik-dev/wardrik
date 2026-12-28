@@ -50,8 +50,8 @@ In your own app, run `bundle add wardrik` and `bin/rails generate wardrik:instal
 ## Run the tools
 
 In development, Puma's `plugin :wardrik` in `config/puma.rb` starts the tool worker after Puma
-boots and stops the worker when Puma stops. In production, run the worker as a process of its own,
-as the `Procfile` does:
+boots and stops the worker when Puma stops. In production, run the worker as a process of its own.
+This example's `Procfile` starts the worker as its own process:
 
 ```
 web: bin/rails server

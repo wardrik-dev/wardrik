@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:agent_answer",
   "title": "An agent",
-  "description": "What agent.spawn and agent.stop answer: the agent, as agents.list lists it.",
+  "description": "What agent.spawn and agent.stop answer: the agent. Each entry of agents.list has the same fields.",
   "type": "object",
   "additionalProperties": false,
   "required": [

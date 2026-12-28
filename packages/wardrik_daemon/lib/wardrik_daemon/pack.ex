@@ -1,6 +1,6 @@
 defmodule WardrikDaemon.Pack do
   @moduledoc """
-  A pack: agents, their policies and files, workflows, and what they need, as one folder of text
+  A pack: agents, their policies and files, workflows, and what they need, in one folder of text
   files.
   The format is described at https://github.com/wardrik-dev/packs/blob/main/FORMAT.md.
 
@@ -19,11 +19,11 @@ defmodule WardrikDaemon.Pack do
 
     * `{{name}}` in any file is a placeholder. `render/3` replaces each one it has a value for.
       A placeholder it has no value for becomes `<name>`, so a pack with unanswered inputs still
-      reads, as a preview shows it.
+      reads. A preview shows a pack this way.
       A workflow's expressions, written `${{ }}`, aren't placeholders, and stay as they are.
     * `read/1` reads only `pack.yaml`. `render/3` reads the agents, policies and workflows too,
-      and renames them as `WardrikDaemon.Pack.Names` describes. Installing checks each workflow,
-      once every placeholder has a value. See `WardrikDaemon.Packs.Plan.check_ready/1`.
+      and renames them. `WardrikDaemon.Pack.Names` describes the renaming. Installing checks each
+      workflow, once every placeholder has a value. See `WardrikDaemon.Packs.Plan.check_ready/1`.
     * An account's `server` may list only `gated` and `except`, because those are the only
       settings an install adds to a server the person already has. `read/1` refuses a pack whose
       account lists any other setting. See `WardrikDaemon.Packs.Accounts`.
@@ -38,8 +38,8 @@ defmodule WardrikDaemon.Pack do
   defstruct texts: %{}, manifest: %{}, agents: [], policies: [], workflows: []
 
   @typedoc """
-  Each file's text, by its path in the pack, and `pack.yaml` as it reads. Once rendered, also its
-  agents, its policies and its workflows, by name, in name order.
+  Each file's text, by its path in the pack, and the values that `pack.yaml` holds. Once rendered,
+  also its agents, its policies and its workflows, by name, in name order.
   """
   @type t() :: %__MODULE__{
           texts: %{String.t() => String.t()},
@@ -109,7 +109,7 @@ defmodule WardrikDaemon.Pack do
     |> Enum.map(& &1["name"])
   end
 
-  @doc "Returns what the pack needs, as `pack.yaml` lists it under `needs`."
+  @doc "Returns what the pack needs: the map under `needs` in `pack.yaml`."
   @spec needs(t()) :: map()
   def needs(%__MODULE__{manifest: manifest}), do: Map.get(manifest, "needs", %{})
 

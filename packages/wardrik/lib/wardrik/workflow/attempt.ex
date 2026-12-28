@@ -1,6 +1,6 @@
 defmodule Wardrik.Workflow.Attempt do
   @moduledoc """
-  One attempt at a step, as `Wardrik.Workflow.Action.run/2` gets it.
+  One attempt at a step, which `Wardrik.Workflow.Action.run/2` gets.
 
     * `key` - unique to the attempt. Running the same key again must not do the work twice.
     * `scope` - whom the run acts for, with actor `{:workflow, run_id}`.
@@ -9,7 +9,8 @@ defmodule Wardrik.Workflow.Attempt do
     * `machine` - the machine of the job's runner in this run.
     * `env` - the environment variables for the step, each value rendered.
     * `timeout` - the most milliseconds the step may take.
-    * `contexts` - what the step's expressions read, as `Wardrik.Expression.evaluate/2` takes them.
+    * `contexts` - what the step's expressions read, in the shape that
+      `Wardrik.Expression.evaluate/2` takes.
   """
 
   @enforce_keys [:key, :scope, :owner, :env, :timeout, :contexts]

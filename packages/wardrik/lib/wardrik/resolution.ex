@@ -17,7 +17,7 @@ defmodule Wardrik.Resolution do
   ## Options
 
     * `:policies` - named policies that replace the deployment's and the resolver's policies of
-      the same names, as `%{"coding" => policy}`. `%{}` unless set.
+      the same names, such as `%{"coding" => policy}`. `%{}` unless set.
   """
   @spec resolve(Wardrik.t(), String.t(), map(), keyword()) ::
           {:ok, keyword()} | {:error, Error.t()}
@@ -34,8 +34,8 @@ defmodule Wardrik.Resolution do
          do: {:ok, hold(opts, resolved)}
   end
 
-  # Each server and notify target another owner keeps is used only as the authorizer allows. An
-  # agent that acts for no one is given what the resolver gives it.
+  # Each server and notify target another owner keeps is used only where the authorizer allows it.
+  # An agent that acts for no one is given what the resolver gives it.
   defp record_use(_wardrik, %Resolved{principal: nil}), do: :ok
 
   defp record_use(_wardrik, %Resolved{servers: servers, notify: notify})
@@ -166,7 +166,8 @@ defmodule Wardrik.Resolution do
   defp tool_groups(%{"tools_on_demand" => false}), do: []
   defp tool_groups(_definition), do: [Wardrik.ToolGroups]
 
-  # An invalid request names each problem. Anything else, as a store down, comes back alone.
+  # An invalid request names each problem. Anything else, such as a store that is down, comes back
+  # alone.
   defp all(checked) do
     case for({_check, {:error, error}} <- checked, do: error) do
       [] ->
@@ -340,8 +341,8 @@ defmodule Wardrik.Resolution do
 
   defp prompt(_fields, _files?), do: :ok
 
-  # A model the catalog doesn't list may still be served, as a fine-tune or through a gateway, so
-  # only what can never work is refused.
+  # A model the catalog doesn't list may still be served, such as a fine-tune or a model
+  # behind a gateway, so only what can never work is refused.
   defp model(%{endpoints: endpoints}, %{"model" => model}) when is_map_key(endpoints, model),
     do: {:ok, model}
 

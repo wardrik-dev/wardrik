@@ -138,8 +138,8 @@ wardrik computer save app --image debian:bookworm-slim \
 ```
 
 Each command gets a fresh token of the person that the agent works for. To pass an API key instead,
-seal it with `--for api_key` and use `--key`, as `--key NPM_TOKEN=NPM_TOKEN`. The key must belong to
-the computer's owner.
+seal it with `--for api_key` and use `--key`, such as `--key NPM_TOKEN=NPM_TOKEN`. The key must
+belong to the computer's owner.
 
 An agent can read every secret that its commands get. Use narrow credentials that expire soon.
 
@@ -403,7 +403,7 @@ Wardrik sends the token as `Authorization: Bearer TOKEN`, and makes two kinds of
 | `url` | required; where the computer uploads the file, with one `PUT` request |
 | `headers` | the headers to send with the upload |
 | `link` | required; where anyone can open the file |
-| `expires_at` | when you delete the file, as `2027-01-14T09:30:00Z`; the agent's link then shows the date |
+| `expires_at` | when you delete the file, such as `2027-01-14T09:30:00Z`; the agent's link then shows the date |
 
 - To refuse a file, answer another status with `{"error": "..."}`. The agent reads the message.
 - Wardrik doesn't delete files that your service keeps. Delete old ones yourself, for example with a
@@ -464,8 +464,8 @@ Kubernetes works differently from Sprites in these ways:
   itself. Put long setup steps in the image instead.
 - A pod doesn't sleep and has no checkpoints. A computer's processes and files stay until the
   computer is deleted, or until it's unused for a week.
-- If a computer's container stops, as when it runs out of memory, the computer fails, and the agent
-  is told to delete it and start the work again.
+- If a computer's container stops, for example because it runs out of memory, the computer fails,
+  and the agent is told to delete it and start the work again.
 - A URL from `computer_serve` is the pod's address, which opens only inside the cluster. The app
   doesn't start again if it stops.
 - Kubernetes can't limit a pod to domains, so a computer with `network` rules doesn't start. Use the

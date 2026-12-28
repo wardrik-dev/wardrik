@@ -47,8 +47,11 @@ defmodule WardrikDaemon.CLI.Answers do
   defp set(pairs) do
     Enum.reduce_while(pairs, {:ok, %{}}, fn pair, {:ok, set} ->
       case String.split(pair, "=", parts: 2) do
-        [key, value] -> {:cont, {:ok, Map.put(set, key, value)}}
-        [_none] -> {:halt, {:error, "--set #{pair}: is KEY=VALUE, as --set coding.claude=true."}}
+        [key, value] ->
+          {:cont, {:ok, Map.put(set, key, value)}}
+
+        [_none] ->
+          {:halt, {:error, "--set #{pair}: is KEY=VALUE, such as --set coding.claude=true."}}
       end
     end)
   end
@@ -72,7 +75,7 @@ defmodule WardrikDaemon.CLI.Answers do
   # Each kind of question is a struct whose module implements WardrikDaemon.Setup.Ask.
   defp asker(%module{}), do: module
 
-  @doc "Returns a line for each given answer no question asked, as a typo in `--set` would be."
+  @doc "Returns a line for each given answer that no question asked, such as a typo in `--set`."
   @spec list_unasked(%{String.t() => term()}, [String.t()]) :: [String.t()]
   def list_unasked(given, asked) do
     for key <- Map.keys(given) -- asked,

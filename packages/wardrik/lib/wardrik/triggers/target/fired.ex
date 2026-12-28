@@ -1,8 +1,9 @@
 defmodule Wardrik.Triggers.Target.Fired do
   @moduledoc """
   What `c:Wardrik.Triggers.Target.handle_fired/2` is told: how a run of `agent`'s `trigger` went.
-  `last` is `true` when the trigger won't run again, as an `at` after its run. `paused` is `true`
-  when the run paused the trigger, as its failures in a row reached its `max_failures`.
+  `last` is `true` when the trigger won't run again, such as an `at` trigger after its one run.
+  `paused` is `true` when the run paused the trigger because its failures in a row reached its
+  `max_failures`.
 
       %Wardrik.Triggers.Target.Fired{agent: "agt_triage", trigger: "daily", status: :asked}
   """

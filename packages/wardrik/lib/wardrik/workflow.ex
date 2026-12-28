@@ -80,7 +80,7 @@ defmodule Wardrik.Workflow do
     * `sent_back` - see `Wardrik.Workflow.SendBack`.
     * `steps` - for each earlier step of the job, its `outputs`, its `outcome` (how it ended) and
       its `conclusion` (the same, unless `continue-on-error` turned a failure into a success).
-    * `secrets` - keys from `Wardrik.Keys`, as `secrets.GITHUB_TOKEN`. Not in `if`.
+    * `secrets` - keys from `Wardrik.Keys`, such as `secrets.GITHUB_TOKEN`. Not in `if`.
     * `matrix` - the values of the combination a job with a `strategy` runs for. Not in the job's
       `if`. See `Wardrik.Workflow.Strategy`.
 
@@ -113,7 +113,7 @@ defmodule Wardrik.Workflow do
 
   @doc """
   Reads a workflow from its fields. Returns `{:error, message}` for the first thing that doesn't
-  read, with where it is, as `jobs.review.send-back.to`.
+  read, with where it is, such as `jobs.review.send-back.to`.
   """
   @spec decode(term()) :: {:ok, t()} | {:error, String.t()}
   def decode(fields) when is_map(fields) do

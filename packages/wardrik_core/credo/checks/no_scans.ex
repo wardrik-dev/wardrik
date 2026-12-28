@@ -30,7 +30,7 @@ defmodule WardrikCore.Credo.Check.NoScans do
       everything, such as a status page, says why beside the call and disables
       the check there.
       """,
-      params: [calls: "The calls reported, as `Module.name`."]
+      params: [calls: "The calls reported, each in the form `Module.name`."]
     ]
 
   alias WardrikCore.Credo.Code

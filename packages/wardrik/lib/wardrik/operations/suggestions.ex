@@ -115,7 +115,7 @@ defmodule Wardrik.Operations.Suggestions do
   exist, with input they take. Whoever accepts the suggestion needs the right to run each step.
 
   Returns a conflict when the suggestion was declined or decided already, or when `"made_by"` has
-  as many open suggestions as Wardrik's `:open_suggestions` option allows.
+  the most open suggestions that Wardrik's `:open_suggestions` option allows.
   """
   @spec make(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def make(%Scope{wardrik: wardrik} = scope, fields) do

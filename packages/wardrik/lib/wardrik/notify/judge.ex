@@ -2,7 +2,7 @@ defmodule Wardrik.Notify.Judge do
   @moduledoc false
 
   # Asks a model whether a finished turn's answer is worth sending, with the agent's own context:
-  # its keys, as the step `notify`. Its cost counts toward the agent's spending.
+  # its keys, in a step named `notify`. Its cost counts toward the agent's spending.
 
   alias Wardrik.Context
   alias Wardrik.Notice
@@ -15,7 +15,7 @@ defmodule Wardrik.Notify.Judge do
   @model "typesafe:jev-latest"
   @send 0.5
 
-  @doc "Reads a route's `judge`, as the definition holds it, or `nil`."
+  @doc "Reads a route's `judge` from the definition, or `nil`."
   @spec read(map() | nil) :: Wardrik.Notify.Route.judge() | nil
   def read(nil), do: nil
 

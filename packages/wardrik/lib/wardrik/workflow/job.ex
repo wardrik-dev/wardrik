@@ -6,9 +6,9 @@ defmodule Wardrik.Workflow.Job do
     * `needs` - a job, or a list of jobs, that must finish first. Their outputs are in
       `needs.JOB.outputs`, and their results in `needs.JOB.result`.
     * `if` - the job runs only when this is true. It's skipped otherwise.
-    * `runs-on` - the runner its `run:` steps run on, as the host names them. Required when the job
-      has a `run:` step. Jobs of one run with the same `runs-on` run on the same machine, so they
-      share its files.
+    * `runs-on` - the host's name for the runner that its `run:` steps run on. Required when the
+      job has a `run:` step. Jobs of one run with the same `runs-on` run on the same machine, so
+      they share its files.
     * `env` - environment variables for its `run:` steps, besides the workflow's.
     * `outputs` - values that jobs which need this one read, usually from its steps:
       `branch: ${{ steps.push.outputs.branch }}`.

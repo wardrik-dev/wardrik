@@ -8,7 +8,7 @@ defmodule Wardrik.Chat.Install do
 
   ## Fields
 
-    * `:owner` - who it's added for, as your app names them, such as `acme`.
+    * `:owner` - your app's name for who it's added for, such as `acme`.
     * `:return_to` - where they're sent once it's added.
     * `:query` - the query string the chat app redirected back with.
   """

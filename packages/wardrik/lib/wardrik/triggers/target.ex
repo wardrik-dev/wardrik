@@ -1,6 +1,7 @@
 defmodule Wardrik.Triggers.Target do
   @moduledoc """
-  Connects triggers to your agents. Given to `Wardrik.Triggers` as `:target`, as `{module, opts}`.
+  Connects triggers to your agents. Given to `Wardrik.Triggers` as `:target` in the form
+  `{module, opts}`.
 
       defmodule MyApp.Triggers do
         @behaviour Wardrik.Triggers.Target

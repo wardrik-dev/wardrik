@@ -55,7 +55,7 @@ defmodule Wardrik.Workspace.Search.BM25 do
   defp term_score(0, _rarity, _norm), do: 0.0
   defp term_score(times, rarity, norm), do: rarity * times * (@k1 + 1) / (times + norm)
 
-  # Harman's S-stemmer: plurals only, as "posts" to "post" and "stories" to "story".
+  # Harman's S-stemmer: plurals only, such as "posts" to "post" and "stories" to "story".
   defp stem(word) do
     cond do
       String.ends_with?(word, "ies") and not String.ends_with?(word, ["eies", "aies"]) ->

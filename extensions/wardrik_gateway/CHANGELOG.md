@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The package description and the `rate_limits` option doc read more plainly.
+
 ## 0.1.2 (2026-12-26)
 
 - `endpoints` lists the names of the endpoints that agents use as models. `fallbacks` and

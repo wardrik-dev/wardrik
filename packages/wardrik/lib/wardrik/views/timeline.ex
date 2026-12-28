@@ -1,6 +1,6 @@
 defmodule Wardrik.Views.Timeline do
   @moduledoc """
-  An agent's conversation as a person reads it, kept current as its events arrive.
+  An agent's conversation for a person to read, kept current as its events arrive.
 
       {:ok, %Wardrik.Page{events: events}} = Wardrik.Agent.events(scope, "agt_1")
       timeline = Wardrik.Views.Timeline.fold(events)
@@ -15,7 +15,7 @@ defmodule Wardrik.Views.Timeline do
       end
 
   It takes `Wardrik.Event`s, or events as `Wardrik.run/3` and `Wardrik.stream/3` answer them.
-  `Wardrik.Agent.timeline/3` answers the same items once, as JSON.
+  `Wardrik.Agent.timeline/3` answers the same items once, in JSON.
 
   ## Items
 

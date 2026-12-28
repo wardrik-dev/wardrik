@@ -96,7 +96,10 @@ defmodule WardrikDiscord do
   @workspace "app"
   @permissions 1_024 + 2_048 + 64 + 65_536 + 131_072 + 34_359_738_368 + 274_877_906_944
 
-  @doc "Returns the options it takes beyond `Wardrik.Chat`'s, as a `NimbleOptions` schema."
+  @doc """
+  Returns the `NimbleOptions` schema of the options that `WardrikDiscord` takes beyond the options
+  of `Wardrik.Chat`.
+  """
   @spec schema() :: NimbleOptions.t()
   def schema, do: @schema
 

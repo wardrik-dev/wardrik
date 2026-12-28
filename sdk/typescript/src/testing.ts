@@ -16,7 +16,7 @@ export interface CallToolOptions {
 }
 
 /**
- * Calls a tool as a worker would, without a server, and resolves to what the call came to. It checks
+ * Calls a tool through a worker's steps, without a server, and resolves to what the call came to. It checks
  * `args` against the tool's `input`, then runs the tool's `before` functions and `execute`.
  *
  * ```ts
