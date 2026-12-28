@@ -50,6 +50,7 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     @behaviour DurableServer.StorageBackend
 
     alias DurableServer.StoredState
+    alias Wardrik.Store.Save
 
     require Logger
 
@@ -199,12 +200,18 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
 
       kept = read_hashes(store, key)
       unused = kept -- Map.keys(pages)
+      paged = pages(store)
 
-      with :ok <- write_pages(store, key, Map.drop(pages, kept)),
-           {:ok, vsn} <- Wardrik.Store.put(store, key, value, put_opts) do
-        _dropped = drop_unused(store, key, unused)
-        {:ok, vsn}
-      end
+      added =
+        for {hash, items} <- Map.drop(pages, kept), into: %{}, do: {page_key(key, hash), items}
+
+      save =
+        store
+        |> Save.new(key, value)
+        |> Save.add(paged, added)
+        |> Save.remove(paged, Enum.map(unused, &page_key(key, &1)))
+
+      Wardrik.Store.save(store, save, put_opts)
     end
 
     defp read_hashes(store, key) do
@@ -214,38 +221,16 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
       end
     end
 
-    defp write_pages(store, key, pages) do
-      paged = pages(store)
-
-      Enum.reduce_while(pages, :ok, fn {hash, items}, :ok ->
-        case Wardrik.Store.put(paged, page_key(key, hash), items, if_vsn: nil) do
-          {:ok, _vsn} -> {:cont, :ok}
-          {:error, :conflict} -> {:cont, :ok}
-          {:error, reason} -> {:halt, {:error, reason}}
-        end
-      end)
-    end
-
-    defp drop_unused(store, key, hashes) do
-      paged = pages(store)
-
-      Enum.reduce_while(hashes, :ok, fn hash, :ok ->
-        case Wardrik.Store.delete(paged, page_key(key, hash)) do
-          :ok -> {:cont, :ok}
-          {:error, reason} -> {:halt, {:error, reason}}
-        end
-      end)
-    end
-
     defp drop_all_pages(store, key) do
       paged = pages(store)
       prefix = key <> "/"
 
-      for page <- Wardrik.Store.keys(paged, prefix),
-          page_of?(page, prefix),
-          do: :ok = Wardrik.Store.delete(paged, page)
+      keys =
+        paged
+        |> Wardrik.Store.keys(prefix)
+        |> Enum.filter(&page_of?(&1, prefix))
 
-      :ok
+      :ok = Wardrik.Store.delete_many(paged, keys)
     end
 
     defp page_of?(page, prefix) do

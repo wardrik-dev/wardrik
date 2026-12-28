@@ -20,6 +20,7 @@ defmodule Wardrik.Store do
 
   alias Wardrik.Store.Adapter
   alias Wardrik.Store.Format
+  alias Wardrik.Store.Save
   alias Wardrik.Store.UnreadableError
 
   @enforce_keys [:adapter, :config]
@@ -169,6 +170,70 @@ defmodule Wardrik.Store do
   def delete(%__MODULE__{} = store, key, opts \\ []) when is_binary(key),
     do: store.adapter.delete(store.config, path(store, key), opts)
 
+  @doc """
+  Removes `keys`. Returns `:ok`, also for keys that aren't there. If the store can't remove some of
+  them, returns the first error, and the others are removed.
+  """
+  @spec delete_many(t(), [key()]) :: :ok | {:error, term()}
+  def delete_many(%__MODULE__{} = store, keys) when is_list(keys) do
+    paths = Enum.map(keys, &path(store, &1))
+
+    if exports?(store.adapter, :delete_many, 2),
+      do: store.adapter.delete_many(store.config, paths),
+      else: delete_each(store, paths)
+  end
+
+  defp delete_each(%__MODULE__{adapter: adapter, config: config}, paths) do
+    paths
+    |> Enum.map(&adapter.delete(config, &1, []))
+    |> Enum.find(:ok, &match?({:error, _reason}, &1))
+  end
+
+  @doc """
+  Writes a `Wardrik.Store.Save`: a value, and the entries that are added and removed with it.
+  Returns `{:ok, vsn}` with the value's version.
+
+      save = Wardrik.Store.Save.new(store, "agt_1", state)
+      {:ok, vsn} = Wardrik.Store.save(store, save, if_vsn: nil)
+
+  Where the adapter implements `c:Wardrik.Store.Adapter.save/3`, everything is written at once or
+  not at all. With other adapters, the store takes these steps:
+
+  1. It writes the added entries. If one fails, the save stops and returns the error.
+  2. It writes the value. If that fails, the save returns the error, and the added entries stay.
+  3. It removes the removed entries. An entry it can't remove stays.
+
+  Takes the `:if_vsn` option of `put/4`, for the value.
+  """
+  @spec save(t(), Save.t(), if_vsn: vsn() | nil) ::
+          {:ok, vsn() | nil} | {:error, :conflict | term()}
+  def save(%__MODULE__{} = store, %Save{} = save, opts \\ []) do
+    if exports?(store.adapter, :save, 3),
+      do: store.adapter.save(store.config, save, opts),
+      else: save_in_steps(store, save, opts)
+  end
+
+  defp save_in_steps(%__MODULE__{adapter: adapter, config: config} = store, save, opts) do
+    with :ok <- add_each(store, save.added),
+         {:ok, vsn} <- adapter.put(config, save.path, save.value, opts) do
+      _removed = delete_each(store, save.removed)
+      {:ok, vsn}
+    end
+  end
+
+  defp add_each(%__MODULE__{adapter: adapter, config: config}, entries) do
+    Enum.reduce_while(entries, :ok, fn {path, text}, :ok ->
+      case adapter.put(config, path, text, if_vsn: nil) do
+        {:ok, _vsn} -> {:cont, :ok}
+        {:error, :conflict} -> {:cont, :ok}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
+  defp exports?(adapter, name, arity),
+    do: Code.ensure_loaded?(adapter) and function_exported?(adapter, name, arity)
+
   @doc "Returns the scope's keys that start with `prefix`, sorted."
   @spec keys(t(), String.t()) :: [key()]
   def keys(%__MODULE__{} = store, prefix \\ "") when is_binary(prefix) do
@@ -295,6 +360,15 @@ defmodule Wardrik.Store do
 
   defp join_scope("", name), do: name
   defp join_scope(scope, name), do: scope <> "/" <> name
+
+  @doc false
+  @spec encode_entry(t(), key(), term()) :: {String.t(), String.t()}
+  def encode_entry(%__MODULE__{} = store, key, value),
+    do: {path(store, key), Format.encode(store.format, value)}
+
+  @doc false
+  @spec build_path(t(), key()) :: String.t()
+  def build_path(%__MODULE__{} = store, key), do: path(store, key)
 
   defp path(%__MODULE__{scope: scope}, key), do: scope <> ":" <> key
 

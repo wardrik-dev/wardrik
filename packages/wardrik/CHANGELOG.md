@@ -7,6 +7,17 @@
   for each reply. Reads by prefix use the primary key's index with a prepared plan too. In a test
   through PgBouncer in transaction mode, reads and writes worked with and without
   `max_prepared_statements`.
+- Saving an agent to Postgres takes one statement and one commit, however many pages of its
+  conversation changed. The state and its pages are written together or not at all. On three nodes
+  with 512 messages at once, Postgres used 18% less CPU for each reply. With 64 at once, the median
+  reply took 0.53 s instead of 0.56 s.
+- On Postgres, event retention and forgetting an agent delete up to 1,000 keys in each statement,
+  not one. Deleting 5,000 events took 12 ms instead of 2 s.
+- `Wardrik.Store.save/3` writes a `Wardrik.Store.Save`, a value with the entries to add and remove
+  with it, and `Wardrik.Store.delete_many/2` removes many keys. An adapter can implement the
+  optional `c:Wardrik.Store.Adapter.save/3` and `c:Wardrik.Store.Adapter.delete_many/2` callbacks.
+  Without them, the store writes and removes one key at a time, so existing adapters keep working
+  unchanged.
 
 ## 0.1.31 (2026-12-28)
 

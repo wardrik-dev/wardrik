@@ -182,12 +182,12 @@ defmodule Wardrik.EventLog.Log do
   def delete(store, log) do
     prefix = prefix(log)
 
-    deleted =
-      for key <- Wardrik.Store.keys(store, prefix),
-          event_key?(key, prefix),
-          do: Wardrik.Store.delete(store, key)
+    keys =
+      store
+      |> Wardrik.Store.keys(prefix)
+      |> Enum.filter(&event_key?(&1, prefix))
 
-    with :ok <- Enum.find(deleted, :ok, &match?({:error, _reason}, &1)),
+    with :ok <- Wardrik.Store.delete_many(store, keys),
          do: Wardrik.Store.delete(store, index_key(log))
   end
 
@@ -330,9 +330,8 @@ defmodule Wardrik.EventLog.Log do
   defp drop(store, log, first, last, vsn) do
     with {:ok, _vsn} <-
            Wardrik.Store.put(store, index_key(log), %{"dropped" => last}, if_vsn: vsn) do
-      first..last//1
-      |> Enum.map(&Wardrik.Store.delete(store, key(log, &1)))
-      |> Enum.find(:ok, &match?({:error, _reason}, &1))
+      keys = Enum.map(first..last//1, &key(log, &1))
+      Wardrik.Store.delete_many(store, keys)
     end
   end
 

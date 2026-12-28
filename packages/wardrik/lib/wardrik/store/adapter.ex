@@ -15,11 +15,13 @@ defmodule Wardrik.Store.Adapter do
       its spacing and key order may differ.
     * `c:lookup_many/2` and `c:entries/2` are optional. Implement them when batch reads are cheaper.
     * `c:lookup_consistent/2` is optional. Implement it when `c:lookup/2` can return a value that
-    another node has already replaced, such as a copy kept on each node. Without it, a consistent
-    read is a `c:lookup/2`.
-  * `c:last/3` is optional. Implement it when the adapter can find the greatest path under a
+      another node has already replaced, such as a copy kept on each node. Without it, a consistent
+      read is a `c:lookup/2`.
+    * `c:last/3` is optional. Implement it when the adapter can find the greatest path under a
       prefix in one read, such as with an ordered index. Without it, the event log finds the end of
       a log by reading one key at a time.
+    * `c:save/3` and `c:delete_many/2` are optional. Implement them when the adapter can write or
+      remove several paths at once. Without them, the store writes or removes one path at a time.
   """
 
   @typedoc "The config the adapter's `new/1` built. Each callback gets it."
@@ -70,5 +72,22 @@ defmodule Wardrik.Store.Adapter do
   """
   @callback last(config(), prefix :: String.t(), before: String.t()) :: String.t() | nil
 
-  @optional_callbacks lookup_consistent: 2, lookup_many: 2, entries: 2, versions: 2, last: 3
+  @doc """
+  Writes the value of a `Wardrik.Store.Save`, adds its `added` entries where nothing is written
+  yet, and removes its `removed` paths, all at once or not at all. Takes the `:if_vsn` option of
+  `Wardrik.Store.put/4`, for the value. On a conflict, it writes nothing.
+  """
+  @callback save(config(), Wardrik.Store.Save.t(), keyword()) ::
+              {:ok, Wardrik.Store.vsn() | nil} | {:error, :conflict | term()}
+
+  @doc "Removes `paths`. Returns `:ok` for paths that aren't there."
+  @callback delete_many(config(), paths :: [String.t()]) :: :ok | {:error, term()}
+
+  @optional_callbacks lookup_consistent: 2,
+                      lookup_many: 2,
+                      entries: 2,
+                      versions: 2,
+                      last: 3,
+                      save: 3,
+                      delete_many: 2
 end

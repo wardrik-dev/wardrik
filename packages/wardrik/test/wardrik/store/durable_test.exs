@@ -36,8 +36,8 @@ defmodule Wardrik.Store.DurableTest do
     {:ok, {pid, _meta}} = DurableServer.Supervisor.start_child(__MODULE__.Retried, child)
 
     Mimic.allow(Wardrik.Store, self(), pid)
-    stub(Wardrik.Store, :put, &call_original(Wardrik.Store, :put, [&1, &2, &3, &4]))
-    expect(Wardrik.Store, :put, fn _store, _key, _value, _opts -> {:error, :busy} end)
+    stub(Wardrik.Store, :save, &call_original(Wardrik.Store, :save, [&1, &2, &3]))
+    expect(Wardrik.Store, :save, fn _store, _save, _opts -> {:error, :busy} end)
 
     assert GenServer.call(pid, :increment, 10_000) == 1
     assert Process.alive?(pid)

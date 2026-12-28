@@ -1,6 +1,8 @@
 defmodule Wardrik.Store.Conformance do
   @moduledoc "The tests every `Wardrik.Store` adapter passes, run on the store under `:store`."
 
+  alias Wardrik.Store.Save
+
   defmacro __using__(_opts) do
     quote do
       import Wardrik.Store.Conformance, only: [unique_key: 1]
@@ -132,6 +134,63 @@ defmodule Wardrik.Store.Conformance do
           assert {:error, :conflict} = Wardrik.Store.put(store, key, "second", if_vsn: "nope")
           assert {:error, :conflict} = Wardrik.Store.delete(store, key, if_vsn: "nope")
           assert Wardrik.Store.get(store, key) == "first"
+        end
+
+        test "saves a value with the entries it adds and removes", %{scoped: store} = context do
+          key = unique_key(context)
+          pages = Wardrik.Store.scope(store, "pages")
+          {:ok, vsn} = Wardrik.Store.put(store, key, "old", if_vsn: nil)
+          {:ok, _vsn} = Wardrik.Store.put(pages, key <> "/a", 1, if_vsn: nil)
+          {:ok, _vsn} = Wardrik.Store.put(pages, key <> "/b", 2, if_vsn: nil)
+
+          save =
+            store
+            |> Save.new(key, "new")
+            |> Save.add(pages, %{(key <> "/b") => 20, (key <> "/c") => 3})
+            |> Save.remove(pages, [key <> "/a", key <> "/none"])
+
+          assert {:ok, saved} = Wardrik.Store.save(store, save, if_vsn: vsn)
+          assert {"new", ^saved} = Wardrik.Store.lookup(store, key)
+
+          assert [{_b, 2, _b_vsn}, {_c, 3, _c_vsn}] = Wardrik.Store.entries(pages, key <> "/")
+        end
+
+        test "saves only over the version it names, and removes nothing on a conflict",
+             %{scoped: store} = context do
+          key = unique_key(context)
+          {:ok, first} = Wardrik.Store.put(store, key, 1, if_vsn: nil)
+          {:ok, _second} = Wardrik.Store.put(store, key, 2, if_vsn: first)
+          {:ok, _vsn} = Wardrik.Store.put(store, key <> "/a", 1, if_vsn: nil)
+
+          save =
+            store
+            |> Save.new(key, 3)
+            |> Save.remove(store, [key <> "/a"])
+
+          assert {:error, :conflict} = Wardrik.Store.save(store, save, if_vsn: first)
+          assert {:error, :conflict} = Wardrik.Store.save(store, save, if_vsn: nil)
+          assert Wardrik.Store.get(store, key) == 2
+          assert Wardrik.Store.get(store, key <> "/a") == 1
+        end
+
+        test "saves where nothing is written, and without a version",
+             %{scoped: store} = context do
+          key = unique_key(context)
+          save = Save.new(store, key, 1)
+          assert {:ok, _vsn} = Wardrik.Store.save(store, save, if_vsn: nil)
+
+          save = Save.new(store, key, 2)
+          assert {:ok, _vsn} = Wardrik.Store.save(store, save)
+          assert Wardrik.Store.get(store, key) == 2
+        end
+
+        test "deletes many keys, also ones that aren't there", %{scoped: store} = context do
+          prefix = unique_key(context) <> "/"
+          for name <- ["a", "b", "c"], do: Wardrik.Store.put(store, prefix <> name, 1)
+
+          assert :ok = Wardrik.Store.delete_many(store, [prefix <> "a", prefix <> "b", "none"])
+          assert Wardrik.Store.keys(store, prefix) == [prefix <> "c"]
+          assert :ok = Wardrik.Store.delete_many(store, [])
         end
 
         test "deletes only the version it names", %{scoped: store} = context do
