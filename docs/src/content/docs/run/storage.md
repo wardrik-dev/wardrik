@@ -27,8 +27,8 @@ storage:
 - Add `?ssl=true` for TLS.
 - The daemon keeps 10 connections open unless the URL sets `pool_size`, such as
   `?pool_size=40`. A node that runs many agents at once writes faster with more connections. On
-  a cluster of three nodes with 4 vCPUs each, 64 messages at once got 37 replies a second with 10
-  connections per node, and 75 replies a second with 40. See
+  a cluster of three nodes with 4 CPUs each, 256 messages at once got 384 replies a second with 10
+  connections per node, and 444 replies a second with 40. See
   [Size a machine](/run/size-a-machine/#clusters) for how this was measured.
 - Keep the total across nodes below the database's `max_connections`, and leave room for other
   clients and for connecting to the database yourself. Postgres allows 100 connections unless its
