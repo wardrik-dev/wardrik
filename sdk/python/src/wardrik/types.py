@@ -4488,7 +4488,10 @@ class DocsPage(TypedDict):
 
 
 class ConfigInputAgents(TypedDict):
-    """How much each node takes on."""
+    """How many agents the deployment can define, and how much each node takes on."""
+
+    max: NotRequired[int]
+    """The most agents the deployment can define. No limit unless set."""
 
     max_per_node: NotRequired[int]
     """The most agents and conversations a node runs at once. No limit unless set."""
@@ -4780,7 +4783,7 @@ class ConfigInput(TypedDict):
     """The name that people see for the deployment: the title of its MCP server, the name of each OAuth client that it registers unless oauth.client_name is set, and the title of its sign-in page."""
 
     agents: NotRequired[ConfigInputAgents]
-    """How much each node takes on."""
+    """How many agents the deployment can define, and how much each node takes on."""
 
     idle_timeout: NotRequired[int | Literal["infinity"]]
     """The seconds an agent stays idle before it sleeps. 900 unless set. A sleeping agent uses no memory, and wakes when something asks it."""

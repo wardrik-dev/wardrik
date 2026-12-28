@@ -2,11 +2,29 @@
 
 ## Unreleased
 
+## 0.1.44 (2026-12-28)
+
 - `config.yaml`'s `agents: {max: n}` limits how many agents the deployment can define. Making an
   agent beyond it returns `403`, and an agent file beyond it is listed as a reload problem. The
   dashboard's settings can save it too.
 - The dashboard's Workflows page shows each webhook's URL at the daemon's `base_url`.
 - Agents with the operations tools can call `workflows.secrets`.
+- On a cluster that keeps its store on disk, a node that starts an agent right after another node
+  saved it reads that last save, with its whole conversation. Before, the node could read an older
+  save, or miss pages of a long conversation and start the agent over. See wardrik 0.1.31.
+- `workflows.get`, `workflows.list` and `workflows.put` return a workflow's `jobs`, and each job of
+  a run has `if`. A workflow's `run-name` sets the `title` of each run, such as
+  `Fix ${{ event.data.issue.shortId }}`. A run whose `run-name` writes nothing doesn't start. See
+  wardrik 0.1.31.
+- `GET /v1/owners/{owner}/workflows/{name}/secrets` says, for each secret that a workflow reads,
+  whether the secret is found for the principal that needs it. The answer never holds a secret's
+  value. See wardrik 0.1.31.
+- The dashboard's Workflows, Policies, Knowledge and settings pages list every owner's items in
+  sections, and a new item has a "Save for" menu that chooses its owner. See wardrik_web 0.1.30.
+- The dashboard's Workflows page draws a workflow's jobs as a graph before any run. The graph
+  scrolls and zooms. A workflow's summary says who owns the workflow, whom its runs act for, and
+  whether each secret that it reads is found. A run opens on a page of its own, titled with the
+  run's title. See wardrik_web 0.1.30.
 
 ## 0.1.43 (2026-12-28)
 

@@ -94,6 +94,22 @@ defmodule WardrikDaemon.HTTPWorkersTest do
     :ok
   end
 
+  defp until_listed(context) do
+    [endpoint] = Wardrik.Instance.fetch!(context.wardrik).workers
+
+    endpoint
+    |> Wardrik.Workers.Endpoint.tasks()
+    |> Task.Supervisor.children()
+    |> Enum.each(&await_down/1)
+
+    Wardrik.Workers.Endpoint.list(context.wardrik)
+  end
+
+  defp await_down(pid) do
+    ref = Process.monitor(pid)
+    assert_receive {:DOWN, ^ref, :process, ^pid, _reason}, 5_000
+  end
+
   defp read_offer(context, agent) do
     %Wardrik.Context{agent_id: agent}
     |> Wardrik.Workers.tools(wardrik: context.wardrik)
@@ -132,7 +148,7 @@ defmodule WardrikDaemon.HTTPWorkersTest do
     assert [{:ok, "worker shop", "lists 1 tool at localhost:" <> found}] = checks
     assert found =~ "save_note"
 
-    [%{tools: ["save_note"]}] = Wardrik.Workers.Endpoint.list(context.wardrik)
+    [%{tools: ["save_note"]}] = until_listed(context)
     assert read_offer(context, jon) == ["workers__save_note"]
     assert read_offer(context, org) == []
 

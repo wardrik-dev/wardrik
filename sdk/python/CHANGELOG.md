@@ -2,10 +2,13 @@
 
 ## Unreleased
 
+## 0.1.6 (2026-12-28)
+
 - `WorkflowEntry` has `jobs`, and a workflow run's job has `if`.
 - A field that the protocol allows to be `null`, such as a job's `send_back`, is typed `… | None`.
 - `WorkflowRun` has `title`.
 - `WorkflowSecrets`, what `workflows.secrets` answers.
+- `ConfigInput`'s `agents` has `max`, the most agents the deployment can define.
 
 ## 0.1.5 (2026-12-28)
 

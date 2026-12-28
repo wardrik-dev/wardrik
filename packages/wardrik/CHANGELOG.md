@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.31 (2026-12-28)
+
 - On a cluster that keeps its store on disk, a node that starts an agent right after another
   node saved it reads that last save, with its whole conversation. Before, the node could read an
   older save, or miss pages of a long conversation, note the agent as unreadable and start it

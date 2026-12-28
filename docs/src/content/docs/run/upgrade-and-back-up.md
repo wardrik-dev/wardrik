@@ -31,10 +31,10 @@ brew services restart wardrik
 In Docker, start a new container with the same volumes:
 
 ```sh
-docker pull ghcr.io/wardrik-dev/wardrik:0.1.43
+docker pull ghcr.io/wardrik-dev/wardrik:0.1.44
 docker rm -f wardrik
 docker run -d --name wardrik -p 127.0.0.1:4747:4747 \
-  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.43
+  -v wardrik-config:/config -v wardrik:/data ghcr.io/wardrik-dev/wardrik:0.1.44
 ```
 
 A release reads everything that 0.1.0-rc.14 or a later release stored. Upgrading from those
@@ -55,7 +55,7 @@ Wardrik is at 0.1. A release can still change `config.yaml`, agent files, the CL
   describes what a release promises.
 - **Releases:** small releases come out often. You can skip releases, and take the steps between
   yours and the new one together.
-- **In production:** name an exact version, such as the image tag `0.1.43`, and upgrade when you choose to.
+- **In production:** name an exact version, such as the image tag `0.1.44`, and upgrade when you choose to.
 
 ## Steps for some releases
 
