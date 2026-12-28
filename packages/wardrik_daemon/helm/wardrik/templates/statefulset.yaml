@@ -46,8 +46,8 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
             {{- if $clustered }}
-            # Each node is named wardrik@ITS_ADDRESS from the address that cluster.dns finds, and
-            # distribution listens on the pod's address.
+            # Each node is named wardrik@ITS_ADDRESS, as cluster.dns finds it, and distribution
+            # listens on the pod's address.
             - name: POD_IP
               valueFrom:
                 fieldRef:
