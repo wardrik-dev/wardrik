@@ -31,31 +31,27 @@ defmodule WardrikWeb.SettingsTest do
     assert html =~ "This page is off"
   end
 
-  test "lists an owner's servers, with the ones it can't change", %{conn: conn} do
+  test "lists every owner's servers in sections, with the ones it can't change", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/servers")
 
     assert html =~ "MCP servers"
-    assert html =~ "https://crm.test/mcp"
     assert html =~ "a b"
     assert html =~ "Set in configuration"
-    assert html =~ "Belongs to deployment"
+    refute has_element?(view, "#owner-picker")
+
+    assert has_element?(view, "#settings-me .owner-heading", "Only you. None yet.")
+    assert has_element?(view, "#settings-org-acme .owner-heading", "Everyone in acme")
+    assert has_element?(view, "#settings-org-acme td", "https://crm.test/mcp")
+    assert has_element?(view, "#settings-deployment .owner-heading", "Every agent in this")
+    assert has_element?(view, "#settings-deployment code", "search")
+    refute has_element?(view, "#settings-org-acme code", "search")
+
     assert has_element?(view, "button[phx-click=remove][phx-value-name=crm]")
     assert has_element?(view, "button[phx-click=open][phx-value-name=crm]", "Edit")
     assert has_element?(view, "button[phx-click=open][phx-value-name=github]", "View")
-    assert has_element?(view, "button[phx-click=open][phx-value-name=search]", "View")
     refute has_element?(view, "button[phx-click=remove][phx-value-name=github]")
-    refute has_element?(view, "button[phx-click=remove][phx-value-name=search]")
     assert has_element?(view, "input[type=password][name='input[token]']")
-    assert has_element?(view, "#owner-select option[value=acme]", "acme (3)")
-    assert has_element?(view, "#owner-select option[value=ana]", "You (1)")
-
-    view
-    |> element("#owner-picker")
-    |> render_change(%{"owner" => "ana"})
-
-    assert_patch(view, "/ops/servers?owner=ana")
-    assert render(view) =~ "search"
-    refute render(view) =~ "crm.test"
+    assert has_element?(view, "#f-setting-owner option[selected][value=ana]", "Me")
   end
 
   test "adds and removes a server", %{conn: conn} do
@@ -86,8 +82,7 @@ defmodule WardrikWeb.SettingsTest do
 
     assert html =~ "Saved jira."
     refute html =~ "That name is taken."
-    assert html =~ "https://jira.test"
-    assert has_element?(view, "#owner-select option[value=acme]", "acme (4)")
+    assert has_element?(view, "#settings-me td", "https://jira.test")
 
     html =
       view
@@ -103,7 +98,12 @@ defmodule WardrikWeb.SettingsTest do
 
     assert html =~ "Removed jira."
     refute render(view) =~ "jira.test"
-    assert has_element?(view, "#owner-select option[value=acme]", "acme (3)")
+
+    view
+    |> form("#settings-form", %{"name" => "wiki", "owner" => "acme"})
+    |> render_submit()
+
+    assert has_element?(view, "#settings-org-acme code", "wiki")
   end
 
   test "fills the form from a starter, and tests what it saves", %{conn: conn} do
@@ -178,11 +178,9 @@ defmodule WardrikWeb.SettingsTest do
 
   test "shows the error a source returns", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/servers")
-    assert render_click(view, "remove", %{"name" => "github"}) =~ "It&#39;s in config.yaml."
 
-    {:ok, _view, html} = live(conn, "/ops/servers?owner=nobody")
-    assert html =~ "Not yours."
-    refute html =~ "settings-form"
+    assert render_click(view, "remove", %{"name" => "github", "owner" => "acme"}) =~
+             "It&#39;s in config.yaml."
   end
 
   test "keeps a secret's value out of the page", %{conn: conn} do

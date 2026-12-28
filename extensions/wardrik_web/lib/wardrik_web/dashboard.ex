@@ -26,6 +26,7 @@ defmodule WardrikWeb.Dashboard do
       `nil`.
     * `:assistant` - the `{module, function}` that returns the ID of the agent a person chats with
       beside the settings pages, or `nil`.
+    * `:owner_names` - the `{module, function}` that returns each org's name, or `nil`.
     * `:pause_after` - how long, in milliseconds, a page that nobody uses stays live, or `nil`.
   """
 
@@ -45,6 +46,7 @@ defmodule WardrikWeb.Dashboard do
     topbar: nil,
     sidebar_footer: nil,
     assistant: nil,
+    owner_names: nil,
     pause_after: nil
   ]
 
@@ -63,6 +65,7 @@ defmodule WardrikWeb.Dashboard do
           topbar: {module(), atom()} | nil,
           sidebar_footer: {module(), atom()} | nil,
           assistant: {module(), atom()} | nil,
+          owner_names: {module(), atom()} | nil,
           pause_after: pos_integer() | nil
         }
 

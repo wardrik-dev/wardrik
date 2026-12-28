@@ -130,6 +130,16 @@ defmodule WardrikWeb.Router do
               agent's call of that tool. The chat is off while this option is `nil`.
               """
             ],
+            owner_names: [
+              type: {:or, [{:tuple, [:atom, :atom]}, nil]},
+              default: nil,
+              doc: """
+              A `{module, function}` pair for the function that names the orgs on pages that list
+              items by owner. The function takes the page's `Wardrik.Scope` and returns a map from
+              each org's ID to its name, such as `%{"default" => "Acme"}`. Without it, each org
+              shows its ID.
+              """
+            ],
             pause_after: [
               type: {:or, [:pos_integer, nil]},
               default: nil,

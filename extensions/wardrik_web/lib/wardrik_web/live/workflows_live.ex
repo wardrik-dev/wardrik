@@ -55,8 +55,10 @@ defmodule WardrikWeb.WorkflowsLive do
         source: source,
         owners: list_owners(source, socket.assigns.scope),
         base_url: read_base_url(source, socket.assigns.scope),
+        names: Owners.read_names(socket.assigns.dashboard, socket.assigns.scope),
         owner: nil,
-        counts: %{},
+        sections: [],
+        problems: [],
         workflows: [],
         workflow: nil,
         name: "",
@@ -64,7 +66,6 @@ defmodule WardrikWeb.WorkflowsLive do
         revision: 0,
         edited: nil,
         problem: nil,
-        error: nil,
         runs: [],
         stats: nil,
         run: nil,
@@ -89,7 +90,8 @@ defmodule WardrikWeb.WorkflowsLive do
   def handle_params(_params, _uri, %{assigns: %{source: nil}} = socket), do: {:noreply, socket}
 
   def handle_params(params, _uri, socket) do
-    owner = params["owner"] || List.first(socket.assigns.owners)
+    %{owners: owners, scope: scope} = socket.assigns
+    owner = params["owner"] || Owners.choose_owner(owners, scope.principal.id)
 
     socket
     |> assign(:owner, owner)
@@ -99,28 +101,21 @@ defmodule WardrikWeb.WorkflowsLive do
     |> then(&{:noreply, &1})
   end
 
-  defp load(%{assigns: %{scope: scope, owner: owner, owners: owners}} = socket) do
-    counts = Owners.count(owners, &list_shown(scope, &1))
+  defp load(%{assigns: %{scope: scope, owner: owner, owners: owners, names: names}} = socket) do
+    {sections, problems} =
+      Owners.group(owners, &list(scope, &1), person: scope.principal.id, names: names)
 
-    case list_shown(scope, owner) do
-      {:ok, workflows} -> assign(socket, workflows: workflows, counts: counts, error: nil)
-      {:error, error} -> assign(socket, workflows: [], counts: counts, error: message(error))
-    end
+    assign(socket,
+      sections: sections,
+      problems: problems,
+      workflows: Owners.find_items(sections, owner)
+    )
   end
 
-  defp list_shown(scope, owner) do
-    with {:ok, %{"workflows" => own}} <- list(scope, owner),
-         {:ok, declared} <- list_declared(scope, owner),
-         do: {:ok, declared ++ own}
-  end
-
-  defp list(scope, owner), do: Wardrik.Scope.run(scope, "workflows.list", %{"owner" => owner})
-
-  defp list_declared(_scope, "deployment"), do: {:ok, []}
-
-  defp list_declared(scope, _owner) do
-    with {:ok, %{"workflows" => workflows}} <- list(scope, "deployment"),
-         do: {:ok, Enum.filter(workflows, &(&1["source"] == "config"))}
+  defp list(scope, owner) do
+    with {:ok, %{"workflows" => workflows}} <-
+           Wardrik.Scope.run(scope, "workflows.list", %{"owner" => owner}),
+         do: {:ok, workflows}
   end
 
   defp choose(socket, %{"new" => _new}) do
@@ -262,9 +257,6 @@ defmodule WardrikWeb.WorkflowsLive do
   end
 
   @impl true
-  def handle_event("owner", %{"owner" => owner}, socket),
-    do: {:noreply, push_patch(socket, to: path(socket.assigns, %{"owner" => owner}))}
-
   def handle_event("edit", params, socket), do: {:noreply, change(socket, params)}
 
   def handle_event("save", params, socket) do
@@ -446,11 +438,7 @@ defmodule WardrikWeb.WorkflowsLive do
     name == arguments["name"] and edited == called
   end
 
-  defp change(socket, %{"yaml" => yaml, "name" => name}) do
-    socket
-    |> assign(yaml: yaml, name: String.trim(name))
-    |> check()
-  end
+  defp change(socket, params), do: YamlForm.change(socket, params, &check/1)
 
   defp save(%{assigns: %{edited: nil}} = socket), do: socket
 
@@ -524,7 +512,7 @@ defmodule WardrikWeb.WorkflowsLive do
     [
       PageChat.describe_page(assigns.page),
       describe_owner(assigns.owner),
-      describe_workflows(assigns.workflows),
+      describe_workflows(assigns.sections),
       describe_open(assigns),
       describe_run(assigns.run),
       describe_tool(assigns.owner),
@@ -535,13 +523,20 @@ defmodule WardrikWeb.WorkflowsLive do
   end
 
   defp describe_owner(nil), do: nil
-  defp describe_owner(owner), do: "The page shows the #{owner} owner's workflows."
 
-  defp describe_workflows([]), do: "The page lists no workflows."
+  defp describe_owner(owner),
+    do:
+      "The page lists every owner's workflows. The open or new workflow is the #{owner} owner's."
 
-  defp describe_workflows(workflows) do
+  defp describe_workflows(sections) do
+    Enum.map_join(sections, " ", &describe_section/1)
+  end
+
+  defp describe_section(%{owner: owner, items: []}), do: "The #{owner} owner has no workflows."
+
+  defp describe_section(%{owner: owner, items: workflows}) do
     names = Enum.map_join(workflows, ", ", & &1["name"])
-    "The page lists these workflows: #{names}."
+    "The #{owner} owner has these workflows: #{names}."
   end
 
   defp describe_open(%{workflow: nil, yaml: ""}), do: nil
@@ -602,18 +597,24 @@ defmodule WardrikWeb.WorkflowsLive do
         </.link>
       </:actions>
     </.head>
-    <.owner_picker owners={@owners} owner={@owner} counts={@counts} person={@scope.principal.id} />
-    <div :if={@error} class="flash error" role="alert">{@error}</div>
-
-    <div :if={!@error} class="policies workflows">
-      <div class="card">
-        <nav class="policy-list" aria-label="Workflows">
+    <.problems problems={@problems} />
+    <div class="policies workflows">
+      <div class="card owner-list">
+        <nav
+          :for={section <- @sections}
+          id={"workflows-" <> Owners.name_id(section)}
+          class="policy-list"
+          aria-label={section.name}
+        >
+          <.owner_heading section={section} />
           <.link
-            :for={workflow <- @workflows}
-            class={[@workflow && @workflow["name"] == workflow["name"] && "on"]}
+            :for={workflow <- section.items}
+            class={[
+              @workflow && @workflow["name"] == workflow["name"] && @owner == section.owner && "on"
+            ]}
             patch={
               path(%{dashboard: @dashboard, page: @page}, %{
-                "owner" => @owner,
+                "owner" => section.owner,
                 "workflow" => workflow["name"]
               })
             }
@@ -622,7 +623,6 @@ defmodule WardrikWeb.WorkflowsLive do
             <span class="sub">{YamlForm.name_source(workflow)}</span>
           </.link>
         </nav>
-        <div :if={@workflows == []} class="empty">No workflows for {@owner}.</div>
       </div>
 
       <div class="policy-main">
@@ -703,6 +703,12 @@ defmodule WardrikWeb.WorkflowsLive do
               >workflow reference</a> for every key.
             </p>
             <div class="actions">
+              <.owner_select
+                :if={(!@workflow || @workflow["source"] == "config") and length(@sections) > 1}
+                id="workflow-owner"
+                sections={@sections}
+                owner={@owner}
+              />
               <label class="check" for="workflow-name">Name</label>
               <input id="workflow-name" type="text" name="name" value={@name} phx-debounce="300" />
               <button class="btn primary" type="submit" disabled={@problem != nil}>
@@ -767,7 +773,6 @@ defmodule WardrikWeb.WorkflowsLive do
           <nav class="policy-list" aria-label="Runs">
             <.link
               :for={run <- @runs}
-              class={[@run && @run["id"] == run["id"] && "on"]}
               patch={
                 path(%{dashboard: @dashboard, page: @page}, %{
                   "owner" => @owner,

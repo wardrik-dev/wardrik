@@ -23,7 +23,7 @@ defmodule WardrikWeb.PoliciesTest do
   end
 
   test "opens a policy as YAML in policy-file order, and saves an edited copy", %{conn: conn} do
-    {:ok, view, html} = live(conn, "/ops/policies?owner=acme&policy=careful")
+    {:ok, view, html} = live(conn, "/ops/policies?owner=deployment&policy=careful")
 
     assert html =~ "ask:\n  echo: Echo?\ndeny:\n  - shell/*\n"
     assert has_element?(view, "input[name=name][value=careful-2]")
@@ -43,7 +43,11 @@ defmodule WardrikWeb.PoliciesTest do
     assert_push_event(view, "yaml-problem", %{})
 
     view
-    |> form("#policy-form", %{"yaml" => "deny: [echo]\n", "name" => "careful-2"})
+    |> form("#policy-form", %{
+      "yaml" => "deny: [echo]\n",
+      "name" => "careful-2",
+      "owner" => "acme"
+    })
     |> render_submit()
 
     assert_patch(view, "/ops/policies?owner=acme&policy=careful-2")

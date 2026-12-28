@@ -92,6 +92,24 @@ defmodule WardrikWeb.WorkflowsTest do
     assert has_element?(view, "#workflow-hook button[data-copy='#{url}']", "Copy")
   end
 
+  test "lists every owner's workflows in sections, and saves a new one for the owner chosen", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/workflows?new=1")
+
+    assert has_element?(view, "#workflows-org-acme .owner-heading", "Everyone in acme")
+    assert has_element?(view, "#workflows-org-acme a", "fix-issue")
+    assert has_element?(view, "#workflows-deployment a", "nightly")
+    refute has_element?(view, "#workflows-org-acme a", "nightly")
+
+    view
+    |> form("#workflow-form", %{"name" => "digest", "owner" => "deployment"})
+    |> render_submit()
+
+    assert {"workflows.put", %{"owner" => "deployment", "name" => "digest"}} =
+             find_ask("workflows.put")
+  end
+
   test "runs a workflow with its inputs, then follows the run", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
 

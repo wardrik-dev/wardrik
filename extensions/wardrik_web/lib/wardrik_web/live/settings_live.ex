@@ -23,15 +23,16 @@ defmodule WardrikWeb.SettingsLive do
         page_title: page.label,
         source: source,
         owners: [],
+        names: %{},
         owner: nil,
-        counts: %{},
+        sections: [],
+        problems: [],
         items: [],
         params: %{},
         name: "",
         opened: nil,
         model_choices: [],
         saved: nil,
-        error: nil,
         call: nil,
         save_tool: nil,
         starters: [],
@@ -62,6 +63,7 @@ defmodule WardrikWeb.SettingsLive do
     assign(socket,
       model_choices: list_model_choices(socket),
       owners: module.owners(scope, opts),
+      names: Owners.read_names(socket.assigns.dashboard, scope),
       columns: module.columns(opts),
       schema: schema,
       common: common,
@@ -81,7 +83,8 @@ defmodule WardrikWeb.SettingsLive do
   def handle_params(_params, _uri, %{assigns: %{source: nil}} = socket), do: {:noreply, socket}
 
   def handle_params(params, _uri, socket) do
-    owner = params["owner"] || List.first(socket.assigns.owners)
+    %{owners: owners, scope: scope} = socket.assigns
+    owner = params["owner"] || Owners.choose_owner(owners, scope.principal.id)
 
     socket =
       socket
@@ -93,25 +96,14 @@ defmodule WardrikWeb.SettingsLive do
   end
 
   @impl true
-  def handle_event("owner", %{"owner" => owner}, socket) do
-    to =
-      WardrikWeb.path(socket.assigns.dashboard, [socket.assigns.page.path], %{"owner" => owner})
-
-    {:noreply, push_patch(socket, to: to)}
-  end
-
   def handle_event("change", changed, socket)
       when is_map_key(changed, "input") or is_map_key(changed, "name"),
-      do:
-        {:noreply,
-         assign(socket,
-           params: changed["input"] || %{},
-           name: changed["name"] || socket.assigns.name
-         )}
+      do: {:noreply, take_change(socket, changed)}
 
   def handle_event("dismiss", _params, socket), do: {:noreply, assign(socket, :saved, nil)}
 
-  def handle_event("open", %{"name" => name}, socket) do
+  def handle_event("open", %{"name" => name} = params, socket) do
+    socket = choose(socket, Map.get(params, "owner", socket.assigns.owner))
     item = Enum.find(socket.assigns.items, &(&1["name"] == name))
     {:noreply, open(socket, item)}
   end
@@ -128,7 +120,12 @@ defmodule WardrikWeb.SettingsLive do
     {:noreply, assign(socket, opened: nil, name: name, params: Form.params(schema, values))}
   end
 
-  def handle_event("test", %{"name" => name}, socket), do: {:noreply, test(socket, name)}
+  def handle_event("test", %{"name" => name} = params, socket) do
+    socket
+    |> choose(Map.get(params, "owner", socket.assigns.owner))
+    |> test(name)
+    |> then(&{:noreply, &1})
+  end
 
   def handle_event("chat-open", _params, socket), do: {:noreply, PageChat.open(socket)}
   def handle_event("chat-close", _params, socket), do: {:noreply, PageChat.close(socket)}
@@ -168,8 +165,14 @@ defmodule WardrikWeb.SettingsLive do
   end
 
   def handle_event("save", form, socket) do
-    %{source: {module, opts}, scope: scope, owner: owner, schema: schema} = socket.assigns
-    name = String.trim(form["name"] || socket.assigns.name)
+    %{source: {module, opts}, scope: scope, schema: schema} = socket.assigns
+    owner = Map.get(form, "owner", socket.assigns.owner)
+
+    name =
+      form
+      |> Map.get("name", socket.assigns.name)
+      |> String.trim()
+
     params = Map.put(form["input"] || %{}, "name", name)
 
     with {:ok, input} <- read(schema, params, socket.assigns.page.noun),
@@ -187,8 +190,9 @@ defmodule WardrikWeb.SettingsLive do
     end
   end
 
-  def handle_event("remove", %{"name" => name}, socket) do
-    %{source: {module, opts}, scope: scope, owner: owner} = socket.assigns
+  def handle_event("remove", %{"name" => name} = params, socket) do
+    %{source: {module, opts}, scope: scope} = socket.assigns
+    owner = Map.get(params, "owner", socket.assigns.owner)
 
     case module.remove(scope, owner, name, opts) do
       :ok -> {:noreply, load(put_flash(socket, :info, "Removed #{name}."))}
@@ -262,18 +266,25 @@ defmodule WardrikWeb.SettingsLive do
     )
   end
 
+  defp take_change(socket, changed) do
+    assign(socket,
+      params: Map.get(changed, "input", %{}),
+      name: Map.get(changed, "name", socket.assigns.name),
+      owner: Map.get(changed, "owner", socket.assigns.owner)
+    )
+  end
+
   defp switch_owner(%{assigns: %{owner: owner}} = socket, owner), do: socket
   defp switch_owner(socket, nil), do: socket
 
   defp switch_owner(socket, owner) do
-    if owner in socket.assigns.owners do
-      socket
-      |> assign(:owner, owner)
-      |> load()
-    else
-      socket
-    end
+    if owner in socket.assigns.owners,
+      do: choose(socket, owner),
+      else: socket
   end
+
+  defp choose(%{assigns: %{sections: sections}} = socket, owner),
+    do: assign(socket, owner: owner, items: Owners.find_items(sections, owner))
 
   defp open_saved(socket, :ok) do
     socket = load(socket)
@@ -297,12 +308,12 @@ defmodule WardrikWeb.SettingsLive do
   end
 
   defp describe_page(socket) do
-    %{page: page, owner: owner, items: items, save_tool: tool} = socket.assigns
+    %{page: page, owner: owner, sections: sections, save_tool: tool} = socket.assigns
 
     [
       "The person is writing from the dashboard's #{page.label} page.",
       describe_owner(owner),
-      describe_items(items, page),
+      describe_sections(sections, page),
       describe_form(socket.assigns),
       describe_tool(tool, page, owner)
     ]
@@ -311,13 +322,20 @@ defmodule WardrikWeb.SettingsLive do
   end
 
   defp describe_owner(nil), do: nil
-  defp describe_owner(owner), do: "The page shows the #{owner} owner's items."
 
-  defp describe_items([], page), do: "The page lists no #{page.noun}s."
+  defp describe_owner(owner),
+    do: "The page lists every owner's items. The form saves for the #{owner} owner."
 
-  defp describe_items(items, page) do
+  defp describe_sections(sections, page) do
+    Enum.map_join(sections, " ", &describe_section(&1, page))
+  end
+
+  defp describe_section(%{owner: owner, items: []}, page),
+    do: "The #{owner} owner has no #{page.noun}s."
+
+  defp describe_section(%{owner: owner, items: items}, page) do
     names = Enum.map_join(items, ", ", & &1["name"])
-    "The page lists these #{page.noun}s: #{names}."
+    "The #{owner} owner has these #{page.noun}s: #{names}."
   end
 
   defp describe_tool(nil, _page, _owner), do: nil
@@ -364,11 +382,11 @@ defmodule WardrikWeb.SettingsLive do
   end
 
   defp open(socket, item) do
-    %{schema: schema, owner: owner} = socket.assigns
+    %{schema: schema} = socket.assigns
     values = item["input"] || Map.take(item, Map.keys(schema["properties"]))
 
     assign(socket,
-      opened: if(changeable?(item, owner), do: :edit, else: :view),
+      opened: if(changeable?(item), do: :edit, else: :view),
       name: item["name"],
       params: Form.params(schema, values) || %{}
     )
@@ -394,8 +412,7 @@ defmodule WardrikWeb.SettingsLive do
 
   defp test(socket, _name), do: socket
 
-  defp changeable?(item, owner),
-    do: item["source"] != "config" and (item["owner"] || owner) == owner
+  defp changeable?(item), do: item["source"] != "config"
 
   defp read(schema, params, noun) do
     case Form.read(schema, params) do
@@ -404,13 +421,20 @@ defmodule WardrikWeb.SettingsLive do
     end
   end
 
-  defp load(%{assigns: %{source: {module, opts}, scope: scope, owner: owner}} = socket) do
-    counts = Owners.count(socket.assigns.owners, &module.list(scope, &1, opts))
+  defp load(%{assigns: %{source: {module, opts}, scope: scope} = assigns} = socket) do
+    list = &list_own(module, scope, &1, opts)
 
-    case module.list(scope, owner, opts) do
-      {:ok, items} -> assign(socket, items: items, counts: counts, error: nil)
-      {:error, error} -> assign(socket, items: [], counts: counts, error: message(error))
-    end
+    {sections, problems} =
+      Owners.group(assigns.owners, list, person: scope.principal.id, names: assigns.names)
+
+    socket
+    |> assign(sections: sections, problems: problems)
+    |> choose(assigns.owner)
+  end
+
+  defp list_own(module, scope, owner, opts) do
+    with {:ok, items} <- module.list(scope, owner, opts),
+         do: {:ok, Enum.filter(items, &((&1["owner"] || owner) == owner))}
   end
 
   defp more?(schema, common) do
@@ -442,54 +466,61 @@ defmodule WardrikWeb.SettingsLive do
   def render(assigns) do
     ~H"""
     <.head title={@page.label} lead={@page.lead} />
-    <.owner_picker owners={@owners} owner={@owner} counts={@counts} person={@scope.principal.id} />
-    <div :if={@error} class="flash error" role="alert">{@error}</div>
-
-    <div :if={!@error} class="card">
-      <table class="list stack">
-        <thead>
-          <tr>
-            <th>{String.capitalize(@page.named)}</th><th :for={{label, _key} <- @columns}>{label}</th><th>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr :for={item <- @items}>
-            <td class="lead">
-              <code>{item["name"]}</code>
-              <div :if={item["owner"] && item["owner"] != @owner} class="sub">
-                Belongs to {item["owner"]}
-              </div>
-            </td>
-            <td :for={{label, key} <- @columns} data-label={label}>{cell(item[key])}</td>
-            <td class="num">
-              <span :if={item["source"] == "config"} class="sub">Set in configuration</span>
-              <button
-                :if={@test_label}
-                class="btn small"
-                phx-click="test"
-                phx-value-name={item["name"]}
-                disabled={@testing != nil}
-              >
-                {if @testing == item["name"], do: "Testing…", else: @test_label}
-              </button>
-              <button class="btn small" phx-click="open" phx-value-name={item["name"]}>
-                {if changeable?(item, @owner), do: "Edit", else: "View"}
-              </button>
-              <button
-                :if={changeable?(item, @owner)}
-                class="btn small danger"
-                phx-click="remove"
-                phx-value-name={item["name"]}
-                data-confirm={"Remove #{item["name"]}?"}
-              >
-                Remove
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div :if={@items == []} class="empty">No {@page.noun}s{@owner && " for #{@owner}"}.</div>
+    <.problems problems={@problems} />
+    <div class="card owner-list">
+      <section
+        :for={section <- @sections}
+        id={"settings-" <> Owners.name_id(section)}
+        class="owner-section"
+      >
+        <.owner_heading :if={length(@sections) > 1} section={section} />
+        <table :if={section.items != []} class="list stack">
+          <thead>
+            <tr>
+              <th>{String.capitalize(@page.named)}</th><th :for={{label, _key} <- @columns}>
+                {label}
+              </th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={item <- section.items}>
+              <td class="lead"><code>{item["name"]}</code></td>
+              <td :for={{label, key} <- @columns} data-label={label}>{cell(item[key])}</td>
+              <td class="num">
+                <span :if={item["source"] == "config"} class="sub">Set in configuration</span>
+                <button
+                  :if={@test_label}
+                  class="btn small"
+                  phx-click="test"
+                  phx-value-name={item["name"]}
+                  phx-value-owner={section.owner}
+                  disabled={@testing != nil}
+                >
+                  {if @testing == item["name"], do: "Testing…", else: @test_label}
+                </button>
+                <button
+                  class="btn small"
+                  phx-click="open"
+                  phx-value-name={item["name"]}
+                  phx-value-owner={section.owner}
+                >
+                  {if changeable?(item), do: "Edit", else: "View"}
+                </button>
+                <button
+                  :if={changeable?(item)}
+                  class="btn small danger"
+                  phx-click="remove"
+                  phx-value-name={item["name"]}
+                  phx-value-owner={section.owner}
+                  data-confirm={"Remove #{item["name"]}?"}
+                >
+                  Remove
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
       <div :if={@testing} class="sub" role="status">
         <span class="dot-pulse" aria-hidden="true"></span>
         Testing {@testing}. The first test of a {@page.noun} can take a few minutes.
@@ -504,7 +535,6 @@ defmodule WardrikWeb.SettingsLive do
     </div>
 
     <form
-      :if={!@error}
       id="settings-form"
       class={["card", @call && "assisted"]}
       data-call={PageChat.name_call(@call)}
@@ -549,6 +579,9 @@ defmodule WardrikWeb.SettingsLive do
           <span :if={@page.copies}>Save a copy under a new name instead.</span>
         </p>
         <fieldset disabled={@opened == :view}>
+          <div :if={@opened in [nil, :copy] and length(@sections) > 1} class="field">
+            <.owner_select id="f-setting-owner" sections={@sections} owner={@owner} />
+          </div>
           <div class="field">
             <label for="f-setting-name"><code>{@page.named}</code><span class="req">required</span></label>
             <Form.model_picker
@@ -589,7 +622,6 @@ defmodule WardrikWeb.SettingsLive do
     </form>
 
     <.panels
-      :if={!@error}
       dashboard={@dashboard}
       slot={@page.key}
       scope={@scope}
@@ -606,7 +638,7 @@ defmodule WardrikWeb.SettingsLive do
       shown={@shown}
       working={@chat_working}
       links={PageChat.list_links(@dashboard, @input)}
-      prompts={choose_prompts(@page.prompts, @items, @opened)}
+      prompts={choose_prompts(@page.prompts, Enum.flat_map(@sections, & &1.items), @opened)}
     />
     """
   end

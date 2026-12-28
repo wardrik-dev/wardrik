@@ -274,7 +274,7 @@ defmodule WardrikDaemon.WebTest do
     refute html =~ "s3cret"
 
     assert render_click(secrets, "remove", %{"name" => "api"}) =~ "Removed api."
-    assert render_change(element(secrets, "#owner-picker"), %{"owner" => "payments"})
+    assert has_element?(secrets, "#settings-org-payments")
 
     {:ok, servers, _html} = live(conn, "/web/servers")
     assert render_submit(servers, "save", %{"name" => "", "input" => %{}}) =~ "flash error"
@@ -547,7 +547,7 @@ defmodule WardrikDaemon.WebTest do
     assert render_click(notify, "remove", %{"name" => "none"}) =~ "flash error"
     render_change(notify, "change", %{"name" => "ops", "input" => %{}})
     render_click(notify, "dismiss", %{})
-    render_change(element(notify, "#owner-picker"), %{"owner" => "deployment"})
+    assert has_element?(notify, "#settings-deployment")
 
     {:ok, oauth, html} = live(conn, "/web/oauth")
     assert html =~ "OAuth apps"

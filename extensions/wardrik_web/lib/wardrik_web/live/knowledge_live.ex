@@ -20,8 +20,10 @@ defmodule WardrikWeb.KnowledgeLive do
         page_title: page.label,
         source: source,
         owners: list_owners(source, socket.assigns.scope),
+        names: Owners.read_names(socket.assigns.dashboard, socket.assigns.scope),
         owner: nil,
-        counts: %{},
+        sections: [],
+        problems: [],
         file: nil
       )
       |> PageChat.attach(&describe_chat/1)
@@ -34,24 +36,22 @@ defmodule WardrikWeb.KnowledgeLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    %{owners: owners, scope: scope} = socket.assigns
-    owner = params["owner"] || List.first(owners)
-    counts = Owners.count(owners, &list_files(scope, &1))
-    {:noreply, assign(socket, owner: owner, file: params["file"], counts: counts)}
+    %{owners: owners, scope: scope, names: names} = socket.assigns
+    person = scope.principal.id
+    owner = params["owner"] || Owners.choose_owner(owners, person)
+
+    {sections, problems} =
+      Owners.group(owners, &list_files(scope, &1), person: person, names: names)
+
+    socket
+    |> assign(owner: owner, file: params["file"], sections: sections, problems: problems)
+    |> then(&{:noreply, &1})
   end
 
   defp list_files(scope, owner) do
     with {:ok, %{"files" => files}} <-
            Wardrik.Scope.run(scope, "knowledge.list", %{"owner" => owner}),
          do: {:ok, files}
-  end
-
-  @impl true
-  def handle_event("owner", %{"owner" => owner}, socket) do
-    %{dashboard: dashboard, page: page} = socket.assigns
-
-    {:noreply,
-     push_patch(socket, to: WardrikWeb.path(dashboard, [page.path], %{"owner" => owner}))}
   end
 
   defp link_files(dashboard, page, owner) do
@@ -83,7 +83,9 @@ defmodule WardrikWeb.KnowledgeLive do
   end
 
   defp describe_owner(nil), do: nil
-  defp describe_owner(owner), do: "The page shows the #{owner} owner's knowledge."
+
+  defp describe_owner(owner),
+    do: "The page lists every owner's knowledge. The person has the #{owner} owner's files open."
 
   defp describe_file(nil), do: nil
   defp describe_file(file), do: "The person has the file #{file} open."
@@ -99,15 +101,30 @@ defmodule WardrikWeb.KnowledgeLive do
   def render(assigns) do
     ~H"""
     <.head title={@page.label} lead={@page.lead} />
-    <.owner_picker owners={@owners} owner={@owner} counts={@counts} person={@scope.principal.id} />
-    <.live_component
-      module={WardrikWeb.FilesComponent}
-      id={"knowledge-" <> @owner}
-      scope={@scope}
-      source={source_files(@owner)}
-      path={@file}
-      link={link_files(@dashboard, @page, @owner)}
-    />
+    <.problems problems={@problems} />
+    <section
+      :for={section <- @sections}
+      id={"knowledge-section-" <> Owners.name_id(section)}
+      class={["owner-section", section.owner == @owner && "open"]}
+    >
+      <.link
+        :if={section.owner != @owner}
+        class="owner-toggle"
+        patch={link_files(@dashboard, @page, section.owner).(nil)}
+      >
+        <.owner_heading section={section} />
+      </.link>
+      <.owner_heading :if={section.owner == @owner} section={section} />
+      <.live_component
+        :if={section.owner == @owner}
+        module={WardrikWeb.FilesComponent}
+        id={"knowledge-" <> @owner}
+        scope={@scope}
+        source={source_files(@owner)}
+        path={@file}
+        link={link_files(@dashboard, @page, @owner)}
+      />
+    </section>
 
     <PageChat.toggle chat={@chat} open={@chat_open} />
     <PageChat.drawer
