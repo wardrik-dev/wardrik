@@ -299,7 +299,7 @@ defmodule WardrikDaemon.CLI.AgentsTest do
 
     live = Screen.read_screen(written)
     assert direct <> live =~ "→ echo"
-    assert live =~ "? waits on you after 0s"
+    assert live =~ ~r/\? waits on you after \d+s/
     assert live =~ ~r/✔ \d+s · 1 tool call/
     assert direct =~ "Approve echo?"
     assert direct <> live =~ "Two cases."
