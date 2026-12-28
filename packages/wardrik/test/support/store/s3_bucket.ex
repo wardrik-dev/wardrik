@@ -1,8 +1,8 @@
 defmodule Wardrik.Store.Test.S3Bucket do
   @moduledoc """
   An S3 bucket in one ETS table, as a Plug for `Req.Test`: objects, ETags as
-  S3 computes them, conditional PUT, GET, DELETE, and ListObjectsV2 in pages
-  of two.
+  S3 computes them, conditional PUT, GET, DELETE, DeleteObjects, and
+  ListObjectsV2 in pages of two.
 
       req_options: [plug: {Wardrik.Store.Test.S3Bucket, conditional_delete: true}]
 
@@ -107,6 +107,7 @@ defmodule Wardrik.Store.Test.S3Bucket do
     case {conn.method, String.split(conn.request_path, "/", parts: 3)} do
       {"PUT", ["", _bucket]} -> send_resp(conn, 200, "")
       {"GET", ["", _bucket]} -> list(conn)
+      {"POST", ["", _bucket]} -> delete_objects(conn)
       {_method, ["", _bucket, key]} -> object(conn, key, opts)
     end
   end
@@ -151,6 +152,19 @@ defmodule Wardrik.Store.Test.S3Bucket do
     else
       precondition_failed(conn)
     end
+  end
+
+  defp delete_objects(%{query_params: %{"delete" => ""}} = conn) do
+    body = conn.assigns.body
+    [md5] = get_req_header(conn, "content-md5")
+    {:ok, sent} = Base.decode64(md5)
+    ^sent = :crypto.hash(:md5, body)
+    keys = for [_match, key] <- Regex.scan(~r{<Key>([^<]+)</Key>}, body), do: key
+    [] = Enum.drop(keys, 1000)
+    {locked, deleted} = Enum.split_with(keys, &String.ends_with?(&1, "/locked"))
+    Enum.each(deleted, &:ets.delete(@table, &1))
+    errors = for key <- locked, do: "<Error><Key>#{key}</Key><Code>AccessDenied</Code></Error>"
+    send_resp(conn, 200, "<DeleteResult>#{errors}</DeleteResult>")
   end
 
   defp current(key) do

@@ -19,6 +19,10 @@ if Code.ensure_loaded?(Req) do
       * Needs no quorum: every node reads and writes the bucket itself.
       * Each read is a request, so it's the slowest adapter. Use it where the data must outlive
         every node.
+      * `Wardrik.Store.save/3` writes the added entries up to 16 at once, then the value, and then
+        removes the entries that the value no longer uses. The bucket can't write them together, so
+        a save that fails can leave added entries behind.
+      * `Wardrik.Store.delete_many/2` deletes up to 1,000 keys in each request.
 
     ## Starting
 
@@ -45,11 +49,13 @@ if Code.ensure_loaded?(Req) do
     @behaviour Wardrik.Store.Adapter
 
     alias Wardrik.Store.S3.Error
+    alias Wardrik.Store.Save
 
     @required [:bucket, :endpoint, :access_key_id, :secret_access_key]
     @nonce ~s({"nonce":")
     @value ~s(","value":)
     @page_size 1000
+    @deletes_at_once 1000
     @concurrency 16
 
     # The request holds the bucket's keys, so a store is shown without it.
@@ -305,6 +311,66 @@ if Code.ensure_loaded?(Req) do
     end
 
     defp handle_remove(error, _store, _object, _condition), do: error
+
+    @impl Wardrik.Store.Adapter
+    def delete_many(%__MODULE__{} = store, paths) do
+      paths
+      |> Enum.chunk_every(@deletes_at_once)
+      |> Enum.map(&delete_objects(store, &1))
+      |> Enum.find(:ok, &match?({:error, _reason}, &1))
+    end
+
+    defp delete_objects(store, paths) do
+      body = build_delete(store, paths)
+      headers = [{"content-md5", hash_body(body)}, {"content-type", "application/xml"}]
+      opts = [query: [{"delete", ""}], body: body, headers: headers, retry: :transient]
+
+      case request(store, :post, nil, opts) do
+        {:ok, %{status: 200} = response} -> check_deleted(response)
+        {:ok, response} -> {:error, Error.exception(response)}
+        {:error, reason} -> {:error, reason}
+      end
+    end
+
+    defp build_delete(store, paths) do
+      objects = Enum.map_join(paths, &"<Object><Key>#{object(store, &1)}</Key></Object>")
+      "<Delete><Quiet>true</Quiet>#{objects}</Delete>"
+    end
+
+    defp hash_body(body) do
+      :md5
+      |> :crypto.hash(body)
+      |> Base.encode64()
+    end
+
+    defp check_deleted(response) do
+      case Error.exception(response) do
+        %Error{code: nil} -> :ok
+        error -> {:error, error}
+      end
+    end
+
+    @impl Wardrik.Store.Adapter
+    def save(%__MODULE__{} = store, %Save{} = save, opts) do
+      with :ok <- add_entries(store, save.added),
+           {:ok, vsn} <- put(store, save.path, save.value, opts) do
+        _removed = delete_many(store, save.removed)
+        {:ok, vsn}
+      end
+    end
+
+    defp add_entries(store, entries) do
+      entries
+      |> Task.async_stream(fn {path, value} -> put(store, path, value, if_vsn: nil) end,
+        max_concurrency: @concurrency,
+        timeout: :infinity
+      )
+      |> Enum.find_value(:ok, &find_failure/1)
+    end
+
+    defp find_failure({:ok, {:ok, _vsn}}), do: nil
+    defp find_failure({:ok, {:error, :conflict}}), do: nil
+    defp find_failure({:ok, {:error, reason}}), do: {:error, reason}
 
     @impl Wardrik.Store.Adapter
     def keys(%__MODULE__{} = store, prefix),

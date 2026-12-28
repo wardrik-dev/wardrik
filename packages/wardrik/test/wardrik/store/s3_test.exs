@@ -113,6 +113,26 @@ defmodule Wardrik.Store.S3Test do
     assert [{"paged/1", _vsn} | _more] = Wardrik.Store.versions(store, "paged/")
   end
 
+  test "deletes more keys than one request takes", %{store: store} do
+    many = Wardrik.Store.scope(store, "many")
+    keys = Enum.map(1..1001, &"k/#{&1}")
+    for key <- keys, do: {:ok, _vsn} = Wardrik.Store.put(many, key, 1)
+
+    assert :ok = Wardrik.Store.delete_many(many, keys)
+    assert Wardrik.Store.keys(many) == []
+  end
+
+  test "says why the bucket kept a key that it was asked to delete", %{store: store} do
+    kept = Wardrik.Store.scope(store, "kept")
+    {:ok, _vsn} = Wardrik.Store.put(kept, "a/locked", 1)
+    {:ok, _vsn} = Wardrik.Store.put(kept, "a/open", 1)
+
+    assert {:error, %S3.Error{code: "AccessDenied"}} =
+             Wardrik.Store.delete_many(kept, ["a/locked", "a/open"])
+
+    assert Wardrik.Store.keys(kept) == ["a/locked"]
+  end
+
   test "keeps the key an object is written under, and every prefix of it" do
     for key <- ["plain/key", "a b/ü/.x/..", "~tilde", "/lead//double/", "scope:key"] do
       escaped = S3.escape(key)
