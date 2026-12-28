@@ -4,7 +4,7 @@ defmodule WardrikWeb.MixProject do
   def project do
     [
       app: :wardrik_web,
-      version: "0.1.32",
+      version: "0.1.33",
       elixir: "~> 1.20",
       description: "A web dashboard for Wardrik's operators, mounted in a Phoenix router.",
       package: package(),
@@ -78,6 +78,7 @@ defmodule WardrikWeb.MixProject do
       {:jason, "~> 1.4"},
       {:mdex, "~> 0.16"},
       {:mdex_native, "~> 0.5"},
+      {:mdex_core, "~> 0.2.2"},
       {:yaml_elixir, "~> 2.12"},
       {:ymlr, "~> 5.1"},
       {:tz, "~> 0.28"},

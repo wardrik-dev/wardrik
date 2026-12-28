@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.33 (2026-12-28)
+
+- A new install compiles again. `wardrik_web` now requires `mdex_core` 0.2, because `mdex_native`
+  0.5.0, its newest release, doesn't compile with `mdex_core` 0.3.0. If your app's `mix.lock`
+  already holds `mdex_core` 0.3.0, run `mix deps.update wardrik_web mdex_core`.
+
 ## 0.1.32 (2026-12-28)
 
 - The pages that group items show the groups as sections of one card, and a person can fold each
