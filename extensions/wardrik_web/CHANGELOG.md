@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A `WardrikWeb.Workflows` module without `base_url/2` compiles without a warning again, so an app
+  that builds with warnings as errors still builds.
 - The files beside an agent's page and on the Knowledge page list AGENTS.md first, then the other
   files, the most recently written first. They were in order of path.
 

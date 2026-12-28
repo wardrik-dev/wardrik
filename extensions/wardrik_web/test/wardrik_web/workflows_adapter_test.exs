@@ -39,6 +39,24 @@ defmodule WardrikWeb.WorkflowsAdapterTest do
     refute log =~ "base_url/2"
   end
 
+  test "compiles a module that implements only owners/2 without a warning" do
+    source = """
+    defmodule WardrikWeb.WorkflowsAdapterTest.OwnersOnly do
+      @behaviour WardrikWeb.Workflows
+
+      @impl true
+      def owners(_scope, _opts), do: ["acme"]
+    end
+    """
+
+    {_modules, diagnostics} =
+      Code.with_diagnostics(fn ->
+        Code.compile_string(source)
+      end)
+
+    assert diagnostics == []
+  end
+
   test "keeps a dashboard without the Workflows page" do
     {_name, _hooks, dashboard} =
       WardrikWeb.Router.__dashboard__("/ops",
