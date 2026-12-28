@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.32 (2026-12-28)
+
 - The pages that group items show the groups as sections of one card, and a person can fold each
   section: the settings, Knowledge, Policies, Workflows, Operations and Nodes pages, an agent's
   Knowledge tab, and a workflow's stats. Each section shows how many items it has, and the browser
