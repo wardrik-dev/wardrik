@@ -31,9 +31,9 @@ defmodule WardrikWeb.RunGraph do
 
   alias WardrikWeb.RunStats
 
-  @width 184
+  @width 216
   @height 80
-  @column 236
+  @column 268
   @row 100
   @band 56
   @ended ~w(success failure cancelled skipped)
@@ -71,7 +71,7 @@ defmodule WardrikWeb.RunGraph do
           <span class="text">{node.job["name"] || node.job["id"]}</span>
         </span>
         <span class="facts">
-          <span>{say_facts(node.job)}</span>
+          <span class="state" title={say_facts(node.job)}>{say_facts(node.job)}</span>
           <span>{last(node.job, @now)}</span>
         </span>
         <span class="usual">{RunStats.say_usual(@usual[node.job["id"]])}</span>

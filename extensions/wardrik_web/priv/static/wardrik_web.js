@@ -309,6 +309,15 @@
       }
     }
   }
+  // A section of a page that the person opened or folded stays that way, by the section's ID.
+  window.addEventListener("wardrik:fold", ({ target }) => {
+    const saved = localStorage.getItem(target.id)
+    if (saved) target.open = saved === "open"
+  })
+  window.addEventListener("click", ({ target }) => {
+    const fold = target.closest?.("[data-remember] > summary")?.parentElement
+    if (fold) localStorage.setItem(fold.id, fold.open ? "closed" : "open")
+  })
   const liveSocket = new LiveView.LiveSocket(meta("wardrik-socket"), Phoenix.Socket, {
     params: { _csrf_token: meta("csrf-token") },
     hooks,

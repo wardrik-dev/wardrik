@@ -97,7 +97,7 @@ defmodule WardrikWeb.DashboardTest do
              ~s(.knowledge-tab a[href="/ops/knowledge?file=AGENTS.md&owner=acme"])
            )
 
-    assert has_element?(view, ".knowledge-tab .owner", "acme")
+    assert has_element?(view, "#shared-knowledge-acme summary", "acme")
 
     html =
       view

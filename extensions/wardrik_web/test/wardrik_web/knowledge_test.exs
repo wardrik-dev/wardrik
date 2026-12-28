@@ -16,10 +16,10 @@ defmodule WardrikWeb.KnowledgeTest do
     {:ok, view, html} = live(conn, "/ops/knowledge")
     assert html =~ "AGENTS.md"
 
-    assert has_element?(view, "#knowledge-section-org-acme .owner-heading", "Everyone in acme")
+    assert has_element?(view, "#knowledge-section-org-acme summary", "Everyone in acme")
 
     view
-    |> element("#knowledge-section-org-globex a.owner-toggle")
+    |> element("#knowledge-section-org-globex a.section-more")
     |> render_click()
 
     html =

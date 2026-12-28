@@ -3,6 +3,7 @@ defmodule WardrikWeb.PoliciesLive do
   use Phoenix.LiveView
 
   import WardrikWeb.Components
+  import WardrikWeb.SectionCard
 
   alias Phoenix.LiveView.JS
   alias WardrikWeb.Owners
@@ -223,32 +224,36 @@ defmodule WardrikWeb.PoliciesLive do
     </.head>
     <.problems problems={@problems} />
     <div class="policies">
-      <div class="card owner-list">
-        <nav
+      <.section_card id="policy-list">
+        <.section
           :for={section <- @sections}
           id={"policies-" <> Owners.name_id(section)}
-          class="policy-list"
-          aria-label={section.name}
+          label={section.name}
+          count={length(section.items)}
+          about={section.audience}
+          open
         >
-          <.owner_heading section={section} />
-          <.link
-            :for={policy <- section.items}
-            class={[@policy && @policy["name"] == policy["name"] && @owner == section.owner && "on"]}
-            patch={
-              path(%{dashboard: @dashboard, page: @page}, %{
-                "owner" => section.owner,
-                "policy" => policy["name"]
-              })
-            }
-          >
-            <code>{policy["name"]}</code>
-            <span class="sub">{YamlForm.name_source(policy)}</span>
-            <span :if={policy["agents"] != []} class="sub">
-              Used by {Enum.map_join(policy["agents"], ", ", & &1["name"])}
-            </span>
-          </.link>
-        </nav>
-      </div>
+          <.section_empty :if={section.items == []}>None yet.</.section_empty>
+          <nav :if={section.items != []} class="policy-list" aria-label={section.name}>
+            <.link
+              :for={policy <- section.items}
+              class={[@policy && @policy["name"] == policy["name"] && @owner == section.owner && "on"]}
+              patch={
+                path(%{dashboard: @dashboard, page: @page}, %{
+                  "owner" => section.owner,
+                  "policy" => policy["name"]
+                })
+              }
+            >
+              <code>{policy["name"]}</code>
+              <span class="sub">{YamlForm.name_source(policy)}</span>
+              <span :if={policy["agents"] != []} class="sub">
+                Used by {Enum.map_join(policy["agents"], ", ", & &1["name"])}
+              </span>
+            </.link>
+          </nav>
+        </.section>
+      </.section_card>
 
       <div class="policy-main">
         <div :if={!@policy && @yaml == ""} class="card">

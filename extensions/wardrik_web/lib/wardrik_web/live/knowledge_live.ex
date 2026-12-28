@@ -3,6 +3,7 @@ defmodule WardrikWeb.KnowledgeLive do
   use Phoenix.LiveView
 
   import WardrikWeb.Components
+  import WardrikWeb.SectionCard
 
   alias WardrikWeb.Owners
   alias WardrikWeb.PageChat
@@ -102,29 +103,51 @@ defmodule WardrikWeb.KnowledgeLive do
     ~H"""
     <.head title={@page.label} lead={@page.lead} />
     <.problems problems={@problems} />
-    <section
-      :for={section <- @sections}
-      id={"knowledge-section-" <> Owners.name_id(section)}
-      class={["owner-section", section.owner == @owner && "open"]}
-    >
-      <.link
-        :if={section.owner != @owner}
-        class="owner-toggle"
-        patch={link_files(@dashboard, @page, section.owner).(nil)}
+    <.section_card id="knowledge">
+      <.section
+        :for={section <- @sections}
+        id={"knowledge-section-" <> Owners.name_id(section)}
+        label={section.name}
+        count={length(section.items)}
+        about={section.audience}
+        open
       >
-        <.owner_heading section={section} />
-      </.link>
-      <.owner_heading :if={section.owner == @owner} section={section} />
-      <.live_component
-        :if={section.owner == @owner}
-        module={WardrikWeb.FilesComponent}
-        id={"knowledge-" <> @owner}
-        scope={@scope}
-        source={source_files(@owner)}
-        path={@file}
-        link={link_files(@dashboard, @page, @owner)}
-      />
-    </section>
+        <.live_component
+          :if={section.owner == @owner}
+          module={WardrikWeb.FilesComponent}
+          id={"knowledge-" <> @owner}
+          scope={@scope}
+          source={source_files(@owner)}
+          path={@file}
+          link={link_files(@dashboard, @page, @owner)}
+        />
+        <.section_empty :if={section.owner != @owner and section.items == []}>
+          None yet.
+        </.section_empty>
+        <.section_table
+          :if={section.owner != @owner and section.items != []}
+          id={"knowledge-files-" <> Owners.name_id(section)}
+          rows={section.items}
+        >
+          <:col :let={file} label="File">
+            <.link
+              class="section-name"
+              patch={link_files(@dashboard, @page, section.owner).(file["path"])}
+            >
+              <code>{file["path"]}</code>
+            </.link>
+          </:col>
+          <:col :let={file} label="Size" numeric>{bytes(file["bytes"])}</:col>
+          <:col :let={file} label="Changed" numeric>{ago(file["at"])}</:col>
+        </.section_table>
+        <:more
+          :if={section.owner != @owner}
+          patch={link_files(@dashboard, @page, section.owner).(nil)}
+        >
+          Add or search files
+        </:more>
+      </.section>
+    </.section_card>
 
     <PageChat.toggle chat={@chat} open={@chat_open} />
     <PageChat.drawer

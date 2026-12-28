@@ -311,7 +311,7 @@ concurrency:
 
 You can start a run in four ways:
 
-- On the dashboard's Workflows page, open the workflow, fill in its inputs, and press Run. The
+- On the dashboard's Workflows page, open the workflow, press Run workflow, fill in its inputs, and press Run. The
   page shows each job, step and answer while the run continues. You can cancel the run, or run its
   failed jobs again.
 - Ask the assistant. The assistant can write, explain, change and run workflows, and it can
