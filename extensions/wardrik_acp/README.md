@@ -60,9 +60,16 @@ scope = MyApp.AgentRuntime.as("maria")
 Wardrik.Agent.define(scope, "builder",
   model: "anthropic:claude-haiku-4-5",
   tools: ["coding"],
-  policy: [deny: ["claude/delete"], default: [read_only: :allow, else: :ask]]
+  policy: [
+    allow: ["claude"],
+    deny: ["claude/delete"],
+    default: [read_only: :allow, else: :ask]
+  ]
 )
 ```
+
+`allow: ["claude"]` lets the agent send Claude Code a task without asking a person. Claude Code's edits and
+commands still ask.
 
 The model calls `claude` with these arguments:
 
@@ -196,8 +203,7 @@ Budgets count it.
 
 ## Related
 
-- [Get started](guides/getting-started.md) runs Claude Code end to end in IEx. The guide uses only
-  [WardrikCore](https://hexdocs.pm/wardrik_core), the agent runtime.
+- [Get started](guides/getting-started.md) runs Claude Code end to end in IEx.
 - [Apply policies](https://hexdocs.pm/wardrik/policies.html) covers rules, judges and budgets.
 - [WardrikComputer](https://hexdocs.pm/wardrik_computer) gives agents Linux computers of their own.
 - [Connect coding agents](https://docs.wardrik.tech/build/harnesses/) explains how to set up coding agents in the
