@@ -25,6 +25,7 @@ defmodule Wardrik.Operations.Lifecycle do
       |> Definition.name_triggers()
 
     with :ok <- Wardrik.Declarations.check_changeable(scope, id),
+         :ok <- check_room(wardrik, id),
          :ok <- put_boundary(wardrik, id, scope.policy),
          :ok <- write_after(wardrik, id, definition["policy"]) do
       apply_definition(scope, id, definition)
@@ -41,6 +42,38 @@ defmodule Wardrik.Operations.Lifecycle do
          {:ok, definition} <- Running.definition(wardrik, id) do
       apply_definition(scope, id, Map.merge(definition, Map.delete(input, "agent")))
     end
+  end
+
+  defp check_room(%Wardrik{agents: agents} = wardrik, id) do
+    agents
+    |> Keyword.fetch!(:max)
+    |> fit_agent(wardrik, id)
+  end
+
+  defp fit_agent(:infinity, _wardrik, _id), do: :ok
+
+  defp fit_agent(max, wardrik, id) do
+    case Definitions.fetch(wardrik, id) do
+      {:ok, _definition} -> :ok
+      :error -> count_room(wardrik, max)
+    end
+  end
+
+  defp count_room(wardrik, max) do
+    count =
+      wardrik
+      |> Definitions.ids()
+      |> Enum.count_until(max)
+
+    if count < max,
+      do: :ok,
+      else:
+        {:error,
+         Error.new(
+           :forbidden,
+           "You can't define more than #{max} agents, because agents.max is #{max}. " <>
+             "Forget an agent you don't need, or raise agents.max."
+         )}
   end
 
   defp apply_definition(%Scope{wardrik: wardrik} = scope, id, definition) do

@@ -740,6 +740,7 @@ The daemon reads `cluster` when it starts. See [Run a cluster](/run/cluster/).
 
 ```yaml
 agents:
+  max: 10000
   max_per_node: 5000
   max_memory: 85
   max_cpu: 90
@@ -748,6 +749,7 @@ agents:
 
 | Key | Default | Description |
 | --- | --- | --- |
+| `max` | none | the most agents the deployment can define, awake or asleep |
 | `max_per_node` | none | the most agents and conversations a node runs |
 | `max_memory` | `85` | percent of the machine's memory above which a node takes no new agents; memory the system can reclaim, such as its file cache, counts as free; `100` turns it off |
 | `max_cpu` | none | percent of the machine's CPU above which a node takes no new agents |
@@ -755,6 +757,14 @@ agents:
 
 When every node is at a limit, a message to an agent that isn't running returns `503` and says why.
 An agent that sleeps after its `idle_timeout` makes room for another.
+
+You can't define a new agent when the deployment already has `max` agents. The request returns
+`403` and says so. To define the agent, forget an agent you don't need, or raise `max`.
+
+- Defining an agent that already exists always works, even at the limit.
+- An agent file beyond the limit isn't loaded, and `wardrik reload` lists it as a problem.
+- Lowering `max` below the number of agents removes no agent. Only new agents are refused.
+- Agents defined at the same moment on different nodes can go past `max` by a few.
 
 New agents start on the node with the most available capacity. See
 [Spread agents](/run/cluster/#spread-agents).

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `config.yaml`'s `agents: {max: n}` limits how many agents the deployment can define. Making an
+  agent beyond it returns `403`, and an agent file beyond it is listed as a reload problem. The
+  dashboard's settings can save it too.
 - The dashboard's Workflows page shows each webhook's URL at the daemon's `base_url`.
 - Agents with the operations tools can call `workflows.secrets`.
 

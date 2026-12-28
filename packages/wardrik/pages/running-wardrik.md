@@ -180,8 +180,12 @@ In IEx, `move` returns `invalid_request`: there's no `wardrik@box2`.
 
 ```elixir
 config :my_app, MyApp.AgentRuntime,
-  agents: [max_per_node: 5_000, max_memory: 80, max_cpu: 90, hibernate_after: 60]
+  agents: [max: 10_000, max_per_node: 5_000, max_memory: 80, max_cpu: 90, hibernate_after: 60]
 ```
+
+- `max` is the most agents the deployment can define, awake or asleep. Defining a new agent
+  beyond it returns a `Wardrik.Error` of type `:forbidden`. Defining an existing agent again still
+  works. With no `max`, the deployment has no limit.
 
 - Each new agent, and each agent a lost node ran, starts on the node with the most room under
   these limits. With none set, it starts on the node that asked.
