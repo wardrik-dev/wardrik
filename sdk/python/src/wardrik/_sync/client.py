@@ -204,6 +204,54 @@ class Wardrik(Operations):
 
         return add
 
+    def policy(
+        self,
+        *patterns: str,
+        name: str | None = None,
+        description: str | None = None,
+        before: Sequence[Callable[..., Any]] = (),
+    ) -> Callable[[Function], Function]:
+        """Serve the decorated function as an app policy for the calls that `patterns` match.
+
+            @wardrik.policy("crm/delete_subscriber")
+            def subscriber_deletion(subscriber_ids: list[int], context: ToolContext) -> None:
+                if len(subscriber_ids) > 1:
+                    context.confirm(
+                        f"You are about to delete {len(subscriber_ids)} subscribers. Are you sure?",
+                        phrase="DO IT!",
+                    )
+
+        An app policy decides how a person is asked about calls that your app doesn't run, such as
+        the calls to an MCP server's tools. Agents never get it as a tool. Each pattern names calls
+        as the agent's policy names them, such as `crm/delete_*`.
+
+        When the agent's policy holds a matching call for a person, the server calls the function
+        with the held call's arguments. The function takes the arguments that it names and ignores
+        the others. `context.name` is the held call's name. The function answers as a tool does:
+
+        1. `context.confirm(message)` sets what the person reads. With `phrase`, the person must
+           type the phrase.
+        2. `context.deny(reason)` refuses the call. The model reads the reason.
+        3. Anything else, such as returning, keeps the ask that the agent's policy set.
+
+        An app policy can't let a call run. If no worker that serves it answers, the person gets the
+        plain ask, and a refusal is lost. Put a limit that must always hold in the agent's policy,
+        under `deny`. An exception that the function raises refuses the call.
+
+        - `name` defaults to the function's name.
+        - `before` lists functions that run first, as for `tool`.
+        """
+
+        def add(function: Function) -> Function:
+            policy = Tool.from_policy(
+                function, patterns=patterns, name=name, description=description, before=before
+            )
+            self._worker.add(policy)
+            setattr(function, TOOL, policy)
+            return function
+
+        return add
+
     def work(self) -> None:
         """Answer calls to the tools added with `tool`, until the process or the task stops.
 

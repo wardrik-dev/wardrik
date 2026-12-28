@@ -9,7 +9,7 @@ class DeleteNotesTool < ApplicationTool
   private
 
   def confirm_deleting
-    confirm "Delete your #{describe_notes(user.notes.count)}?"
+    confirm "Delete your #{describe_notes(user.notes.count)}? This can't be undone.", phrase: "DELETE"
   end
 
   def describe_notes(count) = "#{count} #{"note".pluralize(count)}"

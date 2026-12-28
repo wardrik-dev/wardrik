@@ -29,6 +29,10 @@ module Wardrik
     # @return [Array<Class>] the tool classes the worker offers
     attr_writer :tools
 
+    # @return [Hash{String => Class}] the Wardrik::Policy classes the worker serves, by the pattern
+    #   of the calls that each one decides, such as `{"crm/delete_*" => SubscriberDeletion}`
+    attr_writer :policies
+
     # @return [#wrap, nil] what each call runs inside, such as a job or a request. In a Rails app,
     #   the app's reloader, so each call returns its database connections and resets
     #   `ActiveSupport::CurrentAttributes`.
@@ -68,6 +72,17 @@ module Wardrik
       Railtie.load_tools if defined?(Railtie)
       Tool.offerable
     end
+
+    # The Wardrik::Policy classes the worker serves, by pattern. None unless set.
+    #
+    # @return [Hash{String => Class}]
+    def policies = @policies || {}
+
+    # The tools and the bound policies that the worker offers.
+    #
+    # @api private
+    # @return [Array<Class, Wardrik::Policy>]
+    def offers = tools + Policy.bind(policies)
   end
 
   class << self
@@ -90,7 +105,7 @@ module Wardrik
     #
     # @return [Wardrik::Client]
     def client
-      @client ||= Client.new(url: config.url, token: config.token, name: config.name, default_tools: -> { config.tools })
+      @client ||= Client.new(url: config.url, token: config.token, name: config.name, default_tools: -> { config.offers })
     end
 
     # A Rack app for a Rails app's routes that answers calls to Wardrik.client's tools, with the

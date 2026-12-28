@@ -394,69 +394,129 @@ After an approval or a denial, the run carries on. Follow it to read the answer,
 next reply. Your app doesn't have to build this screen: the dashboard, Slack and the deployment's
 other approval surfaces show the same card, and the same people can approve it there.
 
-### Govern a tool that your app doesn't run
+### Ask for a typed phrase
 
-You can't add `confirm` or `deny` to a tool that your app doesn't run, such as a tool of an MCP
-server. Wrap the service in a worker tool of your own instead. The worker tool calls the service
-and holds the rules, and the agent's `tools` list your tool instead of the service's:
+For a call that can't be undone, pass a phrase to `confirm`. The person must type the phrase to
+approve the call. The dashboard, Slack, Discord and the CLI each ask for it, and the deployment
+refuses an approval without it:
 
 <Tabs syncKey="language">
 <TabItem label="TypeScript">
 
 ```ts
-const invoice = z.object({ customerId: z.string(), amount: z.number() });
-
-function invoiceLimits({ amount }: z.infer<typeof invoice>, context: ToolContext) {
-  if (amount > 1_000) context.confirm(`Send an invoice for $${amount}?`);
-}
-
-wardrik.tool({
-  name: "send_invoice",
-  description: "Send a customer an invoice.",
-  input: invoice,
-  before: [invoiceLimits],
-  execute: ({ customerId, amount }, context) =>
-    billing.sendInvoice({ customerId, amount }, { idempotencyKey: context.idempotencyKey }),
-});
+context.confirm(`Delete ${ids.length} contacts? This can't be undone.`, { phrase: "DELETE" });
 ```
 
 </TabItem>
 <TabItem label="Python">
 
 ```python
-def invoice_limits(amount: float, context: ToolContext) -> None:
-    if amount > 1000:
-        context.confirm(f"Send an invoice for ${amount:g}?")
-
-
-@wardrik.tool(before=[invoice_limits])
-def send_invoice(customer_id: str, amount: float, context: ToolContext) -> dict[str, Any]:
-    """Send a customer an invoice."""
-    return billing.send_invoice(customer_id, amount, idempotency_key=context.idempotency_key)
+context.confirm(f"Delete {len(ids)} contacts? This can't be undone.", phrase="DELETE")
 ```
 
 </TabItem>
 <TabItem label="Ruby">
 
 ```ruby
-class SendInvoice < ApplicationTool
-  description "Send a customer an invoice."
-  before_execute :invoice_limits
-
-  def execute(customer_id:, amount:)
-    Billing.send_invoice(customer_id:, amount:, idempotency_key: context.id)
-  end
-
-  private
-
-  def invoice_limits
-    confirm "Send an invoice for $#{arguments[:amount]}?" if arguments[:amount] > 1_000
-  end
-end
+confirm "Delete #{ids.size} contacts? This can't be undone.", phrase: "DELETE"
 ```
 
 </TabItem>
 </Tabs>
+
+Your app's own approval screen sends the phrase that the person typed with the approval, as
+`phrase`. If the phrase is missing or wrong, the approval returns `400` with a message that gives
+the phrase. The interrupt's `phrase` field holds it.
+
+### Decide how a person is asked about calls that your app doesn't run
+
+You can't add `confirm` or `deny` to a tool that your app doesn't run, such as a tool of an MCP
+server. An app policy decides how a person is asked about those calls instead. It runs in your
+worker, but agents never get it as a tool.
+
+When the agent's policy holds a call that a pattern of the app policy matches, the deployment calls
+the app policy with the held call's arguments. The app policy answers in one of three ways:
+
+1. `confirm` sets the message that the person reads, in place of the tool's name and arguments.
+   With a phrase, the person must type the phrase.
+2. `deny` refuses the call. The model reads the reason.
+3. Anything else, such as returning, keeps the ask that the agent's policy set.
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts
+wardrik.policy({
+  name: "subscriber_deletion",
+  patterns: ["crm/delete_subscriber"],
+  input: z.object({ subscriber_ids: z.array(z.number()) }),
+  execute: ({ subscriber_ids }, context) => {
+    if (subscriber_ids.length > 1_000) context.deny("Delete at most 1,000 subscribers at once.");
+    if (subscriber_ids.length > 1)
+      context.confirm(`You are about to delete ${subscriber_ids.length} subscribers. Are you sure?`, {
+        phrase: "DO IT!",
+      });
+  },
+});
+```
+
+The policy gets every argument of the held call. `z.object` drops the arguments that it doesn't
+name.
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+@wardrik.policy("crm/delete_subscriber")
+def subscriber_deletion(subscriber_ids: list[int], context: ToolContext) -> None:
+    if len(subscriber_ids) > 1000:
+        context.deny("Delete at most 1,000 subscribers at once.")
+    if len(subscriber_ids) > 1:
+        context.confirm(
+            f"You are about to delete {len(subscriber_ids)} subscribers. Are you sure?",
+            phrase="DO IT!",
+        )
+```
+
+The function takes the arguments of the held call that it names, and ignores the others.
+
+</TabItem>
+<TabItem label="Ruby">
+
+```ruby
+class SubscriberDeletion < Wardrik::Policy
+  def execute(subscriber_ids:, **)
+    deny "Delete at most 1,000 subscribers at once." if subscriber_ids.size > 1_000
+    return if subscriber_ids.size < 2
+
+    confirm "You are about to delete #{subscriber_ids.size} subscribers. Are you sure?", phrase: "DO IT!"
+  end
+end
+```
+
+```ruby
+# config/initializers/wardrik.rb
+Wardrik.configure do |config|
+  config.policies = {"crm/delete_subscriber" => SubscriberDeletion}
+end
+```
+
+`execute` gets every argument of the held call, so take `**` beside the arguments that it reads.
+Outside Rails, call `client.with_policies("crm/delete_subscriber" => SubscriberDeletion)`.
+
+</TabItem>
+</Tabs>
+
+A pattern names calls as the agent's policy names them, so `crm/delete_*` matches every tool of the
+`crm` server whose name starts with `delete_`. The context's `name` is the held call's name, such as
+`crm/delete_subscriber`, and its `metadata`, `agent` and `user` are the held call's.
+
+- An app policy can't let a call run. It only decides calls that the agent's policy already holds
+  for a person.
+- If no worker that serves the app policy answers, the person gets the plain ask, and a refusal is
+  lost. Put a limit that must always hold in the agent's policy, under `deny`.
+- An exception that the app policy raises refuses the call.
+- Test an app policy as you test a tool, and pass the held call's name in the context.
 
 ## What a call carries
 
@@ -466,6 +526,7 @@ call acts for, and the metadata that your app attached to the message that start
 | Field | What it is |
 | --- | --- |
 | `id` | The call's ID. It stays the same when the call runs again. |
+| `name` | The tool's name. In an app policy, the name of the call that the policy decides, such as `crm/delete_subscriber`. |
 | `conversation` | The conversation's ID, or none for the agent's main conversation. |
 | `user` | The ID of the person or principal that the call acts for, such as the person that your app acts for with an app token. |
 | `metadata` | The `metadata` of the message that started the run. The model doesn't read it. |

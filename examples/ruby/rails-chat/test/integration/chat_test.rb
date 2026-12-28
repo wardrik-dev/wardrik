@@ -60,6 +60,8 @@ class ChatTest < ActionDispatch::IntegrationTest
     assert_select ".message.assistant", text: /I'll ask you first/
     assert_select ".interrupt p", text: "Delete your 2 notes?"
     assert_select "form[action=?]", approve_conversation_interrupt_path(conversations(:notes), "call_1")
+    assert_select "label", text: "Type DELETE to approve"
+    assert_select "input[name=phrase][required]"
   end
 
   test "shows a call that someone approved elsewhere as answered on the next load" do
@@ -120,10 +122,23 @@ class ChatTest < ActionDispatch::IntegrationTest
     approve = stub_request(:post, "#{WardrikStubs::CONVERSATION}/interrupts/call_1/approve").to_return(status: 200, body: "{}")
 
     assert_enqueued_with(job: FollowJob, args: [ conversations(:notes), "c5" ]) do
-      post approve_conversation_interrupt_path(conversations(:notes), "call_1")
+      post approve_conversation_interrupt_path(conversations(:notes), "call_1"), params: { phrase: "DELETE" }
     end
 
-    assert_requested approve
+    assert_requested approve.with(body: { phrase: "DELETE" }.to_json)
+  end
+
+  test "says which phrase to type when the person types the wrong one" do
+    stub_request(:get, WardrikStubs::CONVERSATION)
+      .to_return(status: 200, body: { cursor: "c5", interrupts: [ interrupt ] }.to_json, headers: WardrikStubs::JSON_HEADERS)
+    error = { error: { type: "invalid_request", message: "Type \"DELETE\" to approve this call." } }
+    stub_request(:post, "#{WardrikStubs::CONVERSATION}/interrupts/call_1/approve")
+      .to_return(status: 400, body: error.to_json, headers: WardrikStubs::JSON_HEADERS)
+
+    post approve_conversation_interrupt_path(conversations(:notes), "call_1"), params: { phrase: "delete" }
+
+    assert_response :unprocessable_entity
+    assert_equal "Type \"DELETE\" to approve this call.", response.body
   end
 
   test "denies a call and waits for the run's other calls" do

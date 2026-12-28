@@ -15,7 +15,7 @@ class NotesToolsTest < ActiveSupport::TestCase
   end
 
   test "asks the person to confirm, then deletes only their notes" do
-    assert_confirms DeleteNotesTool, "Delete your 2 notes?", context: { agent: "agt_1" }
+    assert_confirms DeleteNotesTool, "Delete your 2 notes?", phrase: "DELETE", context: { agent: "agt_1" }
     assert_equal 2, users(:ana).notes.count
 
     outcome = call_tool(DeleteNotesTool, confirmed: true, context: { agent: "agt_1" })

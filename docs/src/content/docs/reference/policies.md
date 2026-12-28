@@ -67,6 +67,13 @@ default:
 
 `else` applies to tools with none of the annotations. If a tool has several, the strictest wins.
 
+## App policies
+
+An app policy runs in your tool worker and decides how a person is asked about a call that this
+policy holds. It sets the message, makes the person type a phrase, or refuses the call. It can't
+let a call run. See
+[Decide how a person is asked about calls that your app doesn't run](/build/write-tools/#decide-how-a-person-is-asked-about-calls-that-your-app-doesnt-run).
+
 ## Gated tools and untrusted content
 
 Gated tools require explicit permission or approval. After the agent reads untrusted content,

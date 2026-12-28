@@ -20,6 +20,10 @@ module Wardrik
     # @return [String, nil] what the person reads, for `:confirm`
     attr_reader :message
 
+    # @return [String, nil] what the person types to approve the call, for a `:confirm` that asks
+    #   for a phrase
+    attr_reader :phrase
+
     # @return [String, nil] what the model reads, for `:failed`
     attr_reader :error
 
@@ -37,17 +41,18 @@ module Wardrik
     def self.denied(reason) = new(:denied, reason:)
 
     # @api private
-    def self.confirm(message) = new(:confirm, message:)
+    def self.confirm(message, phrase: nil) = new(:confirm, message:, phrase:)
 
     # @api private
     def self.failed(error, exception: nil) = new(:failed, error:, exception:)
 
     # @api private
-    def initialize(status, value: nil, reason: nil, message: nil, error: nil, exception: nil, labels: [])
+    def initialize(status, value: nil, reason: nil, message: nil, phrase: nil, error: nil, exception: nil, labels: [])
       @status = status
       @value = value
       @reason = reason
       @message = message
+      @phrase = phrase
       @error = error
       @exception = exception
       @labels = labels.dup.freeze
@@ -58,7 +63,7 @@ module Wardrik
     #
     # @api private
     def label(labels)
-      self.class.new(status, value:, reason:, message:, error:, exception:, labels:)
+      self.class.new(status, value:, reason:, message:, phrase:, error:, exception:, labels:)
     end
 
     # @return [Boolean] whether the call returned a value
@@ -80,7 +85,8 @@ module Wardrik
     end
 
     # MCP's `CallToolResult` for the outcome. A confirmation is also an error, so a server that
-    # doesn't read `_meta.confirmation` fails the call instead of carrying on.
+    # doesn't read `_meta.confirmation` fails the call instead of carrying on. A confirmation that
+    # asks for a phrase carries it in `_meta.phrase`.
     #
     # @api private
     def to_result(tool_call)
@@ -88,7 +94,7 @@ module Wardrik
       when :ok then Result.encode(value)
       when :denied then Result.failure(reason)
       when :failed then Result.failure(error)
-      when :confirm then Result.failure(message).merge("_meta" => {"confirmation" => message})
+      when :confirm then Result.failure(message).merge("_meta" => {"confirmation" => message, "phrase" => phrase}.compact)
       end
       Result.measure(result, tool_call)
     end

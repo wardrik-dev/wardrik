@@ -19,9 +19,9 @@ class Conversation < ApplicationRecord
     broadcast_text(stream.text)
   end
 
-  # Approves one waiting call. When it was the run's last waiting call, the run goes on and its
-  # reply streams into the page.
-  def approve(interrupt_id) = answer { wardrik.approve(interrupt_id) }
+  # Approves one waiting call, with the phrase the person typed for a call that asks for one. When
+  # it was the run's last waiting call, the run goes on and its reply streams into the page.
+  def approve(interrupt_id, phrase: nil) = answer { wardrik.approve(interrupt_id, **{ phrase: }.compact) }
 
   # Denies one waiting call. The model reads the reason.
   def deny(interrupt_id) = answer { wardrik.deny(interrupt_id, reason: "The person denied it.") }

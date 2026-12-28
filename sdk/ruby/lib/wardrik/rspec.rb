@@ -8,6 +8,7 @@ module Wardrik
   # Wardrik::Testing#call_tool.
   #
   #   expect(RefundTool).to confirm_call(order_id: "A1", amount: 600).with_text(/Refund \$600/)
+  #   expect(WipeTool).to confirm_call(account: "A1").with_phrase("DELETE")
   #   expect(RefundTool).to deny_call(order_id: "A1", amount: 6_000).with_reason(/aren't allowed/)
   #   expect(call_tool(RefundTool, confirmed: true, order_id: "A1", amount: 600)).to succeed_with(refunded: "A1")
   #
@@ -46,6 +47,7 @@ module Wardrik
           @context = {}
           @confirmed = false
           @expected = nil
+          @phrase = nil
         end
 
         # Also matches the confirmation's message. A String matches a part of it.
@@ -53,6 +55,15 @@ module Wardrik
         # @param text [Regexp, String]
         # @return [self]
         def with_text(text) = with_value(text)
+
+        # Also matches the phrase that the person must type to approve the call.
+        #
+        # @param phrase [String]
+        # @return [self]
+        def with_phrase(phrase)
+          @phrase = phrase
+          self
+        end
 
         # Also matches the denial's reason. A String matches a part of it.
         #
@@ -85,7 +96,8 @@ module Wardrik
         # @api private
         def matches?(subject)
           @outcome = subject.is_a?(Outcome) ? subject : @example.call_tool(subject, confirmed: @confirmed, context: @context, **@arguments)
-          @outcome.status == @status && (@expected.nil? || values_match?(expected_text, @outcome.public_send(@field)))
+          @outcome.status == @status && (@expected.nil? || values_match?(expected_text, @outcome.public_send(@field))) &&
+            (@phrase.nil? || @outcome.phrase == @phrase)
         end
 
         # @api private
@@ -103,7 +115,10 @@ module Wardrik
           (@expected.is_a?(String) && @field != :value) ? Regexp.new(Regexp.escape(@expected)) : @expected
         end
 
-        def describe_expected = @expected.nil? ? @status.to_s : "#{@status} #{::RSpec::Support::ObjectFormatter.format(@expected)}"
+        def describe_expected
+          described = @expected.nil? ? @status.to_s : "#{@status} #{::RSpec::Support::ObjectFormatter.format(@expected)}"
+          @phrase.nil? ? described : "#{described} with the phrase #{@phrase.inspect}"
+        end
       end
     end
   end

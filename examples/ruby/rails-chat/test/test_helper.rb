@@ -33,8 +33,8 @@ module WardrikStubs
       .to_return(status: 200, body: { items: items, more: more, cursor: "c0" }.to_json, headers: JSON_HEADERS)
   end
 
-  def interrupt(id = "call_1")
-    { id: id, name: "workers__delete_notes", message: "Delete your 2 notes?", arguments: {} }
+  def interrupt(id = "call_1", phrase: "DELETE")
+    { id: id, name: "workers__delete_notes", message: "Delete your 2 notes?", phrase:, arguments: {} }.compact
   end
 
   def run_item(status, text: nil, interrupts: [])

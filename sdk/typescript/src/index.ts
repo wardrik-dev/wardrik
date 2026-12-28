@@ -22,4 +22,12 @@ export {
 export * from "./operations.ts";
 export type * from "./protocol.ts";
 export type { CallOptions, StreamOptions } from "./runner.ts";
-export type { HandlerOptions, ToolCallFields, ToolContext, ToolDefinition, ToolOutcome, WorkOptions } from "./worker.ts";
+export type {
+  HandlerOptions,
+  PolicyDefinition,
+  ToolCallFields,
+  ToolContext,
+  ToolDefinition,
+  ToolOutcome,
+  WorkOptions,
+} from "./worker.ts";

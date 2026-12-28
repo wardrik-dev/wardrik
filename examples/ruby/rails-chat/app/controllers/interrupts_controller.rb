@@ -2,8 +2,10 @@ class InterruptsController < ApplicationController
   before_action :find_conversation
 
   def approve
-    @conversation.approve(params[:id])
+    @conversation.approve(params[:id], phrase: params[:phrase])
     head :no_content
+  rescue Wardrik::InvalidRequestError => e
+    render plain: e.message, status: :unprocessable_entity
   end
 
   def deny

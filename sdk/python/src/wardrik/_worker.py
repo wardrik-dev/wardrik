@@ -232,6 +232,7 @@ class Session:
             run=meta.get("run"),
             idempotency_key=meta.get("idempotencyKey"),
             id=meta.get("idempotencyKey"),
+            name=meta.get("tool", params["name"]),
             conversation=meta.get("conversation"),
             user=meta.get("principal"),
             metadata=metadata if isinstance(metadata, dict) else {},
