@@ -89,6 +89,7 @@ module Wardrik
     "workflows.run" => {method: "POST", path: "/v1/owners/{owner}/workflows/{name}/runs", conversation: nil, path_params: ["owner", "name"], query: [], body: true, unwrap: nil, page: nil, stream: false, lines: false}.freeze,
     "workflow_runs.list" => {method: "GET", path: "/v1/owners/{owner}/workflows/{name}/runs", conversation: nil, path_params: ["owner", "name"], query: ["limit"], body: false, unwrap: "runs", page: nil, stream: false, lines: false}.freeze,
     "workflow_runs.stats" => {method: "GET", path: "/v1/owners/{owner}/workflows/{name}/stats", conversation: nil, path_params: ["owner", "name"], query: [], body: false, unwrap: nil, page: nil, stream: false, lines: false}.freeze,
+    "workflows.secrets" => {method: "GET", path: "/v1/owners/{owner}/workflows/{name}/secrets", conversation: nil, path_params: ["owner", "name"], query: [], body: false, unwrap: "secrets", page: nil, stream: false, lines: false}.freeze,
     "workflow_runs.get" => {method: "GET", path: "/v1/owners/{owner}/workflow_runs/{run}", conversation: nil, path_params: ["owner", "run"], query: [], body: false, unwrap: nil, page: nil, stream: true, lines: false}.freeze,
     "workflow_runs.cancel" => {method: "POST", path: "/v1/owners/{owner}/workflow_runs/{run}/cancel", conversation: nil, path_params: ["owner", "run"], query: [], body: false, unwrap: nil, page: nil, stream: false, lines: false}.freeze,
     "workflow_runs.rerun" => {method: "POST", path: "/v1/owners/{owner}/workflow_runs/{run}/rerun", conversation: nil, path_params: ["owner", "run"], query: [], body: true, unwrap: nil, page: nil, stream: false, lines: false}.freeze,
@@ -1108,6 +1109,17 @@ module Wardrik
       # @param input [Hash] the operation's other fields
       def run(owner, name, **input)
         @runner.call("workflows.run", input.merge(owner: owner, name: name))
+      end
+
+      # Check a workflow's secrets.
+      #
+      # Says, for each secret that the workflow reads, whether it's found for the principal that needs it: the webhook's signing secret among the owner's secrets, and each secrets.NAME for the principal that runs act for. Values are never returned.
+      #
+      # @param owner [String]
+      # @param name [String]
+      # @param input [Hash] the operation's other fields
+      def secrets(owner, name, **input)
+        @runner.call("workflows.secrets", input.merge(owner: owner, name: name))
       end
     end
 

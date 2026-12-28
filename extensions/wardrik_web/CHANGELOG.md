@@ -16,6 +16,9 @@
 - A workflow run opens on a view of its own, titled with the run's title, with a row that says who
   or what started it, its status, how long it took and its ID. The runs list shows each run's
   title.
+- A workflow's summary says who owns it, whom its runs act for, and whether each secret that it
+  reads is found. A missing secret says where a secret of that name is saved instead, and links to
+  the Secrets page.
 
 ## 0.1.29 (2026-12-28)
 

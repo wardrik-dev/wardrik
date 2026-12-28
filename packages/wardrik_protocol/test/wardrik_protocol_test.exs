@@ -127,7 +127,7 @@ defmodule WardrikProtocolTest do
                suggestions.accept suggestions.decline suggestions.get suggestions.list suggestions.put
                workflow_runs.cancel workflow_runs.get workflow_runs.list workflow_runs.rerun workflow_runs.stats
                workflows.check workflows.deliver workflows.deliver_with_secret workflows.get
-               workflows.list workflows.put workflows.remove workflows.run
+               workflows.list workflows.put workflows.remove workflows.run workflows.secrets
              )
 
       assert WardrikProtocol.operation("agent.unknown") == nil

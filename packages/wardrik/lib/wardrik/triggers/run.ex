@@ -154,11 +154,12 @@ defmodule Wardrik.Triggers.Run do
   end
 
   defp resolve_secret(%__MODULE__{settings: %{target: {module, opts}}} = run, "${" <> named) do
-    secret = %Target.Secret{agent: run.agent_id, name: String.trim_trailing(named, "}")}
+    name = String.trim_trailing(named, "}")
+    secret = %Target.Secret{agent: run.agent_id, name: name}
 
     case module.resolve_secret(secret, opts) do
       {:ok, secret} -> {:ok, secret}
-      :error -> {:error, "its secret #{named} isn't held"}
+      :error -> {:error, "its secret #{name} isn't held"}
     end
   end
 

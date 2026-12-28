@@ -51,6 +51,72 @@ defmodule Wardrik.Operations.Workflows do
   end
 
   @doc """
+  Checks each secret that the owner's workflow `"name"` reads, and says whether it's found:
+
+    * The signing secret that the workflow's webhook names, as `"use" => "webhook"`. It's found
+      only among the secrets of the workflow's owner.
+    * Each secret that a job reads as `secrets.NAME`, as `"use" => "steps"`. It's found where
+      the deployment's `Wardrik.Keys` finds it for the principal that runs act for: whoever saved
+      the workflow last when a schedule or a webhook starts its runs, or else the caller.
+
+  Each check has the `"principal"` it was made for. The values are never returned.
+  """
+  @spec secrets(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
+  def secrets(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name}) do
+    with {:ok, entry, _source} <- fetch(wardrik, owner, name),
+         {:ok, workflow} <- read(entry.workflow) do
+      instance = Instance.fetch!(wardrik)
+      principal = choose_actor(scope, entry, workflow)
+
+      checks =
+        check_hook_secret(instance, owner, name, workflow) ++
+          check_step_secrets(instance, principal, workflow)
+
+      {:ok, %{"secrets" => checks}}
+    end
+  end
+
+  defp choose_actor(scope, _entry, %Workflow{triggers: []}), do: scope.principal
+
+  defp choose_actor(_scope, entry, _workflow),
+    do: %Principal{id: entry.saved_by || Owned.deployment()}
+
+  defp check_hook_secret(instance, owner, name, workflow) do
+    case Workflow.name_hook_secret(workflow) do
+      nil -> []
+      secret -> [check_signing_secret(instance, owner, name, secret)]
+    end
+  end
+
+  defp check_signing_secret(instance, owner, name, secret) do
+    request = %Wardrik.Triggers.Target.Secret{agent: Owned.reference(owner, name), name: secret}
+    found = match?({:ok, _value}, Wardrik.Workflows.Triggered.resolve_secret(request, instance))
+    %{"name" => secret, "use" => "webhook", "principal" => owner, "found" => found}
+  end
+
+  defp check_step_secrets(instance, principal, workflow) do
+    workflow
+    |> Workflow.list_secrets()
+    |> Enum.map(&check_step_secret(instance.key_source, principal, &1))
+  end
+
+  defp check_step_secret(keys, principal, name) do
+    %{
+      "name" => name,
+      "use" => "steps",
+      "principal" => principal.id,
+      "found" => find_key(keys, principal, name)
+    }
+  end
+
+  defp find_key(nil, _principal, _name), do: false
+
+  defp find_key({module, opts}, principal, name) do
+    request = %Wardrik.Keys.Request{name: name, principal: principal}
+    match?({:ok, _value}, module.fetch(request, opts))
+  end
+
+  @doc """
   Checks whether the owner can save the workflow `"workflow"` as `"name"`, without saving it.
   """
   @spec check(Scope.t(), map()) :: {:ok, map()}

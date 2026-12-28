@@ -2969,6 +2969,32 @@ export interface WorkflowRuns {
   runs: WorkflowRun[];
 }
 /**
+ * What workflows.secrets answers: each secret that a workflow reads, and whether it's found for the principal that needs it. Values are never returned.
+ */
+export interface WorkflowSecrets {
+  /**
+   * Each secret the workflow reads: the webhook's signing secret first, then the secrets that jobs read as secrets.NAME.
+   */
+  secrets: {
+    /**
+     * The secret's name.
+     */
+    name: string;
+    /**
+     * webhook for the signing secret that the workflow's webhook names, steps for a secret that a job reads as secrets.NAME.
+     */
+    use: "webhook" | "steps";
+    /**
+     * Whom the secret was looked for: the workflow's owner for the webhook's secret, and the principal that runs act for for the others.
+     */
+    principal: string;
+    /**
+     * true when the secret is found for the principal.
+     */
+    found: boolean;
+  }[];
+}
+/**
  * What workflow_runs.stats answers: how the newest 50 runs of a workflow that have ended went, job by job and step by step.
  */
 export interface WorkflowStats {

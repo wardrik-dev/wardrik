@@ -753,6 +753,15 @@ OPERATIONS: dict[str, Entry] = {
         body=False,
         unwrap=None,
     ),
+    "workflows.secrets": Entry(
+        method="GET",
+        path="/v1/owners/{owner}/workflows/{name}/secrets",
+        conversation=None,
+        path_params=("owner", "name"),
+        query=(),
+        body=False,
+        unwrap="secrets",
+    ),
     "workflow_runs.get": Entry(
         method="GET",
         path="/v1/owners/{owner}/workflow_runs/{run}",

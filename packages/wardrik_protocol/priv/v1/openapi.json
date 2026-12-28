@@ -4900,6 +4900,48 @@
         }
       }
     },
+    "/v1/owners/{owner}/workflows/{name}/secrets": {
+      "get": {
+        "operationId": "workflows.secrets",
+        "summary": "Check a workflow's secrets",
+        "description": "Says, for each secret that the workflow reads, whether it's found for the principal that needs it: the webhook's signing secret among the owner's secrets, and each secrets.NAME for the principal that runs act for. Values are never returned.",
+        "tags": [
+          "Workflows"
+        ],
+        "x-wardrik-action": "workflow.read",
+        "x-wardrik-effect": "read",
+        "x-wardrik-subject": "workflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/workflow_name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Each secret the workflow reads, and whether it's found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "urn:wardrik:schema:v1:workflow_secrets"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/v1/owners/{owner}/workflows/{name}/hook": {
       "post": {
         "operationId": "workflows.deliver",

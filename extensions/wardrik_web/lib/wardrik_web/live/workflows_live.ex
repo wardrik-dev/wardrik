@@ -11,6 +11,7 @@ defmodule WardrikWeb.WorkflowsLive do
   alias WardrikWeb.RunFeed
   alias WardrikWeb.RunGraph
   alias WardrikWeb.RunStats
+  alias WardrikWeb.SecretChecks
   alias WardrikWeb.SettingPage
   alias WardrikWeb.Timeline
   alias WardrikWeb.YamlForm
@@ -68,6 +69,7 @@ defmodule WardrikWeb.WorkflowsLive do
         problem: nil,
         runs: [],
         stats: nil,
+        secrets: [],
         run: nil,
         feed: nil,
         ticking: false,
@@ -231,6 +233,12 @@ defmodule WardrikWeb.WorkflowsLive do
     socket
     |> open(workflow)
     |> load_runs()
+    |> load_secrets()
+  end
+
+  defp load_secrets(%{assigns: %{workflow: %{"owner" => owner, "name" => name}}} = socket) do
+    %{scope: scope, owners: owners} = socket.assigns
+    assign(socket, :secrets, SecretChecks.check(scope, owner, name, owners))
   end
 
   defp follow_run(%{assigns: %{run: %{"id" => id}, feed: {id, _feed}}} = socket), do: socket
@@ -640,7 +648,16 @@ defmodule WardrikWeb.WorkflowsLive do
           }
         />
 
-        <.summary :if={@workflow && !@run} workflow={@workflow} base_url={@base_url} />
+        <.summary
+          :if={@workflow && !@run}
+          workflow={@workflow}
+          base_url={@base_url}
+          section={Enum.find(@sections, &(&1.owner == @owner))}
+          person={@scope.principal.id}
+          names={@names}
+          secrets={@secrets}
+          secrets_page={link_secrets(@dashboard)}
+        />
 
         <div :if={!@workflow && @yaml == ""} class="card">
           <div class="empty">Choose a workflow to read, run or edit it, or start a new one.</div>
@@ -922,6 +939,11 @@ defmodule WardrikWeb.WorkflowsLive do
 
   attr :workflow, :map, required: true
   attr :base_url, :string, required: true
+  attr :section, WardrikWeb.OwnerSection, default: nil
+  attr :person, :string, required: true
+  attr :names, :map, required: true
+  attr :secrets, :list, required: true
+  attr :secrets_page, :any, required: true
 
   defp summary(assigns) do
     fields = assigns.workflow["workflow"]
@@ -941,12 +963,74 @@ defmodule WardrikWeb.WorkflowsLive do
       </header>
       <div class="body">
         <p :if={@description} class="sub">{@description}</p>
+        <dl id="workflow-facts" class="owner-facts">
+          <div :if={@section}>
+            <dt>Owner</dt>
+            <dd>{@section.name}. {@section.audience}.</dd>
+          </div>
+          <div>
+            <dt>Runs act for</dt>
+            <dd>{say_actor(@workflow, @triggers, @person, @names)}</dd>
+          </div>
+        </dl>
         <.hook :if={"webhook" in @triggers} url={write_hook(@base_url, @workflow)} />
+        <ul :if={@secrets != []} id="workflow-secrets" class="secret-checks">
+          <li :for={check <- @secrets} id={"secret-" <> check["name"]}>
+            <code>{check["name"]}</code>
+            <span class={["pill", if(check["found"], do: "ok", else: "failed")]}>
+              {if check["found"], do: "found", else: "missing"}
+            </span>
+            <span class="sub">{say_check(check, @person, @names)}</span>
+            <.link :if={!check["found"] && @secrets_page} navigate={@secrets_page}>
+              Open Secrets
+            </.link>
+          </li>
+        </ul>
         <RunGraph.plan jobs={@workflow["jobs"]} />
       </div>
     </section>
     """
   end
+
+  defp say_actor(_workflow, triggers, _person, _names)
+       when triggers in [[], ["workflow_dispatch"]],
+       do: "The person who starts each run."
+
+  defp say_actor(workflow, _triggers, person, names) do
+    actor =
+      workflow
+      |> Map.get("saved_by")
+      |> Kernel.||("deployment")
+      |> Owners.name(person, names)
+
+    "#{actor}, for runs that a webhook or a schedule starts. Runs a person starts act for them."
+  end
+
+  defp say_check(%{"found" => true, "use" => "webhook", "principal" => owner}, person, names),
+    do: "Signs the webhook's requests. Saved under #{Owners.name(owner, person, names)}."
+
+  defp say_check(%{"found" => true, "principal" => principal}, person, names),
+    do: "Found for #{Owners.name(principal, person, names)}."
+
+  defp say_check(%{"principal" => principal, "held_by" => held_by}, person, names) do
+    needed = Owners.name(principal, person, names)
+
+    [say_missing(needed), say_held(held_by, person, names), "Add it under #{needed}."]
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.join(" ")
+  end
+
+  defp say_missing(needed), do: "Missing for #{needed}."
+
+  defp say_held([], _person, _names), do: ""
+
+  defp say_held(held_by, person, names),
+    do: "It's saved under #{Enum.map_join(held_by, ", ", &Owners.name(&1, person, names))}."
+
+  defp link_secrets(%{settings: %{secrets: _source}} = dashboard),
+    do: WardrikWeb.path(dashboard, [SettingPage.fetch!(:secrets).path])
+
+  defp link_secrets(_dashboard), do: nil
 
   attr :url, :string, required: true
 

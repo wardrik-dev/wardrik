@@ -22,7 +22,7 @@ defmodule WardrikDaemon.ToolSets do
                 ops/agent.clear ops/agent.forget ops/agent.move ops/prices.list ops/prices.put
                 ops/prices.remove ops/deployment.reload ops/audit.list ops/connections.list
                 ops/connections.connect ops/connections.disconnect ops/workflows.list
-                ops/workflows.get ops/workflows.check ops/workflows.put ops/workflows.remove
+                ops/workflows.get ops/workflows.secrets ops/workflows.check ops/workflows.put ops/workflows.remove
                 ops/workflows.run ops/workflow_runs.list ops/workflow_runs.get
                 ops/workflow_runs.cancel ops/workflow_runs.rerun ops/workflow_runs.stats
                 ops/suggestions.list ops/suggestions.get ops/failures.get

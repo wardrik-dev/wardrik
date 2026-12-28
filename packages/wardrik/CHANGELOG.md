@@ -18,6 +18,10 @@
   such as `Fix ${{ event.data.issue.shortId }}`. Every run has a `title`: what `run-name` wrote
   as the run started, or the workflow's name. A run whose `run-name` writes nothing doesn't
   start.
+- `workflows.secrets` says, for each secret that a workflow reads, whether it's found for the
+  principal that needs it: the webhook's signing secret among the owner's secrets, and each
+  `secrets.NAME` for the principal that runs act for. Values are never returned.
+- A webhook whose secret isn't held logs the secret's name without the closing `}`.
 
 ## 0.1.30 (2026-12-28)
 

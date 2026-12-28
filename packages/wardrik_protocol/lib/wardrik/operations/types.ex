@@ -41,6 +41,7 @@ defmodule Wardrik.Operations.Types do
   alias Wardrik.WorkflowCheck
   alias Wardrik.WorkflowEntry
   alias Wardrik.WorkflowRun
+  alias Wardrik.WorkflowSecrets
   alias Wardrik.WorkflowStats
 
   @snapshots ~w(agent.read agent.define agent.clear agent.instructions_set agent.context_set
@@ -87,6 +88,7 @@ defmodule Wardrik.Operations.Types do
     "workflows.put" => WorkflowEntry,
     "workflows.remove" => WorkflowEntry,
     "workflows.check" => WorkflowCheck,
+    "workflows.secrets" => WorkflowSecrets,
     "workflows.run" => WorkflowRun,
     "workflow_runs.get" => WorkflowRun,
     "workflow_runs.cancel" => WorkflowRun,
