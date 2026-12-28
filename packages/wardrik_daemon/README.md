@@ -1,10 +1,11 @@
 # WardrikDaemon
 
-The open-source server for running agents. Install it once, and connect from any app.
+**The open-source server for running agents. Install it once, and connect from any app.**
 
 `wardrik_daemon` is the server, also called the daemon. Define agents in Markdown files or over HTTP,
-and send them messages from the CLI, the [TypeScript](https://www.npmjs.com/package/@wardrik/sdk)
-and [Python](https://pypi.org/project/wardrik/) SDKs or any HTTP client.
+and send them messages from the CLI, from any HTTP client, or from the
+[TypeScript](https://www.npmjs.com/package/@wardrik/sdk), [Python](https://pypi.org/project/wardrik/) and
+[Ruby](https://rubygems.org/gems/wardrik) SDKs.
 
 ## Install
 
@@ -15,11 +16,12 @@ curl -fsSL https://wardrik.tech/install.sh | sh
 wardrik ask assistant "Summarize this note: The release is scheduled for Friday."
 ```
 
-On macOS, Homebrew installs it too: `brew install wardrik-dev/tap/wardrik`, then `wardrik init`.
+On macOS, you can also install the server with Homebrew. Run `brew install wardrik-dev/tap/wardrik`, then
+`wardrik init`.
 
 - At a terminal, the install goes on to `wardrik init`, which prompts for a model provider, model,
-  and API key, and offers to open the chat in your browser. `WARDRIK_NO_INIT=1` skips it; then run
-  `wardrik init` yourself, such as `wardrik init --org acme` to name the org.
+  and API key, and offers to open the chat in your browser. `WARDRIK_NO_INIT=1` skips this step, so
+  that you can run `wardrik init` yourself. To name the org, run `wardrik init --org acme`.
 - Select Anthropic to run the agent-file example below.
 - It creates configuration files under `~/.config/wardrik` and starts the daemon.
 - Existing files are preserved. On systemd, the daemon runs as a user service.
@@ -92,3 +94,12 @@ mix release
 ```
 
 Use `mix wardrik` for CLI commands from source.
+
+## Related
+
+- [Wardrik](https://hexdocs.pm/wardrik) runs agents inside an Elixir app, without a server.
+- [WardrikWeb](https://hexdocs.pm/wardrik_web) is the dashboard that the daemon serves.
+
+## License
+
+Apache-2.0

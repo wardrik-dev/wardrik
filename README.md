@@ -1,5 +1,11 @@
 # Wardrik
 
+[![Hex.pm](https://img.shields.io/hexpm/v/wardrik.svg)](https://hex.pm/packages/wardrik)
+[![HexDocs](https://img.shields.io/badge/hex-docs-purple.svg)](https://hexdocs.pm/wardrik)
+[![CI](https://github.com/wardrik-dev/wardrik/actions/workflows/ci.yml/badge.svg)](https://github.com/wardrik-dev/wardrik/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-docs.wardrik.tech-blue.svg)](https://docs.wardrik.tech)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 **The open-source server for running agents. Install it once, and connect from any app.**
 
 Your app sends an agent a message over HTTP. Wardrik calls the model, runs the tools, and keeps the

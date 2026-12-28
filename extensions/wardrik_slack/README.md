@@ -1,6 +1,9 @@
 # WardrikSlack
 
-Connect Wardrik agents to Slack threads and display approval buttons for tool calls.
+**[Wardrik](https://hexdocs.pm/wardrik) agents in Slack.**
+
+Agents answer in threads, and show Approve and Deny buttons before a tool call that they can't make
+alone.
 
 ## Make the Slack app
 
@@ -9,7 +12,7 @@ manifest**, and paste a manifest below.
 
 ### Socket Mode, for testing
 
-Needs no public address.
+Socket Mode needs no public address.
 
 ```yaml
 display_information:
@@ -110,10 +113,17 @@ Then `/invite @Wardrik` into a channel and ask `@Wardrik what time is it?`. Appr
 
 ## Set up
 
-Application integration fragments: first configure a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html) named `MyApp.AgentRuntime`.
+Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
+If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
+shows how to define `MyApp.AgentRuntime`.
 
 ```elixir
-{:wardrik_slack, "~> 0.1.0"}
+def deps do
+  [
+    {:wardrik, "~> 0.1.0"},
+    {:wardrik_slack, "~> 0.1.0"}
+  ]
+end
 ```
 
 In `config/runtime.exs`:
@@ -133,8 +143,9 @@ config :my_app, MyApp.AgentRuntime,
 See `Wardrik.Chat` for `identities`, rooms, threads and
 approvals, and `WardrikSlack` for every option.
 
-Phoenix endpoint and router fragments: implement `MyAppWeb.WardrikSession` as a `Wardrik.HTTP.Authenticator`.
-Slack verifies the raw request body. Configure the endpoint parser before mounting the router:
+In HTTP mode, Slack sends events to your Phoenix app. Write `MyAppWeb.WardrikSession` as a
+`Wardrik.HTTP.Authenticator`. WardrikSlack verifies the raw request body, so configure the endpoint's
+parser before you mount the router:
 
 ```elixir
 plug(Plug.Parsers,
@@ -196,3 +207,13 @@ Replace the `slack` entry in the runtime configuration with this fragment:
 ```
 
 Tokens are sealed in Wardrik's vault, so Wardrik needs `:vault_keys`. See `WardrikSlack.Install`.
+
+## Related
+
+- [WardrikDiscord](https://hexdocs.pm/wardrik_discord) connects agents to Discord.
+- [Slack](https://docs.wardrik.tech/build/slack/) explains how to set up Slack in the daemon.
+- [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
+
+## License
+
+Apache-2.0

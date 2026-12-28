@@ -1,58 +1,50 @@
 # WardrikLua
 
-Lua 5.3 for agents. The `run_lua` tool runs code an agent writes in a sandbox and returns the
-value. The code calls the agent's other tools as Lua functions, so one run can do work that would
-take the model many calls: read fifty files, filter what they hold, and write a summary.
+**Lua 5.3 for [Wardrik](https://hexdocs.pm/wardrik) agents, in a sandbox.**
+
+The `run_lua` tool runs code that an agent writes, and returns the value. The code calls the agent's
+other tools as Lua functions, so one run can do work that would take the model many calls: read fifty
+files, filter what they hold, and write a summary.
+
+## Install
 
 ```elixir
 def deps do
   [
+    {:wardrik, "~> 0.1.0"},
     {:wardrik_lua, "~> 0.1.0"}
   ]
 end
 ```
 
-## Usage
+## Give an agent Lua
 
-Run the example in a fresh IEx session. Set `ANTHROPIC_API_KEY` before starting IEx.
+Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
+If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
+shows how to define `MyApp.AgentRuntime`.
+
+Set `ANTHROPIC_API_KEY`, and offer `run_lua` by name:
 
 ```elixir
-Mix.install([{:wardrik_lua, "~> 0.1.0"}])
-
 children = [
-  {WardrikCore.Backends.MemoryStore, name: :agents},
-  {WardrikCore, backend: {WardrikCore.Backends.MemoryStore, name: :agents}}
+  {MyApp.AgentRuntime,
+   capabilities: [run_lua: {WardrikLua, limits: [timeout_ms: :timer.seconds(5)]}]}
 ]
-
-{:ok, _supervisor} = Supervisor.start_link(children, strategy: :rest_for_one)
-
-{:ok, agent} =
-  WardrikCore.start_agent(
-    agent_id: "agt_triage",
-    model: "anthropic:claude-haiku-4-5",
-    capabilities: [{WardrikLua, limits: [timeout_ms: :timer.seconds(5)]}]
-  )
 ```
 
-With [Wardrik](https://hexdocs.pm/wardrik), offer it by name, then list `run_lua` in a definition's
-`tools`:
-
-```elixir
-config :my_app, MyApp.AgentRuntime, capabilities: [run_lua: WardrikLua]
-```
-
-Enable `run_lua` in the agent's definition. Use the scope returned by your runtime's `as/2`:
+List `run_lua` in the agent's definition, and ask the agent something:
 
 ```elixir
 scope = MyApp.AgentRuntime.as("maria")
 
-Wardrik.Agent.define(scope, "agt_triage",
-  model: "anthropic:claude-haiku-4-5",
-  tools: ["run_lua"]
-)
-```
+{:ok, agent} =
+  Wardrik.Agent.define(scope, "agt_triage",
+    model: "anthropic:claude-haiku-4-5",
+    tools: ["run_lua"]
+  )
 
-See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime setup.
+Wardrik.Agent.reply(scope, agent, "What's the sum of the first 100 prime numbers?")
+```
 
 ## Tools as functions
 
@@ -70,7 +62,8 @@ return lines
 - A call returns what the tool answers, decoded from JSON, or raises its error. `pcall` catches
   it.
 - A call that needs a person's approval fails inside Lua. The model makes that call on its own.
-- Labels such as `"outside"` carry over: later calls see them, and so does `run_lua`'s answer.
+- Labels such as `"outside"` carry over. Later calls in the run carry the labels, and `run_lua`'s answer
+  does too.
 - Pass `tools: :read_only` to reach only read-only tools. `run_lua` is then read only itself.
 
 ## Skills
@@ -86,10 +79,10 @@ capabilities: [run_lua: {WardrikLua, library: {MyApp.LuaLibrary, []}}]
 ```
 
 - The script reads its inputs from the table `args`.
-- `require "lib.csv"` loads `lib/csv.lua` from the same library, once a run.
+- `require "lib.csv"` loads `lib/csv.lua` from the same library, once in each run.
 - A library returns each script's labels, and the run carries them. Policy then decides a
   script's tool calls as if the agent had read what the script's writer had read.
-- With Wardrik, a library reads the agent's files, shared trees included, with
+- A library reads the agent's files, shared trees included, with
   `Wardrik.Workspace.read/2`. See `WardrikLua.Library`.
 
 ## The sandbox
@@ -97,9 +90,15 @@ capabilities: [run_lua: {WardrikLua, library: {MyApp.LuaLibrary, []}}]
 - The VM is [lua](https://hexdocs.pm/lua), written in Elixir. It reaches nothing but the agent's
   tools: not the node's files, network or environment.
 - `string`, `table`, `math`, `utf8`, `os.time`, `os.date`, `json.encode` and `json.decode` work.
-  `io`, `load`, `os.execute` and the like raise, and so does `require` without a library.
+  `io`, `load` and `os.execute` raise an error. `require` raises one if there's no library.
 - Each run has a deadline, a memory cap, a step cap, a call depth and a cap on tool calls. See
   `WardrikLua.Sandbox.Limits`.
+
+## Related
+
+- [WardrikComputer](https://hexdocs.pm/wardrik_computer) gives agents a Linux computer when a script isn't enough.
+- [Skills](https://docs.wardrik.tech/build/skills/) explains how agents use skills in the daemon.
+- [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
 
 ## License
 

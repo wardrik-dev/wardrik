@@ -1,29 +1,34 @@
 # WardrikComputer
 
-Gives [Wardrik](https://hexdocs.pm/wardrik) agents computers. Each piece of work gets a Linux
-computer of its own, where the agent runs commands, starts an app, checks it in a browser, and
-deletes everything when the work is done.
+**Linux computers for [Wardrik](https://hexdocs.pm/wardrik) agents.**
+
+Each piece of work gets a computer of its own. The agent runs commands there, starts an app, checks it
+in a browser, and deletes everything when the work is done.
+
+## Install
 
 ```elixir
 def deps do
   [
+    {:wardrik, "~> 0.1.0"},
     {:wardrik_computer, "~> 0.1.0"}
   ]
 end
 ```
 
-## Usage
+## Give an agent a computer
 
-You need a [Sprites](https://docs.fly.io/sprites) access token, from an organization that has
-Sprites 2 with custom images. `fly tokens create sprites --org ORG --expiry 720h` creates one. Set `SPRITES_TOKEN` and `ANTHROPIC_API_KEY` before starting a fresh
-IEx session.
+Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
+If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
+shows how to define `MyApp.AgentRuntime`.
+
+You also need a [Sprites](https://docs.fly.io/sprites) access token, from an organization that has
+Sprites 2 with custom images. `fly tokens create sprites --org ORG --expiry 720h` creates one.
+
+Set `SPRITES_TOKEN` and `ANTHROPIC_API_KEY`, then start `WardrikComputer` before your runtime:
 
 ```elixir
-Mix.install([{:wardrik_computer, "~> 0.1.0"}])
-
 children = [
-  {WardrikCore.Backends.MemoryStore, name: :agents},
-  {WardrikCore, backend: {WardrikCore.Backends.MemoryStore, name: :agents}},
   {WardrikComputer,
    name: MyApp.Computers,
    adapter: {WardrikComputer.Sprites, token: System.fetch_env!("SPRITES_TOKEN")},
@@ -34,29 +39,13 @@ children = [
        cpus: 4,
        memory_gb: 8
      ]
-   ]}
+   ]},
+  {MyApp.AgentRuntime,
+   capabilities: [computer: {WardrikComputer, name: MyApp.Computers, template: :app}]}
 ]
-
-{:ok, _supervisor} = Supervisor.start_link(children, strategy: :rest_for_one)
-
-{:ok, agent} =
-  WardrikCore.start_agent(
-    agent_id: "agt_builder",
-    model: "anthropic:claude-haiku-4-5",
-    capabilities: [{WardrikComputer, name: MyApp.Computers, template: :app}]
-  )
 ```
 
-## With Wardrik
-
-Start `WardrikComputer` before your runtime, and register the capability in `config/runtime.exs`:
-
-```elixir
-config :my_app, MyApp.AgentRuntime,
-  capabilities: [computer: {WardrikComputer, name: MyApp.Computers, template: :app}]
-```
-
-Enable `computer` in the agent's definition. Use the scope returned by your runtime's `as/2`:
+List `computer` in the agent's definition:
 
 ```elixir
 scope = MyApp.AgentRuntime.as("maria")
@@ -66,8 +55,6 @@ Wardrik.Agent.define(scope, "agt_builder",
   tools: ["computer"]
 )
 ```
-
-See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime setup.
 
 ## Tools
 
@@ -114,7 +101,7 @@ To run computers from templates that you keep elsewhere, such as in a database, 
 ### Secrets
 
 `secrets` gives commands environment variables, such as a GitHub token. Each one is fetched again for
-each command, from the agent's [credentials or keys](https://hexdocs.pm/wardrik_core), so a token may
+each command, from the agent's [credentials or keys](https://hexdocs.pm/wardrik/credentials.html), so a token may
 expire soon.
 
 ```elixir
@@ -127,7 +114,7 @@ templates: [
 ]
 ```
 
-`gh` reads `GH_TOKEN`. After that `setup` command, `git` does too, so an agent can clone a private
+`gh` reads `GH_TOKEN`. The `setup` command makes `git` read `GH_TOKEN` too, so an agent can clone a private
 repository, push a branch and open a pull request. To limit an agent to one repository, have your
 [credential broker](https://hexdocs.pm/wardrik/Wardrik.Credentials.Broker.html) answer with a GitHub
 App installation token for that repository. The broker is told which agent asks.
@@ -153,7 +140,7 @@ the computer to your S3 bucket, and returns Markdown for the pull request.
 ```
 
 - **Anyone with a link can open the file**, without signing in. GitHub shows an image in a pull
-  request only if that's so. Nobody can guess a link. To have a person approve each file first, use
+  request only if the link is public. Nobody can guess a link. To have a person approve each file first, use
   a policy rule for `computer_share`.
 - Files are deleted after 30 days. Change this with `keep_days`. The Markdown gives the date under each
   file, so people who read the pull request know how long it stays.
@@ -200,8 +187,8 @@ files that earlier steps wrote.
 {WardrikComputer.Runner, name: MyApp.Computers, template: :app}
 ```
 
-A step runs once for each key. The template's secrets aren't given to
-steps. A step gets only the environment variables that the workflow gives it.
+If Wardrik restarts while a step runs, the step keeps running, and the workflow waits for it again. A
+step gets only the environment variables that the workflow gives it, and never the template's secrets.
 
 ## Restarts and cleanup
 
@@ -216,7 +203,7 @@ steps. A step gets only the environment variables that the workflow gives it.
 - The agent can read everything in its computer, including the secrets its commands get. Give it
   narrow credentials that expire soon. A secret's value is replaced with its name in what a command
   prints, but a command can encode it, write it to a file or send it somewhere.
-- A [policy](https://hexdocs.pm/wardrik_core) rule can match the text of a command, but the model can
+- A [policy](https://hexdocs.pm/wardrik/policies.html) rule can match the text of a command, but the model can
   write the same command another way. To limit what a computer reaches, use the template's
   `:network`.
 - Output and images carry the label `"outside"`, so a policy can require approval for what the agent
@@ -231,6 +218,7 @@ to run computers somewhere else, and pass your module as `adapter: {MyApp.Machin
 
 - [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) sets up the runtime that agents run
   in.
+- [Give agents computers](https://docs.wardrik.tech/build/computers/) explains how to set up computers in the daemon.
 - [WardrikACP](https://hexdocs.pm/wardrik_acp) lets agents use coding agents on the machine Wardrik
   runs on.
 - [WardrikLua](https://hexdocs.pm/wardrik_lua) runs an agent's Lua scripts without a computer.

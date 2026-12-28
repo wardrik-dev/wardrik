@@ -1,6 +1,10 @@
 # WardrikCore
 
-Runs agents with persistent state, tool call approvals, and middleware for model and tool calls.
+**The agent runtime that [Wardrik](https://hexdocs.pm/wardrik) is built on.**
+
+WardrikCore runs agents with persistent state, tool call approvals, and middleware for model and tool
+calls. To run agents in an app, start with [Wardrik](https://hexdocs.pm/wardrik), which adds policies,
+budgets, stored secrets and event logs. Use WardrikCore directly when you want only the runtime.
 
 ## Install
 
@@ -43,11 +47,15 @@ Supervisor.start_link(children, strategy: :rest_for_one)
 - [Tracing](pages/tracing.md): spans, attributes and measurements.
 - [Events](pages/events.md): follow an agent from a CLI or a web page.
 
-Policy, MCP servers, secret storage, OAuth, event logs and HTTP live in other `wardrik_*` packages.
-
 The modules you write tools and middleware with are named under `Wardrik`, because every `wardrik_*`
 package uses them: `Wardrik.Tool`, `Wardrik.Capability`, `Wardrik.Context`, `Wardrik.Middleware`,
 `Wardrik.Credentials`, `Wardrik.Keys`, `Wardrik.Principal` and `Wardrik.Format`.
+
+## Related
+
+- [Wardrik](https://hexdocs.pm/wardrik) adds policies, MCP servers, secret storage, OAuth, event logs and
+  HTTP.
+- [WardrikProtocol](https://hexdocs.pm/wardrik_protocol) is the wire format and the typed operations.
 
 ## License
 
