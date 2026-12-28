@@ -29,6 +29,7 @@ defmodule Wardrik.Workflows.ServersTest do
 
     start_supervised!({Wardrik.Store, store})
     start_supervised!({Wardrik, wardrik})
+    :ok = await_keeper(wardrik)
     %{wardrik: wardrik, scope: owner(wardrik), root: root}
   end
 
@@ -67,6 +68,24 @@ defmodule Wardrik.Workflows.ServersTest do
     assert :counters.get(taken, 1) == 1
     assert log =~ id
   end
+
+  defp await_keeper(wardrik) do
+    keeper =
+      wardrik.name
+      |> Module.concat(Workflows)
+      |> Supervisor.which_children()
+      |> List.keyfind(Wardrik.Workflows.Keeper, 0)
+
+    await_exit(keeper)
+  end
+
+  defp await_exit({_id, pid, _type, _modules}) when is_pid(pid) do
+    ref = Process.monitor(pid)
+    assert_receive {:DOWN, ^ref, :process, ^pid, _reason}, 5_000
+    :ok
+  end
+
+  defp await_exit(_finished), do: :ok
 
   defp register_once_taken(taken, id, [_supervisor, id, _meta] = args) do
     case :counters.get(taken, 1) do
