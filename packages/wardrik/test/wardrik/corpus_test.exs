@@ -11,6 +11,9 @@ defmodule Wardrik.CorpusTest do
   alias ReqLLM.Message.ContentPart
   alias Wardrik.Chat.Replies
   alias Wardrik.Credentials.Authorization
+  alias Wardrik.EventLog.Activity
+  alias Wardrik.EventLog.Checkpoint
+  alias Wardrik.EventLog.Cursor
   alias Wardrik.MCP.Server
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.NotifyTargets
@@ -51,6 +54,8 @@ defmodule Wardrik.CorpusTest do
     "wardrik_workflows/runs" => Records,
     "wardrik_workflows/running" => Format.JSON,
     "wardrik_workflows/results" => Format.JSON,
+    "wardrik_activity" => Checkpoint,
+    "wardrik" => Format.JSON,
     "durable" => Format.JSON,
     "durable/unreadable" => Format.JSON
   }
@@ -98,10 +103,10 @@ defmodule Wardrik.CorpusTest do
       Map.get(@formats, scope) || flunk("#{release} keeps #{scope}, which nothing here reads")
 
     assert {:ok, value} = Format.decode(format, text), "#{release}: #{path}"
-    agent!(scope, key, value, release)
+    check!(scope, key, value, release)
   end
 
-  defp agent!("durable", "wardrik/agents/" <> _key = key, value, release) do
+  defp check!("durable", "wardrik/agents/" <> _key = key, value, release) do
     state =
       value["vsn"]
       |> WardrikCore.Agent.load_state(value["state"])
@@ -110,7 +115,16 @@ defmodule Wardrik.CorpusTest do
     assert State.ready?(state), "#{release}: #{key}: #{State.unreadable(state)}"
   end
 
-  defp agent!(_scope, _key, _value, _release), do: :ok
+  defp check!("wardrik", "delegation/asked/" <> _key = key, asker, release),
+    do: cursor!(key, asker, release)
+
+  defp check!("wardrik", "delegation/runs/" <> _key = key, %{"asker" => asker}, release),
+    do: cursor!(key, asker, release)
+
+  defp check!(_scope, _key, _value, _release), do: :ok
+
+  defp cursor!(key, %{"after" => text}, release),
+    do: assert({:ok, _cursor} = Cursor.decode(text), "#{release}: #{key}")
 
   # One of each kind of value Wardrik keeps, written through the store as it writes them.
   defp keep do
@@ -144,6 +158,8 @@ defmodule Wardrik.CorpusTest do
     put_owned_app(%{store: store})
     mcp(store)
     agents(store, maria)
+    activity(store)
+    delegation(store)
     workflows(store, maria)
 
     raw(store)
@@ -283,6 +299,39 @@ defmodule Wardrik.CorpusTest do
     sent = %{"code" => %{"from" => "review", "feedback" => "Add a test.", "iteration" => 2}}
     :ok = Records.put(%{store: store}, %{ended | id: "wfr_2", sent_back: sent})
     :ok = Records.put_result(%{store: store}, "wfr_2/review/1/0", %{"verdict" => "approve"})
+  end
+
+  defp activity(store) do
+    checkpoints = Wardrik.Store.scope(store, "wardrik_activity", format: Checkpoint)
+    log = {"acme/triage", "C1"}
+    traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+
+    created = %{
+      "type" => "wardrik.message.created",
+      "time" => "2026-12-27T10:00:00.000000Z",
+      "data" => %{"message" => %{"id" => "msg_2"}}
+    }
+
+    started = %{
+      "type" => "wardrik.tool_call.started",
+      "time" => "2026-12-27T10:00:01.000000Z",
+      "traceparent" => traceparent,
+      "data" => %{"tool" => %{"name" => "books__pay", "call" => %{"id" => "c1"}}}
+    }
+
+    initial = Activity.init(since: ~U[2026-12-27 09:00:00Z])
+    activity = Enum.reduce([created, started], initial, &Activity.handle_event/2)
+
+    :ok = Checkpoint.save(checkpoints, log, before: Checkpoint.new(), current: {100, activity})
+  end
+
+  defp delegation(store) do
+    delegation = Wardrik.Store.scope(store, "wardrik")
+    asked_after = Cursor.encode(%{{"acme/reconciler", nil} => 41})
+    asker = %{"agent" => "acme/triage", "conversation" => "C1", "after" => asked_after}
+    {:ok, _vsn} = Wardrik.Store.put(delegation, "delegation/asked/acme%2Freconciler/msg_1", asker)
+    runs = %{"asker" => asker, "message" => "msg_2"}
+    {:ok, _vsn} = Wardrik.Store.put(delegation, "delegation/runs/acme%2Freconciler/run_1", runs)
   end
 
   defp mcp(store) do
