@@ -93,16 +93,40 @@ defmodule Wardrik.Triggers.Webhook do
       #=> [{"webhook-id", "msg_..."}, {"webhook-timestamp", "1731715200"}, {"webhook-signature", "v1,..."}]
   """
   @spec sign(String.t(), String.t()) :: [{String.t(), String.t()}]
-  def sign(secret, body) do
+  def sign(secret, body), do: sign([secret], body, [])
+
+  @doc """
+  Returns the headers that sign `body` with each of `secrets`, as Standard Webhooks specifies.
+  The `webhook-signature` header lists one signature for each secret, separated by spaces, so a
+  receiver that holds any one of the secrets verifies the request. Sign with the new and the old
+  secret while you rotate.
+
+      Wardrik.Triggers.Webhook.sign(["whsec_new...", "whsec_old..."], body, [])
+      #=> [{"webhook-id", "msg_..."}, {"webhook-timestamp", "1731715200"}, {"webhook-signature", "v1,... v1,..."}]
+
+  ## Options
+
+    * `:now` - the `DateTime` to sign at. The current time unless set.
+  """
+  @spec sign([String.t(), ...], String.t(), now: DateTime.t()) :: [{String.t(), String.t()}]
+  def sign([_first | _rest] = secrets, body, opts) do
+    opts = Keyword.validate!(opts, [:now])
     random = :crypto.strong_rand_bytes(16)
     id = "msg_" <> Base.url_encode64(random, padding: false)
-    now = System.os_time(:second)
-    timestamp = Integer.to_string(now)
+    now = Keyword.get_lazy(opts, :now, &DateTime.utc_now/0)
+
+    timestamp =
+      now
+      |> DateTime.to_unix()
+      |> Integer.to_string()
+
+    content = "#{id}.#{timestamp}.#{body}"
+    signatures = Enum.map_join(secrets, " ", &("v1," <> signature(&1, content)))
 
     [
       {"webhook-id", id},
       {"webhook-timestamp", timestamp},
-      {"webhook-signature", "v1," <> signature(secret, "#{id}.#{timestamp}.#{body}")}
+      {"webhook-signature", signatures}
     ]
   end
 

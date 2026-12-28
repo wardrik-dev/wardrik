@@ -35,8 +35,10 @@ defmodule Wardrik.Workers do
 
     1. Offers its tools with `offer/3`, with the time it connected as `:since`.
     2. Gets each call as `{Wardrik.Workers, :call, call, name, arguments, meta}`.
-    3. Answers with `answer/2`.
+    3. Answers with `answer/2`, or with `refuse/2` if the call never reached the worker's code.
     4. Gets `{Wardrik.Workers, :cancel, call}` if Wardrik stops waiting.
+
+  `Wardrik.Workers.Endpoint` serves a worker that your app runs behind a URL, without a connection.
 
   `meta` holds `agent`, the agent's ID, and `conversation`, `run`, `principal` and
   `idempotencyKey`. It holds `confirmed: true` when a person approved the call's confirmation,
@@ -155,6 +157,23 @@ defmodule Wardrik.Workers do
   @spec answer(call(), map()) :: :ok
   def answer({caller, ref}, response) do
     send(caller, {ref, response})
+    :ok
+  end
+
+  @doc """
+  Answers `call` without a result, for a worker that couldn't get the call to its code.
+
+    * `:unavailable` - the call didn't run. For example, the worker's URL refused the
+      connection. The call goes to the next worker that offers the tool. If no other worker
+      offers it, the call raises `Wardrik.Tool.UnavailableError`, so the agent's `:retries`
+      apply, with the same `idempotencyKey`.
+    * `:lost` - the call may have run. For example, the connection broke before the answer. The
+      call is retried if the tool is read-only or idempotent. Otherwise it waits on a person as
+      `:in_doubt`.
+  """
+  @spec refuse(call(), :unavailable | :lost) :: :ok
+  def refuse({caller, ref}, reason) when reason in [:unavailable, :lost] do
+    send(caller, {ref, {__MODULE__, :refuse, reason}})
     :ok
   end
 
@@ -462,6 +481,14 @@ defmodule Wardrik.Workers do
     send(worker, {__MODULE__, :call, {self(), ref}, name, arguments, meta})
 
     receive do
+      {^ref, {__MODULE__, :refuse, :unavailable}} ->
+        Process.demonitor(ref, [:flush])
+        {:unavailable, "The worker offering #{name} can't be reached now, so it didn't run."}
+
+      {^ref, {__MODULE__, :refuse, :lost}} ->
+        Process.demonitor(ref, [:flush])
+        {:lost, "The worker running #{name} lost the call before it answered. It may have run."}
+
       {^ref, response} ->
         Process.demonitor(ref, [:flush])
         handle_answer(response, context)

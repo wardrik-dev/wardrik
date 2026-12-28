@@ -62,6 +62,38 @@ defmodule Wardrik.Triggers.WebhookTest do
     assert {:error, "its webhook-timestamp isn't a time"} = Webhook.verify(request, standard)
   end
 
+  test "signs with each secret it's given, so that either one verifies" do
+    new = "whsec_" <> Base.encode64("new key")
+    old = "whsec_" <> Base.encode64("old key")
+
+    headers =
+      [new, old]
+      |> Webhook.sign("{}", now: @now)
+      |> Map.new()
+
+    assert headers["webhook-timestamp"] == "#{DateTime.to_unix(@now)}"
+    assert [_new, _old] = String.split(headers["webhook-signature"], " ")
+
+    signed = request(headers)
+
+    for secret <- [new, old] do
+      assert :ok = Webhook.verify(signed, verify: :standard, secret: secret, now: @now)
+    end
+
+    other = "whsec_" <> Base.encode64("other key")
+    refused = Webhook.verify(signed, verify: :standard, secret: other, now: @now)
+    assert refused == {:error, "its signature doesn't match"}
+
+    again =
+      [new]
+      |> Webhook.sign("{}", now: @now)
+      |> Map.new()
+
+    assert again["webhook-id"] != headers["webhook-id"]
+    signed_again = request(again)
+    assert :ok = Webhook.verify(signed_again, verify: :standard, secret: new, now: @now)
+  end
+
   test "checks an HMAC of the body in the header it names, after the prefix" do
     body = ~s({"action":"created"})
     mac = :crypto.mac(:hmac, :sha256, "s3cret", body)

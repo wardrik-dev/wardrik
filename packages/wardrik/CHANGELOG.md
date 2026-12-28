@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Tool workers can run behind a URL in your app, with no connection to Wardrik. Wardrik's
+  `:workers` option names each one, and `Wardrik.Workers.Endpoint` posts each `tools/list` and
+  `tools/call` to its URL as one signed JSON-RPC request. The tools follow the same rules as a
+  connected worker's. `Wardrik.Workers.refuse/2` answers a call that never reached the worker's
+  code, and `Wardrik.Triggers.Webhook.sign/3` signs with several secrets, so that you can rotate a secret.
+  `deployment.reload` lists each endpoint's tools again. Each endpoint has its own pool of up to
+  1,000 connections on each node. A call that finds every connection busy waits for one, within
+  the tool's timeout. An endpoint whose secret isn't sealed logs one warning for each listing. A
+  call that an endpoint's URL refuses, or answers with a JSON-RPC error, goes to the next worker
+  that offers the tool.
+- A tool worker's URL may use plain `http` at a private or loopback address, at a host that
+  ends in `.svc` or `.cluster.local`, or at a host that the new `:http_hosts` option names, such
+  as `["tools.internal", "*.corp.example"]`. `Wardrik.HTTPHosts` decides, and its message for any
+  other `http` URL names `http_hosts`.
 - `Wardrik.Chat.Answer` has `phrase`, what a member typed for a call that asks for a phrase.
   `Wardrik.Chat.decide/2` sends it with the approval.
 - App policies: a worker can serve a policy for calls that it doesn't run, such as the calls to an

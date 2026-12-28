@@ -354,6 +354,25 @@ defmodule Wardrik do
               itself, carry labels. See `Wardrik.Workers`.
               """
             ],
+            workers: [
+              type: :keyword_list,
+              default: [],
+              keys: [*: [type: :keyword_list, keys: Wardrik.Workers.Endpoint.schema()]],
+              doc: """
+              Tool workers that your app serves at a URL, by name, as
+              `[shop: [url: "https://shop.example.com/wardrik/tools", secret: {:secret, "SHOP"}, scope: scope]]`.
+              Wardrik posts each tool call to the URL, signed. See `Wardrik.Workers.Endpoint`.
+              """
+            ],
+            http_hosts: [
+              type: {:list, :string},
+              default: [],
+              doc: """
+              Hosts that a worker's URL may reach over plain `http`, beyond private addresses and
+              cluster services, such as `["tools.internal", "*.corp.example"]`. Restart the
+              instance to change them. See `Wardrik.HTTPHosts`.
+              """
+            ],
             egress: [
               type: {:fun, 1},
               default: &Wardrik.Egress.public/1,
@@ -388,7 +407,7 @@ defmodule Wardrik do
             ]
           )
 
-  @derive {Inspect, except: [:vault_keys, :oauth, :mcp, :broker]}
+  @derive {Inspect, except: [:vault_keys, :oauth, :mcp, :broker, :workers]}
   @enforce_keys [
     :name,
     :store,
@@ -427,6 +446,7 @@ defmodule Wardrik do
     :approval_timeout,
     :timezone,
     :trusted_workers,
+    :workers,
     :egress,
     :prices,
     :model_options,
@@ -479,6 +499,7 @@ defmodule Wardrik do
           approval_timeout: pos_integer() | :infinity,
           timezone: String.t(),
           trusted_workers: boolean(),
+          workers: [Wardrik.Workers.Endpoint.t()],
           egress: (String.t() -> :ok | {:error, String.t()}),
           prices: %{String.t() => WardrikCore.price()},
           model_options: keyword(),
@@ -537,7 +558,26 @@ defmodule Wardrik do
   def new(opts) do
     opts
     |> NimbleOptions.validate!(@schema)
+    |> check_http_hosts()
     |> Setup.wardrik()
+  end
+
+  defp check_http_hosts(opts) do
+    for {name, endpoint} <- opts[:workers] do
+      check_http_host(name, endpoint[:url], opts[:http_hosts])
+    end
+
+    opts
+  end
+
+  defp check_http_host(name, url, patterns) do
+    case Wardrik.HTTPHosts.check(url, patterns) do
+      {:ok, _url} ->
+        :ok
+
+      {:error, message} ->
+        raise NimbleOptions.ValidationError, key: [:workers, name, :url], message: message
+    end
   end
 
   @model_settings @schema.schema
