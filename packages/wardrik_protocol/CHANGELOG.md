@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.26 (2026-12-28)
+
 - Operation, event and schema descriptions say the concrete thing instead of ", as …", for example
   "in the shape of a policy file". The Hex description now reads "CloudEvents for its events and
   OpenAPI for its operations".

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.33 (2026-12-28)
+
 - `wardrik.policy({ name, patterns, input, execute })` serves an app policy: it decides how a
   person is asked about a call that your app doesn't run, such as a call to an MCP server's tool.
   It sets the message, makes the person type a phrase, or refuses the call. Agents never get a

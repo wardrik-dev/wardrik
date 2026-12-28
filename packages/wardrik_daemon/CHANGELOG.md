@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.43 (2026-12-28)
+
 - `config.yaml`'s `workers` declares tool workers that an app serves at a URL. The daemon signs
   each request with the vault secrets that `secret` names, and the worker serves the agents that a
   token with its `subject` may serve. The subject is the app of the deployment's org unless set.
@@ -32,11 +34,35 @@
   queue 2,276 to 5,352 times a run, and one run had 433 connections reset. With the longer queue,
   the same runs overflowed it 0 times and reset no connections. The operating system can lower
   the queue. For example, Linux lowers it to `net.core.somaxconn`.
+- `wardrik person erase` names each count in the singular or the plural, for example
+  `Erased shop-customers/@cust_2: 1 agent, 2 knowledge files.`
+- A tool worker's confirmation can ask the person to type a phrase, and a worker can serve app
+  policies that set how a person is asked about calls that the worker doesn't run, such as the
+  calls to an MCP server's tools. See wardrik 0.1.30.
+- The HTTP API answers `503` with `Retry-After` instead of `500` in three cases: an agent stops
+  before it takes a message, an agent crashes while it wakes, or the Postgres store's pool drops a
+  request's query. The SDKs send such a request again. See wardrik 0.1.30.
+- `agent.calls` returns an empty list for a sleeping agent, and the agent stays asleep. See
+  wardrik 0.1.30.
+- Agent creates on a three-node cluster no longer fail with `500` when two writers take the same
+  sequence number of the shared audit log. Before, about 2 in 1,000 creates failed. See wardrik
+  0.1.30.
+- On a cluster, a stream of an agent's events and a follow of a workflow run no longer miss an event
+  that another node writes just after they start. Each node answers `agent_ask` questions only for
+  the runs that end on that node, and an answer is no longer lost when a node stops during the run
+  that answers it. See wardrik 0.1.30.
+- A node that writes or reads a long log for the first time reads only the events after the log's
+  saved activity, and on Postgres it finds the end of a log in one store read. See wardrik 0.1.30.
+- A tool turn costs about the same CPU with 10,000 connected tool workers as with one. A call that a
+  stopping worker refuses, or that reaches a worker whose token was revoked, goes to the next worker
+  that offers the tool, so a rolling deploy of workers loses no call. See wardrik 0.1.30.
+- `wardrik agent move` on a cluster runs the move on the node where the agent runs, tries it again
+  up to three times, and starts the agent again where it ran if the move fails. A message to a
+  sleeping agent waits up to 30 seconds for the agent to load, instead of 5. An agent stopped while
+  a run waits on the model finishes that run when it starts again. See wardrik_core 0.1.17.
 
 ## 0.1.42 (2026-12-27)
 
-- `wardrik person erase` names each count in the singular or the plural, as
-  `Erased shop-customers/@cust_2: 1 agent, 2 knowledge files.`
 - The dashboard's Nodes page shows a node's memory against its container's or pod's memory limit,
   where one is set. The Kubernetes guide and the Helm chart's values say to set
   `resources.limits.memory` and `agents.max_per_node`, because `agents.max_memory` measures the

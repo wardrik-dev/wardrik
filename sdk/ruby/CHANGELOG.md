@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.3 (2026-12-28)
+
 - `Wardrik::Policy` serves an app policy: it decides how a person is asked about a call that your
   app doesn't run, such as a call to an MCP server's tool. It sets the message, makes the person
   type a phrase, or refuses the call. Map patterns to policy classes with `config.policies`, or

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.30 (2026-12-28)
+
 - Tool workers can run behind a URL in your app, with no connection to Wardrik. Wardrik's
   `:workers` option names each one, and `Wardrik.Workers.Endpoint` posts each `tools/list` and
   `tools/call` to its URL as one signed JSON-RPC request. The tools follow the same rules as a
