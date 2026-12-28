@@ -990,3 +990,4 @@ time.away .zone { display: inline; }
 .owner-section > table { margin-bottom: 4px; }
 .owner-toggle { display: block; color: inherit; text-decoration: none; border-radius: 8px; }
 .owner-toggle:hover { background: var(--hover, rgba(127, 127, 127, .08)); }
+.policy-list .owner-heading { flex-direction: column; align-items: flex-start; gap: 2px; }
