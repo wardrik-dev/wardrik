@@ -204,6 +204,9 @@ jobs:
       MIX_ENV: prod
       WARDRIK_HEX: "1"
       MACOSX_DEPLOYMENT_TARGET: "13.0"
+      # The build runs one mix command at a time, and Mix's build lock can wait on its own VM on a
+      # fresh runner, so it is off.
+      MIX_OS_CONCURRENCY_LOCK: "0"
     steps:
       - uses: actions/checkout@v5
 
