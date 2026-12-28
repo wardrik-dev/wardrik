@@ -37,6 +37,15 @@ defmodule Wardrik.Store.Conformance do
           assert Wardrik.Store.lookup(store, key) == nil
         end
 
+        test "reads a key consistently with the version it was written at",
+             %{scoped: store} = context do
+          key = unique_key(context)
+
+          assert Wardrik.Store.lookup_consistent(store, key) == {:ok, nil}
+          {:ok, vsn} = Wardrik.Store.put(store, key, %{"a" => 1}, if_vsn: nil)
+          assert Wardrik.Store.lookup_consistent(store, key) == {:ok, {%{"a" => 1}, vsn}}
+        end
+
         test "a later write replaces an earlier one", %{scoped: store} = context do
           key = unique_key(context)
 

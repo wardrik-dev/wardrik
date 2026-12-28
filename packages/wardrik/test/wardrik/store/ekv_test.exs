@@ -1,6 +1,7 @@
 defmodule Wardrik.Store.EKVTest do
   use ExUnit.Case, async: true
   use Wardrik.Store.Conformance
+  use Wardrik.Store.DurablePagesConformance
 
   setup_all do
     dir =

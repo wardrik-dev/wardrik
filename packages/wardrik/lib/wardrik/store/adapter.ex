@@ -14,7 +14,10 @@ defmodule Wardrik.Store.Adapter do
     * Values are JSON text, which `Wardrik.Store` writes and reads. Return the JSON written, though
       its spacing and key order may differ.
     * `c:lookup_many/2` and `c:entries/2` are optional. Implement them when batch reads are cheaper.
-    * `c:last/3` is optional. Implement it when the adapter can find the greatest path under a
+    * `c:lookup_consistent/2` is optional. Implement it when `c:lookup/2` can return a value that
+    another node has already replaced, such as a copy kept on each node. Without it, a consistent
+    read is a `c:lookup/2`.
+  * `c:last/3` is optional. Implement it when the adapter can find the greatest path under a
       prefix in one read, such as with an ordered index. Without it, the event log finds the end of
       a log by reading one key at a time.
   """
@@ -38,6 +41,13 @@ defmodule Wardrik.Store.Adapter do
   @doc "Returns every path that starts with `prefix`."
   @callback keys(config(), prefix :: String.t()) :: [String.t()]
 
+  @doc """
+  Returns `{:ok, {value, vsn}}` for `path` as the store last wrote it, or `{:ok, nil}`. Returns
+  `{:error, reason}` if the store can't tell, for example when too few of its nodes answer.
+  """
+  @callback lookup_consistent(config(), path :: String.t()) ::
+              {:ok, {String.t(), Wardrik.Store.vsn()} | nil} | {:error, term()}
+
   @doc "Returns `{path, value, vsn}` for each of `paths`. Paths that aren't there are left out."
   @callback lookup_many(config(), paths :: [String.t()]) :: [
               {String.t(), String.t(), Wardrik.Store.vsn()}
@@ -60,5 +70,5 @@ defmodule Wardrik.Store.Adapter do
   """
   @callback last(config(), prefix :: String.t(), before: String.t()) :: String.t() | nil
 
-  @optional_callbacks lookup_many: 2, entries: 2, versions: 2, last: 3
+  @optional_callbacks lookup_consistent: 2, lookup_many: 2, entries: 2, versions: 2, last: 3
 end
