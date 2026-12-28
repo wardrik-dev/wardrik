@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.47 (2026-12-28)
+
+- The dashboard's pages that group items show the groups as sections of one card, and a person can
+  fold each section. The settings, Knowledge, Policies, Workflows, Operations and Nodes pages work
+  this way. See wardrik_web 0.1.32.
+- The dashboard's Workflows page lists every workflow in one table, and each workflow opens on a page
+  of its own with its jobs, its runs and its file. See wardrik_web 0.1.32.
+
 ## 0.1.46 (2026-12-28)
 
 - The `coding` policy that `wardrik init` writes lets a worker send Claude Code a task without asking a
