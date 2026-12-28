@@ -2049,9 +2049,14 @@
           },
           "agents": {
             "type": "object",
-            "description": "How much each node takes on.",
+            "description": "How many agents the deployment can define, and how much each node takes on.",
             "additionalProperties": false,
             "properties": {
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The most agents the deployment can define. No limit unless set."
+              },
               "max_per_node": {
                 "type": "integer",
                 "minimum": 1,

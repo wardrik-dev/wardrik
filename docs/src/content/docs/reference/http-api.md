@@ -2347,7 +2347,7 @@ the shape of `GET /v1/config`.
 
 | Field | Settings |
 | --- | --- |
-| `agents` | `max_per_node`, `max_memory`, `max_cpu`, `hibernate_after` |
+| `agents` | `max`, `max_per_node`, `max_memory`, `max_cpu`, `hibernate_after` |
 | `idle_timeout`, `approval_timeout`, `retention` | a number, or `"infinity"` |
 | `defaults` | `model` |
 | `models.options` | `temperature`, `max_tokens`, `reasoning_effort` |

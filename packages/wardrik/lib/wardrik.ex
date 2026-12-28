@@ -309,6 +309,15 @@ defmodule Wardrik do
               each one a lost node ran, starts on the node with the most room under these limits.
               """,
               keys: [
+                max: [
+                  type: {:or, [:pos_integer, {:in, [:infinity]}]},
+                  default: :infinity,
+                  doc: """
+                  Most agents the deployment can define. Defining a new agent beyond it fails with
+                  `forbidden`, and defining an agent again still works. Agents defined at the same
+                  moment on different nodes can go past it by a few. Lowering it removes no agent.
+                  """
+                ],
                 max_per_node: [
                   type: :pos_integer,
                   doc: """

@@ -1040,7 +1040,7 @@ defmodule WardrikDaemon.ConfigTest do
     timezone: America/Los_Angeles
     retention: 90
     triggers: {reconcile: 60000, req_options: {receive_timeout: 5000}}
-    agents: {max_per_node: 500, max_memory: 80, max_cpu: 90, hibernate_after: 60}
+    agents: {max: 1000, max_per_node: 500, max_memory: 80, max_cpu: 90, hibernate_after: 60}
     mcp:
       docs: {url: https://docs.test/mcp, cost: {usd: 0.01}, max_result_bytes: 4096}
     oauth:
@@ -1066,7 +1066,13 @@ defmodule WardrikDaemon.ConfigTest do
     refute config.deployment_keys
 
     assert config.wardrik == [
-             agents: [hibernate_after: 60, max_cpu: 90, max_memory: 80, max_per_node: 500],
+             agents: [
+               hibernate_after: 60,
+               max: 1000,
+               max_cpu: 90,
+               max_memory: 80,
+               max_per_node: 500
+             ],
              approval_timeout: 3600,
              deployment: "acme-prod",
              idle_timeout: :infinity,

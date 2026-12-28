@@ -11,6 +11,8 @@
   `{:error, reason}` if too few of the store's nodes answer. An adapter can implement the
   optional `c:Wardrik.Store.Adapter.lookup_consistent/2` callback. Without it, a consistent read
   is a `lookup/2`, so existing adapters keep working unchanged.
+- `agents: [max: n]` limits how many agents a deployment can define. Defining a new agent beyond
+  it returns `forbidden`. Defining an existing agent again still works.
 - `workflows.get`, `workflows.list` and `workflows.put` give the workflow's `jobs`, in the shape
   that a run's jobs have before the run adds its state. A run's jobs add `if`, each job's
   condition.

@@ -216,7 +216,9 @@ defmodule Wardrik.Children do
   end
 
   defp placement(agents) do
-    Enum.map(agents, fn
+    agents
+    |> Keyword.take([:max_per_node, :max_memory, :max_cpu, :hibernate_after])
+    |> Enum.map(fn
       {:max_per_node, limit} -> {:max_children, limit}
       {:hibernate_after, seconds} -> {:hibernate_after, :timer.seconds(seconds)}
       limit -> limit
