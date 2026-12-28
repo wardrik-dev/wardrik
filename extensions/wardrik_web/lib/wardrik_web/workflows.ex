@@ -35,6 +35,12 @@ defmodule WardrikWeb.Workflows do
   Returns the address that services reach the Wardrik at, without a trailing slash, such as
   `"https://agents.acme.example"`. The page adds each webhook's path to it. When you return `""`,
   the page shows the path alone.
+
+  If your module doesn't define `base_url/2`, the page shows each webhook's path without an
+  address, and the router logs one warning that names the module. A later 0.x release requires
+  `base_url/2`.
   """
   @callback base_url(Wardrik.Scope.t(), opts()) :: String.t()
+
+  @optional_callbacks base_url: 2
 end
