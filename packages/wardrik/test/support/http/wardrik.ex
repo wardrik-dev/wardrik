@@ -73,7 +73,7 @@ defmodule Wardrik.Test.HTTP do
 end
 
 defmodule Wardrik.Test.HTTP.Authenticator do
-  @moduledoc "Takes the secrets a test signs principals in with, as `Authorization: Bearer`, until one is revoked."
+  @moduledoc "Takes the secrets that a test sends in `Authorization: Bearer` to sign principals in, until one is revoked."
 
   use Wardrik.HTTP.Authenticator
 

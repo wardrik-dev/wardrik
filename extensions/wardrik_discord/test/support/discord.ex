@@ -30,8 +30,8 @@ end
 defmodule WardrikDiscord.Test.Discord do
   @moduledoc """
   Starts a Wardrik with a Discord channel for a test, in front of a fake Discord that sends the
-  test each request it takes, as `{:discord, method, path, body}`, and the host it was sent to,
-  as `{:discord_host, host, path}`.
+  test a `{:discord, method, path, body}` message for each request it takes, and a
+  `{:discord_host, host, path}` message with the host that the request went to.
 
   The fake Discord knows the channels `C1` and `D1`, the thread `T9` of `C1`, and the threads it
   was asked to start. Posting in any other channel fails with Unknown Channel. Each message it

@@ -13,8 +13,8 @@ end
 
 defmodule Wardrik.Test.Authorizer do
   @moduledoc """
-  Tells the test each request, as `{:authorize, request}`, and decides it with `:decide`, a
-  function of the request. Decides as `Wardrik.Test.Allow` unless `:decide` is set.
+  Sends the test an `{:authorize, request}` message for each request, and decides the request
+  with `:decide`, a function of the request. Without `:decide`, `Wardrik.Test.Allow` decides.
   """
 
   @behaviour Wardrik.Authorizer
