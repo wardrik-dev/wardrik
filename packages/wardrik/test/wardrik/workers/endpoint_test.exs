@@ -119,12 +119,23 @@ defmodule Wardrik.Workers.EndpointTest do
 
     server =
       start_supervised!(
-        {Bandit, plug: {App, %{test: self(), state: state}}, ip: :loopback, port: 0},
+        {Bandit,
+         plug: {App, %{test: self(), state: state}},
+         ip: :loopback,
+         port: 0,
+         thousand_island_options: [transport_options: [reuseport: true]]},
         id: :app
       )
 
     {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
     %{url: "http://localhost:#{port}/wardrik/tools", state: state}
+  end
+
+  defp reserve_port(url) do
+    {:ok, socket} = :socket.open(:inet, :stream)
+    :ok = :socket.setopt(socket, {:socket, :reuseport}, true)
+    :ok = :socket.bind(socket, %{family: :inet, addr: :loopback, port: URI.parse(url).port})
+    on_exit(fn -> :socket.close(socket) end)
   end
 
   defp start_wardrik(context, workers, opts) do
@@ -360,6 +371,7 @@ defmodule Wardrik.Workers.EndpointTest do
     until_listed(wardrik)
     %{"workers__lookup" => lookup} = read_offer(wardrik)
 
+    reserve_port(app.url)
     stop_supervised!(:app)
     [endpoint] = Wardrik.Instance.fetch!(wardrik.name).workers
 
