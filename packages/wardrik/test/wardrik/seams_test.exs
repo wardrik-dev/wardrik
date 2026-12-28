@@ -5,7 +5,8 @@ defmodule Wardrik.SeamsTest do
   @pipelines [
     {Wardrik.Store.Adapter, :put, 4},
     {Wardrik.Store.Adapter, :delete, 3},
-    {Wardrik.Store.Adapter, :last, 3}
+    {Wardrik.Store.Adapter, :last, 3},
+    {Wardrik.Store.Adapter, :save, 3}
   ]
 
   test "every behaviour's callbacks take one request, then their options" do

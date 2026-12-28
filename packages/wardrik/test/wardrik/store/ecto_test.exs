@@ -7,6 +7,7 @@ if System.get_env("DATABASE_URL") do
     use Wardrik.Store.DurablePagesConformance
 
     alias Ecto.Adapters.SQL
+    alias Wardrik.Store.Save
     alias Wardrik.Store.TestRepo
 
     setup_all do
@@ -65,6 +66,29 @@ if System.get_env("DATABASE_URL") do
         %{rows: lines} = SQL.query!(TestRepo, "EXPLAIN EXECUTE #{name}('a', 'b')")
         Enum.join(lines, "\n")
       end
+    end
+
+    test "adds no entries when a save conflicts", %{store: store} do
+      {:ok, _vsn} = Wardrik.Store.put(store, "atomic", 1, if_vsn: nil)
+
+      save =
+        store
+        |> Save.new("atomic", 2)
+        |> Save.add(store, %{"atomic/page" => 1})
+
+      assert {:error, :conflict} = Wardrik.Store.save(store, save, if_vsn: nil)
+      assert Wardrik.Store.keys(store, "atomic") == ["atomic"]
+    end
+
+    test "deletes more keys than one statement takes", %{store: store} do
+      keys = Enum.map(1..1_001, &"many/#{&1}")
+      save = Save.new(store, "many", 1)
+
+      {:ok, _vsn} =
+        Wardrik.Store.save(store, Save.add(save, store, Map.from_keys(keys, 1)))
+
+      assert :ok = Wardrik.Store.delete_many(store, keys)
+      assert Wardrik.Store.keys(store, "many") == ["many"]
     end
 
     test "has no migration past the versions it knows" do

@@ -25,10 +25,16 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     @behaviour Wardrik.Store.Adapter
 
     alias Ecto.Adapters.SQL
+    alias Wardrik.Store.Save
 
     require Logger
 
     @table "wardrik_store"
+    @deletes_at_once 1_000
+    @insert "INSERT INTO #{@table} (key, value, vsn) VALUES ($1, $2::text::jsonb, $3)"
+    @upsert "#{@insert} ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, vsn = EXCLUDED.vsn"
+    @insert_new "#{@insert} ON CONFLICT (key) DO NOTHING"
+    @update "UPDATE #{@table} SET value = $2::text::jsonb, vsn = $3 WHERE key = $1"
     @last_character "\u{10FFFF}"
 
     defmodule Own do
@@ -131,6 +137,42 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
       end
     end
 
+    @doc """
+    Removes up to #{@deletes_at_once} keys in each statement, so removing many keys never holds
+    their locks for long.
+    """
+    @impl Wardrik.Store.Adapter
+    def delete_many(%Own{}, paths), do: delete_many(Wardrik.Store.Ecto.Repo, paths)
+
+    def delete_many(repo, paths) do
+      paths
+      |> Enum.chunk_every(@deletes_at_once)
+      |> Enum.map(&query(repo, "delete_many", "DELETE FROM #{@table} WHERE key = ANY($1)", [&1]))
+      |> Enum.find_value(:ok, &find_error/1)
+    end
+
+    defp find_error({:ok, _deleted}), do: nil
+    defp find_error({:error, reason}), do: {:error, reason}
+
+    @doc """
+    Writes the whole save in one statement, so Postgres commits once for a save however many entries
+    it adds and removes.
+    """
+    @impl Wardrik.Store.Adapter
+    def save(%Own{}, save, opts), do: save(Wardrik.Store.Ecto.Repo, save, opts)
+
+    def save(repo, %Save{} = save, opts) do
+      vsn = :rand.uniform(0x7FFFFFFFFFFFFFFF)
+      {keys, values} = Enum.unzip(save.added)
+      args = [save.path, save.value, vsn, keys, values, save.removed]
+
+      case write_save(repo, Keyword.fetch(opts, :if_vsn), args) do
+        {:ok, %{rows: [[1]]}} -> {:ok, vsn}
+        {:ok, %{rows: [[0]]}} -> {:error, :conflict}
+        {:error, reason} -> {:error, reason}
+      end
+    end
+
     @impl Wardrik.Store.Adapter
     def keys(%Own{}, prefix), do: keys(Wardrik.Store.Ecto.Repo, prefix)
 
@@ -224,37 +266,41 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
 
     defp past(prefix), do: prefix <> @last_character
 
-    defp write(repo, :error, args) do
-      query(
-        repo,
-        "put",
-        """
-        INSERT INTO #{@table} (key, value, vsn) VALUES ($1, $2::text::jsonb, $3)
-        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, vsn = EXCLUDED.vsn
-        """,
-        args
-      )
-    end
+    defp write(repo, :error, args), do: query(repo, "put", @upsert, args)
+    defp write(repo, {:ok, nil}, args), do: query(repo, "put_new", @insert_new, args)
 
-    defp write(repo, {:ok, nil}, args) do
-      query(
-        repo,
-        "put_new",
-        "INSERT INTO #{@table} (key, value, vsn) VALUES ($1, $2::text::jsonb, $3) ON CONFLICT (key) DO NOTHING",
-        args
-      )
-    end
-
-    defp write(repo, {:ok, vsn}, args) when is_integer(vsn) do
-      query(
-        repo,
-        "put_over",
-        "UPDATE #{@table} SET value = $2::text::jsonb, vsn = $3 WHERE key = $1 AND vsn = $4",
-        args ++ [vsn]
-      )
-    end
+    defp write(repo, {:ok, vsn}, args) when is_integer(vsn),
+      do: query(repo, "put_over", "#{@update} AND vsn = $4", args ++ [vsn])
 
     defp write(_repo, {:ok, _not_a_vsn}, _args), do: {:ok, %{num_rows: 0}}
+
+    defp write_save(repo, :error, args),
+      do: query(repo, "save", build_save(@upsert), args)
+
+    defp write_save(repo, {:ok, nil}, args),
+      do: query(repo, "save_new", build_save(@insert_new), args)
+
+    defp write_save(repo, {:ok, vsn}, args) when is_integer(vsn),
+      do: query(repo, "save_over", build_save("#{@update} AND vsn = $7"), args ++ [vsn])
+
+    defp write_save(_repo, {:ok, _not_a_vsn}, _args), do: {:ok, %{rows: [[0]]}}
+
+    defp build_save(write) do
+      """
+      WITH written AS (#{write} RETURNING 1),
+      added AS (
+        INSERT INTO #{@table} (key, value, vsn)
+        SELECT entry.key, entry.value::jsonb, $3
+        FROM unnest($4::text[], $5::text[]) AS entry (key, value)
+        WHERE EXISTS (SELECT 1 FROM written)
+        ON CONFLICT (key) DO NOTHING
+      ),
+      removed AS (
+        DELETE FROM #{@table} WHERE key = ANY($6::text[]) AND EXISTS (SELECT 1 FROM written)
+      )
+      SELECT count(*)::int FROM written
+      """
+    end
 
     defp remove(repo, :error, path),
       do: query(repo, "delete", "DELETE FROM #{@table} WHERE key = $1", [path])
