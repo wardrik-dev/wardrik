@@ -16,9 +16,11 @@ defmodule WardrikWeb.KnowledgeTest do
     {:ok, view, html} = live(conn, "/ops/knowledge")
     assert html =~ "AGENTS.md"
 
+    assert has_element?(view, "#knowledge-section-org-acme .owner-heading", "Everyone in acme")
+
     view
-    |> element("form[phx-change=owner]")
-    |> render_change(%{"owner" => "globex"})
+    |> element("#knowledge-section-org-globex a.owner-toggle")
+    |> render_click()
 
     html =
       view

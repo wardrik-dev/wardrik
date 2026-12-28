@@ -63,10 +63,31 @@ defmodule WardrikWeb.ComponentsTest do
 
     assert options == [
              {["acme"], "acme (2)"},
-             {["usr_1"], "You (0)"},
+             {["usr_1"], "Me (0)"},
              {["deployment"], "Whole deployment (5)"},
              {["globex"], "globex"}
            ]
+  end
+
+  test "groups owners' items with the signed-in person first and the deployment last" do
+    list = fn
+      "nobody" -> {:error, "Not yours."}
+      owner -> {:ok, [%{"name" => owner <> "-item"}]}
+    end
+
+    {sections, problems} =
+      WardrikWeb.Owners.group(["deployment", "acme", "usr_1", "nobody"], list,
+        person: "usr_1",
+        names: %{"acme" => "Acme"}
+      )
+
+    assert Enum.map(sections, &{&1.owner, &1.name, &1.audience}) == [
+             {"usr_1", "Me", "Only you"},
+             {"acme", "Acme", "Everyone in Acme"},
+             {"deployment", "Whole deployment", "Every agent in this deployment"}
+           ]
+
+    assert problems == ["nobody: Not yours."]
   end
 
   test "says what a waiting call waits on a person for, by why it waits" do

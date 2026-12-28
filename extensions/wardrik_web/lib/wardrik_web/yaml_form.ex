@@ -24,6 +24,21 @@ defmodule WardrikWeb.YamlForm do
   end
 
   @doc """
+  Takes the YAML, the name and the owner that the page's form sent in `params`, then checks
+  the YAML with `check`. The form sends no owner while it has no "Save for" menu, and the page
+  keeps the owner it has.
+  """
+  @spec change(Phoenix.LiveView.Socket.t(), map(), (Phoenix.LiveView.Socket.t() ->
+                                                      Phoenix.LiveView.Socket.t())) ::
+          Phoenix.LiveView.Socket.t()
+  def change(socket, %{"yaml" => yaml, "name" => name} = params, check) do
+    socket
+    |> assign(yaml: yaml, name: String.trim(name))
+    |> assign(:owner, Map.get(params, "owner", socket.assigns.owner))
+    |> check.()
+  end
+
+  @doc """
   Reads the socket's `yaml` and checks it.
 
   Text that doesn't read as YAML, or reads as something other than a map, sets `problem`, and

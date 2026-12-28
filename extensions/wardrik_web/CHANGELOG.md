@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Workflows, Policies, Knowledge and settings pages list every owner's items in sections, the
+  signed-in person ("Me") first, then the orgs, then the whole deployment, each with who can use
+  its items. The owner menu is gone from those pages: a new item has a "Save for" menu. An owner
+  whose items can't be listed shows why above the list. Items from the configuration show only
+  under the whole deployment. The router's new `:owner_names` option names each org.
 - The Workflows page draws a workflow's jobs as a graph before any run, with each job's steps and
   its `if` condition. A workflow with a webhook shows the webhook's URL with a Copy button.
   `WardrikWeb.Workflows` has a new required callback, `base_url/2`, the address that services

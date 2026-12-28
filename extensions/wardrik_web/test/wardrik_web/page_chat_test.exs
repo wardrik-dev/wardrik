@@ -85,9 +85,11 @@ defmodule WardrikWeb.PageChatTest do
 
     assert input["content"] == "Add an MCP server from its URL"
     assert input["context"] =~ "The person is writing from the dashboard's MCP servers page."
-    assert input["context"] =~ "The page shows the acme owner's items."
-    assert input["context"] =~ "The page lists these servers: github, crm, search."
-    assert input["context"] =~ "call server_save with the owner acme"
+    assert input["context"] =~ "The form saves for the ana owner."
+    assert input["context"] =~ "The ana owner has no servers."
+    assert input["context"] =~ "The acme owner has these servers: github, crm."
+    assert input["context"] =~ "The deployment owner has these servers: search."
+    assert input["context"] =~ "call server_save with the owner ana"
   end
 
   test "the form says the assistant works, then fills in from its call and approves it on Save",
@@ -280,7 +282,7 @@ defmodule WardrikWeb.PageChatTest do
   end
 
   test "the Policies page describes the policy that is open, and shows the answer", %{conn: conn} do
-    {:ok, view, _html} = live(conn, "/ops/policies?policy=careful")
+    {:ok, view, _html} = live(conn, "/ops/policies?owner=deployment&policy=careful")
 
     view
     |> element("#page-chat-open")
@@ -293,7 +295,8 @@ defmodule WardrikWeb.PageChatTest do
     render_async(view)
 
     assert {"agent.ask", input} = find_ask("agent.ask")
-    assert input["context"] =~ "The page lists these policies: careful, coding."
+    assert input["context"] =~ "The acme owner has these policies: coding."
+    assert input["context"] =~ "The deployment owner has these policies: careful."
     assert input["context"] =~ "The person has the policy careful open."
 
     answer = %{

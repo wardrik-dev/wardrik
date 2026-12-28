@@ -23,11 +23,9 @@ defmodule WardrikWeb.Test.Servers do
     ]
 
   @impl true
-  def owners(_scope, _opts), do: ["acme", "ana"]
+  def owners(_scope, _opts), do: ["acme", "ana", "deployment"]
 
   @impl true
-  def list(_scope, "nobody", _opts), do: {:error, Wardrik.Error.new(:forbidden, "Not yours.")}
-
   def list(_scope, owner, _opts) do
     items = Agent.get(__MODULE__, & &1)
     {:ok, Enum.filter(items, &(&1["owner"] in [owner, "deployment"]))}

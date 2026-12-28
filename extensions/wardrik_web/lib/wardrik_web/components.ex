@@ -59,16 +59,17 @@ defmodule WardrikWeb.Components do
   end
 
   @doc """
-  A menu for choosing an owner, such as an org or a person. Choosing one sends the `"owner"`
-  event with `%{"owner" => owner}`.
+  A menu for choosing an owner, such as an org. Choosing one sends the `"owner"` event with
+  `%{"owner" => owner}`. Each owner that `counts` has shows how many items it has.
 
-  The menu calls the `"deployment"` owner "Whole deployment", and `person`, the signed-in person,
-  "You". Each owner that `counts` has shows how many items it has.
+  Pages that list items of several owners show them in sections, with `owner_heading/1`, and
+  don't need this menu.
   """
   attr :owners, :list, required: true
   attr :owner, :string, required: true
   attr :counts, :map, default: %{}
   attr :person, :string, default: nil
+  attr :names, :map, default: %{}
 
   @spec owner_picker(map()) :: Phoenix.LiveView.Rendered.t()
   def owner_picker(assigns) do
@@ -77,23 +78,73 @@ defmodule WardrikWeb.Components do
       <label class="check" for="owner-select">Owner</label>
       <select id="owner-select" name="owner">
         <option :for={owner <- @owners} value={owner} selected={owner == @owner}>
-          {label_owner(owner, @person, @counts)}
+          {label_owner(owner, @person, @names, @counts)}
         </option>
       </select>
     </form>
     """
   end
 
-  defp label_owner(owner, person, counts) do
+  defp label_owner(owner, person, names, counts) do
     case counts do
-      %{^owner => count} -> "#{name_owner(owner, person)} (#{count})"
-      _counts -> name_owner(owner, person)
+      %{^owner => count} -> "#{WardrikWeb.Owners.name(owner, person, names)} (#{count})"
+      _counts -> WardrikWeb.Owners.name(owner, person, names)
     end
   end
 
-  defp name_owner("deployment", _person), do: "Whole deployment"
-  defp name_owner(person, person), do: "You"
-  defp name_owner(owner, _person), do: owner
+  @doc "Says, for each owner whose items couldn't be listed, why."
+  attr :problems, :list, required: true
+
+  @spec problems(map()) :: Phoenix.LiveView.Rendered.t()
+  def problems(assigns) do
+    ~H"""
+    <div :for={problem <- @problems} class="flash error" role="alert">{problem}</div>
+    """
+  end
+
+  @doc """
+  The heading of one owner's section of a list: the owner's name, and who can use its items.
+  A section with no items says so on the same line.
+  """
+  attr :section, WardrikWeb.OwnerSection, required: true
+
+  @spec owner_heading(map()) :: Phoenix.LiveView.Rendered.t()
+  def owner_heading(assigns) do
+    ~H"""
+    <header class={["owner-heading", @section.items == [] && "empty"]}>
+      <span class="owner-name">{@section.name}</span>
+      <span class="sub">{say_audience(@section)}</span>
+    </header>
+    """
+  end
+
+  defp say_audience(%{items: [], audience: audience}), do: "#{audience}. None yet."
+  defp say_audience(%{audience: audience}), do: audience
+
+  @doc """
+  A menu inside a form that chooses whom a new item is saved for. The form sends the owner as
+  `name`, which is `"owner"` unless set.
+  """
+  attr :id, :string, required: true
+  attr :sections, :list, required: true
+  attr :owner, :string, required: true
+  attr :name, :string, default: "owner"
+
+  @spec owner_select(map()) :: Phoenix.LiveView.Rendered.t()
+  def owner_select(assigns) do
+    ~H"""
+    <label class="check" for={@id}>Save for</label>
+    <select id={@id} name={@name}>
+      <option
+        :for={section <- @sections}
+        value={section.owner}
+        selected={section.owner == @owner}
+      >
+        {section.name}: {section.audience}
+      </option>
+    </select>
+    """
+  end
 
   @doc "Says a settings page is off, and how to turn it on."
   attr :key, :atom, required: true
