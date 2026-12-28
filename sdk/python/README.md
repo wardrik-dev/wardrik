@@ -364,4 +364,5 @@ uv run scripts/check.py     # generated code, format, lint, types and tests
 - [HTTP API and SDK guide](https://docs.wardrik.tech/build/http-api/)
 - [Tools in your app](https://docs.wardrik.tech/build/tool-workers/)
 - [Events reference](https://docs.wardrik.tech/reference/events/)
-- [`@wardrik/sdk`](https://www.npmjs.com/package/@wardrik/sdk), the TypeScript client
+- [`@wardrik/sdk`](https://www.npmjs.com/package/@wardrik/sdk), the TypeScript SDK
+- [`wardrik` on RubyGems](https://rubygems.org/gems/wardrik), the Ruby SDK

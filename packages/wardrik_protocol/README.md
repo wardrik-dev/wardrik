@@ -1,7 +1,9 @@
 # WardrikProtocol
 
-Wardrik's wire format: events as [CloudEvents](https://cloudevents.io), operations as one
-[OpenAPI](https://spec.openapis.org/oas/v3.1.0) document, and typed Elixir functions like
+**The wire format of [Wardrik](https://hexdocs.pm/wardrik).**
+
+The package holds events as [CloudEvents](https://cloudevents.io), operations as one
+[OpenAPI](https://spec.openapis.org/oas/v3.1.0) document, and typed Elixir functions such as
 `Wardrik.Agent.ask/4`.
 
 ## Install
@@ -65,12 +67,12 @@ route
 * `input` is one schema for the path, query and body together.
 * `x-wardrik-action` is what the caller must be allowed to do. `x-wardrik-effect` is `read`,
   `change` or `destructive`.
-* Agent IDs are your app's: 1 to 255 characters, no control characters. In a route, `{agent}` is
+* Your app chooses its agents' IDs. An ID has 1 to 255 characters, and no control characters. In a route, `{agent}` is
   one URL-encoded segment.
 
 ## Call an operation
 
-Create a scope with your running Wardrik runtime:
+Each function takes a scope. Get the scope from the Wardrik runtime in your app:
 
 ```elixir
 scope = MyApp.AgentRuntime.as("maria")
@@ -80,3 +82,12 @@ Wardrik.Agent.approve(scope, agent: "agt_1", interrupt: "call_1", conversation: 
 
 - See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime setup.
 - See `Wardrik.Agent` for parameter conventions and operation reference.
+
+## Related
+
+- [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
+- [WardrikWeb](https://hexdocs.pm/wardrik_web) is a dashboard built on these operations.
+
+## License
+
+Apache-2.0

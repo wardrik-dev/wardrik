@@ -1,8 +1,9 @@
 # WardrikA2UI
 
-[A2UI](https://a2ui.org) 1.0 for Elixir. In A2UI, an agent describes a UI as JSON messages, and a
-renderer draws it with components that the renderer already has. This package does the part that
-every renderer needs, whatever draws the components:
+**[A2UI](https://a2ui.org) 1.0 for Elixir.**
+
+In A2UI, an agent describes a UI as JSON messages, and a renderer draws it with components that the
+renderer already has. This package does the work that every renderer needs:
 
 - It checks each message against A2UI's schema, and each component against its catalog.
 - It applies messages in order, so that surfaces build up while an agent streams them.
@@ -137,8 +138,8 @@ value:
 
 `WardrikA2UI.Table.read/2` and `WardrikA2UI.KeyValue.read/2` read them as text in their scope. A
 row that isn't an object is left out, and a field a row doesn't have is empty.
-`WardrikA2UI.Surface.text/1` writes a table's rows a line each, and a labeled value as
-`label: value`, each under its title.
+`WardrikA2UI.Surface.text/1` writes one line for each row of a table, and
+`label: value` for each labeled value. The title comes first.
 
 ## Limits
 
@@ -157,3 +158,7 @@ the Apache License 2.0.
 - [A2UI specification](https://a2ui.org/specification/v1.0-a2ui/)
 - [WardrikWeb](https://hexdocs.pm/wardrik_web)
 - [Wardrik](https://hexdocs.pm/wardrik)
+
+## License
+
+Apache-2.0

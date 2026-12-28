@@ -1,7 +1,6 @@
 # WardrikWeb
 
-WardrikWeb is a web dashboard for [Wardrik](https://hexdocs.pm/wardrik) agents. You add it to
-your Phoenix app.
+**A web dashboard for [Wardrik](https://hexdocs.pm/wardrik) agents, in your Phoenix app.**
 
 With the dashboard you can:
 
@@ -206,9 +205,11 @@ and the chat shows the button's `userMessage`.
 
 ## Related
 
-* [Wardrik](https://hexdocs.pm/wardrik)
-* [WardrikProtocol](https://hexdocs.pm/wardrik_protocol)
+* [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
+* [WardrikProtocol](https://hexdocs.pm/wardrik_protocol) defines the operations that the dashboard runs.
 * [WardrikA2UI](https://hexdocs.pm/wardrik_a2ui) checks and applies A2UI messages.
-* [WardrikWebPro](https://github.com/wardrik-dev/wardrik_web_pro) adds fleet pages and bulk
-  actions.
 * The [Wardrik daemon](https://wardrik.tech) serves this dashboard at `/web`.
+
+## License
+
+Apache-2.0

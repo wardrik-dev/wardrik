@@ -1,17 +1,28 @@
 # WardrikRest
 
-Tools for agents from an HTTP API's description: one tool per operation, with the API's own
-sign-in and keys. Use it for an API that has no MCP server, or one whose server falls short.
+**Tools for [Wardrik](https://hexdocs.pm/wardrik) agents from an HTTP API's description.**
+
+Each operation of the API becomes one tool, with the API's own sign-in and keys. Use WardrikRest for an
+API that has no MCP server, or whose MCP server falls short.
+
+## Install
 
 ```elixir
 def deps do
   [
+    {:wardrik, "~> 0.1.0"},
     {:wardrik_rest, "~> 0.1.0"}
   ]
 end
 ```
 
-## Usage
+## Give an agent an API
+
+Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
+If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
+shows how to define `MyApp.AgentRuntime`.
+
+Load the API's description, and offer the API by name:
 
 ```elixir
 {:ok, analytics} =
@@ -25,42 +36,48 @@ end
     read_only: ["properties_runReport"]
   )
 
-WardrikCore.start_agent(
-  agent_id: "agt_marketing",
+children = [{MyApp.AgentRuntime, capabilities: [ga4: {WardrikRest, apis: [analytics]}]}]
+```
+
+List `ga4` in the agent's definition:
+
+```elixir
+scope = MyApp.AgentRuntime.as("maria")
+
+Wardrik.Agent.define(scope, "agt_marketing",
   model: "anthropic:claude-haiku-4-5",
-  capabilities: [{WardrikRest, apis: [analytics]}],
-  credentials: {MyApp.Credentials, []}
+  tools: ["ga4"]
 )
 ```
 
 The agent gets `ga4__properties_runReport` and `ga4__properties_getMetadata`.
 
 - Load an API once, when your app starts or adds it.
-- `only` limits what the agent can call. You don't need it to keep model calls small if the agent has
-  the `Wardrik.ToolGroups` capability: it then opens the tools it needs. Wardrik's agents have it. With
-  `WardrikCore` alone, add it to `:capabilities`.
-- `GET`s and the operations in `read_only` are read-only. The rest ask a person unless the policy
-  allows them.
+- `only` limits what the agent can call. You don't need `only` to keep model calls small, because an
+  agent opens an API's tools when it needs them.
+- `GET`s and the operations in `read_only` are read-only. A person must approve every other
+  operation, unless the policy allows it.
 
 ## Credentials
 
 `auth` maps each scheme the description names to a source:
 
-- `{:credential, name}` - a person's token from `Wardrik.Credentials`. Until they sign in, the
-  call waits for them. A refused token is refreshed once.
+- `{:credential, name}` - a person's token from the runtime's credentials. Until the person signs in,
+  the call waits. [Store credentials and connect accounts](https://hexdocs.pm/wardrik/credentials.html)
+  shows how to set up sign-in. A refused token is refreshed once.
 - `{:key, name}` - a key from `Wardrik.Keys`, such as one an org pasted.
 
 `headers` adds headers the description doesn't name, such as a developer token. `schemes` adds
 schemes it doesn't name, such as `%{"token" => :bearer}` for an API that documents its sign-in
-elsewhere. Secrets go only
-to `base_url`, and never into arguments, answers or errors.
+elsewhere. Secrets go only to `base_url`, and never into arguments, answers or errors.
 
 ## Formats
 
 A source is a reader and what it reads, such as `{WardrikRest.Discovery, url: url}`.
 
 - OpenAPI 3.0 and 3.1, in JSON or YAML: `WardrikRest.OpenAPI`, from a `url`, a `path` or a decoded
-  `document`. JSON and form-encoded bodies are sent; file uploads and HTTP basic aren't yet.
+  `document`. WardrikRest sends JSON and form-encoded bodies. It doesn't support file
+  uploads or HTTP basic authentication yet.
 - Google Discovery documents: `WardrikRest.Discovery`, from a `url` or a decoded `document`.
 - Other formats: a module with the `WardrikRest.Reader` behaviour, whose `read/1` returns a
   `WardrikRest.Spec`. Its schemas refer to the spec's `types` by name, and tools are fitted from
@@ -68,10 +85,9 @@ A source is a reader and what it reads, such as `{WardrikRest.Discovery, url: ur
 
 ## Related
 
-- [wardrik_core](https://github.com/wardrik-dev/wardrik/tree/main/packages/wardrik_core) - the
-  `Credentials` and `Keys` seams.
-- [wardrik](https://github.com/wardrik-dev/wardrik/tree/main/packages/wardrik) - MCP servers and
-  OAuth sign-in.
+- [Connect MCP servers](https://hexdocs.pm/wardrik/servers.html) gives agents the tools of an MCP server.
+- [Give agents HTTP APIs](https://docs.wardrik.tech/build/apis/) explains how to add an API to the daemon.
+- [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
 
 ## License
 

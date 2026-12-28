@@ -1,10 +1,25 @@
 # Wardrik
 
-Runs agents in your Elixir app, with tool policies, approvals, spending limits, and event logs.
+**Run agents inside your Elixir app, in its own supervision tree.**
+
+- **Rules outside the prompt.** Wardrik checks every tool call against your policy before the call runs.
+- **Approvals.** A risky call waits until a person approves it.
+- **Recovery.** An agent carries on after a crash or a restart, and doesn't repeat finished work.
+- **Budgets and records.** Each agent stops at its spending limit, and every call is logged.
 
 This is the library that the Wardrik server is built on. If your app isn't written in Elixir, or you
 want agents to run apart from your app, [install the server](https://docs.wardrik.tech/getting-started/install/)
 and connect to it over HTTP.
+
+## Install
+
+```elixir
+def deps do
+  [
+    {:wardrik, "~> 0.1.0"}
+  ]
+end
+```
 
 ## Start in IEx
 
@@ -84,6 +99,29 @@ Start with [Wardrik in ten minutes](notebooks/tour-demo.livemd).
 - [Scheduled runs and webhooks](notebooks/triggers-demo.livemd)
 - [Event logs](notebooks/events-demo.livemd)
 - [Operation authorization](notebooks/access-demo.livemd)
+
+## Related
+
+Tools and capabilities for agents:
+
+- [WardrikBrave](https://hexdocs.pm/wardrik_brave) searches the web.
+- [WardrikResearch](https://hexdocs.pm/wardrik_research) researches a topic in several subagents.
+- [WardrikRest](https://hexdocs.pm/wardrik_rest) makes tools from an HTTP API's description.
+- [WardrikLua](https://hexdocs.pm/wardrik_lua) runs Lua scripts in a sandbox.
+- [WardrikComputer](https://hexdocs.pm/wardrik_computer) gives agents Linux computers.
+- [WardrikACP](https://hexdocs.pm/wardrik_acp) runs coding agents, such as Claude Code.
+
+Chat apps, pages and model calls:
+
+- [WardrikSlack](https://hexdocs.pm/wardrik_slack) and
+  [WardrikDiscord](https://hexdocs.pm/wardrik_discord) connect agents to chat apps.
+- [WardrikWeb](https://hexdocs.pm/wardrik_web) is a dashboard for your Phoenix app.
+- [WardrikGateway](https://hexdocs.pm/wardrik_gateway) limits model calls, and fails over between models.
+
+What Wardrik is built on:
+
+- [WardrikCore](https://hexdocs.pm/wardrik_core) is the agent runtime.
+- [WardrikProtocol](https://hexdocs.pm/wardrik_protocol) is the wire format and the typed operations.
 
 ## License
 

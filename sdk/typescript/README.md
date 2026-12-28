@@ -453,3 +453,5 @@ npm run build     # dist/
 - [Chat with the AI SDK](https://docs.wardrik.tech/build/ai-sdk/)
 - [SDK reference](https://docs.wardrik.tech/sdk/typescript/readme/)
 - [`@wardrik/sdk/ai` reference](https://docs.wardrik.tech/sdk/typescript-ai/readme/)
+- [`wardrik` on PyPI](https://pypi.org/project/wardrik/), the Python SDK
+- [`wardrik` on RubyGems](https://rubygems.org/gems/wardrik), the Ruby SDK

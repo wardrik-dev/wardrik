@@ -1,7 +1,9 @@
 # WardrikDiscord
 
-Connect Wardrik agents to Discord. Agents answer in threads, and show Approve and Deny buttons
-before a tool call they can't make alone.
+**[Wardrik](https://hexdocs.pm/wardrik) agents in Discord.**
+
+Agents answer in threads, and show Approve and Deny buttons before a tool call that they can't make
+alone.
 
 The bot connects to Discord's gateway over a WebSocket, so it needs no public address. One bot
 serves every server it's added to.
@@ -24,10 +26,17 @@ connection, and another takes over when that node goes down.
 
 ## Set up
 
-Application integration fragments: first configure a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html) named `MyApp.AgentRuntime`.
+Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
+If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
+shows how to define `MyApp.AgentRuntime`.
 
 ```elixir
-{:wardrik_discord, "~> 0.1.0"}
+def deps do
+  [
+    {:wardrik, "~> 0.1.0"},
+    {:wardrik_discord, "~> 0.1.0"}
+  ]
+end
 ```
 
 In `config/runtime.exs`:
@@ -102,7 +111,10 @@ package doesn't do yet.
 
 ## Related
 
-- [Wardrik](https://hexdocs.pm/wardrik): the runtime, and `Wardrik.Chat`, which this package is
-  built on.
-- [WardrikSlack](https://hexdocs.pm/wardrik_slack): the same for Slack.
-- [The daemon](https://wardrik.tech/build/discord/): Discord in a deployment's `config.yaml`.
+- [WardrikSlack](https://hexdocs.pm/wardrik_slack) connects agents to Slack.
+- [Discord](https://docs.wardrik.tech/build/discord/) explains how to set up Discord in the daemon.
+- [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
+
+## License
+
+Apache-2.0

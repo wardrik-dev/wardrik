@@ -1,22 +1,28 @@
 # WardrikACP
 
-Gives [WardrikCore](https://hexdocs.pm/wardrik_core) agents tools that run
-coding agents, such as Claude Code. Each coding agent runs over the
-[Agent Client Protocol](https://agentclientprotocol.com) (ACP).
+**Coding agents, such as Claude Code, as tools for [Wardrik](https://hexdocs.pm/wardrik) agents.**
+
+Each coding agent runs over the [Agent Client Protocol](https://agentclientprotocol.com) (ACP). It works
+in a git worktree of its own, and your policy decides each permission that it asks for.
 
 ## Install
 
 ```elixir
 def deps do
   [
+    {:wardrik, "~> 0.1.0"},
     {:wardrik_acp, "~> 0.1.0"}
   ]
 end
 ```
 
-Follow [Get started](guides/getting-started.md) to run Claude Code end to end in IEx.
+Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
+If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
+shows how to define `MyApp.AgentRuntime`.
 
 ## Start it
+
+Start `WardrikACP` before your runtime, and offer the coding agent by name:
 
 ```elixir
 children = [
@@ -31,7 +37,9 @@ children = [
        meta: %{"claudeCode" => %{"options" => %{"settingSources" => []}}},
        context: ["CLAUDE.md", "AGENTS.md"]
      ]
-   ]}
+   ]},
+  {MyApp.AgentRuntime,
+   capabilities: [coding: {WardrikACP, name: MyApp.ACP, harnesses: [:claude]}]}
 ]
 ```
 
@@ -47,14 +55,12 @@ children = [
 ## Give an agent the tool
 
 ```elixir
-WardrikCore.start_agent(
-  agent_id: "builder",
+scope = MyApp.AgentRuntime.as("maria")
+
+Wardrik.Agent.define(scope, "builder",
   model: "anthropic:claude-haiku-4-5",
-  capabilities: [{WardrikACP, name: MyApp.ACP, harnesses: [:claude]}],
-  middleware: [
-    {Wardrik.Policy.Middleware,
-     Wardrik.Policy.new!(deny: ["claude/delete"], default: [read_only: :allow, else: :ask])}
-  ]
+  tools: ["coding"],
+  policy: [deny: ["claude/delete"], default: [read_only: :allow, else: :ask]]
 )
 ```
 
@@ -111,7 +117,7 @@ Each permission request from the coding agent runs through the agent's middlewar
 - A parked request parks the call. Answer the call, and the answer goes to the request:
 
 ```elixir
-WardrikCore.resume(agent, %{"call_123" => :approve}, %{by: "user:maria"})
+Wardrik.Agent.approve(scope, agent: "builder", interrupt: "call_123")
 ```
 
 ## Run without asking
@@ -121,9 +127,13 @@ A coding agent can work with no person in the loop, in one of two ways.
 **The policy decides each request.** Claude Code still asks, and no request parks:
 
 ```elixir
-Wardrik.Policy.new!(
-  allow: ["claude/*"],
-  deny: ["claude/delete", "claude/execute(command = git push*)"]
+Wardrik.Agent.define(scope, "builder",
+  model: "anthropic:claude-haiku-4-5",
+  tools: ["coding"],
+  policy: [
+    allow: ["claude/*"],
+    deny: ["claude/delete", "claude/execute(command = git push*)"]
+  ]
 )
 ```
 
@@ -184,29 +194,15 @@ Budgets count it.
 - `[:wardrik_acp, :sweep]` after each sweep. Measurements: `:removed`. Metadata: `:acp`,
   `:removed`.
 
-## With Wardrik
-
-```elixir
-config :my_app, MyApp.AgentRuntime,
-  capabilities: [coding: {WardrikACP, name: MyApp.ACP, harnesses: [:claude]}]
-```
-
-Start `WardrikACP` before `MyApp.AgentRuntime`. A definition names the tool:
-
-```elixir
-Wardrik.Agent.define(scope, "agt_builder",
-  model: "anthropic:claude-haiku-4-5",
-  tools: ["coding"],
-  policy: [default: [read_only: :allow, else: :ask]]
-)
-```
-
 ## Related
 
-- [WardrikCore](https://hexdocs.pm/wardrik_core): the agent runtime.
-- `Wardrik.Policy`: rules, judges and budgets.
-- `Wardrik.MCP`: the tools of MCP servers.
-- [Wardrik](https://hexdocs.pm/wardrik): runs agents in your Elixir app.
+- [Get started](guides/getting-started.md) runs Claude Code end to end in IEx. The guide uses only
+  [WardrikCore](https://hexdocs.pm/wardrik_core), the agent runtime.
+- [Apply policies](https://hexdocs.pm/wardrik/policies.html) covers rules, judges and budgets.
+- [WardrikComputer](https://hexdocs.pm/wardrik_computer) gives agents Linux computers of their own.
+- [Connect coding agents](https://docs.wardrik.tech/build/harnesses/) explains how to set up coding agents in the
+  daemon.
+- [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
 
 ## License
 
