@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The dashboard's Workflows page shows each webhook's URL at the daemon's `base_url`.
+
 ## 0.1.43 (2026-12-28)
 
 - `config.yaml`'s `workers` declares tool workers that an app serves at a URL. The daemon signs

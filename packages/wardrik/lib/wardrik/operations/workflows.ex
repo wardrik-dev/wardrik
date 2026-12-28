@@ -243,12 +243,15 @@ defmodule Wardrik.Operations.Workflows do
     do: %{owner: owner, name: name, workflow: workflow, saved_by: saved_by}
 
   defp show(%{owner: owner, name: name, workflow: workflow, saved_by: saved_by}, source) do
+    {:ok, decoded} = Workflow.decode(workflow)
+
     %{
       "owner" => owner,
       "name" => name,
       "source" => source,
       "saved_by" => saved_by,
-      "workflow" => workflow
+      "workflow" => workflow,
+      "jobs" => Enum.map(decoded.jobs, &WorkflowRuns.show_plan/1)
     }
   end
 

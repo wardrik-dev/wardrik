@@ -65,7 +65,7 @@ defmodule WardrikWeb.SettingPage do
         any: ["Make a workflow", "What is a workflow for?"]
       },
       lead:
-        "A workflow runs jobs in a fixed order. Each job has steps that ask agents or run commands. A job can send its work back to an earlier job, and can run once for each combination of a matrix."
+        "Workflows run jobs in order when an event arrives, on a schedule, or when you run them."
     },
     %{
       key: :knowledge,

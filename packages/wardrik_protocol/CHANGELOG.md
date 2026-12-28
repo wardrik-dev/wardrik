@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `workflow_entry` has `jobs`: each job's `id`, `name`, `needs`, `if`, `send_back` and steps. A
+  `workflow_run` job has `if`. `Wardrik.WorkflowEntry` has `:jobs`.
+
 ## 0.1.26 (2026-12-28)
 
 - Operation, event and schema descriptions say the concrete thing instead of ", as …", for example

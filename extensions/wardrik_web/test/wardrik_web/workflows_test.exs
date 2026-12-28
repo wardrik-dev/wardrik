@@ -77,6 +77,21 @@ defmodule WardrikWeb.WorkflowsTest do
            }
   end
 
+  test "shows a workflow's jobs as a graph before any run, and its webhook's URL", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
+
+    assert has_element?(view, "#workflow-summary header", "on: workflow_dispatch")
+    assert has_element?(view, "#workflow-summary .run-node.plan", "test")
+    refute has_element?(view, "#workflow-hook")
+
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=deployment&workflow=nightly")
+    url = "https://agents.acme.example/v1/owners/deployment/workflows/nightly/hook"
+
+    assert has_element?(view, "#workflow-summary header", "on: webhook")
+    assert has_element?(view, "#workflow-hook code", url)
+    assert has_element?(view, "#workflow-hook button[data-copy='#{url}']", "Copy")
+  end
+
   test "runs a workflow with its inputs, then follows the run", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
 

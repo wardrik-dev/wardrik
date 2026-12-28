@@ -110,15 +110,32 @@ defmodule Wardrik.Operations.WorkflowRuns do
   end
 
   defp show_graph(%Run{} = run, %Job{} = job) do
-    run.jobs
-    |> Map.fetch!(job.id)
-    |> show_job()
-    |> Map.merge(%{
+    shown =
+      run.jobs
+      |> Map.fetch!(job.id)
+      |> show_job()
+
+    job
+    |> show_plan()
+    |> Map.merge(shown)
+    |> Map.put("sent_back", show_sent_back(run.sent_back[job.id]))
+  end
+
+  @doc """
+  Returns `job` as a workflow's definition gives it: its name, the jobs that it needs, its `if`
+  condition, its send-back, and the `id` and `name` of each step. A run's job adds the run's state
+  over these fields, and replaces `"steps"` with the steps that ran.
+  """
+  @spec show_plan(Job.t()) :: map()
+  def show_plan(%Job{} = job) do
+    %{
+      "id" => job.id,
       "name" => job.name,
       "needs" => job.needs,
+      "if" => job.if.text,
       "send_back" => show_send_back(job.send_back),
-      "sent_back" => show_sent_back(run.sent_back[job.id])
-    })
+      "steps" => Enum.map(job.steps, &%{"id" => &1.id, "name" => &1.name})
+    }
   end
 
   defp show_send_back(nil), do: nil

@@ -59,7 +59,37 @@
                 ]
               }
             }
-          }
+          },
+          "jobs": [
+            {
+              "id": "triage",
+              "name": "triage",
+              "needs": [],
+              "if": "success()",
+              "send_back": null,
+              "steps": [
+                {
+                  "id": "read",
+                  "name": "read"
+                }
+              ]
+            },
+            {
+              "id": "test",
+              "name": "test",
+              "needs": [
+                "triage"
+              ],
+              "if": "success()",
+              "send_back": null,
+              "steps": [
+                {
+                  "id": "step-1",
+                  "name": "mix test"
+                }
+              ]
+            }
+          ]
         }
       ]
     }

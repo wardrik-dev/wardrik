@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The Workflows page draws a workflow's jobs as a graph before any run, with each job's steps and
+  its `if` condition. A workflow with a webhook shows the webhook's URL with a Copy button.
+  `WardrikWeb.Workflows` has a new required callback, `base_url/2`, the address that services
+  reach the Wardrik at.
+- A send-back's label says how many times the job may run, until the run sends work back. A job
+  that waits has a grey dot.
+
 ## 0.1.29 (2026-12-28)
 
 - A call that asks for a phrase shows a box for it on the approval card, in the timeline, on the

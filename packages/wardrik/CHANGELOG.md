@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `workflows.get`, `workflows.list` and `workflows.put` give the workflow's `jobs`, in the shape
+  that a run's jobs have before the run adds its state. A run's jobs add `if`, each job's
+  condition.
+
 ## 0.1.30 (2026-12-28)
 
 - Tool workers can run behind a URL in your app, with no connection to Wardrik. Wardrik's

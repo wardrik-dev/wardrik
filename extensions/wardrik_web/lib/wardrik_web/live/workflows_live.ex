@@ -54,6 +54,7 @@ defmodule WardrikWeb.WorkflowsLive do
         page_title: page.label,
         source: source,
         owners: list_owners(source, socket.assigns.scope),
+        base_url: read_base_url(source, socket.assigns.scope),
         owner: nil,
         counts: %{},
         workflows: [],
@@ -80,6 +81,9 @@ defmodule WardrikWeb.WorkflowsLive do
 
   defp list_owners(nil, _scope), do: []
   defp list_owners({module, opts}, scope), do: module.owners(scope, opts)
+
+  defp read_base_url(nil, _scope), do: ""
+  defp read_base_url({module, opts}, scope), do: module.base_url(scope, opts)
 
   @impl true
   def handle_params(_params, _uri, %{assigns: %{source: nil}} = socket), do: {:noreply, socket}
@@ -622,6 +626,8 @@ defmodule WardrikWeb.WorkflowsLive do
       </div>
 
       <div class="policy-main">
+        <.summary :if={@workflow} workflow={@workflow} base_url={@base_url} />
+
         <div :if={!@workflow && @yaml == ""} class="card">
           <div class="empty">Choose a workflow to read, run or edit it, or start a new one.</div>
         </div>
@@ -850,6 +856,52 @@ defmodule WardrikWeb.WorkflowsLive do
   defp say_usage(usage),
     do:
       "#{tokens(usage["input_tokens"] + usage["output_tokens"])} tokens, #{micro_usd(usage["micro_usd"])}"
+
+  attr :workflow, :map, required: true
+  attr :base_url, :string, required: true
+
+  defp summary(assigns) do
+    fields = assigns.workflow["workflow"]
+
+    triggers =
+      fields
+      |> Map.get("on", %{})
+      |> Map.keys()
+
+    assigns = assign(assigns, description: fields["description"], triggers: triggers)
+
+    ~H"""
+    <section id="workflow-summary" class="card">
+      <header>
+        <span><code>{@workflow["name"]}</code></span>
+        <span :if={@triggers != []} class="sub">on: {Enum.join(@triggers, ", ")}</span>
+      </header>
+      <div class="body">
+        <p :if={@description} class="sub">{@description}</p>
+        <.hook :if={"webhook" in @triggers} url={write_hook(@base_url, @workflow)} />
+        <RunGraph.plan jobs={@workflow["jobs"]} />
+      </div>
+    </section>
+    """
+  end
+
+  attr :url, :string, required: true
+
+  defp hook(assigns) do
+    ~H"""
+    <div id="workflow-hook" class="hook">
+      <span class="check">Webhook URL</span>
+      <code>{@url}</code>
+      <button type="button" class="btn small" data-copy={@url}>Copy</button>
+    </div>
+    """
+  end
+
+  defp write_hook(base_url, %{"owner" => owner, "name" => name}) do
+    owner = URI.encode(owner, &URI.char_unreserved?/1)
+    name = URI.encode(name, &URI.char_unreserved?/1)
+    "#{base_url}/v1/owners/#{owner}/workflows/#{name}/hook"
+  end
 
   attr :job, :map, required: true
 

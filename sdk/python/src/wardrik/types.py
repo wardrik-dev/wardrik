@@ -516,6 +516,9 @@ __all__ = [
     "WebLink",
     "WorkflowCheck",
     "WorkflowEntry",
+    "WorkflowEntryJobsItem",
+    "WorkflowEntryJobsItemSendBack",
+    "WorkflowEntryJobsItemStepsItem",
     "WorkflowInput",
     "WorkflowRemovedData",
     "WorkflowRemovedDataWorkflow",
@@ -2767,6 +2770,37 @@ class WorkflowCheck(TypedDict):
     """Why it can't be saved, and how to fix it. Present when valid is false."""
 
 
+class WorkflowEntryJobsItemSendBack(TypedDict):
+    """Where this job can send its work back to, or null when the job has no send-back."""
+
+    to: str
+    """The id of the job that this job can send its work back to."""
+
+    max_iterations: int
+    """The most times that the job in to can run, counting its first run."""
+
+
+class WorkflowEntryJobsItemStepsItem(TypedDict):
+    id: str
+    """The step's id in the workflow."""
+
+    name: str
+    """The step's name, for people."""
+
+
+WorkflowEntryJobsItem = TypedDict(
+    "WorkflowEntryJobsItem",
+    {
+        "id": "str",
+        "name": "str",
+        "needs": "list[str]",
+        "if": "str",
+        "send_back": "WorkflowEntryJobsItemSendBack | None",
+        "steps": "list[WorkflowEntryJobsItemStepsItem]",
+    },
+)
+
+
 class WorkflowEntry(TypedDict):
     """What workflows.get, workflows.put and workflows.remove answer."""
 
@@ -2784,6 +2818,9 @@ class WorkflowEntry(TypedDict):
 
     workflow: dict[str, Any]
     """The workflow in the shape of a workflow file: name, on, env and jobs."""
+
+    jobs: list[WorkflowEntryJobsItem]
+    """The workflow's jobs, each after the jobs that it needs. A run of the workflow gives its jobs in the same order and shape, with the run's state added."""
 
 
 class WorkflowInput(TypedDict):
@@ -2844,7 +2881,7 @@ class WorkflowRunJobsItemStepsItem(TypedDict):
     log: str
     """What a run: step printed, or an agent step's answer."""
 
-    usage: NotRequired[WorkflowRunJobsItemStepsItemUsage]
+    usage: NotRequired[WorkflowRunJobsItemStepsItemUsage | None]
     """For an agent step, the tokens and cost of the agent's runs, its subagents' included. null for other steps."""
 
     started_at: NotRequired[str | None]
@@ -2889,36 +2926,26 @@ class WorkflowRunJobsItemInstancesItem(TypedDict):
     finished_at: NotRequired[str | None]
 
 
-class WorkflowRunJobsItem(TypedDict):
-    id: str
-    name: NotRequired[str]
-    """The job's name, for people: its name in the workflow, or its id."""
-
-    needs: NotRequired[list[str]]
-    """The ids of the jobs that must finish before this job starts."""
-
-    send_back: NotRequired[WorkflowRunJobsItemSendBack]
-    """Where this job can send its work back to, or null when the job has no send-back."""
-
-    sent_back: NotRequired[WorkflowRunJobsItemSentBack]
-    """When a send-back runs this job again, which job sent the work back and how many times the job has run. null otherwise."""
-
-    status: Literal["waiting", "running", "success", "failure", "cancelled", "skipped"]
-    attempt: int
-    """1 for the first time the job runs, and one more each time it runs again."""
-
-    error: NotRequired[str | None]
-    """Why the job failed, when no step says."""
-
-    matrix: NotRequired[dict[str, Any] | None]
-    """For one combination of a matrix, its values."""
-
-    steps: list[WorkflowRunJobsItemStepsItem]
-    outputs: dict[str, Any]
-    started_at: NotRequired[str | None]
-    finished_at: NotRequired[str | None]
-    instances: NotRequired[list[WorkflowRunJobsItemInstancesItem]]
-    """For a job with a matrix, one entry for each combination, with its matrix."""
+WorkflowRunJobsItem = TypedDict(
+    "WorkflowRunJobsItem",
+    {
+        "id": "str",
+        "name": "NotRequired[str]",
+        "needs": "NotRequired[list[str]]",
+        "if": "NotRequired[str]",
+        "send_back": "NotRequired[WorkflowRunJobsItemSendBack | None]",
+        "sent_back": "NotRequired[WorkflowRunJobsItemSentBack | None]",
+        "status": "Literal['waiting', 'running', 'success', 'failure', 'cancelled', 'skipped']",
+        "attempt": "int",
+        "error": "NotRequired[str | None]",
+        "matrix": "NotRequired[dict[str, Any] | None]",
+        "steps": "list[WorkflowRunJobsItemStepsItem]",
+        "outputs": "dict[str, Any]",
+        "started_at": "NotRequired[str | None]",
+        "finished_at": "NotRequired[str | None]",
+        "instances": "NotRequired[list[WorkflowRunJobsItemInstancesItem]]",
+    },
+)
 
 
 class WorkflowRun(TypedDict):
@@ -3011,10 +3038,10 @@ class WorkflowStatsJobsItemStepsItem(TypedDict):
     success: int
     """How many times the step succeeded."""
 
-    duration_ms: WorkflowStatsJobsItemStepsItemDurationMs
+    duration_ms: WorkflowStatsJobsItemStepsItemDurationMs | None
     """How long the step took in milliseconds: p50, the median, and p95, the time that 95 in 100 stayed within. null when none ran."""
 
-    usage: WorkflowStatsJobsItemStepsItemUsage
+    usage: WorkflowStatsJobsItemStepsItemUsage | None
     """For an agent step, the tokens and cost of every time it ran, added up. null for other steps."""
 
 
@@ -3027,13 +3054,13 @@ class WorkflowStatsJobsItem(TypedDict):
     success: int
     """How many times the job succeeded."""
 
-    duration_ms: WorkflowStatsJobsItemDurationMs
+    duration_ms: WorkflowStatsJobsItemDurationMs | None
     """How long the job took in milliseconds: p50, the median, and p95, the time that 95 in 100 stayed within. null when none ran."""
 
     sent_back: int
     """In how many runs a send-back ran the job again."""
 
-    iterations: WorkflowStatsJobsItemIterations
+    iterations: WorkflowStatsJobsItemIterations | None
     """How many times the job ran in a run, counting its first run and each time a send-back ran it again: p50 and p95. null when it never ran."""
 
     steps: list[WorkflowStatsJobsItemStepsItem]
@@ -3052,7 +3079,7 @@ class WorkflowStats(TypedDict):
     success: int
     """How many of those runs succeeded."""
 
-    duration_ms: WorkflowStatsDurationMs
+    duration_ms: WorkflowStatsDurationMs | None
     """How long the runs took in milliseconds: p50, the median, and p95, the time that 95 in 100 stayed within. null when none ran."""
 
     jobs: list[WorkflowStatsJobsItem]

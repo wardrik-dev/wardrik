@@ -1,6 +1,8 @@
 defmodule WardrikWeb.RunGraphTest do
   use ExUnit.Case, async: true
 
+  import Phoenix.LiveViewTest
+
   alias WardrikWeb.RunGraph
 
   defp job(id, needs, status \\ "success"),
@@ -41,5 +43,46 @@ defmodule WardrikWeb.RunGraphTest do
     assert last.("2026-12-22T11:00:00Z", "2026-12-22T11:04:05Z") == "4m 05s"
     assert last.("2026-12-22T09:58:00Z", nil) == "2h 02m"
     assert last.(nil, nil) == ""
+  end
+
+  test "draws a workflow's jobs before any run, with each condition and send-back" do
+    plan = fn id, needs, fields ->
+      Map.merge(
+        %{
+          "id" => id,
+          "name" => id,
+          "needs" => needs,
+          "if" => "success()",
+          "send_back" => nil,
+          "steps" => [%{"id" => "step-1", "name" => "step-1"}]
+        },
+        fields
+      )
+    end
+
+    jobs = [
+      plan.("triage", [], %{}),
+      plan.("fix", ["triage"], %{"if" => "needs.triage.outputs.fixable == 'true'"}),
+      plan.("review", ["fix"], %{"send_back" => %{"to" => "fix", "max_iterations" => 3}})
+    ]
+
+    html =
+      (&RunGraph.plan/1)
+      |> render_component(jobs: jobs)
+      |> LazyHTML.from_fragment()
+
+    assert html
+           |> LazyHTML.query(".run-node.plan .name")
+           |> Enum.map(&LazyHTML.text/1)
+           |> Enum.map(&String.trim/1) == ["triage", "fix", "review"]
+
+    assert html
+           |> LazyHTML.query(".run-node.plan .usual")
+           |> Enum.map(&LazyHTML.text/1)
+           |> Enum.map(&String.trim/1) == ["", "if needs.triage.outputs.fixable == 'true'", ""]
+
+    assert html
+           |> LazyHTML.query(".send-back text")
+           |> LazyHTML.text() == "sends back: fix runs up to 3 times"
   end
 end
