@@ -155,6 +155,7 @@ defmodule WardrikDaemon.Doctor.Agents do
       channels: config.channels,
       notify: config.notify,
       defaults: config.defaults,
+      endpoints: config.endpoints,
       policies: Map.to_list(policies),
       authorizer: {WardrikDaemon.Authorizer, %{access: config.access, store: daemon}},
       resolver: {WardrikDaemon.Resolver, resolving(config, policies, store, instance)}

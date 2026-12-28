@@ -81,6 +81,18 @@ defmodule WardrikDaemon.DoctorTest do
     port
   end
 
+  test "reads an agent whose model is an endpoint in config.yaml", context do
+    write(
+      context,
+      "config.yaml",
+      "models: {endpoints: {local: {model: \"vllm:m\", base_url: \"http://localhost:9931/v1\"}}}\n"
+    )
+
+    write(context, "agents/helper.md", "---\nmodel: local\n---\nYou help.\n")
+
+    assert [{:ok, "1 agent file" <> _rest}] = find_check(run(context.env), "agents")
+  end
+
   test "says which agents' saved states the running daemon can't read, and why", context do
     write(context, "config.yaml", "org: acme\n")
     dirs = WardrikDaemon.Dirs.new(context.env)
