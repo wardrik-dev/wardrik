@@ -2,9 +2,15 @@
 
 ## Unreleased
 
+## 0.1.46 (2026-12-28)
+
 - The `coding` policy that `wardrik init` writes lets a worker send Claude Code a task without asking a
   person. Claude Code's edits and commands still ask. `wardrik init` doesn't change a
   `policies/coding.yaml` that you already have. To get the same behavior, add `allow: [claude]` to it.
+- A daemon that keeps its state in Postgres does less work there for each reply. It prepares each
+  statement once for each connection, saves an agent in one statement and one commit, and deletes
+  expired events up to 1,000 at a time. On three nodes with 512 messages at once, Postgres used about
+  half the CPU for each reply. See wardrik 0.1.32.
 
 ## 0.1.45 (2026-12-28)
 
