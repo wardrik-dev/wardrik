@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- On a cluster that keeps its store on disk, a node that starts an agent right after another
+  node saved it reads that last save, with its whole conversation. Before, the node could read an
+  older save, or miss pages of a long conversation, note the agent as unreadable and start it
+  over. A save now writes each new page only where the page isn't there yet, before the state.
+  A read that misses a page, or that DurableServer asks to be consistent, asks the store's nodes.
+- `Wardrik.Store.lookup_consistent/2` reads a key as the store last wrote it, and returns
+  `{:error, reason}` if too few of the store's nodes answer. An adapter can implement the
+  optional `c:Wardrik.Store.Adapter.lookup_consistent/2` callback. Without it, a consistent read
+  is a `lookup/2`, so existing adapters keep working unchanged.
 - `workflows.get`, `workflows.list` and `workflows.put` give the workflow's `jobs`, in the shape
   that a run's jobs have before the run adds its state. A run's jobs add `if`, each job's
   condition.

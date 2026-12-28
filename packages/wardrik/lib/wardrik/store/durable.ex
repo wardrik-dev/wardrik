@@ -22,6 +22,13 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     an agent after each step of a long conversation therefore writes only the last page or two,
     not the whole conversation again.
 
+    A save writes each new page only where the page isn't there yet, and then writes the state.
+    A page's key therefore never names other items, and every page is in the store before a
+    state that uses it. Where the store keeps a copy on each node, a node can read a state
+    before its own copy of the state's pages arrives. The read then asks the store's nodes for
+    the missing pages, with `Wardrik.Store.lookup_consistent/2`, before it decides that a page is
+    gone. A read that DurableServer asks to be consistent reads the state that way too.
+
     A save that the store fails, for example when every connection to it stays busy, is tried
     again up to three times, after waits that double from about a second up to four seconds.
     DurableServer stops the agent only if the last try fails too, since a save it can't make is a
@@ -79,16 +86,32 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
     def ensure_ready(_store), do: :ok
 
     @impl DurableServer.StorageBackend
-    def get_object(store, key, _opts) do
-      case Wardrik.Store.lookup(store, key) do
-        {value, vsn} -> read(store, key, value, vsn)
-        nil -> {:error, :not_found}
+    def get_object(store, key, opts) do
+      store
+      |> lookup_state(key, Keyword.get(opts, :consistent, false))
+      |> read_state(store, key)
+    end
+
+    defp lookup_state(store, key, true), do: Wardrik.Store.lookup_consistent(store, key)
+    defp lookup_state(store, key, false), do: {:ok, Wardrik.Store.lookup(store, key)}
+
+    defp read_state({:ok, {value, vsn}}, store, key), do: read(store, key, value, vsn)
+    defp read_state({:ok, nil}, _store, _key), do: {:error, :not_found}
+    defp read_state({:error, reason}, _store, _key), do: {:error, reason}
+
+    defp read(store, key, value, vsn) do
+      hashes = unique_hashes(value)
+
+      with {:ok, pages} <- read_pages(store, key, hashes) do
+        hashes
+        |> join_pages(value, pages)
+        |> decode(store, key, value, vsn)
       end
     end
 
     # DurableServer takes a state it can't load as never written; try_claim/3 then refuses it.
-    defp read(store, key, value, vsn) do
-      with {:ok, joined} <- join_pages(store, key, value),
+    defp decode(joined, store, key, value, vsn) do
+      with {:ok, joined} <- joined,
            {:ok, body} <- body(joined) do
         {:ok, %{body: body, etag: etag(vsn)}}
       else
@@ -195,8 +218,9 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
       paged = pages(store)
 
       Enum.reduce_while(pages, :ok, fn {hash, items}, :ok ->
-        case Wardrik.Store.put(paged, page_key(key, hash), items) do
+        case Wardrik.Store.put(paged, page_key(key, hash), items, if_vsn: nil) do
           {:ok, _vsn} -> {:cont, :ok}
+          {:error, :conflict} -> {:cont, :ok}
           {:error, reason} -> {:halt, {:error, reason}}
         end
       end)
@@ -229,29 +253,38 @@ if Code.ensure_loaded?(DurableServer.StorageBackend) do
       byte_size(hash) == 64 and not String.contains?(hash, "/")
     end
 
-    defp join_pages(store, key, value) do
-      hashes = unique_hashes(value)
-      pages = read_pages(store, key, hashes)
-
+    defp join_pages(hashes, value, pages) do
       if Enum.all?(hashes, &Map.has_key?(pages, &1)),
         do: {:ok, join(value, pages)},
         else: {:error, "some of the pages it was saved in are missing"}
     end
 
-    defp read_pages(_store, _key, []), do: %{}
+    defp read_pages(_store, _key, []), do: {:ok, %{}}
 
     defp read_pages(store, key, hashes) do
+      paged = pages(store)
       keys = Enum.map(hashes, &page_key(key, &1))
+      found = Wardrik.Store.lookup_many(paged, keys)
 
-      found =
-        store
-        |> pages()
-        |> Wardrik.Store.lookup_many(keys)
+      kept =
+        for hash <- hashes,
+            {items, _vsn} <- [Map.get(found, page_key(key, hash))],
+            into: %{},
+            do: {hash, items}
 
-      for hash <- hashes,
-          {items, _vsn} <- [Map.get(found, page_key(key, hash))],
-          into: %{},
-          do: {hash, items}
+      hashes
+      |> Enum.reject(&Map.has_key?(kept, &1))
+      |> read_lagging_pages(paged, key, kept)
+    end
+
+    defp read_lagging_pages(hashes, paged, key, kept) do
+      Enum.reduce_while(hashes, {:ok, kept}, fn hash, {:ok, pages} ->
+        case Wardrik.Store.lookup_consistent(paged, page_key(key, hash)) do
+          {:ok, {items, _vsn}} -> {:cont, {:ok, Map.put(pages, hash, items)}}
+          {:ok, nil} -> {:cont, {:ok, pages}}
+          {:error, reason} -> {:halt, {:error, reason}}
+        end
+      end)
     end
 
     defp split_pages(value, pages) when is_list(value) and length(value) > @page_size do

@@ -8,6 +8,11 @@ if Code.ensure_loaded?(EKV) do
 
     Keys sit under `wardrik_store/`, so the store can share an EKV instance with other data.
 
+    `lookup/2` reads this node's copy, which can lag behind another node's write.
+    `lookup_consistent/2` asks a majority of the nodes for the key first, and then reads the copy
+    that the answer brought up to date. EKV raises when too few nodes answer, and
+    `lookup_consistent/2` returns that failure as `{:error, reason}`.
+
     EKV refuses an unconditional write or delete over a key once it's written with `:if_vsn`.
     This adapter then reads the key's version and writes over that, so a key takes both kinds
     of writes.
@@ -48,6 +53,16 @@ if Code.ensure_loaded?(EKV) do
 
     @impl Wardrik.Store.Adapter
     def lookup(%{name: name}, path), do: EKV.lookup(name, @root <> path)
+
+    @impl Wardrik.Store.Adapter
+    def lookup_consistent(%{name: name} = config, path) do
+      _value = EKV.get(name, @root <> path, consistent: true)
+      {:ok, lookup(config, path)}
+    rescue
+      error in RuntimeError -> {:error, {:consistent_read_failed, Exception.message(error)}}
+    catch
+      :exit, {:timeout, _call} -> {:error, :timeout}
+    end
 
     @impl Wardrik.Store.Adapter
     def delete(%{name: name} = config, path, opts) do

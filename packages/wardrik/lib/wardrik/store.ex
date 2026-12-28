@@ -132,6 +132,33 @@ defmodule Wardrik.Store do
   end
 
   @doc """
+  Returns `{:ok, {value, vsn}}` for `key` as the store last wrote it, or `{:ok, nil}`.
+
+  `lookup/2` can return a value that another node has already replaced, where the adapter keeps
+  a copy on each node. `lookup_consistent/2` asks the store's nodes instead, so it costs more.
+  If the store can't answer, for example when too few of its nodes are connected, it returns
+  `{:error, reason}`. Where the adapter doesn't implement
+  `c:Wardrik.Store.Adapter.lookup_consistent/2`, every `lookup/2` is already consistent, and
+  `lookup_consistent/2` is a `lookup/2`.
+
+  Raises `Wardrik.Store.UnreadableError` where the scope's format can't read the value.
+  """
+  @spec lookup_consistent(t(), key()) :: {:ok, {term(), vsn()} | nil} | {:error, term()}
+  def lookup_consistent(%__MODULE__{} = store, key) when is_binary(key) do
+    case fetch_consistent(store, path(store, key)) do
+      {:ok, {text, vsn}} -> {:ok, {read(store, key, text), vsn}}
+      {:ok, nil} -> {:ok, nil}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp fetch_consistent(%__MODULE__{adapter: adapter, config: config}, path) do
+    if Code.ensure_loaded?(adapter) and function_exported?(adapter, :lookup_consistent, 2),
+      do: adapter.lookup_consistent(config, path),
+      else: {:ok, adapter.lookup(config, path)}
+  end
+
+  @doc """
   Removes `key`. Returns `:ok`, also when `key` isn't there.
 
   ## Options
