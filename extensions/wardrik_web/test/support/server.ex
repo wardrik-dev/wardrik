@@ -491,7 +491,13 @@ defmodule WardrikWeb.Test.Server do
     "notes/launch.md" =>
       "---\nkind: plan\n---\n# Launch\n\n- [x] Draft\n\nSee [the log](../log.txt) and [docs](https://wardrik.tech).\n\n<script>alert(1)</script>\n",
     "log.txt" => "# not a heading",
-    "data.json" => "{\"a\": 1}"
+    "data.json" => "{\"a\": 1}",
+    "AGENTS.md" => "Conventions of triage"
+  }
+
+  @written %{
+    "log.txt" => "2026-11-12T09:00:00Z",
+    "data.json" => "2026-11-11T09:00:00.250Z"
   }
 
   defp reply("agent.files", _input) do
@@ -892,7 +898,7 @@ defmodule WardrikWeb.Test.Server do
       "version" => "v1",
       "bytes" => byte_size(content),
       "by" => "triage",
-      "at" => "2026-11-10T18:00:00Z",
+      "at" => Map.get(@written, path, "2026-11-10T18:00:00Z"),
       "labels" => []
     }
 

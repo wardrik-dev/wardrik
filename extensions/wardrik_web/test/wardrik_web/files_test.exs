@@ -56,6 +56,19 @@ defmodule WardrikWeb.FilesTest do
     assert has_element?(view, ".document a[href*='file=log.txt']", "the log")
   end
 
+  test "lists AGENTS.md first, then the most recently written files", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @files)
+
+    paths =
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query(".file-list a code")
+      |> Enum.map(&LazyHTML.text/1)
+
+    assert paths == ["AGENTS.md", "log.txt", "data.json", "notes/launch.md"]
+  end
+
   test "shows other files as text", %{conn: conn} do
     {:ok, view, _html} = live(conn, @files <> "&file=log.txt")
     assert has_element?(view, "pre.plain-text", "# not a heading")
