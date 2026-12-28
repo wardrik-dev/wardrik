@@ -16,14 +16,18 @@ module Wardrik
     include Testing
 
     # Asserts that a call to `tool` asks a person to confirm it, with a message that matches `text`
-    # when it's given.
+    # when it's given, and with `phrase` as the phrase the person types when it's given.
+    #
+    #   assert_confirms WipeTool, /can't be undone/, phrase: "DELETE", account: "A1"
     #
     # @param text [Regexp, String, nil]
+    # @param phrase [String, nil]
     # @return [Wardrik::Outcome]
-    def assert_confirms(tool, text = nil, context: {}, **arguments)
+    def assert_confirms(tool, text = nil, phrase: nil, context: {}, **arguments)
       outcome = call_tool(tool, context:, **arguments)
       assert outcome.confirm?, "Expected the call to ask a person to confirm it, but it came to #{outcome.inspect}."
       assert_match text, outcome.message if text
+      assert_equal phrase, outcome.phrase, "Expected the person to type #{phrase.inspect}." if phrase
       outcome
     end
 

@@ -186,7 +186,7 @@ module Wardrik
 
       def build_context(params)
         meta = params["_meta"] || {}
-        ToolCall.new(id: meta["idempotencyKey"], name: params["name"], arguments: params["arguments"] || {}, agent: meta["agent"], run: meta["run"],
+        ToolCall.new(id: meta["idempotencyKey"], name: meta.fetch("tool", params["name"]), arguments: params["arguments"] || {}, agent: meta["agent"], run: meta["run"],
           conversation: meta["conversation"], user: meta["principal"], metadata: read_metadata(meta), confirmed: meta["confirmed"] == true)
       end
 

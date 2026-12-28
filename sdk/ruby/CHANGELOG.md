@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `Wardrik::Policy` serves an app policy: it decides how a person is asked about a call that your
+  app doesn't run, such as a call to an MCP server's tool. It sets the message, makes the person
+  type a phrase, or refuses the call. Map patterns to policy classes with `config.policies`, or
+  call `Wardrik::Client#with_policies`. Agents never get a policy as a tool.
+- `Tool#confirm` takes `phrase:`, which the person must type to approve the call.
+  `Outcome#phrase` holds it, `assert_confirms` takes `phrase:`, and the RSpec matcher
+  `confirm_call` takes `with_phrase`.
+- `ToolCall#name` is the name of the call that an app policy decides.
 - An interrupt's `reason` can be `tool_challenge`. Such an interrupt has `phrase`, the phrase that
   the person types to approve the call, and an approval passes it as `phrase`.
 - A tool that declares some arguments with `parameter` still lists the other keywords of

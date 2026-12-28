@@ -21,7 +21,8 @@ module Wardrik
     # @param tool [Class, Wardrik::Tool] the tool class, or a tool
     # @param confirmed [Boolean] runs the call as it runs after a person approves its Tool#confirm
     # @param context [Hash] what the deployment would set on the call: `:id`, `:agent`,
-    #   `:conversation`, `:run`, `:user` and `:metadata`
+    #   `:conversation`, `:run`, `:user` and `:metadata`. For a Wardrik::Policy, `:name` is the
+    #   held call's name, such as `"crm/delete_subscriber"`.
     # @return [Wardrik::Outcome]
     def call_tool(tool, confirmed: false, context: {}, **arguments)
       instance = tool.is_a?(Class) ? tool.new : tool

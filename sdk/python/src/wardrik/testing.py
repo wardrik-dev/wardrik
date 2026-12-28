@@ -50,7 +50,7 @@ def call_tool(
     The arguments are checked against the function's annotations, then `before` and the function
     run. `confirmed=True` runs the call as it runs after a person approves its `confirm`. `context`
     sets what the server would set on the call: `id`, `agent`, `conversation`, `run`, `user` and
-    `metadata`.
+    `metadata`, and, for an app policy, `name`, the name of the call that it decides.
     """
     return asyncio.run(call_tool_async(function, confirmed=confirmed, context=context, **arguments))
 
@@ -72,6 +72,7 @@ async def call_tool_async(
         run=fields.get("run"),
         idempotency_key=fields["id"],
         id=fields["id"],
+        name=fields.get("name", tool.name),
         conversation=fields.get("conversation"),
         user=fields.get("user"),
         metadata=dict(fields.get("metadata") or {}),

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `wardrik.policy({ name, patterns, input, execute })` serves an app policy: it decides how a
+  person is asked about a call that your app doesn't run, such as a call to an MCP server's tool.
+  It sets the message, makes the person type a phrase, or refuses the call. Agents never get a
+  policy as a tool.
+- `context.confirm(message, { phrase })` asks the person to type `phrase` to approve the call. A
+  `confirm` outcome holds it as `phrase`.
+- `context.name` is the call's name, which in an app policy is the name of the call that the policy
+  decides.
 - An interrupt's `reason` can be `tool_challenge`. Such an interrupt has `phrase`, the phrase that
   the person types to approve the call, and an approval passes it as `phrase`.
 - `wardrik.stop({ timeout })` stops `work` without losing calls. The worker lists no tools, so the

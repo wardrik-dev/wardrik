@@ -34,7 +34,8 @@ module Wardrik
     #   503 with a `Retry-After` header, waiting the seconds it names. 2 by default.
     # @param name [String] this process's name as a tool worker
     # @param default_tools [#call] returns the tool classes that #work offers when it starts, beside
-    #   those added with #tool and #with_tools. Wardrik.client passes `config.tools`.
+    #   those added with #tool and #with_tools. Wardrik.client passes `config.tools` and the
+    #   policies in `config.policies`.
     # @raise [ArgumentError] without a token, or with a token in both the URL and `token:` or `WARDRIK_TOKEN`
     def initialize(url: nil, token: nil, user: nil, timeout: 60, stream_timeout: 300, max_retries: 2, name: "wardrik-ruby", default_tools: -> { [] })
       @url, @token = split_token(url || ENV.fetch("WARDRIK_URL", "http://127.0.0.1:4747"), token || ENV["WARDRIK_TOKEN"])
@@ -165,10 +166,21 @@ module Wardrik
       self
     end
 
+    # Serves app policies: Wardrik::Policy classes, by the pattern of the calls that each one
+    # decides. Agents never get them as tools. See Wardrik::Policy.
+    #
+    #   client.with_tools([LookupOrder]).with_policies("crm/delete_*" => SubscriberDeletion).work
+    #
+    # @param policies [Hash{String => Class}]
+    # @return [Wardrik::Client] the client
+    def with_policies(policies)
+      with_tools(Policy.bind(policies))
+    end
+
     # Answers calls to the tools added with #tool and #with_tools, until #stop or the process stops.
     # The client from Wardrik.client also offers `Wardrik.config.tools`: the classes set with
     # `config.tools`, or else every loaded Wardrik::Tool subclass, which in a Rails app includes the
-    # classes in `app/tools`. Reconnects after a drop. In a Rails app, `bin/tools` and Puma's
+    # classes in `app/tools`. It serves `Wardrik.config.policies` too. Reconnects after a drop. In a Rails app, `bin/tools` and Puma's
     # `plugin :wardrik` call `Wardrik.client.work`.
     #
     # @return [void]

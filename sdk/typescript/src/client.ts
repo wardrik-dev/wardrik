@@ -5,7 +5,7 @@ import { Http } from "./http.ts";
 import { Operations, type Inputs, type OperationId, type Outputs } from "./operations.ts";
 import type { Erasure, PersonalDataLine, WardrikEvent } from "./protocol.ts";
 import { Runner, type CallOptions } from "./runner.ts";
-import { Worker, type HandlerOptions, type ToolDefinition, type WorkOptions } from "./worker.ts";
+import { Worker, type HandlerOptions, type PolicyDefinition, type ToolDefinition, type WorkOptions } from "./worker.ts";
 
 /** This SDK's version. */
 export const version = "0.1.32";
@@ -220,6 +220,42 @@ export class Wardrik extends Operations {
    */
   tool<Input extends StandardSchemaWithJSON>(definition: ToolDefinition<Input>): this {
     this.#worker.add(definition);
+    return this;
+  }
+
+  /**
+   * Serves an app policy for the calls that `patterns` match. An app policy decides how a person is
+   * asked about calls that your app doesn't run, such as the calls to an MCP server's tools.
+   * Agents never get it as a tool. Each pattern names calls as the agent's policy names them, such
+   * as `crm/delete_*`.
+   *
+   * ```ts
+   * wardrik.policy({
+   *   name: "subscriber_deletion",
+   *   patterns: ["crm/delete_subscriber"],
+   *   input: z.object({ subscriber_ids: z.array(z.number()) }),
+   *   execute: ({ subscriber_ids }, context) => {
+   *     if (subscriber_ids.length > 1)
+   *       context.confirm(`You are about to delete ${subscriber_ids.length} subscribers. Are you sure?`, { phrase: "DO IT!" });
+   *   },
+   * });
+   * ```
+   *
+   * When the agent's policy holds a matching call for a person, Wardrik calls `execute` with the
+   * held call's arguments, and `context.name` is the held call's name. `execute` answers as a tool
+   * does:
+   *
+   * 1. `context.confirm(message)` sets what the person reads. With `phrase`, the person must type
+   *    the phrase.
+   * 2. `context.deny(reason)` refuses the call. The model reads the reason.
+   * 3. Anything else, such as returning, keeps the ask that the agent's policy set.
+   *
+   * An app policy can't let a call run. If no worker that serves it answers, the person gets the
+   * plain ask, and a refusal is lost. Put a limit that must always hold in the agent's policy,
+   * under `deny`. Throws a `TypeError` without a pattern.
+   */
+  policy<Input extends StandardSchemaWithJSON>(definition: PolicyDefinition<Input>): this {
+    this.#worker.addPolicy(definition);
     return this;
   }
 

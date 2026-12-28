@@ -1,6 +1,12 @@
 <div class="interrupt">
   <p><%= interrupt.message %></p>
   <pre><%= JSON.pretty_generate(interrupt.arguments.to_h) %></pre>
-  <%= button_to "Approve", approve_conversation_interrupt_path(conversation, interrupt.id) %>
+  <%= form_with url: approve_conversation_interrupt_path(conversation, interrupt.id) do |form| %>
+    <% if interrupt[:phrase] %>
+      <%= form.label :phrase, "Type #{interrupt[:phrase]} to approve" %>
+      <%= form.text_field :phrase, required: true, autocomplete: "off" %>
+    <% end %>
+    <%= form.submit "Approve" %>
+  <% end %>
   <%= button_to "Deny", deny_conversation_interrupt_path(conversation, interrupt.id), class: "deny" %>
 </div>

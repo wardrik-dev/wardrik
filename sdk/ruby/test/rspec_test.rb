@@ -28,6 +28,21 @@ class RSpecTest < Minitest::Test
     expect(RefundTool).not_to confirm_call(order_id: "A1", amount: 20)
   end
 
+  def test_matches_the_phrase_a_confirmation_asks_for
+    wipe = Class.new(Wardrik::Tool) do
+      def self.name = "WipeTool"
+      description "Wipes an account"
+
+      def execute(account:)
+        confirm "Wipe #{account}? This can't be undone.", phrase: "WIPE"
+      end
+    end
+
+    expect(wipe).to confirm_call(account: "A1").with_phrase("WIPE")
+    expect(wipe).not_to confirm_call(account: "A1").with_phrase("DELETE")
+    expect(RefundTool).not_to confirm_call(order_id: "A1", amount: 600).with_phrase("WIPE")
+  end
+
   def test_matches_a_denial_with_its_reason
     expect(RefundTool).to deny_call(order_id: "A1", amount: 6_000).with_reason(/aren't allowed/)
     expect(call_tool(RefundTool, order_id: "A1", amount: 6_000)).to deny_call

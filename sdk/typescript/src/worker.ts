@@ -16,6 +16,11 @@ import type { Http } from "./http.ts";
 export interface ToolContext {
   /** The call's ID. It stays the same when the call runs again, such as after a confirmation. */
   id: string | undefined;
+  /**
+   * The call's name: the tool's own name, or, in an app policy, the name of the call that the
+   * policy decides, such as `crm/delete_subscriber`.
+   */
+  name: string | undefined;
   /** The calling agent's ID. Set by Wardrik, never by the model. */
   agent: string | undefined;
   /** The conversation the call is part of, or `undefined` for the agent's main conversation. */
@@ -52,8 +57,11 @@ export interface ToolContext {
    * the call runs again with `confirmed` set, and `confirm` returns. If they deny, the model reads
    * their reason. Code before `confirm` runs on both runs, so call it before the tool changes
    * anything.
+   *
+   * Pass `phrase` for a call that can't be undone. The person must type the phrase to approve the
+   * call, and every surface that approves calls asks for it.
    */
-  confirm(message: string): void;
+  confirm(message: string, options?: { phrase?: string }): void;
   /**
    * Labels the call's result, such as `"outside"` for content from strangers: an email body, a web
    * page or a file that someone uploaded. After a result labelled `"outside"`, the agent's gated
@@ -66,7 +74,7 @@ export interface ToolContext {
 type Ending =
   | { status: "ok"; value: unknown }
   | { status: "denied"; reason: string }
-  | { status: "confirm"; message: string }
+  | { status: "confirm"; message: string; phrase?: string }
   | { status: "failed"; error: string };
 
 /** What a tool's call came to: what `callTool` returns, and what a worker answers with. */
@@ -142,11 +150,48 @@ interface ToolFields<Input extends StandardSchemaWithJSON> {
   before?: ReadonlyArray<(args: StandardSchemaWithJSON.InferOutput<Input>, context: ToolContext) => void | Promise<void>>;
 }
 
+/**
+ * An app policy: it decides how a person is asked about calls that your app doesn't run, such as
+ * the calls to an MCP server's tools. Agents never get it as a tool.
+ */
+export interface PolicyDefinition<Input extends StandardSchemaWithJSON = StandardSchemaWithJSON> {
+  /** The policy's name, unique among the worker's tools and policies. */
+  name: string;
+  /**
+   * The patterns of the calls that the policy decides, as the agent's policy names them, such as
+   * `crm/delete_*`.
+   */
+  patterns: readonly string[];
+  /** What the policy decides. Agents never read it. */
+  description?: string;
+  /**
+   * The schema of the held call's arguments that the policy reads, such as `z.object({ … })`. The
+   * policy gets every argument of the held call, so use a schema that drops the arguments it
+   * doesn't name, as `z.object` does. A schema that refuses them refuses the call.
+   */
+  input: Input;
+  /** Functions that run before `execute`, as for a tool. */
+  before?: ToolFields<Input>["before"];
+  /**
+   * Decides the held call. `context.confirm` sets what the person reads, and with `phrase` the
+   * person must type the phrase. `context.deny` refuses the call. Anything else keeps the ask that
+   * the agent's policy set. A thrown error refuses the call.
+   */
+  execute: Execute<Input>;
+}
+
 /** The parts of a call that Wardrik sets, as a test gives them to `callTool`. */
-export type ToolCallFields = Partial<Pick<ToolContext, "id" | "agent" | "conversation" | "run" | "user" | "metadata">>;
+export type ToolCallFields = Partial<Pick<ToolContext, "id" | "name" | "agent" | "conversation" | "run" | "user" | "metadata">>;
 
 class Denial extends Error {}
-class Confirmation extends Error {}
+class Confirmation extends Error {
+  readonly phrase: string | undefined;
+
+  constructor(message: string, phrase: string | undefined) {
+    super(message);
+    this.phrase = phrase;
+  }
+}
 
 /** @internal A tool's context, and the cost its call reported. */
 export function buildContext(
@@ -156,6 +201,7 @@ export function buildContext(
   const labels = new Set<string>();
   const context: ToolContext = {
     id: fields.id,
+    name: fields.name,
     agent: fields.agent,
     conversation: fields.conversation,
     run: fields.run,
@@ -171,8 +217,8 @@ export function buildContext(
     deny(reason: string): never {
       throw new Denial(reason);
     },
-    confirm(message: string) {
-      if (!fields.confirmed) throw new Confirmation(message);
+    confirm(message: string, options: { phrase?: string } = {}) {
+      if (!fields.confirmed) throw new Confirmation(message, options.phrase);
     },
     label(name: string) {
       labels.add(name);
@@ -204,11 +250,14 @@ async function finish(tool: ToolDefinition<any>, args: unknown, context: ToolCon
     return { status: "ok", value: await readExecute(tool)(args, context) };
   } catch (error) {
     if (error instanceof Denial) return { status: "denied", reason: error.message };
-    if (error instanceof Confirmation) return { status: "confirm", message: error.message };
+    if (error instanceof Confirmation) return confirmEnding(error);
     return { status: "failed", error: error instanceof Error ? error.message : String(error) };
   }
 }
 
+function confirmEnding({ message, phrase }: Confirmation): Ending {
+  return phrase === undefined ? { status: "confirm", message } : { status: "confirm", message, phrase };
+}
 
 /** Options for `work`. */
 export interface WorkOptions {
@@ -276,11 +325,14 @@ function encodeEnding(outcome: Ending): CallToolResult {
     case "failed":
       return refused(outcome.error);
     case "confirm":
-      return { ...refused(outcome.message), _meta: { confirmation: outcome.message } };
+      return { ...refused(outcome.message), _meta: { confirmation: outcome.message, ...pick("phrase", outcome.phrase) } };
   }
 }
 
 const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
+
+const pick = <Key extends string, Value>(key: Key, value: Value | undefined): Partial<Record<Key, Value>> =>
+  value === undefined ? {} : ({ [key]: value } as Record<Key, Value>);
 
 /** Options for `handler`. */
 export interface HandlerOptions {
@@ -294,7 +346,7 @@ export interface HandlerOptions {
 
 /** The tools this process offers, and the socket it offers them over. */
 export class Worker {
-  readonly #tools = new Map<string, ToolDefinition<any>>();
+  readonly #tools = new Map<string, Offer>();
   readonly #name: string;
   readonly #version: string;
   #connection: Connection | undefined;
@@ -308,10 +360,22 @@ export class Worker {
   /** Adds `tool`, replacing any of the same name. Offers it on an open socket too. */
   add<Input extends StandardSchemaWithJSON>(tool: ToolDefinition<Input>): void {
     readExecute(tool);
-    const replaced = this.#tools.has(tool.name);
-    this.#tools.set(tool.name, tool);
+    this.#offer({ tool, meta: {} });
+  }
 
-    if (this.#connection && !replaced) this.#connection.session.offer(this.#register(this.#connection.session.server, tool));
+  /** Adds an app policy, replacing any tool of the same name. Serves it on an open socket too. */
+  addPolicy<Input extends StandardSchemaWithJSON>(policy: PolicyDefinition<Input>): void {
+    if (policy.patterns.length === 0) throw new TypeError(`The policy ${policy.name} needs at least one pattern of the calls it decides.`);
+    const description = policy.description ?? `Decides how a person is asked about ${policy.patterns.join(", ")}.`;
+    const { name, input, execute, before = [] } = policy;
+    this.#offer({ tool: { name, description, input, execute, before }, meta: { policy: [...policy.patterns] } });
+  }
+
+  #offer(offer: Offer): void {
+    const replaced = this.#tools.has(offer.tool.name);
+    this.#tools.set(offer.tool.name, offer);
+
+    if (this.#connection && !replaced) this.#connection.session.offer(this.#register(this.#connection.session.server, offer));
   }
 
   /**
@@ -414,7 +478,7 @@ export class Worker {
     return session;
   }
 
-  #register(server: McpServer, tool: ToolDefinition<any>): RegisteredTool {
+  #register(server: McpServer, { tool, meta: offered }: Offer): RegisteredTool {
     const annotations = {
       ...(tool.idempotent === undefined ? {} : { idempotentHint: tool.idempotent }),
       ...(tool.readOnly === undefined ? {} : { readOnlyHint: tool.readOnly }),
@@ -428,13 +492,14 @@ export class Worker {
         ...(tool.description === undefined ? {} : { description: tool.description }),
         inputSchema: tool.input,
         annotations,
-        ...describeLimits(tool),
+        ...describeMeta(tool, offered),
       },
       async (args: unknown, ctx: ServerContext) => {
         const meta = ctx.mcpReq._meta ?? {};
         const metadata = meta["metadata"];
         const built = buildContext({
           id: text(meta["idempotencyKey"]),
+          name: text(meta["tool"]) ?? tool.name,
           agent: text(meta["agent"]),
           conversation: text(meta["conversation"]),
           run: text(meta["run"]),
@@ -730,10 +795,17 @@ function reply(message: unknown, status: number): Response {
   return new Response(JSON.stringify(message), { status, headers: { "content-type": "application/json" } });
 }
 
-function describeLimits(tool: ToolDefinition<any>): { _meta?: Record<string, number> } {
+/** A tool or an app policy, and the `_meta` it is listed with besides its limits. */
+interface Offer {
+  tool: ToolDefinition<any>;
+  meta: Record<string, unknown>;
+}
+
+function describeMeta(tool: ToolDefinition<any>, meta: Record<string, unknown>): { _meta?: Record<string, unknown> } {
   const given = {
     ...(tool.timeout === undefined ? {} : { timeoutMs: tool.timeout }),
     ...(tool.maxResultBytes === undefined ? {} : { maxResultBytes: tool.maxResultBytes }),
+    ...meta,
   };
 
   return Object.keys(given).length === 0 ? {} : { _meta: given };

@@ -413,14 +413,19 @@ module Wardrik
       # The tool classes that are loaded and can be offered: named, still the class that their name
       # names, and with an `execute` of their own or inherited from a tool that has one. A class
       # that a Rails app reloaded away keeps its name until it is garbage collected, so its name
-      # names the new class instead.
+      # names the new class instead. Wardrik::Policy and its subclasses are never offered as tools.
       #
       # @api private
       def offerable
-        subclasses.flat_map { |klass| [klass, *klass.offerable] }
+        subclasses.flat_map(&:list_offerable)
           .select { |klass| current?(klass) && klass.instance_method(:execute).owner != Tool }
           .uniq
       end
+
+      # The class and its subclasses, as ::offerable reads them.
+      #
+      # @api private
+      def list_offerable = [self, *subclasses.flat_map(&:list_offerable)]
 
       private
 
@@ -522,10 +527,16 @@ module Wardrik
     #
     #   confirm "Refund $#{amount} on #{order_id}?" if amount > 500
     #
+    # Pass `phrase:` for a call that can't be undone. The person must type the phrase to approve
+    # the call, and every surface that approves calls asks for it.
+    #
+    #   confirm "Delete #{ids.size} contacts? This can't be undone.", phrase: "DELETE" if ids.size > 100
+    #
     # @param message [String]
+    # @param phrase [String, nil] what the person types to approve the call
     # @return [nil]
-    def confirm(message)
-      throw HALT, Halt.new(Outcome.confirm(message.to_s)) unless context&.confirmed?
+    def confirm(message, phrase: nil)
+      throw HALT, Halt.new(Outcome.confirm(message.to_s, phrase: phrase&.to_s)) unless context&.confirmed?
     end
 
     # Labels the call's result, such as `"outside"` for content from strangers: an email body, a
@@ -552,7 +563,8 @@ module Wardrik
 
     # Runs the tool with keyword arguments, after checking them against `execute`, with its hooks.
     # Returns `{error: "Invalid tool arguments: ..."}` when they don't fit, `{error: reason}` for a
-    # denied call, and `{confirmation: message}` for a call that waits for a person. Exceptions
+    # denied call, and `{confirmation: message}` for a call that waits for a person, with `phrase:`
+    # when the person must type a phrase. Exceptions
     # reach you. Pass `tool_call:` to set #context. To test a tool, see Wardrik::Testing.
     #
     #   LookupOrder.new.call(number: "R1042")
@@ -562,7 +574,7 @@ module Wardrik
     def call(tool_call: nil, **arguments)
       outcome = perform(arguments, tool_call || ToolCall.new(name:, arguments:))
       return outcome.value if outcome.ok?
-      return {confirmation: outcome.message} if outcome.confirm?
+      return {confirmation: outcome.message, phrase: outcome.phrase}.compact if outcome.confirm?
 
       {error: outcome.reason || outcome.error}
     end

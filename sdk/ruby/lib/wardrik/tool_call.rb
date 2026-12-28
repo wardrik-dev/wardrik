@@ -11,7 +11,8 @@ module Wardrik
     #   also the call's idempotency key.
     attr_reader :id
 
-    # @return [String] the tool's name
+    # @return [String] the tool's name, or, in a Wardrik::Policy, the name of the call that it decides,
+    #   such as "crm/delete_subscriber"
     attr_reader :name
 
     # @return [Hash{String => Object}] the arguments the model gave

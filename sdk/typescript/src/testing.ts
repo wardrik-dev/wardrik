@@ -7,7 +7,10 @@ export type { ToolCallFields, ToolOutcome } from "./worker.ts";
 export interface CallToolOptions {
   /** Runs the call as it runs after a person approves its `confirm`. Defaults to `false`. */
   confirmed?: boolean | undefined;
-  /** What Wardrik would set on the call, such as `user` and `metadata`. */
+  /**
+   * What Wardrik would set on the call, such as `user` and `metadata`. For an app policy, `name` is
+   * the name of the call that it decides.
+   */
   context?: ToolCallFields | undefined;
   signal?: AbortSignal | undefined;
 }
@@ -39,7 +42,7 @@ export async function callTool<Input extends StandardSchemaWithJSON>(
   if (checked.issues)
     return { status: "failed", error: checked.issues.map((issue) => issue.message).join("\n"), labels: [] };
 
-  const fields = { id: "call_test", ...options.context };
+  const fields = { id: "call_test", name: tool.name, ...options.context };
   const signal = options.signal ?? new AbortController().signal;
   const built = buildContext({ ...fields, confirmed: options.confirmed ?? false, signal });
   return runTool(tool, checked.value, built);

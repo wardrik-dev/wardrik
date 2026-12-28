@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `Wardrik.policy` and `AsyncWardrik.policy` serve the decorated function as an app policy: it
+  decides how a person is asked about a call that your app doesn't run, such as a call to an MCP
+  server's tool. It sets the message, makes the person type a phrase, or refuses the call. Agents
+  never get a policy as a tool.
+- `ToolContext.confirm` takes `phrase`, which the person must type to approve the call.
+  `ConfirmOutcome.phrase` holds it.
+- `ToolContext.name` is the call's name, which in an app policy is the name of the call that the
+  policy decides.
 - An interrupt's `reason` can be `tool_challenge`. Such an interrupt has `phrase`, the phrase that
   the person types to approve the call, and an approval passes it as `phrase`.
 - `Wardrik.stop(timeout=25)` and `AsyncWardrik.stop(timeout=25)` stop `work` without losing calls.
