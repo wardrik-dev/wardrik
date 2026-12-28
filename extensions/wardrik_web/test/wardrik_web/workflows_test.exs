@@ -235,6 +235,23 @@ defmodule WardrikWeb.WorkflowsTest do
     refute has_element?(view, ".run-job pre", "1 test, 1 failure")
   end
 
+  test "lists the run's jobs beside the graph, and opens the job pressed in the list", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue&run=wfr_1")
+
+    assert has_element?(view, "#run-graph[phx-hook=Zoom] .graph-tools [data-zoom=fit]")
+    assert has_element?(view, "#run-job-list .run-job-link.on", "test")
+
+    view
+    |> element("#run-job-list .run-job-link", "Build the app")
+    |> render_click()
+
+    assert has_element?(view, "#run-job-list .run-job-link.on", "Build the app")
+    assert has_element?(view, ".run-node.open", "Build the app")
+    assert has_element?(view, ".run-job pre", "built")
+  end
+
   test "shows how the workflow's last runs went, under the graph and on each box", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue&run=wfr_1")
 

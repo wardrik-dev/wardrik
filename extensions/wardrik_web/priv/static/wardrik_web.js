@@ -226,6 +226,52 @@
         if (changed) this.select.dispatchEvent(new Event("input", { bubbles: true }))
       }
     },
+    // Zooms a workflow's graph. A graph wider than its view starts zoomed out to fit, but no smaller
+    // than its text stays readable; the view scrolls to show the rest. The buttons
+    // with data-zoom zoom in, out, or fit the graph again; Ctrl and the wheel zoom too. Dragging the
+    // background scrolls the view. The zoom stays when the page updates the graph.
+    Zoom: {
+      mounted() {
+        this.view = this.el.querySelector(".graph-view")
+        this.box = this.el.querySelector(".graph-zoom")
+        const plane = () => this.box.firstElementChild
+        const set = (zoom) => {
+          this.zoom = Math.min(2, Math.max(0.3, zoom))
+          this.box.style.zoom = this.zoom
+        }
+        const fit = () => set(Math.min(1, this.view.clientWidth / plane().offsetWidth))
+        fit()
+        set(Math.max(0.6, this.zoom))
+        this.el.addEventListener("click", (e) => {
+          const button = e.target.closest("[data-zoom]")
+          if (!button) return
+          const how = button.dataset.zoom
+          if (how === "fit") fit()
+          else set(this.zoom * (how === "in" ? 1.25 : 0.8))
+        })
+        this.view.addEventListener("wheel", (e) => {
+          if (!e.ctrlKey) return
+          e.preventDefault()
+          set(this.zoom * (e.deltaY < 0 ? 1.1 : 0.9))
+        }, { passive: false })
+        this.view.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 || e.target.closest("button, a")) return
+          const start = { x: e.clientX, y: e.clientY, left: this.view.scrollLeft, top: this.view.scrollTop }
+          this.view.classList.add("dragging")
+          const move = (m) => {
+            this.view.scrollLeft = start.left - (m.clientX - start.x)
+            this.view.scrollTop = start.top - (m.clientY - start.y)
+          }
+          const end = () => {
+            this.view.classList.remove("dragging")
+            window.removeEventListener("pointermove", move)
+            window.removeEventListener("pointerup", end)
+          }
+          window.addEventListener("pointermove", move)
+          window.addEventListener("pointerup", end)
+        })
+      }
+    },
     // Counts the time since data-since, as 0:42 or 1:05:09.
     Elapsed: {
       mounted() {

@@ -606,8 +606,8 @@ defmodule WardrikWeb.WorkflowsLive do
       </:actions>
     </.head>
     <.problems problems={@problems} />
-    <div class="policies workflows">
-      <div class="card owner-list">
+    <div class={["policies workflows", @run && "run-open"]}>
+      <div :if={!@run} class="card owner-list">
         <nav
           :for={section <- @sections}
           id={"workflows-" <> Owners.name_id(section)}
@@ -911,10 +911,34 @@ defmodule WardrikWeb.WorkflowsLive do
           </button>
         </div>
       </div>
-      <div class="card">
-        <div class="body run-jobs">
-          <RunGraph.graph jobs={@run["jobs"]} open={@job} now={@now} stats={@stats} />
-          <.run_job :for={job <- @run["jobs"]} :if={job["id"] == @job} job={job} />
+      <div class="run-body">
+        <nav id="run-job-list" class="card run-job-list" aria-label="The run's jobs">
+          <span class="title">Jobs</span>
+          <button
+            :for={job <- @run["jobs"]}
+            id={"run-job-" <> job["id"]}
+            type="button"
+            class={["run-job-link", job["status"], job["id"] == @job && "on"]}
+            phx-click="job"
+            phx-value-id={job["id"]}
+            aria-pressed={to_string(job["id"] == @job)}
+          >
+            <span class="dot" aria-hidden="true"></span>
+            <span class="text">{job["name"] || job["id"]}</span>
+            <span class="sub">{RunGraph.last(job, @now)}</span>
+          </button>
+        </nav>
+        <div class="run-main">
+          <div class="card">
+            <div class="body">
+              <RunGraph.graph jobs={@run["jobs"]} open={@job} now={@now} stats={@stats} />
+            </div>
+          </div>
+          <div class="card">
+            <div class="body run-jobs">
+              <.run_job :for={job <- @run["jobs"]} :if={job["id"] == @job} job={job} />
+            </div>
+          </div>
         </div>
       </div>
     </section>
