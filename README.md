@@ -103,7 +103,7 @@ has an OpenAPI description at `/v1/openapi.json`.
 - [Choose a machine](https://docs.wardrik.tech/run/size-a-machine/), with measured numbers
 - [Run a cluster](https://docs.wardrik.tech/run/cluster/)
 
-[Wardrik Cloud](https://cloud.wardrik.tech) is managed Wardrik. It's in closed beta.
+[Wardrik Cloud](https://cloud.wardrik.tech) is managed Wardrik.
 
 ## Embed it in an Elixir app
 
