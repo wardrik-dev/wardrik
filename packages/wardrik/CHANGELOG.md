@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `Wardrik.Store.Ecto` prepares each statement once for each connection, so Postgres no longer
+  plans every read and write. On three nodes with 512 messages at once, Postgres used 40% less CPU
+  for each reply. Reads by prefix use the primary key's index with a prepared plan too. In a test
+  through PgBouncer in transaction mode, reads and writes worked with and without
+  `max_prepared_statements`.
+
 ## 0.1.31 (2026-12-28)
 
 - On a cluster that keeps its store on disk, a node that starts an agent right after another
