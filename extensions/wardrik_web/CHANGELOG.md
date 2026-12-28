@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.31 (2026-12-28)
+
 - The Workflows page opens for a daemon that runs the previous release, such as while a host
   upgrades its daemons. The page leaves out the job graph, run titles and secret checks that the
   daemon doesn't send, and shows each run's ID in place of its title.

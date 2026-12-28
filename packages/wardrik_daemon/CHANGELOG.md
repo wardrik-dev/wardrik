@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.45 (2026-12-28)
+
+- The dashboard's Workflows page opens while a host still runs the previous release of the daemon,
+  such as during an upgrade. See wardrik_web 0.1.31.
+- The files beside an agent's page and on the dashboard's Knowledge page list AGENTS.md first, then
+  the other files, the most recently written first. See wardrik_web 0.1.31.
+
 ## 0.1.44 (2026-12-28)
 
 - `config.yaml`'s `agents: {max: n}` limits how many agents the deployment can define. Making an
