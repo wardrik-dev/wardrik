@@ -3,6 +3,7 @@ defmodule WardrikWeb.NodesLive do
   use Phoenix.LiveView
 
   import WardrikWeb.Components
+  import WardrikWeb.SectionCard
 
   alias WardrikWeb.PageChat
 
@@ -229,7 +230,7 @@ defmodule WardrikWeb.NodesLive do
   end
 
   # Process groups by application, the busiest first.
-  defp applications(node) do
+  defp list_applications(node) do
     (node["process_groups"] || [])
     |> Enum.group_by(& &1["application"])
     |> Enum.map(fn {application, modules} ->
@@ -254,29 +255,26 @@ defmodule WardrikWeb.NodesLive do
       else: beam
   end
 
-  attr :app, :map, required: true
+  attr :id, :string, required: true, doc: "The start of each section's ID."
+  attr :apps, :list, required: true
 
-  defp application(assigns) do
+  defp applications(assigns) do
     ~H"""
-    <details class="app">
-      <summary>
-        <span>{@app.name}</span>
-        <span class="num">{number(@app.processes)} {plural(@app.processes, "process", "processes")}</span>
-        <span class="num">{bytes(@app.memory)}</span>
-      </summary>
-      <div class="mods">
-        <%= for module <- @app.modules do %>
-          <code>{module["module"]}</code>
-          <span class="num">{number(module["processes"])}</span>
-          <span class="num">{bytes(module["memory_bytes"])}</span>
-        <% end %>
-      </div>
-    </details>
+    <.section
+      :for={app <- @apps}
+      id={"#{@id}-#{app.name}"}
+      label={app.name}
+      count={app.processes}
+      about={bytes(app.memory)}
+    >
+      <.section_table id={"#{@id}-#{app.name}-modules"} rows={app.modules} even>
+        <:col :let={module} label="Module"><code>{module["module"]}</code></:col>
+        <:col :let={module} label="Processes" numeric>{number(module["processes"])}</:col>
+        <:col :let={module} label="Memory" numeric>{bytes(module["memory_bytes"])}</:col>
+      </.section_table>
+    </.section>
     """
   end
-
-  defp plural(1, one, _many), do: one
-  defp plural(_count, _one, many), do: many
 
   @impl true
   def render(assigns) do
@@ -496,13 +494,23 @@ defmodule WardrikWeb.NodesLive do
         <h3 class="section" style="margin-top: 20px">
           What runs on this node<.tip text="Processes grouped by the application whose code they run. Each running agent adds one process, and one more for each turn or tool call in progress. Sleeping agents add none." />
         </h3>
-        <div class="groups">
-          <.application :for={app <- Enum.take(applications(node), @applications_shown)} app={app} />
-          <details :if={length(applications(node)) > @applications_shown} class="group">
-            <summary>{length(applications(node)) - @applications_shown} more applications</summary>
-            <.application :for={app <- Enum.drop(applications(node), @applications_shown)} app={app} />
-          </details>
-        </div>
+        <.section_card id={"apps-" <> node["name"]} class="flat">
+          <.applications
+            id={"app-" <> node["name"]}
+            apps={Enum.take(list_applications(node), @applications_shown)}
+          />
+          <.section
+            :if={length(list_applications(node)) > @applications_shown}
+            id={"more-apps-" <> node["name"]}
+            label="More applications"
+            count={length(list_applications(node)) - @applications_shown}
+          >
+            <.applications
+              id={"app-" <> node["name"]}
+              apps={Enum.drop(list_applications(node), @applications_shown)}
+            />
+          </.section>
+        </.section_card>
       </div>
     </section>
 

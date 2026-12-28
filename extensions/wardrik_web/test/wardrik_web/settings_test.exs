@@ -39,12 +39,14 @@ defmodule WardrikWeb.SettingsTest do
     assert html =~ "Set in configuration"
     refute has_element?(view, "#owner-picker")
 
-    assert has_element?(view, "#settings-me .owner-heading", "Only you. None yet.")
-    assert has_element?(view, "#settings-org-acme .owner-heading", "Everyone in acme")
-    assert has_element?(view, "#settings-org-acme td", "https://crm.test/mcp")
-    assert has_element?(view, "#settings-deployment .owner-heading", "Every agent in this")
-    assert has_element?(view, "#settings-deployment code", "search")
-    refute has_element?(view, "#settings-org-acme code", "search")
+    assert has_element?(view, "#servers-me summary", "Only you")
+    assert has_element?(view, "#servers-me .section-count", "0")
+    assert has_element?(view, "#servers-me .section-empty", "None yet.")
+    assert has_element?(view, "#servers-org-acme summary", "Everyone in acme")
+    assert has_element?(view, "#servers-org-acme td", "https://crm.test/mcp")
+    assert has_element?(view, "#servers-deployment summary", "Every agent in this")
+    assert has_element?(view, "#servers-deployment code", "search")
+    refute has_element?(view, "#servers-org-acme code", "search")
 
     assert has_element?(view, "button[phx-click=remove][phx-value-name=crm]")
     assert has_element?(view, "button[phx-click=open][phx-value-name=crm]", "Edit")
@@ -82,7 +84,7 @@ defmodule WardrikWeb.SettingsTest do
 
     assert html =~ "Saved jira."
     refute html =~ "That name is taken."
-    assert has_element?(view, "#settings-me td", "https://jira.test")
+    assert has_element?(view, "#servers-me td", "https://jira.test")
 
     html =
       view
@@ -103,7 +105,7 @@ defmodule WardrikWeb.SettingsTest do
     |> form("#settings-form", %{"name" => "wiki", "owner" => "acme"})
     |> render_submit()
 
-    assert has_element?(view, "#settings-org-acme code", "wiki")
+    assert has_element?(view, "#servers-org-acme code", "wiki")
   end
 
   test "fills the form from a starter, and tests what it saves", %{conn: conn} do

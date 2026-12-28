@@ -3,6 +3,7 @@ defmodule WardrikWeb.OperationsLive do
   use Phoenix.LiveView
 
   import WardrikWeb.Components
+  import WardrikWeb.SectionCard
 
   alias WardrikWeb.Operations
 
@@ -59,50 +60,63 @@ defmodule WardrikWeb.OperationsLive do
       />
     </form>
 
-    <.group
-      :for={{subject, operations} <- @people}
-      subject={subject}
-      operations={operations}
-      dashboard={@dashboard}
-    />
-    <div :if={@people == [] and @inbound == []} class="card empty">No operation matches.</div>
-
-    <details :if={@inbound != []} class="inbound" open={@query != ""}>
-      <summary>
-        <b>Called by webhooks and chat apps</b>
-        <span class="sub">Running one here sends a request as if it came from that service.</span>
-      </summary>
+    <.section_card :if={@people != []} id="operations">
       <.group
-        :for={{subject, operations} <- @inbound}
+        :for={{subject, operations} <- @people}
+        id={"operations-" <> subject}
         subject={subject}
         operations={operations}
         dashboard={@dashboard}
+        open
       />
-    </details>
+    </.section_card>
+    <div :if={@people == [] and @inbound == []} class="card empty">No operation matches.</div>
+
+    <.section_card
+      :if={@inbound != []}
+      id="inbound-operations"
+      title="Called by webhooks and chat apps"
+    >
+      <:facts>Running one here sends a request as if it came from that service.</:facts>
+      <.group
+        :for={{subject, operations} <- @inbound}
+        id={name_inbound(@query) <> subject}
+        subject={subject}
+        operations={operations}
+        dashboard={@dashboard}
+        open={@query != ""}
+      />
+    </.section_card>
     """
   end
 
+  defp name_inbound(""), do: "inbound-"
+  defp name_inbound(_query), do: "found-inbound-"
+
+  attr :id, :string, required: true
   attr :subject, :string, required: true
   attr :operations, :list, required: true
   attr :dashboard, :any, required: true
+  attr :open, :boolean, required: true
 
   defp group(assigns) do
     ~H"""
-    <section>
-      <h2 class="group-title">{@subject}</h2>
-      <div class="ops">
-        <.link
-          :for={operation <- @operations}
-          class="op"
-          navigate={WardrikWeb.path(@dashboard, ["operations", operation.id])}
-        >
-          <div class="id">
-            {operation.id}<span class={["tag", operation.effect]}>{operation.effect}</span>
-          </div>
-          <div class="sum">{operation.summary}</div>
-        </.link>
-      </div>
-    </section>
+    <.section id={@id} label={@subject} count={length(@operations)} open={@open}>
+      <.section_table id={@id <> "-rows"} rows={@operations} even>
+        <:col :let={operation} label="Operation">
+          <.link
+            class="section-name"
+            navigate={WardrikWeb.path(@dashboard, ["operations", operation.id])}
+          >
+            <code>{operation.id}</code>
+          </.link>
+        </:col>
+        <:col :let={operation} label="What it does">{operation.summary}</:col>
+        <:col :let={operation} label="Effect" numeric>
+          <span class={["tag", operation.effect]}>{operation.effect}</span>
+        </:col>
+      </.section_table>
+    </.section>
     """
   end
 end

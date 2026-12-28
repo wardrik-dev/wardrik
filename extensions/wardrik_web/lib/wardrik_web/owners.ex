@@ -68,6 +68,11 @@ defmodule WardrikWeb.Owners do
   def name(person, person, _names), do: "Me"
   def name(org, _person, names), do: Map.get(names, org, org)
 
+  @doc "Returns the section's name, or `page` for a section whose items have no owner."
+  @spec label(OwnerSection.t(), String.t()) :: String.t()
+  def label(%OwnerSection{owner: nil}, page), do: page
+  def label(%OwnerSection{name: name}, _page), do: name
+
   @doc "Returns a word for `section` that page IDs can hold: `me`, `deployment`, or `org-` and the org."
   @spec name_id(OwnerSection.t()) :: String.t()
   def name_id(%OwnerSection{owner: nil}), do: "all"

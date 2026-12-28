@@ -16,8 +16,8 @@ defmodule WardrikWeb.RunGraphTest do
     assert Map.new(nodes, &{&1.job["id"], {&1.x, &1.y}}) == %{
              "a" => {0, 0},
              "b" => {0, 100},
-             "c" => {236, 0},
-             "d" => {472, 0}
+             "c" => {268, 0},
+             "d" => {536, 0}
            }
 
     assert [_one, _two, _three] = edges

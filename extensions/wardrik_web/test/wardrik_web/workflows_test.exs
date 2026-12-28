@@ -43,15 +43,17 @@ defmodule WardrikWeb.WorkflowsTest do
 
     assert html =~ "fix-issue"
     assert html =~ "nightly"
-    assert html =~ ~s(<span class="sub">config</span>)
-    assert html =~ "Choose a workflow to read, run or edit it"
+    assert has_element?(view, "#workflow-rows-deployment tr", "config")
+    assert has_element?(view, "#workflow-rows-deployment tr", "webhook")
+    assert has_element?(view, "#workflow-rows-org-acme tr", "test")
+    refute has_element?(view, "#workflow-form")
     assert has_element?(view, "a.nav:not(.off)", "Workflows")
   end
 
   test "opens a workflow as YAML, checks edits and saves them", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
 
-    assert html =~ "&#39;on&#39;:\n  workflow_dispatch:"
+    assert html =~ "on:\n  workflow_dispatch:"
     assert html =~ "jobs:\n  test:\n"
     assert has_element?(view, "button[type=submit]", "Save")
 
@@ -112,12 +114,18 @@ defmodule WardrikWeb.WorkflowsTest do
   test "lists every owner's workflows in sections, and saves a new one for the owner chosen", %{
     conn: conn
   } do
-    {:ok, view, _html} = live(conn, "/ops/workflows?new=1")
+    {:ok, view, _html} = live(conn, "/ops/workflows")
 
-    assert has_element?(view, "#workflows-org-acme .owner-heading", "Everyone in acme")
+    assert has_element?(view, "#workflows-org-acme summary", "Everyone in acme")
     assert has_element?(view, "#workflows-org-acme a", "fix-issue")
     assert has_element?(view, "#workflows-deployment a", "nightly")
     refute has_element?(view, "#workflows-org-acme a", "nightly")
+
+    view
+    |> element("a", "New workflow")
+    |> render_click()
+
+    refute has_element?(view, "#workflow-list")
 
     view
     |> form("#workflow-form", %{"name" => "digest", "owner" => "deployment"})
@@ -150,7 +158,9 @@ defmodule WardrikWeb.WorkflowsTest do
 
     assert html =~ "The issue to fix."
     assert has_element?(view, "select[name='inputs[level]'] option[selected]", "low")
-    assert has_element?(view, "#workflow-runs", "Fix issue 42")
+    assert has_element?(view, "#workflow-summary ~ #workflow-runs ~ #workflow-form")
+    assert has_element?(view, "#workflow-run-rows tr", "Fix issue 42")
+    assert has_element?(view, "#workflow-run-rows .pill", "failure")
 
     view
     |> form("#workflow-run", %{"inputs" => %{"issue" => "42", "level" => "high"}})
@@ -185,6 +195,13 @@ defmodule WardrikWeb.WorkflowsTest do
     assert_patch(view, "/ops/workflows?owner=acme&workflow=fix-issue")
     assert has_element?(view, "#workflow-form")
     refute has_element?(view, "#run-title")
+
+    view
+    |> element("#workflow-back")
+    |> render_click()
+
+    assert_patch(view, "/ops/workflows?owner=acme")
+    assert has_element?(view, "#workflow-list a", "fix-issue")
   end
 
   test "shows a failed run's jobs and logs, runs failed jobs again, and tells the assistant", %{
@@ -274,11 +291,12 @@ defmodule WardrikWeb.WorkflowsTest do
 
     assert has_element?(view, "#workflow-stats header", "The last 4 runs")
     assert has_element?(view, "#workflow-stats header", "75% succeeded, median 1m 5s")
-    assert has_element?(view, "#workflow-stats tr.job", "12.0s")
-    assert has_element?(view, "#workflow-stats tr.job", "30.0s")
-    assert has_element?(view, "#workflow-stats tr.step", "Review the change")
-    assert has_element?(view, "#workflow-stats tr.step", "10.5k")
-    assert has_element?(view, "#workflow-stats tr.step", "$0.02")
+    assert has_element?(view, "#workflow-stats-0 tr:first-child", "Whole job")
+    assert has_element?(view, "#workflow-stats tr", "12.0s")
+    assert has_element?(view, "#workflow-stats tr", "30.0s")
+    assert has_element?(view, "#workflow-stats tr", "Review the change")
+    assert has_element?(view, "#workflow-stats tr", "10.5k")
+    assert has_element?(view, "#workflow-stats tr", "$0.02")
     assert has_element?(view, ".run-node .usual", "median 12.0s, 75%")
     assert has_element?(view, ".run-job summary .sub", "4.2s, 1.5k tokens, $0.0040")
   end

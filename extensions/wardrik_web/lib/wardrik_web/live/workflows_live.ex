@@ -3,6 +3,7 @@ defmodule WardrikWeb.WorkflowsLive do
   use Phoenix.LiveView
 
   import WardrikWeb.Components
+  import WardrikWeb.SectionCard
 
   alias Phoenix.LiveView.JS
   alias WardrikWeb.Follow
@@ -14,10 +15,10 @@ defmodule WardrikWeb.WorkflowsLive do
   alias WardrikWeb.SecretChecks
   alias WardrikWeb.SettingPage
   alias WardrikWeb.Timeline
+  alias WardrikWeb.WorkflowYaml
   alias WardrikWeb.YamlForm
 
   @tool "workflows_put"
-  @order ~w(name description on env jobs)
   @retry 5_000
   @tick 1_000
   @log_shown 2_000
@@ -162,7 +163,7 @@ defmodule WardrikWeb.WorkflowsLive do
   defp write_workflow(fields) do
     fields
     |> Map.delete("name")
-    |> YamlForm.write(@order)
+    |> WorkflowYaml.write()
   end
 
   defp load_runs(%{assigns: %{workflow: %{"owner" => owner, "name" => name}}} = socket) do
@@ -173,7 +174,7 @@ defmodule WardrikWeb.WorkflowsLive do
     counted = Wardrik.Scope.run(scope, "workflow_runs.stats", workflow)
 
     socket
-    |> assign(:runs, take_runs(listed))
+    |> assign(runs: take_runs(listed), now: DateTime.utc_now())
     |> assign(:stats, take_stats(counted))
   end
 
@@ -612,33 +613,13 @@ defmodule WardrikWeb.WorkflowsLive do
       </:actions>
     </.head>
     <.problems problems={@problems} />
-    <div class={["policies workflows", @run && "run-open"]}>
-      <div :if={!@run} class="card owner-list">
-        <nav
-          :for={section <- @sections}
-          id={"workflows-" <> Owners.name_id(section)}
-          class="policy-list"
-          aria-label={section.name}
-        >
-          <.owner_heading section={section} />
-          <.link
-            :for={workflow <- section.items}
-            class={[
-              @workflow && @workflow["name"] == workflow["name"] && @owner == section.owner && "on"
-            ]}
-            patch={
-              path(%{dashboard: @dashboard, page: @page}, %{
-                "owner" => section.owner,
-                "workflow" => workflow["name"]
-              })
-            }
-          >
-            <code>{workflow["name"]}</code>
-            <span class="sub">{YamlForm.name_source(workflow)}</span>
-          </.link>
-        </nav>
-      </div>
-
+    <.index
+      :if={!@run && !@workflow && @yaml == ""}
+      sections={@sections}
+      dashboard={@dashboard}
+      page={@page}
+    />
+    <div class="policies workflows">
       <div class="policy-main">
         <.run_page
           :if={@run}
@@ -646,6 +627,8 @@ defmodule WardrikWeb.WorkflowsLive do
           job={@job}
           now={@now}
           stats={@stats}
+          person={@scope.principal.id}
+          names={@names}
           back={
             path(%{dashboard: @dashboard, page: @page}, %{
               "owner" => @owner,
@@ -653,6 +636,20 @@ defmodule WardrikWeb.WorkflowsLive do
             })
           }
         />
+
+        <.link
+          :if={!@run && (@workflow || @yaml != "")}
+          id="workflow-back"
+          class="sub"
+          patch={path(%{dashboard: @dashboard, page: @page}, %{"owner" => @owner})}
+        >
+          ← All workflows
+        </.link>
+
+        <div :if={@workflow && !@run} class="workflow-head">
+          <h2 id="workflow-title">{@workflow["name"]}</h2>
+          <.run_menu workflow={@workflow} />
+        </div>
 
         <.summary
           :if={@workflow && !@run}
@@ -665,9 +662,33 @@ defmodule WardrikWeb.WorkflowsLive do
           secrets_page={link_secrets(@dashboard)}
         />
 
-        <div :if={!@workflow && @yaml == ""} class="card">
-          <div class="empty">Choose a workflow to read, run or edit it, or start a new one.</div>
-        </div>
+        <.section_card :if={@runs != [] && !@run} id="workflow-runs" title="Runs">
+          <:facts>{say_shown(@runs)}</:facts>
+          <.section_table id="workflow-run-rows" rows={@runs} row_id={&("run-" <> &1["id"])}>
+            <:col :let={run} label="Run">
+              <.link
+                class="section-name"
+                patch={
+                  path(%{dashboard: @dashboard, page: @page}, %{
+                    "owner" => @owner,
+                    "workflow" => run["workflow"],
+                    "run" => run["id"]
+                  })
+                }
+              >
+                {run["title"]}
+              </.link>
+              <small>{say_starter(run, @scope.principal.id, @names)}</small>
+            </:col>
+            <:col :let={run} label="Status">
+              <span class={["pill", name_pill(run["status"])]}>{run["status"]}</span>
+            </:col>
+            <:col :let={run} label="Duration" numeric>{measure_run(run, @now)}</:col>
+            <:col :let={run} label="Started" numeric>{ago(run["started_at"])}</:col>
+          </.section_table>
+        </.section_card>
+
+        <RunStats.table :if={@stats} stats={@stats} />
 
         <form
           :if={!@run && (@workflow || @yaml != "")}
@@ -678,7 +699,7 @@ defmodule WardrikWeb.WorkflowsLive do
           phx-submit="save"
         >
           <header>
-            <span :if={@workflow}><code>{@workflow["name"]}</code></span>
+            <span :if={@workflow}>Workflow file</span>
             <span :if={!@workflow}>New workflow</span>
             <span :if={@workflow && @workflow["source"] == "config"} class="sub">
               from the deployment's configuration. Edit it here, then save it under a new name.
@@ -749,71 +770,6 @@ defmodule WardrikWeb.WorkflowsLive do
             </div>
           </div>
         </form>
-
-        <form :if={@workflow && !@run} id="workflow-run" class="card" phx-submit="run">
-          <header>Run {@workflow["name"]}</header>
-          <div class="body">
-            <div :for={{name, input} <- Enum.sort(declare_inputs(@workflow))} class="field">
-              <label for={"input-#{name}"}>
-                <code>{name}</code>
-                <span :if={input["required"]} class="req">required</span>
-              </label>
-              <p :if={input["description"]} class="sub">{input["description"]}</p>
-              <select :if={input["type"] == "choice"} id={"input-#{name}"} name={"inputs[#{name}]"}>
-                <option
-                  :for={option <- input["options"] || []}
-                  value={option}
-                  selected={option == input["default"]}
-                >
-                  {option}
-                </option>
-              </select>
-              <input
-                :if={input["type"] == "boolean"}
-                id={"input-#{name}"}
-                type="checkbox"
-                name={"inputs[#{name}]"}
-                value="true"
-                checked={input["default"] == true}
-              />
-              <input
-                :if={input["type"] not in ["choice", "boolean"]}
-                id={"input-#{name}"}
-                type="text"
-                name={"inputs[#{name}]"}
-                value={input["default"]}
-                required={input["required"] == true}
-              />
-            </div>
-            <div class="actions">
-              <button class="btn primary" type="submit">Run</button>
-            </div>
-          </div>
-        </form>
-
-        <div :if={@runs != [] && !@run} class="card" id="workflow-runs">
-          <header>Runs</header>
-          <nav class="policy-list" aria-label="Runs">
-            <.link
-              :for={run <- @runs}
-              patch={
-                path(%{dashboard: @dashboard, page: @page}, %{
-                  "owner" => @owner,
-                  "workflow" => run["workflow"],
-                  "run" => run["id"]
-                })
-              }
-            >
-              <span>
-                <span class={["pill", name_pill(run["status"])]}>{run["status"]}</span>
-                {run["title"]}
-              </span>
-              <span class="sub">{say_starter(run)}, started {ago(run["started_at"])}</span>
-            </.link>
-          </nav>
-        </div>
-
-        <RunStats.table :if={@stats} stats={@stats} />
       </div>
     </div>
 
@@ -832,6 +788,117 @@ defmodule WardrikWeb.WorkflowsLive do
     """
   end
 
+  attr :sections, :list, required: true
+  attr :dashboard, :map, required: true
+  attr :page, :any, required: true
+
+  defp index(assigns) do
+    ~H"""
+    <.section_card id="workflow-list">
+      <.section
+        :for={section <- @sections}
+        id={"workflows-" <> Owners.name_id(section)}
+        label={section.name}
+        count={length(section.items)}
+        about={section.audience}
+        open
+      >
+        <.section_empty :if={section.items == []}>None yet.</.section_empty>
+        <.section_table
+          :if={section.items != []}
+          id={"workflow-rows-" <> Owners.name_id(section)}
+          rows={section.items}
+          even
+        >
+          <:col :let={workflow} label="Workflow">
+            <.link
+              class="section-name"
+              patch={
+                path(%{dashboard: @dashboard, page: @page}, %{
+                  "owner" => section.owner,
+                  "workflow" => workflow["name"]
+                })
+              }
+            >
+              <code>{workflow["name"]}</code>
+            </.link>
+            <small :if={workflow["workflow"]["description"]}>
+              {workflow["workflow"]["description"]}
+            </small>
+          </:col>
+          <:col :let={workflow} label="Starts on">
+            {Enum.join(list_triggers(workflow["workflow"]), ", ")}
+          </:col>
+          <:col :let={workflow} label="Jobs">
+            <span class="section-text">
+              {Enum.join(WorkflowYaml.list_jobs(workflow["workflow"]), ", ")}
+            </span>
+          </:col>
+          <:col :let={workflow} label="From">{YamlForm.name_source(workflow)}</:col>
+        </.section_table>
+      </.section>
+    </.section_card>
+    """
+  end
+
+  defp list_triggers(fields) do
+    fields
+    |> Map.get("on", %{})
+    |> Map.keys()
+  end
+
+  attr :workflow, :map, required: true
+
+  defp run_menu(assigns) do
+    ~H"""
+    <details id="workflow-run-menu" class="run-menu" phx-mounted={JS.ignore_attributes(["open"])}>
+      <summary class="btn primary">Run workflow</summary>
+      <form id="workflow-run" class="card" phx-submit="run">
+        <div class="body">
+          <div :for={{name, input} <- Enum.sort(declare_inputs(@workflow))} class="field">
+            <label for={"input-#{name}"}>
+              <code>{name}</code>
+              <span :if={input["required"]} class="req">required</span>
+            </label>
+            <p :if={input["description"]} class="sub">{input["description"]}</p>
+            <select :if={input["type"] == "choice"} id={"input-#{name}"} name={"inputs[#{name}]"}>
+              <option
+                :for={option <- input["options"] || []}
+                value={option}
+                selected={option == input["default"]}
+              >
+                {option}
+              </option>
+            </select>
+            <input
+              :if={input["type"] == "boolean"}
+              id={"input-#{name}"}
+              type="checkbox"
+              name={"inputs[#{name}]"}
+              value="true"
+              checked={input["default"] == true}
+            />
+            <input
+              :if={input["type"] not in ["choice", "boolean"]}
+              id={"input-#{name}"}
+              type="text"
+              name={"inputs[#{name}]"}
+              value={input["default"]}
+              required={input["required"] == true}
+            />
+          </div>
+          <div class="actions">
+            <button class="btn primary" type="submit">Run</button>
+          </div>
+        </div>
+      </form>
+    </details>
+    """
+  end
+
+  defp say_shown([_one]), do: "The latest run"
+  defp say_shown(runs), do: "The latest #{length(runs)} runs"
+
   defp choose_prompts(%{empty: prompts}, [], nil, nil), do: prompts
 
   defp choose_prompts(%{failed: prompts}, _workflows, _workflow, %{"status" => "failure"}),
@@ -842,9 +909,9 @@ defmodule WardrikWeb.WorkflowsLive do
 
   defp choose_prompts(prompts, _workflows, _workflow, _run), do: Map.get(prompts, :any, [])
 
-  defp say_starter(%{"trigger" => "webhook"}), do: "webhook"
-  defp say_starter(%{"trigger" => "schedule-" <> _number}), do: "schedule"
-  defp say_starter(run), do: run["principal"]
+  defp say_starter(%{"trigger" => "webhook"}, _person, _names), do: "webhook"
+  defp say_starter(%{"trigger" => "schedule-" <> _number}, _person, _names), do: "schedule"
+  defp say_starter(run, person, names), do: Owners.name(run["principal"], person, names)
 
   defp say_step(step) do
     [measure_step(step), say_usage(step["usage"])]
@@ -874,6 +941,8 @@ defmodule WardrikWeb.WorkflowsLive do
   attr :job, :string, default: nil
   attr :now, DateTime, required: true
   attr :stats, :map, default: nil
+  attr :person, :string, required: true
+  attr :names, :map, required: true
   attr :back, :string, required: true
 
   defp run_page(assigns) do
@@ -884,7 +953,7 @@ defmodule WardrikWeb.WorkflowsLive do
       <div id="run-summary" class="card run-summary">
         <div>
           <span class="sub">Started by</span>
-          <span>{say_starter(@run)}, {ago(@run["started_at"])}</span>
+          <span>{say_starter(@run, @person, @names)}, {ago(@run["started_at"])}</span>
         </div>
         <div>
           <span class="sub">Status</span>
@@ -978,46 +1047,47 @@ defmodule WardrikWeb.WorkflowsLive do
   defp summary(assigns) do
     fields = assigns.workflow["workflow"]
 
-    triggers =
-      fields
-      |> Map.get("on", %{})
-      |> Map.keys()
-
-    assigns = assign(assigns, description: fields["description"], triggers: triggers)
+    assigns =
+      assign(assigns, description: fields["description"], triggers: list_triggers(fields))
 
     ~H"""
     <section id="workflow-summary" class="card">
       <header>
-        <span><code>{@workflow["name"]}</code></span>
+        <span>Definition</span>
         <span :if={@triggers != []} class="sub">on: {Enum.join(@triggers, ", ")}</span>
       </header>
       <div class="body">
-        <p :if={@description} class="sub">{@description}</p>
-        <dl id="workflow-facts" class="owner-facts">
-          <div :if={@section}>
-            <dt>Owner</dt>
-            <dd>{@section.name}. {@section.audience}.</dd>
-          </div>
-          <div>
-            <dt>Runs act for</dt>
-            <dd>{say_actor(@workflow, @triggers, @person, @names)}</dd>
-          </div>
-        </dl>
-        <.hook :if={"webhook" in @triggers} url={write_hook(@base_url, @workflow)} />
-        <ul :if={@secrets != []} id="workflow-secrets" class="secret-checks">
-          <li :for={check <- @secrets} id={"secret-" <> check["name"]}>
-            <code>{check["name"]}</code>
-            <span class={["pill", if(check["found"], do: "ok", else: "failed")]}>
-              {if check["found"], do: "found", else: "missing"}
-            </span>
-            <span class="sub">{say_check(check, @person, @names)}</span>
-            <.link :if={!check["found"] && @secrets_page} navigate={@secrets_page}>
-              Open Secrets
-            </.link>
-          </li>
-        </ul>
+        <p :if={@description} class="about">{@description}</p>
         <RunGraph.plan :if={@workflow["jobs"] != []} jobs={@workflow["jobs"]} />
       </div>
+      <dl id="workflow-facts" class="workflow-facts">
+        <div :if={@section}>
+          <dt>Owner</dt>
+          <dd>{@section.name}. {@section.audience}.</dd>
+        </div>
+        <div>
+          <dt>Runs act for</dt>
+          <dd>{say_actor(@workflow, @triggers, @person, @names)}</dd>
+        </div>
+        <.hook :if={"webhook" in @triggers} url={write_hook(@base_url, @workflow)} />
+        <div :if={@secrets != []}>
+          <dt>Secrets</dt>
+          <dd>
+            <ul id="workflow-secrets" class="secret-checks">
+              <li :for={check <- @secrets} id={"secret-" <> check["name"]}>
+                <code>{check["name"]}</code>
+                <span class={["pill", if(check["found"], do: "ok", else: "failed")]}>
+                  {if check["found"], do: "found", else: "missing"}
+                </span>
+                <span class="sub">{say_check(check, @person, @names)}</span>
+                <.link :if={!check["found"] && @secrets_page} navigate={@secrets_page}>
+                  Open Secrets
+                </.link>
+              </li>
+            </ul>
+          </dd>
+        </div>
+      </dl>
     </section>
     """
   end
@@ -1066,10 +1136,12 @@ defmodule WardrikWeb.WorkflowsLive do
 
   defp hook(assigns) do
     ~H"""
-    <div id="workflow-hook" class="hook">
-      <span class="check">Webhook URL</span>
-      <code>{@url}</code>
-      <button type="button" class="btn small" data-copy={@url}>Copy</button>
+    <div id="workflow-hook">
+      <dt>Webhook URL</dt>
+      <dd class="hook">
+        <code>{@url}</code>
+        <button type="button" class="btn small" data-copy={@url}>Copy</button>
+      </dd>
     </div>
     """
   end

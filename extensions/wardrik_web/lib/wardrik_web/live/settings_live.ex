@@ -3,6 +3,7 @@ defmodule WardrikWeb.SettingsLive do
   use Phoenix.LiveView
 
   import WardrikWeb.Components
+  import WardrikWeb.SectionCard
 
   alias WardrikWeb.Follow
   alias WardrikWeb.Form
@@ -467,65 +468,64 @@ defmodule WardrikWeb.SettingsLive do
     ~H"""
     <.head title={@page.label} lead={@page.lead} />
     <.problems problems={@problems} />
-    <div class="card owner-list">
-      <section
+    <.section_card id="settings">
+      <.section
         :for={section <- @sections}
-        id={"settings-" <> Owners.name_id(section)}
-        class="owner-section"
+        id={"#{@page.key}-" <> Owners.name_id(section)}
+        label={Owners.label(section, @page.label)}
+        count={length(section.items)}
+        about={section.audience}
+        open
       >
-        <.owner_heading :if={length(@sections) > 1} section={section} />
-        <table :if={section.items != []} class="list stack">
-          <thead>
-            <tr>
-              <th>{String.capitalize(@page.named)}</th><th :for={{label, _key} <- @columns}>
-                {label}
-              </th><th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr :for={item <- section.items}>
-              <td class="lead"><code>{item["name"]}</code></td>
-              <td :for={{label, key} <- @columns} data-label={label}>{cell(item[key])}</td>
-              <td class="num">
-                <span :if={item["source"] == "config"} class="sub">Set in configuration</span>
-                <button
-                  :if={@test_label}
-                  class="btn small"
-                  phx-click="test"
-                  phx-value-name={item["name"]}
-                  phx-value-owner={section.owner}
-                  disabled={@testing != nil}
-                >
-                  {if @testing == item["name"], do: "Testing…", else: @test_label}
-                </button>
-                <button
-                  class="btn small"
-                  phx-click="open"
-                  phx-value-name={item["name"]}
-                  phx-value-owner={section.owner}
-                >
-                  {if changeable?(item), do: "Edit", else: "View"}
-                </button>
-                <button
-                  :if={changeable?(item)}
-                  class="btn small danger"
-                  phx-click="remove"
-                  phx-value-name={item["name"]}
-                  phx-value-owner={section.owner}
-                  data-confirm={"Remove #{item["name"]}?"}
-                >
-                  Remove
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-      <div :if={@testing} class="sub" role="status">
+        <.section_empty :if={section.items == []}>None yet.</.section_empty>
+        <.section_table
+          :if={section.items != []}
+          id={"#{@page.key}-items-" <> Owners.name_id(section)}
+          rows={section.items}
+          even
+        >
+          <:col :let={item} label={String.capitalize(@page.named)}>
+            <code class="section-name">{item["name"]}</code>
+            <small :if={item["source"] == "config"}>Set in configuration</small>
+          </:col>
+          <:col :let={item} :for={{label, key} <- @columns} label={label}>{cell(item[key])}</:col>
+          <:action :let={item}>
+            <button
+              :if={@test_label}
+              class="btn small"
+              phx-click="test"
+              phx-value-name={item["name"]}
+              phx-value-owner={section.owner}
+              disabled={@testing != nil}
+            >
+              {if @testing == item["name"], do: "Testing…", else: @test_label}
+            </button>
+            <button
+              class="btn small"
+              phx-click="open"
+              phx-value-name={item["name"]}
+              phx-value-owner={section.owner}
+            >
+              {if changeable?(item), do: "Edit", else: "View"}
+            </button>
+            <button
+              :if={changeable?(item)}
+              class="btn small danger"
+              phx-click="remove"
+              phx-value-name={item["name"]}
+              phx-value-owner={section.owner}
+              data-confirm={"Remove #{item["name"]}?"}
+            >
+              Remove
+            </button>
+          </:action>
+        </.section_table>
+      </.section>
+      <div :if={@testing} class="section-empty" role="status">
         <span class="dot-pulse" aria-hidden="true"></span>
         Testing {@testing}. The first test of a {@page.noun} can take a few minutes.
       </div>
-    </div>
+    </.section_card>
 
     <div :if={@saved} class="card">
       <header>

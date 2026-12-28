@@ -2,6 +2,8 @@ defmodule WardrikWeb.KnowledgeComponent do
   @moduledoc false
   use Phoenix.LiveComponent
 
+  import WardrikWeb.SectionCard
+
   @conventions "AGENTS.md"
 
   @impl true
@@ -101,7 +103,7 @@ defmodule WardrikWeb.KnowledgeComponent do
 
   defp maybe_link(%{to: to} = assigns) when is_binary(to) do
     ~H"""
-    <.link navigate={@to}>{render_slot(@inner_block)}</.link>
+    <.link class="section-name" navigate={@to}>{render_slot(@inner_block)}</.link>
     """
   end
 
@@ -143,26 +145,28 @@ defmodule WardrikWeb.KnowledgeComponent do
         </div>
       </div>
 
-      <div class="card">
-        <header>Shared knowledge it can search</header>
-        <div class="body">
-          <p :if={@owners == []} class="sub">It reads no shared knowledge.</p>
-          <div :for={%{owner: owner, files: files, error: error} <- @owners} class="owner">
-            <div>
-              <.maybe_link to={@knowledge_path.(owner, nil)}><b>{owner}</b></.maybe_link>
-              <span class="sub"> · {length(files)} files</span>
-            </div>
-            <p :if={error} class="sub">{error}</p>
-            <ul>
-              <li :for={file <- files}>
-                <.maybe_link to={@knowledge_path.(owner, file["path"])}>
-                  <code>{file["path"]}</code>
-                </.maybe_link>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
+      <.section_card id="shared-knowledge" title="Shared knowledge it can search">
+        <.section_empty :if={@owners == []}>It reads no shared knowledge.</.section_empty>
+        <.section
+          :for={%{owner: owner, files: files, error: error} <- @owners}
+          id={"shared-knowledge-" <> owner}
+          label={owner}
+          count={length(files)}
+          open
+        >
+          <.section_empty :if={error}>{error}</.section_empty>
+          <.section_table :if={files != []} id={"shared-files-" <> owner} rows={files}>
+            <:col :let={file} label="File">
+              <.maybe_link to={@knowledge_path.(owner, file["path"])}>
+                <code>{file["path"]}</code>
+              </.maybe_link>
+            </:col>
+          </.section_table>
+          <:more :if={@knowledge_path.(owner, nil)} navigate={@knowledge_path.(owner, nil)}>
+            Open this knowledge
+          </:more>
+        </.section>
+      </.section_card>
 
       <div class="card">
         <header>Search what it knows</header>
@@ -177,19 +181,31 @@ defmodule WardrikWeb.KnowledgeComponent do
             />
             <button class="btn">Search</button>
           </form>
-          <div :for={group <- @hits || []} class="hits">
-            <div class="sub"><b>{group.title}</b></div>
-            <p :if={group.error} class="sub">{group.error}</p>
-            <p :if={!group.error and group.hits == []} class="sub">Nothing matches.</p>
-            <div :for={hit <- group.hits} class="hit">
+        </div>
+      </div>
+
+      <.section_card :if={@hits} id="knowledge-hits" title="What matches">
+        <.section
+          :for={{group, index} <- Enum.with_index(@hits)}
+          id={"knowledge-hits-#{index}"}
+          label={group.title}
+          count={length(group.hits)}
+          open
+        >
+          <.section_empty :if={group.error}>{group.error}</.section_empty>
+          <.section_empty :if={!group.error and group.hits == []}>Nothing matches.</.section_empty>
+          <.section_table :if={group.hits != []} id={"hits-#{index}"} rows={group.hits} even>
+            <:col :let={hit} label="File">
               <.maybe_link to={link_hit(group, hit["path"], @file_path, @knowledge_path)}>
                 <code>{hit["path"]}</code>
               </.maybe_link>
-              <div class="text">{hit["excerpt"]}</div>
-            </div>
-          </div>
-        </div>
-      </div>
+            </:col>
+            <:col :let={hit} label="Excerpt">
+              <span class="section-excerpt">{hit["excerpt"]}</span>
+            </:col>
+          </.section_table>
+        </.section>
+      </.section_card>
     </div>
     """
   end

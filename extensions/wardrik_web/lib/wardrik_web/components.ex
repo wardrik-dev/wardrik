@@ -62,8 +62,8 @@ defmodule WardrikWeb.Components do
   A menu for choosing an owner, such as an org. Choosing one sends the `"owner"` event with
   `%{"owner" => owner}`. Each owner that `counts` has shows how many items it has.
 
-  Pages that list items of several owners show them in sections, with `owner_heading/1`, and
-  don't need this menu.
+  Pages that list items of several owners show them in sections, with
+  `WardrikWeb.SectionCard`, and don't need this menu.
   """
   attr :owners, :list, required: true
   attr :owner, :string, required: true
@@ -104,7 +104,8 @@ defmodule WardrikWeb.Components do
 
   @doc """
   The heading of one owner's section of a list: the owner's name, and who can use its items.
-  A section with no items says so on the same line.
+  A section with no items says so on the same line. The dashboard's own pages show each owner's
+  items with `WardrikWeb.SectionCard.section/1`, which a person can fold.
   """
   attr :section, WardrikWeb.OwnerSection, required: true
 

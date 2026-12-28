@@ -1,7 +1,7 @@
 defmodule WardrikWeb.RunStats do
   @moduledoc """
-  Shows how the newest runs of a workflow went, from `workflow_runs.stats`: a table with a
-  row for each job and a row for each of its steps.
+  Shows how the newest runs of a workflow went, from `workflow_runs.stats`: a section for each job,
+  with a row for the whole job and a row for each of its steps.
 
   Each row shows how many times the job or step ran, how many of those succeeded, its median and
   95th-percentile durations, and, for agent steps, the tokens and cost of one run on average. A
@@ -10,6 +10,7 @@ defmodule WardrikWeb.RunStats do
 
   use Phoenix.Component
 
+  import WardrikWeb.SectionCard
   import WardrikWeb.Components, only: [took: 1, tokens: 1, micro_usd: 1]
 
   attr :stats, :map,
@@ -19,52 +20,49 @@ defmodule WardrikWeb.RunStats do
   @spec table(map()) :: Phoenix.LiveView.Rendered.t()
   def table(assigns) do
     ~H"""
-    <div class="card" id="workflow-stats">
-      <header>
-        <span>The last {@stats["runs"]} runs</span>
-        <span class="sub">
-          {say_share(@stats)} succeeded, median {say_median(@stats)}, p95 {say_p95(@stats)}
-        </span>
-      </header>
-      <table class="list run-stats">
-        <thead>
-          <tr>
-            <th>Job and step</th>
-            <th class="num">Runs</th>
-            <th class="num">Succeeded</th>
-            <th class="num">Median</th>
-            <th class="num">p95</th>
-            <th class="num">Sent back</th>
-            <th class="num">Tokens per run</th>
-            <th class="num">Cost per run</th>
-          </tr>
-        </thead>
-        <tbody :for={job <- @stats["jobs"]}>
-          <tr class="job">
-            <td>{job["name"]}</td>
-            <td class="num">{job["runs"]}</td>
-            <td class="num">{say_share(job)}</td>
-            <td class="num">{say_median(job)}</td>
-            <td class="num">{say_p95(job)}</td>
-            <td class="num">{say_sent_back(job)}</td>
-            <td class="num">{job |> add_job_usage() |> say_tokens(job["runs"])}</td>
-            <td class="num">{job |> add_job_usage() |> say_cost(job["runs"])}</td>
-          </tr>
-          <tr :for={step <- job["steps"]} class="step">
-            <td>{step["name"]}</td>
-            <td class="num">{step["runs"]}</td>
-            <td class="num">{say_share(step)}</td>
-            <td class="num">{say_median(step)}</td>
-            <td class="num">{say_p95(step)}</td>
-            <td class="num"></td>
-            <td class="num">{say_tokens(step["usage"], step["runs"])}</td>
-            <td class="num">{say_cost(step["usage"], step["runs"])}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <.section_card id="workflow-stats" title={"The last #{@stats["runs"]} runs"}>
+      <:facts>
+        {say_share(@stats)} succeeded, median {say_median(@stats)}, p95 {say_p95(@stats)}
+      </:facts>
+      <.section
+        :for={{job, index} <- Enum.with_index(@stats["jobs"])}
+        id={"workflow-stats-#{index}"}
+        label={job["name"]}
+        count={length(job["steps"])}
+        note={say_usual(job)}
+        open
+      >
+        <.section_table id={"workflow-stats-#{index}-rows"} rows={list_rows(job)} even>
+          <:col :let={row} label="Step"><span class={row.class}>{row.name}</span></:col>
+          <:col :let={row} label="Runs" numeric>{row.ran["runs"]}</:col>
+          <:col :let={row} label="Succeeded" numeric>{say_share(row.ran)}</:col>
+          <:col :let={row} label="Median" numeric>{say_median(row.ran)}</:col>
+          <:col :let={row} label="p95" numeric>{say_p95(row.ran)}</:col>
+          <:col :let={row} label="Sent back" numeric>{row.sent_back}</:col>
+          <:col :let={row} label="Tokens per run" numeric>
+            {say_tokens(row.usage, row.ran["runs"])}
+          </:col>
+          <:col :let={row} label="Cost per run" numeric>{say_cost(row.usage, row.ran["runs"])}</:col>
+        </.section_table>
+      </.section>
+    </.section_card>
     """
   end
+
+  defp list_rows(job) do
+    whole = %{
+      name: "Whole job",
+      class: "section-name",
+      ran: job,
+      usage: add_job_usage(job),
+      sent_back: say_sent_back(job)
+    }
+
+    [whole | Enum.map(job["steps"], &describe_step/1)]
+  end
+
+  defp describe_step(step),
+    do: %{name: step["name"], class: nil, ran: step, usage: step["usage"], sent_back: ""}
 
   @doc """
   Returns what a job's box says about the job's earlier runs: its median duration and how many of

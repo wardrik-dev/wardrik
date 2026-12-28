@@ -9,10 +9,12 @@ defmodule WardrikWeb.Assets do
   @live_view Application.app_dir(:phoenix_live_view, "priv/static/phoenix_live_view.min.js")
   @scripts [@phoenix, @live_view, "#{@static}/prism.min.js", "#{@static}/wardrik_web.js"]
 
-  for path <- [@static <> "/wardrik_web.css" | @scripts], do: @external_resource(path)
+  @styles ["#{@static}/wardrik_web.css", "#{@static}/section_card.css"]
+
+  for path <- @styles ++ @scripts, do: @external_resource(path)
 
   @js Enum.map_join(@scripts, "\n", &File.read!/1)
-  @css File.read!("#{@static}/wardrik_web.css")
+  @css Enum.map_join(@styles, "\n", &File.read!/1)
 
   @assets %{
     "app-#{Base.encode16(:crypto.hash(:md5, @js), case: :lower)}.js" => {"text/javascript", @js},

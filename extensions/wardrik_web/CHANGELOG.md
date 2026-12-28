@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The pages that group items show the groups as sections of one card, and a person can fold each
+  section: the settings, Knowledge, Policies, Workflows, Operations and Nodes pages, an agent's
+  Knowledge tab, and a workflow's stats. Each section shows how many items it has, and the browser
+  remembers which sections are folded. The Knowledge page lists the files of every owner.
+- `WardrikWeb.SectionCard` renders the card, its sections and their tables on an app's own pages.
+- The Workflows page lists every owner's workflows in one table. A workflow opens on a view of its
+  own: its jobs and facts, then its runs, then its file. Run workflow opens the form for a run's
+  inputs.
+- The Workflows page writes a workflow's file in the order that people write one: the triggers
+  first, then each job after the jobs that it needs, and each step's `id` and `name` first.
+- A long status or duration stays inside its job's box in a workflow's graph.
+
 ## 0.1.31 (2026-12-28)
 
 - The Workflows page opens for a daemon that runs the previous release, such as while a host
