@@ -92,6 +92,23 @@ defmodule WardrikWeb.WorkflowsTest do
     assert has_element?(view, "#workflow-hook button[data-copy='#{url}']", "Copy")
   end
 
+  test "opens a workflow from a daemon of the previous release without its graph or secrets", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=deployment&workflow=older")
+
+    assert has_element?(view, "#workflow-summary header", "on: workflow_dispatch")
+    refute has_element?(view, "#plan-graph")
+    refute has_element?(view, "#workflow-secrets")
+    assert has_element?(view, "#workflow-runs a", "wfr_older")
+
+    {:ok, view, _html} =
+      live(conn, "/ops/workflows?owner=deployment&workflow=older&run=wfr_older")
+
+    assert has_element?(view, "#run-title", "wfr_older")
+    assert has_element?(view, "#run-job-list", "Build the app")
+  end
+
   test "lists every owner's workflows in sections, and saves a new one for the owner chosen", %{
     conn: conn
   } do

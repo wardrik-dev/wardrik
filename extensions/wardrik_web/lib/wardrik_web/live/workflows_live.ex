@@ -117,8 +117,10 @@ defmodule WardrikWeb.WorkflowsLive do
   defp list(scope, owner) do
     with {:ok, %{"workflows" => workflows}} <-
            Wardrik.Scope.run(scope, "workflows.list", %{"owner" => owner}),
-         do: {:ok, workflows}
+         do: {:ok, Enum.map(workflows, &read_workflow/1)}
   end
+
+  defp read_workflow(workflow), do: Map.put_new(workflow, "jobs", [])
 
   defp choose(socket, %{"new" => _new}) do
     socket
@@ -177,7 +179,7 @@ defmodule WardrikWeb.WorkflowsLive do
 
   defp load_runs(socket), do: assign(socket, runs: [], stats: nil)
 
-  defp take_runs({:ok, %{"runs" => runs}}), do: runs
+  defp take_runs({:ok, %{"runs" => runs}}), do: Enum.map(runs, &read_run/1)
   defp take_runs({:error, _error}), do: []
 
   defp take_stats({:ok, %{"runs" => runs} = stats}) when runs > 0, do: stats
@@ -198,7 +200,11 @@ defmodule WardrikWeb.WorkflowsLive do
     end
   end
 
+  defp read_run(%{"id" => id} = run), do: Map.put_new(run, "title", id)
+
   defp show_run(socket, run) do
+    run = read_run(run)
+
     socket
     |> assign(run: run, now: DateTime.utc_now())
     |> assign(:job, choose_job(socket.assigns[:job], run["jobs"]))
@@ -1010,7 +1016,7 @@ defmodule WardrikWeb.WorkflowsLive do
             </.link>
           </li>
         </ul>
-        <RunGraph.plan jobs={@workflow["jobs"]} />
+        <RunGraph.plan :if={@workflow["jobs"] != []} jobs={@workflow["jobs"]} />
       </div>
     </section>
     """

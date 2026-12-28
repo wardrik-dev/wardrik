@@ -660,8 +660,14 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("secrets.put", _input), do: {:ok, nil}
 
-  defp reply("workflows.list", %{"owner" => "deployment"}),
-    do: {:ok, %{"workflows" => [workflow_entry("deployment", "nightly", "config")]}}
+  defp reply("workflows.list", %{"owner" => "deployment"}) do
+    older =
+      "deployment"
+      |> workflow_entry("older", "runtime")
+      |> Map.delete("jobs")
+
+    {:ok, %{"workflows" => [workflow_entry("deployment", "nightly", "config"), older]}}
+  end
 
   defp reply("workflows.list", %{"owner" => owner}),
     do: {:ok, %{"workflows" => [workflow_entry(owner, "fix-issue", "runtime")]}}
@@ -687,6 +693,15 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("workflows.run", %{"owner" => owner}),
     do: {:ok, workflow_run(owner, "wfr_new", "running")}
+
+  defp reply("workflow_runs.list", %{"owner" => owner, "name" => "older"}) do
+    run =
+      owner
+      |> build_older_run()
+      |> Map.delete("jobs")
+
+    {:ok, %{"runs" => [run]}}
+  end
 
   defp reply("workflow_runs.list", %{"owner" => owner}) do
     run =
@@ -728,6 +743,9 @@ defmodule WardrikWeb.Test.Server do
      }}
   end
 
+  defp reply("workflow_runs.get", %{"owner" => owner, "run" => "wfr_older"}),
+    do: {:ok, build_older_run(owner)}
+
   defp reply("workflow_runs.get", %{"owner" => owner, "run" => "wfr_live"}),
     do: {:ok, workflow_run(owner, "wfr_live", "running")}
 
@@ -752,6 +770,9 @@ defmodule WardrikWeb.Test.Server do
            %{"name" => "GITHUB_TOKEN", "use" => "steps", "principal" => "ana", "found" => false}
          ]
        }}
+
+  defp reply("workflows.secrets", %{"name" => "older"}),
+    do: {:error, Wardrik.Error.new(:not_found, "There's no operation workflows.secrets.")}
 
   defp reply("workflows.secrets", _input), do: {:ok, %{"secrets" => []}}
 
@@ -830,6 +851,15 @@ defmodule WardrikWeb.Test.Server do
   defp follow_run(input) do
     {:ok, run} = reply("workflow_runs.get", input)
     [{run, nil}]
+  end
+
+  defp build_older_run(owner) do
+    run = workflow_run(owner, "wfr_older", "failure")
+    jobs = Enum.map(run["jobs"], &Map.delete(&1, "if"))
+
+    run
+    |> Map.merge(%{"workflow" => "older", "jobs" => jobs})
+    |> Map.delete("title")
   end
 
   defp workflow_run(owner, id, status) do
