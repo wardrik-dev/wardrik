@@ -15,6 +15,11 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
         error, but your app still boots.
       * With `:url`, it starts `Wardrik.Store.Ecto.Repo` and creates the table itself.
       * `?ssl=true` connects over TLS, verified against the system's certificates.
+
+    Each connection prepares a statement once and runs it again by name, so Postgres doesn't plan
+    every read and write. A prefix is read as a range of keys, from the prefix up to the prefix
+    followed by `U+10FFFF`, the last character of Unicode. The primary key's index answers that
+    range whatever the prefix is.
     """
 
     @behaviour Wardrik.Store.Adapter
@@ -24,6 +29,7 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     require Logger
 
     @table "wardrik_store"
+    @last_character "\u{10FFFF}"
 
     defmodule Own do
       @moduledoc false
@@ -106,7 +112,9 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     def lookup(%Own{}, path), do: lookup(Wardrik.Store.Ecto.Repo, path)
 
     def lookup(repo, path) do
-      case SQL.query!(repo, "SELECT value::text, vsn FROM #{@table} WHERE key = $1", [path]) do
+      statement = "SELECT value::text, vsn FROM #{@table} WHERE key = $1"
+
+      case query!(repo, "lookup", statement, [path]) do
         %{rows: [[value, vsn]]} -> {value, vsn}
         %{rows: []} -> nil
       end
@@ -128,10 +136,11 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
 
     def keys(repo, prefix) do
       %{rows: rows} =
-        SQL.query!(
+        query!(
           repo,
-          "SELECT key FROM #{@table} WHERE key LIKE $1 ESCAPE '\\' ORDER BY key",
-          [like(prefix) <> "%"]
+          "keys",
+          "SELECT key FROM #{@table} WHERE key >= $1 AND key < $2 ORDER BY key",
+          [prefix, past(prefix)]
         )
 
       Enum.map(rows, fn [key] -> key end)
@@ -142,9 +151,12 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
 
     def lookup_many(repo, paths) do
       %{rows: rows} =
-        SQL.query!(repo, "SELECT key, value::text, vsn FROM #{@table} WHERE key = ANY($1)", [
-          paths
-        ])
+        query!(
+          repo,
+          "lookup_many",
+          "SELECT key, value::text, vsn FROM #{@table} WHERE key = ANY($1)",
+          [paths]
+        )
 
       for [key, value, vsn] <- rows, do: {key, value, vsn}
     end
@@ -154,10 +166,11 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
 
     def entries(repo, prefix) do
       %{rows: rows} =
-        SQL.query!(
+        query!(
           repo,
-          "SELECT key, value::text, vsn FROM #{@table} WHERE key LIKE $1 ESCAPE '\\' ORDER BY key",
-          [like(prefix) <> "%"]
+          "entries",
+          "SELECT key, value::text, vsn FROM #{@table} WHERE key >= $1 AND key < $2 ORDER BY key",
+          [prefix, past(prefix)]
         )
 
       for [key, value, vsn] <- rows, do: {key, value, vsn}
@@ -168,10 +181,11 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
 
     def versions(repo, prefix) do
       %{rows: rows} =
-        SQL.query!(
+        query!(
           repo,
-          "SELECT key, vsn FROM #{@table} WHERE key LIKE $1 ESCAPE '\\' ORDER BY key",
-          [like(prefix) <> "%"]
+          "versions",
+          "SELECT key, vsn FROM #{@table} WHERE key >= $1 AND key < $2 ORDER BY key",
+          [prefix, past(prefix)]
         )
 
       for [key, vsn] <- rows, do: {key, vsn}
@@ -194,8 +208,9 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
         |> min(past)
 
       %{rows: rows} =
-        SQL.query!(
+        query!(
           repo,
+          "last",
           """
           SELECT key FROM #{@table}
           WHERE key >= $1 AND key < $2 AND strpos(substr(key, char_length($1) + 1), '/') = 0
@@ -207,18 +222,12 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
       Enum.find_value(rows, fn [key] -> key end)
     end
 
-    defp past(prefix) do
-      {head, [last]} =
-        prefix
-        |> String.to_charlist()
-        |> Enum.split(-1)
-
-      List.to_string(head ++ [last + 1])
-    end
+    defp past(prefix), do: prefix <> @last_character
 
     defp write(repo, :error, args) do
-      SQL.query(
+      query(
         repo,
+        "put",
         """
         INSERT INTO #{@table} (key, value, vsn) VALUES ($1, $2::text::jsonb, $3)
         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, vsn = EXCLUDED.vsn
@@ -228,16 +237,18 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     end
 
     defp write(repo, {:ok, nil}, args) do
-      SQL.query(
+      query(
         repo,
+        "put_new",
         "INSERT INTO #{@table} (key, value, vsn) VALUES ($1, $2::text::jsonb, $3) ON CONFLICT (key) DO NOTHING",
         args
       )
     end
 
     defp write(repo, {:ok, vsn}, args) when is_integer(vsn) do
-      SQL.query(
+      query(
         repo,
+        "put_over",
         "UPDATE #{@table} SET value = $2::text::jsonb, vsn = $3 WHERE key = $1 AND vsn = $4",
         args ++ [vsn]
       )
@@ -246,10 +257,12 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     defp write(_repo, {:ok, _not_a_vsn}, _args), do: {:ok, %{num_rows: 0}}
 
     defp remove(repo, :error, path),
-      do: SQL.query(repo, "DELETE FROM #{@table} WHERE key = $1", [path])
+      do: query(repo, "delete", "DELETE FROM #{@table} WHERE key = $1", [path])
 
-    defp remove(repo, {:ok, vsn}, path) when is_integer(vsn),
-      do: SQL.query(repo, "DELETE FROM #{@table} WHERE key = $1 AND vsn = $2", [path, vsn])
+    defp remove(repo, {:ok, vsn}, path) when is_integer(vsn) do
+      statement = "DELETE FROM #{@table} WHERE key = $1 AND vsn = $2"
+      query(repo, "delete_version", statement, [path, vsn])
+    end
 
     defp remove(_repo, {:ok, _not_a_vsn}, _path), do: {:ok, %{num_rows: 0}}
 
@@ -257,6 +270,10 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
       if lookup(repo, path) == nil, do: :ok, else: {:error, :conflict}
     end
 
-    defp like(prefix), do: String.replace(prefix, ~r/[\\%_]/, "\\\\\\0")
+    defp query(repo, name, statement, args),
+      do: SQL.query(repo, statement, args, cache_statement: "#{@table}_#{name}")
+
+    defp query!(repo, name, statement, args),
+      do: SQL.query!(repo, statement, args, cache_statement: "#{@table}_#{name}")
   end
 end
