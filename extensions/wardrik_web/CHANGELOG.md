@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Workflows page opens for a daemon that runs the previous release, such as while a host
+  upgrades its daemons. The page leaves out the job graph, run titles and secret checks that the
+  daemon doesn't send, and shows each run's ID in place of its title.
 - A `WardrikWeb.Workflows` module without `base_url/2` compiles without a warning again, so an app
   that builds with warnings as errors still builds.
 - The files beside an agent's page and on the Knowledge page list AGENTS.md first, then the other
