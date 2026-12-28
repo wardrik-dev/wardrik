@@ -240,7 +240,7 @@ main() {
   done
 
   printf '\n'
-  say "wardrik $version is installed, as $bin_dir/wardrik"
+  say "wardrik $version is installed at $bin_dir/wardrik"
   note "$rik."
 
   if [ -n "$previous" ] && [ "$previous" != "$version" ] && "$bin_dir/wardrik" status > /dev/null 2>&1; then
