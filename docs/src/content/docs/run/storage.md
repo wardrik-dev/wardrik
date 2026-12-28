@@ -14,6 +14,16 @@ one configured storage backend.
 | Postgres | one table, `wardrik_store` | persistent state independent of agent machines |
 | S3 | one object per key, in a bucket | persistent state independent of agent machines; no database required |
 
+## On disk
+
+- Each node keeps its own copy of the whole store, and on a cluster a change to an agent's state
+  waits for a majority of the nodes.
+- On one machine with 4 CPUs, the disk store answered 193 replies a second at most, and Postgres
+  answered 297. On three such nodes, the disk store answered 233, and Postgres answered 477. See
+  [Size a machine](/run/size-a-machine/#clusters) for how this was measured.
+- Give each node a fast disk with room for several times its data. On a slow volume, the store's
+  write-ahead log can grow faster than it is written back into the database.
+
 ## In Postgres
 
 ```yaml title="~/.config/wardrik/config.yaml"

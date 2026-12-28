@@ -22,6 +22,9 @@ Start with the row that matches your busiest moment. The numbers come from the
 | 8 CPUs, 32 GB | 415 | 518 |
 | [A cluster](/run/cluster/) | see [Clusters](#clusters) | |
 
+- These rows come from nodes that stored their records in Postgres. A node with 4 CPUs that kept
+  its records in the default [disk store](/run/storage/) answered 193 replies a second at most.
+  [Clusters](#clusters) has its other figures.
 - A node stops waking agents when 85% of the machine's memory is in use. Memory the system can
   reclaim, such as its file cache, counts as free. The node keeps running the agents it has, and
   a message to a sleeping agent returns `503` until memory frees up. To change the limit, set
@@ -144,12 +147,12 @@ config:
 
 ## Measurements
 
-These figures come from main, built from source after daemon 0.1.42: commit `f51c0088` for the
-nodes with 4 and 8 CPUs, and commit `f920c49d` for the node with 2 CPUs, the cluster and the tool
-workers. The model was a test server that speaks the OpenAI chat API and answers after a fixed
-delay. Every agent stored its records in Postgres 17.11. The store held 75,000 agents and about
-95,000 conversations. Memory is the node
-container's memory, read from its control group. CPU is the
+These figures come from main, built from source after daemon 0.1.42: commit `f51c0088` for the nodes
+with 4 and 8 CPUs, and commit `f920c49d` for the node with 2 CPUs, the cluster and the tool workers.
+The model was a test server that speaks the OpenAI chat API and answers after a fixed delay. Except
+in the disk columns of [Clusters](#clusters) and in [Clusters on Fly.io](#clusters-on-flyio), every
+agent stored its records in Postgres 17.11. The store held 75,000 agents and about 95,000
+conversations. Memory is the node container's memory, read from its control group. CPU is the
 container's CPU time from the same control group.
 
 ### One node
@@ -208,41 +211,97 @@ timeline a page at a time serves more processes than the chatty row shows.
 ### Clusters
 
 Each node ran in a container limited to 4 CPUs and 16 GB, on the host from [One node](#one-node).
-Postgres 17.11 ran in its own container, limited to 4 CPUs and 16 GB, with its data on an NVMe
-drive that nothing else used. Each node of the cluster kept 40 connections to Postgres, with
-`?pool_size=40`. The 1 node column is the node with 4 CPUs from [One node](#one-node), which kept
-the default 10 connections.
+In the Postgres columns, Postgres 17.11 ran in its own container, limited to 4 CPUs and 16 GB,
+with its data on an NVMe drive that nothing else used. Each node of the Postgres cluster kept 40
+connections to Postgres, with `?pool_size=40`. The 1 node Postgres column is the node with 4 CPUs
+from [One node](#one-node), which kept the default 10 connections.
 
-| | 1 node | 3 nodes |
-| --- | --- | --- |
-| Replies a second, 128 at once: rate, median, 95th percentile | 195, 0.66 s, 0.92 s | 243, 0.52 s, 0.58 s |
-| Most replies a second | 297 | 477 |
-| Typical app processes, in all | 24 | 32 |
-| Typical app processes, per node | 24 | 11 |
-| Chatty app processes, in all | 8 | 16 |
-| Chatty app processes, per node | 8 | 5 |
-| What ran out first | node CPU | Postgres CPU |
+In the disk columns, each node kept its own copy of the store on the default
+[disk store](/run/storage/), on the same NVMe drive. These columns come from main at commit
+`a54e9151`. The 3 node disk cluster held 20,000 sleeping agents, 4,096 agents with conversations
+of 10 messages and 512 agents with conversations of 200 messages. The host's load average was
+between 2 and 22 during these runs.
 
-- Three nodes answered 1.6 times as many replies a second as one node. At the most replies a
-  second, Postgres used 85% to 95% of its 4 CPUs. Give a cluster a larger database before you add
-  nodes for more replies a second.
+| | 1 node, Postgres | 3 nodes, Postgres | 1 node, disk | 3 nodes, disk |
+| --- | --- | --- | --- | --- |
+| Replies a second, 128 at once: rate, median, 95th percentile | 195, 0.66 s, 0.92 s | 243, 0.52 s, 0.58 s | 193, 0.65 s, 0.96 s | 187, 0.66 s, 1.02 s |
+| Most replies a second | 297 | 477 | 193 | 233 |
+| Typical app processes, in all | 24 | 32 | not measured | 16 |
+| Typical app processes, per node | 24 | 11 | not measured | 5 |
+| Chatty app processes, in all | 8 | 16 | not measured | 8 |
+| Chatty app processes, per node | 8 | 5 | not measured | 3 |
+| What ran out first | node CPU | Postgres CPU | node CPU | node CPU, and the store's writes |
+
+- Three nodes on Postgres answered 1.6 times as many replies a second as one node. At the most
+  replies a second, Postgres used 85% to 95% of its 4 CPUs. Give a cluster a larger database
+  before you add nodes for more replies a second.
+- Three nodes on disk answered 1.2 times as many replies a second as one node on disk. Every node
+  writes every change to its own copy, and a change to an agent's state waits for a majority of
+  the nodes. At the most replies a second, the busiest node used 95% of its 4 CPUs. When typical
+  app processes went past 16, each node's CPU was 50% to 60% busy, and the process that writes one
+  part of the store on a node had more than 1,600 writes waiting. For more
+  replies a second on a cluster, store its records in Postgres.
 - Chatty processes grew with the nodes, because their timeline reads run on the node that holds
-  the agent.
-- 4,096 streams to sleeping agents at the same moment all finished on three nodes, and no message
-  returned `503`. If an agent takes longer than 30 seconds to load, the message returns `503` with
-  a `Retry-After` header. The SDKs send the message again, up to twice, after the seconds that the
-  header names.
-- The three nodes were restarted one at a time while apps sent 32 messages at once. All 13,047
-  replies finished, and none failed. Each node took 1.5 to 1.9 seconds to stop and was ready
-  again within 4 seconds.
+  the agent. On the disk cluster, one step with 4 chatty processes had a 95th percentile 37% above
+  the idle node's, and the step with 8 processes stayed within 1%.
+- 4,096 streams to sleeping agents at the same moment all finished on three nodes on Postgres,
+  and no message returned `503`. On three nodes on disk, with the SDKs' retries turned off, all
+  4,096 also finished and none returned `503`. The first piece of text arrived after 72 s at the
+  median and 111 s at the 95th percentile, because the nodes streamed 1,024 replies at a time and
+  the other streams waited for a place. On one node on disk with retries turned off, 3,556 streams
+  finished and 540 couldn't connect, because the node's queue of new connections was full.
+- If an agent takes longer than 30 seconds to load, the message returns `503` with a `Retry-After`
+  header. The SDKs send the message again, up to twice, after the seconds that the header names.
+- The three nodes were restarted one at a time while apps sent 32 messages at once. On Postgres,
+  all 13,047 replies finished, and none failed. On disk, all 12,887 replies finished, none failed,
+  and no request hung. Each node took 1.5 to 1.9 seconds to stop and was ready again within
+  4.1 seconds.
+- On the disk cluster, `kill -9` stopped a node that held 600 awake agents. Messages sent to the
+  other two nodes reached the first of those agents after 25 s, half of them within 42 s, and all
+  of them within 94 s. Surviving nodes check for agents to recover every 30 seconds.
+- On the disk cluster, 64 agents with conversations of 200 messages each received messages back to
+  back for 120 s, and each agent was moved to another node every 2 seconds. 3,781 moves finished
+  and 5 failed. A move took 13 ms at the median and 22 ms at the 95th percentile. No agent's state
+  was unreadable after the run. On main at commit `1beb0e0d`, before the store read an agent's
+  state consistently, the same run finished 1,515 moves, and 525 failed with `503`.
+- After the runs, each node's copy of the store took 5.5 GB on disk. One node with the same
+  sleeping agents and the 4,096 agents with short conversations took 1.4 GB.
 - With the default 10 connections to Postgres, three nodes answered 384 replies a second with 256
   messages at once, and the 95th percentile was 0.90 s. With 40 connections, they answered 444,
   and the 95th percentile was 0.76 s. With 128 messages at once or fewer, both settings answered
   the same. On a cluster, raise `pool_size` in the [storage URL](/run/storage/), and keep the total
   across nodes below the database's `max_connections`.
-- Tool workers ran on the same three nodes. A tool turn took 22 to 24 ms of the nodes' CPU with 1,
-  1,000 or 10,000 workers connected, and the nodes answered 259 to 273 tool turns a second with 64
-  at once. Each simulated worker took 200 ms to answer a call.
+- Tool workers ran on the same three Postgres nodes. A tool turn took 22 to 24 ms of the nodes'
+  CPU with 1, 1,000 or 10,000 workers connected, and the nodes answered 259 to 273 tool turns a
+  second with 64 at once. Each simulated worker took 200 ms to answer a call.
+
+### Clusters on Fly.io
+
+The same image ran on Fly.io `performance-4x` machines with 16 GB, in the `iad` region, with the
+disk store on a Fly volume on each machine. The load generator and the test model server ran on
+one more machine of the same size in the same region. Each step ran for 30 seconds.
+
+| | 1 node | 3 nodes | 6 nodes |
+| --- | --- | --- | --- |
+| Replies a second, 128 at once: rate, median, 95th percentile | 75, 1.71 s, 2.45 s | 86, 0.80 s, 1.55 s | 92, 0.68 s, 1.65 s |
+| Most replies a second | 77 | 110 | 154 |
+| What ran out first | node CPU | one node's CPU | not measured |
+
+- One node used 92% of its CPU at every step from 64 to 1,024 messages at once.
+- On 3 and 6 nodes, 30 to 81 messages timed out after 30 s in each step with 64 or 128 messages
+  at once. The steps with more messages at once had at most one timeout.
+- While the 3 node cluster defined agents and gave their conversations messages, the store grew
+  to 30 GB on each node within minutes, and the same data took 5.5 GB on the NVMe host. The
+  store's write-ahead log grew to about 4 GB for each part of the store, because the volume
+  couldn't write it back into the database as fast as it grew. Two earlier runs with 20 GB volumes
+  filled their volumes and stopped. Give each node of a disk cluster a fast disk with room for
+  several times its data.
+- On 6 nodes, 64 agents were moved every 2 seconds while they received messages. 3,270 moves
+  finished and 21 failed. A move took 208 ms at the median and 486 ms at the 95th percentile. No
+  agent's state was unreadable after the run.
+- On 6 nodes, a machine that held 496 awake agents was killed. Messages sent to the other nodes
+  reached the first of those agents after 6 s, half of them within 12 s, 95% within 19 s, and all
+  of them within 52 s.
 
 ### How to repeat this
 
@@ -250,7 +309,8 @@ the default 10 connections.
    OpenAI chat requests after a fixed delay, streams a fixed number of pieces, or asks for a given
    number of tool calls.
 2. Start the daemon with its endpoints pointing at the test server, `idle_timeout: 60`, and
-   `max_per_provider: 1024`.
+   `max_per_provider: 1024`. For the disk columns, leave `storage:` out of `config.yaml`, so that
+   each node uses the disk store.
 3. Define agents through the HTTP API, and give each conversation its messages before the run.
 4. Drive the load with a program that uses an SDK in forked processes, with one thread for each
    person. Record each reply's time from the message to the finished reply, and each read's time.

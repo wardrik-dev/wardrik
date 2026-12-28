@@ -58,6 +58,9 @@ it. The new node then reads that state from the store and starts the agent.
 - On disk, each node writes every change to its own copy, and a change to an agent's state waits
   for a majority of the nodes to accept it. More nodes add memory and room for failover, but they
   don't add disk space or writes a second.
+- On three nodes on disk, 64 agents that received messages back to back were moved every 2
+  seconds for 2 minutes. 3,781 moves finished, 5 failed with `503`, and a move took 13 ms at the
+  median. See [Size a machine](/run/size-a-machine/#clusters) for how this was measured.
 - With Postgres or S3, nodes share one store, so the store's own limits apply instead.
 
 ## On one machine
@@ -136,6 +139,9 @@ RELEASE_COOKIE=...                    # the same on every node
 | Agents running again after `kill -9` | 51 s | 51 s |
 
 Surviving nodes check for agents to recover every 30 seconds.
+
+On three nodes on disk, `kill -9` stopped a node that held 600 awake agents. The first of them
+answered on another node after 25 s, half of them within 42 s, and all of them within 94 s.
 
 ## Model limits
 
