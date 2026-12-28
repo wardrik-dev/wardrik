@@ -29,7 +29,7 @@ defmodule Wardrik.Workspace.Path do
         {:error, "a path is at most #{@max_bytes} bytes"}
 
       String.starts_with?(path, ["/", "~"]) ->
-        {:error, "#{path} is absolute; name a path within the workspace, as notes/today.md"}
+        {:error, "#{path} is absolute; name a path within the workspace, such as notes/today.md"}
 
       ".." in segments ->
         {:error, "#{path} climbs out of the workspace with .."}

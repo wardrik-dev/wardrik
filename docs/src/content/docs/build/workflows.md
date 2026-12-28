@@ -104,13 +104,13 @@ model. Give the tool's arguments under `with`:
           labels: [bug]
 ```
 
-- `NAME` is the tool's name as policies write it, such as `github/create_issue` or `read_file`.
+- `NAME` is the tool's name in policies, such as `github/create_issue` or `read_file`.
 - `agent` is the agent whose tool it is. The call uses the agent's tools, accounts and
-  [policy](/reference/policies/), as when its model calls the tool.
+  [policy](/reference/policies/).
 - If a rule of the agent's policy allows the call, the call runs. If no rule allows it, the call
-  waits for a person to approve it, as any other call that the policy asks about, and the run
-  waits with it. The policy's `default` doesn't allow such a call, and neither does an agent
-  without a policy. So a workflow runs a tool without asking only where a rule says so.
+  waits for a person to approve it, and the run waits with it. The policy's `default` doesn't
+  allow such a call, and neither does an agent without a policy. So a workflow runs a tool without
+  asking only where a rule says so.
 - If the policy or a person refuses the call, the step fails.
 - Each value under `with` can contain expressions. A value that is only one expression keeps the
   expression's type, such as a number, a list or a map. For example,
@@ -144,7 +144,7 @@ shows one job of a workflow's `jobs`, and needs a runner named `app`:
   first command that fails stops the script, and the step fails.
 - The script can't contain `${{ }}`. To give the script a value, set it in `env` and read it as
   `$NAME`. This way, no input or agent answer can change the commands that the script runs.
-- The script writes outputs to the file in `$WARDRIK_OUTPUT`, as `name=value` lines. Later steps
+- The script writes outputs to the file in `$WARDRIK_OUTPUT` as `name=value` lines. Later steps
   read them in `steps.ID.outputs.NAME`.
 - The script can write Markdown for people to the file in `$WARDRIK_SUMMARY`. The run keeps it
   in the step's `summary`.
@@ -191,7 +191,7 @@ shows one job of a workflow's `jobs`, and needs a runner named `app`:
 | `agent` | The agent to ask, or the agent whose tool a `uses:` step calls. |
 | `prompt` | The message to send to the agent. |
 | `outputs` | The values that the agent must return, each as a JSON Schema. |
-| `uses` | The tool to call, as `tool/NAME`. See [Call tools](#call-tools). |
+| `uses` | The tool to call, in the form `tool/NAME`. See [Call tools](#call-tools). |
 | `with` | The arguments of the tool that a `uses:` step calls. |
 | `run` | The shell script to run. A step has one of `run`, `uses`, or `agent` with `prompt`. |
 | `env` | Environment variables for a `run:` step, in addition to the job's and the workflow's. |
@@ -350,8 +350,8 @@ on:
 
 | Webhook key | Description |
 | --- | --- |
-| `secret` | The name of the signing secret, as `${NAME}`. The secret belongs to the workflow's owner, and is stored with `--for signing_secret`. |
-| `verify` | How a request proves that it knows the secret: `shared` (default), `standard` or `hmac`. These work as they do for [an agent's webhook](/build/triggers/). |
+| `secret` | The name of the signing secret, in the form `${NAME}`. The secret belongs to the workflow's owner, and is stored with `--for signing_secret`. |
+| `verify` | How a request proves that it knows the secret: `shared` (default), `standard` or `hmac`. [An agent's webhook](/build/triggers/) describes each value. |
 | `header` | With `verify: hmac`, the header that holds the signature. |
 | `prefix` | With `verify: hmac`, the text before the signature in the header, such as `sha256=`. |
 | `when` | An expression on `event`, the request's JSON body. Only requests for which it is true start a run. |
@@ -365,8 +365,8 @@ These runs give no inputs, so each input takes its default. A workflow with a `s
 
 A run that a schedule or a webhook starts acts as the person who saved the workflow last. A run of
 a workflow in the deployment's `workflows/` directory acts as the deployment. The agent steps of a
-webhook run treat what they are asked as coming from outside, so the same policies apply to them
-as to an agent that reads a webhook. The dashboard, `wardrik workflow runs` and
+webhook run treat what they are asked as coming from outside, and an agent's policies for outside
+content apply to them. The dashboard, `wardrik workflow runs` and
 `wardrik workflow view` show `webhook` or `schedule` as who started the run.
 
 ## See how runs go

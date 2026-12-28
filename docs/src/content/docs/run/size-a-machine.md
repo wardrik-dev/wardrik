@@ -144,7 +144,7 @@ config:
 These figures come from main at commit `82de19a5`, which is daemon 0.1.42 and one later store
 change, built from source. The model was a test server that speaks the OpenAI chat API and
 answers after a fixed delay. Every agent stored its records in Postgres 17. Memory is the node
-container's memory as the operating system counts it, read from its control group. CPU is the
+container's memory, read from its control group. CPU is the
 container's CPU time from the same control group.
 
 ### One node

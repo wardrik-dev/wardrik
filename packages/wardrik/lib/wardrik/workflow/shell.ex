@@ -13,7 +13,7 @@ defmodule Wardrik.Workflow.Shell do
     * The script can't hold `${{ }}`, so no value can change what the script runs. Give it values
       in `env`, and read them as `$NAME`.
     * `working-directory` is where the script starts, relative to the runner's own directory.
-    * The script writes outputs to the file in `$WARDRIK_OUTPUT`, as `name=value` lines, and
+    * The script writes outputs as `name=value` lines to the file in `$WARDRIK_OUTPUT`, and
       Markdown for people to read to the file in `$WARDRIK_SUMMARY`. See `Wardrik.Runner.Script`.
   """
 
@@ -86,5 +86,5 @@ defmodule Wardrik.Workflow.Shell do
       else: {:ok, script}
   end
 
-  defp fetch_script(_fields, where), do: {:error, "#{where}: run is a script, as text"}
+  defp fetch_script(_fields, where), do: {:error, "#{where}: run is a script given as text"}
 end

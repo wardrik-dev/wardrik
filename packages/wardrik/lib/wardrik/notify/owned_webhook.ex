@@ -12,7 +12,7 @@ defmodule Wardrik.Notify.OwnedWebhook do
 
     * The URL is checked on every send, since its address can change.
     * The secret is read from the owner's vault on every send.
-    * It posts as `Wardrik.Notify.Webhook` does, and never follows redirects.
+    * It posts with `Wardrik.Notify.Webhook`, and never follows redirects.
 
   ## Options
 

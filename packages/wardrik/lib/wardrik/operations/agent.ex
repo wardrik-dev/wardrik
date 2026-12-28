@@ -90,8 +90,8 @@ defmodule Wardrik.Operations.Agent do
   @doc """
   Approves or rejects the calls the agent waits on, all at once.
 
-  An approval of a call that waits on a `Wardrik.Tool.Challenge` gives the phrase as `phrase`, as
-  `approve/2` describes. If one approval lacks it, no decision is applied.
+  An approval of a call that waits on a `Wardrik.Tool.Challenge` gives the phrase in `phrase`. See
+  `approve/2`. If one approval lacks it, no decision is applied.
 
   The audit records who decided each call. It has no note, reason, tool or arguments, because the
   conversation may be private to the people in it.
@@ -241,10 +241,10 @@ defmodule Wardrik.Operations.Agent do
   @doc """
   Streams the agent's conversation as a timeline, following new events.
 
-  The first element is the newest page, as `timeline/2` answers it for the same `"limit"`. Each
-  element after it holds, in `"items"`, the items that an event changed, whole. Where the
-  conversation was cleared, an element has `"cleared": true` and no items, and the items before
-  are gone. Text a model streams comes as `"delta"`, the message's ID and the new text, without
+  The first element is the newest page, the same page that `timeline/2` answers for the same
+  `"limit"`. Each element after it holds, in `"items"`, the items that an event changed, whole.
+  Where the conversation was cleared, an element has `"cleared": true` and no items, and the items
+  before are gone. Text a model streams comes as `"delta"`, the message's ID and the new text, without
   its run. Streamed reasoning doesn't come at all; the run carries it once the step ends.
 
   The elements carry no cursor. A stream that starts again starts from a fresh page.
@@ -374,7 +374,7 @@ defmodule Wardrik.Operations.Agent do
 
     :exit, {_reason, {GenServer, :call, _call}} ->
       why =
-        "#{Running.describe(key)} stopped before it took the message, such as when it moves to another node. Send it again with the same id."
+        "#{Running.describe(key)} stopped before it took the message, for example when it moves to another node. Send it again with the same id."
 
       {:error, Error.new(:unavailable, why)}
   end

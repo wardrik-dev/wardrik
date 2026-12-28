@@ -6,10 +6,10 @@ defmodule Wardrik.HTTP.MCP.Tool do
         Wardrik.Scope.run(scope, "agent.read", input)
       end)
 
-    * `:name` - the operation's ID with `_` for `.`, as `agent_read`.
+    * `:name` - the operation's ID with `_` for `.`, such as `agent_read`.
     * `:title` - the operation's summary.
     * `:description` - its summary and description.
-    * `:input` - its input, as JSON Schema.
+    * `:input` - its input as JSON Schema.
     * `:effect` - `"read"`, `"change"` or `"destructive"`. It sets the tool's annotations.
     * `:run` - takes the arguments, and returns `{:ok, output}` or `{:error, %Wardrik.Error{}}`.
   """
@@ -51,7 +51,7 @@ defmodule Wardrik.HTTP.MCP.Tool do
     }
   end
 
-  @doc "Returns `tool` as `tools/list` lists it."
+  @doc "Returns `tool`'s entry in a `tools/list` answer."
   @spec encode(t()) :: map()
   def encode(%__MODULE__{} = tool) do
     annotations =

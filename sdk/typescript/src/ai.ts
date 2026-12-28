@@ -25,7 +25,7 @@ export type WardrikDataParts = {
   interrupt: Interrupt;
 };
 
-/** A message in an agent's conversation. Pass this type to `useChat`, as `useChat<WardrikUIMessage>()`. */
+/** A message in an agent's conversation. Pass this type to `useChat`: `useChat<WardrikUIMessage>()`. */
 export type WardrikUIMessage = UIMessage<unknown, WardrikDataParts>;
 
 type Chunk = UIMessageChunk<unknown, WardrikDataParts>;
@@ -56,7 +56,7 @@ const messageId = (run: string) => `run-${run}`;
 const toolCallId = (call: string) => `tool-${call}`;
 
 /**
- * Answers a request from `useChat` for `agent`, as an AI SDK UI message stream.
+ * Answers a request from `useChat` for `agent` with an AI SDK UI message stream.
  *
  * - When the last message is from the person, this function sends that message to the agent.
  *   The stream then follows the run that answers the message.
@@ -123,7 +123,7 @@ export interface LoadUIMessagesOptions {
  * first. Pass the messages to `useChat` as its `messages` option, so that a reload shows the
  * conversation's history. `limit` sets how many messages to load.
  *
- * To load older messages, such as when the person scrolls up, pass the ID of the first message
+ * To load older messages, for example when the person scrolls up, pass the ID of the first message
  * you have as `before`. If the conversation has no older messages, the list is empty.
  *
  * When a run waits for a tool approval, the tool call's part is in the `approval-requested` state.
@@ -315,7 +315,7 @@ class ChunkWriter {
     }
   }
 
-  /** Ends the call. The server also completes a denied call, as an error, which the chat doesn't show. */
+  /** Ends the call. The server also completes a denied call with an error, which the chat doesn't show. */
   #deny(call: string, reason: string, by: string): void {
     this.#denied.add(call);
 

@@ -118,7 +118,7 @@ config :my_app, MyApp.AgentRuntime,
 - Channels and notify targets read theirs each time they're used.
 - MCP servers read theirs as each connection starts. After changing one, call
   `Wardrik.MCP.reconnect/2`.
-- A header takes the secret as sealed, as `"Bearer lin_api_..."`, or as
+- A header takes the whole sealed secret, such as `"Bearer lin_api_..."`, or a list such as
   `["Bearer ", {:secret, "LINEAR_TOKEN"}]`.
 - A secret sealed nowhere is `nil`, and logged. An MCP server waits until it's sealed.
 

@@ -26,7 +26,7 @@
     },
     "cost": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/cost",
-      "description": "What the tool reported it cost. A judge's call about the tool call is recorded separately, as wardrik.evaluation.completed."
+      "description": "What the tool reported it cost. A separate wardrik.evaluation.completed event records a judge's call about the tool call."
     }
   },
   "additionalProperties": false,

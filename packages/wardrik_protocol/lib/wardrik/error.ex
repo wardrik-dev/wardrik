@@ -1,6 +1,6 @@
 defmodule Wardrik.Error do
   @moduledoc """
-  An operation's failure, as the protocol's `error`.
+  An operation's failure in the shape of the protocol's `error`.
 
       %Wardrik.Error{type: :not_found, message: "No agent agt_1."}
 

@@ -7,7 +7,7 @@ defmodule WardrikDaemon.Web.ConfigLive do
   alias WardrikDaemon.Allowed
   alias WardrikDaemon.Dirs
 
-  # Values under these keys are hidden unless they reference a secret, as ${NAME}.
+  # Values under these keys are hidden unless they reference a secret, such as ${NAME}.
   @secret ~r/^(\s*-?\s*[\w-]*(secret|token|password|passphrase|api_key|key)s?\s*:\s*)(?!\$\{)(\S.*)$/i
 
   @impl true

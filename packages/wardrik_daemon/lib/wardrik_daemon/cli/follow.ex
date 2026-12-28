@@ -21,8 +21,8 @@ defmodule WardrikDaemon.CLI.Follow do
     * `:agent` - the agent's ID. `:name` - how it's shown.
     * `:conversation` - one of its conversations.
 
-  Gives up after ten minutes with nothing new. If the connection to the daemon drops, as when a
-  node of a cluster stops, it reconnects and goes on after the last event it showed.
+  Gives up after ten minutes with nothing new. If the connection to the daemon drops, for example
+  when a node of a cluster stops, it reconnects and goes on after the last event it showed.
   """
   @spec turn(Context.t(),
           agent: String.t(),
@@ -45,10 +45,10 @@ defmodule WardrikDaemon.CLI.Follow do
   end
 
   @doc """
-  Follows the agent's answer to the first message it was sent, as `turn/2` follows its own, when
-  something other than this command sent it. `wardrik pack install` uses it for the pack's
-  `first_ask`. It reads the log an event at a time to find the message, so it follows from just
-  after the message, before the run that answers it.
+  Follows the agent's answer to the first message it was sent, when something other than this
+  command sent the message. `wardrik pack install` uses `reply/2` for the pack's `first_ask`. It
+  reads the log an event at a time to find the message, so it follows from just after the message,
+  before the run that answers it.
 
       Follow.reply(cx, agent: "agt_01JF8X5RQ2", name: "release-watch")
   """
@@ -225,7 +225,7 @@ defmodule WardrikDaemon.CLI.Follow do
   defp starting(cx, args),
     do: Status.new(cx.terminal, now(), doing: "waiting for #{args[:name]} to start")
 
-  # How the agent is typed, as the hints show it.
+  # How the agent is typed in the hints.
   defp describe_target(args) do
     case args[:conversation] do
       nil -> args[:name]
@@ -359,7 +359,6 @@ defmodule WardrikDaemon.CLI.Follow do
     end
   end
 
-  # Following, a call the agent stops for is asked about at a terminal, as a turn's is.
   defp step(
          %{"type" => "wardrik.run.interrupted", "data" => %{"interrupts" => interrupts}} = event,
          %{run: :all, cx: %{json?: false, terminal: %{input?: true}}} = state

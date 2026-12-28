@@ -41,7 +41,7 @@ defmodule WardrikDaemon.CLI.Admin do
       script("serve", "run the daemon here, logging to the terminal"),
       script("start", "run the daemon in the background"),
       script("stop", "stop the daemon"),
-      script("restart", "stop the daemon and start it again, as after a change to config.yaml"),
+      script("restart", "stop and start the daemon, for example after a change to config.yaml"),
       script("pid", "the daemon's process id"),
       script("logs", "follow what the daemon logs"),
       script("service install", "run the daemon as a systemd user service"),
@@ -81,7 +81,7 @@ defmodule WardrikDaemon.CLI.Admin do
         summary: "what people changed, newest first",
         details: [
           "Lists changes, and each call that someone approved or denied. An app or agent that acted for",
-          "the person is named after them, as acme/@ana via app:mzxw6ytboi.",
+          "the person is named after the app or agent, for example acme/@ana via app:mzxw6ytboi.",
           "--limit sets how many to list, #{@changes} by default. When older changes remain, the last line",
           "gives the command that lists them, with --before."
         ],

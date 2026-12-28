@@ -15,7 +15,7 @@ defmodule WardrikCore.Credo.Code do
   end
 
   @doc """
-  The module a remote call reaches, as written in source (`"Task"`,
+  The module a remote call reaches, spelled the way the source writes it (`"Task"`,
   `"Wardrik.Store"`, `":inet"`), with its function and where it is; or
   `:error` for anything else.
   """

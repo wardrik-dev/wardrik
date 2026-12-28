@@ -17,8 +17,8 @@ defmodule Wardrik.Policy.Condition do
 
   @condition ~r/\A([A-Za-z_][\w-]*(?:\.[\w-]+)*)\s*(==|>=|<=|!=|=|>|<|:(?=\s|"|\z))\s*(.*)\z/su
   @comparisons %{">" => :gt, ">=" => :ge, "<" => :lt, "<=" => :le}
-  @syntax "conditions go as name = value, name != value or name > number, comma-separated, as " <>
-            "books/create_bill(amount > 500, account = Payroll)"
+  @syntax "conditions go as name = value, name != value or name > number, comma-separated, " <>
+            "such as books/create_bill(amount > 500, account = Payroll)"
   @mixed "puts conditions beside what a call acts on; the parentheses hold one or the other: " <>
            "what a call acts on, such as write_file(notes/*), or #{@syntax}"
 
@@ -88,7 +88,7 @@ defmodule Wardrik.Policy.Condition do
   defp not_a_number(path, value),
     do:
       "compares #{path} with #{inspect(value)}, which is not a number; " <>
-        ">, >=, < and <= take one, as amount > 500"
+        ">, >=, < and <= take a number, such as amount > 500"
 
   defp value(path, "\"" <> rest = value) do
     case String.split(rest, "\"") do

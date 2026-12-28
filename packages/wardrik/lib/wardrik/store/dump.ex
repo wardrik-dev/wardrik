@@ -22,7 +22,7 @@ defmodule Wardrik.Store.Dump do
   Each line is JSON, in ASCII:
 
     * The first line is `{"wardrik_dump": 1}`, with the fields given as `:about`.
-    * `{"key": ..., "value": ...}` is a key and its value, as the store's JSON text. A later line for
+    * `{"key": ..., "value": ...}` is a key and its value in the store's JSON text. A later line for
       a key replaces an earlier one.
     * `{"key": ..., "deleted": true}` is a key deleted during the dump.
     * The last line is `{"end": true}`, or `{"error": ...}` if the dump failed. A file with no
@@ -44,7 +44,7 @@ defmodule Wardrik.Store.Dump do
 
   ## Options
 
-    * `:about` - more fields for the first line, as a map with string keys.
+    * `:about` - more fields for the first line, in a map with string keys.
     * `:settle` - how many milliseconds to go on reading changes for, after every key was read
       once. #{@settle_ms} unless set.
   """

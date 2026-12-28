@@ -15,7 +15,7 @@ defmodule Wardrik.Agent do
 
   ## Fields
 
-    * `:id` - the agent's ID, as your app chose it.
+    * `:id` - the agent's ID, which your app chose.
     * `:conversation` - the conversation's ID, or `nil` for the main one.
     * `:display_name` - its name for people to read: its definition's `display_name`, or else the
       one your app's `Wardrik.Resolver` gives. `nil` when it has neither.

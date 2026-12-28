@@ -3,7 +3,7 @@
 require "json"
 
 module Wardrik
-  # One argument of a tool, as Tool.parameter declares it.
+  # One argument of a tool, which Tool.parameter declares.
   #
   #   parameter :ids, type: :array, of: :integer, description: "The orders' IDs"
   class Parameter
@@ -293,7 +293,7 @@ module Wardrik
       end
 
       # Sets how many seconds the server waits for a call, or returns it. 60 seconds by default.
-      # `false` waits as long as the deployment allows. A call that isn't answered in time is
+      # `false` waits up to the deployment's limit. A call that isn't answered in time is
       # cancelled.
       #
       #   timeout 10
@@ -422,7 +422,7 @@ module Wardrik
           .uniq
       end
 
-      # The class and its subclasses, as ::offerable reads them.
+      # Lists the class and its subclasses for ::offerable.
       #
       # @api private
       def list_offerable = [self, *subclasses.flat_map(&:list_offerable)]
@@ -440,7 +440,7 @@ module Wardrik
     # @return [String, nil] the tool's namespace. See ::namespace.
     def namespace = self.class.namespace
 
-    # @return [String] the name with its namespace, as the model sees it
+    # @return [String] the name with its namespace, which is the name the model sees
     def qualified_name = namespace ? "#{namespace}_#{name}" : name
 
     # @return [String, nil] the tool's description. See ::description.
@@ -498,8 +498,8 @@ module Wardrik
     # @return [Wardrik::ToolCall, nil] nil outside a call
     def context = Fiber[CALL]
 
-    # The arguments of the call that is running, inside `execute` and its hooks, as a frozen Hash
-    # with Symbol keys.
+    # The arguments of the call that is running, in a frozen Hash with Symbol keys. Read them inside
+    # `execute` and its hooks.
     #
     #   before_execute { deny "Too much." if arguments[:amount] > 5_000 }
     #

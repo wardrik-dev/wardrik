@@ -212,11 +212,11 @@ defmodule Wardrik.WorkflowTest do
 
     assert refuse.(%{"uses" => "github/create_issue"}) ==
              {:error,
-              "jobs.review.steps[0]: uses names a tool, as tool/NAME, such as tool/github/create_issue"}
+              "jobs.review.steps[0]: uses names a tool in the form tool/NAME, such as tool/github/create_issue"}
 
     assert refuse.(%{"agent" => nil}) ==
              {:error,
-              "jobs.review.steps[0]: a tool step needs the agent whose tool it calls, as agent: NAME"}
+              "jobs.review.steps[0]: a tool step names the agent whose tool it calls in agent: NAME"}
 
     assert refuse.(%{"prompt" => "Hi"}) ==
              {:error, "jobs.review.steps[0]: prompt isn't a setting here"}

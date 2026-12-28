@@ -10,7 +10,7 @@ defmodule WardrikDaemon.Pack.Names do
       agent's name gets the new name too, and any other one gets the new name and `-` before its
       own, so `--as deps` makes the policy `strict` into `deps-strict`. Workflows are named the
       same way.
-    * Without either, every name stays as the pack writes it.
+    * Without either, every name in the pack stays the same.
 
   Renaming changes each place the pack names them: the agents' and policies' names, the `files/`
   folders, each agent's `policy`, `notify` and `workspace`, the notify targets' `agent`,
@@ -55,7 +55,7 @@ defmodule WardrikDaemon.Pack.Names do
     end
   end
 
-  @doc "Returns `pack` with every name changed as `names` says."
+  @doc "Returns `pack` with every name changed by `names`."
   @spec rename(t(), Pack.t()) :: Pack.t()
   def rename(%__MODULE__{} = names, %Pack{} = pack) do
     %Pack{

@@ -4,7 +4,7 @@ defmodule Wardrik.Workflow.Step do
   `Wardrik.Workflow.Ask` for `agent:` with a `prompt:`, or `Wardrik.Workflow.Call` for
   `uses: tool/NAME`.
 
-    * `id` - how later steps and the job's `outputs` name it, as `steps.ID.outputs.NAME`.
+    * `id` - how later steps and the job's `outputs` name it, in `steps.ID.outputs.NAME`.
       Defaults to `step-1`, `step-2`, ... by position.
     * `name` - what people see. Defaults to the `id`.
     * `if` - the step runs only when this is true. See `Wardrik.Workflow` for when it's read.
@@ -43,7 +43,7 @@ defmodule Wardrik.Workflow.Step do
 
     * `:position` - its place in the job, from `0`. It makes the default `id`.
     * `:contexts` - the contexts its expressions may name.
-    * `:at` - where the step is, for messages, as `jobs.test.steps[0]`.
+    * `:at` - where the step is, for messages, such as `jobs.test.steps[0]`.
   """
   @spec decode(term(), position: non_neg_integer(), contexts: [String.t()], at: String.t()) ::
           {:ok, t()} | {:error, String.t()}

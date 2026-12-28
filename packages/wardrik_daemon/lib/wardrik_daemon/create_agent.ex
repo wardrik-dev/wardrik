@@ -60,7 +60,7 @@ defmodule WardrikDaemon.CreateAgent do
     end
   end
 
-  @doc "Returns `definition` as a copy takes it: without the triggers and notify targets."
+  @doc "Returns `definition` without its triggers and notify targets, for a copy."
   @spec copy(map()) :: map()
   def copy(definition), do: Map.drop(definition, @kept_back)
 
@@ -84,7 +84,7 @@ defmodule WardrikDaemon.CreateAgent do
             type: :map,
             required: true,
             doc:
-              "The definition, as model, instructions, tools, triggers and the rest. Its workspace.shared names agents of your org as agent:NAME"
+              "The definition: model, instructions, tools, triggers and the other fields. In its workspace.shared, write each agent of your org as agent:NAME."
           ]
         ],
         run: run,
@@ -98,7 +98,7 @@ defmodule WardrikDaemon.CreateAgent do
 
   defp describe(:own),
     do:
-      "Make a worker for whoever you work for, with a name of its own, and define it: its description, instructions, tools and triggers, as a definition takes them. A person's worker is theirs: only they reach it, and it works for them, also on a schedule, with their own accounts. It's held to your policy. Answers its ID."
+      "Make a worker for whoever you work for, with a name of its own, and give it a definition: its description, instructions, tools and triggers. A person's worker is theirs: only they reach it, and it works for them, also on a schedule, with their own accounts. It's held to your policy. Answers its ID."
 
   defp describe(:org),
     do:

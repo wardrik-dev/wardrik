@@ -1,8 +1,8 @@
 defmodule WardrikDaemon.SavedTool do
   @moduledoc """
-  A tool that an owner saved, such as a computer or an API, as the store keeps it.
+  A tool that an owner saved, such as a computer or an API, in the shape that the store keeps.
 
-  `fields` holds what the owner entered, as the operation `<kind>.put` took it. `references` gives
+  `fields` holds what the owner entered in the operation `<kind>.put`. `references` gives
   each credential that `fields` names the reference that the daemon found for it when the tool was
   saved, by the credential's name.
   """

@@ -31,7 +31,7 @@ const firstDelay = 250;
 const lastDelay = 10_000;
 
 /**
- * Events after a cursor, as an async iterable. Returned by the `stream*` methods.
+ * An async iterable of the events after a cursor. The `stream*` methods return one.
  *
  * Integration fragment: obtain `agent` from a connected client, load `saved`, and implement `save`.
  *
@@ -162,7 +162,7 @@ export type TimelineChange =
   | { delta: { message: string; text: string } };
 
 /**
- * Values that change, as an async iterable: each value as the server sends it.
+ * An async iterable of values that change: each value as the server sends it.
  *
  * - Reconnects after any drop. Each connection starts again with the value as it is.
  * - Throws a `WardrikError` for a status below 500.
@@ -246,7 +246,7 @@ export class ChangeStream<T> implements AsyncIterable<T> {
 }
 
 /**
- * A conversation's timeline as it changes, as an async iterable. Returned by `streamTimeline`.
+ * An async iterable of a conversation's timeline as it changes. Returned by `streamTimeline`.
  *
  * Integration fragment: obtain `agent` from a connected client, and implement `show`.
  *
@@ -261,7 +261,7 @@ export class ChangeStream<T> implements AsyncIterable<T> {
 export class TimelineStream extends ChangeStream<TimelineChange> {}
 
 /**
- * A workflow run as it changes, as an async iterable. Returned by `streamGet` of
+ * An async iterable of a workflow run as it changes. Returned by `streamGet` of
  * `workflowRuns`.
  *
  * Integration fragment: implement `show`.

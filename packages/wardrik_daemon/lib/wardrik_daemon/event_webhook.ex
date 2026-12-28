@@ -14,7 +14,7 @@ defmodule WardrikDaemon.EventWebhook do
     vault: [
       type: {:fun, 1},
       doc:
-        "The deployment's secrets, as `t:WardrikDaemon.Config.vault/0`. Required without `:secret`."
+        "The deployment's secrets, a `t:WardrikDaemon.Config.vault/0`. Required without `:secret`."
     ],
     types: [
       type: {:list, {:in, @types}},
@@ -38,7 +38,8 @@ defmodule WardrikDaemon.EventWebhook do
   secret is the deployment's secret `EVENTS_SECRET`, read for each request, so a new one works at
   once. `config.yaml` can set `secret` instead.
 
-    * The body is a JSON array of up to 100 CloudEvents, as `application/cloudevents-batch+json`.
+    * The body is a JSON array of up to 100 CloudEvents, sent as
+      `application/cloudevents-batch+json`.
     * Events are posted within about a second of when they happen.
     * Each node posts the events of the agents it runs, one request at a time. An agent's events
       stay in order.

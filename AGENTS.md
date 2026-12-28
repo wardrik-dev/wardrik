@@ -90,8 +90,9 @@ or bytes at a boundary is where type checks belong.
 - Use `:persistent_term` only for caches of data that can be rebuilt. Don't read application env
   at call time. Read it once at boot to build start options. Ask a maintainer before you add any
   other global state.
-- Seams are behaviours, given as `{module, opts}` and checked with NimbleOptions' `:mod_arg`. The
-  packages define no protocols, and a seam never takes the whole host.
+- Seams are behaviours. A host passes a seam as a `{module, opts}` tuple, checked with
+  NimbleOptions' `:mod_arg`. The packages define no protocols, and a seam never takes the whole
+  host.
 - A setting that carries an endpoint, credentials or other trust is declared by name in
   `config.yaml`, and agent definitions refer to it only by that name. The list of names is the
   allowlist. For example, `mcp:`, `harnesses:` and `checkouts:` list names this way.

@@ -86,8 +86,8 @@ surface's catalog:
 
 `WardrikA2UI.Catalog.wardrik/0` is Wardrik's catalog. It holds every component and function of the
 basic catalog, with `Chart`, `Table` and `KeyValue`. `Chart` draws one or more series of values
-over time as lines, filled areas or bars. Each point has a time `t`, as an ISO 8601 date or date and time or as Unix
-milliseconds, and a value `v`:
+over time as lines, filled areas or bars. Each point has a time `t` and a value `v`. The time is an
+ISO 8601 date, an ISO 8601 date and time, or Unix milliseconds:
 
 ```json
 {

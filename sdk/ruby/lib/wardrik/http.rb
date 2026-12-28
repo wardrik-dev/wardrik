@@ -50,8 +50,9 @@ module Wardrik
       end
     end
 
-    # Sends GET to `path`, and yields each line of JSON it answers, parsed, as it arrives. The
-    # answer's last line, `{"end": true}`, says that the answer is whole, so it isn't yielded.
+    # Sends GET to `path`, parses each line of JSON that the answer holds, and yields the parsed
+    # value as soon as the line arrives. The answer's last line, `{"end": true}`, says that the
+    # answer is whole, so the method doesn't yield it.
     #
     # @raise [Wardrik::APIConnectionError] if the answer ends before that line
     def read_lines(path, query: {})

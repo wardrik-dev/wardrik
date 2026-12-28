@@ -11,8 +11,8 @@ defmodule WardrikDaemon.Packs.Plan do
       policy of each agent that uses it refuses the account's `except` names and asks a person
       before its `gated` names.
     * `kept` - what the owner already has under the same name, which the install keeps. A
-      policy is kept only when the owner's saved policy is the same as the pack's, as after an
-      install that stopped partway.
+      policy is kept only when the owner's saved policy is the same as the pack's, for example after
+      an install that stopped partway.
     * `missing` - the inputs, secrets and account slots the caller hasn't given, the servers
       the account slots name that don't exist or whose names no policy of the pack can hold back
       (see `WardrikDaemon.Packs.Accounts`), the credentials and channels that the pack relies on and
@@ -63,7 +63,7 @@ defmodule WardrikDaemon.Packs.Plan do
     * `:existing` - required. The names the owner already uses, by kind: `secrets`, `agents`,
       `workflows`, and each of `servers`, `apis`, `computers` and `notify_targets` the pack needs. Under
       `policies`, the owner's saved policies, by name.
-    * `:servers` - required. The owner's servers, as `servers.list` lists them.
+    * `:servers` - required. The owner's servers, in the shape that `servers.list` answers.
     * `:config` - required. The daemon's running `WardrikDaemon.Config`.
     * `:wardrik` - required. The running `Wardrik`, which holds the OAuth apps, the broker and the
       channels' workspaces.
@@ -132,8 +132,8 @@ defmodule WardrikDaemon.Packs.Plan do
 
   @doc """
   Returns `:ok` when the pack can be installed: the daemon's configuration holds its `local`
-  settings, nothing else is missing, no name is taken, and each workflow reads as
-  `Wardrik.Workflow` describes.
+  settings, nothing else is missing, no name is taken, and each workflow is a valid
+  `Wardrik.Workflow`.
   """
   @spec check_ready(t()) :: :ok | {:error, Error.t()}
   def check_ready(%__MODULE__{} = plan) do
@@ -192,7 +192,7 @@ defmodule WardrikDaemon.Packs.Plan do
     end
   end
 
-  @doc "Returns the plan as the preview shows it."
+  @doc "Returns the plan in the shape that the preview shows."
   @spec describe(t()) :: map()
   def describe(%__MODULE__{pack: pack} = plan) do
     manifest = pack.manifest

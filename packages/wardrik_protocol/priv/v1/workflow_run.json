@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:workflow_run",
   "title": "A workflow run",
-  "description": "One run of a workflow, as workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer it.",
+  "description": "What workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer: one run of a workflow.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -43,21 +43,21 @@
       "type": "object"
     },
     "event": {
-      "description": "What started the run, as its workflow reads event."
+      "description": "What started the run. The run's workflow reads it as event."
     },
     "trigger": {
       "type": [
         "string",
         "null"
       ],
-      "description": "The trigger of the workflow's on that started the run, as schedule-1 or webhook. null for a run that someone started."
+      "description": "The trigger of the workflow's on that started the run, such as schedule-1 or webhook. null for a run that someone started."
     },
     "group": {
       "type": [
         "string",
         "null"
       ],
-      "description": "The run's concurrency group, as the workflow's concurrency names it. null for a workflow without concurrency. A run is pending while another run of its group runs."
+      "description": "The run's concurrency group, which the workflow's concurrency names. null for a workflow without concurrency. A run is pending while another run of its group runs."
     },
     "jobs": {
       "type": "array",

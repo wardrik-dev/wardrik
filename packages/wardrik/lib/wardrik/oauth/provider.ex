@@ -4,7 +4,7 @@ defmodule Wardrik.OAuth.Provider do
               type: :string,
               required: true,
               doc: """
-              Names the OAuth app, unique to it, as `"github"` or an ID. Two keys never share a
+              Names the OAuth app, unique to it, such as `"github"` or an ID. Two keys never share a
               client or a token.
               """
             ],
@@ -50,7 +50,7 @@ defmodule Wardrik.OAuth.Provider do
               type: {:custom, __MODULE__, :params, []},
               default: %{},
               doc: """
-              Extra parameters for a browser sign-in, as `%{access_type: "offline"}`. Can't set
+              Extra parameters for a browser sign-in, such as `%{access_type: "offline"}`. Can't set
               the ones Wardrik sends itself.
               """
             ]

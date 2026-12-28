@@ -100,7 +100,7 @@ To read a different number of items in each page, pass `limit`, such as `agent.t
 
 A tool worker's results are now trusted by default. Before, every result labelled the conversation
 as having read [untrusted content](/concepts/outside-content/), so each gated call after it asked a
-person even when `allow` named the tool. Now those calls run as the policy says. A worker tool that
+person even when `allow` named the tool. Now the policy decides those calls. A worker tool that
 declares open world, or a result that a tool labels `outside`, still marks the conversation.
 
 You need no step if your workers run your own code. To keep the old behaviour:
@@ -160,7 +160,7 @@ because the new one keeps crashing if a server has the option:
 1. Remove `knowledge: true` from each server in `config.yaml`.
 2. Remove each server that was saved with `--knowledge`, with `wardrik server rm`.
 3. After you upgrade, save those servers again without the option.
-4. List each server in the `tools` of the agents that use it, as `wiki/*`.
+4. List each server in the `tools` of the agents that use it, such as `wiki/*`.
 
 A role in an org no longer covers what the org's people own, such as their agents and secrets. If
 several people use an agent that one of them owns, create it again with the org as its owner. See

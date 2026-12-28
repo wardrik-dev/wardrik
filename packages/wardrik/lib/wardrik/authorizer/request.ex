@@ -12,11 +12,12 @@ defmodule Wardrik.Authorizer.Request do
 
   ## Fields
 
-    * `:principal` - who it's for, as RFC 8693's `sub`.
-    * `:actor` - who acts for them, as RFC 8693's `act`, or `nil` for the principal itself:
+    * `:principal` - who it's for. The field matches RFC 8693's `sub`.
+    * `:actor` - who acts for them, or `nil` for the principal itself. The field matches RFC
+      8693's `act`. The actor is one of these:
       * `{:agent, id}` - an agent's tools, or its answer to another agent. The principal is its
         resolved one.
-      * `{:channel, name}` - a chat member, as `Wardrik.Chat.Identities` names them, or the
+      * `{:channel, name}` - a chat member by the name `Wardrik.Chat.Identities` gives them, or the
         installation's owner for what the channel does itself.
       * `{:workflow, run_id}` - a workflow run's steps and jobs. The principal is whom the run
         acts for.

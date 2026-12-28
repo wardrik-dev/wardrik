@@ -93,7 +93,7 @@ defmodule Wardrik.Policy.Judge do
 
   def decode(_fields), do: {:error, "a judge is a map of model and questions"}
 
-  @doc "Encodes a judge as the map `decode/1` reads."
+  @doc "Encodes a judge into the map that `decode/1` reads."
   @spec to_json(t()) :: map()
   def to_json(%__MODULE__{model: model, questions: questions}),
     do: %{"model" => model, "questions" => Enum.map(questions, &Read.stringify_keys/1)}
@@ -128,7 +128,8 @@ defmodule Wardrik.Policy.Judge do
   defp tools(%{tools: tools}) when is_list(tools) do
     if Enum.all?(tools, &(is_binary(&1) and not String.contains?(&1, "("))),
       do: :ok,
-      else: {:error, "a question's tools name tools alone, as books/*, without their arguments"}
+      else:
+        {:error, "a question's tools are tool names alone, such as books/*, without arguments"}
   end
 
   defp tools(%{tools: _tools}), do: {:error, "a question's tools are a list of tool names"}

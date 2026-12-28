@@ -65,7 +65,7 @@ defmodule WardrikDiscord.Surfaces do
   Applies `messages`, every A2UI message about one surface, oldest first.
 
   Returns `:deleted` when the messages delete the surface, and `:error` when they can't be
-  applied, as when the surface was changed before it was created.
+  applied, for example when the surface was changed before it was created.
   """
   @spec build([map()]) :: {:ok, Surface.t()} | :deleted | :error
   def build([]), do: :error

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A type that refers to itself is described as "The X type described above." Tool descriptions
+  and errors read more plainly.
+
 ## 0.1.2 (2026-12-17)
 
 - A key's source can name the keys it comes from, as `{:key, name, {module, opts}}`, so an API reads

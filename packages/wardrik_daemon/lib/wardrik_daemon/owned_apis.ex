@@ -14,9 +14,9 @@ defmodule WardrikDaemon.OwnedAPIs do
         })
 
     * An agent gets a saved API's tools when its definition lists the API's name in `tools`. Each
-      tool is named `<api>__<operation>`, as `github__issues_list`.
+      tool is named `<api>__<operation>`, such as `github__issues_list`.
     * For each name, an agent gets its owner's API. If its owner has none, it gets the one that
-      another owner lets its owner use, as `WardrikDaemon.Authorizer` allows `api.use`. If there is
+      another owner lets its owner use through `WardrikDaemon.Authorizer`'s `api.use`. If there is
       none, it gets the deployment's.
     * A saved API can't have the name of a tool in the deployment's configuration, such as one of
       `config.yaml`'s `rest`.

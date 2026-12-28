@@ -193,7 +193,7 @@ change = {"agent.forgotten", "agents/agt_1", %{"agent" => %{"id" => "agt_1"}}}
 :ok = Wardrik.EventLog.record(MyApp.Events, change, actor: %Wardrik.Principal{id: "user_42"})
 ```
 
-- Events here are CloudEvent maps with string keys, as they're kept.
+- Events here are CloudEvent maps with string keys, in the form the store keeps.
 - `"agt_1"` reads the agent and all its conversations. `{"agt_1", "C1"}` reads one.
 - The stream also carries live events, such as `wardrik.message.delta`, which are never kept. No kept
   event is missed or repeated as it moves from the log to live delivery.

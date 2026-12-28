@@ -40,7 +40,7 @@ defmodule WardrikDaemon.CLI.Packs do
           "and what the pack needs, and asks before it changes anything. Then it asks the pack's",
           "questions, each secret that the vault doesn't hold, not showing what you type, and",
           "which MCP servers each account uses. --set NAME=VALUE and --answers FILE answer",
-          "questions, as --set accounts.mail=mail_work,mail_home does for an account.",
+          "questions. For example, --set accounts.mail=mail_work,mail_home answers which servers the mail account uses.",
           "A pack's local settings are added to config.yaml, and the daemon restarts, before",
           "the rest is installed. Then it follows the answer to the pack's first message.",
           "--as NAME names the agent of a one-agent pack. --prefix PREFIX goes before the name",

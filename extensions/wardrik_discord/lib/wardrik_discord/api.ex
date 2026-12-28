@@ -1,10 +1,10 @@
 defmodule WardrikDiscord.API do
   @moduledoc """
-  Calls Discord's HTTP API, version 10, as the bot.
+  Calls Discord's HTTP API, version 10, acting as the bot.
 
     * Merges in the channel's `:req_options`.
     * Retries rate-limited, 5xx and dropped requests up to five times. A rate-limited request waits
-      as long as Discord's `Retry-After` header says.
+      for the time in Discord's `Retry-After` header.
     * Every message it posts or edits mentions nobody, so text from an agent can't ping
       `@everyone` or a person. Mentions such as `<@123>` still show as names.
   """

@@ -5,8 +5,9 @@ defmodule WardrikDaemon.Tokens do
               type: {:custom, __MODULE__, :subject, []},
               required: true,
               doc:
-                "Who it authenticates as: a user, as `user:acme/@ana`, `agent:ID` for an " <>
-                  "agent's own, or `app:ORG` for an app that acts for the people of an org."
+                "Who it authenticates as: `user:ORG/@PERSON` for a user, such as `user:acme/@ana`; " <>
+                  "`agent:ID` for an agent's own token; or `app:ORG` for an app that acts for the " <>
+                  "people of an org."
             ],
             groups: [
               type: {:list, :string},
@@ -194,7 +195,7 @@ defmodule WardrikDaemon.Tokens do
   defp refuse(subject),
     do:
       {:error,
-       "expected a user, as user:acme/@ana, agent:ID, or an app, as app:acme, got: " <>
+       "expected a user (user:ORG/@PERSON, such as user:acme/@ana), agent:ID, or an app (app:ORG, such as app:acme), got: " <>
          inspect(subject)}
 
   defp hash(secret), do: :crypto.hash(:sha256, secret)

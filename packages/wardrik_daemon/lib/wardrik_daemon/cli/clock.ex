@@ -49,7 +49,7 @@ defmodule WardrikDaemon.CLI.Clock do
   defp format_ago(minutes) when minutes < 1_440, do: "#{div(minutes, 60)}h ago"
   defp format_ago(minutes), do: "#{div(minutes, 1_440)}d ago"
 
-  @doc "Returns `count` in few characters, as `950`, `12.3k` or `1.2M`."
+  @doc "Returns `count` in few characters, such as `950`, `12.3k` or `1.2M`."
   @spec amount(non_neg_integer()) :: String.t()
   def amount(count) when count < 1_000, do: Integer.to_string(count)
   def amount(count) when count < 1_000_000, do: shorten(count / 1_000, "k")

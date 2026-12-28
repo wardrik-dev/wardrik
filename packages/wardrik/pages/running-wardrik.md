@@ -167,7 +167,7 @@ Wardrik.Deployment.nodes(scope)
 # Move an agent. Its current turn ends, so ask it again after.
 Wardrik.Agent.move(scope, "agt_assistant", node: "wardrik@box2")
 
-# Every agent takes its definition as it reads now. Returns the nodes reached.
+# Every agent reads its definition again. Returns the nodes reached.
 Wardrik.Deployment.reload(scope)
 #=> {:ok, ["nonode@nohost"]}
 ```

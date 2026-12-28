@@ -4,8 +4,9 @@ defmodule Wardrik.Credo.Check.VerbFunctionNames do
     category: :readability,
     explanations: [
       check: """
-      A function is named for what it does, as a verb: `build_request`, `validate_input`,
-      `encode_result`. A name in the past tense says what happened, not what the function does.
+      Name a function with a verb that says what the function does, such as `build_request`,
+      `validate_input` or `encode_result`. A name in the past tense says what happened, not what
+      the function does.
 
           # what it returns, or what happened?
           defp described(operation), do: ...
@@ -15,8 +16,8 @@ defmodule Wardrik.Credo.Check.VerbFunctionNames do
           defp build_description(operation), do: ...
           defp perform(operations, id, input), do: ...
 
-      A predicate, whose name ends in `?`, may be an adjective or a participle, as Elixir's own
-      are: `allowed?`, `Process.alive?`, `Code.ensure_loaded?`.
+      A predicate, whose name ends in `?`, may be an adjective or a participle, such as
+      `allowed?`, `Process.alive?` or `Code.ensure_loaded?`.
       """
     ]
 
@@ -73,7 +74,7 @@ defmodule Wardrik.Credo.Check.VerbFunctionNames do
   defp issue_for(ctx, meta, name) do
     format_issue(
       ctx,
-      message: "Name #{name} for what it does, as a verb, not in the past tense.",
+      message: "Name #{name} with a verb for what it does, not in the past tense.",
       trigger: name,
       line_no: meta[:line],
       column: meta[:column]

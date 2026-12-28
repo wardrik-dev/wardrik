@@ -64,7 +64,7 @@ defmodule Wardrik.Authorizer do
     do: authorize(%{scope | wardrik: Wardrik.Instance.fetch!(instance)}, fields)
 
   @doc """
-  Decides each `{scope, fields}` pair as `authorize/2` decides one. Returns the decisions in the
+  Decides each `{scope, fields}` pair with `authorize/2`. Returns the decisions in the
   same order. Every scope belongs to the same instance.
 
       Wardrik.Authorizer.authorize_many([

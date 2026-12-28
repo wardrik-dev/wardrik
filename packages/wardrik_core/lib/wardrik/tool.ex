@@ -16,7 +16,7 @@ defmodule Wardrik.Tool do
 
     * `{:ok, answer}` or `{:error, reason}`.
     * `{:ok, answer, context}` or `{:error, reason, context}`, such as with a cost measured.
-    * `{:park, reason}` - waits for a person. The reason is a struct as `Wardrik.Middleware`
+    * `{:park, reason}` - waits for a person. The reason is a struct that `Wardrik.Middleware`
       describes, with an `interrupt` and a `message`.
 
   An answer can carry labels, such as `"outside"` for text from a stranger:
@@ -32,7 +32,8 @@ defmodule Wardrik.Tool do
     * `:timeout` - how long a call may take, in milliseconds.
     * `:max_result_bytes` - the most bytes of an answer's text the model reads. 64 KiB unless
       set. A longer answer keeps its start and end, and the model is told how much was left out.
-    * `:resources` - what a call acts on, as `fn args -> [args["path"]] end`.
+    * `:resources` - a function that returns what a call acts on, such as
+      `fn args -> [args["path"]] end`.
     * `:labels` - labels every answer carries.
 
   A `read_only` or `idempotent` call is retried, and repeated after a crash. Any other call lost in
@@ -87,7 +88,7 @@ defmodule Wardrik.Tool do
     * `:name` - required.
     * `:description` - required. What the model reads to decide when to call it.
     * `:run` - required. A function of the arguments and the context.
-    * `:schema` - the arguments, as a NimbleOptions keyword list or a JSON Schema map. `[]` by
+    * `:schema` - a NimbleOptions keyword list or a JSON Schema map of the arguments. `[]` by
       default. The model is given a map without its `pattern`s, since providers read regular
       expressions differently or refuse them. Calls are still checked against all of it.
     * `:annotations` - see above.

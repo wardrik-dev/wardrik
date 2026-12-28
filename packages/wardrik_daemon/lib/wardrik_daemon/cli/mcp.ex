@@ -8,11 +8,11 @@ defmodule WardrikDaemon.CLI.MCP do
 
     * It reads one JSON-RPC message per line from standard input and sends each one to the
       daemon's `/mcp`. It writes each answer to standard output on its own line.
-    * The daemon answers every message. It serves the same tools, checks access and records the
-      audit entry as it does for a client connected over HTTP.
-    * It reaches the daemon as the other commands do: with the token in `cli_token`, read again
-      for each message so a restarted daemon still answers, or with `WARDRIK_URL`, with the token
-      in it or in `WARDRIK_TOKEN`.
+    * The daemon answers every message. The daemon serves its MCP tools, checks access and
+      records an audit entry for each call.
+    * It reaches the daemon in the same way as the other commands: with the token in `cli_token`,
+      read again for each message so a restarted daemon still answers, or with `WARDRIK_URL`, with
+      the token in it or in `WARDRIK_TOKEN`.
     * It relays up to 16 messages at once, so a long tool call doesn't hold up the others. Each
       relay runs under a `Task.Supervisor`. A relay that crashes is logged, and the others go on.
     * If the daemon isn't running, it answers each request with an error that says how to start

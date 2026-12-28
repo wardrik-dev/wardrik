@@ -2,7 +2,7 @@ defmodule WardrikCore.Stored.Term do
   @moduledoc false
 
   # Keeps data whose shape another library or your app decides, such as a provider's metadata on
-  # a message, as JSON that reads back the same. JSON's own values are kept as they are. Others
+  # a message, in JSON that reads back the same. JSON's own values are kept as they are. Others
   # are tagged: `{"$atom": "anthropic"}`, `{"$bytes": base64}`, `{"$tuple": [...]}`,
   # `{"$datetime": iso8601}`, a map with atom keys as `{"$atom_keys": {...}}`, and any other map
   # as `{"$map": [[key, value], ...]}`.

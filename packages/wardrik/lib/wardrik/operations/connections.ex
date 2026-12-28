@@ -1,8 +1,8 @@
 defmodule Wardrik.Operations.Connections do
   @moduledoc false
 
-  # The accounts a principal connects for their agents: each OAuth app they may sign in with, as
-  # `Wardrik.OAuth.Apps.list_offered/2` picks them, by the name they know it by. Each sees and changes
+  # The accounts a principal connects for their agents: each OAuth app they may sign in with that
+  # `Wardrik.OAuth.Apps.list_offered/2` picks, by the name they know it by. Each sees and changes
   # only their own.
 
   alias Wardrik.Error

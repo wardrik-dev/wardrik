@@ -7,7 +7,7 @@ defmodule WardrikComputer.Sprites do
              keys: [
                type: {:tuple, [:atom, :any]},
                doc:
-                 "A `Wardrik.Keys` module that gives the token, as `{module, opts}`. Each request asks it for the key `SPRITES_TOKEN`, for `:principal`, so a new token works at once."
+                 "A `{module, opts}` tuple for the `Wardrik.Keys` module that gives the token. Each request asks it for the key `SPRITES_TOKEN`, for `:principal`, so a new token works at once."
              ],
              principal: [
                type: {:struct, Wardrik.Principal},
@@ -23,7 +23,7 @@ defmodule WardrikComputer.Sprites do
                type: {:map, :string, :string},
                default: %{},
                doc:
-                 "The private registries that images come from, as each registry's host and the name of the key that holds its login, such as `%{\"ghcr.io\" => \"GHCR_LOGIN\"}`. The key's value is `USER:TOKEN`. Each Sprite that a template prepares from an image on that host asks `:keys` for the key, so a new login works at once. Docker Hub's host is `docker.io`. Requires `:keys`."
+                 "The private registries that images come from. Each entry maps a registry's host to the name of the key that holds its login, such as `%{\"ghcr.io\" => \"GHCR_LOGIN\"}`. The key's value is `USER:TOKEN`. Each Sprite that a template prepares from an image on that host asks `:keys` for the key, so a new login works at once. Docker Hub's host is `docker.io`. Requires `:keys`."
              ],
              wait: [
                type: :pos_integer,

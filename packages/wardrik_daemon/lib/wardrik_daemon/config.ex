@@ -102,9 +102,9 @@ defmodule WardrikDaemon.Config do
                   type: {:map, :string, :any},
                   default: %{},
                   doc: """
-                  Options for every model call, as `ReqLLM` takes them, such as `temperature` or
-                  `base_url`. An agent's `model_options` merge over them. See `Wardrik`'s
-                  `:model_options`.
+                  Options that `ReqLLM` takes for every model call, such as `temperature` or
+                  `base_url`. An agent's `model_options` merge over them. See
+                  `Wardrik`'s `:model_options`.
                   """
                 ],
                 endpoints: [
@@ -201,8 +201,8 @@ defmodule WardrikDaemon.Config do
                 registries: [
                   type: {:map, :string, :string},
                   doc:
-                    "The private registries that computers' images come from, as each " <>
-                      "registry's host and the name of the deployment's secret that holds its " <>
+                    "The private registries that computers' images come from. Each entry maps a " <>
+                      "registry's host to the name of the deployment's secret that holds its " <>
                       "login, `USER:TOKEN`, sealed for `api_key`, such as " <>
                       "`{ghcr.io: GHCR_LOGIN}`. Docker Hub's host is `docker.io`."
                 ],
@@ -278,9 +278,9 @@ defmodule WardrikDaemon.Config do
             workspace: [
               type: {:map, :string, :any},
               doc: """
-              `shared`: agents' workspaces other agents may mount, by the sharing agent, as
-              `agent:NAME`. Each has `read` and `write` lists of the agents that mount it, as
-              `agent:NAME`. Each name is an agent's in the mounting agent's own org.
+              `shared`: agents' workspaces other agents may mount, keyed by the sharing agent's
+              `agent:NAME`. Each has `read` and `write` lists of the agents that mount it, each
+              written `agent:NAME`. Each name is an agent's in the mounting agent's own org.
               """
             ],
             brave: [
@@ -379,7 +379,7 @@ defmodule WardrikDaemon.Config do
                     endpoint: [
                       type: :string,
                       required: true,
-                      doc: "The service's URL, as `https://s3.us-east-1.amazonaws.com`."
+                      doc: "The service's URL, such as `https://s3.us-east-1.amazonaws.com`."
                     ],
                     region: [
                       type: :string,
@@ -394,7 +394,7 @@ defmodule WardrikDaemon.Config do
                     ],
                     headers: [
                       type: {:map, :string, :string},
-                      doc: "Sent with every request, as `x-tigris-consistent: \"true\"`."
+                      doc: "Sent with every request, such as `x-tigris-consistent: \"true\"`."
                     ]
                   ]
                 ]
@@ -574,7 +574,8 @@ defmodule WardrikDaemon.Config do
   end
 
   @doc """
-  Returns each `${NAME}` the vault may hold, as `sealable/1` does, with the key that names it.
+  Returns each `${NAME}` the vault may hold, the same names that `sealable/1` returns, with the key
+  that names it.
 
       [{"GITHUB_TOKEN", "mcp.github.headers.Authorization"}]
   """
@@ -670,7 +671,7 @@ defmodule WardrikDaemon.Config do
     end
   end
 
-  def ip(_ip), do: {:error, "is an address, as 127.0.0.1"}
+  def ip(_ip), do: {:error, "is an address, such as 127.0.0.1"}
 
   @doc false
   @spec postgres(term()) :: {:ok, String.t()} | {:error, String.t()}
@@ -984,7 +985,7 @@ defmodule WardrikDaemon.Config do
 
       {agent, _rule} ->
         {:error,
-         "workspace.shared.#{agent}: is an agent, as agent:NAME, holding read and write, each a list of agents, as agent:NAME"}
+         "workspace.shared.#{agent}: the key is agent:NAME, and the value holds read and write, each a list of agent:NAME"}
     end
   end
 

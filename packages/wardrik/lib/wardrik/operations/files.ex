@@ -2,7 +2,7 @@ defmodule Wardrik.Operations.Files do
   @moduledoc false
 
   # Files in an agent's workspace, for people and apps. What they write carries no labels: it's
-  # theirs, as the agent's definition is.
+  # theirs.
 
   alias Wardrik.Error
   alias Wardrik.Operations.Changes

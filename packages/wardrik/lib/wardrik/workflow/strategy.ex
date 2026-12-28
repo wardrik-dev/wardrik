@@ -56,7 +56,7 @@ defmodule Wardrik.Workflow.Strategy do
   ## Options
 
     * `:contexts` - the contexts a matrix written as an expression may name.
-    * `:at` - where it is, for messages, as `jobs.test.strategy`.
+    * `:at` - where it is, for messages, such as `jobs.test.strategy`.
   """
   @spec decode(term(), contexts: [String.t()], at: String.t()) ::
           {:ok, t()} | {:error, String.t()}

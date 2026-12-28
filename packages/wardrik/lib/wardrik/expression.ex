@@ -5,7 +5,7 @@ defmodule Wardrik.Expression do
       {:ok, expression} = Wardrik.Expression.parse("event.action == 'created'", ["event"])
       {:ok, true} = Wardrik.Expression.evaluate(expression, %{"event" => %{"action" => "Created"}})
 
-  An expression may be wrapped in `${{ }}`, as `${{ event.action == 'created' }}`. The wrapper
+  An expression may be wrapped in `${{ }}`, such as `${{ event.action == 'created' }}`. The wrapper
   changes nothing.
 
   ## What an expression can hold
@@ -92,7 +92,7 @@ defmodule Wardrik.Expression do
     end
   end
 
-  @doc "Returns the value as text, as `${{ }}` puts it in text: `null` is `''`, a list is JSON."
+  @doc "Returns the text that `${{ }}` puts in a string for the value: `null` is `''`, a list is JSON."
   @spec to_text(term()) :: String.t()
   defdelegate to_text(value), to: Value
 
@@ -118,9 +118,9 @@ defmodule Wardrik.Expression do
   def checks_status?(%__MODULE__{tree: tree}), do: find_status(tree)
 
   @doc """
-  Returns the names that `expression` reads from the context `context`, as `secrets.TOKEN` or
-  `secrets['TOKEN']` reads `TOKEN`. A name that's computed, such as `secrets[inputs.name]`, isn't
-  among them.
+  Returns the names that `expression` reads from the context `context`. For example,
+  `secrets.TOKEN` or `secrets['TOKEN']` reads `TOKEN`. A name that's computed, such as
+  `secrets[inputs.name]`, isn't among them.
   """
   @spec properties(t(), String.t()) :: [String.t()]
   def properties(%__MODULE__{tree: tree}, context) do

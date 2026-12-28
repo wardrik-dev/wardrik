@@ -297,7 +297,7 @@ defmodule WardrikGateway.State do
     end
   end
 
-  @doc ~s(Returns the provider of a model spec, as `"anthropic"` for `"anthropic:claude-haiku-4-5"`.)
+  @doc ~s(Returns the provider of a model spec, such as `"anthropic"` for `"anthropic:claude-haiku-4-5"`.)
   @spec provider(String.t()) :: String.t()
   def provider(model) do
     model

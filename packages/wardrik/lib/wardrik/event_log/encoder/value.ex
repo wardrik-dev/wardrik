@@ -16,7 +16,7 @@ defmodule Wardrik.EventLog.Encoder.Value do
     |> put("name", message.name)
   end
 
-  @doc "Encodes why something failed, as OpenTelemetry's `error.type` and a message."
+  @doc "Encodes why something failed in OpenTelemetry's `error.type` and a message."
   @spec error(term()) :: map()
   def error(%{__exception__: true} = exception),
     do: %{"type" => short_name(exception.__struct__), "message" => Reason.message(exception)}
@@ -56,7 +56,7 @@ defmodule Wardrik.EventLog.Encoder.Value do
     do: put(%{"id" => id}, "name", attributes[:name])
 
   @doc """
-  Encodes the scope's actor, which sent a message for its sender, as one of
+  Encodes the scope's actor, which sent a message for its sender. The result is one of
   `%{"channel" => name}`, `%{"agent" => id}`, `%{"app" => token_id}` or
   `%{"declaration" => name}`.
   """

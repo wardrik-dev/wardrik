@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:cloudevent",
-  "title": "An event, as a CloudEvent",
+  "title": "An event as a CloudEvent",
   "type": "object",
   "additionalProperties": false,
   "required": [

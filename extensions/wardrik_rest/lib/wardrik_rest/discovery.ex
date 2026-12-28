@@ -13,9 +13,9 @@ defmodule WardrikRest.Discovery do
   ## Options
 
     * `:url` - where the document is. `:req_options` are merged into its request.
-    * `:document` - the document itself, decoded, as from a file.
+    * `:document` - the decoded document itself, for example one read from a file.
 
-  Each method becomes an operation named by its resources, as `properties_runReport`. Its body's
+  Each method becomes an operation named by its resources, such as `properties_runReport`. Its body's
   fields become arguments beside its path and query parameters; a body field named like a
   parameter is left out. A method with scopes signs in with `"oauth2"`, or takes the API key as
   `"key"` where the document has one. Its schemas become the spec's types; see

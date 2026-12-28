@@ -11,8 +11,8 @@ defmodule Wardrik.Workflow.Concurrency do
     * `group` names the group. It may read `inputs`, `event` and `run`, so runs with different
       inputs can fall in different groups. A run's group is set as it starts. Groups belong to
       the workflow's owner, so two owners' groups with the same name are apart.
-    * A run waits, as `pending`, while another run of its group runs. When that run ends, the
-      pending run starts.
+    * A run waits with the status `pending` while another run of its group runs. When that run
+      ends, the pending run starts.
     * A group keeps one pending run at most. A run that starts while one is pending cancels the
       pending one, and waits in its place, so the newest run is the one that runs next.
     * With `cancel-in-progress: true`, a run that starts cancels the run in progress, and the

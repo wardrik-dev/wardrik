@@ -41,7 +41,7 @@ defmodule WardrikCore.Turn do
 
   @doc """
   Carries on a lost turn from the checkpoint it saved, under the same span. The context holds the
-  turn's messages as the checkpoint saved them.
+  turn's messages that the checkpoint saved.
 
   1. If the turn was lost before it ran any calls, it starts again from its first step.
   2. If the turn was lost while its tools ran, each call may already have run. A call whose tool
@@ -93,7 +93,7 @@ defmodule WardrikCore.Turn do
     }
   end
 
-  @doc "Calls the context's model once, as a `:generate` step, streaming nothing."
+  @doc "Calls the context's model once in a `:generate` step and streams nothing."
   @spec call_model(Context.t()) :: Wardrik.Middleware.result()
   def call_model(%Context{} = context),
     do: Context.run(context, :generate, &call(&1, fn _chunk -> :ok end))

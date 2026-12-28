@@ -19,7 +19,7 @@ defmodule WardrikDaemon.Packs.Step do
   def label(%__MODULE__{operation: operation, name: name}),
     do: %{"operation" => operation, "name" => name}
 
-  @doc "Returns the step in words, as `policies.put release-watch`."
+  @doc "Returns the step in words, such as `policies.put release-watch`."
   @spec describe(t()) :: String.t()
   def describe(%__MODULE__{operation: operation, name: name}), do: "#{operation} #{name}"
 end

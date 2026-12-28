@@ -7,14 +7,14 @@ defmodule Wardrik.Operations.Conversations.Record do
     * `:title` - the start of the conversation's first message.
     * `:started_at` - the time the first message arrived.
     * `:last_message_at` - the time the latest message arrived.
-    * `:sender` - the person who sent the first message, as the event encodes it. `nil` when
+    * `:sender` - the person who sent the first message, in the event's encoding. `nil` when
       Wardrik doesn't know the sender.
-    * `:via` - what sent the first message for its sender, as the event encodes it. `nil` when the
+    * `:via` - what sent the first message for its sender, in the event's encoding. `nil` when the
       sender sent the message directly.
     * `:trigger` - the name of the trigger that sent the first message. `nil` when no trigger
       sent it.
-    * `:access` - who reads the conversation, as `Wardrik.Operations.Conversations.Access`
-      describes it.
+    * `:access` - who reads the conversation. `Wardrik.Operations.Conversations.Access`
+      describes the values.
   """
 
   alias Wardrik.Operations.Conversations.Access

@@ -42,11 +42,11 @@ defmodule WardrikDaemon.Rest do
 
   @retry :timer.minutes(1)
 
-  @doc "Returns the name the APIs are held under for `wardrik`, as `MyWardrik.Rest`."
+  @doc "Returns the name the APIs are held under for `wardrik`, such as `MyWardrik.Rest`."
   @spec name(atom()) :: atom()
   def name(wardrik), do: Module.concat(wardrik, Rest)
 
-  @doc "Returns each API by name, as Wardrik's `:capabilities` option takes them."
+  @doc "Returns each API by name, in the shape that Wardrik's `:capabilities` option takes."
   @spec capabilities(atom(), Wardrik.Store.t(), Config.t()) :: [{String.t(), {module(), map()}}]
   def capabilities(wardrik, store, config) do
     for {name, _entry} <- config.rest,
@@ -87,7 +87,7 @@ defmodule WardrikDaemon.Rest do
     end
   end
 
-  @doc "Reads the description of the saved API `saved` now, as it's saved. Returns why it can't."
+  @doc "Reads the description of the saved API `saved` now, from what was saved. Returns why it can't."
   @spec read_saved(atom(), {String.t(), Entry.t()}) :: :ok | {:error, String.t()}
   def read_saved(rest, saved), do: GenServer.call(rest, {:read_saved, saved}, :infinity)
 
@@ -99,7 +99,7 @@ defmodule WardrikDaemon.Rest do
   Starts the process that reads the APIs.
 
     * `:name` - what it's started under. See `name/1`.
-    * `:apis` - `config.yaml`'s `rest`, as `WardrikDaemon.Config.Rest` reads it.
+    * `:apis` - `config.yaml`'s `rest`, read by `WardrikDaemon.Config.Rest`.
     * `:dir` - where a description's path is from.
     * `:egress` - checks each URL. See `WardrikDaemon.Egress`.
     * `:req_options` - merged into every request. `[]` unless set.

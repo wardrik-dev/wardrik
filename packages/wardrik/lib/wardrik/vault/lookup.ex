@@ -69,9 +69,9 @@ defmodule Wardrik.Vault.Lookup do
   defp name({:secret, _owner, name}), do: name
 
   @doc """
-  Reads one secret as `resolve_secrets/3` does: a string as it is, and a `{:secret, ...}` reference
-  from the vault. Unlike `resolve_secrets/3`, it logs nothing, so that the caller can say once what
-  went wrong.
+  Reads one secret: a string as it is, and a `{:secret, ...}` reference from the vault.
+  `resolve_secrets/3` reads secrets the same way and logs what goes wrong. This function logs
+  nothing, so that the caller can say once what went wrong.
   """
   @spec read(Wardrik.t(), Wardrik.Vault.value()) :: {:ok, String.t() | nil} | {:error, term()}
   def read(_wardrik, value) when is_binary(value), do: {:ok, value}

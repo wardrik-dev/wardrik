@@ -2,8 +2,8 @@ defmodule WardrikDaemon.CLI.Browser do
   @moduledoc """
   Opens a link in the browser of the person at the terminal.
 
-    * `BROWSER` names the command, as other tools read it. A `%s` in it stands for the link;
-      without one, the link goes last. Only the first of a `:`-separated list is tried.
+    * `BROWSER` names the command. A `%s` in it stands for
+      the link; without one, the link goes last. Only the first of a `:`-separated list is tried.
     * Without `BROWSER`, it's `open` on macOS and `xdg-open` elsewhere. Over SSH, or on Linux
       with neither `DISPLAY` nor `WAYLAND_DISPLAY`, it opens nothing: the browser isn't here.
     * The command runs in the background, so a browser that stays in the foreground doesn't hold

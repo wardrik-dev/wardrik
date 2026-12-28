@@ -4,7 +4,7 @@ defmodule WardrikDaemon.Setup.Ask do
   `WardrikDaemon.Setup.Question` and `WardrikDaemon.Setup.Choice` implement it.
   """
 
-  @doc "Returns `given`, from `--set` or `--answers`, as an answer, or why it isn't one."
+  @doc "Returns `given`, from `--set` or `--answers`, cast to an answer, or why it isn't one."
   @callback cast(question :: struct(), given :: term()) :: {:ok, term()} | {:error, String.t()}
 
   @doc "Asks a person at the terminal, and returns the answer."

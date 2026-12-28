@@ -18,7 +18,7 @@ defmodule Wardrik.Workers.Endpoint do
          ]},
       required: true,
       doc: """
-      Signs each request, as [Standard Webhooks](https://www.standardwebhooks.com/) specifies. A
+      Signs each request with a [Standard Webhooks](https://www.standardwebhooks.com/) signature. A
       string, such as `"whsec_..."`, or `{:secret, name}` from the deployment's secrets. A list
       signs with each secret, so that you can rotate: list the new secret and the old one, change
       your app to the new one, then remove the old one.
@@ -59,16 +59,16 @@ defmodule Wardrik.Workers.Endpoint do
         ]
       )
 
-  Each message is one MCP JSON-RPC request, the same as on the tool workers' socket. See
+  Each message is one MCP JSON-RPC request. The tool workers' socket carries the same requests. See
   `Wardrik.HTTP.Worker`. Wardrik sends `tools/list` and `tools/call`, and the app answers each with
   a JSON-RPC response as `application/json`. The tools, their `_meta`, confirmations, labels, costs,
-  timeouts and the rules for lost calls are the same as for a connected worker. See
-  `Wardrik.Workers`.
+  timeouts and the rules for lost calls work the same way for an endpoint and for a connected
+  worker. See `Wardrik.Workers`.
 
-  Each request is signed as [Standard Webhooks](https://www.standardwebhooks.com/) specifies, with
-  the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. The app checks the
-  signature and refuses a request signed more than five minutes ago. `webhook-id` is new for each
-  request. A call that Wardrik sends again keeps its `_meta.idempotencyKey`.
+  Each request carries a [Standard Webhooks](https://www.standardwebhooks.com/) signature in the
+  headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. The app checks the signature
+  and refuses a request signed more than five minutes ago. `webhook-id` is new for each request. A
+  call that Wardrik sends again keeps its `_meta.idempotencyKey`.
 
   ## Listing the tools
 

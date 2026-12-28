@@ -16,7 +16,7 @@
     },
     "questions": {
       "type": "object",
-      "description": "Each question's text by its name, as answers names it.",
+      "description": "Each question's text, keyed by the name that answers uses for the question.",
       "additionalProperties": {
         "type": "string"
       }

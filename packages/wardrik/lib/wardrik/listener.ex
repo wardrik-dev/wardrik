@@ -33,7 +33,7 @@ defmodule Wardrik.Listener do
 
   Give them to `use`, or as it starts. Others are kept in `listener.options`.
 
-    * `:wardrik` - required. The module to follow, as `MyApp.AgentRuntime`.
+    * `:wardrik` - required. The module to follow, such as `MyApp.AgentRuntime`.
     * `:agents` - required. Agent IDs to follow, with their conversations. To take every agent's
       events, give Wardrik a `Wardrik.Sink`.
     * `:types` - event types to follow. Every type unless set.

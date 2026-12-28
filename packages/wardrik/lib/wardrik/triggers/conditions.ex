@@ -6,7 +6,7 @@ defmodule Wardrik.Triggers.Conditions do
   @name ~r/\A[A-Za-z_][A-Za-z0-9_-]*\z/
 
   @doc """
-  Rewrites a webhook's `when` from conditions as a policy writes them into an expression on
+  Rewrites a webhook's `when` from conditions in a policy's syntax into an expression on
   `event`. Takes one text or a list of them, any of which matches.
 
       Conditions.rewrite(["action = completed, run.conclusion = failure", "action = requested"])

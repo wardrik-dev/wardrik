@@ -10,7 +10,7 @@ defmodule WardrikDaemon.CLI.Decide do
   Shows `interrupt` and asks whether to approve it. Returns whether it was decided.
 
     * `:log` - the input naming its agent, and conversation if it's in one. Required.
-    * `:name` - how its agent is typed, as `triage --conversation c1`. Required.
+    * `:name` - how its agent is typed, such as `triage --conversation c1`. Required.
     * `:arguments` - its call's arguments, where they're known.
   """
   @spec asked?(Context.t(), map(), log: map(), name: String.t(), arguments: term()) :: boolean()

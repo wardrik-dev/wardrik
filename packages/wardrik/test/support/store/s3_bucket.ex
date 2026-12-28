@@ -9,7 +9,7 @@ defmodule Wardrik.Store.Test.S3Bucket do
   With `conditional_delete: false` a DELETE ignores `if-match`, as some
   services do, and with `conditional_put: false` a PUT ignores both
   conditions. With `no_such_key: true` a PUT over a version of a missing key
-  answers 404, as MinIO does. `drop/1` makes the next request in this process lose its
+  answers 404. MinIO answers 404 there too. `drop/1` makes the next request in this process lose its
   answer, `:before` it is applied or `:after`, and `refuse/1` makes every one
   answer an error.
   """

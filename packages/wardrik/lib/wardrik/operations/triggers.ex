@@ -14,7 +14,7 @@ defmodule Wardrik.Operations.Triggers do
 
   @doc """
   Sets one of the agent's triggers, and saves it in the agent's definition. Returns the trigger
-  with its next run, if it has one, as `"next_at"` in its time zone.
+  with `"next_at"`, its next run in its time zone, if it has one.
   """
   @spec set(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def set(%Scope{wardrik: wardrik} = scope, %{"agent" => id, "trigger" => name} = input) do
@@ -99,8 +99,8 @@ defmodule Wardrik.Operations.Triggers do
   end
 
   @doc """
-  Records that the agent's trigger `name` was paused or resumed, as `type`, in the audit and in the
-  agent's own events, where listeners to the agent read it.
+  Records that the agent's trigger `name` was paused or resumed, with the type `type`, in the audit
+  and in the agent's own events, where listeners to the agent read it.
 
   ## Options
 

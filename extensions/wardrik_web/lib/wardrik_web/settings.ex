@@ -56,8 +56,8 @@ defmodule WardrikWeb.Settings do
       it, and opens the item read-only.
     * `"source"` - `"config"` for an item that your configuration sets. The page opens it
       read-only, and offers to save a copy under a new name.
-    * `"input"` - the values the form opens with, as `c:schema/1` describes them. Defaults to
-      the item's own keys that the schema names.
+    * `"input"` - the values the form opens with, in the shape that `c:schema/1` describes.
+      Defaults to the item's own keys that the schema names.
 
   `c:columns/1` names the other keys to show.
 
@@ -76,10 +76,10 @@ defmodule WardrikWeb.Settings do
   that the person may act on the owner in each callback.
   """
 
-  @typedoc "Your options, as given in the router."
+  @typedoc "Your options, given in the router."
   @type opts() :: term()
 
-  @typedoc "An item, as a map with string keys. See the module docs."
+  @typedoc "An item: a map with string keys. See the module docs."
   @type item() :: %{required(String.t()) => term()}
 
   @typedoc "An error the page shows."
@@ -92,7 +92,7 @@ defmodule WardrikWeb.Settings do
   @callback list(Wardrik.Scope.t(), owner :: String.t() | nil, opts()) ::
               {:ok, [item()]} | error()
 
-  @doc "Returns the columns to show after the name, as `{label, key}`."
+  @doc "Returns a `{label, key}` tuple for each column to show after the name."
   @callback columns(opts()) :: [{String.t(), String.t()}]
 
   @doc """

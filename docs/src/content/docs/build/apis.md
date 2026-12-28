@@ -45,7 +45,7 @@ the tools are large, the agent [opens the ones it needs](/build/mcp/#servers-wit
 ## Sign in
 
 The description names the API's security schemes, and you say where each one's token comes from.
-If the description names none, add one with `--scheme`, as `--scheme token=bearer`,
+If the description names none, add one with `--scheme`, such as `--scheme token=bearer`,
 `--scheme key=header:X-API-Key` or `--scheme key=query:api_key`.
 
 - `--credential SCHEME=APP` uses the token of the person that the agent works for, from the

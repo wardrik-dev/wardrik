@@ -230,7 +230,7 @@ defmodule WardrikWeb.SettingPage do
         any: ["Add a price for a model"]
       },
       lead:
-        "What models cost, for models that the catalog has no price for, such as a coding plan's. Name a model as agents do, for example zai_coding_plan:glm-5.3-flash. A new price applies from each agent's next turn, and costs already recorded don't change."
+        "What models cost, for models that the catalog has no price for, such as a coding plan's. Name a model by its provider and model, such as zai_coding_plan:glm-5.3-flash. A new price applies from each agent's next turn, and costs already recorded don't change."
     }
   ]
 

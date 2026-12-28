@@ -1,6 +1,6 @@
 defmodule Wardrik.Resolved do
   @moduledoc """
-  What an agent gets, as `c:Wardrik.Resolver.resolve/2` returns it.
+  What an agent gets. `c:Wardrik.Resolver.resolve/2` returns it.
 
       %Wardrik.Resolved{
         principal: %Wardrik.Principal{id: "user_42"},
@@ -25,7 +25,7 @@ defmodule Wardrik.Resolved do
     * `:policy` - a policy, its rules, or a list. Checked between Wardrik's and the agent's own.
     * `:policies` - named policies its definition may use, beside Wardrik's.
     * `:defaults` - what its definition gets where it says nothing.
-    * `:middleware` - run after Wardrik's, as `{module, opts}`.
+    * `:middleware` - `{module, opts}` entries that run after Wardrik's.
     * `:servers` - MCP servers by the name its `tools` use, to the `Wardrik.MCP` name.
     * `:capabilities` - tools by the name its `tools` use, to a `Wardrik.Capability` module or
       `{module, opts}`, beside Wardrik's `:capabilities`. A name must differ from theirs.

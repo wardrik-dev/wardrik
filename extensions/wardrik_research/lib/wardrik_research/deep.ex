@@ -61,7 +61,7 @@ defmodule WardrikResearch.Deep do
         topic: [
           type: :string,
           required: true,
-          doc: "What to research, stated as you would to a colleague. One topic, not several."
+          doc: "What to research, in plain sentences. One topic, not several."
         ],
         angles: [
           type: {:list, :string},

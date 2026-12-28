@@ -32,7 +32,7 @@ defmodule WardrikDaemon.ToolSets do
 
   @sets %{"assistant" => @assistant}
 
-  @doc "Returns the sets, as Wardrik's `:tool_sets` option takes them."
+  @doc "Returns the sets in the shape that Wardrik's `:tool_sets` option takes."
   @spec all() :: %{String.t() => [String.t()]}
   def all, do: @sets
 

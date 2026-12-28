@@ -64,7 +64,7 @@ defmodule Wardrik.Spending do
     end)
   end
 
-  @doc "Deletes what the agent `id` spent, as when it's forgotten."
+  @doc "Deletes what the agent `id` spent, for example when it's forgotten."
   @spec delete(Wardrik.t(), String.t()) :: :ok | {:error, term()}
   def delete(wardrik, id) do
     wardrik

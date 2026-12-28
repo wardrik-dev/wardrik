@@ -35,7 +35,7 @@ defmodule Wardrik.EventLog.Subscribers do
     :ok
   end
 
-  @doc "Sends `event` to every process subscribed to `log`, as `{Wardrik.EventLog, log, event}`."
+  @doc "Sends `event` in a `{Wardrik.EventLog, log, event}` message to every process subscribed to `log`."
   @spec publish(atom(), Wardrik.EventLog.log(), map()) :: :ok
   def publish(group, {agent, _conversation} = log, event) do
     takers =

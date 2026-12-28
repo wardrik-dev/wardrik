@@ -6,7 +6,8 @@ defmodule WardrikDaemon.AgentRecords do
 
     * IDs are `agt_` and a `WardrikDaemon.ULID`. Nothing is read from them.
     * `source` is `:file` for an agent an agent file declares, `:api` for one made through the API.
-    * `from` is the ID of the agent it's defined from, as a member's own agent is, or `nil`.
+    * `from` is the ID of the agent that this agent is defined from, or `nil`. A member's own
+      agent has a `from`.
     * A name is unique in its org. Once an agent is gone, its name is free and a new agent of
       that name gets a new ID.
     * `held_until` holds the name for the request that makes the agent, for a minute, while the
@@ -39,7 +40,7 @@ defmodule WardrikDaemon.AgentRecords do
   def name?(name), do: is_binary(name) and Regex.match?(@name, name)
 
   @doc """
-  Returns the name `agent:NAME` names, as people write an agent.
+  Returns NAME from `agent:NAME`. People refer to an agent as `agent:NAME`.
 
       WardrikDaemon.AgentRecords.subject("agent:triage")
       #=> {:ok, "triage"}
@@ -170,8 +171,8 @@ defmodule WardrikDaemon.AgentRecords do
   defp drop(store, record), do: Wardrik.Store.delete(store, record_key(record.id))
 
   @doc """
-  Returns `definition` with the agents its `workspace.shared` names, as `agent:NAME` in `org`,
-  replaced by their IDs.
+  Returns `definition` with each agent that its `workspace.shared` names replaced by the agent's
+  ID. `workspace.shared` names each agent of `org` as `agent:NAME`.
 
       AgentRecords.replace_shared_names(store, "acme", %{"workspace" => %{"shared" => %{"books" => "agent:runbooks"}}})
       #=> {:ok, %{"workspace" => %{"shared" => %{"books" => "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN"}}}}
@@ -187,7 +188,8 @@ defmodule WardrikDaemon.AgentRecords do
         {:ok, put_in(definition, ["workspace", "shared"], mounted)}
 
       {mount, :error} ->
-        {:error, "workspace.shared.#{mount}: names no agent of #{org}, as agent:NAME"}
+        {:error,
+         "workspace.shared.#{mount}: names no agent of #{org}. Name an agent of #{org} as agent:NAME, such as agent:runbooks."}
     end
   end
 

@@ -77,8 +77,9 @@ defmodule Wardrik.Chat do
 
   @doc """
   Posts `outbound` in its thread. `{:ok, progress}` names the message a run's progress is shown
-  in, for its later posts. `{:skip, why}` declines it, such as when its thread already shows a notice.
-  An error has it tried again later, except for progress, which the next post brings up to date.
+  in, for its later posts. `{:skip, why}` declines it, for example when its thread already shows a
+  notice. An error has it tried again later, except for progress, which the next post brings up to
+  date.
   """
   @callback deliver(Outbound.t(), Channel.t()) ::
               :ok | {:ok, String.t()} | {:skip, String.t()} | {:error, term()}
@@ -179,7 +180,7 @@ defmodule Wardrik.Chat do
 
     * `{:asked, {agent, conversation}}` - asked.
     * `:ignored` - no agent answers it.
-    * `{:error, message}` - to tell the sender, such as when your app doesn't know them.
+    * `{:error, message}` - to tell the sender, for example when your app doesn't know them.
   """
   @spec answer_inbound(Workspace.t(), Inbound.t()) ::
           {:asked, {String.t(), String.t()}} | :ignored | {:error, String.t()}
@@ -317,7 +318,7 @@ defmodule Wardrik.Chat do
       )
 
   @doc """
-  Approves or denies a call the agent waits on, as the member who pressed the button.
+  Approves or denies a call the agent waits on, on behalf of the member who pressed the button.
 
       Wardrik.Chat.decide(workspace, %Wardrik.Chat.Answer{
         member: member,
@@ -360,13 +361,13 @@ defmodule Wardrik.Chat do
   defp give(key, value), do: [{key, value}]
 
   @doc """
-  Stops the run under way in `:thread` of `:room`, as `member`, such as when they press a chat
-  app's Stop button. The run's thread is told it stopped.
+  Stops the run under way in `:thread` of `:room` on behalf of `member`, for example when they
+  press a chat app's Stop button. The run's thread is told it stopped.
 
       Wardrik.Chat.stop(workspace, member, room: "D024BE91L", thread: "1696.1234")
       #=> :ok
 
-  Your authorizer decides with who asked for the run in the scope's context, as `:asked_by`.
+  Your authorizer decides with who asked for the run in the scope's context under `:asked_by`.
   Returns `:not_running` if the thread has no run under way, or `{:error, message}` to tell the
   member why they may not stop it.
   """
@@ -417,7 +418,8 @@ defmodule Wardrik.Chat do
   end
 
   @doc """
-  Records a member's rating of a run's answer, as `wardrik.run.rated` in the conversation's log.
+  Records a member's rating of a run's answer as a `wardrik.run.rated` event in the conversation's
+  log.
 
       Wardrik.Chat.rate(workspace, %Wardrik.Chat.Rating{
         member: member,

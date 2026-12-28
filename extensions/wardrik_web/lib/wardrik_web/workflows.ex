@@ -22,7 +22,7 @@ defmodule WardrikWeb.Workflows do
   Include `"deployment"` in the owners to show the workflows in Wardrik's `:workflows` option.
   """
 
-  @typedoc "Your options, as given in the router."
+  @typedoc "Your options, given in the router."
   @type opts() :: term()
 
   @doc "Returns the owners whose workflows the person may see, in the order the page lists them."

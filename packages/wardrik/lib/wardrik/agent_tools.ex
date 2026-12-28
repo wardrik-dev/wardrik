@@ -34,7 +34,7 @@ defmodule Wardrik.AgentTools do
   @agent [
     type: :string,
     required: true,
-    doc: "The agent's ID, as agents_list gives it"
+    doc: "The agent's ID from agents_list"
   ]
   @trigger [type: :string, required: true, doc: "The trigger's name"]
   @conversations 50
@@ -68,7 +68,7 @@ defmodule Wardrik.AgentTools do
         "conversations_list",
         "List the conversations you may reach, the one with the latest message first: each one's agent, ID, title, status, how many calls wait in it, and when its last message came. Give agent to list one agent's conversations, and query to find the ones whose title contains it. It lists at most #{@conversations}.",
         [
-          agent: [type: :string, doc: "The agent's ID, as agents_list gives it"],
+          agent: [type: :string, doc: "The agent's ID from agents_list"],
           query: [type: :string, doc: "Text that the title contains"]
         ],
         &list_conversations(me, &1)
@@ -93,26 +93,26 @@ defmodule Wardrik.AgentTools do
       ),
       change(
         "agent_define",
-        "Define an agent as a worker, or define it again: its description, instructions, tools and triggers, as a definition takes them. It's held to your policy. An agent a file declares is refused: tell a person what to change in its file.",
+        "Define an agent as a worker, or define it again: its description, instructions, tools and triggers, in the fields a definition takes. It's held to your policy. An agent a file declares is refused: tell a person what to change in its file.",
         [
           agent: @agent,
           definition: [
             type: :map,
             required: true,
-            doc: "The definition, as model, instructions, tools, triggers and the rest"
+            doc: "The definition: model, instructions, tools, triggers and the rest"
           ]
         ],
         &define(me, &1.agent, &1.definition)
       ),
       change(
         "agent_schedule",
-        "Schedule an agent a message: once at a time, or every so often. It answers with the schedule's name and its next run, as next_at. agent_trigger_remove removes it.",
+        "Schedule an agent a message: once at a time, or every so often. It answers with the schedule's name and its next run in next_at. agent_trigger_remove removes it.",
         schedule_schema(:agents),
         &schedule(me, &1["agent"], &1)
       ),
       change(
         "agent_trigger_set",
-        "Set one of an agent's triggers by name: a schedule, a feed or a webhook. It answers with the next run, if any, as next_at.",
+        "Set one of an agent's triggers by name: a schedule, a feed or a webhook. It answers with the next run, if any, in next_at.",
         trigger_schema(:agents),
         &set(me, &1["agent"], &1)
       ),
@@ -143,13 +143,13 @@ defmodule Wardrik.AgentTools do
       end),
       change(
         "self_schedule",
-        "Schedule yourself a message, to follow up or do something later: once at a time, or every so often. It answers with the schedule's name and its next run, as next_at. self_trigger_remove removes it.",
+        "Schedule yourself a message, to follow up or do something later: once at a time, or every so often. It answers with the schedule's name and its next run in next_at. self_trigger_remove removes it.",
         schedule_schema(:self),
         &schedule(me, self, &1)
       ),
       change(
         "self_trigger_set",
-        "Set one of your own triggers by name: a schedule, a feed or a webhook. It answers with the next run, if any, as next_at.",
+        "Set one of your own triggers by name: a schedule, a feed or a webhook. It answers with the next run, if any, in next_at.",
         trigger_schema(:self),
         &set_own(me, self, &1)
       ),

@@ -165,7 +165,7 @@ const referenced =
 const alone =
   /\/\*\*\n \* This interface was referenced by `Protocol`'s JSON-Schema\n \* via the `definition` "[^"]+"\.\n \*\/\n/g;
 
-// A page's events are typed by their type, as a stream's are.
+// Type each event in a page by its `type`.
 const page =
   /(export interface Events \{\n(?:.*\n)*?  events: )CloudEvent\[\];/;
 if (!page.test(compiled))
@@ -183,7 +183,7 @@ export interface EventData {
 ${eventMap}
 }
 
-/** An event's type, as its CloudEvent names it. */
+/** The \`type\` that an event's CloudEvent carries. */
 export type EventType = keyof EventData;
 
 /** A Wardrik event: a CloudEvent whose data is its type's. */
@@ -637,10 +637,10 @@ export const operations = {
 ${table}
 } as const;
 
-/** An operation's id, as \`agent.ask\`. */
+/** An operation's id, such as \`agent.ask\`. */
 export type OperationId = keyof typeof operations;
 
-/** What each operation takes: its path and query parameters and its body, as one object. */
+/** What each operation takes: its path and query parameters and its body in one object. */
 export interface Inputs {
 ${inputs}
 }

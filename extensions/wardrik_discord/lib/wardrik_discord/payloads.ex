@@ -54,7 +54,7 @@ defmodule WardrikDiscord.Payloads do
     end
   end
 
-  @doc "Forgets the payload kept under `key`, such as once a call is decided."
+  @doc "Forgets the payload kept under `key`, for example once a call is decided."
   @spec delete(Workspace.t(), String.t()) :: :ok
   def delete(%Workspace{channel: channel} = workspace, key),
     do: Wardrik.Store.delete(channel.store, store_key(workspace, key))

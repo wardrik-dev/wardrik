@@ -79,8 +79,8 @@ defmodule WardrikDaemon.Running do
   end
 
   @doc """
-  Returns whether `daemon`, as `WardrikDaemon.HTTP` holds it, has defined its agents and can read
-  its store. A store that doesn't answer raises.
+  Returns whether `daemon`, the map that `WardrikDaemon.HTTP` holds, has defined its agents and can
+  read its store. A store that doesn't answer raises.
   """
   @spec ready?(%{wardrik: atom(), store: Wardrik.Store.t()}) :: boolean()
   def ready?(%{wardrik: name, store: store}) do

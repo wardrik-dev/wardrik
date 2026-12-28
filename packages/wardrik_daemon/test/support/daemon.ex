@@ -9,7 +9,7 @@ defmodule WardrikDaemon.Test do
   def model, do: @model
 
   @doc """
-  Starts a `Wardrik.Testing.Model` with no answers yet, as `:fake`. `:models` is the `models:`
+  Starts a `Wardrik.Testing.Model` named `:fake`, with no answers yet. `:models` is the `models:`
   line of config.yaml that sends `model/0`'s calls to it.
   """
   def fake_model(context) do
@@ -58,7 +58,7 @@ defmodule WardrikDaemon.Test do
 
   @doc """
   A stand-in browser: a script that writes the arguments it's run with to a FIFO. Its path has
-  no spaces, as `BROWSER` is a command.
+  no spaces, because `BROWSER` is a command.
   """
   def browser do
     dir =
@@ -163,7 +163,7 @@ defmodule WardrikDaemon.Test do
   end
 
   @doc """
-  Returns the ID of a record for `label`, as `"payments/@ana/notes"`: owned by `payments/@ana`,
+  Returns the ID of a record for `label`, such as `"payments/@ana/notes"`: owned by `payments/@ana`,
   and named after the whole label, so labels never share a name. Makes it the first time.
   """
   def ensure_record(context, label) do

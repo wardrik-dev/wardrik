@@ -26,13 +26,13 @@ defmodule WardrikWeb.RunGraph do
   @band 56
   @ended ~w(success failure cancelled skipped)
 
-  attr :jobs, :list, required: true, doc: "The run's jobs, as `workflow_runs.get` gives them."
+  attr :jobs, :list, required: true, doc: "The run's jobs from `workflow_runs.get`."
   attr :open, :string, default: nil, doc: "The ID of the job whose steps are shown."
   attr :now, DateTime, required: true, doc: "The time that a running job's duration runs to."
 
   attr :stats, :map,
     default: nil,
-    doc: "The workflow's stats, as `workflow_runs.stats` gives them, or `nil`."
+    doc: "The workflow's stats in the shape that `workflow_runs.stats` gives, or `nil`."
 
   @spec graph(map()) :: Phoenix.LiveView.Rendered.t()
   def graph(assigns) do

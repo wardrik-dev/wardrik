@@ -83,7 +83,7 @@ defmodule WardrikDaemon.CLI.Terminal do
   @doc """
   Runs `fun` under a spinner labelled `label`, where there's a live screen, and returns what it
   returns: `:ok`, `{:ok, value}`, `:error` or `{:error, reason}`. The spinner is left as a line
-  saying how it went, as `Owl.Spinner.run/2` leaves it.
+  saying how it went.
   """
   @spec spinning(t(), Owl.Data.t(), (-> result)) :: result when result: term()
   def spinning(%__MODULE__{live: nil}, _label, fun), do: fun.()

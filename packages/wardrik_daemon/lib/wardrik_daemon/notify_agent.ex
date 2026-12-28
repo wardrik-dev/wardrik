@@ -10,7 +10,7 @@ defmodule WardrikDaemon.NotifyAgent do
   # The moduledoc lists the options from the schema above.
   # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
   @moduledoc """
-  Notifies the agent of a name in the notifying agent's org, as `Wardrik.Notify.Agent` does.
+  Notifies the agent of a name in the notifying agent's org through `Wardrik.Notify.Agent`.
 
       notify:
         targets:

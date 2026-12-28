@@ -1,6 +1,6 @@
 defmodule Wardrik.Vault.Sealed do
   @moduledoc """
-  A credential as the vault writes it. Only a key can unseal it.
+  A credential that the vault has sealed. Only a key can unseal it.
 
   The store keeps it as its kind, and its nonce, ciphertext and tag in base64.
   """

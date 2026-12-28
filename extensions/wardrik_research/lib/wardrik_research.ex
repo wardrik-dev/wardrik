@@ -1,6 +1,6 @@
 defmodule WardrikResearch do
   @moduledoc """
-  Deep research for agents, as the `deep_research` tool.
+  Gives agents deep research through the `deep_research` tool.
 
   Application integration fragment. Start the required processes before calling these functions.
   See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_research#readme) for complete setup.

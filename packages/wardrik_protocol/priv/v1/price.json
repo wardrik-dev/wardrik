@@ -13,7 +13,7 @@
   "properties": {
     "model": {
       "type": "string",
-      "description": "The model, as agents' definitions name it, for example zai_coding_plan:glm-5.3-flash."
+      "description": "The model's name in agents' definitions, for example zai_coding_plan:glm-5.3-flash."
     },
     "source": {
       "$ref": "urn:wardrik:schema:v1:defs#/$defs/source"

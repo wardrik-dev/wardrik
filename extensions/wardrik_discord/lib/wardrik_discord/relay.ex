@@ -5,8 +5,9 @@ defmodule WardrikDiscord.Relay do
 
   A relay holds the one gateway connection of a bot that many deployments share, and sends each
   deployment the events of its own servers. It posts each event to `/v1/channels/{channel}/events`
-  as the gateway sends it, `{"t": type, "d": data}`, signed with the channel's signing secret as
-  [Standard Webhooks](https://www.standardwebhooks.com/) specifies.
+  unchanged from the gateway, in the form `{"t": type, "d": data}`. Each post carries a
+  [Standard Webhooks](https://www.standardwebhooks.com/) signature made with the channel's signing
+  secret.
 
     * A request that isn't signed, or that was signed over five minutes ago, gets `401`.
     * Each event gets `202` at once. `WardrikDiscord.Events` routes it, and its work runs in a

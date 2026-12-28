@@ -3,8 +3,8 @@ defmodule Wardrik.Triggers.Source do
   Lets a trigger watch anything your code can check, such as a price, a database query or an API,
   and ask the agent only when it changes.
 
-  A source adds a key to triggers, as `Wardrik.Triggers.Feed` adds `feed`. Each time the
-  trigger's clock runs, it polls the source. When the poll finds something new, the trigger asks
+  A source adds a key to triggers. For example, `Wardrik.Triggers.Feed` adds `feed`. Each time
+  the trigger's clock runs, it polls the source. When the poll finds something new, the trigger asks
   the agent with its prompt, followed by the text the poll returned. That text is labelled as
   outside content, so the agent's policy treats it as it treats anything read from outside.
 
@@ -53,7 +53,7 @@ defmodule Wardrik.Triggers.Source do
       polls nothing.
     * Each run happens once in a cluster, so each run polls the source once.
     * The first poll of a trigger gets `nil` as its `kept`. Each later poll gets what the previous
-      poll returned to keep. Wardrik stores it with the trigger, as JSON, after every poll.
+      poll returned to keep. Wardrik stores it as JSON with the trigger after every poll.
     * A poll that returns `{:error, why}` logs `why`, keeps the previous `kept`, and reports the
       run as `failed`. The next run polls again.
     * Removing a source from the configuration stops the triggers that poll it. Wardrik keeps
@@ -63,10 +63,10 @@ defmodule Wardrik.Triggers.Source do
   Use `Wardrik.Triggers.Feed` as a complete example of a source.
   """
 
-  @typedoc "What a poll keeps for the next poll of the same trigger, as JSON."
+  @typedoc "What a poll keeps for the next poll of the same trigger, in JSON."
   @type kept() :: Wardrik.Format.json()
 
-  @doc "Returns the trigger key the source reads, as `\"feed\"`."
+  @doc "Returns the trigger key the source reads, such as `\"feed\"`."
   @callback key(opts :: keyword()) :: String.t()
 
   @doc """

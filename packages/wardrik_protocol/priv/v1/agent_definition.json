@@ -20,7 +20,7 @@
     },
     "model": {
       "type": "string",
-      "description": "The model, as provider:model."
+      "description": "The model in the form provider:model."
     },
     "tools": {
       "type": "array",

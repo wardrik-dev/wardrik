@@ -18,8 +18,8 @@ This guide builds a Next.js app that has one chat route and one chat page. The p
 both languages. In Python, the chat route is in a FastAPI app that runs beside the Next.js app.
 
 The Ruby SDK has no module for the AI SDK. In a Rails app, stream the agent's replies with Turbo
-instead, as the [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
-shows, with Approve and Deny buttons for the calls that wait.
+instead. The [Rails chat example](https://github.com/wardrik-dev/wardrik/tree/main/examples/ruby/rails-chat)
+shows how, with Approve and Deny buttons for the calls that wait.
 
 ## Before you start
 
@@ -269,10 +269,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 A tool call that still waits for approval loads in the `approval-requested` state. The person can
 answer the tool call after a reload.
 
-The page loads the newest 20 messages. A long conversation loads as fast as a short one, because
-the page doesn't read the older messages. To load older messages, such as when the person scrolls
-up, pass the ID of the first message that the page has as `before`. If the conversation has no
-older messages, the list is empty.
+The page loads the newest 20 messages. A long conversation loads as fast as a short one, because the
+page doesn't read the older messages. To load older messages, for example when the person scrolls
+up, pass the ID of the first message that the page has as `before`. If the conversation has no older
+messages, the list is empty.
 
 <Tabs syncKey="language">
 <TabItem label="TypeScript">

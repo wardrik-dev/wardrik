@@ -25,7 +25,7 @@ defmodule Wardrik.AgentDirectory do
   @doc "Returns the ID of the agent the request names, or `:error` if there's none."
   @callback find(Request.t(), opts :: term()) :: {:ok, String.t()} | :error
 
-  @doc "Returns the ID of the agent the request names, as the directory finds it."
+  @doc "Returns the ID that the directory finds for the agent the request names."
   @spec find(Wardrik.t(), Request.t()) :: {:ok, String.t()} | :error
   def find(%Wardrik{directory: nil}, %Request{name: name}), do: {:ok, name}
 

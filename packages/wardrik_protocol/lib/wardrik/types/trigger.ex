@@ -50,7 +50,7 @@ end
 
 defmodule Wardrik.Trigger.Webhook do
   @moduledoc """
-  A trigger's webhook. `secret` is a credential's name, as `${NAME}`. `verify` is `:shared`,
+  A trigger's webhook. `secret` is a credential's name in the form `${NAME}`. `verify` is `:shared`,
   `:standard` or `:hmac`. With `:hmac`, `header` is the header that holds the signature, and
   `prefix` is the text before the signature in that header. `when` is an expression on `event`,
   the request's JSON body. The agent is asked only when the expression is true.

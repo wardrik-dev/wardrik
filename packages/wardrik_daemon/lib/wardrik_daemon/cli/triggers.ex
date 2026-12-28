@@ -29,8 +29,8 @@ defmodule WardrikDaemon.CLI.Triggers do
         count: 2,
         summary: "set one of an agent's triggers",
         details: [
-          "--every takes a cron expression, as \"0 9 * * 1-5\", or an interval, as 30m, read in",
-          "--timezone. --at runs it once, as 2026-11-17T09:00, and removes it. --prompt is what it asks, or --prompt-file a file of the agent's to follow.",
+          "--every takes a cron expression, such as \"0 9 * * 1-5\", or an interval, such as 30m, read in",
+          "--timezone. --at TIME runs it once at that time, such as 2026-11-17T09:00, and then removes it. --prompt is what it asks, or --prompt-file a file of the agent's to follow.",
           "--feed watches an RSS or Atom feed. --overlap is skip, queue or settle.",
           "--max-failures pauses it after that many failed runs in a row.",
           "--history clear starts each run in a new conversation with no history; keep, the default, doesn't.",

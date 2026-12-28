@@ -21,7 +21,7 @@ defmodule Wardrik.Chat.Channel do
     ],
     owner: [
       type: :string,
-      doc: "Who added it, as your app names them. Your authorizer reads it. Needs `:token`."
+      doc: "Your app's name for who added it. Your authorizer reads it. Needs `:token`."
     ],
     installations: [
       type: {:or, [{:in, [:stored]}, {:tuple, [:atom, :any]}]},
@@ -35,24 +35,24 @@ defmodule Wardrik.Chat.Channel do
       type: :mod_arg,
       required: true,
       doc: """
-      The `Wardrik.Chat.Identities` that says who each member is in your app, as
-      `{module, opts}`. A member it doesn't know can't ask or decide.
+      A `{module, opts}` tuple for the `Wardrik.Chat.Identities` that says who each member is in
+      your app. A member it doesn't know can't ask or decide.
       """
     ],
     agents: [
       type: {:or, [:mod_arg, nil]},
       default: nil,
       doc: """
-      The `Wardrik.Chat.Agents` that says which agent answers in a room or in a member's direct
-      messages, as `{module, opts}`. Without it, each room uses the agent it was bound to, and
+      A `{module, opts}` tuple for the `Wardrik.Chat.Agents` that says which agent answers in a room
+      or in a member's direct messages. Without it, each room uses the agent it was bound to, and
       direct messages aren't answered.
       """
     ],
     prompts: [
       type: :mod_arg,
       doc: """
-      The `Wardrik.Chat.Prompts` that says which prompts to suggest when a member starts a
-      conversation, as `{module, opts}`. `Wardrik.Chat.Prompts.defaults/0` unless set.
+      A `{module, opts}` tuple for the `Wardrik.Chat.Prompts` that says which prompts to suggest
+      when a member starts a conversation. `Wardrik.Chat.Prompts.defaults/0` unless set.
       """
     ],
     offering: [type: :string, doc: "What a room with no agent is told."],
@@ -161,7 +161,7 @@ defmodule Wardrik.Chat.Channel do
   @spec schema() :: NimbleOptions.t()
   def schema, do: @schema
 
-  @doc "Returns the channel's installation in `workspace`, as the chat app names it."
+  @doc "Returns the channel's installation in `workspace`, which is the chat app's ID for the workspace."
   @spec installation(t(), String.t()) :: {:ok, Installation.t()} | :error
   def installation(%__MODULE__{name: name, installations: {module, config}}, workspace),
     do: module.fetch(%Request{channel: name, workspace: workspace}, config)

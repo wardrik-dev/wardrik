@@ -31,10 +31,10 @@ defmodule WardrikDaemon.CLI.People do
         switches: [output: :string],
         aliases: [o: :output],
         count: 1,
-        summary: "write everything the deployment holds about a person, as lines of JSON",
+        summary: "write everything the deployment holds about a person, one JSON object per line",
         details: [
           "wardrik person export shop-customers/@cust_42 -o cust_42.ndjson",
-          "PERSON is a person in an org, as acme/@ana. Without -o, it writes to standard output.",
+          "PERSON is a person in an org, such as acme/@ana. Without -o, it writes to standard output.",
           "The export has their agents, conversations, files, knowledge and runs, the names and",
           "kinds of their secrets but never their values, and the audit entries where they acted.",
           "Its last line is {\"end\": true}; an export without it isn't whole."

@@ -6,7 +6,7 @@ Open the repository's
 [Security tab](https://github.com/wardrik-dev/wardrik/security/advisories/new) and choose **Report a
 vulnerability**. Only the maintainers see the report. Don't open a public issue.
 
-Say which version you run, as `wardrik version` prints it, and how to reproduce the problem.
+Give the output of `wardrik version`, and say how to reproduce the problem.
 
 ## Supported versions
 

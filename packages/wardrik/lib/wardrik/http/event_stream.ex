@@ -4,7 +4,7 @@ defmodule Wardrik.HTTP.EventStream do
   import Plug.Conn
 
   @doc """
-  Streams `events`, as `{event, cursor}` pairs, on `conn`.
+  Streams `events`, which are `{event, cursor}` pairs, on `conn`.
 
   ## Options
 

@@ -9,8 +9,8 @@ defmodule WardrikWeb.Mount do
 
   @doc """
   Assigns the scope the resolver returns, or redirects to the sign-in page. Assigns `:names` too,
-  a function that names agents by ID as the resolver's `c:WardrikWeb.Resolver.names/3` does,
-  `:models`, a function that lists models as its `c:WardrikWeb.Resolver.models/2` does, and
+  a function with the contract of the resolver's `c:WardrikWeb.Resolver.names/3`,
+  `:models`, a function with the contract of its `c:WardrikWeb.Resolver.models/2`, and
   `:timezone`, the deployment's time zone, from its `c:WardrikWeb.Resolver.timezone/2`.
   """
   @spec on_mount(

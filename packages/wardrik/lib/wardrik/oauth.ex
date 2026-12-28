@@ -47,7 +47,7 @@ defmodule Wardrik.OAuth do
               type: :string,
               required: true,
               doc: """
-              The URL `Wardrik.OAuth.Plug` is mounted at, as `"https://agents.example.com/oauth"`.
+              The URL `Wardrik.OAuth.Plug` is mounted at, such as `"https://agents.example.com/oauth"`.
               """
             ],
             resolver: [

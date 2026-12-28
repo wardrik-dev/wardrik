@@ -8,8 +8,8 @@ defmodule WardrikDaemon.Setup do
     * `{:write, path, text}` - writes a file in the config directory, unless one is there.
     * `{:entry, path, section, name, text}` - adds `name`, holding the YAML `text`, under
       `section` of a YAML file in the config directory, unless `name` is there. `section` is a
-      top-level key, or keys joined with dots, as `workspace.shared`. A section written on one
-      line, as `harnesses: {}`, takes no entry: `apply/2` says to add it by hand.
+      top-level key, or keys joined with dots, such as `workspace.shared`. A section written on
+      one line, such as `harnesses: {}`, takes no entry: `apply/2` says to add it by hand.
     * `{:item, path, section, text}` - adds the YAML `text` as an item of the list under the
       top-level `section`, unless an equal item is there. A list written on one line, such as
       `bindings: []`, takes no item: `apply/2` says to add it by hand.

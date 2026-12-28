@@ -59,7 +59,7 @@
           }
         }
       },
-      "description": "The operations that accepting the suggestion runs, in order, as whoever accepts it."
+      "description": "The operations that accepting the suggestion runs in order. Each operation acts as whoever accepts the suggestion."
     },
     "status": {
       "enum": [
@@ -75,7 +75,7 @@
         "string",
         "null"
       ],
-      "description": "Why the suggestion was declined, as the person said, or why a step failed."
+      "description": "Why the suggestion was declined, in the person's words, or why a step failed."
     },
     "made_at": {
       "type": "string",

@@ -42,12 +42,12 @@ issues need an engineer.
 | Key | Description |
 | --- | --- |
 | `org` | the deployment's `org` or one in `orgs`; default: the owner's org (files only) |
-| `owner` | the org, or a user in it, as `"@jon"` or `acme/@jon`; default: the org (files only) |
+| `owner` | the org, or a user in it, such as `"@jon"` or `acme/@jon`; default: the org (files only) |
 | `display_name` | display name; default: the name |
 | `description` | a short description |
 | `instructions` | the system prompt; the Markdown body |
 | `base` | built-in instructions that come before the body, kept up to date by each release: `assistant`, the [assistant's](/build/assistant/#assistant-configuration) (files only) |
-| `model` | the model, as `provider:model`, or the name of one of `config.yaml`'s [`models.endpoints`](/reference/config/#models) |
+| `model` | the model in the form `provider:model`, or the name of one of `config.yaml`'s [`models.endpoints`](/reference/config/#models) |
 | [`tools`](#tools) | the tools it can call |
 | `timezone` | the IANA time zone the agent works in, such as `America/Los_Angeles`; default: the deployment's `timezone`. Each turn tells the agent today's date in this zone, and its triggers without a `timezone` read their times in it |
 | `keep_reasoning` | whether the history keeps the model's reasoning after each turn; default `false`, so a finished turn's reasoning is removed |
@@ -66,7 +66,7 @@ issues need an engineer.
 | [`digest`](#digest) | whether it writes a digest of each conversation before it sleeps; default `true` |
 | [`triggers`](#triggers) | scheduled, one-off, feed and webhook messages |
 | [`notify`](#notify) | notice targets for paused, failed or finished turns |
-| `channels` | the [`channels`](/reference/config/#channels) it's available in, as `[slack]` |
+| `channels` | the [`channels`](/reference/config/#channels) it's available in, such as `[slack]` |
 
 Over HTTP, [`PUT /v1/agents/{agent}`](/reference/http-api/#define-an-agent) takes the same keys as JSON,
 except `org` and `owner`.
@@ -93,7 +93,7 @@ tools: [web_search, files, github/*, agents/*]
 | `workers/NAME` | the tool `NAME` that connected tool workers serve to the agent. `NAME` can contain `*`, such as `workers/ship_*` |
 | `self/*` | `self_read`, `self_definition_read`, `self_schedule`, `self_trigger_set`, `self_trigger_remove` |
 | `agents/*` | `agents_list`, `conversations_list`, `agent_read`, `agent_definition_read`, `agent_ask`, `agent_define`, `agent_schedule`, `agent_trigger_set`, `agent_trigger_remove` |
-| `ops/read` | every operation that only reads, as a tool named after it: `agent_runs`, `agent_timeline`, `agent_calls`, `agent_resolved`, `agent_runtime`, `interrupts_list`, `audit_list`, `deployment_nodes`, `deployment_runtime` and the rest |
+| `ops/read` | a tool for every operation that only reads, named after the operation: `agent_runs`, `agent_timeline`, `agent_calls`, `agent_resolved`, `agent_runtime`, `interrupts_list`, `audit_list`, `deployment_nodes`, `deployment_runtime` and the rest |
 | `ops/ID` | one operation, such as `ops/agent.runs` or `ops/agent.stop`. No tool can approve or deny a call |
 | `settings` | `settings_list`, `server_save`, `notify_target_save`, `oauth_app_save`, `computer_save`, `api_save`, `channel_save`, `server_remove`, `notify_target_remove`, `oauth_app_remove`, `computer_remove`, `api_remove`, `channel_remove`, `config_read`, `config_save`, `secret_request` |
 | `help` | `wardrik_about`, `wardrik_doctor`, `docs_search`, `docs_read` |
@@ -118,7 +118,7 @@ workspace:
     notes: {agent: agent:notes, mode: read}
 ```
 
-- Each entry is an agent in the same org, as `agent:NAME`, or a map of `agent` and `mode` (`read` or `write`).
+- Each entry is `agent:NAME` for an agent in the same org, or a map of `agent` and `mode` (`read` or `write`).
 - Each entry's workspace is mounted at `shared/<name>/`.
 - Only mounts allowed by `config.yaml`'s [`workspace.shared`](/reference/config/#workspace) succeed.
   `mode: read` mounts a writable share read-only.

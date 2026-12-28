@@ -2,7 +2,7 @@ defmodule Wardrik.Owned do
   @moduledoc """
   What owners hold, by kind and name: OAuth apps, MCP servers and notify targets.
 
-  An owner is a name the host gives, as `"acme"`, `"acme/@jon"` or `"deployment"`. Wardrik
+  An owner is a name the host gives, such as `"acme"`, `"acme/@jon"` or `"deployment"`. Wardrik
   keys records by it and never reads it. The host's authorizer decides who may act for an owner,
   and who may use what another owner holds.
 
@@ -18,7 +18,7 @@ defmodule Wardrik.Owned do
   @typedoc "A kind of record: a module that names it and is its `Wardrik.Format`."
   @type kind() :: module()
 
-  @doc "Returns the kind's name, as `\"providers\"`."
+  @doc "Returns the kind's name, such as `\"providers\"`."
   @callback kind() :: String.t()
 
   @scope "wardrik_owned"
@@ -80,7 +80,7 @@ defmodule Wardrik.Owned do
   another owner lets it use, else the deployment's. `nil` if it may use none, and
   `{:error, owners}` when more than one other owner's would do.
 
-  Using another owner's is `action` on `{resource, owner}`, as the authorizer decides.
+  Using another owner's is `action` on `{resource, owner}`. The authorizer decides that action.
   """
   @spec choose(Wardrik.t(), Principal.t(), [map()], {String.t(), atom()}) ::
           map() | nil | {:error, [String.t()]}

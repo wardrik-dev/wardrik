@@ -42,7 +42,7 @@
           }
         }
       },
-      "description": "The operations that accepting the suggestion runs, in order, as whoever accepts it."
+      "description": "The operations that accepting the suggestion runs in order. Each operation acts as whoever accepts the suggestion."
     }
   },
   "examples": [

@@ -9,10 +9,10 @@ defmodule Wardrik.Tool.Challenge do
           else: {:park, Wardrik.Tool.Challenge.new("Delete the list #{id}?", "DELETE")}
       end
 
-  It works as `Wardrik.Tool.Confirmation` does, and the person sees the `message` on the same
-  approval card. The card also asks the person to type the `phrase`. An approval that doesn't give
-  the phrase is refused before it reaches the agent, so every place that approves calls asks for
-  it.
+  The call waits for a person's approval, and the person sees the `message` on the approval card
+  that `Wardrik.Tool.Confirmation` uses. The card also asks the person to type the `phrase`. An
+  approval that doesn't give the phrase is refused before it reaches the agent, so every place
+  that approves calls asks for it.
 
   Use it where one click is too easy, such as for a call that deletes data nobody can restore.
   The phrase slows a person down. It doesn't prove that a person typed it, because anyone who

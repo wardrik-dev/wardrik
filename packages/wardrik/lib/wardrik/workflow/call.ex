@@ -11,11 +11,11 @@ defmodule Wardrik.Workflow.Call do
           labels: [bug]
           assignees: ${{ fromJSON(needs.find.outputs.owners) }}
 
-    * `NAME` is the tool's name as the agent's policy writes it, such as `github/create_issue`
+    * `NAME` is the tool's name in the agent's policy, such as `github/create_issue`
       or `read_file`.
-    * `agent` is the name that the run's owner gave the agent, as `Wardrik.AgentDirectory` finds
-      it. The agent makes the call itself, without its model, with its own tools, accounts and
-      policy. See `WardrikCore.ask/3`.
+    * `agent` is the name that the run's owner gave the agent. `Wardrik.AgentDirectory` finds the
+      agent by that name. The agent makes the call itself, without its model, with its own tools,
+      accounts and policy. See `WardrikCore.ask/3`.
     * The agent's policy decides the call. A call that a rule of the policy allows runs. A call
       that no rule allows waits for a person to approve it, so a
       workflow never runs a tool that nobody allowed. The run waits while the call does, within
@@ -131,13 +131,15 @@ defmodule Wardrik.Workflow.Call do
   defp fetch_tool(%{"uses" => "tool/" <> tool}, _where) when tool != "", do: {:ok, tool}
 
   defp fetch_tool(_fields, where),
-    do: {:error, "#{where}: uses names a tool, as tool/NAME, such as tool/github/create_issue"}
+    do:
+      {:error,
+       "#{where}: uses names a tool in the form tool/NAME, such as tool/github/create_issue"}
 
   defp fetch_agent(%{"agent" => agent}, _where) when is_binary(agent) and agent != "",
     do: {:ok, agent}
 
   defp fetch_agent(_fields, where),
-    do: {:error, "#{where}: a tool step needs the agent whose tool it calls, as agent: NAME"}
+    do: {:error, "#{where}: a tool step names the agent whose tool it calls in agent: NAME"}
 
   defp fetch_with(fields, contexts, where) do
     case Map.get(fields, "with", %{}) do

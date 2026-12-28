@@ -588,7 +588,7 @@ class Part(TypedDict):
 
 class ErrorInfo(TypedDict):
     type: str
-    """A low-cardinality code, as OpenTelemetry's error.type."""
+    """A low-cardinality code that follows OpenTelemetry's error.type attribute."""
 
     message: str
 
@@ -602,7 +602,7 @@ class UsageReasoning(TypedDict):
 
 
 class Usage(TypedDict):
-    """Token usage, as gen_ai.usage.* without the prefix."""
+    """Token usage, with the field names of gen_ai.usage.* without the prefix."""
 
     input_tokens: NotRequired[int]
     output_tokens: NotRequired[int]
@@ -641,7 +641,7 @@ class Decided(TypedDict):
 
 
 class ServedBy(TypedDict):
-    """What answered a tool call, as the tool names it, such as a tool worker's principal."""
+    """The tool's name for what answered a tool call, such as a tool worker's principal."""
 
     id: str
     name: NotRequired[str]
@@ -692,7 +692,7 @@ class Interrupt(TypedDict):
 
     tool_call_id: NotRequired[str]
     name: NotRequired[str]
-    """The tool of the call the person decides on, as the agent names it. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool."""
+    """The agent's name for the tool of the call that the person decides on. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool."""
 
     arguments: NotRequired[dict[str, Any]]
     """The arguments of the call the person decides on. Absent for a model approval."""
@@ -715,7 +715,7 @@ class DoingTool(TypedDict):
 
 
 class Doing(TypedDict):
-    """One thing an agent is doing, as the type of the event that set it, with that event's details."""
+    """One thing an agent is doing: the type of the event that set it, with that event's details."""
 
     type: Literal[
         "wardrik.run.started",
@@ -824,7 +824,7 @@ class Decision(TypedDict):
     """The prompt or refusal. Absent for an allow."""
 
     rule: NotRequired[str]
-    """The pattern of the rule that decided, as the policy writes it. Present when cause is rule or label."""
+    """The pattern of the rule that decided, copied from the policy. Present when cause is rule or label."""
 
     policy: NotRequired[str]
     """The name of the policy that decided, if it has one."""
@@ -861,7 +861,7 @@ class Via(TypedDict):
     """What sent a message for its sender: a channel by name, another agent by ID, an app by its token's ID, or an agent file by name. Absent when the sender asked directly."""
 
     channel: NotRequired[str]
-    """The channel's name, as slack."""
+    """The channel's name, such as slack."""
 
     agent: NotRequired[AgentId]
     app: NotRequired[str]
@@ -915,7 +915,7 @@ class AgentSummary(TypedDict):
 
 
 class AgentAnswer(TypedDict):
-    """What agent.spawn and agent.stop answer: the agent, as agents.list lists it."""
+    """What agent.spawn and agent.stop answer: the agent. Each entry of agents.list has the same fields."""
 
     agent: AgentSummary
 
@@ -981,7 +981,7 @@ class AgentDefinition(TypedDict):
     """The system prompt."""
 
     model: NotRequired[str]
-    """The model, as provider:model."""
+    """The model in the form provider:model."""
 
     tools: NotRequired[list[str]]
     """The tools the agent can call. Each entry is one of these: the name of a built-in tool. files, for the file tools. server/*, for all tools of the MCP server named server. workers/*, for all tools from connected tool workers. self/*, for operations on the agent itself. agents/*, for operations on other agents. *, for all tools."""
@@ -1112,7 +1112,7 @@ class AgentResolvedServersItem(TypedDict):
     """The name the agent's tools use for the server."""
 
     server: str
-    """The server's name, as its owner or the deployment's configuration names it."""
+    """The name that the server's owner or the deployment's configuration gives the server."""
 
     owner: NotRequired[str]
     """Who keeps the server: its owner, or `deployment` for a server in the deployment's configuration. Absent when the server has no owner."""
@@ -1172,7 +1172,7 @@ class AgentRuntime(TypedDict):
     """The conversation ID, for an agent that runs one process per conversation."""
 
     title: NotRequired[str]
-    """The conversation's title, as conversations.list gives it. Present in deployment.runtime for a conversation that has a record."""
+    """The conversation's title from conversations.list. Present in deployment.runtime for a conversation that has a record."""
 
     node: str
     """The node the agent runs on."""
@@ -1277,17 +1277,17 @@ class AskAction(TypedDict):
 
 
 class AskCall(TypedDict):
-    """A tool call that the agent makes itself, without its model. The agent's policy decides the call as it decides the model's calls, but a call that no rule allows waits for a person to approve it. The run ends with the tool's result. A refusal is the result's error."""
+    """A tool call that the agent makes itself, without its model. The agent's policy decides the call, but a call that no rule allows waits for a person to approve it. The run ends with the tool's result. A refusal is the result's error."""
 
     tool: str
-    """The tool's name, as the agent's policy names it, such as github/create_issue."""
+    """The tool's name in the agent's policy, such as github/create_issue."""
 
     arguments: NotRequired[dict[str, Any]]
     """The tool's arguments. None by default."""
 
 
 class Ask(TypedDict):
-    """The message, as content, as parts, as the action of a click on a surface that the agent showed, or as a tool call for the agent to make itself, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe."""
+    """The message in one of four forms: content, parts, the action of a click on a surface that the agent showed, or a tool call for the agent to make itself. The message has an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe."""
 
     id: NotRequired[str]
     content: NotRequired[str]
@@ -1296,7 +1296,7 @@ class Ask(TypedDict):
     """The A2UI 1.0 action that a click on a surface sends, with its name, surfaceId, sourceComponentId, timestamp and context. The agent reads it as JSON. The conversation shows its userMessage, or the action's name."""
 
     call: NotRequired[AskCall]
-    """A tool call that the agent makes itself, without its model. The agent's policy decides the call as it decides the model's calls, but a call that no rule allows waits for a person to approve it. The run ends with the tool's result. A refusal is the result's error."""
+    """A tool call that the agent makes itself, without its model. The agent's policy decides the call, but a call that no rule allows waits for a person to approve it. The run ends with the tool's result. A refusal is the result's error."""
 
     data_model: NotRequired[dict[str, Any]]
     """The data model of the surface that the action came from, when the surface asks for it with sendDataModel."""
@@ -1527,7 +1527,7 @@ class DefinitionReadLastRunsValue(TypedDict):
 
 
 class DefinitionRead(TypedDict):
-    """What agent.definition answers: the last definition sent, as it was sent, and the tools it names that don't exist yet."""
+    """What agent.definition answers: the last definition sent, unchanged, and the tools it names that don't exist yet."""
 
     definition: AgentDefinition
     source: Literal["config", "runtime"]
@@ -1559,7 +1559,7 @@ class DeploymentActivity(TypedDict):
     """true while an agent answers a message, runs a tool, or has messages queued. An agent waiting for a person isn't busy."""
 
     since: str | None
-    """When what a running agent does last changed, such as when the last answer finished. null when no agent runs."""
+    """When what a running agent does last changed, for example when the last answer finished. null when no agent runs."""
 
     next_at: str | None
     """The earliest time the deployment has work due: a trigger's next run, or when an agent stops waiting for a person who hasn't answered. null when nothing is due. The work only happens while the deployment runs."""
@@ -1599,13 +1599,13 @@ class Failure(TypedDict):
     """What failures.get answers: a failure that had no plain words, when it happened, and its reason as text, with secrets removed."""
 
     key: str
-    """The failure's key, as its message gave it."""
+    """The failure's key from its message."""
 
     at: str
     """When the failure happened."""
 
     reason: str
-    """The reason, as the code that failed gave it, shortened, with values that look like secrets removed."""
+    """The reason that the failing code gave, shortened, with values that look like secrets removed."""
 
 
 class ForgottenKeptItem(TypedDict):
@@ -1646,7 +1646,7 @@ class InterruptsInterruptsItem(TypedDict):
     agent: InterruptsInterruptsItemAgent
     conversation: NotRequired[ConversationId]
     title: NotRequired[str]
-    """The conversation's title, as conversations.list gives it. Absent for an agent's main conversation, and for a conversation that has no record yet."""
+    """The conversation's title from conversations.list. Absent for an agent's main conversation, and for a conversation that has no record yet."""
 
     interrupt: Interrupt
     run: NotRequired[str]
@@ -1844,21 +1844,21 @@ class PolicyEntry(TypedDict):
 
     owner: Owner
     name: str
-    """What agents' definitions name, as policy: coding."""
+    """What agents' definitions name, such as policy: coding."""
 
     source: Source
     policy: dict[str, Any]
-    """The policy's rules, as a policy file holds them: allow, ask, deny, default, budget and judge."""
+    """The policy's rules in the shape of a policy file: allow, ask, deny, default, budget and judge."""
 
     agents: list[PolicyEntryAgentsItem]
     """The agents that use this policy, of those the caller may see. An agent uses a policy when its definition names the policy and the deployment picks this owner's policy for that name."""
 
 
 class PolicyInput(TypedDict):
-    """A policy's rules, as a policy file holds them."""
+    """A policy's rules in the shape of a policy file."""
 
     policy: dict[str, Any]
-    """allow, ask, deny, default, budget and judge, as a policy file holds them."""
+    """allow, ask, deny, default, budget and judge in the shape of a policy file."""
 
 
 class PolicyReplay(TypedDict):
@@ -1868,7 +1868,7 @@ class PolicyReplay(TypedDict):
     """The name of the agent's policy that the edited policy replaces."""
 
     policy: dict[str, Any]
-    """The edited policy, as a policy file holds it: allow, ask, deny, default, budget and judge."""
+    """The edited policy in the shape of a policy file: allow, ask, deny, default, budget and judge."""
 
     limit: NotRequired[int]
     """How many of the newest recorded calls to replay."""
@@ -1936,7 +1936,7 @@ class Price(TypedDict):
     """What a model costs. It's used instead of the model catalog's price."""
 
     model: str
-    """The model, as agents' definitions name it, for example zai_coding_plan:glm-5.3-flash."""
+    """The model's name in agents' definitions, for example zai_coding_plan:glm-5.3-flash."""
 
     source: Source
     price: PriceInput
@@ -2148,12 +2148,12 @@ class RuntimeNodesItemMemory(TypedDict):
     """Memory used by persistent terms. Part of system."""
 
     resident: NotRequired[int]
-    """Memory the operating system has given the node, as top shows it. It's more than total, because the allocators keep memory free for reuse. Absent where the node can't read it."""
+    """Memory the operating system has given the node. This is the figure that top shows. It's more than total, because the allocators keep memory free for reuse. Absent where the node can't read it."""
 
 
 class RuntimeNodesItemProcessGroupsItem(TypedDict):
     module: str
-    """The module, as Elixir writes it, such as Phoenix.PubSub or :supervisor."""
+    """The module in Elixir syntax, such as Phoenix.PubSub or :supervisor."""
 
     application: NotRequired[str]
     """The application the module belongs to. Absent when the module belongs to none."""
@@ -2240,7 +2240,7 @@ class RuntimeNodesItemOs(TypedDict):
     """Operating system figures. Present only when the os_mon application runs on the node."""
 
     load_1: NotRequired[float]
-    """The average number of processes waiting to run over the last minute, as the uptime command shows it."""
+    """The one-minute load average that the uptime command shows: the average number of processes waiting to run over the last minute."""
 
     load_5: NotRequired[float]
     """The same average over the last 5 minutes."""
@@ -2397,7 +2397,7 @@ class Server(TypedDict):
     """How its agents sign in to it."""
 
     settings: NotRequired[ServerSettings]
-    """What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before the deployment kept these has only its URL, and auth where the deployment could tell it."""
+    """What a server saved at runtime was saved with, in the shape that servers.put takes: its url, auth, only, except and trusted. A server saved before the deployment kept these has only its URL, and auth where the deployment could tell it."""
 
 
 class ServerAdded(TypedDict):
@@ -2547,13 +2547,13 @@ class Suggestion(TypedDict):
     """Why the idea would help, with the evidence."""
 
     steps: list[SuggestionStepsItem]
-    """The operations that accepting the suggestion runs, in order, as whoever accepts it."""
+    """The operations that accepting the suggestion runs in order. Each operation acts as whoever accepts the suggestion."""
 
     status: Literal["open", "accepted", "declined", "failed"]
     """open until someone accepts or declines the suggestion. failed when a step failed after it was accepted."""
 
     note: str | None
-    """Why the suggestion was declined, as the person said, or why a step failed."""
+    """Why the suggestion was declined, in the person's words, or why a step failed."""
 
     made_at: str
     decided_at: str | None
@@ -2586,7 +2586,7 @@ class SuggestionInput(TypedDict):
     """Why the idea would help, with the evidence."""
 
     steps: list[SuggestionInputStepsItem]
-    """The operations that accepting the suggestion runs, in order, as whoever accepts it."""
+    """The operations that accepting the suggestion runs in order. Each operation acts as whoever accepts the suggestion."""
 
 
 class Suggestions(TypedDict):
@@ -2676,7 +2676,7 @@ class TimelineItemsItemRun(TypedDict):
 
 
 class Timeline(TypedDict):
-    """What agent.timeline answers: the agent's conversation as a person reads it, oldest first."""
+    """What agent.timeline answers: the agent's conversation for a person to read, oldest first."""
 
     items: list[TimelineItemsItemUser | TimelineItemsItemRun]
     cursor: str
@@ -2690,10 +2690,10 @@ class TriggerDefinitionWebhook(TypedDict):
     """Use instead of every. An external service sends requests to the trigger. Each request runs the agent once."""
 
     secret: str
-    """The shared secret, as a reference, for example ${NAME}."""
+    """A reference to the shared secret, for example ${NAME}."""
 
     verify: NotRequired[Literal["shared", "standard", "hmac"]]
-    """How requests are verified. With shared, the request sends the secret as a bearer token or as the last path segment of the URL. With standard, the request is signed as the Standard Webhooks spec describes. With hmac, the request sends the HMAC-SHA256 of its body, keyed with the secret, as hexadecimal in the header that header names. Defaults to shared."""
+    """How requests are verified. With shared, the request sends the secret as a bearer token or as the last path segment of the URL. With standard, the request carries a Standard Webhooks signature. With hmac, the request sends the HMAC-SHA256 of its body, keyed with the secret, in hexadecimal in the header that header names. Defaults to shared."""
 
     header: NotRequired[str]
     """With verify hmac, the name of the header that holds the signature, for example X-Hub-Signature-256. Required with verify hmac."""
@@ -2730,7 +2730,7 @@ class TriggerDefinition(TypedDict):
     """Use instead of prompt. A file in the agent's workspace. Each run asks the agent to read the file and follow its instructions. The agent's tools must include files."""
 
     ask_in: NotRequired[str]
-    """The conversation that each run sends its message to, as a conversation ID. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread. A trigger with history clear has no ask_in."""
+    """The ID of the conversation that each run sends its message to. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread. A trigger with history clear has no ask_in."""
 
     history: NotRequired[Literal["keep", "clear"]]
     """What each run sees of the agent's earlier messages. keep sends each run to the agent's conversation, so the run sees the runs and messages before it. clear starts each run in a new conversation of its own, so the run starts with no history. The agent's instructions, files and knowledge are the same in both. Defaults to keep."""
@@ -2783,14 +2783,14 @@ class WorkflowEntry(TypedDict):
     """Who saved it last. Runs that its schedule or webhook starts act for them. null for a workflow in the deployment's configuration, whose runs act for the deployment."""
 
     workflow: dict[str, Any]
-    """The workflow, as a workflow file holds it: name, on, env and jobs."""
+    """The workflow in the shape of a workflow file: name, on, env and jobs."""
 
 
 class WorkflowInput(TypedDict):
-    """A workflow, as a workflow file holds it."""
+    """A workflow in the shape of a workflow file."""
 
     workflow: dict[str, Any]
-    """name, on, env and jobs, as a workflow file holds them. name may be left out: it's the name in the path."""
+    """name, on, env and jobs in the shape of a workflow file. name may be left out: it's the name in the path."""
 
 
 class WorkflowRerunInput(TypedDict):
@@ -2922,7 +2922,7 @@ class WorkflowRunJobsItem(TypedDict):
 
 
 class WorkflowRun(TypedDict):
-    """One run of a workflow, as workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer it."""
+    """What workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer: one run of a workflow."""
 
     id: str
     owner: str
@@ -2937,13 +2937,13 @@ class WorkflowRun(TypedDict):
 
     inputs: dict[str, Any]
     event: NotRequired[Any]
-    """What started the run, as its workflow reads event."""
+    """What started the run. The run's workflow reads it as event."""
 
     trigger: NotRequired[str | None]
-    """The trigger of the workflow's on that started the run, as schedule-1 or webhook. null for a run that someone started."""
+    """The trigger of the workflow's on that started the run, such as schedule-1 or webhook. null for a run that someone started."""
 
     group: NotRequired[str | None]
-    """The run's concurrency group, as the workflow's concurrency names it. null for a workflow without concurrency. A run is pending while another run of its group runs."""
+    """The run's concurrency group, which the workflow's concurrency names. null for a workflow without concurrency. A run is pending while another run of its group runs."""
 
     jobs: NotRequired[list[WorkflowRunJobsItem]]
     """Each job, after the jobs that it needs. workflow_runs.list leaves them out."""
@@ -3367,7 +3367,7 @@ class EvaluationCompletedData(TypedDict):
     """Each question's answer by its name, such as {"probability": 0.72} for a yes-or-no question."""
 
     questions: NotRequired[dict[str, str]]
-    """Each question's text by its name, as answers names it."""
+    """Each question's text, keyed by the name that answers uses for the question."""
 
     status: Literal["ok", "error"]
     error: NotRequired[ErrorInfo]
@@ -3676,7 +3676,7 @@ class PersonErasedDataPersonRemoved(TypedDict):
 
 class PersonErasedDataPerson(TypedDict):
     id: str
-    """The person, as acme/@ana."""
+    """The person, such as acme/@ana."""
 
     removed: PersonErasedDataPersonRemoved
     """How many of each kind of data was removed."""
@@ -3800,7 +3800,7 @@ class RoomBoundData(TypedDict):
     """The channel, by the name config.yaml gives it."""
 
     room: str
-    """The room, as the channel knows it, such as a Slack channel's id."""
+    """The channel's ID for the room, such as a Slack channel's id."""
 
     agent: RoomBoundDataAgent
     answers: Literal["mentions", "everything"]
@@ -3817,7 +3817,7 @@ class RoomUnboundData(TypedDict):
     """The channel, by the name config.yaml gives it."""
 
     room: str
-    """The room, as the channel knows it, such as a Slack channel's id."""
+    """The channel's ID for the room, such as a Slack channel's id."""
 
     actor: NotRequired[Principal]
     assumed_by: NotRequired[AssumedBy]
@@ -3863,7 +3863,7 @@ class RunInterruptedData(TypedDict):
 
 class RunRatedDataRun(TypedDict):
     id: str
-    """The run's ID, as its run.completed gives it."""
+    """The run's ID from its run.completed event."""
 
 
 class RunRatedData(TypedDict):
@@ -4088,7 +4088,7 @@ class ToolCallCompletedData(TypedDict):
     replayed: bool
     served_by: NotRequired[ServedBy]
     cost: NotRequired[Cost]
-    """What the tool reported it cost. A judge's call about the tool call is recorded separately, as wardrik.evaluation.completed."""
+    """What the tool reported it cost. A separate wardrik.evaluation.completed event records a judge's call about the tool call."""
 
 
 class ToolCallDecidedData(TypedDict):
@@ -4097,7 +4097,7 @@ class ToolCallDecidedData(TypedDict):
     tool: Tool
     decision: Decision
     resources: NotRequired[list[str]]
-    """What the call acts on, as the tool names it, such as file paths."""
+    """The tool's names for what the call acts on, such as file paths."""
 
     annotations: NotRequired[dict[str, Literal[True]]]
     """The tool's annotations that are true, such as read_only."""
@@ -4270,14 +4270,14 @@ _AgentInputFields = TypedDict(
 
 
 class AgentInput(AgentDefinition, _AgentInputFields):
-    """Its name, and its definition, as agent.define takes it."""
+    """Its name, and its definition in the shape that agent.define takes."""
 
 
 class AgentRecord(TypedDict):
     """Who an agent is: its ID, which the daemon minted, and its name, org and owner."""
 
     id: str
-    """Its ID, as the operations take it."""
+    """Its ID, which the operations take."""
 
     name: str
     """Its name, unique in its org: letters, digits, _, . and -."""
@@ -4431,7 +4431,7 @@ class DocsPage(TypedDict):
     title: str
     url: str
     markdown: str
-    """The page, as Markdown."""
+    """The page in Markdown."""
 
 
 class ConfigInputAgents(TypedDict):
@@ -4519,7 +4519,7 @@ class ConfigInputDefaults(TypedDict):
     """What agents use when their definition doesn't say."""
 
     model: NotRequired[str]
-    """The model for agents that don't name one, as provider:model or the name of a model endpoint."""
+    """The model for agents that don't name one, written provider:model, or the name of a model endpoint."""
 
     notify: NotRequired[list[ConfigInputDefaultsNotifyItem]]
     """Where agents that don't set notify send their notifications. Each route names targets that the deployment keeps, or chat rooms like slack:#updates, and the events it sends."""
@@ -4614,7 +4614,7 @@ class ConfigInputModelsGateway(TypedDict):
 
 class ConfigInputModelsEndpointsValue(TypedDict):
     model: str
-    """The model to call, as provider:model. Its price applies."""
+    """The model to call, written provider:model. Its price applies."""
 
     base_url: str
     """The URL of a server with the provider's API, or an OpenAI-compatible one."""
@@ -4856,7 +4856,7 @@ class Apis(TypedDict):
 
 class ApiAuthItem(TypedDict):
     scheme: str
-    """The scheme's name, as the description or schemes names it."""
+    """The scheme's name from the description or from schemes."""
 
     key: NotRequired[str]
     """The name of the owner's secret, sealed for api_key. Give a key or a credential."""
@@ -4894,7 +4894,7 @@ class ApiArgumentHeadersItem(TypedDict):
     """The header, such as login-customer-id."""
 
     description: str
-    """What the header is for, as the agent reads it."""
+    """What the header is for, in words that the agent reads."""
 
 
 class ApiAgentsItem(TypedDict):
@@ -4940,10 +4940,10 @@ class Api(TypedDict):
     """The longest a call may run, in seconds. 30 unless set."""
 
     max_result_bytes: NotRequired[int]
-    """The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set."""
+    """The most bytes of an answer that the model reads, measured as JSON. A longer answer keeps its start and end. 131072 unless set."""
 
     max_schema_bytes: NotRequired[int]
-    """The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set."""
+    """The size, measured as JSON, that each tool's schema is cut to where possible. 16384 unless set."""
 
     trusted: NotRequired[bool]
     """true to leave the outside label off the API's results."""
@@ -4960,7 +4960,7 @@ class Api(TypedDict):
 
 class ApiInputAuthItem(TypedDict):
     scheme: str
-    """The scheme's name, as the description or schemes names it."""
+    """The scheme's name from the description or from schemes."""
 
     key: NotRequired[str]
     """The name of the owner's secret, sealed for api_key. Give a key or a credential."""
@@ -4998,7 +4998,7 @@ class ApiInputArgumentHeadersItem(TypedDict):
     """The header, such as login-customer-id."""
 
     description: str
-    """What the header is for, as the agent reads it."""
+    """What the header is for, in words that the agent reads."""
 
 
 class ApiInput(TypedDict):
@@ -5036,10 +5036,10 @@ class ApiInput(TypedDict):
     """The longest a call may run, in seconds. 30 unless set."""
 
     max_result_bytes: NotRequired[int]
-    """The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set."""
+    """The most bytes of an answer that the model reads, measured as JSON. A longer answer keeps its start and end. 131072 unless set."""
 
     max_schema_bytes: NotRequired[int]
-    """The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set."""
+    """The size, measured as JSON, that each tool's schema is cut to where possible. 16384 unless set."""
 
     trusted: NotRequired[bool]
     """true to leave the outside label off the API's results."""
@@ -5131,10 +5131,10 @@ class ChannelInput(TypedDict):
     """Where Slack sends someone once they've added the app."""
 
     domains: NotRequired[dict[str, str]]
-    """The org each email domain's members are users in, as {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."""
+    """The org each email domain's members are users in. For example, {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."""
 
     members: NotRequired[dict[str, str]]
-    """The user each member acts as, by member ID, as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org."""
+    """The user each member acts as, by member ID, such as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org."""
 
     direct: NotRequired[str | ChannelInputDirect2]
     """The agent, by name, that answers direct messages, or {"agent": NAME, "per": "member"} for an agent of each member's own made from it. None unless set."""
@@ -5203,10 +5203,10 @@ class Channel(TypedDict):
     """Where Slack sends someone once they've added the app."""
 
     domains: NotRequired[dict[str, str]]
-    """The org each email domain's members are users in, as {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."""
+    """The org each email domain's members are users in. For example, {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."""
 
     members: NotRequired[dict[str, str]]
-    """The user each member acts as, by member ID, as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org."""
+    """The user each member acts as, by member ID, such as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org."""
 
     direct: NotRequired[str | ChannelDirect2]
     """The agent, by name, that answers direct messages, or {"agent": NAME, "per": "member"} for an agent of each member's own made from it. None unless set."""
@@ -5249,7 +5249,7 @@ class PackPreview(TypedDict):
     version: NotRequired[str]
     summary: NotRequired[str]
     inputs: NotRequired[list[dict[str, Any]]]
-    """The questions the pack asks, as pack.yaml lists them."""
+    """The questions the pack asks, from pack.yaml."""
 
     agents: NotRequired[list[dict[str, Any]]]
     """Each agent the pack makes: its name, description, tools, policy and triggers."""
@@ -5258,10 +5258,10 @@ class PackPreview(TypedDict):
     """Each policy the pack saves, with its rules and budget. The rules say what the agents may do without asking, what asks a person, and what is refused."""
 
     workflows: NotRequired[list[dict[str, Any]]]
-    """Each workflow the pack saves after its agents: its name, and the workflow as the pack writes it."""
+    """Each workflow the pack saves after its agents: its name, and the workflow's definition from the pack."""
 
     needs: NotRequired[dict[str, Any]]
-    """What the pack needs, as pack.yaml lists it under needs."""
+    """What the pack needs: the map under needs in pack.yaml."""
 
     saves: NotRequired[list[PackStep]]
     """The operations installing runs before it makes the agents."""
@@ -5325,7 +5325,7 @@ class Erasure(TypedDict):
     """What erasing a person removed and kept."""
 
     person: str
-    """The person, as acme/@ana."""
+    """The person, such as acme/@ana."""
 
     removed: ErasureRemoved
     """How many of each kind of data erasing removed."""
@@ -5344,7 +5344,7 @@ class PersonalDataLine(TypedDict):
     """The export's format, 1. Only the first line has it."""
 
     person: NotRequired[str]
-    """The person, as acme/@ana. Only the first line has it."""
+    """The person, such as acme/@ana. Only the first line has it."""
 
     exported_at: NotRequired[str]
     """When the export was made. Only the first line has it."""
@@ -5828,7 +5828,7 @@ class AgentsFindParams(TypedDict):
     """What `agents.find` takes."""
 
     name: NotRequired[str]
-    """The agent's name, as triage. Every agent of the org unless set."""
+    """The agent's name, such as triage. Every agent of the org unless set."""
 
 
 class ConversationsListParams(TypedDict):
@@ -6099,7 +6099,7 @@ class DocsReadParams(TypedDict):
     """What `docs.read` takes."""
 
     url: str
-    """The page's URL, as docs.search gave it."""
+    """The page's URL from docs.search."""
 
 
 AssumedBy: TypeAlias = list[Principal]

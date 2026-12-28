@@ -7,7 +7,7 @@ defmodule WardrikACP.MixProject do
       version: "0.1.1",
       elixir: "~> 1.20",
       description:
-        "Coding agents such as Claude Code, as tools WardrikCore agents call, over ACP.",
+        "Coding agents, such as Claude Code, that WardrikCore agents call as tools over ACP.",
       package: package(),
       docs: [
         main: "readme",
@@ -96,8 +96,8 @@ defmodule WardrikACP.MixProject do
     end)
   end
 
-  # Wardrik's own packages come from this repository, or from Hex with WARDRIK_HEX=1, as when
-  # publishing.
+  # Wardrik's own packages come from this repository, or from Hex with WARDRIK_HEX=1. Publishing
+  # sets WARDRIK_HEX=1.
   defp sibling(name, requirement, opts \\ []) do
     if System.get_env("WARDRIK_HEX"),
       do: {name, requirement, opts},

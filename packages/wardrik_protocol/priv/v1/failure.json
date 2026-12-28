@@ -13,7 +13,7 @@
   "properties": {
     "key": {
       "type": "string",
-      "description": "The failure's key, as its message gave it."
+      "description": "The failure's key from its message."
     },
     "at": {
       "type": "string",
@@ -22,7 +22,7 @@
     },
     "reason": {
       "type": "string",
-      "description": "The reason, as the code that failed gave it, shortened, with values that look like secrets removed."
+      "description": "The reason that the failing code gave, shortened, with values that look like secrets removed."
     }
   },
   "examples": [

@@ -12,9 +12,9 @@ defmodule WardrikDaemon.OwnedComputers do
         })
 
     * An agent gets a saved computer's tools when its definition lists the computer's name in
-      `tools`. Each tool is named `<computer>__<tool>`, as `app__run`.
+      `tools`. Each tool is named `<computer>__<tool>`, such as `app__run`.
     * For each name, an agent gets its owner's computer. If its owner has none, it gets the one that
-      another owner lets its owner use, as `WardrikDaemon.Authorizer` allows `computer.use`. If there
+      another owner lets its owner use through `WardrikDaemon.Authorizer`'s `computer.use`. If there
       is none, it gets the deployment's.
     * A saved computer can't have the name of a tool in the deployment's configuration, such as one
       of `config.yaml`'s `computers`.
@@ -109,9 +109,10 @@ defmodule WardrikDaemon.OwnedComputers do
 
   @doc """
   Prepares the owner's computer `"name"` in `input`, so that an agent's first command on it starts
-  in seconds. It waits while the computer's setup runs, which can take minutes. Returns the computer
-  as `list/2` shows it. If the setup fails, the error says which command failed and what it printed.
-  Preparing it again returns at once, and a second call while one runs waits for the same setup.
+  in seconds. It waits while the computer's setup runs, which can take minutes. Returns the
+  computer's entry from `list/2`. If the setup fails, the error says which command failed and what
+  it printed. Preparing it again returns at once, and a second call while one runs waits for the
+  same setup.
   """
   @spec prepare(Operations.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def prepare(%Operations{} = operations, %{"owner" => owner, "name" => name}) do

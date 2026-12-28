@@ -31,7 +31,7 @@ defmodule Wardrik.Scope do
   @enforce_keys [:server, :wardrik, :principal]
   defstruct [:server, :wardrik, :principal, :actor, :operation, :policy, context: %{}, labels: []]
 
-  @typedoc "Who acts for the principal, as `{kind, id}`, or `nil`."
+  @typedoc "Who acts for the principal in the form `{kind, id}`, or `nil`."
   @type actor() :: {atom(), String.t()} | nil
 
   @type t() :: %__MODULE__{

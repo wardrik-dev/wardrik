@@ -1,7 +1,7 @@
 defmodule Wardrik.Notify.Room do
   @options [
     channel: [type: :string, required: true, doc: "The channel's name."],
-    room: [type: :string, required: true, doc: "The room, as the channel names it."]
+    room: [type: :string, required: true, doc: "The channel's name for the room."]
   ]
 
   # The moduledoc lists the options from the schema above.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The catalog's Chart instructions and Table `rows` description read more plainly.
 - The catalog describes `weight` without comparing it to CSS: a component with a larger weight takes
   a larger share of the space.
 

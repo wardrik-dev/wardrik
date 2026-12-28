@@ -16,7 +16,7 @@ defmodule WardrikWeb.Policies do
   Include `"deployment"` in the owners to show the policies in Wardrik's `:policies` option.
   """
 
-  @typedoc "Your options, as given in the router."
+  @typedoc "Your options, given in the router."
   @type opts() :: term()
 
   @doc "Returns the owners whose policies the person may see, in the order the page lists them."

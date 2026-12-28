@@ -7,7 +7,7 @@ defmodule WardrikGateway.MixProject do
       version: "0.1.2",
       elixir: "~> 1.20",
       description:
-        "Rate limits, circuit breakers and model failover for agents' model calls, as Wardrik middleware.",
+        "Wardrik middleware that adds rate limits, circuit breakers and model failover to agents' model calls.",
       package: package(),
       docs: [
         main: "readme",
@@ -96,8 +96,8 @@ defmodule WardrikGateway.MixProject do
     end)
   end
 
-  # Wardrik's own packages come from this repository, or from Hex with WARDRIK_HEX=1, as when
-  # publishing.
+  # Wardrik's own packages come from this repository, or from Hex with WARDRIK_HEX=1. Publishing
+  # sets WARDRIK_HEX=1.
   defp sibling(name, requirement, opts \\ []) do
     if System.get_env("WARDRIK_HEX"),
       do: {name, requirement, opts},

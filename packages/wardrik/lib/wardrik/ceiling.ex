@@ -31,7 +31,7 @@ defmodule Wardrik.Ceiling do
   ## What Wardrik does
 
     * Calls `c:check/2` before each model call. `{:ask, message}` parks the call on a
-      `Wardrik.Ceiling.Ask`, as the interrupt `"model"`. `{:deny, message}` ends the turn
+      `Wardrik.Ceiling.Ask`, which shows as the interrupt `"model"`. `{:deny, message}` ends the turn
       with the message.
     * Calls `c:record/2` after each model and tool call that spent something. A tool call's
       spending includes its subagents', so a subagent's own calls aren't recorded twice.

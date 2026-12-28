@@ -59,7 +59,7 @@ end
   ```
 
 * `{:status, 400, "Bad request."}` fails a call. Wardrik keeps the turn going: it retries the
-  call as the definition's `retries` say, then asks a person whether to try again. `reply/3`
+  call with the definition's `retries` settings, then asks a person whether to try again. `reply/3`
   returns `{:waiting, [%Wardrik.Interrupt{reason: :model_approval}]}`.
 * Retries wait between attempts. A test of a failing model can set `retries: %{attempts: 0}` to
   reach the question at once.

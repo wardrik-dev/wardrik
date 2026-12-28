@@ -1,7 +1,7 @@
 defmodule WardrikSlack.Test do
   @moduledoc """
   Runs a Slack channel for a test, on the test's own server over a real store and events, in front
-  of a fake Slack that sends the test each call it takes, as `{:slack, method, params}`.
+  of a fake Slack that sends the test a `{:slack, method, params}` message for each call it takes.
   """
 
   import ExUnit.Callbacks, only: [start_supervised!: 1]

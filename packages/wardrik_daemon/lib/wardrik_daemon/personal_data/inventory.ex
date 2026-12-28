@@ -1,21 +1,22 @@
 defmodule WardrikDaemon.PersonalData.Inventory do
   @moduledoc """
-  What the deployment holds about one person, as `WardrikDaemon.PersonalData` finds it.
+  What `WardrikDaemon.PersonalData` finds that the deployment holds about one person.
 
     * `:agents` - the IDs of the person's own agents.
-    * `:conversations` - the person's private conversations on agents that aren't theirs, as
-      `{agent, conversation}`.
-    * `:secrets` - the person's secrets and connections in the vault, as `{name, kind}`. Their
-      values are never read.
-    * `:owned` - what the person saved, such as MCP servers and policies, as `{kind, name}`.
+    * `:conversations` - `{agent, conversation}` tuples for the person's private conversations on
+      agents that aren't theirs.
+    * `:secrets` - `{name, kind}` tuples for the person's secrets and connections in the vault.
+      Their values are never read.
+    * `:owned` - `{kind, name}` tuples for what the person saved, such as MCP servers and policies.
     * `:suggestions` - the names of the suggestions agents made for the person.
     * `:knowledge` - the paths of the person's shared knowledge files.
     * `:runs` - the IDs of the workflow runs that the person started or owns.
-    * `:installations` - the chat installations that the person added, as `{channel, workspace}`.
+    * `:installations` - `{channel, workspace}` tuples for the chat installations that the person
+      added.
     * `:tokens` - the IDs of the API tokens that act as the person.
     * `:shared` - the shared conversations that the person started on agents that aren't theirs,
-      as `{agent, conversation}`. Other people read them too, so erasure reports them and leaves
-      them.
+      given as `{agent, conversation}`. Other people read them too, so erasure reports them and
+      leaves them.
   """
 
   @enforce_keys [

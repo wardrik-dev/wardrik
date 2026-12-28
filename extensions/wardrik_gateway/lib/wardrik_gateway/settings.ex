@@ -48,7 +48,7 @@ defmodule WardrikGateway.Settings do
         type: {:custom, __MODULE__, :limits, []},
         default: %{},
         doc: """
-        `requests_per_minute` and `tokens_per_minute`, by provider, as `"anthropic"`.
+        `requests_per_minute` and `tokens_per_minute`, by provider, such as `"anthropic"`.
         Providers not listed are unlimited.
         """
       ],

@@ -28,7 +28,7 @@ defmodule WardrikBrave do
     * `:api_key` - the key to use when the agent's keys hold none.
     * `:req_options` - merged into every request. `[]` unless set.
     * `:base_url` - `"https://api.search.brave.com"` unless set.
-    * `:key_help` - how to give it a key, in your app's words, as `"Set BRAVE_API_KEY."`. While
+    * `:key_help` - how to give it a key, in your app's words, such as `"Set BRAVE_API_KEY."`. While
       there's no key, the tool's description and its error say it.
   """
 

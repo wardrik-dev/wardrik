@@ -2,7 +2,7 @@ defmodule Wardrik.Price do
   @moduledoc """
   What a model costs, instead of the model catalog's price.
 
-    * `:model` - the model, as agents' definitions name it.
+    * `:model` - the model's name in agents' definitions.
     * `:source` - `:config` for a price in Wardrik's `:prices` option, `:runtime` for one saved since.
     * `:price` - the price as it was saved: its rates, or `"priced_as"`, with any `"markup"`.
     * `:rates` - what model calls are charged, in dollars per million tokens, after `"priced_as"`

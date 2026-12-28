@@ -12,7 +12,7 @@ defmodule WardrikComputer.MediaService do
     keys: [
       type: {:tuple, [:atom, :any]},
       doc:
-        "A `Wardrik.Keys` module that gives the token, as `{module, opts}`. Each request asks it for the key `MEDIA_TOKEN`, for `:principal`, so a new token works at once."
+        "A `{module, opts}` tuple for the `Wardrik.Keys` module that gives the token. Each request asks it for the key `MEDIA_TOKEN`, for `:principal`, so a new token works at once."
     ],
     principal: [
       type: {:struct, Wardrik.Principal},
@@ -38,8 +38,8 @@ defmodule WardrikComputer.MediaService do
          url: "https://media.acme.com/uploads",
          token: System.fetch_env!("MEDIA_TOKEN")}
 
-  Each request has the token in its `authorization` header, as `Bearer TOKEN`. The service answers
-  two requests at `url`:
+  Each request has the token in its `authorization` header in the form `Bearer TOKEN`. The
+  service answers two requests at `url`:
 
     * `POST` creates an upload. The body is the file's name, media type and size:
 

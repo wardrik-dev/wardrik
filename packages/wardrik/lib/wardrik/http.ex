@@ -19,7 +19,7 @@ defmodule Wardrik.HTTP do
 
   ## Options
 
-    * `:wardrik` - required. The module to serve, as `MyApp.AgentRuntime`.
+    * `:wardrik` - required. The module to serve, such as `MyApp.AgentRuntime`.
     * `:authenticator` - required. The `Wardrik.HTTP.Authenticator` that turns requests into scopes.
     * `:principal` - `{module, function, args}` that returns who is at the browser on sign-in
       pages. Without it, no sign-in finishes.

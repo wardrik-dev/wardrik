@@ -11,8 +11,8 @@ defmodule Wardrik.Delegation do
     * It's sent for the answering agent's principal, with actor `{:agent, id}`.
     * It carries the answering conversation's labels.
     * Questions are kept in the store until they're answered, so answers survive a restart.
-    * If the asking agent can't take the answer yet, as while it starts, delegation tries again
-      after a wait that doubles from a second up to a minute.
+    * If the asking agent can't take the answer yet, for example while it starts, delegation tries
+      again after a wait that doubles from a second up to a minute.
     * If a node stops during the run that answers a question, the agent runs the question again
       elsewhere, and that run answers it.
     * Each node answers for the runs that start and end on that node. The event log hands the
@@ -52,8 +52,9 @@ defmodule Wardrik.Delegation do
   def name(name), do: Module.concat(name, Delegation)
 
   @doc """
-  Records that `:asker`, as `{agent, conversation}`, sent `:agent` the `:message`. The record keeps
-  the end of the agent's log, so a restart reads the log only from where the question was asked.
+  Records that `:asker`, an `{agent, conversation}` pair, sent `:agent` the `:message`.
+  The record keeps the end of the agent's log, so a restart reads the log only from where the
+  question was asked.
 
       :ok =
         Wardrik.Delegation.record_ask(MyApp.AgentRuntime,
@@ -85,8 +86,8 @@ defmodule Wardrik.Delegation do
   end
 
   @doc """
-  Deletes the record of a question that `record_ask/2` recorded and that was never sent, as when
-  `:agent` doesn't exist.
+  Deletes the record of a question that `record_ask/2` recorded and that was never sent, such as
+  when `:agent` doesn't exist.
 
       :ok = Wardrik.Delegation.delete_ask(MyApp.AgentRuntime, agent: "agt_reconciler", message: "msg_x1")
   """
@@ -103,8 +104,8 @@ defmodule Wardrik.Delegation do
   end
 
   @doc """
-  Deletes the questions the agent `id` was asked and hasn't answered, as when it's forgotten. No
-  answer is sent for them.
+  Deletes the questions the agent `id` was asked and hasn't answered, for example when it's
+  forgotten. No answer is sent for them.
   """
   @spec delete_agent(Wardrik.t(), String.t()) :: :ok | {:error, term()}
   def delete_agent(wardrik, id) do

@@ -4,7 +4,7 @@ defmodule WardrikDaemon.Orgs do
 
     * The orgs are `config.yaml`'s `org` and each in `orgs`. Any other is refused.
     * Each is held to `"*"`'s policy, then its own. An org whose policy is missing runs no agents.
-    * A policy's budget is shared by the org's agents, as a `WardrikDaemon.Ceiling`. Each org
+    * A policy's budget is shared by the org's agents through a `WardrikDaemon.Ceiling`. Each org
       spends `"*"`'s budget separately. A `per: turn` budget stays each agent's own.
   """
 

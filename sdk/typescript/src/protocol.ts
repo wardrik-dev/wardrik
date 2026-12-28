@@ -43,7 +43,7 @@ export type AgentDescription1 = {
   [k: string]: unknown;
 };
 /**
- * The message, as content, as parts, as the action of a click on a surface that the agent showed, or as a tool call for the agent to make itself, with an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.
+ * The message in one of four forms: content, parts, the action of a click on a surface that the agent showed, or a tool call for the agent to make itself. The message has an optional ID. If you send a message again with the same ID, it is ignored. This makes retries safe.
  */
 export type Ask = Ask1 & Ask2;
 export type Ask1 = {
@@ -129,13 +129,13 @@ export interface MessageRef {
 }
 export interface ErrorInfo {
   /**
-   * A low-cardinality code, as OpenTelemetry's error.type.
+   * A low-cardinality code that follows OpenTelemetry's error.type attribute.
    */
   type: string;
   message: string;
 }
 /**
- * Token usage, as gen_ai.usage.* without the prefix.
+ * Token usage, with the field names of gen_ai.usage.* without the prefix.
  */
 export interface Usage {
   input_tokens?: number;
@@ -187,7 +187,7 @@ export interface Decided {
   hooks?: string[];
 }
 /**
- * What answered a tool call, as the tool names it, such as a tool worker's principal.
+ * The tool's name for what answered a tool call, such as a tool worker's principal.
  */
 export interface ServedBy {
   id: string;
@@ -244,7 +244,7 @@ export interface Interrupt {
   phrase?: string;
   tool_call_id?: string;
   /**
-   * The tool of the call the person decides on, as the agent names it. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool.
+   * The agent's name for the tool of the call that the person decides on. Absent for a model approval. A call made inside a tool call, such as a coding agent's request, names its own tool.
    */
   name?: string;
   /**
@@ -259,7 +259,7 @@ export interface Interrupt {
   labels?: string[];
 }
 /**
- * One thing an agent is doing, as the type of the event that set it, with that event's details.
+ * One thing an agent is doing: the type of the event that set it, with that event's details.
  */
 export interface Doing {
   /**
@@ -392,7 +392,7 @@ export interface Decision {
    */
   message?: string;
   /**
-   * The pattern of the rule that decided, as the policy writes it. Present when cause is rule or label.
+   * The pattern of the rule that decided, copied from the policy. Present when cause is rule or label.
    */
   rule?: string;
   /**
@@ -438,7 +438,7 @@ export interface ModelOptions {
  */
 export interface Via {
   /**
-   * The channel's name, as slack.
+   * The channel's name, such as slack.
    */
   channel?: string;
   agent?: AgentId;
@@ -504,7 +504,7 @@ export interface AgentSummary {
   spent_today?: Spent;
 }
 /**
- * What agent.spawn and agent.stop answer: the agent, as agents.list lists it.
+ * What agent.spawn and agent.stop answer: the agent. Each entry of agents.list has the same fields.
  */
 export interface AgentAnswer {
   agent: AgentSummary;
@@ -532,7 +532,7 @@ export interface AgentDefinition {
    */
   instructions?: string;
   /**
-   * The model, as provider:model.
+   * The model in the form provider:model.
    */
   model?: string;
   /**
@@ -678,7 +678,7 @@ export interface TriggerDefinition {
    */
   prompt_file?: string;
   /**
-   * The conversation that each run sends its message to, as a conversation ID. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread. A trigger with history clear has no ask_in.
+   * The ID of the conversation that each run sends its message to. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread. A trigger with history clear has no ask_in.
    */
   ask_in?: string;
   /**
@@ -711,11 +711,11 @@ export interface TriggerDefinition {
    */
   webhook?: {
     /**
-     * The shared secret, as a reference, for example ${NAME}.
+     * A reference to the shared secret, for example ${NAME}.
      */
     secret: string;
     /**
-     * How requests are verified. With shared, the request sends the secret as a bearer token or as the last path segment of the URL. With standard, the request is signed as the Standard Webhooks spec describes. With hmac, the request sends the HMAC-SHA256 of its body, keyed with the secret, as hexadecimal in the header that header names. Defaults to shared.
+     * How requests are verified. With shared, the request sends the secret as a bearer token or as the last path segment of the URL. With standard, the request carries a Standard Webhooks signature. With hmac, the request sends the HMAC-SHA256 of its body, keyed with the secret, in hexadecimal in the header that header names. Defaults to shared.
      */
     verify?: "shared" | "standard" | "hmac";
     /**
@@ -835,7 +835,7 @@ export interface AgentResolved {
      */
     name: string;
     /**
-     * The server's name, as its owner or the deployment's configuration names it.
+     * The name that the server's owner or the deployment's configuration gives the server.
      */
     server: string;
     /**
@@ -905,7 +905,7 @@ export interface AgentRuntime {
    */
   conversation?: string;
   /**
-   * The conversation's title, as conversations.list gives it. Present in deployment.runtime for a conversation that has a record.
+   * The conversation's title from conversations.list. Present in deployment.runtime for a conversation that has a record.
    */
   title?: string;
   /**
@@ -1041,11 +1041,11 @@ export interface Ask2 {
     context?: {};
   };
   /**
-   * A tool call that the agent makes itself, without its model. The agent's policy decides the call as it decides the model's calls, but a call that no rule allows waits for a person to approve it. The run ends with the tool's result. A refusal is the result's error.
+   * A tool call that the agent makes itself, without its model. The agent's policy decides the call, but a call that no rule allows waits for a person to approve it. The run ends with the tool's result. A refusal is the result's error.
    */
   call?: {
     /**
-     * The tool's name, as the agent's policy names it, such as github/create_issue.
+     * The tool's name in the agent's policy, such as github/create_issue.
      */
     tool: string;
     /**
@@ -1319,7 +1319,7 @@ export interface Decisions {
   }[];
 }
 /**
- * What agent.definition answers: the last definition sent, as it was sent, and the tools it names that don't exist yet.
+ * What agent.definition answers: the last definition sent, unchanged, and the tools it names that don't exist yet.
  */
 export interface DefinitionRead {
   definition: AgentDefinition;
@@ -1368,7 +1368,7 @@ export interface DeploymentActivity {
    */
   busy: boolean;
   /**
-   * When what a running agent does last changed, such as when the last answer finished. null when no agent runs.
+   * When what a running agent does last changed, for example when the last answer finished. null when no agent runs.
    */
   since: string | null;
   /**
@@ -1411,7 +1411,7 @@ export interface Events {
  */
 export interface Failure {
   /**
-   * The failure's key, as its message gave it.
+   * The failure's key from its message.
    */
   key: string;
   /**
@@ -1419,7 +1419,7 @@ export interface Failure {
    */
   at: string;
   /**
-   * The reason, as the code that failed gave it, shortened, with values that look like secrets removed.
+   * The reason that the failing code gave, shortened, with values that look like secrets removed.
    */
   reason: string;
 }
@@ -1466,7 +1466,7 @@ export interface Interrupts {
     };
     conversation?: ConversationId;
     /**
-     * The conversation's title, as conversations.list gives it. Absent for an agent's main conversation, and for a conversation that has no record yet.
+     * The conversation's title from conversations.list. Absent for an agent's main conversation, and for a conversation that has no record yet.
      */
     title?: string;
     interrupt: Interrupt;
@@ -1677,12 +1677,12 @@ export interface Policies {
 export interface PolicyEntry {
   owner: Owner;
   /**
-   * What agents' definitions name, as policy: coding.
+   * What agents' definitions name, such as policy: coding.
    */
   name: string;
   source: Source;
   /**
-   * The policy's rules, as a policy file holds them: allow, ask, deny, default, budget and judge.
+   * The policy's rules in the shape of a policy file: allow, ask, deny, default, budget and judge.
    */
   policy: {};
   /**
@@ -1710,11 +1710,11 @@ export interface PolicyCheck {
   problem?: string;
 }
 /**
- * A policy's rules, as a policy file holds them.
+ * A policy's rules in the shape of a policy file.
  */
 export interface PolicyInput {
   /**
-   * allow, ask, deny, default, budget and judge, as a policy file holds them.
+   * allow, ask, deny, default, budget and judge in the shape of a policy file.
    */
   policy: {};
 }
@@ -1727,7 +1727,7 @@ export interface PolicyReplay {
    */
   name: string;
   /**
-   * The edited policy, as a policy file holds it: allow, ask, deny, default, budget and judge.
+   * The edited policy in the shape of a policy file: allow, ask, deny, default, budget and judge.
    */
   policy: {};
   /**
@@ -1792,7 +1792,7 @@ export interface PolicyReplayed {
  */
 export interface Price {
   /**
-   * The model, as agents' definitions name it, for example zai_coding_plan:glm-5.3-flash.
+   * The model's name in agents' definitions, for example zai_coding_plan:glm-5.3-flash.
    */
   model: string;
   source: Source;
@@ -2115,7 +2115,7 @@ export interface Runtime {
        */
       persistent_term?: number;
       /**
-       * Memory the operating system has given the node, as top shows it. It's more than total, because the allocators keep memory free for reuse. Absent where the node can't read it.
+       * Memory the operating system has given the node. This is the figure that top shows. It's more than total, because the allocators keep memory free for reuse. Absent where the node can't read it.
        */
       resident?: number;
     };
@@ -2124,7 +2124,7 @@ export interface Runtime {
      */
     process_groups: {
       /**
-       * The module, as Elixir writes it, such as Phoenix.PubSub or :supervisor.
+       * The module in Elixir syntax, such as Phoenix.PubSub or :supervisor.
        */
       module: string;
       /**
@@ -2235,7 +2235,7 @@ export interface Runtime {
      */
     os?: {
       /**
-       * The average number of processes waiting to run over the last minute, as the uptime command shows it.
+       * The one-minute load average that the uptime command shows: the average number of processes waiting to run over the last minute.
        */
       load_1?: number;
       /**
@@ -2320,7 +2320,7 @@ export interface Server {
    */
   auth: "oauth" | "secret" | "broker" | "none";
   /**
-   * What a server saved at runtime was saved with, as servers.put takes it: its url, auth, only, except and trusted. A server saved before the deployment kept these has only its URL, and auth where the deployment could tell it.
+   * What a server saved at runtime was saved with, in the shape that servers.put takes: its url, auth, only, except and trusted. A server saved before the deployment kept these has only its URL, and auth where the deployment could tell it.
    */
   settings?: {
     url?: string;
@@ -2510,7 +2510,7 @@ export interface Suggestion {
    */
   reason: string;
   /**
-   * The operations that accepting the suggestion runs, in order, as whoever accepts it.
+   * The operations that accepting the suggestion runs in order. Each operation acts as whoever accepts the suggestion.
    */
   steps: {
     /**
@@ -2527,7 +2527,7 @@ export interface Suggestion {
    */
   status: "open" | "accepted" | "declined" | "failed";
   /**
-   * Why the suggestion was declined, as the person said, or why a step failed.
+   * Why the suggestion was declined, in the person's words, or why a step failed.
    */
   note: string | null;
   made_at: string;
@@ -2559,7 +2559,7 @@ export interface SuggestionInput {
    */
   reason: string;
   /**
-   * The operations that accepting the suggestion runs, in order, as whoever accepts it.
+   * The operations that accepting the suggestion runs in order. Each operation acts as whoever accepts the suggestion.
    *
    * @minItems 1
    */
@@ -2581,7 +2581,7 @@ export interface Suggestions {
   suggestions: Suggestion[];
 }
 /**
- * What agent.timeline answers: the agent's conversation as a person reads it, oldest first.
+ * What agent.timeline answers: the agent's conversation for a person to read, oldest first.
  */
 export interface Timeline {
   items: (
@@ -2704,16 +2704,16 @@ export interface WorkflowEntry {
    */
   saved_by?: string | null;
   /**
-   * The workflow, as a workflow file holds it: name, on, env and jobs.
+   * The workflow in the shape of a workflow file: name, on, env and jobs.
    */
   workflow: {};
 }
 /**
- * A workflow, as a workflow file holds it.
+ * A workflow in the shape of a workflow file.
  */
 export interface WorkflowInput {
   /**
-   * name, on, env and jobs, as a workflow file holds them. name may be left out: it's the name in the path.
+   * name, on, env and jobs in the shape of a workflow file. name may be left out: it's the name in the path.
    */
   workflow: {};
 }
@@ -2727,7 +2727,7 @@ export interface WorkflowRerunInput {
   jobs?: string[];
 }
 /**
- * One run of a workflow, as workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer it.
+ * What workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer: one run of a workflow.
  */
 export interface WorkflowRun {
   id: string;
@@ -2746,17 +2746,17 @@ export interface WorkflowRun {
   principal: string;
   inputs: {};
   /**
-   * What started the run, as its workflow reads event.
+   * What started the run. The run's workflow reads it as event.
    */
   event?: {
     [k: string]: unknown;
   };
   /**
-   * The trigger of the workflow's on that started the run, as schedule-1 or webhook. null for a run that someone started.
+   * The trigger of the workflow's on that started the run, such as schedule-1 or webhook. null for a run that someone started.
    */
   trigger?: string | null;
   /**
-   * The run's concurrency group, as the workflow's concurrency names it. null for a workflow without concurrency. A run is pending while another run of its group runs.
+   * The run's concurrency group, which the workflow's concurrency names. null for a workflow without concurrency. A run is pending while another run of its group runs.
    */
   group?: string | null;
   /**
@@ -3320,7 +3320,7 @@ export interface EvaluationCompletedData {
     [k: string]: unknown;
   };
   /**
-   * Each question's text by its name, as answers names it.
+   * Each question's text, keyed by the name that answers uses for the question.
    */
   questions?: {
     [k: string]: string;
@@ -3609,7 +3609,7 @@ export interface NotifyTargetRemovedData {
 export interface PersonErasedData {
   person: {
     /**
-     * The person, as acme/@ana.
+     * The person, such as acme/@ana.
      */
     id: string;
     /**
@@ -3762,7 +3762,7 @@ export interface RoomBoundData {
    */
   channel: string;
   /**
-   * The room, as the channel knows it, such as a Slack channel's id.
+   * The channel's ID for the room, such as a Slack channel's id.
    */
   room: string;
   agent: {
@@ -3787,7 +3787,7 @@ export interface RoomUnboundData {
    */
   channel: string;
   /**
-   * The room, as the channel knows it, such as a Slack channel's id.
+   * The channel's ID for the room, such as a Slack channel's id.
    */
   room: string;
   actor?: Principal;
@@ -3837,7 +3837,7 @@ export interface RunInterruptedData {
 export interface RunRatedData {
   run: {
     /**
-     * The run's ID, as its run.completed gives it.
+     * The run's ID from its run.completed event.
      */
     id: string;
   };
@@ -4061,7 +4061,7 @@ export interface ToolCallDecidedData {
   tool: Tool;
   decision: Decision;
   /**
-   * What the call acts on, as the tool names it, such as file paths.
+   * The tool's names for what the call acts on, such as file paths.
    */
   resources?: string[];
   /**
@@ -4224,7 +4224,7 @@ export interface WorkflowSavedData {
  */
 export interface AgentRecord {
   /**
-   * Its ID, as the operations take it.
+   * Its ID, which the operations take.
    */
   id: string;
   /**
@@ -4408,7 +4408,7 @@ export interface DocsPage {
   title: string;
   url: string;
   /**
-   * The page, as Markdown.
+   * The page in Markdown.
    */
   markdown: string;
 }
@@ -4462,7 +4462,7 @@ export interface ConfigInput {
    */
   defaults?: {
     /**
-     * The model for agents that don't name one, as provider:model or the name of a model endpoint.
+     * The model for agents that don't name one, written provider:model, or the name of a model endpoint.
      */
     model?: string;
     /**
@@ -4677,7 +4677,7 @@ export interface ConfigInput {
     endpoints?: {
       [k: string]: {
         /**
-         * The model to call, as provider:model. Its price applies.
+         * The model to call, written provider:model. Its price applies.
          */
         model: string;
         /**
@@ -4949,7 +4949,7 @@ export interface Api {
     [k: string]: unknown;
   } & {
     /**
-     * The scheme's name, as the description or schemes names it.
+     * The scheme's name from the description or from schemes.
      */
     scheme: string;
     /**
@@ -5010,7 +5010,7 @@ export interface Api {
      */
     name: string;
     /**
-     * What the header is for, as the agent reads it.
+     * What the header is for, in words that the agent reads.
      */
     description: string;
   }[];
@@ -5031,11 +5031,11 @@ export interface Api {
    */
   timeout?: number;
   /**
-   * The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set.
+   * The most bytes of an answer that the model reads, measured as JSON. A longer answer keeps its start and end. 131072 unless set.
    */
   max_result_bytes?: number;
   /**
-   * The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set.
+   * The size, measured as JSON, that each tool's schema is cut to where possible. 16384 unless set.
    */
   max_schema_bytes?: number;
   /**
@@ -5090,7 +5090,7 @@ export interface ApiInput2 {
     [k: string]: unknown;
   } & {
     /**
-     * The scheme's name, as the description or schemes names it.
+     * The scheme's name from the description or from schemes.
      */
     scheme: string;
     /**
@@ -5151,7 +5151,7 @@ export interface ApiInput2 {
      */
     name: string;
     /**
-     * What the header is for, as the agent reads it.
+     * What the header is for, in words that the agent reads.
      */
     description: string;
   }[];
@@ -5172,11 +5172,11 @@ export interface ApiInput2 {
    */
   timeout?: number;
   /**
-   * The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set.
+   * The most bytes of an answer that the model reads, measured as JSON. A longer answer keeps its start and end. 131072 unless set.
    */
   max_result_bytes?: number;
   /**
-   * The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set.
+   * The size, measured as JSON, that each tool's schema is cut to where possible. 16384 unless set.
    */
   max_schema_bytes?: number;
   /**
@@ -5291,13 +5291,13 @@ export interface ChannelInput {
    */
   redirect_uri?: string;
   /**
-   * The org each email domain's members are users in, as {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org.
+   * The org each email domain's members are users in. For example, {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org.
    */
   domains?: {
     [k: string]: string;
   };
   /**
-   * The user each member acts as, by member ID, as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org.
+   * The user each member acts as, by member ID, such as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org.
    */
   members?: {
     [k: string]: string;
@@ -5385,13 +5385,13 @@ export interface Channel {
    */
   redirect_uri?: string;
   /**
-   * The org each email domain's members are users in, as {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org.
+   * The org each email domain's members are users in. For example, {"acme.com": "acme"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org.
    */
   domains?: {
     [k: string]: string;
   };
   /**
-   * The user each member acts as, by member ID, as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org.
+   * The user each member acts as, by member ID, such as {"U012AB3CD": "user:acme/@ana"}. An org's channel maps only to people in that org.
    */
   members?: {
     [k: string]: string;
@@ -5452,7 +5452,7 @@ export interface PackInput {
     [k: string]: string;
   };
   /**
-   * The MCP servers that each of the pack's accounts uses, by the account's name. For example, {"mail": ["mail_work"]} makes an agent's mail/* tools into mail_work/* tools. Each server must already exist, as one of the owner's servers or as a server that config.yaml declares. Installing adds the account's gated and except names to each server, and never changes any other setting of the server. When one of the owner's servers lacks some of the names, installing saves it again with them. When a server from config.yaml lacks some of the names, the preview reports it as missing.
+   * The MCP servers that each of the pack's accounts uses, by the account's name. For example, {"mail": ["mail_work"]} makes an agent's mail/* tools into mail_work/* tools. Each server must already exist: one of the owner's servers or a server that config.yaml declares. Installing adds the account's gated and except names to each server, and never changes any other setting of the server. When one of the owner's servers lacks some of the names, installing saves it again with them. When a server from config.yaml lacks some of the names, the preview reports it as missing.
    */
   accounts?: {
     [k: string]: string[];
@@ -5471,7 +5471,7 @@ export interface PackPreview {
   version?: string;
   summary?: string;
   /**
-   * The questions the pack asks, as pack.yaml lists them.
+   * The questions the pack asks, from pack.yaml.
    */
   inputs?: {}[];
   /**
@@ -5483,11 +5483,11 @@ export interface PackPreview {
    */
   policies?: {}[];
   /**
-   * Each workflow the pack saves after its agents: its name, and the workflow as the pack writes it.
+   * Each workflow the pack saves after its agents: its name, and the workflow's definition from the pack.
    */
   workflows?: {}[];
   /**
-   * What the pack needs, as pack.yaml lists it under needs.
+   * What the pack needs: the map under needs in pack.yaml.
    */
   needs?: {};
   /**
@@ -5544,7 +5544,7 @@ export interface PackInstalled {
  */
 export interface Erasure {
   /**
-   * The person, as acme/@ana.
+   * The person, such as acme/@ana.
    */
   person: string;
   /**
@@ -5589,7 +5589,7 @@ export interface PersonalDataLine {
    */
   wardrik_personal_data?: number;
   /**
-   * The person, as acme/@ana. Only the first line has it.
+   * The person, such as acme/@ana. Only the first line has it.
    */
   person?: string;
   /**
@@ -5683,7 +5683,7 @@ export interface EventData {
   "wardrik.workflow.saved": WorkflowSavedData;
 }
 
-/** An event's type, as its CloudEvent names it. */
+/** The `type` that an event's CloudEvent carries. */
 export type EventType = keyof EventData;
 
 /** A Wardrik event: a CloudEvent whose data is its type's. */

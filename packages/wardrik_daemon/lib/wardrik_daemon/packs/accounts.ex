@@ -25,9 +25,9 @@ defmodule WardrikDaemon.Packs.Accounts do
   example, it never changes `only` or `trusted`. `WardrikDaemon.Pack.read/1` refuses a pack whose
   account lists any other setting.
 
-  Each server must be one that the owner's agents reach, as `WardrikDaemon.Resolver` finds it:
-  the owner's own server of that name, else one that another owner lets them use, else one that
-  `config.yaml` declares under `mcp`.
+  Each server must be one that the owner's agents reach. `WardrikDaemon.Resolver` looks for each
+  server in this order: the owner's own server of that name, else one that another owner lets them
+  use, else one that `config.yaml` declares under `mcp`.
 
     * When one of the owner's servers lacks some of the names, the install saves the server again
       with `servers.put`. The install doesn't change a server that already has all of them.
@@ -55,9 +55,9 @@ defmodule WardrikDaemon.Packs.Accounts do
 
     * `:owner` - required. Whom the pack is installed for.
     * `:accounts` - required. The servers each account uses, by account.
-    * `:servers` - required. The servers saved at runtime that the owner's agents reach, as
-      `servers.list` lists them.
-    * `:declared` - required. The servers `config.yaml` declares, as `WardrikDaemon.Config`'s
+    * `:servers` - required. The servers saved at runtime that the owner's agents reach, in
+      the shape that `servers.list` answers.
+    * `:declared` - required. The servers `config.yaml` declares: `WardrikDaemon.Config`'s
       `mcp`.
   """
   @spec plan(map(), keyword()) :: %{

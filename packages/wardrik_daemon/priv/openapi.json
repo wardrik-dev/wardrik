@@ -125,7 +125,7 @@
       "post": {
         "operationId": "agents.create",
         "summary": "Make an agent for an owner",
-        "description": "Mints the agent's ID, keeps its record, and defines it with agent.define, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.",
+        "description": "Mints the agent's ID, keeps its record, and defines it with agent.define, acting as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.",
         "tags": [
           "Agents"
         ],
@@ -272,7 +272,7 @@
       "post": {
         "operationId": "packs.install",
         "summary": "Install a pack for an owner",
-        "description": "Installs the pack for the owner. It saves the pack's secrets, MCP servers, APIs, computers and notify targets, then adds each account's gated and except names to the servers the account uses, then saves its policies, then makes each agent with its triggers and copies the agent's files into its workspace, then sends the pack's first_ask. Each part is saved by its own operation, as the caller, so the caller needs the permissions that saving each part by hand needs. Something the owner already has under the same name is kept as it is. Nothing is saved if an input, a secret or an account is missing, if a server an account uses doesn't exist or needs names that only config.yaml can add, if an account's server lists a setting other than gated and except, if the daemon's config.yaml doesn't hold the pack's local settings, or if an agent's or policy's name is taken. If an operation fails, installing stops there, what it saved before stays, and the error lists it.",
+        "description": "Installs the pack for the owner. It saves the pack's secrets, MCP servers, APIs, computers and notify targets, then adds each account's gated and except names to the servers the account uses, then saves its policies, then makes each agent with its triggers and copies the agent's files into its workspace, then sends the pack's first_ask. Each part is saved by its own operation, acting as the caller, so the caller needs the permissions that saving each part by hand needs. Something the owner already has under the same name is kept as it is. Nothing is saved if an input, a secret or an account is missing, if a server an account uses doesn't exist or needs names that only config.yaml can add, if an account's server lists a setting other than gated and except, if the daemon's config.yaml doesn't hold the pack's local settings, or if an agent's or policy's name is taken. If an operation fails, installing stops there, what it saved before stays, and the error lists it.",
         "tags": [
           "Packs"
         ],
@@ -420,7 +420,7 @@
         },
         "responses": {
           "200": {
-            "description": "The computer, as saved.",
+            "description": "The computer that was saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -466,7 +466,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The computer, as it was.",
+            "description": "The removed computer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -566,7 +566,7 @@
         },
         "responses": {
           "200": {
-            "description": "The API, as saved.",
+            "description": "The API that was saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -612,7 +612,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The API, as it was.",
+            "description": "The removed API.",
             "content": {
               "application/json": {
                 "schema": {
@@ -712,7 +712,7 @@
         },
         "responses": {
           "200": {
-            "description": "The chat app, as saved.",
+            "description": "The chat app that was saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -758,7 +758,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The chat app, as it was.",
+            "description": "The removed chat app.",
             "content": {
               "application/json": {
                 "schema": {
@@ -922,7 +922,7 @@
       "delete": {
         "operationId": "tokens.revoke",
         "summary": "Revoke a token",
-        "description": "It stops working at once. Revoking none answers as revoking one does.",
+        "description": "It stops working at once. The answer is the same when no token has that ID.",
         "tags": [
           "Tokens"
         ],
@@ -1002,7 +1002,7 @@
       "put": {
         "operationId": "password.set",
         "summary": "Set the admin's password",
-        "description": "Sets the password that acts as user:admin, in place of the last one, which stops working at once. Only the admin may set it, as only the admin makes a token for user:admin. Only its salted hash is kept.",
+        "description": "Sets the password that acts as user:admin, in place of the last one, which stops working at once. Only the admin may set it, because only the admin makes a token for user:admin. Only its salted hash is kept.",
         "tags": [
           "Tokens"
         ],
@@ -1099,7 +1099,7 @@
         },
         "responses": {
           "200": {
-            "description": "The settings, as they are now.",
+            "description": "The settings as they are now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1206,7 +1206,7 @@
       "get": {
         "operationId": "docs.read",
         "summary": "Read a page of the documentation",
-        "description": "Answers the page at the URL docs.search gave, as Markdown. Every caller with a token may read.",
+        "description": "Answers in Markdown the page at the URL that docs.search gave. Every caller with a token may read.",
         "tags": [
           "Docs"
         ],
@@ -1216,7 +1216,7 @@
             "name": "url",
             "in": "query",
             "required": true,
-            "description": "The page's URL, as docs.search gave it.",
+            "description": "The page's URL from docs.search.",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -1298,7 +1298,7 @@
       "get": {
         "operationId": "person.export",
         "summary": "Export a person's data",
-        "description": "Returns everything the deployment holds about one person, as lines of JSON. The first line is {\"wardrik_personal_data\": 1, \"person\": ..., \"exported_at\": ...}, and the last line is {\"end\": true}; an export without the last line isn't whole. Each line between has a type: token (its name and expiry), agent (with its definition), conversation (with its timeline), file, knowledge, secret (its name and kind, never its value), owned (the kind and name of a setting the person saved), suggestion, run, installation, shared_conversation (a reference to a shared conversation the person started) and audit (an entry where the person acted, or an app acted for them). The person may export their own data, and so may an app acting for them; only an admin may export another person's. The owner must be a person, as acme%2F%40ana, or me.",
+        "description": "Returns everything the deployment holds about one person. Each line is a JSON object. The first line is {\"wardrik_personal_data\": 1, \"person\": ..., \"exported_at\": ...}, and the last line is {\"end\": true}; an export without the last line isn't whole. Each line between has a type: token (its name and expiry), agent (with its definition), conversation (with its timeline), file, knowledge, secret (its name and kind, never its value), owned (the kind and name of a setting the person saved), suggestion, run, installation, shared_conversation (a reference to a shared conversation the person started) and audit (an entry where the person acted, or an app acted for them). The person may export their own data, and so may an app acting for them; only an admin may export another person's. The owner must be me or a person, such as acme%2F%40ana.",
         "tags": [
           "Personal data"
         ],
@@ -1338,7 +1338,7 @@
       "delete": {
         "operationId": "person.erase",
         "summary": "Erase a person's data",
-        "description": "Deletes everything the deployment holds about one person: it revokes their tokens, forgets their agents with their conversations and files, forgets their private conversations on other agents, and deletes their secrets, connections, saved MCP servers, notify targets, policies, workflows, computers, APIs, chat apps, OAuth apps, suggestions, knowledge, chat installations and workflow runs. Then it writes wardrik.person.erased to the audit, with how many of each it removed. Returns how many of each it removed, and what it kept and why: an agent a file in agents/ declares, and the shared conversations the person started. Erasing again removes nothing more. The audit keeps who did what until the retention period ends. The person may erase their own data, and so may an app acting for them; only an admin may erase another person's. The owner must be a person, as acme%2F%40ana, or me.",
+        "description": "Deletes everything the deployment holds about one person: it revokes their tokens, forgets their agents with their conversations and files, forgets their private conversations on other agents, and deletes their secrets, connections, saved MCP servers, notify targets, policies, workflows, computers, APIs, chat apps, OAuth apps, suggestions, knowledge, chat installations and workflow runs. Then it writes wardrik.person.erased to the audit, with how many of each it removed. Returns how many of each it removed, and what it kept and why: an agent a file in agents/ declares, and the shared conversations the person started. Erasing again removes nothing more. The audit keeps who did what until the retention period ends. The person may erase their own data, and so may an app acting for them; only an admin may erase another person's. The owner must be me or a person, such as acme%2F%40ana.",
         "tags": [
           "Personal data"
         ],
@@ -1383,7 +1383,7 @@
         "name": "owner",
         "in": "path",
         "required": true,
-        "description": "The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller.",
+        "description": "The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller.",
         "schema": {
           "type": "string"
         }
@@ -1392,7 +1392,7 @@
         "name": "provider",
         "in": "path",
         "required": true,
-        "description": "The account's name, as connections.list answers it.",
+        "description": "The account's name from connections.list.",
         "schema": {
           "type": "string",
           "pattern": "^[^/\\s]+$"
@@ -1412,7 +1412,7 @@
         "name": "name",
         "in": "query",
         "required": false,
-        "description": "The agent's name, as triage. Every agent of the org unless set.",
+        "description": "The agent's name, such as triage. Every agent of the org unless set.",
         "schema": {
           "type": "string"
         }
@@ -1450,7 +1450,7 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$",
           "maxLength": 64,
-          "description": "The channel's name, which is in its address, as /v1/channels/support/events. Use lower-case letters, digits and -, starting with a letter. shell, ssh, terminal and oauth are taken. To make it available to an agent, add the name to the agent's channels."
+          "description": "The channel's name, which is in its address, such as /v1/channels/support/events. Use lower-case letters, digits and -, starting with a letter. shell, ssh, terminal and oauth are taken. To make it available to an agent, add the name to the agent's channels."
         }
       }
     },
@@ -1525,13 +1525,13 @@
       "basic": {
         "type": "http",
         "scheme": "basic",
-        "description": "The token as the password, with any name, or as the name, with no password. Clients send this for a URL with the token in it, as https://wdk_...@agents.example.com."
+        "description": "The token as the password, with any name, or as the name, with no password. Clients send this for a URL with the token in it, such as https://wdk_...@agents.example.com."
       }
     },
     "schemas": {
       "agent_input": {
         "title": "An agent to make",
-        "description": "Its name, and its definition, as agent.define takes it.",
+        "description": "Its name, and its definition in the shape that agent.define takes.",
         "type": "object",
         "required": [
           "name"
@@ -1569,7 +1569,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Its ID, as the operations take it."
+            "description": "Its ID, which the operations take."
           },
           "name": {
             "type": "string",
@@ -2031,7 +2031,7 @@
           },
           "markdown": {
             "type": "string",
-            "description": "The page, as Markdown."
+            "description": "The page in Markdown."
           }
         }
       },
@@ -2129,7 +2129,7 @@
               "model": {
                 "type": "string",
                 "minLength": 1,
-                "description": "The model for agents that don't name one, as provider:model or the name of a model endpoint."
+                "description": "The model for agents that don't name one, written provider:model, or the name of a model endpoint."
               },
               "notify": {
                 "type": "array",
@@ -2467,7 +2467,7 @@
                     "model": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "The model to call, as provider:model. Its price applies."
+                      "description": "The model to call, written provider:model. Its price applies."
                     },
                     "base_url": {
                       "type": "string",
@@ -2980,7 +2980,7 @@
                 "scheme": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "The scheme's name, as the description or schemes names it."
+                  "description": "The scheme's name from the description or from schemes."
                 },
                 "key": {
                   "type": "string",
@@ -3119,7 +3119,7 @@
                 "description": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "What the header is for, as the agent reads it."
+                  "description": "What the header is for, in words that the agent reads."
                 }
               }
             }
@@ -3156,12 +3156,12 @@
           "max_result_bytes": {
             "type": "integer",
             "minimum": 1,
-            "description": "The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set."
+            "description": "The most bytes of an answer that the model reads, measured as JSON. A longer answer keeps its start and end. 131072 unless set."
           },
           "max_schema_bytes": {
             "type": "integer",
             "minimum": 1,
-            "description": "The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set."
+            "description": "The size, measured as JSON, that each tool's schema is cut to where possible. 16384 unless set."
           },
           "trusted": {
             "type": "boolean",
@@ -3258,7 +3258,7 @@
                 "scheme": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "The scheme's name, as the description or schemes names it."
+                  "description": "The scheme's name from the description or from schemes."
                 },
                 "key": {
                   "type": "string",
@@ -3397,7 +3397,7 @@
                 "description": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "What the header is for, as the agent reads it."
+                  "description": "What the header is for, in words that the agent reads."
                 }
               }
             }
@@ -3434,12 +3434,12 @@
           "max_result_bytes": {
             "type": "integer",
             "minimum": 1,
-            "description": "The most bytes of an answer that the model reads, as JSON. A longer answer keeps its start and end. 131072 unless set."
+            "description": "The most bytes of an answer that the model reads, measured as JSON. A longer answer keeps its start and end. 131072 unless set."
           },
           "max_schema_bytes": {
             "type": "integer",
             "minimum": 1,
-            "description": "The size, as JSON, that each tool's schema is cut to where possible. 16384 unless set."
+            "description": "The size, measured as JSON, that each tool's schema is cut to where possible. 16384 unless set."
           },
           "trusted": {
             "type": "boolean",
@@ -3648,7 +3648,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "The org each email domain's members are users in, as {\"acme.com\": \"acme\"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."
+            "description": "The org each email domain's members are users in. For example, {\"acme.com\": \"acme\"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."
           },
           "members": {
             "type": "object",
@@ -3656,7 +3656,7 @@
               "type": "string",
               "pattern": "^user:"
             },
-            "description": "The user each member acts as, by member ID, as {\"U012AB3CD\": \"user:acme/@ana\"}. An org's channel maps only to people in that org."
+            "description": "The user each member acts as, by member ID, such as {\"U012AB3CD\": \"user:acme/@ana\"}. An org's channel maps only to people in that org."
           },
           "direct": {
             "description": "The agent, by name, that answers direct messages, or {\"agent\": NAME, \"per\": \"member\"} for an agent of each member's own made from it. None unless set.",
@@ -3802,7 +3802,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "The org each email domain's members are users in, as {\"acme.com\": \"acme\"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."
+            "description": "The org each email domain's members are users in. For example, {\"acme.com\": \"acme\"} makes ana@acme.com the user acme/@ana. An org's channel maps only to that org."
           },
           "members": {
             "type": "object",
@@ -3810,7 +3810,7 @@
               "type": "string",
               "pattern": "^user:"
             },
-            "description": "The user each member acts as, by member ID, as {\"U012AB3CD\": \"user:acme/@ana\"}. An org's channel maps only to people in that org."
+            "description": "The user each member acts as, by member ID, such as {\"U012AB3CD\": \"user:acme/@ana\"}. An org's channel maps only to people in that org."
           },
           "direct": {
             "description": "The agent, by name, that answers direct messages, or {\"agent\": NAME, \"per\": \"member\"} for an agent of each member's own made from it. None unless set.",
@@ -3916,7 +3916,7 @@
                 "type": "string"
               }
             },
-            "description": "The MCP servers that each of the pack's accounts uses, by the account's name. For example, {\"mail\": [\"mail_work\"]} makes an agent's mail/* tools into mail_work/* tools. Each server must already exist, as one of the owner's servers or as a server that config.yaml declares. Installing adds the account's gated and except names to each server, and never changes any other setting of the server. When one of the owner's servers lacks some of the names, installing saves it again with them. When a server from config.yaml lacks some of the names, the preview reports it as missing."
+            "description": "The MCP servers that each of the pack's accounts uses, by the account's name. For example, {\"mail\": [\"mail_work\"]} makes an agent's mail/* tools into mail_work/* tools. Each server must already exist: one of the owner's servers or a server that config.yaml declares. Installing adds the account's gated and except names to each server, and never changes any other setting of the server. When one of the owner's servers lacks some of the names, installing saves it again with them. When a server from config.yaml lacks some of the names, the preview reports it as missing."
           },
           "as": {
             "type": "string",
@@ -3946,7 +3946,7 @@
             "items": {
               "type": "object"
             },
-            "description": "The questions the pack asks, as pack.yaml lists them."
+            "description": "The questions the pack asks, from pack.yaml."
           },
           "agents": {
             "type": "array",
@@ -3967,11 +3967,11 @@
             "items": {
               "type": "object"
             },
-            "description": "Each workflow the pack saves after its agents: its name, and the workflow as the pack writes it."
+            "description": "Each workflow the pack saves after its agents: its name, and the workflow's definition from the pack."
           },
           "needs": {
             "type": "object",
-            "description": "What the pack needs, as pack.yaml lists it under needs."
+            "description": "What the pack needs: the map under needs in pack.yaml."
           },
           "saves": {
             "type": "array",
@@ -4071,7 +4071,7 @@
         "properties": {
           "person": {
             "type": "string",
-            "description": "The person, as acme/@ana."
+            "description": "The person, such as acme/@ana."
           },
           "removed": {
             "type": "object",
@@ -4176,7 +4176,7 @@
           },
           "person": {
             "type": "string",
-            "description": "The person, as acme/@ana. Only the first line has it."
+            "description": "The person, such as acme/@ana. Only the first line has it."
           },
           "exported_at": {
             "type": "string",

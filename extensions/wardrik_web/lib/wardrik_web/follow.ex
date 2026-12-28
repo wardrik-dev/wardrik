@@ -3,8 +3,8 @@ defmodule WardrikWeb.Follow do
   Keeps a LiveView up to date with a streamed operation.
 
   When events arrive, it reloads the view. It reloads at most once every 250 ms. Streamed text,
-  as a `wardrik.message.delta` event or a timeline's `"delta"`, and progress updates don't change
-  what a reload shows, so they don't reload it.
+  such as a `wardrik.message.delta` event or a timeline's `"delta"`, and progress updates don't
+  change what a reload shows, so they don't reload it.
 
       def mount(_params, _session, socket),
         do: {:ok, socket |> load() |> WardrikWeb.Follow.start("events.list", %{})}

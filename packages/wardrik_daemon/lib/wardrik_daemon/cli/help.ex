@@ -57,7 +57,7 @@ defmodule WardrikDaemon.CLI.Help do
     )
   end
 
-  @doc "Writes the commands under `namespace`, as `agent`."
+  @doc "Writes the commands under `namespace`, such as `agent`."
   @spec namespace(Context.t(), String.t(), [Command.t()]) :: :ok
   def namespace(cx, namespace, commands) do
     Context.puts(cx, [

@@ -184,7 +184,7 @@ defmodule WardrikRestTest do
 
       assert filter["properties"]["andGroup"]["properties"]["expressions"]["items"] == %{
                "type" => "object",
-               "description" => "A FilterExpression, as above."
+               "description" => "The FilterExpression type described above."
              }
 
       refute Map.has_key?(filter["properties"]["filter"], "description")

@@ -39,7 +39,7 @@ defmodule Wardrik.Operations.Servers do
   def dump(record), do: Map.new(@fields, &{Atom.to_string(&1), Map.fetch!(record, &1)})
 
   @doc """
-  Restores a record, as version `vsn` saved it. Version 1 kept no `settings`, so they hold what
+  Restores a record that version `vsn` saved. Version 1 kept no `settings`, so they hold what
   it did keep: the URL, and the sign-in where the record names it in full.
   """
   @impl Wardrik.Format
@@ -116,8 +116,8 @@ defmodule Wardrik.Operations.Servers do
   end
 
   @doc """
-  Returns the servers `principal`'s agents reach, by name, as `Wardrik.Resolved`'s `:servers`
-  takes them: its own of each name, else the one another owner lets it use, else the
+  Returns the servers `principal`'s agents reach, by name, for `Wardrik.Resolved`'s `:servers`:
+  its own of each name, else the one another owner lets it use, else the
   deployment's. A name more than one other owner's would do for is left out.
   """
   @spec list_reached(Wardrik.t(), Principal.t()) :: %{String.t() => String.t()}

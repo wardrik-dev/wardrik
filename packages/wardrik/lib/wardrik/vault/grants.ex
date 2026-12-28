@@ -17,7 +17,7 @@ defmodule Wardrik.Vault.Grants do
 
   alias Wardrik.Vault.Grants.Request
 
-  @typedoc "A grant as the vault holds it. `vsn` is the version to write a renewal over."
+  @typedoc "A grant in the vault. `vsn` is the version to write a renewal over."
   @type grant() :: %{value: binary(), vsn: Wardrik.Store.vsn()}
 
   @doc "Returns the credential the request's `grant` gives. Renews it first if it has run out."

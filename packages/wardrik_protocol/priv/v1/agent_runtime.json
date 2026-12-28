@@ -23,7 +23,7 @@
     },
     "title": {
       "type": "string",
-      "description": "The conversation's title, as conversations.list gives it. Present in deployment.runtime for a conversation that has a record."
+      "description": "The conversation's title from conversations.list. Present in deployment.runtime for a conversation that has a record."
     },
     "node": {
       "type": "string",

@@ -11,7 +11,7 @@ defmodule WardrikDaemon.Direct.Members do
     * It's defined as `assistant` is, without its triggers or notices. A reload that defines
       `assistant` defines it again, so a change to `assistant.md` reaches every member's agent.
     * If `assistant.md` is removed, members' agents keep their last definition.
-    * A member who isn't a person, as `user:admin`, is answered by `assistant` itself.
+    * A member who isn't a person, such as `user:admin`, is answered by `assistant` itself.
   """
 
   @behaviour Wardrik.Chat.Agents

@@ -25,10 +25,10 @@ defmodule WardrikDaemon.CLI.Agents do
         count: {0, :any},
         summary: "list the agents, and what each is doing",
         details: [
-          "Each agent's conversations, as a Slack thread's, are counted; --all lists them too,",
+          "Each agent's conversations, such as Slack threads, are counted; --all lists them too,",
           "each by its title and ID.",
           "A QUERY is words that must all match: text in the name or ID, name:, org:, node:,",
-          "user:, as user:acme/@jon, status:idle, status:running, status:parked or status:asleep,",
+          "user: (for example user:acme/@jon), status:idle, status:running, status:parked or status:asleep,",
           "and attention, an agent waiting on a person."
         ],
         run: &list/3
@@ -410,7 +410,7 @@ defmodule WardrikDaemon.CLI.Agents do
 
   # The message, written in the person's editor. What the VM runs has no terminal of its own, so
   # an editor that draws in one, such as vi, is given the VM's: on Linux, the device its stdin is.
-  # Elsewhere, an editor that opens a window of its own, as `code --wait`, still works.
+  # Elsewhere, an editor that opens a window of its own, such as `code --wait`, still works.
   defp editor(cx) do
     editor = cx.env["VISUAL"] || cx.env["EDITOR"] || "vi"
     program = hd(String.split(editor, " ", parts: 2))

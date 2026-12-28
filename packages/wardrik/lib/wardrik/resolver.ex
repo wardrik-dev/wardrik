@@ -73,7 +73,7 @@ defmodule Wardrik.Resolver do
     |> read(wardrik, id)
   end
 
-  @doc "Returns what the agent `id` gets, as defined now."
+  @doc "Returns what the agent `id` gets under its current definition."
   @spec resolve_current(Wardrik.t(), String.t()) :: {:ok, Resolved.t()} | {:error, Error.t()}
   def resolve_current(wardrik, id) do
     case Wardrik.Operations.Running.definition(wardrik, id) do

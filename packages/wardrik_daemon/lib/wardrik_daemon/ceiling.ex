@@ -67,7 +67,7 @@ defmodule WardrikDaemon.Ceiling do
     }
   end
 
-  @doc "Returns `sum_spent/3` as JSON, as `GET /v1/owners/{org}/ceilings` answers it."
+  @doc "Returns `sum_spent/3` as the JSON that `GET /v1/owners/{org}/ceilings` answers."
   @spec json(Wardrik.Store.t(), String.t(), t()) :: map()
   def json(store, org, ceiling) do
     spend = sum_spent(store, org, ceiling)
@@ -86,7 +86,7 @@ defmodule WardrikDaemon.Ceiling do
   end
 
   @doc """
-  Returns each of `org`'s ceilings as `json/3` does, sorted by name.
+  Returns each of `org`'s ceilings in the shape of `json/3`, sorted by name.
 
   Returns `invalid_request` if `owner` is a user rather than an org.
   """

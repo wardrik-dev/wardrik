@@ -1,7 +1,7 @@
 defmodule Wardrik.Compaction do
   @moduledoc """
   Summarises an agent's older history before a model call, so the prompt stays under the
-  model's context window. A definition sets it with `compaction`, as `{at: 0.5, keep: 0.15}`, or
+  model's context window. A definition sets it with `compaction`, such as `{at: 0.5, keep: 0.15}`, or
   `false` to turn it off.
 
   ## Options

@@ -1,6 +1,6 @@
 defmodule WardrikWeb.YamlForm do
   @moduledoc """
-  The YAML editor's form, as the Policies and Workflows pages use it.
+  The YAML editor's form, which the Policies and Workflows pages use.
 
   The page keeps the text in `yaml` and what it reads as in `edited`, which is `nil` while the
   text doesn't read. `problem` holds what the last check found. The page's `YamlEditor` hook

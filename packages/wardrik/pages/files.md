@@ -17,7 +17,7 @@ workspace:
 - `search_memory` ranks files by how well they answer plain words, with BM25. See
   `Wardrik.Workspace.Search`. People and apps call it as `Wardrik.Agent.memory_search/3`.
 - `context` reads files into every turn.
-- Paths are relative to the agent's files, as `notes/today.md`. Shared trees are under
+- Paths are relative to the agent's files, such as `notes/today.md`. Shared trees are under
   `shared/<name>/`. `mode: read` only reads one.
 - Replacing a file needs the version it was read at, so two writers never lose each other's work.
 - Your resolver can share workspaces too. See `Wardrik.Workspace.Agents`.

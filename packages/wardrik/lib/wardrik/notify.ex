@@ -4,7 +4,7 @@ defmodule Wardrik.Notify do
               type:
                 {:list, {:tuple, [{:or, [:atom, :string]}, {:tuple, [:atom, :keyword_list]}]}},
               default: [],
-              doc: "Targets by name, as `{module, opts}`."
+              doc: "Targets by name, each a `{module, opts}` tuple."
             ],
             retries: [
               type: :keyword_list,
@@ -50,10 +50,11 @@ defmodule Wardrik.Notify do
       `wardrik.evaluation.completed`, with its answers and cost, which counts toward the agent's
       spending.
     * An agent reaches only the targets `Wardrik.Resolved`'s `:notify` gives it.
-    * Your resolver can also give a target of its own, as `{module, opts}`, with secrets as values.
-    * The node an agent runs on notifies of it, retrying as `:retries` says. A notice whose node
-      stops first is lost; `interrupts.list` still shows what waits. Notices that repeat differ by
-      agent, kind and `at`.
+    * Your resolver can also give a target of its own in a `{module, opts}` tuple, with secrets as
+      values.
+    * The node an agent runs on notifies of it, retrying with the `:retries` settings. A notice
+      whose node stops first is lost; `interrupts.list` still shows what waits. Notices that
+      repeat differ by agent, kind and `at`.
 
   ## Options
 

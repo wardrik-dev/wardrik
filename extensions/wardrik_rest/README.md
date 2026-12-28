@@ -35,7 +35,7 @@ WardrikCore.start_agent(
 
 The agent gets `ga4__properties_runReport` and `ga4__properties_getMetadata`.
 
-- Load an API once, as your app starts or adds it.
+- Load an API once, when your app starts or adds it.
 - `only` limits what the agent can call. You don't need it to keep model calls small if the agent has
   the `Wardrik.ToolGroups` capability: it then opens the tools it needs. Wardrik's agents have it. With
   `WardrikCore` alone, add it to `:capabilities`.
@@ -57,7 +57,7 @@ to `base_url`, and never into arguments, answers or errors.
 
 ## Formats
 
-A source is a reader and what it reads, as `{WardrikRest.Discovery, url: url}`.
+A source is a reader and what it reads, such as `{WardrikRest.Discovery, url: url}`.
 
 - OpenAPI 3.0 and 3.1, in JSON or YAML: `WardrikRest.OpenAPI`, from a `url`, a `path` or a decoded
   `document`. JSON and form-encoded bodies are sent; file uploads and HTTP basic aren't yet.

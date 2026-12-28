@@ -116,7 +116,8 @@ workspace:
     notes: {agent: agent:notes, mode: read}
 ```
 
-`config.yaml` defines who can mount each workspace, as `agent:NAME` in the same org:
+`config.yaml` defines who can mount each workspace. The file writes each workspace, and each
+agent that may mount it, in the form `agent:NAME`. Each agent is in the same org:
 
 ```yaml title="~/.config/wardrik/config.yaml"
 workspace:

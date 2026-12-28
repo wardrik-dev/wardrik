@@ -17,9 +17,9 @@ defmodule Wardrik.Chat.Answer do
     * `:interrupt` - the interrupt's ID.
     * `:asked_by` - the ID of who asked for the turn. Optional.
     * `:decision` - `{:approve, note}` or `{:deny, reason}`. Either may be `nil`.
-    * `:phrase` - what the member typed for a call that asks for a phrase, as the interrupt's
-      `phrase` says. Optional. An approval of such a call without the phrase is refused, and
-      `Wardrik.Chat.decide/2` returns the message that gives the phrase.
+    * `:phrase` - what the member typed for a call that asks for a phrase. The interrupt's
+      `phrase` names the phrase to type. Optional. An approval of such a call without the phrase
+      is refused, and `Wardrik.Chat.decide/2` returns the message that gives the phrase.
   """
 
   @enforce_keys [:member, :agent, :interrupt, :decision]

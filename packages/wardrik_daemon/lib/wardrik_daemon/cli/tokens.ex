@@ -21,10 +21,11 @@ defmodule WardrikDaemon.CLI.Tokens do
         summary: "make a token that acts as --subject, shown once",
         details: [
           "wardrik token create ana-laptop --subject user:acme/@ana --groups eng --expires 30d",
-          "--subject is a person in an org, as user:acme/@ana, agent:NAME for an agent's own,",
-          "as agent:triage or agent:growth/triage, or app:ORG for an app that acts for the",
-          "people of an org, as app:shop-customers. Each request with an app token names the",
-          "person in the Wardrik-User header. Give your app's users an org of their own.",
+          "--subject is one of: user:ORG/@PERSON for a person, such as user:acme/@ana;",
+          "agent:NAME for an agent's own token, such as agent:triage or agent:growth/triage; or",
+          "app:ORG for an app that acts for the people of an org, such as app:shop-customers.",
+          "Each request with an app token names the person in the Wardrik-User header. Give your",
+          "app's users an org of their own.",
           "--groups names the groups, with commas, that bindings may give roles to. --expires",
           "takes s, m, h or d; 30d unless set.",
           "Making one needs the token kind in \"*\". Only the admin makes one for user:admin."
@@ -69,7 +70,7 @@ defmodule WardrikDaemon.CLI.Tokens do
   end
 
   defp create([_name], _flags, _cx),
-    do: {:error, "Give the token's --subject, as user:acme/@ana."}
+    do: {:error, "The token needs a --subject. Give one, such as --subject user:acme/@ana."}
 
   # An agent is named as the other commands name it, and the token acts as its ID.
   defp subject(cx, "agent:" <> name) do
@@ -119,7 +120,7 @@ defmodule WardrikDaemon.CLI.Tokens do
 
   defp agent?(token), do: String.starts_with?(token["subject"], "agent:")
 
-  # An agent's token shows the agent as people name it, as agent:triage.
+  # An agent's token shows the agent by the name people give it, such as agent:triage.
   defp describe_subject(names, "agent:" <> id = subject) do
     case names do
       %{^id => %{"shown" => shown}} -> "agent:" <> shown

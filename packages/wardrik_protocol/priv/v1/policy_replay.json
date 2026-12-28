@@ -17,7 +17,7 @@
     },
     "policy": {
       "type": "object",
-      "description": "The edited policy, as a policy file holds it: allow, ask, deny, default, budget and judge."
+      "description": "The edited policy in the shape of a policy file: allow, ask, deny, default, budget and judge."
     },
     "limit": {
       "type": "integer",

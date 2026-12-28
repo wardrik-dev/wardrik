@@ -3,11 +3,11 @@ defmodule WardrikCore.Sleep do
   Runs before an agent goes to sleep.
 
   An agent with an `:idle_timeout` goes to sleep after it stays idle that long: it stops, and its
-  conversation stays saved. Before it stops, it calls its `:sleep` module, given as
-  `{module, opts}`, in a task. The agent goes on answering while the task runs, so the task may
-  find it with `WardrikCore.whereis/2` and read it, as `WardrikCore.context/1` does. When the task ends, the agent stops if it's still idle,
-  with nothing queued and no turn run since the task started. If a message came in meanwhile, the
-  agent answers it and waits another `:idle_timeout`.
+  conversation stays saved. Before it stops, it calls its `:sleep` module, a `{module, opts}`
+  tuple, in a task. The agent goes on answering while the task runs, so the task may find it with
+  `WardrikCore.whereis/2` and read it, for example with `WardrikCore.context/1`. When the task
+  ends, the agent stops if it's still idle, with nothing queued and no turn run since the task
+  started. If a message came in meanwhile, the agent answers it and waits another `:idle_timeout`.
 
       WardrikCore.start_agent(
         agent_id: "support",

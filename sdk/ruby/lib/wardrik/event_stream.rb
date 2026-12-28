@@ -3,7 +3,7 @@
 require "json"
 
 module Wardrik
-  # Events after a cursor, as an Enumerable. Returned by the `stream_*` methods.
+  # An Enumerable of the events after a cursor. The `stream_*` methods return one.
   #
   #   events = client.agent("support").stream_events(after: saved_cursor)
   #   events.each { |event| save(event, events.cursor) }

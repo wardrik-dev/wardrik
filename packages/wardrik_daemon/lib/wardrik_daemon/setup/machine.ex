@@ -33,7 +33,7 @@ defmodule WardrikDaemon.Setup.Machine do
     end
   end
 
-  @doc "Returns `path` in the home directory, as `~/.claude`."
+  @doc "Returns `path` in the home directory, such as `~/.claude`."
   @spec home(t(), Path.t()) :: Path.t()
   def home(%__MODULE__{env: env}, path) do
     env

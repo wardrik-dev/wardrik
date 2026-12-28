@@ -26,7 +26,7 @@ defmodule WardrikDaemon.SavedTools do
   @doc "Returns the action and resource that let an owner's agents use another owner's tool."
   @callback use() :: {String.t(), atom()}
 
-  @doc "Lists the owner's tools of this kind, as the operation `<kind>.list` answers."
+  @doc "Lists the owner's tools of this kind in the shape that the operation `<kind>.list` answers."
   @callback list(Operations.t(), owner :: String.t()) :: {:ok, map()}
 
   @doc "Saves the owner's tool `\"name\"` in `input`, or replaces it."
@@ -52,7 +52,7 @@ defmodule WardrikDaemon.SavedTools do
   def new(module, %Operations{} = operations),
     do: %__MODULE__{module: module, operations: operations}
 
-  @doc "Returns `tool` as the store keeps it. A module of saved tools uses it as `dump/1`."
+  @doc "Returns `tool` in the store's shape. A module of saved tools uses it as `dump/1`."
   @spec dump(SavedTool.t()) :: map()
   def dump(%SavedTool{} = tool) do
     tool

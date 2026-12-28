@@ -75,7 +75,7 @@ defmodule Wardrik.Expression.Scanner do
     end
   end
 
-  @doc "Reads a number as an expression writes it, or returns `:error`."
+  @doc "Reads a number in an expression's syntax, or returns `:error`."
   @spec read_number(String.t()) :: number() | :error
   def read_number("-" <> literal) do
     case read_number(literal) do

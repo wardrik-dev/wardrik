@@ -76,19 +76,20 @@ defmodule WardrikComputer do
              adapter: [
                type: {:tuple, [:atom, :any]},
                required: true,
-               doc: "Where computers run, as `{module, opts}`. See `WardrikComputer.Adapter`."
+               doc:
+                 "A `{module, opts}` tuple that says where computers run. See `WardrikComputer.Adapter`."
              ],
              templates: [
                type: {:list, {:tuple, [{:or, [:atom, :string]}, :keyword_list]}},
                default: [],
                doc:
-                 "What computers start as, as a list of name and options. See `WardrikComputer.Template`."
+                 "What computers start as, each a name and options. See `WardrikComputer.Template`."
              ],
              storage: [
                type: {:or, [{:tuple, [:atom, :keyword_list]}, nil]},
                default: nil,
                doc:
-                 "Where images and videos that agents share are kept, as `{module, opts}`. Without it, agents get no tool to share them. See `WardrikComputer.Bucket`."
+                 "A `{module, opts}` tuple that says where images and videos that agents share are kept. Without it, agents get no tool to share them. See `WardrikComputer.Bucket`."
              ],
              longest_command: [
                type: :pos_integer,

@@ -3,7 +3,7 @@ defmodule WardrikDaemon.CLI.Status do
 
   # The line under a turn as it runs, saying what it does now and for how long. Owl.LiveScreen
   # redraws it in place and prints the turn's lines above it. When the turn ends or waits, it's
-  # drawn once more as a summary and left, as an Owl.Spinner is.
+  # drawn once more as a summary and left on screen.
 
   alias WardrikDaemon.CLI.Terminal
   alias WardrikDaemon.Console.Ansi
@@ -42,7 +42,8 @@ defmodule WardrikDaemon.CLI.Status do
   Returns the status of a turn asked at `now`, or `nil` where there's no live screen.
 
     * `:doing` - what it says until the turn starts. `thinking` unless set.
-    * `:idle` - what it says between turns, as a `nil` `now` starts it.
+    * `:idle` - what it says between turns. With a `nil` `now`, the status starts between turns and
+      says `:idle`.
   """
   @spec new(Terminal.t(), integer() | nil, doing: String.t(), idle: String.t()) :: t() | nil
   def new(terminal, now, opts \\ [])

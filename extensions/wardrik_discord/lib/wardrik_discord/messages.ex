@@ -6,7 +6,7 @@ defmodule WardrikDiscord.Messages do
     * A message the agent takes gets 👀, then ✅ once it's answered.
     * A message the agent couldn't take gets a reply saying why.
     * When a message mentions the bot in a channel where no agent answers, the channel is bound
-      to an agent first, as `WardrikDiscord.Rooms` shows. A mention of the role that Discord
+      to an agent first. `WardrikDiscord.Rooms` shows how. A mention of the role that Discord
       gives the bot in a server counts as a mention of the bot, because Discord offers both
       under the bot's name.
     * When someone uses Discord's Reply on a message that started a conversation, such as a

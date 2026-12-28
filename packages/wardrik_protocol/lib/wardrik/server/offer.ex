@@ -1,7 +1,7 @@
 defmodule Wardrik.Server.Offer do
   @moduledoc """
-  What `c:Wardrik.Server.offer/1` offers: a worker's `tools`, as MCP's `tools/list` returns them,
-  in `scope`, from a worker that connected at `since`.
+  What `c:Wardrik.Server.offer/1` offers: a worker's `tools` in the shape that MCP's `tools/list`
+  returns, in `scope`, from a worker that connected at `since`.
 
   `since` is in `System.system_time/0` units. Where workers of several principals offer a tool of
   the same name, the agent gets the tool of the worker that connected first. A worker that lists

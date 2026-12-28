@@ -30,7 +30,10 @@ defmodule WardrikDaemon.Config.Harnesses do
 
   @seconds [:timeout, :idle]
 
-  @doc "Returns the harnesses `section` names, as `WardrikACP` takes them, or the key that doesn't read."
+  @doc """
+  Returns the harnesses `section` names in the shape that `WardrikACP` takes, or the key that
+  doesn't read.
+  """
   @spec read(map()) :: {:ok, keyword()} | {:error, String.t()}
   def read(section) do
     Options.load_modules([WardrikACP.Harness])

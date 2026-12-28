@@ -10,7 +10,7 @@ defmodule WardrikDaemon.Egress do
 
   alias WardrikDaemon.Config
 
-  @doc "Returns the check `config` asks for, as Wardrik's `:egress` takes it."
+  @doc "Returns the check `config` asks for, in the shape that Wardrik's `:egress` takes."
   @spec check(Config.t()) :: (String.t() -> :ok | {:error, String.t()})
   def check(%Config{allow_private_urls: true}), do: &Wardrik.Egress.any/1
 

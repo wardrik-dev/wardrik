@@ -46,7 +46,7 @@ defmodule WardrikDaemon.CLI.Init do
         "--instructions FILE adds the file's text to the assistant's built-in instructions.",
         "",
         "Then it offers what it finds here, such as Claude Code for coding. --set KEY=VALUE and",
-        "--answers FILE, YAML or - for stdin, answer the offers, as --set coding.claude=true.",
+        "--answers FILE, YAML or - for stdin, answer the offers. For example, --set coding.claude=true answers the Claude Code offer.",
         "Without a terminal, an offer no one answers takes --yes. It never installs anything: it",
         "shows the commands to run."
       ],
@@ -135,7 +135,7 @@ defmodule WardrikDaemon.CLI.Init do
   defp provider(_flags, _cx),
     do:
       {:error,
-       "There's no terminal to ask which model provider. Pass --provider, as --provider anthropic."}
+       "There's no terminal to ask which model provider. Pass --provider, such as --provider anthropic."}
 
   defp model(%{model: model}, _cx, provider) do
     if model?(provider, model),
@@ -312,7 +312,8 @@ defmodule WardrikDaemon.CLI.Init do
     end
   end
 
-  # The daemon this CLI reaches runs from another release, as a checkout's or an older install's.
+  # The daemon this CLI reaches runs from another release, such as a checkout's or an older
+  # install's.
   defp elsewhere(%{env: %{"WARDRIK_SCRIPT" => script}} = cx) do
     ours =
       script
@@ -480,8 +481,8 @@ defmodule WardrikDaemon.CLI.Init do
     http:
       port: 4747
 
-    # The assistant works with the org's agents and settings as the built-in role workers allows,
-    # and runs the deployment as the built-in role maintainer allows. Each change waits until a
+    # The assistant works with the org's agents and settings within the built-in role workers,
+    # and runs the deployment within the built-in role maintainer. Each change waits until a
     # person approves it. Declare either role under roles: to replace it.
     bindings:
       - {org: #{org}, role: workers, subjects: [agent:assistant]}

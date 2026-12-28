@@ -21,9 +21,9 @@ defmodule WardrikDaemon.Capabilities do
   """
 
   @doc """
-  Returns the tools by name, as Wardrik's `:capabilities` option takes them. `daemon` is the map
-  the dashboard and HTTP API read: `:wardrik`, `:store`, `:orgs`, `:config`, `:dirs`, `:env` and
-  `:web`.
+  Returns the tools by name, in the shape that Wardrik's `:capabilities` option takes. `daemon`
+  is the map the dashboard and HTTP API read: `:wardrik`, `:store`, `:orgs`, `:config`, `:dirs`,
+  `:env` and `:web`.
   """
   @spec all(map()) :: keyword()
   def all(%{wardrik: wardrik, store: store} = daemon),
@@ -43,7 +43,7 @@ defmodule WardrikDaemon.Capabilities do
     do:
       "To turn it on, a person seals a Brave Search API key with `wardrik vault put BRAVE_API_KEY --for api_key`. It works at once. Keys are at https://brave.com/search/api/."
 
-  @doc "Returns the name `WardrikBrave` runs under for `wardrik`, as `MyWardrik.Brave`."
+  @doc "Returns the name `WardrikBrave` runs under for `wardrik`, such as `MyWardrik.Brave`."
   @spec brave(atom()) :: atom()
   def brave(wardrik), do: Module.concat(wardrik, Brave)
 end

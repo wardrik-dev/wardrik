@@ -2,7 +2,7 @@ defmodule Wardrik.OAuthApp do
   @moduledoc """
   An OAuth app an owner keeps, never with its client secret.
 
-    * `:owner` - who keeps it, as your app names them, or `"deployment"`.
+    * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - the account it grants.
     * `:source` - `:config` for one the deployment declares, `:runtime` for one added since.
     * `:issuer`, `:resource`, `:authorization_endpoint`, `:token_endpoint` - where it signs in.

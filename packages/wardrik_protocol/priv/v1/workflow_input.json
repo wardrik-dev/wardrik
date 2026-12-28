@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:workflow_input",
   "title": "A workflow to save or check",
-  "description": "A workflow, as a workflow file holds it.",
+  "description": "A workflow in the shape of a workflow file.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,7 @@
   "properties": {
     "workflow": {
       "type": "object",
-      "description": "name, on, env and jobs, as a workflow file holds them. name may be left out: it's the name in the path."
+      "description": "name, on, env and jobs in the shape of a workflow file. name may be left out: it's the name in the path."
     }
   },
   "examples": [

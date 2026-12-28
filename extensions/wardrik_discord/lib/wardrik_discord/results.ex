@@ -1,6 +1,6 @@
 defmodule WardrikDiscord.Results do
   @moduledoc """
-  Shows what an operation returned, as the answer to a slash command.
+  Shows what an operation returned in the answer to a slash command.
 
     * A result that holds one list shows each item on a line: its display name, ID or name in bold, then its
       other plain values. An empty list says so.

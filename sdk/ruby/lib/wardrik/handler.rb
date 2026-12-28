@@ -8,7 +8,7 @@ module Wardrik
   # A Rack app that answers agents' calls to the client's tools, one signed HTTP request from the
   # server at a time. Client#handler returns one.
   #
-  # Each request carries one JSON-RPC message, signed as Standard Webhooks specifies: the
+  # Each request carries one JSON-RPC message, with a Standard Webhooks signature: the
   # `webhook-signature` header holds `v1,<base64>` for one or more secrets, separated by spaces,
   # each the HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`. The handler answers a request
   # that one of its secrets signed in the last five minutes, and refuses any other with `401`.
@@ -22,8 +22,9 @@ module Wardrik
 
     # @param name [String] the worker's name, which `initialize` answers with
     # @param read_tools [#call] returns the tools, by name, for each request
-    # @param secret [String, Array<String>, nil] the secret, as `whsec_...`, or several while you
-    #   rotate it. Defaults to `ENV["WARDRIK_WORKER_SECRET"]`.
+    # @param secret [String, Array<String>, nil] the secret that the server signs each request
+    #   with, which starts with `whsec_`, or several while you rotate it. Defaults to
+    #   `ENV["WARDRIK_WORKER_SECRET"]`.
     # @param logger [Logger, nil]
     # @raise [ArgumentError] without a secret
     # @api private

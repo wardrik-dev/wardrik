@@ -90,7 +90,7 @@ class Worker:
             delay = min(delay * 2, LAST_DELAY)
 
     def stop_sync(self, within: float) -> None:
-        """Stop `work_sync` from another thread, as `stop_async` does."""
+        """Stop `work_sync` from another thread by running `stop_async` on its loop."""
         if self._loop is not None:
             asyncio.run_coroutine_threadsafe(self.stop_async(within), self._loop).result()
 

@@ -44,8 +44,8 @@ defmodule WardrikDaemon.Config.Computers do
   defstruct [:adapter, :templates, :storage, runners: []]
 
   @typedoc """
-  Where computers run, what each starts as, and where what agents share is kept, as
-  `WardrikComputer` takes them. `runners` holds the workflow runners, which run steps on these
+  Where computers run, what each starts as, and where what agents share is kept, in the shape
+  that `WardrikComputer` takes. `runners` holds the workflow runners, which run steps on these
   computers or on this machine. See `WardrikDaemon.Config.Runners`.
   """
   @type t() :: %__MODULE__{
@@ -91,8 +91,8 @@ defmodule WardrikDaemon.Config.Computers do
   end
 
   @doc """
-  Returns the built-in computer `linux` for the adapter `module`, by name, as `templates` holds
-  it.
+  Returns the built-in computer `linux` for the adapter `module`, by name, in the shape that
+  `templates` holds.
   """
   @spec build_linux(module()) :: {String.t(), keyword()}
   def build_linux(module) do

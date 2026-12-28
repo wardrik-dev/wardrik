@@ -37,12 +37,12 @@ defmodule Wardrik.Operations.Functions do
     |> List.flatten()
   end
 
-  # `agent.decide` names its agent beside its decisions, as `agent.approve` and `agent.deny` do.
   @named ~w(agent.decide)
 
   @doc """
   Returns whether `operation`'s function takes one keyword list naming its path parameters: one
-  with two or more, so their IDs can't be swapped, and `agent.decide`.
+  with two or more, so their IDs can't be swapped, and `agent.decide`. `agent.decide` names its
+  agent beside its decisions, but its path doesn't show the agent, so the list names it.
   """
   @spec named?(WardrikProtocol.operation()) :: boolean()
   def named?(%{id: id} = operation),
@@ -183,7 +183,7 @@ defmodule Wardrik.Operations.Functions do
     "path" => ~s("events")
   }
 
-  # One call, as a caller writes it, from the operation's path parameters and fields.
+  # One call in the form a caller writes, from the operation's path parameters and fields.
   defp example(operation, name, parameters) do
     call = "#{inspect(module(prefix(operation)))}.#{name}"
     "    #{call}(#{Enum.join(["scope" | example_arguments(operation, parameters)], ", ")})"

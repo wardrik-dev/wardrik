@@ -20,7 +20,7 @@ export interface WardrikOptions {
   /** Sent as `Authorization: Bearer`. Defaults to the token in the URL, then `WARDRIK_TOKEN`. */
   token?: string;
   /**
-   * The person an app token acts for, by their ID in your app, as `"cust_42"`. Sent as the
+   * The person an app token acts for, by their ID in your app, such as `"cust_42"`. Sent as the
    * `Wardrik-User` header. Leave it out for any other token.
    */
   user?: string;
@@ -226,8 +226,8 @@ export class Wardrik extends Operations {
   /**
    * Serves an app policy for the calls that `patterns` match. An app policy decides how a person is
    * asked about calls that your app doesn't run, such as the calls to an MCP server's tools.
-   * Agents never get it as a tool. Each pattern names calls as the agent's policy names them, such
-   * as `crm/delete_*`.
+   * Agents never get it as a tool. Each pattern uses the tool names of the agent's policy, such as
+   * `crm/delete_*`.
    *
    * ```ts
    * wardrik.policy({
@@ -241,9 +241,9 @@ export class Wardrik extends Operations {
    * });
    * ```
    *
-   * When the agent's policy holds a matching call for a person, Wardrik calls `execute` with the
-   * held call's arguments, and `context.name` is the held call's name. `execute` answers as a tool
-   * does:
+   * When the agent's policy holds a matching call for a person, the server calls `execute` with
+   * the held call's arguments, and `context.name` is the held call's name. `execute` answers in one
+   * of three ways:
    *
    * 1. `context.confirm(message)` sets what the person reads. With `phrase`, the person must type
    *    the phrase.

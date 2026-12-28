@@ -120,7 +120,7 @@ wardrik token ls
 wardrik token revoke mzxw6ytboi
 ```
 
-- The secret is printed once, as `wdk_...`. Only its hash is stored.
+- The secret, which starts with `wdk_`, is printed once. Only its hash is stored.
 - `--groups` takes a comma-separated list of groups for bindings to match.
 - `--expires` takes `s`, `m`, `h` or `d`. Default `30d`, maximum one year.
 - A revoked token is rejected immediately. Event streams and worker connections that use the
@@ -173,7 +173,7 @@ curl -s -X POST -H "authorization: Bearer $APP_TOKEN" -H "wardrik-user: cust_42"
 # {"id": "agt_01JF8X5RQ2M3V9ZK0B7Y4T6WHN", "name": "assistant-cust_42", "org": "shop-customers", "owner": "shop-customers/@cust_42"}
 ```
 
-- A request acts for the person exactly as their own token would, over what they own: their
+- A request acts for the person with the person's own permissions, over what they own: their
   agents, secrets, OAuth apps and connections. It can create their agents and approve their
   agents' calls.
 - A request never acts with a role that a binding gives the person, and it reaches nothing that
@@ -186,14 +186,14 @@ curl -s -X POST -H "authorization: Bearer $APP_TOKEN" -H "wardrik-user: cust_42"
 - A tool worker that connects with the app token and no `Wardrik-User` header serves the agents
   of every person in the token's org, with no binding. It serves no org agent and no person in
   another org, and it can do nothing else. A call reaches the worker with the person's ID in your
-  app, as `cust_42`. See [Tool workers](/build/tool-workers/).
-- The audit records each change, and each call approved or denied, as the person's. It lists the app
-  token in `assumed_by`.
+  app, such as `cust_42`. See [Tool workers](/build/tool-workers/).
+- The audit records each change, and each call approved or denied, under the person's name. It
+  lists the app token in `assumed_by`.
 - Agent names are unique in an org, so give each person's agent a name of its own, such as
   `assistant-cust_42`. Set the agent's `display_name` to the name people see, such as
   `Assistant`. Wardrik shows the display name in chats and notices, and your app reads it from
   the agent's definition.
-- The customers' org can have its own policy and spending ceiling, as any org can.
+- The customers' org can have its own policy and spending ceiling.
 
 ### Keep it safe
 

@@ -74,7 +74,7 @@ if Code.ensure_loaded?(Req) do
       * `:endpoint` - required. The service's URL. Requests are path-style, `endpoint/bucket/key`.
       * `:access_key_id`, `:secret_access_key` - required.
       * `:session_token` - for temporary credentials.
-      * `:region` - as the service names it. `"us-east-1"` unless set; R2 takes `"auto"`.
+      * `:region` - the service's name for the region. `"us-east-1"` unless set; R2 takes `"auto"`.
       * `:prefix` - where in the bucket keys go. `"wardrik"` unless set.
       * `:headers` - sent with every request, such as `{"x-tigris-consistent", "true"}`.
       * `:req_options` - given to `Req.new/1`.
@@ -118,7 +118,7 @@ if Code.ensure_loaded?(Req) do
       )
     end
 
-    @doc "Checks the bucket as the module describes. Returns `:ignore`, or why it can't hold the store."
+    @doc "Runs the checks that the moduledoc describes on the bucket. Returns `:ignore`, or why it can't hold the store."
     @spec start_link(t()) :: :ignore | {:error, term()}
     def start_link(%__MODULE__{} = store) do
       with {:ok, _conditional_delete} <- deletes_over_version(store), do: :ignore

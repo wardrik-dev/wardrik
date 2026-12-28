@@ -3,7 +3,7 @@ defmodule Wardrik.Chat.Step do
   One thing an agent does in a run, shown in the thread while it works.
 
     * `:id` - the same for every update of the step.
-    * `:title` - what it does, as `"Thinking"` or `"Running search"`.
+    * `:title` - what it does, such as `"Thinking"` or `"Running search"`.
     * `:status` - `:running`, `:waiting` on a person, `:done` or `:failed`. A run that ends,
       stops or waits leaves no step running.
     * `:details` - more about it: the model's reasoning, retries, an error. It only grows while

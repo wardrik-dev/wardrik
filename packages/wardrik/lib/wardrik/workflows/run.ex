@@ -4,13 +4,13 @@ defmodule Wardrik.Workflows.Run do
 
     * `status` - `:running`, then `:success`, `:failure` or `:cancelled`. A run of a workflow with
       `concurrency` is `:pending` while it waits for another run of its group to end.
-    * `group` - its concurrency group, as `Wardrik.Workflow.Concurrency` names it, or `nil`.
+    * `group` - the name of its concurrency group, or `nil`. See `Wardrik.Workflow.Concurrency`.
     * `workflow` - the workflow as it was when the run started, and `source`, the fields it was
       read from. A run keeps both, so changing the workflow changes only later runs.
     * `principal` - whom the run acts for: whoever started it. A run keeps only the principal's
       `id`, so after a restart it acts for a principal with no attributes.
     * `inputs` and `event` - what `inputs` and `event` read in its expressions.
-    * `trigger` - the trigger of the workflow's `on` that started it, as `schedule-1` or
+    * `trigger` - the trigger of the workflow's `on` that started it, such as `schedule-1` or
       `webhook`, or `nil` for a run that someone started.
     * `jobs` - a `Wardrik.Workflows.JobRun` for each job, by ID.
     * `sent_back` - for each job that a send-back runs again, what its `sent_back` context reads:
@@ -68,7 +68,7 @@ defmodule Wardrik.Workflows.Run do
     * `:workflow` - required. The workflow, and `:source`, the fields it was read from.
     * `:owner` - required. Who keeps the workflow, and so the run.
     * `:principal` - required. Whom the run acts for.
-    * `:inputs` - required. The run's inputs, as `Wardrik.Workflow.read_inputs/2` returns them.
+    * `:inputs` - required. The run's inputs, which `Wardrik.Workflow.read_inputs/2` returns.
     * `:event` - what started the run. `nil` unless set.
     * `:trigger` - the trigger that started the run. `nil` unless set.
     * `:group` - the run's concurrency group. A run with a group starts `:pending`.
@@ -141,7 +141,7 @@ defmodule Wardrik.Workflows.Run do
   def start_instance(run, id, n, at),
     do: update_instance(run, id, n, &%{&1 | status: :running, started_at: at})
 
-  @doc "Returns the run with the combination `n` of the job `id` ended, as `end_job/4` ends a job."
+  @doc "Returns the run with the combination `n` of the job `id` ended. See `end_job/4`."
   @spec end_instance(t(), String.t(), non_neg_integer(), tuple(), DateTime.t()) :: t()
   def end_instance(run, id, n, {status, outputs}, at) when is_map(outputs),
     do: update_instance(run, id, n, &%{&1 | status: status, outputs: outputs, finished_at: at})
@@ -263,8 +263,8 @@ defmodule Wardrik.Workflows.Run do
 
   @doc """
   Returns the run with the work of the job `from` sent back to the job its `send-back` names, with
-  `feedback`: that job and every job after it wait to run again. When that job has run as many
-  times as `max-iterations` allows, `from` fails instead.
+  `feedback`: that job and every job after it wait to run again. When that job has run
+  `max-iterations` times, `from` fails instead.
   """
   @spec send_back(t(), String.t(), String.t() | nil, DateTime.t()) :: t()
   def send_back(%__MODULE__{} = run, from, feedback, at) do

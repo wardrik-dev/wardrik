@@ -10,8 +10,8 @@ defmodule Wardrik.Triggers.Webhook do
         )
 
     * `:shared` - the request sends `Authorization: Bearer SECRET`, or `:path_secret`.
-    * `:standard` - the request is signed as [Standard Webhooks](https://www.standardwebhooks.com/)
-      specifies. A signature over five minutes old fails.
+    * `:standard` - the request carries a [Standard Webhooks](https://www.standardwebhooks.com/)
+      signature. A signature over five minutes old fails.
     * a `Wardrik.Triggers.Webhook.Hmac` - the request carries the HMAC-SHA256 of its body, in
       hexadecimal, in the header that the `Hmac` names.
 
@@ -96,8 +96,8 @@ defmodule Wardrik.Triggers.Webhook do
   def sign(secret, body), do: sign([secret], body, [])
 
   @doc """
-  Returns the headers that sign `body` with each of `secrets`, as Standard Webhooks specifies.
-  The `webhook-signature` header lists one signature for each secret, separated by spaces, so a
+  Returns the Standard Webhooks headers that sign `body` with each of `secrets`. The
+  `webhook-signature` header lists one signature for each secret, separated by spaces, so a
   receiver that holds any one of the secrets verifies the request. Sign with the new and the old
   secret while you rotate.
 

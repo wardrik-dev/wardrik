@@ -12,10 +12,10 @@ defmodule Wardrik.OAuth.Apps do
       )
 
     * A sign-in names one app by its reference, `Wardrik.Owned.reference/2` of its owner and
-      name, as `"acme:linear"`. Nothing else is looked up.
-    * Signing in with another owner's app is `provider.use` on `{:provider, owner}`, as your
-      authorizer decides.
-    * An app's client secret is read from its owner's vault, sealed for `client_secret`, as each
+      name, such as `"acme:linear"`. Nothing else is looked up.
+    * Signing in with another owner's app is `provider.use` on `{:provider, owner}`, and your
+      authorizer decides it.
+    * An app's client secret is read from its owner's vault, sealed for `client_secret`, when each
       sign-in starts.
     * `:oauth`'s `:providers` are the deployment's apps, held by `"deployment"`. They can't be
       removed.
@@ -117,8 +117,8 @@ defmodule Wardrik.OAuth.Apps do
   end
 
   @doc """
-  Returns the apps `principal` may connect an account with, one per name, as `choose/3` picks
-  them. A server's own sign-in is offered by the server's name.
+  Returns the apps `principal` may connect an account with, one per name, picked by `choose/3`.
+  A server's own sign-in is offered by the server's name.
   """
   @spec list_offered(Wardrik.t(), Principal.t()) :: [map()]
   def list_offered(wardrik, principal) do
@@ -150,7 +150,7 @@ defmodule Wardrik.OAuth.Apps do
   end
 
   @doc """
-  Keeps the app `input` describes for `owner`, as `keep/3` does, and records it in the audit.
+  Keeps the app `input` describes for `owner` with `keep/3`, and records it in the audit.
   """
   @spec put(Wardrik.Scope.t(), String.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def put(scope, owner, %{"name" => name} = input) do

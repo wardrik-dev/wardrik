@@ -96,7 +96,7 @@ defmodule Wardrik.Chat.Workspace do
   defp identify_member(workspace, member), do: identify(workspace, member)
 
   @doc """
-  Returns an offer for `agent`, with its ID, name and description, as a room shows it. The name is
+  Returns the offer that a room shows for `agent`, with its ID, name and description. The name is
   its definition's `display_name`, or else the one its `Wardrik.Resolver` gives. The agent doesn't
   have to list the channel.
   """

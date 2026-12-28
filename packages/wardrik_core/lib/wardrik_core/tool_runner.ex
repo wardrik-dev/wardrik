@@ -140,8 +140,9 @@ defmodule WardrikCore.ToolRunner do
   defp handle_answer(_context, _call, {outcome, measured}), do: {outcome, measured}
 
   @doc """
-  Runs one call from inside a tool, as `run/3` runs a turn's. Returns the tool result message the
-  model would be shown, and what the call measured. See `WardrikCore.call_tool/2`.
+  Runs one call from inside a tool through the steps of `run/3`. Returns the
+  tool result message the model would be shown, and what the call measured. See
+  `WardrikCore.call_tool/2`.
   """
   @spec call_tool(Context.t(), ToolCall.t()) :: {:ok | :error, ReqLLM.Message.t(), map()}
   def call_tool(%Context{} = context, %ToolCall{} = call) do

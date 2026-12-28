@@ -64,8 +64,8 @@ defmodule Wardrik.Workers.Index do
   def start_link(instance), do: GenServer.start_link(__MODULE__, instance, name: name(instance))
 
   @doc """
-  Returns once the index lists the calling process's offer `meta`, as `Wardrik.Workers.offer/3`
-  joined the workers' group with it.
+  Returns once the index lists the calling process's offer `meta`. `Wardrik.Workers.offer/3`
+  joined the workers' group with that offer.
   """
   @spec await(atom(), map()) :: :ok
   def await(instance, meta) do
@@ -74,7 +74,7 @@ defmodule Wardrik.Workers.Index do
     |> GenServer.call({:await, self(), meta})
   end
 
-  @doc "Returns each subject, as its number and its scope."
+  @doc "Returns each subject's number and scope."
   @spec subjects(atom()) :: [{pos_integer(), Scope.t()}]
   def subjects(instance) do
     instance
@@ -105,8 +105,8 @@ defmodule Wardrik.Workers.Index do
   end
 
   @doc """
-  Returns one connection, at random, of those that `entries` count and that aren't in `tried`, as
-  its pid and the tool it gives. Each of those connections is as likely as any other.
+  Returns the pid and the tool of one connection, at random, of those that `entries` count and
+  that aren't in `tried`. Each of those connections is as likely as any other.
 
   Returns `nil` if none of them is connected now.
   """

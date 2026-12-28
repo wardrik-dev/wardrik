@@ -12,8 +12,8 @@ defmodule Wardrik.Chat.Rating do
       }
 
     * `:member` - the `Wardrik.Chat.Member` who rated it.
-    * `:agent`, `:conversation` and `:run` - from the button, as the reply's
-      `Wardrik.Chat.Outbound` gave them. `:conversation` is `nil` for the agent's own.
+    * `:agent`, `:conversation` and `:run` - the values that the reply's `Wardrik.Chat.Outbound`
+      put on the button. `:conversation` is `nil` for the agent's own.
     * `:rating` - `:positive` or `:negative`.
   """
 

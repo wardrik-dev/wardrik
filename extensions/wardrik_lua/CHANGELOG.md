@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tool descriptions and errors read more plainly.
 - A name that isn't a module name is refused with "words joined by dots, such as lib.csv".
 
 ## 0.1.0 (2026-12-14)

@@ -24,7 +24,7 @@ defmodule Wardrik.Testing.Script do
   alias Wardrik.Scope
   alias Wardrik.Testing.Server
 
-  @doc "Answers the message in `input`, as `agent.ask` does."
+  @doc "Answers the message in `input` in place of `agent.ask`."
   @spec ask(Scope.t(), map()) :: {:ok, map()}
   def ask(scope, %{"action" => action} = input) do
     clicked = JSON.encode!(%{"action" => action, "data_model" => input["data_model"]})
@@ -57,7 +57,7 @@ defmodule Wardrik.Testing.Script do
     {:ok, %{"message" => %{"id" => message, "cursor" => "c"}}}
   end
 
-  @doc "Approves or denies the call in `input`, as `agent.approve` and `agent.deny` do."
+  @doc "Approves or denies the call in `input` in place of `agent.approve` and `agent.deny`."
   @spec decide(Scope.t(), String.t(), map()) :: {:ok, map()}
   def decide(
         %Scope{wardrik: name} = scope,
@@ -74,7 +74,7 @@ defmodule Wardrik.Testing.Script do
     {:ok, %{"decisions" => [%{"id" => call, "decision" => decision}]}}
   end
 
-  @doc "Cancels the run in `input`, as `agent.cancel` does."
+  @doc "Cancels the run in `input` in place of `agent.cancel`."
   @spec cancel(Scope.t(), map()) :: {:ok, nil}
   def cancel(%Scope{wardrik: name} = scope, input) do
     conversation = Server.log(input)

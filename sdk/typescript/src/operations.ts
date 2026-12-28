@@ -979,10 +979,10 @@ export const operations = {
   },
 } as const;
 
-/** An operation's id, as `agent.ask`. */
+/** An operation's id, such as `agent.ask`. */
 export type OperationId = keyof typeof operations;
 
-/** What each operation takes: its path and query parameters and its body, as one object. */
+/** What each operation takes: its path and query parameters and its body in one object. */
 export interface Inputs {
   "agents.list": {
     /** Agent IDs, each listed once. Each includes its conversations. Defaults to every agent you can access. */
@@ -1265,7 +1265,7 @@ export interface Inputs {
   "deployment.activity": {};
   "deployment.nodes": {};
   "failures.get": {
-    /** The failure's key, as the message that showed it gave it. */
+    /** The failure's key from the message that showed the failure. */
     key: string;
   };
   "deployment.runtime": {
@@ -1294,13 +1294,13 @@ export interface Inputs {
   "secrets.put": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
-    /** The secret's name, as GITHUB_TOKEN. */
+    /** The secret's name, such as GITHUB_TOKEN. */
     name: string;
   } & SecretInput;
   "secrets.delete": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
-    /** The secret's name, as GITHUB_TOKEN. */
+    /** The secret's name, such as GITHUB_TOKEN. */
     name: string;
   };
   "providers.list": {
@@ -1337,11 +1337,11 @@ export interface Inputs {
   };
   "connections.list": {};
   "connections.connect": {
-    /** The account's name, as connections.list answers it. */
+    /** The account's name from connections.list. */
     provider: string;
   };
   "connections.disconnect": {
-    /** The account's name, as connections.list answers it. */
+    /** The account's name from connections.list. */
     provider: string;
   };
   "notify_targets.list": {
@@ -1513,77 +1513,77 @@ export interface Inputs {
     name: string;
   } & SuggestionDeclineInput;
   "agents.find": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
-    /** The agent's name, as triage. Every agent of the org unless set. */
+    /** The agent's name, such as triage. Every agent of the org unless set. */
     name?: string | undefined;
   };
   "agents.create": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   } & AgentInput;
   "ceilings.list": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   };
   "packs.preview": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   } & PackInput;
   "packs.install": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   } & PackInput;
   "computers.list": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   };
   "computers.put": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
     /** The computer's name. */
     name: string;
   } & ComputerInput;
   "computers.remove": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
     /** The computer's name. */
     name: string;
   };
   "apis.list": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   };
   "apis.put": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
     /** The API's name. */
     name: string;
   } & ApiInput;
   "apis.remove": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
     /** The API's name. */
     name: string;
   };
   "channels.list": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   };
   "channels.put": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
     /** The channel's name. */
     name: string;
   } & ChannelInput;
   "channels.remove": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
     /** The channel's name. */
     name: string;
   };
   "connections.pair": {
-    /** The account's name, as connections.list answers it. */
+    /** The account's name from connections.list. */
     provider: string;
   } & PairingInput;
   "tokens.list": {};
@@ -1602,21 +1602,21 @@ export interface Inputs {
     query: string;
   };
   "docs.read": {
-    /** The page's URL, as docs.search gave it. */
+    /** The page's URL from docs.search. */
     url: string;
   };
   "computers.prepare": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
     /** The computer's name. */
     name: string;
   };
   "person.export": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   };
   "person.erase": {
-    /** The owner, as acme for an org, acme%2F%40jon for a person, deployment, or me for the caller. */
+    /** The owner: an org, such as acme; a person, such as acme%2F%40jon; deployment; or me for the caller. */
     owner: string;
   };
 }
@@ -2355,7 +2355,7 @@ export class AgentsOperations {
   find(
     owner: string,
     input: {
-      /** The agent's name, as triage. Every agent of the org unless set. */
+      /** The agent's name, such as triage. Every agent of the org unless set. */
       name?: string | undefined;
     } = {},
     options: CallOptions = {},
@@ -2366,7 +2366,7 @@ export class AgentsOperations {
   /**
    * Make an agent for an owner.
    *
-   * Mints the agent's ID, keeps its record, and defines it with agent.define, as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.
+   * Mints the agent's ID, keeps its record, and defines it with agent.define, acting as the caller. The body is the agent's name and its definition. Its workspace.shared names agents of its org as agent:NAME. With from, it's made from another agent of the org. A name another agent of the org has is a conflict, unless that agent was forgotten. Making one is the verb create on the kind agent, in the owner's org; the owner may make its own.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
@@ -3248,7 +3248,7 @@ export class SuggestionsOperations {
   /**
    * Make a suggestion.
    *
-   * Makes a suggestion to the owner, or replaces the open suggestion with that name. The caller, or the agent that acts for the caller, makes it. Each step must name an operation and input that the operation takes. If the suggestion was declined or decided already, or if its maker has as many open suggestions as the deployment allows, the request returns conflict.
+   * Makes a suggestion to the owner, or replaces the open suggestion with that name. The caller, or the agent that acts for the caller, makes it. Each step must name an operation and input that the operation takes. If the suggestion was declined or decided already, or if its maker has the most open suggestions that the deployment allows, the request returns conflict.
    */
   put(
     owner: string,
@@ -3262,7 +3262,7 @@ export class SuggestionsOperations {
   /**
    * Accept a suggestion.
    *
-   * Accepts an open suggestion and runs its steps in order, as the caller. Each step is authorized first, and no step runs unless the caller may run every step. If a step fails, the steps after it don't run, the steps before it stay done, and the suggestion's status is failed, with the reason in note. A suggestion that isn't open returns conflict.
+   * Accepts an open suggestion and runs its steps in order. Each step acts as the caller. Each step is authorized first, and no step runs unless the caller may run every step. If a step fails, the steps after it don't run, the steps before it stay done, and the suggestion's status is failed, with the reason in note. A suggestion that isn't open returns conflict.
    */
   accept(
     owner: string,
@@ -3335,7 +3335,7 @@ export class PacksOperations {
   /**
    * Install a pack for an owner.
    *
-   * Installs the pack for the owner. It saves the pack's secrets, MCP servers, APIs, computers and notify targets, then adds each account's gated and except names to the servers the account uses, then saves its policies, then makes each agent with its triggers and copies the agent's files into its workspace, then sends the pack's first_ask. Each part is saved by its own operation, as the caller, so the caller needs the permissions that saving each part by hand needs. Something the owner already has under the same name is kept as it is. Nothing is saved if an input, a secret or an account is missing, if a server an account uses doesn't exist or needs names that only config.yaml can add, if an account's server lists a setting other than gated and except, if the daemon's config.yaml doesn't hold the pack's local settings, or if an agent's or policy's name is taken. If an operation fails, installing stops there, what it saved before stays, and the error lists it.
+   * Installs the pack for the owner. It saves the pack's secrets, MCP servers, APIs, computers and notify targets, then adds each account's gated and except names to the servers the account uses, then saves its policies, then makes each agent with its triggers and copies the agent's files into its workspace, then sends the pack's first_ask. Each part is saved by its own operation, acting as the caller, so the caller needs the permissions that saving each part by hand needs. Something the owner already has under the same name is kept as it is. Nothing is saved if an input, a secret or an account is missing, if a server an account uses doesn't exist or needs names that only config.yaml can add, if an account's server lists a setting other than gated and except, if the daemon's config.yaml doesn't hold the pack's local settings, or if an agent's or policy's name is taken. If an operation fails, installing stops there, what it saved before stays, and the error lists it.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
@@ -3549,7 +3549,7 @@ export class TokensOperations {
   /**
    * Revoke a token.
    *
-   * It stops working at once. Revoking none answers as revoking one does.
+   * It stops working at once. The answer is the same when no token has that ID.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
@@ -3581,7 +3581,7 @@ export class PasswordOperations {
   /**
    * Set the admin's password.
    *
-   * Sets the password that acts as user:admin, in place of the last one, which stops working at once. Only the admin may set it, as only the admin makes a token for user:admin. Only its salted hash is kept.
+   * Sets the password that acts as user:admin, in place of the last one, which stops working at once. Only the admin may set it, because only the admin makes a token for user:admin. Only its salted hash is kept.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
@@ -3672,13 +3672,13 @@ export class DocsOperations {
   /**
    * Read a page of the documentation.
    *
-   * Answers the page at the URL docs.search gave, as Markdown. Every caller with a token may read.
+   * Answers in Markdown the page at the URL that docs.search gave. Every caller with a token may read.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
   read(
     input: {
-      /** The page's URL, as docs.search gave it. */
+      /** The page's URL from docs.search. */
       url: string;
     },
     options: CallOptions = {},
@@ -3699,7 +3699,7 @@ export class PersonOperations {
   /**
    * Export a person's data.
    *
-   * Returns everything the deployment holds about one person, as lines of JSON. The first line is {"wardrik_personal_data": 1, "person": ..., "exported_at": ...}, and the last line is {"end": true}; an export without the last line isn't whole. Each line between has a type: token (its name and expiry), agent (with its definition), conversation (with its timeline), file, knowledge, secret (its name and kind, never its value), owned (the kind and name of a setting the person saved), suggestion, run, installation, shared_conversation (a reference to a shared conversation the person started) and audit (an entry where the person acted, or an app acted for them). The person may export their own data, and so may an app acting for them; only an admin may export another person's. The owner must be a person, as acme%2F%40ana, or me.
+   * Returns everything the deployment holds about one person. Each line is a JSON object. The first line is {"wardrik_personal_data": 1, "person": ..., "exported_at": ...}, and the last line is {"end": true}; an export without the last line isn't whole. Each line between has a type: token (its name and expiry), agent (with its definition), conversation (with its timeline), file, knowledge, secret (its name and kind, never its value), owned (the kind and name of a setting the person saved), suggestion, run, installation, shared_conversation (a reference to a shared conversation the person started) and audit (an entry where the person acted, or an app acted for them). The person may export their own data, and so may an app acting for them; only an admin may export another person's. The owner must be me or a person, such as acme%2F%40ana.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */
@@ -3710,7 +3710,7 @@ export class PersonOperations {
   /**
    * Erase a person's data.
    *
-   * Deletes everything the deployment holds about one person: it revokes their tokens, forgets their agents with their conversations and files, forgets their private conversations on other agents, and deletes their secrets, connections, saved MCP servers, notify targets, policies, workflows, computers, APIs, chat apps, OAuth apps, suggestions, knowledge, chat installations and workflow runs. Then it writes wardrik.person.erased to the audit, with how many of each it removed. Returns how many of each it removed, and what it kept and why: an agent a file in agents/ declares, and the shared conversations the person started. Erasing again removes nothing more. The audit keeps who did what until the retention period ends. The person may erase their own data, and so may an app acting for them; only an admin may erase another person's. The owner must be a person, as acme%2F%40ana, or me.
+   * Deletes everything the deployment holds about one person: it revokes their tokens, forgets their agents with their conversations and files, forgets their private conversations on other agents, and deletes their secrets, connections, saved MCP servers, notify targets, policies, workflows, computers, APIs, chat apps, OAuth apps, suggestions, knowledge, chat installations and workflow runs. Then it writes wardrik.person.erased to the audit, with how many of each it removed. Returns how many of each it removed, and what it kept and why: an agent a file in agents/ declares, and the shared conversations the person started. Erasing again removes nothing more. The audit keeps who did what until the retention period ends. The person may erase their own data, and so may an app acting for them; only an admin may erase another person's. The owner must be me or a person, such as acme%2F%40ana.
    *
    * Served by the Wardrik daemon and Wardrik Cloud, not by an app that embeds Wardrik.
    */

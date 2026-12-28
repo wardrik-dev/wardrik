@@ -8,10 +8,10 @@ defmodule WardrikComputer.Runner do
     * Every step of one machine runs in the same computer, so later steps see the files that
       earlier steps wrote.
     * A step starts in the template's `directory`, or in the step's `directory` relative to it.
-    * A step runs once for each `key`, as `WardrikComputer.Job` runs a command. If Wardrik
-      restarts while a step runs, running the step again waits for the same command.
+    * A step runs once for each `key`. If Wardrik restarts while a step runs, running the step
+      again waits for the same command.
     * `release/2` deletes the computer. A computer that isn't released is deleted when it's
-      unused for the `:unused` time, as other computers are.
+      unused for the `:unused` time.
     * The template's `secrets` aren't given to steps. Give a step what it needs in its `env`.
 
   ## Options

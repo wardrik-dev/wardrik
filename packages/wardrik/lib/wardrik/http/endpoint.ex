@@ -4,15 +4,15 @@ defmodule Wardrik.HTTP.Endpoint do
               type: {:tuple, [:atom, :atom]},
               required: true,
               doc:
-                "The `Wardrik.Server` module, and the instance name it runs, as " <>
+                "The `Wardrik.Server` module and the instance name it runs, such as " <>
                   "`{Wardrik, MyApp.AgentRuntime}`."
             ],
             authenticator: [
               type: :mod_arg,
               required: true,
               doc:
-                "The `Wardrik.HTTP.Authenticator` that says who each request comes from, as " <>
-                  "`{module, config}`."
+                "A `{module, config}` tuple for the `Wardrik.HTTP.Authenticator` that says who each " <>
+                  "request comes from."
             ],
             sign_in: [
               type: {:or, [:mfa, nil]},
@@ -70,8 +70,8 @@ defmodule Wardrik.HTTP.Endpoint do
 
   | Route | Serves |
   | --- | --- |
-  | each operation's route | every operation in `WardrikProtocol`, as JSON |
-  | the same, with `Accept: text/event-stream` | streaming operations, as server-sent events |
+  | each operation's route | every operation in `WardrikProtocol` as JSON |
+  | the same, with `Accept: text/event-stream` | streaming operations as server-sent events |
   | `GET /v1/openapi.json` | the OpenAPI document |
   | `GET /v1/workers` | the tool workers' WebSocket. See `Wardrik.HTTP.Worker`. |
   | `POST /mcp` | the operations as MCP tools, with `mcp: true`. See `Wardrik.HTTP.MCP`. |

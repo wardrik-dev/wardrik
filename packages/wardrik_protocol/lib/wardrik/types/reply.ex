@@ -12,7 +12,7 @@ defmodule Wardrik.Reply do
   @type t() :: %__MODULE__{message: String.t(), run: String.t(), text: String.t()}
 
   @doc """
-  Returns the answer in `messages`, as a `wardrik.run.completed` event's data holds them.
+  Returns the answer in `messages`, in the shape that a `wardrik.run.completed` event's data holds.
 
   A run can write text in more than one step, such as a note before each tool call. The answer is
   the text of the last assistant message that has text.

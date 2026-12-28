@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:policy_input",
   "title": "A policy to save or check",
-  "description": "A policy's rules, as a policy file holds them.",
+  "description": "A policy's rules in the shape of a policy file.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,7 @@
   "properties": {
     "policy": {
       "type": "object",
-      "description": "allow, ask, deny, default, budget and judge, as a policy file holds them."
+      "description": "allow, ask, deny, default, budget and judge in the shape of a policy file."
     }
   },
   "examples": [

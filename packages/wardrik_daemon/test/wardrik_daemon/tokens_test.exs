@@ -167,7 +167,7 @@ defmodule WardrikDaemon.TokensTest do
           "user:../@ana"
         ] do
       assert {:error, %NimbleOptions.ValidationError{message: message}} = create(store, subject)
-      assert message =~ "expected a user, as user:acme/@ana"
+      assert message =~ "expected a user (user:ORG/@PERSON, such as user:acme/@ana)"
     end
   end
 end

@@ -4,9 +4,9 @@ require "optparse"
 require "wardrik"
 
 module Wardrik
-  # Runs the tool worker in the foreground, as `bin/tools` does in a Rails app. It offers every tool
-  # class, answers calls until it gets SIGTERM or SIGINT, then waits for the calls that are running
-  # before it stops.
+  # Runs the tool worker in the foreground. In a Rails app, `bin/tools` runs this worker. The worker
+  # offers every tool class, answers calls until it gets SIGTERM or SIGINT, then waits for the
+  # running calls before it stops.
   #
   #   Wardrik::CLI.start(ARGV)
   class CLI

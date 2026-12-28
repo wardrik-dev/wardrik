@@ -7,7 +7,7 @@
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
     },
-    "description": "Wardrik's operations. Each is named by its operationId, everywhere it's offered: over HTTP, in the CLI, as an agent's tool. x-wardrik-action is what a caller must be allowed to do, x-wardrik-effect whether it reads, changes or destroys, and x-wardrik-subject what it acts on: one agent, many agents, or the deployment. An agent the caller reaches none of is answered as one that doesn't exist. A route on one of an agent's conversations names its operation in x-wardrik-operation, and has no operationId of its own. A hook or a channel takes a request as a service sent it, over HTTP; x-wardrik-input is what the operation takes from it, and x-wardrik-output what it answers."
+    "description": "Wardrik's operations. Each is named by its operationId, everywhere it's offered: over HTTP, in the CLI and as an agent's tool. x-wardrik-action is what a caller must be allowed to do, x-wardrik-effect whether it reads, changes or destroys, and x-wardrik-subject what it acts on: one agent, many agents, or the deployment. An agent the caller reaches none of is answered as one that doesn't exist. A route on one of an agent's conversations names its operation in x-wardrik-operation, and has no operationId of its own. A hook or a channel takes a request as a service sent it, over HTTP; x-wardrik-input is what the operation takes from it, and x-wardrik-output what it answers."
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "security": [
@@ -1909,7 +1909,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The trigger, as it was.",
+            "description": "The removed trigger.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2132,7 +2132,7 @@
         },
         "requestBody": {
           "required": true,
-          "description": "The broker's request as it sent it, signed as Standard Webhooks specifies. Its body is {\"type\": \"granted\" or \"revoked\", \"credential\", \"principal\"}.",
+          "description": "The broker's request, unchanged, with a Standard Webhooks signature. Its body is {\"type\": \"granted\" or \"revoked\", \"credential\", \"principal\"}.",
           "content": {
             "*/*": {}
           }
@@ -2424,7 +2424,7 @@
         },
         "responses": {
           "200": {
-            "description": "The price, as saved.",
+            "description": "The saved price.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2467,7 +2467,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The price, as it was.",
+            "description": "The removed price.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2577,7 +2577,7 @@
         },
         "responses": {
           "200": {
-            "description": "The channel's answer, as the chat app expects it: the channel's status, headers and body.",
+            "description": "The channel's answer for the chat app: the channel's status, headers and body.",
             "content": {
               "*/*": {}
             }
@@ -2940,7 +2940,7 @@
     },
     "/v1/agents/{agent}/conversations/{conversation}/timeline": {
       "get": {
-        "summary": "Read an agent's conversation as a person reads it, in a conversation",
+        "summary": "Read an agent's timeline in a conversation, for a person to read",
         "tags": [
           "Agents"
         ],
@@ -3651,7 +3651,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The app, as it was.",
+            "description": "The removed app.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3797,7 +3797,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The server, as it was.",
+            "description": "The removed server.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4058,7 +4058,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The target, as it was.",
+            "description": "The removed target.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4388,7 +4388,7 @@
         },
         "responses": {
           "200": {
-            "description": "The policy, as saved.",
+            "description": "The saved policy.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4434,7 +4434,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The policy, as it was.",
+            "description": "The removed policy.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4632,7 +4632,7 @@
         },
         "responses": {
           "200": {
-            "description": "The workflow, as saved.",
+            "description": "The saved workflow.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4678,7 +4678,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The workflow, as it was.",
+            "description": "The removed workflow.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4788,7 +4788,7 @@
         },
         "responses": {
           "200": {
-            "description": "The run, as it starts.",
+            "description": "The run that started.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5119,7 +5119,7 @@
         },
         "responses": {
           "200": {
-            "description": "The run, as it starts again.",
+            "description": "The run that started again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5241,7 +5241,7 @@
       "put": {
         "operationId": "suggestions.put",
         "summary": "Make a suggestion",
-        "description": "Makes a suggestion to the owner, or replaces the open suggestion with that name. The caller, or the agent that acts for the caller, makes it. Each step must name an operation and input that the operation takes. If the suggestion was declined or decided already, or if its maker has as many open suggestions as the deployment allows, the request returns conflict.",
+        "description": "Makes a suggestion to the owner, or replaces the open suggestion with that name. The caller, or the agent that acts for the caller, makes it. Each step must name an operation and input that the operation takes. If the suggestion was declined or decided already, or if its maker has the most open suggestions that the deployment allows, the request returns conflict.",
         "tags": [
           "Suggestions"
         ],
@@ -5268,7 +5268,7 @@
         },
         "responses": {
           "200": {
-            "description": "The suggestion, as made.",
+            "description": "The new suggestion.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5299,7 +5299,7 @@
       "post": {
         "operationId": "suggestions.accept",
         "summary": "Accept a suggestion",
-        "description": "Accepts an open suggestion and runs its steps in order, as the caller. Each step is authorized first, and no step runs unless the caller may run every step. If a step fails, the steps after it don't run, the steps before it stay done, and the suggestion's status is failed, with the reason in note. A suggestion that isn't open returns conflict.",
+        "description": "Accepts an open suggestion and runs its steps in order. Each step acts as the caller. Each step is authorized first, and no step runs unless the caller may run every step. If a step fails, the steps after it don't run, the steps before it stay done, and the suggestion's status is failed, with the reason in note. A suggestion that isn't open returns conflict.",
         "tags": [
           "Suggestions"
         ],
@@ -5618,7 +5618,7 @@
         "name": "channel",
         "in": "path",
         "required": true,
-        "description": "The channel name, as configured on the server.",
+        "description": "The channel's name in the server's configuration.",
         "schema": {
           "type": "string",
           "pattern": "^[^/\\s]+$"
@@ -5676,7 +5676,7 @@
         "name": "name",
         "in": "path",
         "required": true,
-        "description": "The secret's name, as GITHUB_TOKEN.",
+        "description": "The secret's name, such as GITHUB_TOKEN.",
         "schema": {
           "type": "string",
           "pattern": "^[^/\\s]+$"
@@ -5708,7 +5708,7 @@
         "name": "provider",
         "in": "path",
         "required": true,
-        "description": "The account's name, as connections.list answers it.",
+        "description": "The account's name from connections.list.",
         "schema": {
           "type": "string",
           "pattern": "^[^/\\s]+$"
@@ -5834,7 +5834,7 @@
         "name": "key",
         "in": "path",
         "required": true,
-        "description": "The failure's key, as the message that showed it gave it.",
+        "description": "The failure's key from the message that showed the failure.",
         "schema": {
           "type": "string",
           "pattern": "^fail_[a-z2-7]{15}$"

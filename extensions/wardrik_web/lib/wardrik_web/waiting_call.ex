@@ -1,6 +1,6 @@
 defmodule WardrikWeb.WaitingCall do
   @moduledoc """
-  A call that waits on a person, as `interrupts.list` returns it: what the agent wants to do, how
+  A call that waits on a person, from `interrupts.list`: what the agent wants to do, how
   long it has waited, who asked, and links to its run and its conversation. The person approves
   it, with a note if they like, or rejects it. A call that asks for a phrase runs only once the
   person types it.

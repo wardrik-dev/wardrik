@@ -77,7 +77,7 @@ Wardrik.Agent.read(sam, "agt_books")
 
 `Wardrik.as/3` takes an ID or a `Wardrik.principal/2`, and:
 
-- `:actor` - who acts for that person, as `{:agent, id}` or `{:channel, name}`. Wardrik sets it
+- `:actor` - who acts for that person, such as `{:agent, id}` or `{:channel, name}`. Wardrik sets it
   for agents and chat members.
 - `:context` - what your authorizer may read. `%{}` unless set.
 
@@ -133,8 +133,8 @@ Wardrik.Agent.forget(triage, "agt_books")
 
 ## Channels
 
-A chat member acts as whoever `Wardrik.Chat.Identities` says, with `actor: {:channel, name}`.
-The context has `:installation`, and `:asked_by` when deciding:
+A chat member acts as the person that `Wardrik.Chat.Identities` returns, with `actor: {:channel,
+name}`. The context has `:installation`, and `:asked_by` when deciding:
 
 ```elixir
 member =

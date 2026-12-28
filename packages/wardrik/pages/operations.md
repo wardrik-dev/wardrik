@@ -51,7 +51,8 @@ Wardrik.Agent.read(scope, "agt_ledger")
 ```
 
 - The first argument is the scope.
-- One path parameter comes next, as text or its struct: `Wardrik.Agent.read(scope, "agt_books")`.
+- One path parameter comes next, either text or its struct:
+  `Wardrik.Agent.read(scope, "agt_books")`.
 - Two or more go in one keyword list with the input:
   `Wardrik.Agent.approve(scope, agent: "agt_books", interrupt: "toolu_01")`.
 - The rest of the input is a keyword list. `conversation:` picks one of the agent's conversations.

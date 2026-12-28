@@ -112,7 +112,7 @@ defmodule WardrikLua.Sandbox do
   defp value(many), do: Enum.map(many, &decode/1)
 
   @doc """
-  Returns a decoded Lua value as JSON holds it: a table as a map, or as a list when its keys are
+  Returns a decoded Lua value in JSON's shape: a table as a map, or as a list when its keys are
   exactly `1..n`. Raises `Lua.RuntimeException` for a value JSON can't hold.
   """
   @spec decode(term()) :: term()

@@ -9,7 +9,7 @@ defmodule Wardrik.Digest do
     * One file per conversation, rewritten each time: `digests/<conversation>.md`, or
       `digests/agent.md` for the agent's own. Front matter gives `conversation`, `updated` and
       `through`, the ID of the last message it covers.
-    * The agent's own model writes it, through its middleware, as the step `digest`. Policy and
+    * The agent's own model writes it through its middleware, in a step named `digest`. Policy and
       budgets apply.
     * Only the messages after `through` are read, with the digest so far. Without a new message
       from a person or trigger, nothing is written.

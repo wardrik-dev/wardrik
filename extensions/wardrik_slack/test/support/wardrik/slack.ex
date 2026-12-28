@@ -18,7 +18,7 @@ end
 defmodule WardrikSlack.Test.Wardrik do
   @moduledoc """
   Starts a Wardrik with a Slack channel for a test, in front of a fake Slack that sends the test
-  each call it takes, as `{:slack, method, params}`.
+  a `{:slack, method, params}` message for each call it takes.
   """
 
   import ExUnit.Callbacks, only: [start_supervised!: 1]

@@ -9,8 +9,8 @@ defmodule Wardrik.Tool.Confirmation do
           else: MyApp.Refunds.create(id, amount)
       end
 
-  The call waits for a person, as a call that a policy asks about waits. The person sees the
-  `message` on the same approval card.
+  The call waits for a person. The person sees the `message` on the approval card that a policy's
+  ask also uses.
 
     1. If the person approves, the tool runs the call again, with the same call ID, and
        `confirmed?/1` returns `true` for that run.

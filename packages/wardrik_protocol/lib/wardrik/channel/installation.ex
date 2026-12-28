@@ -12,9 +12,9 @@ defmodule Wardrik.Channel.Installation do
 
   ## Fields
 
-    * `:channel` - the channel's name, as `"slack"`.
+    * `:channel` - the channel's name, such as `"slack"`.
     * `:workspace` - the workspace's ID in the chat app.
-    * `:owner` - who added it, as your app names them.
+    * `:owner` - your app's name for who added it.
     * `:token` - the chat app's token for the workspace. Hidden from `inspect/2`.
     * `:name` - the workspace's name in the chat app, if it gave one.
   """

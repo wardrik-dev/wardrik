@@ -38,7 +38,7 @@
     },
     "ask_in": {
       "type": "string",
-      "description": "The conversation that each run sends its message to, as a conversation ID. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread. A trigger with history clear has no ask_in."
+      "description": "The ID of the conversation that each run sends its message to. Leave it out to use the agent's main conversation. self_schedule and self_trigger_set set it to the conversation they are called from, so a follow-up requested in a chat thread is answered in that thread. A trigger with history clear has no ask_in."
     },
     "history": {
       "type": "string",
@@ -103,7 +103,7 @@
       "properties": {
         "secret": {
           "type": "string",
-          "description": "The shared secret, as a reference, for example ${NAME}."
+          "description": "A reference to the shared secret, for example ${NAME}."
         },
         "verify": {
           "type": "string",
@@ -112,7 +112,7 @@
             "standard",
             "hmac"
           ],
-          "description": "How requests are verified. With shared, the request sends the secret as a bearer token or as the last path segment of the URL. With standard, the request is signed as the Standard Webhooks spec describes. With hmac, the request sends the HMAC-SHA256 of its body, keyed with the secret, as hexadecimal in the header that header names. Defaults to shared."
+          "description": "How requests are verified. With shared, the request sends the secret as a bearer token or as the last path segment of the URL. With standard, the request carries a Standard Webhooks signature. With hmac, the request sends the HMAC-SHA256 of its body, keyed with the secret, in hexadecimal in the header that header names. Defaults to shared."
         },
         "header": {
           "type": "string",

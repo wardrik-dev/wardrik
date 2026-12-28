@@ -9,7 +9,7 @@ defmodule WardrikWeb.Dashboard do
     * `:prefix` - the path the dashboard is mounted at.
     * `:resolver` - `{module, opts}`, the `WardrikWeb.Resolver` that returns each person's scope.
     * `:extensions` - the `WardrikWeb.Extension` modules that add pages and panels.
-    * `:settings` - the settings pages that are on, as `{module, opts}` by page.
+    * `:settings` - a `{module, opts}` tuple for each settings page that is on, by page.
     * `:deployment` - `{module, opts}`, the `WardrikWeb.Deployment` of the Health and Settings
       pages, or `nil` while they're off.
     * `:title` - the dashboard's name, which the browser's tab and the top of the sidebar show.

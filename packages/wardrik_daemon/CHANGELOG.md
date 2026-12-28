@@ -10,6 +10,9 @@
   `.svc` or `.cluster.local`, or at a host that the new top-level `http_hosts` names, such
   as `http_hosts: [tools.internal, "*.corp.example"]`. The daemon refuses any other `http` URL,
   and its message names `http_hosts`.
+- CLI help and errors, `config.yaml` errors, HTTP API descriptions and the assistant's prompt give
+  examples with "such as", for example "The token needs a --subject. Give one, such as --subject
+  user:acme/@ana."
 - `wardrik approval approve` takes `--phrase` for a call that asks the person to type a phrase.
   At a terminal, `wardrik approval` and `wardrik agent follow` ask for the phrase after you approve
   such a call, and "Decide with:" gives the phrase in the command.
@@ -28,7 +31,7 @@
   a node with 2 CPUs, 4,096 streams to sleeping agents at the same moment overflowed the shorter
   queue 2,276 to 5,352 times a run, and one run had 433 connections reset. With the longer queue,
   the same runs overflowed it 0 times and reset no connections. The operating system can lower
-  the queue, as Linux does to `net.core.somaxconn`.
+  the queue. For example, Linux lowers it to `net.core.somaxconn`.
 
 ## 0.1.42 (2026-12-27)
 

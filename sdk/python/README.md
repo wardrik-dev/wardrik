@@ -342,8 +342,8 @@ A refused request raises a subclass of `WardrikError`, such as `NotFoundError` o
 with `status`, `type`, `message` and `request_id`. A request that gets no answer raises an
 `httpx2.TransportError`.
 
-If the server answers `503` with a `Retry-After` header, as when an agent is busy starting, the
-client waits that many seconds and sends the request again, up to 2 times. Then it raises
+If the server answers `503` with a `Retry-After` header, for example when an agent is busy starting,
+the client waits that many seconds and sends the request again, up to 2 times. Then it raises
 `UnavailableError`. Set `max_retries` in `Wardrik()` to change how many times. A message sent again
 keeps its `id`, so the agent gets it once.
 

@@ -38,7 +38,7 @@ agents:
 
 | Three nodes on one machine, `max_per_node: 15` | a | b | c |
 | --- | --- | --- | --- |
-| 30 agent files, as defined | 1 | 14 | 15 |
+| After 30 agent files are defined | 1 | 14 | 15 |
 | 47 s after `kill -9` of c | 15 | 15 | 0 |
 
 Placement uses load updates received every 10 seconds. A burst of new agents can fill one node

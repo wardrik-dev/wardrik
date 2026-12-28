@@ -14,8 +14,8 @@ defmodule Wardrik.EventLog.Runs do
 
   ## Options
 
-    * `:events` - `true` to keep each run's events, oldest first, as its `:events`. `false` unless
-      set.
+    * `:events` - `true` to keep each run's events, oldest first, in the run's `:events`. `false`
+      unless set.
   """
 
   @behaviour Wardrik.EventLog.View

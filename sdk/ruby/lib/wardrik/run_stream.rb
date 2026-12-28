@@ -9,7 +9,7 @@ module Wardrik
   #   stream.reply.status  # => "completed" or "waiting"
   #
   # - #each yields every event of the run, such as message deltas, tool calls and the run's end.
-  # - #text yields only the text of the answer, as it arrives.
+  # - #text yields only the text of the answer as soon as it arrives.
   # - #reply reads what is left of the run and returns how it ended.
   # - A stream can be iterated once. Save #run and #cursor to follow the run again later, for
   #   example after a person approves a call or after a dropped connection.
@@ -52,7 +52,7 @@ module Wardrik
       end
     end
 
-    # Returns an Enumerator of the answer's text, a piece at a time, as the run writes it. Iterating
+    # Returns an Enumerator of the answer's text, a piece at a time while the run writes it. Iterating
     # it reads the run's events, so read #reply afterwards for how the run ended.
     #
     # @return [Enumerator<String>]

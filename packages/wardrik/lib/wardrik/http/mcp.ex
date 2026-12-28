@@ -11,8 +11,8 @@ defmodule Wardrik.HTTP.MCP do
       claude mcp add --transport http wardrik https://agents.example.com/mcp \\
         --header "Authorization: Bearer $TOKEN"
 
-    * Each operation is a tool, named with `_` for `.`, as `agent_ask`. Its arguments are the
-      operation's input. It answers the operation's output, as JSON.
+    * Each operation is a tool, named with `_` for `.`, such as `agent_ask`. Its arguments are the
+      operation's input. It answers the operation's output as JSON.
     * A call runs in the request's scope. Your authorizer
       decides it. A refused or failed call answers the error, with `isError`.
     * Deliveries from webhooks and chat apps aren't tools.

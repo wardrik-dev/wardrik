@@ -41,8 +41,8 @@ Every agent has the tool `suggest`. An agent suggests to the person or org that 
 
 ## Accepting and declining
 
-- Accepting a suggestion runs its steps in order, as you. In a step's input, the owner `me` is the
-  owner that the suggestion was made to: you, or your org.
+- Accepting a suggestion runs its steps in order, acting as you. In a step's input, the owner `me`
+  is the owner that the suggestion was made to: you, or your org.
 - Before any step runs, Wardrik checks that you may run every step. If you may not run one step,
   no step runs, and the suggestion stays open.
 - If a step fails, the steps after it don't run, and the steps before it stay done. The suggestion

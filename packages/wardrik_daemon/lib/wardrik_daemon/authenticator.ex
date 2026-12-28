@@ -9,17 +9,18 @@ defmodule WardrikDaemon.Authenticator do
       password. So a client that reads a URL with the token in it, such as
       `https://wdk_...@agents.example.com` or `https://:wdk_...@agents.example.com`, sends the token
       the way curl and most HTTP libraries send a URL's credentials.
-    * The admin's password works in place of a token, as `http://admin:PASSWORD@127.0.0.1:4747`,
-      and acts as `user:admin`. See `WardrikDaemon.Password`.
-    * A `user:` token acts as that user, as `user:acme/@ana`, with its groups.
+    * The admin's password works in place of a token, such as
+      `http://admin:PASSWORD@127.0.0.1:4747`, and acts as `user:admin`. See
+      `WardrikDaemon.Password`.
+    * A `user:` token, such as `user:acme/@ana`, acts as that user with its groups.
     * An `agent:` token acts as that agent.
     * An `app:` token acts for a person in its org. Each request names the person in the
       `Wardrik-User` header, by their ID in the org: `Wardrik-User: cust_42` with an `app:acme`
-      token acts for `acme/@cust_42`. The app is the scope's actor, as `{:app, token_id}`.
+      token acts for `acme/@cust_42`. The app is the scope's actor, `{:app, token_id}`.
     * An `app:` token that names no person may open the tool workers' socket,
-      `GET /v1/workers`, alone. Its principal is the token's subject, as `app:acme`, which owns
+      `GET /v1/workers`, alone. Its principal is the token's subject, such as `app:acme`, which owns
       nothing, and `WardrikDaemon.Authorizer` lets it serve the agents of the people in its org.
-    * An `app:` scope's workers get each person's ID as the app names them in `Wardrik-User`:
+    * An `app:` scope's workers get each person's ID that the app sends in `Wardrik-User`:
       a call that acts for `acme/@cust_42` gets `cust_42`. See `name_principal/2`.
     * A missing, unknown, revoked or expired token is `:unauthorized`. So is an `app:` token
       that names no person on any other route, and any other token that names one.
@@ -54,7 +55,7 @@ defmodule WardrikDaemon.Authenticator do
         {:error,
          Error.new(
            :unauthorized,
-           "Send a token that works, as Authorization: Bearer, or in the URL before the @."
+           "Send a working token in the Authorization: Bearer header, or in the URL before the @."
          )}
     end
   end
@@ -137,7 +138,8 @@ defmodule WardrikDaemon.Authenticator do
 
     if Owners.user?(user),
       do: {:ok, Wardrik.as(wardrik, user, actor: {:app, token.id})},
-      else: {:error, Error.new(:unauthorized, "Wardrik-User takes a person's ID, as cust_42.")}
+      else:
+        {:error, Error.new(:unauthorized, "Wardrik-User takes a person's ID, such as cust_42.")}
   end
 
   defp scope(_store, wardrik, %{subject: "app:" <> _org} = token, [], ["v1", "workers"]),
@@ -153,8 +155,8 @@ defmodule WardrikDaemon.Authenticator do
 
   @doc """
   Names a principal for a tool worker. An app's worker gets a person of the app's org by the ID
-  that the app sends in `Wardrik-User`, as `cust_42` for `acme/@cust_42`. Any other worker gets the
-  whole ID.
+  that the app sends in `Wardrik-User`, such as `cust_42` for `acme/@cust_42`. Any other worker gets
+  the whole ID.
   """
   @impl Wardrik.HTTP.Authenticator
   def name_principal(%Name{scope: %{actor: {:app, _token}} = scope, principal: principal}, _opts),

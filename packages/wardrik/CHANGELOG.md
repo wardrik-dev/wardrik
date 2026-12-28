@@ -19,6 +19,8 @@
 - A write to an event log no longer fails with `ArgumentError` when another writer takes the same
   sequence number at the same moment. Before, about 2 in 1,000 agent creates on a three-node
   cluster returned `500`, because every create writes to the shared audit log.
+- Error messages, tool descriptions and docs give examples with "such as" and causes with "because",
+  for example "can't start because its saved state can't be read".
 - `Wardrik.Chat.Answer` has `phrase`, what a member typed for a call that asks for a phrase.
   `Wardrik.Chat.decide/2` sends it with the approval.
 - App policies: a worker can serve a policy for calls that it doesn't run, such as the calls to an

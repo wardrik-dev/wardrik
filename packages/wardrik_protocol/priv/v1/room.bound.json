@@ -11,7 +11,7 @@
     },
     "room": {
       "type": "string",
-      "description": "The room, as the channel knows it, such as a Slack channel's id."
+      "description": "The channel's ID for the room, such as a Slack channel's id."
     },
     "agent": {
       "type": "object",

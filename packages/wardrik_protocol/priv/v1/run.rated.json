@@ -10,7 +10,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The run's ID, as its run.completed gives it."
+          "description": "The run's ID from its run.completed event."
         }
       },
       "additionalProperties": false,

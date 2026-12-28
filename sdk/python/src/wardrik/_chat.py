@@ -26,7 +26,7 @@ ENDS = {
 
 
 class UIMessage(TypedDict):
-    """A message as `useChat` holds it, ready to send as JSON."""
+    """A message in `useChat`'s shape, ready to send as JSON."""
 
     id: str
     role: Literal["user", "assistant"]
@@ -90,7 +90,7 @@ class ChunkWriter:
     """The tool calls that the chat shows."""
 
     denied: set[str] = field(default_factory=set)
-    """The denied calls. The server also completes each one, as an error, which the chat skips."""
+    """The denied calls. The server also completes each one with an error, which the chat skips."""
 
     def write(self, event: WardrikEvent) -> Iterator[Chunk]:
         data: Any = event["data"]

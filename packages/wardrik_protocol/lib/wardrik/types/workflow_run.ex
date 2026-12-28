@@ -9,11 +9,11 @@ defmodule Wardrik.WorkflowRun do
       `:pending` while another run of its concurrency group runs.
     * `:principal` - whom the run acts for: who started it.
     * `:inputs` - the run's inputs, by name.
-    * `:event` - what started the run, as its workflow reads `event`.
-    * `:trigger` - the trigger of the workflow's `on` that started the run, as `"schedule-1"` or
-      `"webhook"`. `nil` for a run that someone started.
+    * `:event` - what started the run. The run's workflow reads it as `event`.
+    * `:trigger` - the trigger of the workflow's `on` that started the run, such as `"schedule-1"`
+      or `"webhook"`. `nil` for a run that someone started.
     * `:group` - the run's concurrency group, or `nil` for a workflow without `concurrency`.
-    * `:jobs` - each job, after the jobs that it needs, as a map with `"id"`, `"status"`, `"attempt"`,
+    * `:jobs` - each job, after the jobs that it needs: a map with `"id"`, `"status"`, `"attempt"`,
       `"steps"`, `"outputs"`, and `"error"` when it failed without a step saying why. A job with a
       matrix has `"instances"`, one for each combination, each with its `"matrix"`. `nil` from
       `Wardrik.WorkflowRuns.list/2`.

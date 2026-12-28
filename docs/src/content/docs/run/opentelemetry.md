@@ -35,7 +35,7 @@ likely to need:
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The base URL. The daemon sends traces to its `/v1/traces` path and logs to its `/v1/logs` path. |
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | The full URL for traces, if it isn't the base URL plus `/v1/traces`. Set it alone to export only traces. |
 | `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | The full URL for logs, if it isn't the base URL plus `/v1/logs`. Set it alone to export only logs. |
-| `OTEL_EXPORTER_OTLP_HEADERS` | Headers sent with each export, as `name=value` pairs separated by commas. `OTEL_EXPORTER_OTLP_TRACES_HEADERS` and `OTEL_EXPORTER_OTLP_LOGS_HEADERS` set headers for one signal. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Headers sent with each export, written as `name=value` pairs separated by commas. `OTEL_EXPORTER_OTLP_TRACES_HEADERS` and `OTEL_EXPORTER_OTLP_LOGS_HEADERS` set headers for one signal. |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`, the default, or `grpc`. |
 | `OTEL_SERVICE_NAME` | The service name on every span and log record. The default is `wardrikd`. |
 | `OTEL_RESOURCE_ATTRIBUTES` | More attributes on every span and log record, such as `deployment.environment=production`. |

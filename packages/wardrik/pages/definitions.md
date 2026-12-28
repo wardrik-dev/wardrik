@@ -92,7 +92,7 @@ Configure tools by name:
 
 `tools` takes:
 
-- a capability by name, as `"orders"`, or `"files"` for a file tree of its own.
+- a capability by name, such as `"orders"`, or `"files"` for a file tree of its own.
 - `"github/*"` for every tool of an MCP server.
 - `"workers/*"` for tools workers offer. See `Wardrik.Workers`.
 - `"agents/*"` and `"self/*"` to work with agents. See `Wardrik.AgentTools`.

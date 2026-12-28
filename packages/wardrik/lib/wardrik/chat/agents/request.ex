@@ -14,7 +14,7 @@ defmodule Wardrik.Chat.Agents.Request do
     * `:workspace` - the workspace's ID in the chat app.
     * `:room` - the room's ID in the chat app.
     * `:direct?` - whether the room is a member's direct messages with the bot.
-    * `:principal` - the member, as `Wardrik.Chat.Identities` identified them. It's `nil` when
+    * `:principal` - the member that `Wardrik.Chat.Identities` identified. It's `nil` when
       the bot joins a room and the chat app doesn't say who invited the bot.
   """
 

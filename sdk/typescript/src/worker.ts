@@ -14,7 +14,9 @@ import type { Http } from "./http.ts";
 
 /** The second argument to a tool's `before` functions and `execute`. */
 export interface ToolContext {
-  /** The call's ID. It stays the same when the call runs again, such as after a confirmation. */
+  /**
+   * The call's ID. It stays the same when the call runs again, for example after a confirmation.
+   */
   id: string | undefined;
   /**
    * The call's name: the tool's own name, or, in an app policy, the name of the call that the
@@ -29,7 +31,7 @@ export interface ToolContext {
   run: string | undefined;
   /**
    * The person the call acts for. A worker that runs with an app token gets the ID that your app
-   * names with `user`, as `cust_42`. A worker that runs with a `user:` token gets the whole ID, as `acme/@ana`.
+   * names with `user`, such as `cust_42`. A worker that runs with a `user:` token gets the whole ID, such as `acme/@ana`.
    */
   user: string | undefined;
   /** The `metadata` your app attached to the message that started the run. Empty when it attached none. */
@@ -83,7 +85,7 @@ export type ToolOutcome = Ending & {
   labels: string[];
 };
 
-/** What a tool does with a call: its arguments, as `input` parses them, and its context. */
+/** What a tool does with a call: the arguments that `input` parses, and its context. */
 type Execute<Input extends StandardSchemaWithJSON> = (
   args: StandardSchemaWithJSON.InferOutput<Input>,
   context: ToolContext,
@@ -158,7 +160,7 @@ export interface PolicyDefinition<Input extends StandardSchemaWithJSON = Standar
   /** The policy's name, unique among the worker's tools and policies. */
   name: string;
   /**
-   * The patterns of the calls that the policy decides, as the agent's policy names them, such as
+   * The patterns of the calls that the policy decides, in the agent's policy, such as
    * `crm/delete_*`.
    */
   patterns: readonly string[];
@@ -167,10 +169,10 @@ export interface PolicyDefinition<Input extends StandardSchemaWithJSON = Standar
   /**
    * The schema of the held call's arguments that the policy reads, such as `z.object({ … })`. The
    * policy gets every argument of the held call, so use a schema that drops the arguments it
-   * doesn't name, as `z.object` does. A schema that refuses them refuses the call.
+   * doesn't name, such as `z.object`. A schema that refuses them refuses the call.
    */
   input: Input;
-  /** Functions that run before `execute`, as for a tool. */
+  /** Functions that run before `execute`. */
   before?: ToolFields<Input>["before"];
   /**
    * Decides the held call. `context.confirm` sets what the person reads, and with `phrase` the
@@ -180,7 +182,7 @@ export interface PolicyDefinition<Input extends StandardSchemaWithJSON = Standar
   execute: Execute<Input>;
 }
 
-/** The parts of a call that Wardrik sets, as a test gives them to `callTool`. */
+/** The parts of a call that Wardrik sets. A test gives them to `callTool`. */
 export type ToolCallFields = Partial<Pick<ToolContext, "id" | "name" | "agent" | "conversation" | "run" | "user" | "metadata">>;
 
 class Denial extends Error {}
@@ -337,8 +339,8 @@ const pick = <Key extends string, Value>(key: Key, value: Value | undefined): Pa
 /** Options for `handler`. */
 export interface HandlerOptions {
   /**
-   * The secret that Wardrik signs each request with, as `whsec_...`. Pass a list while you rotate
-   * the secret: the handler accepts a request that any of them signed. Defaults to
+   * The secret that the server signs each request with, which starts with `whsec_`. Pass a list
+   * while you rotate the secret: the handler accepts a request that any of them signed. Defaults to
    * `WARDRIK_WORKER_SECRET`.
    */
   secret?: string | readonly string[] | undefined;
