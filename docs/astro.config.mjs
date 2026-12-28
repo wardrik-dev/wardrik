@@ -139,7 +139,7 @@ export default defineConfig({
 										'build/discord',
 										{
 											label: 'Tools in your app',
-											items: ['build/tool-workers', 'build/first-tool', 'build/write-tools', 'build/host-tools'],
+											items: ['build/tool-workers', 'build/first-tool', 'build/write-tools', 'build/host-tools', 'build/http-workers'],
 										},
 										'build/http-api',
 										'build/ai-sdk',

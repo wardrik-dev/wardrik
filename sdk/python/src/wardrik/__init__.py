@@ -16,6 +16,7 @@ from ._errors import (
     UnauthorizedError,
     UnavailableError,
 )
+from ._handler import Handler
 from ._reply import CancelledReply, CompletedReply, FailedReply, Reply, WaitingReply
 from ._sync.agent import Agent
 from ._sync.client import Wardrik
@@ -37,6 +38,7 @@ __all__ = [
     "EventStream",
     "FailedReply",
     "ForbiddenError",
+    "Handler",
     "InternalServerError",
     "InvalidRequestError",
     "NotFoundError",

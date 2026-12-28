@@ -410,14 +410,22 @@ module Wardrik
         @lock ||= Mutex.new
       end
 
-      # The tool classes that are loaded and can be offered: named, and with an `execute` of their
-      # own or inherited from a tool that has one.
+      # The tool classes that are loaded and can be offered: named, still the class that their name
+      # names, and with an `execute` of their own or inherited from a tool that has one. A class
+      # that a Rails app reloaded away keeps its name until it is garbage collected, so its name
+      # names the new class instead.
       #
       # @api private
       def offerable
         subclasses.flat_map { |klass| [klass, *klass.offerable] }
-          .select { |klass| klass.name && klass.instance_method(:execute).owner != Tool }
+          .select { |klass| current?(klass) && klass.instance_method(:execute).owner != Tool }
           .uniq
+      end
+
+      private
+
+      def current?(klass)
+        klass.name && Object.const_defined?(klass.name) && Object.const_get(klass.name).equal?(klass)
       end
     end
 

@@ -178,6 +178,28 @@ module Wardrik
       @worker.work(url: @url, token: @token)
     end
 
+    # Returns a Rack app that answers calls to the same tools as #work, one signed HTTP request from
+    # the server at a time. Mount it at the URL that the deployment's `workers:` setting names. Use
+    # it in place of #work when the server can reach your app and every tool answers within your
+    # HTTP timeout.
+    #
+    #   # config.ru
+    #   map("/wardrik/tools") { run client.handler }
+    #
+    # The app refuses a request that isn't signed with the secret, or was signed more than five
+    # minutes ago, with `401`. Each call runs in the thread of its request, and its
+    # ToolCall#cancelled? stays false. The client from Wardrik.client also offers
+    # `Wardrik.config.tools`, read again for each request. In a Rails app, mount Wardrik.handler.
+    #
+    # @param secret [String, Array<String>, nil] the secret that the server signs each request with,
+    #   as `whsec_...`. Pass an array while you rotate it: the app accepts a request that any of them
+    #   signed. Defaults to `ENV["WARDRIK_WORKER_SECRET"]`.
+    # @return [Wardrik::Handler]
+    # @raise [ArgumentError] without a secret
+    def handler(secret: nil)
+      Handler.new(@worker.name, -> { @worker.tools.merge(offer_defaults) }, secret: secret, logger: Wardrik.logger)
+    end
+
     # Stops #work from another thread. It answers no new calls, waits up to `timeout` seconds for
     # the calls that are running, then disconnects.
     #
@@ -216,6 +238,11 @@ module Wardrik
     private
 
     attr_reader :runner
+
+    def offer_defaults
+      offers = Array(@default_tools.call).flatten.compact.map { |tool| offer(tool) }
+      offers.to_h { |each| [each.name, each] }
+    end
 
     def offer(tool)
       tool = tool.to_tool if tool.respond_to?(:to_tool)

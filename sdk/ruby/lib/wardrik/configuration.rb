@@ -83,6 +83,7 @@ module Wardrik
     def configure
       yield config
       @client = nil
+      @handler = nil
     end
 
     # The client that Wardrik.configure describes, made once.
@@ -90,6 +91,19 @@ module Wardrik
     # @return [Wardrik::Client]
     def client
       @client ||= Client.new(url: config.url, token: config.token, name: config.name, default_tools: -> { config.tools })
+    end
+
+    # A Rack app for a Rails app's routes that answers calls to Wardrik.client's tools, with the
+    # secret in `ENV["WARDRIK_WORKER_SECRET"]`. It makes the client's handler on its first request,
+    # so the routes load without the token or the secret. Rails can then precompile assets without
+    # a token or secret.
+    #
+    #   # config/routes.rb
+    #   mount Wardrik.handler, at: "/wardrik/tools"
+    #
+    # @return [#call]
+    def handler
+      ->(env) { (@handler ||= client.handler).call(env) }
     end
 
     # @return [Logger]

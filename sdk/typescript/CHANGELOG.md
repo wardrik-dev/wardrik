@@ -19,6 +19,11 @@
   whole conversation. `loadUIMessages(agent, { before })` loads older messages.
 - The reference for `through` on `timeline` says that a read with both `before` and `through`
   returns the items that both allow.
+- `wardrik.handler()` returns a fetch handler, `(request: Request) => Promise<Response>`, that
+  answers calls to the same tools as `work()`, one signed HTTP request at a time, so your app keeps
+  no socket open. It checks each request's Standard Webhooks signature with `secret`, which defaults
+  to `WARDRIK_WORKER_SECRET` and takes a list while you rotate it. The deployment lists your app's
+  URL under `workers:` in `config.yaml`.
 - The reference for `calls` says that it returns an empty list while the agent is asleep, with
   wardrik_daemon 0.1.43 or later.
 - A request that the server answers with `503` and a `Retry-After` header, as when an agent is busy

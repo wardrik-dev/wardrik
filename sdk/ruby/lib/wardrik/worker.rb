@@ -5,9 +5,9 @@ require "json"
 module Wardrik
   # Answers agents' calls to this process's tools.
   #
-  # A worker is an MCP server that connects to the server, which is the MCP client. The messages
-  # are JSON-RPC 2.0, one to each text message of the WebSocket at `GET /v1/workers`. Each call
-  # runs in a thread of its own, so a slow tool doesn't hold up others.
+  # A worker is an MCP server, and the server is the MCP client. The messages are JSON-RPC 2.0,
+  # and a Dispatcher answers each one. #work brings them over the WebSocket at `GET /v1/workers`,
+  # one to each text message, and Wardrik::Handler brings them as signed HTTP requests.
   #
   # @api private
   class Worker
@@ -31,6 +31,12 @@ module Wardrik
 
     # @return [Array<String>] the names of the tools it offers
     def tool_names = @lock.synchronize { @tools.keys }
+
+    # @return [Hash{String => Wardrik::ToolOffer}] the tools it offers, by name
+    def tools = @lock.synchronize { @tools.dup }
+
+    # @return [String] its name as an MCP server
+    attr_reader :name
 
     # Adds a tool, in place of any other with its name. An open connection offers it too.
     def add(tool)
@@ -114,59 +120,42 @@ module Wardrik
       Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
 
-    # One connection, and the calls it is answering.
+    # The tools as one carrier offers them, and the calls it is answering. #handle answers one
+    # JSON-RPC message. The socket and Wardrik::Handler both bring their messages here.
     #
     # @api private
-    class Session
-      def initialize(socket, name, read_tools, logger: nil)
-        @socket = socket
+    class Dispatcher
+      def initialize(name, read_tools, logger: nil)
         @name = name
         @read_tools = read_tools
         @logger = logger
         @calls = {}
-        @threads = {}
         @closing = false
-        @drained = Queue.new
         @lock = Mutex.new
       end
 
       def running = @lock.synchronize { @calls.size }
 
-      # Lists no tools, and waits until the server sends no more calls: the server answers the
-      # `ping` sent after the empty list once it has sent its last call. Then waits for the running
-      # calls. It waits `timeout` seconds at most in all.
-      def drain(timeout)
-        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-        @drained.clear
-        @lock.synchronize { @closing = true }
-        announce
-        @drained.pop(timeout: timeout)
-        @lock.synchronize { @threads.values }.each do |thread|
-          thread.join([deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max)
-        end
-      end
+      def closing? = @lock.synchronize { @closing }
 
+      # Lists no tools and takes no new calls.
       def close
-        @socket.close
+        @lock.synchronize { @closing = true }
       end
 
-      def receive(message)
+      # Returns the answer to `message`, or nil for a message that has none, such as a
+      # notification or a call that was cancelled. A call runs in the caller's thread.
+      def handle(message)
         id = message["id"]
         params = message["params"] || {}
         case message["method"]
-        when "initialize" then send_result(id, describe)
-        when "ping" then send_result(id, {})
-        when "tools/list" then list(id)
-        when "tools/call" then start_call(id, params)
+        when "initialize" then result(id, describe)
+        when "ping" then result(id, {})
+        when "tools/list" then result(id, {"tools" => closing? ? [] : @read_tools.call.values.map(&:describe)})
+        when "tools/call" then call(id, params)
         when "notifications/cancelled" then cancel(params["requestId"])
-        when nil then @drained << true if id == DRAINED
-        else
-          send_error(id, METHOD_NOT_FOUND, "Method not found") if id && message["method"]
+        when String then error(id, METHOD_NOT_FOUND, "Method not found") if id
         end
-      end
-
-      def announce
-        deliver({"method" => "notifications/tools/list_changed"})
       end
 
       def cancel_all
@@ -174,13 +163,6 @@ module Wardrik
       end
 
       private
-
-      def list(id)
-        closing = @lock.synchronize { @closing }
-        tools = closing ? [] : @read_tools.call.values.map(&:describe)
-        send_result(id, {"tools" => tools})
-        deliver({"id" => DRAINED, "method" => "ping"}) if closing
-      end
 
       def describe
         {
@@ -190,19 +172,22 @@ module Wardrik
         }
       end
 
-      def start_call(id, params)
+      def call(id, params)
         tool = @read_tools.call[params["name"]]
-        return send_error(id, INVALID_PARAMS, "There is no tool #{params["name"]}") unless tool
-        return send_error(id, INVALID_PARAMS, "The worker is stopping, so it takes no new calls") if @lock.synchronize { @closing }
+        return error(id, INVALID_PARAMS, "There is no tool #{params["name"]}") unless tool
+        return error(id, INVALID_PARAMS, "The worker is stopping, so it takes no new calls") if @lock.synchronize { @closing }
 
+        context = build_context(params)
+        @lock.synchronize { @calls[id] = context }
+        answer(id, tool, params["arguments"] || {}, context)
+      ensure
+        @lock.synchronize { @calls.delete(id) }
+      end
+
+      def build_context(params)
         meta = params["_meta"] || {}
-        arguments = params["arguments"] || {}
-        context = ToolCall.new(id: meta["idempotencyKey"], name: params["name"], arguments: arguments, agent: meta["agent"], run: meta["run"],
+        ToolCall.new(id: meta["idempotencyKey"], name: params["name"], arguments: params["arguments"] || {}, agent: meta["agent"], run: meta["run"],
           conversation: meta["conversation"], user: meta["principal"], metadata: read_metadata(meta), confirmed: meta["confirmed"] == true)
-        @lock.synchronize do
-          @calls[id] = context
-          @threads[id] = Thread.new { answer(id, tool, arguments, context) }
-        end
       end
 
       def read_metadata(meta)
@@ -211,14 +196,9 @@ module Wardrik
 
       def answer(id, tool, arguments, context)
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        result = tool.call(arguments, context)
-        report(context, result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
-        send_result(id, result) unless context.cancelled?
-      ensure
-        @lock.synchronize do
-          @calls.delete(id)
-          @threads.delete(id)
-        end
+        outcome = tool.call(arguments, context)
+        report(context, outcome, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
+        result(id, outcome) unless context.cancelled?
       end
 
       def report(context, result, seconds)
@@ -234,18 +214,72 @@ module Wardrik
 
       def cancel(id)
         @lock.synchronize { @calls.delete(id) }&.cancel
+        nil
       end
 
-      def send_result(id, result)
-        deliver({"id" => id, "result" => result})
+      def result(id, result) = {"jsonrpc" => "2.0", "id" => id, "result" => result}
+
+      def error(id, code, message) = {"jsonrpc" => "2.0", "id" => id, "error" => {"code" => code, "message" => message}}
+    end
+
+    # One connection, and the calls it is answering. Each message is answered in a thread of its
+    # own, so a slow tool doesn't hold up others.
+    #
+    # @api private
+    class Session
+      def initialize(socket, name, read_tools, logger: nil)
+        @socket = socket
+        @dispatcher = Dispatcher.new(name, read_tools, logger: logger)
+        @threads = {}
+        @drained = Queue.new
+        @lock = Mutex.new
       end
 
-      def send_error(id, code, message)
-        deliver({"id" => id, "error" => {"code" => code, "message" => message}})
+      def running = @dispatcher.running
+
+      # Lists no tools, and waits until the server sends no more calls: the server answers the
+      # `ping` sent after the empty list once it has sent its last call. Then waits for the running
+      # calls. It waits `timeout` seconds at most in all.
+      def drain(timeout)
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+        @drained.clear
+        @dispatcher.close
+        announce
+        @drained.pop(timeout: timeout)
+        @lock.synchronize { @threads.keys }.each do |thread|
+          thread.join([deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max)
+        end
       end
+
+      def close
+        @socket.close
+      end
+
+      def receive(message)
+        return @drained << true if message["id"] == DRAINED && !message.key?("method")
+
+        @lock.synchronize do
+          thread = Thread.new do
+            answer = @dispatcher.handle(message)
+            deliver(answer) if answer
+            deliver({"jsonrpc" => "2.0", "id" => DRAINED, "method" => "ping"}) if message["method"] == "tools/list" && @dispatcher.closing?
+          ensure
+            @lock.synchronize { @threads.delete(Thread.current) }
+          end
+          @threads[thread] = true
+        end
+      end
+
+      def announce
+        deliver({"jsonrpc" => "2.0", "method" => "notifications/tools/list_changed"})
+      end
+
+      def cancel_all = @dispatcher.cancel_all
+
+      private
 
       def deliver(message)
-        @socket.send_text(JSON.generate({"jsonrpc" => "2.0"}.merge(message)))
+        @socket.send_text(JSON.generate(message))
       rescue WebSocket::Closed
         nil
       end

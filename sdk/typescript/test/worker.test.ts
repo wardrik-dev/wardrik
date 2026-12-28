@@ -545,3 +545,12 @@ test("tells a tool the call's conversation, user and metadata", async () => {
   stop.abort();
   await working;
 });
+
+test("lists no tools when none are added", async () => {
+  const wardrik = new Wardrik({ url, token: "wardrik_secret", name: "shop" });
+  const arriving = next();
+  void wardrik.work({ signal: stop.signal });
+  const peer = await arriving;
+
+  assert.deepEqual(await peer.initialize(), []);
+});

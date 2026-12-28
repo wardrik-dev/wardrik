@@ -19,6 +19,14 @@
   conversation. Pass `limit:` for another page size. `more` says whether older items exist, and
   `before:`, the ID of a page's first item, reads the page before it. `agent.each_timeline_page`
   yields every page, newest first, to read the whole conversation.
+- `client.handler` returns a Rack app that answers calls to the same tools as `work`, one signed
+  HTTP request at a time, so your app keeps no socket open. In a Rails app,
+  `mount Wardrik.handler, at: "/wardrik/tools"` serves the classes in `app/tools`. It checks each
+  request's Standard Webhooks signature with `secret:`, which defaults to
+  `ENV["WARDRIK_WORKER_SECRET"]` and takes an array while you rotate it. The deployment lists your
+  app's URL under `workers:` in `config.yaml`.
+- The tool classes that the worker finds on its own leave out a class that a Rails app reloaded
+  away, so the worker offers a tool's latest code.
 - The reference for `calls` says that it returns an empty list while the agent is asleep, with
   wardrik_daemon 0.1.43 or later.
 - A request that the server answers with `503` and a `Retry-After` header, as when an agent is busy

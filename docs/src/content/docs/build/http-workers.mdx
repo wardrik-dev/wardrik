@@ -1,0 +1,258 @@
+---
+title: Tools over HTTP
+description: "Serve your app's tools from a route in your web server. Wardrik calls each tool with one signed HTTP request, so your app keeps no connection open."
+sidebar:
+  order: 3.4
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+Your app can serve its tools from a route in the web server that it already runs. Wardrik sends
+each call as one signed HTTP request to that route, and your app answers it with the tool's result.
+Your app keeps no connection open to Wardrik.
+
+The tools are the same as the tools that `wardrik.work()` serves. Only the way the calls arrive
+changes.
+
+## Choose how calls reach your app
+
+|                               | `work()`                                    | `handler()`                                      |
+| ----------------------------- | ------------------------------------------- | ------------------------------------------------ |
+| Who opens the connection      | Your app connects to Wardrik.               | Wardrik sends a request to your app.             |
+| What your app needs           | An outbound connection to Wardrik.          | A URL that Wardrik can reach.                    |
+| How each call is checked      | Your app's token opens the connection.      | Each request is signed with a shared secret.     |
+| How long a call can take      | Up to the tool's `timeout`.                 | Up to your web server's HTTP timeout.            |
+| What happens when Wardrik stops waiting | The tool's context is cancelled.  | Wardrik closes the connection. The tool runs on. |
+| Where you declare it          | Nowhere. The worker connects and offers its tools. | Under `workers:` in the daemon's `config.yaml`. |
+
+Use `work()` for tools that take longer than your HTTP timeout, and when Wardrik can't reach your
+app. Use `handler()` when your team prefers not to keep a connection open from each instance of
+the app.
+
+## Serve your tools over HTTP
+
+1. Make a secret, and store it in the deployment's vault under a name of your choice:
+
+   ```sh
+   SECRET="whsec_$(openssl rand -base64 32)"
+   echo "$SECRET" | wardrik vault put SHOP_WORKER_SECRET --for signing_secret
+   ```
+
+   Give your app the same value in `WARDRIK_WORKER_SECRET`.
+
+2. Declare your app's route under `workers:` in the daemon's `config.yaml`:
+
+   ```yaml title="config.yaml"
+   workers:
+     shop:
+       url: https://shop.example.com/wardrik/tools
+       secret: SHOP_WORKER_SECRET
+   ```
+
+   `secret` is the name of the vault secret, not its value. Run `wardrik reload` to apply the change.
+   See [`workers`](/reference/config/#workers) for every setting.
+
+3. Serve the handler at that route. This example offers the refund tool from
+   [Tools in your app](/build/tool-workers/):
+
+   <Tabs syncKey="language">
+   <TabItem label="TypeScript">
+
+   ```ts title="server.ts"
+   import { serve } from "@hono/node-server";
+   import { Hono } from "hono";
+   import { Wardrik } from "@wardrik/sdk";
+   import { z } from "zod";
+
+   const wardrik = new Wardrik({ name: "shop" });
+
+   wardrik.tool({
+     name: "refund_order",
+     description: "Refund an order in full.",
+     input: z.object({ orderId: z.string() }),
+     idempotent: true,
+     execute: ({ orderId }, context) =>
+       stripe.refunds.create({ payment_intent: orderId }, { idempotencyKey: context.idempotencyKey }),
+   });
+
+   const tools = wardrik.handler();
+   const app = new Hono();
+   app.post("/wardrik/tools", (c) => tools(c.req.raw));
+
+   serve({ fetch: app.fetch, port: 3000 });
+   ```
+
+   `handler()` returns a function that takes a `Request` and returns a `Response`. Bun, Deno and any
+   other server that speaks fetch can serve it the same way.
+
+   </TabItem>
+   <TabItem label="Python">
+
+   ```python title="server.py"
+   from fastapi import FastAPI
+   from wardrik import ToolContext, Wardrik
+
+   wardrik = Wardrik(name="shop")
+
+
+   @wardrik.tool(idempotent=True)
+   def refund_order(order_id: str, context: ToolContext) -> dict[str, str]:
+       """Refund an order in full."""
+       refund = stripe.Refund.create(
+           payment_intent=order_id, idempotency_key=context.idempotency_key
+       )
+       return {"refund": refund.id}
+
+
+   app = FastAPI()
+   app.add_route("/wardrik/tools", wardrik.handler(), methods=["POST"])
+   ```
+
+   `handler()` returns an ASGI app, so FastAPI, Starlette and any ASGI server can serve it. A
+   function that isn't `async` runs in a thread, so a slow call doesn't hold up other requests. Add
+   the app with `add_route`, because `app.mount` redirects `/wardrik/tools` to `/wardrik/tools/`.
+
+   </TabItem>
+   <TabItem label="Ruby">
+
+   In a Rails app, put the tool class in `app/tools/refund_order.rb`, and mount the handler in your
+   routes:
+
+   ```ruby title="config/routes.rb"
+   Rails.application.routes.draw do
+     mount Wardrik.handler, at: "/wardrik/tools"
+   end
+   ```
+
+   `Wardrik.handler` answers calls to every tool class in `app/tools`, and reads the classes again
+   for each request, so it offers a tool's latest code in development. It makes its client on the
+   first request, so the routes load without the token or the secret. Rails can then precompile
+   assets without a token or secret.
+
+   Outside Rails, `client.handler` returns the Rack app:
+
+   ```ruby title="config.ru"
+   require "wardrik"
+
+   class RefundOrder < Wardrik::Tool
+     description "Refund an order in full."
+     idempotent
+
+     def execute(order_id:)
+       refund = Stripe::Refund.create({payment_intent: order_id}, {idempotency_key: context.id})
+       {refund: refund.id}
+     end
+   end
+
+   client = Wardrik::Client.new(name: "shop").with_tools([RefundOrder])
+   map("/wardrik/tools") { run client.handler }
+   ```
+
+   Each call runs in the thread of its request.
+
+   </TabItem>
+   </Tabs>
+
+4. Add `workers/*` to the agent's tools, or `workers/refund_order` for this tool alone.
+
+5. Run `wardrik doctor`. It lists the tools that each endpoint under `workers:` offers.
+
+Wardrik lists your tools when it starts, when you run `wardrik reload`, every 5 minutes, and after a
+call names a tool that your app no longer offers.
+
+## Rotate the secret
+
+1. Make a new secret, and store it in the vault under a new name, such as `SHOP_WORKER_SECRET_NEW`.
+2. List both names in `config.yaml`, and run `wardrik reload`. Wardrik signs each request with both
+   secrets.
+
+   ```yaml title="config.yaml"
+   workers:
+     shop:
+       url: https://shop.example.com/wardrik/tools
+       secret: [SHOP_WORKER_SECRET_NEW, SHOP_WORKER_SECRET]
+   ```
+
+3. Give your app the new secret, and deploy it. The handler accepts a request that any of its
+   secrets signed, so you can pass both while instances change over:
+
+   <Tabs syncKey="language">
+   <TabItem label="TypeScript">
+
+   ```ts
+   const tools = wardrik.handler({ secret: [process.env.NEW_SECRET!, process.env.OLD_SECRET!] });
+   ```
+
+   </TabItem>
+   <TabItem label="Python">
+
+   ```python
+   tools = wardrik.handler(secret=[os.environ["NEW_SECRET"], os.environ["OLD_SECRET"]])
+   ```
+
+   </TabItem>
+   <TabItem label="Ruby">
+
+   ```ruby
+   tools = client.handler(secret: [ENV.fetch("NEW_SECRET"), ENV.fetch("OLD_SECRET")])
+   ```
+
+   </TabItem>
+   </Tabs>
+
+4. Remove the old name from `config.yaml`, run `wardrik reload`, and remove the old secret from your
+   app and from the vault.
+
+## When a request fails
+
+- If your app refuses the connection or answers `503`, the call is unavailable. The agent's
+  `retries` setting applies, and each retry carries the same idempotency key.
+- If the connection drops, the request times out, or your app answers with another `5xx` status,
+  Wardrik doesn't know whether the call completed. Wardrik runs the call again only if the tool is
+  read-only or `idempotent`. A call to any other tool waits for a person's approval. See
+  [Durable runs](/concepts/agents/#durable-runs).
+- A tool that fails answers normally, with the error as its result. The model reads the error.
+
+## Limits
+
+- You can't use a plain `http://` URL for most hosts, because the request carries the call's
+  arguments and its result. Use `https://`. Wardrik allows `http://` for `localhost`, for a name
+  that ends in `.svc` or `.cluster.local`, for a private or loopback IP address, and for a name that
+  resolves only to such addresses. To allow `http://` for another host, add the host to
+  [`http_hosts`](/reference/config/#http_hosts) in `config.yaml`, either exactly or with a `*.`
+  prefix. If a URL uses `http://` at any other host, Wardrik refuses the configuration with a
+  message that names `http_hosts`.
+- Each call must answer within your web server's HTTP timeout and the tool's `timeout`. Use
+  `work()` for tools that take longer.
+- Your app can't learn that Wardrik stopped waiting. In TypeScript `context.signal` never aborts, in
+  Python `context.cancelled` is never set, and in Ruby `context.cancelled?` stays false. Make a long
+  tool `idempotent`, so that Wardrik can run it again safely.
+- The client needs a token when you make it, even if your app only serves tools over HTTP.
+- You can't add an endpoint while the daemon runs. Add it to `config.yaml` and run `wardrik reload`.
+
+## Which agents can call the tools
+
+By default, the endpoint serves the agents of every person in the deployment's org. To serve another
+subject, set `subject`: `app:shop-customers` serves another app's people, and a `user:` subject
+serves the agents that a binding lets that user `serve`. The tool's context carries the person's ID
+in `user`.
+
+## The request format
+
+The handler in each SDK implements this format. To serve tools from another language, answer the
+same requests:
+
+- Each request is a `POST` with one JSON-RPC 2.0 message as its body. The messages are MCP's
+  `tools/list` and `tools/call`, the same messages that `work()` receives. A call's `params._meta`
+  carries its `idempotencyKey`, `agent`, `run`, `principal`, `metadata` and `confirmed`.
+- Each request is signed as Standard Webhooks specifies. `webhook-id` is random for each request,
+  and `webhook-timestamp` is the time in seconds. `webhook-signature` holds `v1,` and the base64
+  HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`, with the key that the `whsec_` secret
+  encodes in base64. While a secret rotates, the header holds one signature for each secret,
+  separated by spaces.
+- Refuse a request whose signature doesn't match, or whose timestamp is more than five minutes from
+  now, with `401`.
+- Answer a request with `200` and the JSON-RPC response as `application/json`. Answer a
+  notification, which has no `id`, with `202` and no body.
+- A tool's result is MCP's `CallToolResult`. A call that waits for a person's confirmation answers
+  with `isError: true` and `_meta.confirmation` set to the message that the person reads.

@@ -483,6 +483,27 @@ The worker logs each call, and reconnects after a drop. On SIGTERM or SIGINT, th
 tools, so the server sends its new calls to other workers, waits up to `shutdown_timeout` seconds
 for the calls that are running, then stops.
 
+### Answer calls over HTTP
+
+The deployment can call your tools over signed HTTP requests instead, so your app keeps no socket
+open. The deployment lists your app's URL under `workers:` in its `config.yaml`, and signs each
+request with a secret that your app holds in `WARDRIK_WORKER_SECRET`. Mount the handler in
+`config/routes.rb`:
+
+```ruby
+mount Wardrik.handler, at: "/wardrik/tools"
+```
+
+- The handler answers calls to the same tool classes as `bin/tools`, and reads them again for each
+  request, so it offers a tool's latest code in development.
+- It refuses a request that isn't signed with the secret, or was signed more than five minutes
+  ago, with `401`.
+- Each call runs in the thread of its request, and must answer within your server's HTTP timeout.
+  Use `bin/tools` for tools that take longer.
+- `context.cancelled?` stays false: if the deployment stops waiting, it closes the connection.
+- `Wardrik.handler` makes its client on the first request, so the routes load without the token
+  or the secret. Rails can then precompile assets without a token or secret.
+
 ### Without Rails
 
 Pass an array of tool classes to `with_tools`, then call `work`, which answers calls until the
@@ -514,6 +535,15 @@ client.work
 ```
 
 `client.stop` stops `work` from another thread, after the calls that are running finish.
+
+Outside Rails, `client.handler` returns the Rack app. `secret:` defaults to
+`ENV["WARDRIK_WORKER_SECRET"]`, and takes an array while you rotate the secret:
+
+```ruby
+# config.ru
+client = Wardrik::Client.new(name: "shop").with_tools([OrderStatus])
+map("/wardrik/tools") { run client.handler(secret: ENV.fetch("SHOP_WORKER_SECRET")) }
+```
 
 ## Act for the people who use your app
 

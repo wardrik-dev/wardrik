@@ -330,6 +330,25 @@ await wardrik.work({ signal: AbortSignal.timeout(30_000) });
   such content only this time, such as a customer's email. After such a result, the agent's gated
   calls need a person's approval, unless its policy lists them under `allow_after`.
 
+### Answer calls over HTTP
+
+`handler` answers calls to the same tools over signed HTTP requests, so your app keeps no socket
+open. The deployment lists your app's URL under `workers:` in its `config.yaml`, and signs each
+request with a secret that your app also holds. This example mounts the handler in a Hono app:
+
+```ts
+const tools = wardrik.handler({ secret: process.env.SHOP_WORKER_SECRET });
+app.post("/wardrik/tools", (c) => tools(c.req.raw));
+```
+
+* `handler` returns a function that takes a `Request` and returns a `Response`. Any server that
+  speaks fetch, such as Hono, Bun or Deno, can serve it.
+* `secret` defaults to `WARDRIK_WORKER_SECRET`. Pass a list while you rotate the secret.
+* The handler refuses a request that isn't signed with the secret, or was signed more than five
+  minutes ago, with `401`.
+* Each call must answer within your server's HTTP timeout. Use `work` for tools that take longer.
+* `context.signal` never aborts: if Wardrik stops waiting, it closes the connection.
+
 ### Deny or confirm a call
 
 A tool can refuse a call, or have a person confirm it first. Write the rules as a function, and

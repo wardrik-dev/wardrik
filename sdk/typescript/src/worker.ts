@@ -1,3 +1,4 @@
+import type { webcrypto } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   McpServer,
@@ -32,7 +33,7 @@ export interface ToolContext {
   idempotencyKey: string | undefined;
   /** `true` when a person approved this call's `confirm`, so the call runs again. */
   confirmed: boolean;
-  /** Aborts when Wardrik stops waiting for the call. */
+  /** Aborts when Wardrik stops waiting for the call. A call through `handler` never aborts it. */
   signal: AbortSignal;
   /**
    * Reports what the call cost, in US dollars. Each report adds to the call's total, and the total
@@ -235,11 +236,10 @@ export function jitter(delay: number): number {
   return Math.random() * delay;
 }
 
-/** One open socket: its server, and the tools registered on it. */
+/** One open socket and the session that answers its messages. */
 interface Connection {
-  server: McpServer;
-  transport: SocketTransport;
-  tools: RegisteredTool[];
+  session: Session;
+  socket: Socket;
 }
 
 /** Converts a tool's return value to MCP's `CallToolResult`. */
@@ -282,6 +282,16 @@ function encodeEnding(outcome: Ending): CallToolResult {
 
 const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
+/** Options for `handler`. */
+export interface HandlerOptions {
+  /**
+   * The secret that Wardrik signs each request with, as `whsec_...`. Pass a list while you rotate
+   * the secret: the handler accepts a request that any of them signed. Defaults to
+   * `WARDRIK_WORKER_SECRET`.
+   */
+  secret?: string | readonly string[] | undefined;
+}
+
 /** The tools this process offers, and the socket it offers them over. */
 export class Worker {
   readonly #tools = new Map<string, ToolDefinition<any>>();
@@ -301,7 +311,7 @@ export class Worker {
     const replaced = this.#tools.has(tool.name);
     this.#tools.set(tool.name, tool);
 
-    if (this.#connection && !replaced) this.#connection.tools.push(this.#register(this.#connection.server, tool));
+    if (this.#connection && !replaced) this.#connection.session.offer(this.#register(this.#connection.session.server, tool));
   }
 
   /**
@@ -338,6 +348,29 @@ export class Worker {
     }
   }
 
+  /**
+   * Returns a fetch handler that answers each signed request from Wardrik with the same tools.
+   * Throws a `TypeError` without a secret.
+   */
+  handler(options: HandlerOptions = {}): (request: Request) => Promise<Response> {
+    const keys = readKeys(options.secret ?? env("WARDRIK_WORKER_SECRET"));
+    return async (request) => {
+      if (request.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST" } });
+
+      const body = new Uint8Array(await request.arrayBuffer());
+      const problem = await verify(request.headers, body, await keys, Date.now() / 1000);
+      if (problem) return new Response(problem, { status: 401 });
+
+      const read = readMessage(body);
+      if (!read.ok) return reply({ jsonrpc: "2.0", id: null, error: read.error }, 400);
+
+      const session = await this.#open(async () => {});
+      const answer = await session.handle(read.message);
+      await session.close();
+      return answer ? reply(answer, 200) : new Response(null, { status: 202 });
+    };
+  }
+
   // A WebSocket that is refused says nothing of why, so the credential is
   // tried first with a plain request, which the server answers 426 when it is good.
   async #check(http: Http, signal: AbortSignal | undefined): Promise<void> {
@@ -346,25 +379,18 @@ export class Worker {
   }
 
   async #serve(url: string, http: Http, signal: AbortSignal | undefined, every: number): Promise<void> {
-    const server = new McpServer({ name: this.#name, version: this.#version });
-    const transport = new SocketTransport(url, http.token);
-    const connection: Connection = { server, transport, tools: [] };
-    for (const tool of this.#tools.values()) connection.tools.push(this.#register(server, tool));
+    const socket = new Socket(url, http.token);
+    const session = await this.#open((message) => socket.send(message));
+    socket.onmessage = (message) => void session.handle(message).then((answer) => answer && socket.send(answer));
 
-    await server.connect(transport);
+    const closed = new Promise<void>((resolve) => (socket.onclose = resolve));
+    await socket.start();
+    const connection: Connection = { session, socket };
     this.#connection = connection;
 
-    const closed = new Promise<void>((resolve) => {
-      const onclose = transport.onclose;
-      transport.onclose = () => {
-        onclose?.();
-        resolve();
-      };
-    });
-
-    const stop = () => void transport.close();
+    const stop = () => socket.close();
     signal?.addEventListener("abort", stop, { once: true });
-    const pinging = setInterval(() => ping(server, transport, every), every);
+    const pinging = setInterval(() => ping(session.server, socket, every), every);
 
     try {
       await closed;
@@ -372,7 +398,20 @@ export class Worker {
       clearInterval(pinging);
       signal?.removeEventListener("abort", stop);
       if (this.#connection === connection) this.#connection = undefined;
+      await session.close();
     }
+  }
+
+  async #open(outbound: (message: JSONRPCMessage) => Promise<void>): Promise<Session> {
+    const server = new McpServer(
+      { name: this.#name, version: this.#version },
+      { capabilities: { tools: { listChanged: true } } },
+    );
+    const tools = [...this.#tools.values()].map((tool) => this.#register(server, tool));
+
+    const session = new Session(server, tools, outbound);
+    await server.connect(session);
+    return session;
   }
 
   #register(server: McpServer, tool: ToolDefinition<any>): RegisteredTool {
@@ -415,17 +454,17 @@ export class Worker {
 
 /**
  * Lists no tools and waits until Wardrik sends no more calls: Wardrik answers the ping sent after
- * the empty list once it has sent its last call. Then waits until it has answered every call, and
- * closes the socket. It waits `timeout` milliseconds at most in all.
+ * the empty list once it has sent its last call. Then waits until the session has answered every
+ * call, and closes the socket. It waits `timeout` milliseconds at most in all.
  */
-async function drain({ server, transport, tools }: Connection, timeout: number): Promise<void> {
+async function drain({ session, socket }: Connection, timeout: number): Promise<void> {
   const deadline = Date.now() + timeout;
-  const listed = transport.nextList();
-  for (const tool of tools) tool.disable();
-  await server.server.sendToolListChanged();
-  await within(listed.then(() => server.server.ping()), deadline);
-  await within(transport.answered(), deadline);
-  await transport.close();
+  const listed = session.nextList();
+  session.withdraw();
+  await session.server.server.sendToolListChanged();
+  await within(listed.then(() => session.server.server.ping()), deadline);
+  await within(session.answered(), deadline);
+  socket.close();
 }
 
 function within(promise: Promise<unknown>, deadline: number): Promise<unknown> {
@@ -434,27 +473,112 @@ function within(promise: Promise<unknown>, deadline: number): Promise<unknown> {
 }
 
 // Drops the socket where Wardrik doesn't answer a ping in time.
-function ping(server: McpServer, transport: SocketTransport, within: number): void {
-  const late = setTimeout(() => void transport.close(), within);
+function ping(server: McpServer, socket: Socket, within: number): void {
+  const late = setTimeout(() => socket.close(), within);
   server.server.ping().then(
     () => clearTimeout(late),
     () => {},
   );
 }
 
-/** MCP over one WebSocket, one JSON-RPC message to a text frame. */
-class SocketTransport implements Transport {
+/**
+ * One MCP session of the worker's tools. The session is the transport that its server is
+ * connected to. `handle` gives the server one message from Wardrik and resolves with the server's
+ * answer, or `undefined` for a message that has none. The server's own messages, such as pings, go
+ * to `outbound`.
+ */
+class Session implements Transport {
   onclose?: () => void;
   onerror?: (error: Error) => void;
+  onmessage?: (message: JSONRPCMessage) => void;
+
+  readonly server: McpServer;
+  readonly #tools: RegisteredTool[];
+  readonly #outbound: (message: JSONRPCMessage) => Promise<void>;
+  readonly #waiting = new Map<unknown, (answer: JSONRPCMessage | undefined) => void>();
+  #listed: (() => void) | undefined;
+  #answered: (() => void) | undefined;
+
+  constructor(server: McpServer, tools: RegisteredTool[], outbound: (message: JSONRPCMessage) => Promise<void>) {
+    this.server = server;
+    this.#tools = tools;
+    this.#outbound = outbound;
+  }
+
+  async start(): Promise<void> {}
+
+  /** Keeps `tool`, a tool registered on the server after the session opened. */
+  offer(tool: RegisteredTool): void {
+    this.#tools.push(tool);
+  }
+
+  /** Disables every tool, so the server lists none. */
+  withdraw(): void {
+    for (const tool of this.#tools) tool.disable();
+  }
+
+  /** Resolves once the session has answered every request from Wardrik. */
+  answered(): Promise<void> {
+    if (this.#waiting.size === 0) return Promise.resolve();
+    return new Promise((resolve) => (this.#answered = resolve));
+  }
+
+  /** Resolves once the session sends the next answer to a `tools/list`. */
+  nextList(): Promise<void> {
+    return new Promise((resolve) => (this.#listed = resolve));
+  }
+
+  /** Answers one message from Wardrik. A cancelled call resolves with `undefined`. */
+  handle(message: JSONRPCMessage): Promise<JSONRPCMessage | undefined> {
+    if (!("method" in message) || !("id" in message)) {
+      this.#settle(message);
+      this.onmessage?.(message);
+      return Promise.resolve(undefined);
+    }
+
+    const answered = new Promise<JSONRPCMessage | undefined>((resolve) => this.#waiting.set(message.id, resolve));
+    this.onmessage?.(message);
+    return answered;
+  }
+
+  async send(message: JSONRPCMessage): Promise<void> {
+    const id = "method" in message ? undefined : (message as { id?: unknown }).id;
+    const waiting = this.#waiting.get(id);
+    if (!waiting) return this.#outbound(message);
+
+    this.#forget(id);
+    waiting(message);
+    if (isListResult(message)) this.#listed?.();
+  }
+
+  async close(): Promise<void> {
+    for (const waiting of this.#waiting.values()) waiting(undefined);
+    this.#waiting.clear();
+    this.onclose?.();
+  }
+
+  // A cancelled call is never answered, so its waiting `handle` resolves now.
+  #settle(message: JSONRPCMessage): void {
+    if (!("method" in message) || message.method !== "notifications/cancelled") return;
+    const id = (message.params as { requestId?: unknown } | undefined)?.requestId;
+    this.#waiting.get(id)?.(undefined);
+    this.#forget(id);
+  }
+
+  #forget(id: unknown): void {
+    if (this.#waiting.delete(id) && this.#waiting.size === 0) this.#answered?.();
+  }
+}
+
+/** One WebSocket to Wardrik, one JSON-RPC message to a text frame. */
+class Socket {
+  onclose?: () => void;
   onmessage?: (message: JSONRPCMessage) => void;
 
   readonly #url: string;
   readonly #token: string;
   #socket: WebSocket | undefined;
   #over = false;
-  #listed: (() => void) | undefined;
-  #answered: (() => void) | undefined;
-  readonly #calls = new Set<unknown>();
 
   constructor(url: string, token: string) {
     this.#url = url;
@@ -476,21 +600,14 @@ class SocketTransport implements Transport {
       };
 
       socket.onerror = () => {
-        const error = new Error(`The socket to ${this.#url} failed`);
-        if (open) this.onerror?.(error);
-        else reject(error);
+        if (!open) reject(new Error(`The socket to ${this.#url} failed`));
       };
 
       socket.onclose = () => this.#ended();
 
       socket.onmessage = (event: MessageEvent) => {
-        try {
-          const message = JSON.parse(String(event.data)) as JSONRPCMessage;
-          this.#follow(message);
-          this.onmessage?.(message);
-        } catch (error) {
-          this.onerror?.(error as Error);
-        }
+        const message = readFrame(String(event.data));
+        if (message) this.onmessage?.(message);
       };
 
       this.#socket = socket;
@@ -498,35 +615,11 @@ class SocketTransport implements Transport {
   }
 
   async send(message: JSONRPCMessage): Promise<void> {
-    this.#socket?.send(JSON.stringify(message));
-    if (isListResult(message)) this.#listed?.();
-    if (isAnswer(message)) this.#forget(message.id);
+    if (this.#socket?.readyState === WebSocket.OPEN) this.#socket.send(JSON.stringify(message));
   }
 
-  /** Keeps the IDs of the calls that Wardrik still waits on. */
-  #follow(message: JSONRPCMessage): void {
-    if (!("method" in message)) return;
-    if (message.method === "tools/call" && "id" in message) this.#calls.add(message.id);
-    if (message.method === "notifications/cancelled") this.#forget(message.params?.["requestId"]);
-  }
-
-  #forget(id: unknown): void {
-    if (this.#calls.delete(id) && this.#calls.size === 0) this.#answered?.();
-  }
-
-  /** Resolves once the transport has sent an answer to every `tools/call` that Wardrik waits on. */
-  answered(): Promise<void> {
-    if (this.#calls.size === 0) return Promise.resolve();
-    return new Promise((resolve) => (this.#answered = resolve));
-  }
-
-  /** Resolves once the transport sends the next answer to a `tools/list`. */
-  nextList(): Promise<void> {
-    return new Promise((resolve) => (this.#listed = resolve));
-  }
-
-  /** Closes the socket and ends the transport at once, since a peer that has gone may never answer. */
-  async close(): Promise<void> {
+  /** Closes the socket and ends it at once, since a peer that has gone may never answer. */
+  close(): void {
     this.#socket?.close();
     this.#ended();
   }
@@ -538,12 +631,103 @@ class SocketTransport implements Transport {
   }
 }
 
-function isAnswer(message: JSONRPCMessage): message is JSONRPCMessage & { id: unknown } {
-  return "id" in message && ("result" in message || "error" in message);
-}
-
 function isListResult(message: JSONRPCMessage): boolean {
   return "result" in message && Array.isArray((message.result as { tools?: unknown }).tools);
+}
+
+function readFrame(data: string): JSONRPCMessage | undefined {
+  try {
+    return JSON.parse(data) as JSONRPCMessage;
+  } catch {
+    return undefined;
+  }
+}
+
+const env = (name: string): string | undefined =>
+  (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[name];
+
+const tolerance = 5 * 60;
+
+/** Imports each secret as an HMAC-SHA256 key. A `whsec_` secret is the base64 of the key. */
+function readKeys(secret: string | readonly string[] | undefined): Promise<webcrypto.CryptoKey[]> {
+  const secrets = typeof secret === "string" ? [secret] : [...(secret ?? [])];
+  if (secrets.length === 0) throw new TypeError("A worker secret is needed: pass secret, or set WARDRIK_WORKER_SECRET");
+
+  return Promise.all(
+    secrets.map((each) => {
+      const key = each.startsWith("whsec_") ? fromBase64(each.slice("whsec_".length)) : new TextEncoder().encode(each);
+      return crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    }),
+  );
+}
+
+/**
+ * Checks the request's Standard Webhooks signature: `webhook-signature` holds `v1,<base64>` for one
+ * or more keys, each the HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`. Returns why the
+ * request is refused, or `undefined` if a key signed it in the last five minutes.
+ */
+async function verify(headers: Headers, body: Uint8Array, keys: webcrypto.CryptoKey[], now: number): Promise<string | undefined> {
+  const id = headers.get("webhook-id");
+  const timestamp = headers.get("webhook-timestamp");
+  const signatures = headers.get("webhook-signature");
+  if (!id || !timestamp || !signatures) return "The request has no webhook-id, webhook-timestamp or webhook-signature header.";
+  if (!/^\d+$/.test(timestamp) || Math.abs(now - Number(timestamp)) > tolerance) {
+    return "The request's webhook-timestamp isn't within five minutes of now.";
+  }
+
+  const signed = concat(new TextEncoder().encode(`${id}.${timestamp}.`), body);
+  const sent = signatures
+    .split(" ")
+    .filter((each) => each.startsWith("v1,"))
+    .map((each) => readBase64(each.slice(3)))
+    .filter((each) => each !== undefined);
+
+  for (const key of keys) {
+    for (const signature of sent) {
+      if (await crypto.subtle.verify("HMAC", key, signature, signed)) return undefined;
+    }
+  }
+  return "The request's webhook-signature doesn't match its body with any of the worker's secrets.";
+}
+
+function concat(head: Uint8Array, tail: Uint8Array): Uint8Array<ArrayBuffer> {
+  const joined = new Uint8Array(head.length + tail.length);
+  joined.set(head);
+  joined.set(tail, head.length);
+  return joined;
+}
+
+function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(text);
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+function readBase64(text: string): Uint8Array<ArrayBuffer> | undefined {
+  try {
+    return fromBase64(text);
+  } catch {
+    return undefined;
+  }
+}
+
+type Read = { ok: true; message: JSONRPCMessage } | { ok: false; error: { code: number; message: string } };
+
+/** Parses the body as one JSON-RPC message, or says which JSON-RPC error refuses it. */
+function readMessage(body: Uint8Array): Read {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return { ok: false, error: { code: -32700, message: "Parse error" } };
+  }
+
+  const isMessage =
+    typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) && (parsed as { jsonrpc?: unknown }).jsonrpc === "2.0";
+  return isMessage ? { ok: true, message: parsed as JSONRPCMessage } : { ok: false, error: { code: -32600, message: "Invalid Request" } };
+}
+
+function reply(message: unknown, status: number): Response {
+  return new Response(JSON.stringify(message), { status, headers: { "content-type": "application/json" } });
 }
 
 function describeLimits(tool: ToolDefinition<any>): { _meta?: Record<string, number> } {

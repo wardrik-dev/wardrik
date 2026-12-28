@@ -18,7 +18,7 @@ URL = "/sdk/ruby"
 
 GROUPS = {
   "Client" => %w[Wardrik::Client Wardrik::Agent Wardrik::RunStream Wardrik::Reply Wardrik::EventStream Wardrik::Page Wardrik::Record],
-  "Tools and webhooks" => %w[Wardrik::Tool Wardrik::Callbacks Wardrik::Callbacks::ClassMethods Wardrik::ToolCall Wardrik::Parameter Wardrik::Configuration Wardrik::CLI Wardrik::Railtie Wardrik::Webhook],
+  "Tools and webhooks" => %w[Wardrik::Tool Wardrik::Callbacks Wardrik::Callbacks::ClassMethods Wardrik::ToolCall Wardrik::Parameter Wardrik::Configuration Wardrik::CLI Wardrik::Railtie Wardrik::Handler Wardrik::Webhook],
   "Testing tools" => %w[Wardrik::Testing Wardrik::Outcome Wardrik::TestHelper Wardrik::RSpec::Matchers Wardrik::RSpec::Matchers::OutcomeMatcher],
   "Operations" => :resources,
   "Errors" => :errors

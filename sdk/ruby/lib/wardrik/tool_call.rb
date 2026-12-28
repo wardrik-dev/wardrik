@@ -118,7 +118,8 @@ module Wardrik
       @labels |= [name.to_s]
     end
 
-    # Says whether the server stopped waiting for the call. A long tool can check it and stop.
+    # Says whether the server stopped waiting for the call. A long tool can check it and stop. It
+    # stays false for a call that comes through Wardrik::Handler.
     #
     # @return [Boolean]
     def cancelled? = @cancelled

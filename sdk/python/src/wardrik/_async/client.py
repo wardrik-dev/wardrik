@@ -10,6 +10,7 @@ from typing import Any, Self
 import httpx2
 
 from .. import types
+from .._handler import Handler
 from .._request import read_server
 from .._tools import TOOL, Function, Tool
 from .._worker import Worker
@@ -216,3 +217,23 @@ class AsyncWardrik(AsyncOperations):
         the calls that are running, then disconnects.
         """
         await self._worker.stop_async(timeout)
+
+    def handler(self, *, secret: str | Sequence[str] | None = None) -> Handler:
+        """Return an ASGI app that answers calls to the tools added with `tool`.
+
+            app.add_route("/wardrik/tools", wardrik.handler(), methods=["POST"])
+
+        Each call is one signed HTTP request from the server. Add the app with `add_route` at the
+        URL that the deployment's `workers:` setting names, because `app.mount` redirects the URL
+        without its trailing slash. Use it in place of `work` when the server can reach your app
+        and every tool answers within your HTTP timeout.
+
+        - `secret` is the secret that the server signs each request with, as `whsec_...`. Pass a
+          list while you rotate the secret: the app accepts a request that any of them signed. It
+          defaults to `WARDRIK_WORKER_SECRET`.
+
+        The app refuses a request that isn't signed, or was signed more than five minutes ago, with
+        `401`. A synchronous tool runs in a thread. A tool's `context.cancelled` is never set: if
+        the server stops waiting, it closes the connection. Raises a `ValueError` without a secret.
+        """
+        return Handler(self._worker, secret)
