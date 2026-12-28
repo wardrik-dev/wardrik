@@ -112,6 +112,16 @@ defmodule WardrikDaemon.Authenticator do
     end
   end
 
+  @doc """
+  Returns the scope of a tool worker at a URL. A token with `subject` gets the same scope when it
+  opens the workers' socket. An `app:` worker's actor is `{:app, name}`. See
+  `WardrikDaemon.Config.Workers`.
+  """
+  @spec worker_scope(Wardrik.Store.t(), atom(), String.t(), String.t()) ::
+          {:ok, Wardrik.Scope.t()} | {:error, Error.t()}
+  def worker_scope(store, wardrik, subject, name),
+    do: scope(store, wardrik, %{subject: subject, id: name, groups: []}, [], ["v1", "workers"])
+
   defp scope(_store, wardrik, %{subject: "user:" <> id, groups: groups}, [], _path),
     do: {:ok, Wardrik.as(wardrik, %Principal{id: id, attributes: %{groups: groups}})}
 

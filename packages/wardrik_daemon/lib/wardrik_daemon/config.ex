@@ -14,6 +14,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Config.Rest
   alias WardrikDaemon.Config.Runners
   alias WardrikDaemon.Config.Sources
+  alias WardrikDaemon.Config.Workers
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.EventWebhook
   alias WardrikDaemon.SavedConfig
@@ -139,6 +140,20 @@ defmodule WardrikDaemon.Config do
               type: {:map, :string, :any},
               default: %{},
               doc: "Coding agents agents may call. See `WardrikDaemon.Config.Harnesses`."
+            ],
+            workers: [
+              type: {:map, :string, :any},
+              default: %{},
+              doc: "Tool workers that an app serves at a URL. See `WardrikDaemon.Config.Workers`."
+            ],
+            http_hosts: [
+              type: {:list, :string},
+              default: [],
+              doc: """
+              Hosts that a worker's URL may reach over plain `http`, beyond private addresses and
+              cluster services, such as `[tools.internal, "*.corp.example"]`. See
+              `Wardrik.HTTPHosts`.
+              """
             ],
             rest: [
               type: {:map, :string, :any},
@@ -415,6 +430,8 @@ defmodule WardrikDaemon.Config do
   @bootstrap ~w(vault http storage cluster)
   @later ~w(tools tokens ssh)
 
+  # The struct holds one field for each top-level key of config.yaml.
+  # credo:disable-for-next-line Credo.Check.Warning.StructFieldAmount
   defstruct name: @name,
             org: "default",
             orgs: %{},
@@ -429,6 +446,8 @@ defmodule WardrikDaemon.Config do
             gateway: [],
             mcp: [],
             harnesses: [],
+            workers: [],
+            http_hosts: [],
             rest: [],
             checkouts: [],
             computers: Computers.none(),
@@ -464,6 +483,8 @@ defmodule WardrikDaemon.Config do
           gateway: keyword(),
           mcp: keyword(),
           harnesses: [{String.t(), keyword()}],
+          workers: [{String.t(), Workers.entry()}],
+          http_hosts: [String.t()],
           rest: [{String.t(), Rest.t()}],
           checkouts: [{String.t(), keyword()}],
           computers: Computers.t(),
@@ -690,6 +711,7 @@ defmodule WardrikDaemon.Config do
 
     with {:ok, mcp} <- MCP.read(opts[:mcp]),
          {:ok, harnesses} <- Harnesses.read(opts[:harnesses]),
+         {:ok, workers} <- Workers.read(opts[:workers], org, opts[:http_hosts]),
          {:ok, rest} <- Rest.read(opts[:rest]),
          {:ok, checkouts} <- Harnesses.checkouts(opts[:checkouts]),
          {:ok, media} <- Media.read(opts[:media]),
@@ -735,6 +757,8 @@ defmodule WardrikDaemon.Config do
         gateway: gateway,
         mcp: mcp,
         harnesses: harnesses,
+        workers: workers,
+        http_hosts: opts[:http_hosts],
         rest: rest,
         checkouts: checkouts,
         computers: computers,

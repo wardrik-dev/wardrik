@@ -152,6 +152,8 @@ defmodule WardrikDaemon.Running do
           store: store,
           vault_keys: keys,
           mcp: config.mcp,
+          workers: build_workers(config, name, daemon),
+          http_hosts: config.http_hosts,
           channels:
             config.channels
             |> link_dashboard(Config.chat_url(config))
@@ -254,6 +256,25 @@ defmodule WardrikDaemon.Running do
     ]
 
     Supervisor.init(children, strategy: :one_for_one)
+  end
+
+  defp build_workers(config, name, store) do
+    for {worker, opts} <- config.workers do
+      actor = "workers/" <> worker
+      {:ok, scope} = WardrikDaemon.Authenticator.worker_scope(store, name, opts[:subject], actor)
+      secrets = Enum.map(opts[:secrets], &{:secret, &1})
+
+      # reach:disable-next-line unsafe_atom_creation -- a worker name is an option key, one per worker config.yaml names
+      key = String.to_atom(worker)
+
+      {key,
+       [
+         url: opts[:url],
+         secret: secrets,
+         scope: scope,
+         authenticator: {WardrikDaemon.Authenticator, store}
+       ]}
+    end
   end
 
   defp build_broker_servers(%{wardrik: wardrik}, name) do

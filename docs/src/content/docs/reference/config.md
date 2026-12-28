@@ -73,6 +73,8 @@ notify:
 | [`defaults`](#defaults) | `{}` | default values for keys a definition omits |
 | [`models`](#models) | `{}` | prices, call options and the gateway for models |
 | [`mcp`](#mcp) | `{}` | MCP servers |
+| [`workers`](#workers) | `{}` | tool workers that your app serves at a URL |
+| [`http_hosts`](#http_hosts) | `[]` | hosts that a worker's URL may reach over plain `http` |
 | [`harnesses`](#harnesses) | `{}` | coding agents over ACP |
 | [`computers`, `sprites`, `kubernetes`](#computers) | `{}` | computers that agents work in, and where they run |
 | [`runners`](#runners) | `{}` | where the `run:` steps of workflows run |
@@ -274,6 +276,64 @@ mcp:
 
 Agents reference a server's tools as `github/*`. Orgs and users add their own with
 [`wardrik server save`](/reference/cli/#mcp-servers-notify-targets-and-oauth-apps).
+
+## workers
+
+```yaml
+workers:
+  shop:
+    url: https://shop.example.com/wardrik/tools
+    secret: SHOP_WORKER_SECRET
+    subject: app:shop-customers
+```
+
+| Key | Description |
+| --- | --- |
+| `url` | where your app serves its tools; `https`, or `http` at a host that [`http_hosts`](#http_hosts) allows |
+| `secret` | the name of the vault secret that signs each request, not its value; a list of two names while one rotates, such as `[SHOP_NEW, SHOP_OLD]` |
+| `subject` | who the worker is, in a token's subject format: `app:ORG` or `user:ORG/@NAME`; default: `app:` and the deployment's `org` |
+
+- The daemon posts each tool call to `url` as one signed request. See
+  [Tools over HTTP](/build/http-workers/).
+- Seal the secret with `wardrik vault put SHOP_WORKER_SECRET --for signing_secret`.
+- The worker serves the agents that a token with `subject` may serve. By default, the worker serves
+  the agents of every person in the deployment's org. A `user:` subject serves the agents that a
+  binding lets that user `serve`.
+- Agents reference the tools as `workers/*`.
+- `wardrik reload` reads `workers` again and lists each worker's tools again. You can't add a
+  worker while the daemon runs any other way: the setting is in `config.yaml` alone, because the
+  worker's URL and secret are trusted settings that only the file declares.
+- `wardrik doctor` lists each worker's tools.
+
+## http_hosts
+
+```yaml
+http_hosts: [tools.internal, "*.corp.example"]
+```
+
+A worker's `url` may use plain `http` without this key in three cases:
+
+1. The host is `localhost`, or ends in `.svc` or `.cluster.local`. Services in the same Kubernetes
+   cluster have names that end this way.
+2. The host is a private or loopback address: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
+   `127.0.0.0/8`, `::1` or `fc00::/7`.
+3. The host resolves only to such addresses when the daemon reads `config.yaml`.
+
+`http_hosts` allows `http` at more hosts. Each entry is a host, such as `tools.internal`, or a
+host that starts with `*.`, such as `*.corp.example`. The entry `*.corp.example` matches every
+host that ends in `.corp.example` but not `corp.example` itself. Quote an entry that starts with
+`*`.
+
+You can't use `http` at any other host. The daemon refuses to start, or a reload keeps the running
+configuration, with a message that names the host to add to `http_hosts`. To succeed, serve the
+tools over `https`, or add the host.
+
+The setting has three entry points:
+
+- In `config.yaml`, the `http_hosts` key.
+- In Elixir, the `:http_hosts` option of `Wardrik.start_link/1`, a list of the same patterns.
+- While the daemon runs, edit `config.yaml` and run `wardrik reload`. A changed `config.yaml`
+  restarts what runs, and the new list applies from then on.
 
 ## harnesses
 
