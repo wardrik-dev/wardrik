@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.4 (2026-12-28)
+
 - `workflows_secrets`, which says whether each secret that a workflow reads is found.
 
 ## 0.1.3 (2026-12-28)

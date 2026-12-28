@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.30 (2026-12-28)
+
 - The Workflows, Policies, Knowledge and settings pages list every owner's items in sections, the
   signed-in person ("Me") first, then the orgs, then the whole deployment, each with who can use
   its items. The owner menu is gone from those pages: a new item has a "Save for" menu. An owner

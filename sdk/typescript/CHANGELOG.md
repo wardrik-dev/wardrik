@@ -2,9 +2,12 @@
 
 ## Unreleased
 
+## 0.1.34 (2026-12-28)
+
 - `WorkflowEntry` has `jobs`, and a workflow run's job has `if`.
 - `WorkflowRun` has `title`.
 - `WorkflowSecrets`, what `workflows.secrets` answers.
+- `ConfigInput`'s `agents` has `max`, the most agents the deployment can define.
 
 ## 0.1.33 (2026-12-28)
 

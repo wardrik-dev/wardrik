@@ -4499,9 +4499,13 @@ export interface ConfigInput {
    */
   name?: string;
   /**
-   * How much each node takes on.
+   * How many agents the deployment can define, and how much each node takes on.
    */
   agents?: {
+    /**
+     * The most agents the deployment can define. No limit unless set.
+     */
+    max?: number;
     /**
      * The most agents and conversations a node runs at once. No limit unless set.
      */
