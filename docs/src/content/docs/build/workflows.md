@@ -161,6 +161,7 @@ shows one job of a workflow's `jobs`, and needs a runner named `app`:
 | `description` | What the workflow does, for people. |
 | `env` | Environment variables for every `run:` step. |
 | `on` | `workflow_dispatch` with its `inputs`, `schedule` and `webhook`. You can always start a run by hand. See [Start runs on a schedule or a webhook](#start-runs-on-a-schedule-or-a-webhook). |
+| `run-name` | The title of each run, such as `Fix ${{ event.data.issue.shortId }}`. It may read `inputs`, `event` and `run`. Without it, each run's title is the workflow's name. |
 | `concurrency` | A group whose runs run one at a time, or a map with `group` and `cancel-in-progress`. See [Run one at a time](#run-one-at-a-time). |
 | `jobs` | The jobs, by ID. An ID starts with a letter or `_`, and contains only letters, digits, `_` and `-`. |
 

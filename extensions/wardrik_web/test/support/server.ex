@@ -857,6 +857,7 @@ defmodule WardrikWeb.Test.Server do
 
     %{
       "id" => id,
+      "title" => "Fix issue 42",
       "owner" => owner,
       "workflow" => "fix-issue",
       "status" => status,

@@ -96,6 +96,7 @@ defmodule Wardrik.Operations.WorkflowRuns do
   defp summarize(%Run{} = run) do
     %{
       "id" => run.id,
+      "title" => run.title,
       "owner" => run.owner,
       "workflow" => run.workflow.name,
       "status" => Atom.to_string(run.status),

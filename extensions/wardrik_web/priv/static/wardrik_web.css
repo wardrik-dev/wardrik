@@ -975,3 +975,9 @@ table.list td.schedule .tag { margin-right: 6px; }
 
 time .zone { display: none; }
 time.away .zone { display: inline; }
+
+.run-page { display: flex; flex-direction: column; gap: 12px; }
+.run-page h2 { margin: 0; font-size: 20px; }
+.run-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 12px 16px; }
+.run-summary > div { display: flex; flex-direction: column; gap: 4px; }
+.run-summary .actions { margin-left: auto; flex-direction: row; }

@@ -276,6 +276,7 @@ defmodule Wardrik.CorpusTest do
     run =
       "wfr_1"
       |> Run.new(
+        title: workflow.name,
         workflow: workflow,
         source: fields,
         owner: "acme",

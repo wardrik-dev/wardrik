@@ -4,6 +4,7 @@
 
 - `workflow_entry` has `jobs`: each job's `id`, `name`, `needs`, `if`, `send_back` and steps. A
   `workflow_run` job has `if`. `Wardrik.WorkflowEntry` has `:jobs`.
+- `workflow_run` has a required `title`. `Wardrik.WorkflowRun` has `:title`.
 
 ## 0.1.26 (2026-12-28)
 

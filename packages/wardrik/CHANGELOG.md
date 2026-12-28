@@ -5,6 +5,10 @@
 - `workflows.get`, `workflows.list` and `workflows.put` give the workflow's `jobs`, in the shape
   that a run's jobs have before the run adds its state. A run's jobs add `if`, each job's
   condition.
+- A workflow takes `run-name`, the title of each run, which may read `inputs`, `event` and `run`,
+  such as `Fix ${{ event.data.issue.shortId }}`. Every run has a `title`: what `run-name` wrote
+  as the run started, or the workflow's name. A run whose `run-name` writes nothing doesn't
+  start.
 
 ## 0.1.30 (2026-12-28)
 

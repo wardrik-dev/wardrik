@@ -8,6 +8,9 @@
   reach the Wardrik at.
 - A send-back's label says how many times the job may run, until the run sends work back. A job
   that waits has a grey dot.
+- A workflow run opens on a view of its own, titled with the run's title, with a row that says who
+  or what started it, its status, how long it took and its ID. The runs list shows each run's
+  title.
 
 ## 0.1.29 (2026-12-28)
 

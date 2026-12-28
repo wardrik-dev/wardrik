@@ -97,7 +97,7 @@ defmodule WardrikWeb.WorkflowsTest do
 
     assert html =~ "The issue to fix."
     assert has_element?(view, "select[name='inputs[level]'] option[selected]", "low")
-    assert has_element?(view, "#workflow-runs", "wfr_1")
+    assert has_element?(view, "#workflow-runs", "Fix issue 42")
 
     view
     |> form("#workflow-run", %{"inputs" => %{"issue" => "42", "level" => "high"}})
@@ -114,6 +114,24 @@ defmodule WardrikWeb.WorkflowsTest do
 
     assert {"workflow_runs.cancel", %{"run" => "wfr_new"}} = find_ask("workflow_runs.cancel")
     assert has_element?(view, "#workflow-run-detail .pill", "cancelled")
+  end
+
+  test "shows a run on a page of its own, titled with the run's title", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue&run=wfr_1")
+
+    assert has_element?(view, "#run-title", "Fix issue 42")
+    assert has_element?(view, "#run-summary", "Started by")
+    assert has_element?(view, "#run-summary code", "wfr_1")
+    refute has_element?(view, "#workflow-form")
+    refute has_element?(view, "#workflow-run")
+
+    view
+    |> element("#run-back")
+    |> render_click()
+
+    assert_patch(view, "/ops/workflows?owner=acme&workflow=fix-issue")
+    assert has_element?(view, "#workflow-form")
+    refute has_element?(view, "#run-title")
   end
 
   test "shows a failed run's jobs and logs, runs failed jobs again, and tells the assistant", %{
@@ -155,7 +173,7 @@ defmodule WardrikWeb.WorkflowsTest do
 
     await_feed(view)
     assert render(view) =~ "success"
-    assert has_element?(view, "#workflow-run-detail header .pill", "success")
+    assert has_element?(view, "#run-summary .pill", "success")
     assert has_element?(view, ".run-node.success", "test")
 
     assert {"workflow_runs.get", %{"owner" => "acme", "run" => "wfr_live"}} in Server.list_streams()

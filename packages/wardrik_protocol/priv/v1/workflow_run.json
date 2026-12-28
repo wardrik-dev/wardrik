@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": [
     "id",
+    "title",
     "owner",
     "workflow",
     "status",
@@ -17,6 +18,10 @@
   "properties": {
     "id": {
       "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "description": "The run's title, for people: what the workflow's run-name writes as the run starts, or the workflow's name."
     },
     "owner": {
       "type": "string",
@@ -407,6 +412,7 @@
   "examples": [
     {
       "id": "wfr_01JF8X5RQ2",
+      "title": "fix-issue",
       "owner": "acme",
       "workflow": "fix-issue",
       "status": "success",

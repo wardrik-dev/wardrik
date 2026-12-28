@@ -23,9 +23,21 @@ defmodule Wardrik.Workflows.Run do
   alias Wardrik.Workflows.JobRun
   alias Wardrik.Workflows.StepRun
 
-  @enforce_keys [:id, :workflow, :source, :owner, :principal, :inputs, :event, :jobs, :started_at]
+  @enforce_keys [
+    :id,
+    :title,
+    :workflow,
+    :source,
+    :owner,
+    :principal,
+    :inputs,
+    :event,
+    :jobs,
+    :started_at
+  ]
   defstruct [
     :id,
+    :title,
     :workflow,
     :source,
     :owner,
@@ -45,6 +57,7 @@ defmodule Wardrik.Workflows.Run do
 
   @type t() :: %__MODULE__{
           id: String.t(),
+          title: String.t(),
           status: status(),
           workflow: Workflow.t(),
           source: map(),
@@ -66,6 +79,7 @@ defmodule Wardrik.Workflows.Run do
   ## Options
 
     * `:workflow` - required. The workflow, and `:source`, the fields it was read from.
+    * `:title` - required. The run's title, which `Wardrik.Workflow.write_title/2` writes.
     * `:owner` - required. Who keeps the workflow, and so the run.
     * `:principal` - required. Whom the run acts for.
     * `:inputs` - required. The run's inputs, which `Wardrik.Workflow.read_inputs/2` returns.
@@ -81,6 +95,7 @@ defmodule Wardrik.Workflows.Run do
 
     %__MODULE__{
       id: id,
+      title: Keyword.fetch!(opts, :title),
       workflow: workflow,
       source: Keyword.fetch!(opts, :source),
       owner: Keyword.fetch!(opts, :owner),
