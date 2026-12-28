@@ -213,7 +213,13 @@ defmodule WardrikWeb.Router do
     opts = NimbleOptions.validate!(opts, @schema)
     {name, opts} = Keyword.pop!(opts, :live_session)
     {hooks, opts} = Keyword.pop!(opts, :on_mount)
-    opts = Keyword.update!(opts, :settings, &Map.new/1)
+    opts = Keyword.update!(opts, :settings, &build_settings/1)
     {name, hooks, struct!(WardrikWeb.Dashboard, [prefix: prefix] ++ opts)}
+  end
+
+  defp build_settings(settings) do
+    settings
+    |> Map.new()
+    |> Map.replace_lazy(:workflows, &WardrikWeb.WorkflowsAdapter.wrap/1)
   end
 end
