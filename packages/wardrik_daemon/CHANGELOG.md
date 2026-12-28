@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `wardrik doctor` and the dashboard's checks accept an agent whose `model` names one of
+  `models.endpoints` in `config.yaml`. Before, they said that the name isn't a model or an endpoint,
+  although the agent ran.
+
 ## 0.1.47 (2026-12-28)
 
 - The dashboard's pages that group items show the groups as sections of one card, and a person can
