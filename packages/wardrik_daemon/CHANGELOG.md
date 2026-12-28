@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The `coding` policy that `wardrik init` writes lets a worker send Claude Code a task without asking a
+  person. Claude Code's edits and commands still ask. `wardrik init` doesn't change a
+  `policies/coding.yaml` that you already have. To get the same behavior, add `allow: [claude]` to it.
+
 ## 0.1.45 (2026-12-28)
 
 - The dashboard's Workflows page opens while a host still runs the previous release of the daemon,
