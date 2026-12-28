@@ -32,6 +32,16 @@ defmodule Wardrik.EventLog.Log do
   event with its `sequence`.
 
       Wardrik.EventLog.Log.append(store, {"agt_1", nil}, event, heads: heads, search: search)
+
+  The table `:heads` keeps the log's head once it is loaded, so every writer on this node finds
+  it. Each write is one of these cases:
+
+  1. If the store already holds the number, another writer on this node or another took it. The
+     write moves the head up to the log's last sequence number in the store, unless the head is
+     already past it because other writers on this node hold the numbers between. Then the write
+     takes the next number and tries again.
+  2. If the store fails the write, the write gives the number back when no other writer on this
+     node took a number after it, and returns the error.
   """
   @spec append(Wardrik.Store.t(), Wardrik.EventLog.log(), CloudEvent.t(),
           heads: :ets.table(),
@@ -206,16 +216,32 @@ defmodule Wardrik.EventLog.Log do
           {:ok, sequenced}
 
         {:error, reason} ->
-          :ets.delete(heads, head_key(store, log))
-          retry(reason, store, ends, log, event)
+          retry(reason, store, ends, {log, sequence}, event)
       end
     end
   end
 
-  # A conflict means another writer, on this node or another, took the sequence number, so the
-  # log moved on. Count from the log again and write at the next one.
-  defp retry(:conflict, store, ends, log, event), do: handle_append(store, ends, log, event)
-  defp retry(reason, _store, _ends, _log, _event), do: {:error, reason}
+  defp retry(:conflict, store, {heads, search} = ends, {log, _sequence}, event) do
+    :ok = advance_head(heads, head_key(store, log), search.last(store, log, heads))
+    handle_append(store, ends, log, event)
+  end
+
+  defp retry(reason, store, {heads, _search}, {log, sequence}, _event) do
+    :ok = give_back(heads, head_key(store, log), sequence)
+    {:error, reason}
+  end
+
+  defp advance_head(heads, key, last) do
+    advanced = {{{:const, key}, last}}
+    _replaced = :ets.select_replace(heads, [{{key, :"$1"}, [{:<, :"$1", last}], [advanced]}])
+    :ok
+  end
+
+  defp give_back(heads, key, sequence) do
+    given = {{{:const, key}, sequence - 1}}
+    _replaced = :ets.select_replace(heads, [{{key, sequence}, [], [given]}])
+    :ok
+  end
 
   defp next(store, {heads, _search} = ends, log) do
     with :ok <- handle_load(store, ends, log),
