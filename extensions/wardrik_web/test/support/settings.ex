@@ -205,3 +205,9 @@ defmodule WardrikWeb.Test.KnowledgeOwners do
   @impl true
   def owners(_scope, _opts), do: ["acme", "globex"]
 end
+
+defmodule WardrikWeb.Test.PathWorkflowOwners do
+  @moduledoc false
+
+  def owners(_scope, _opts), do: ["acme"]
+end

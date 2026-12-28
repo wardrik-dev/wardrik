@@ -9,8 +9,11 @@
   under the whole deployment. The router's new `:owner_names` option names each org.
 - The Workflows page draws a workflow's jobs as a graph before any run, with each job's steps and
   its `if` condition. A workflow with a webhook shows the webhook's URL with a Copy button.
-  `WardrikWeb.Workflows` has a new required callback, `base_url/2`, the address that services
-  reach the Wardrik at.
+  `WardrikWeb.Workflows` has a new callback, `base_url/2`, the address that services reach the
+  Wardrik at.
+- Deprecated: A `WardrikWeb.Workflows` module without `base_url/2` still works, and the Workflows
+  page shows each webhook's path without an address. The router logs a warning when it compiles.
+  Define `base_url/2` to show the whole URL. A later 0.x release requires `base_url/2`.
 - A send-back's label says how many times the job may run, until the run sends work back. A job
   that waits has a grey dot.
 - A workflow run opens on a view of its own, titled with the run's title, with a row that says who
