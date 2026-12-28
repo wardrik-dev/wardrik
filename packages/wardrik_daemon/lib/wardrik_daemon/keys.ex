@@ -8,7 +8,7 @@ defmodule WardrikDaemon.Keys do
   another owner lets it use, as `WardrikDaemon.Authorizer` allows `secret.use` (its org's), else
   the deployment's, with `config.yaml`'s `deployment_keys: true` (the default).
 
-  Where none holds it, the library reads the environment, as ReqLLM does.
+  Where none holds it, the library reads the environment.
 
   ## Options
 

@@ -7,8 +7,9 @@ defmodule Wardrik.Declarations do
     * The API can't change or forget a declared agent. Only the declarations define the agent,
       in a scope whose actor is `{:declaration, name}`, for example
       `{:declaration, "agents/triage.md"}`. The audit lists that actor in `assumed_by`.
-    * The API can still send the agent messages and change its triggers, as the agent itself does
-      with `self_schedule`. The declarations set the agent's triggers again when they define it.
+    * The API can still send the agent messages and change its triggers. The agent can change its
+      own triggers with `self_schedule`. The declarations set the agent's triggers again when they
+      define it.
     * `Wardrik.Deployment.reload/2` reloads declarations first.
   """
 

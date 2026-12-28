@@ -12,7 +12,7 @@ defmodule WardrikComputer.Devcontainer do
     * `postCreateCommand` becomes its `:setup`. A string is one command. A list is one command and
       its arguments. An object's values are commands, in the order the file lists them.
 
-  Comments and trailing commas are allowed, as in the files that editors write. Other keys, such as
+  Comments and trailing commas are allowed. Other keys, such as
   `features` and `forwardPorts`, are left out. A template's setup runs before any repository is in
   the computer, so a `postCreateCommand` that needs the repository's files fails there.
   """

@@ -180,7 +180,7 @@ defmodule WardrikWeb.SettingPage do
         any: ["How do I add an API key?"]
       },
       lead:
-        "Secrets, like API keys, that agents and MCP servers use. Their values are never shown."
+        "Secrets, such as API keys, that agents and MCP servers use. Their values are never shown."
     },
     %{
       key: :oauth_apps,

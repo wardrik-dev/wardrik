@@ -3,7 +3,7 @@ defmodule Wardrik.Event do
   One event, as a CloudEvent.
 
   `type` is like `"wardrik.run.completed"`, and `data` follows the protocol's schema for that type.
-  An app's own event has its own type, like `"my_app.refund.issued"`, and its own `data`. See
+  An app's own event has its own type, such as `"my_app.refund.issued"`, and its own `data`. See
   `Wardrik.record_event/3`.
 
   `agent` and `conversation` name the log the event is in. `conversation` is `nil` for the agent's

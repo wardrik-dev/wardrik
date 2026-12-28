@@ -91,7 +91,7 @@ defmodule Wardrik.EventLog.Encoder.Value do
 
   A value over 64 KiB keeps its shape: each string longer than 60 KiB is cut, then each longer than
   32 KiB, 8 KiB, 2 KiB and 512 bytes, until the value fits. Short fields are kept whole. When even
-  that doesn't fit, as with a very long list, the value becomes its JSON cut to 64 KiB. Either
+  that doesn't fit, such as a very long list, the value becomes its JSON cut to 64 KiB. Either
   way, `"truncated"` is set.
   """
   @spec put_capped(map(), String.t(), term()) :: map()

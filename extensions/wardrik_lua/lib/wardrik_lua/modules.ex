@@ -65,10 +65,11 @@ defmodule WardrikLua.Modules do
   defp path(name) do
     if Regex.match?(@name, name),
       do: {:ok, String.replace(name, ".", "/") <> ".lua"},
-      else: {:error, "#{name} isn't a module name, which is words joined by dots, as lib.csv"}
+      else:
+        {:error, "#{name} isn't a module name, which is words joined by dots, such as lib.csv"}
   end
 
-  # A module that returns nothing loads as `true`, as in Lua.
+  # A module that returns nothing loads as `true`.
   defp module_value([]), do: true
   defp module_value([nil | _rest]), do: true
   defp module_value([value | _rest]), do: Lua.VM.Display.unwrap(value)

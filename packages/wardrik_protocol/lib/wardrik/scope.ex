@@ -17,7 +17,7 @@ defmodule Wardrik.Scope do
     * `:principal` - the `Wardrik.Principal` it runs for.
     * `:actor` - who acts for the principal, or `nil`: `{:agent, id}`, `{:channel, name}`,
       `{:app, token_id}`, or `{:declaration, name}` for an agent file. See `Wardrik.Declarations`.
-    * `:context` - facts for the authorizer, like a channel's `:asked_by`. `%{}` unless set.
+    * `:context` - facts for the authorizer, such as a channel's `:asked_by`. `%{}` unless set.
       `:acts_for`, a person's ID, lets the scope read and write that person's private
       conversations, and makes a conversation it starts private to them. Only your code sets it.
       See `Wardrik.Operations.Privacy`.

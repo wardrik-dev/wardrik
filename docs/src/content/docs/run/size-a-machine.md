@@ -194,8 +194,8 @@ HTTP. The measurements use two kinds:
   messages. One process sends about 2 messages a second.
 
 For your own app, compare its messages and timeline reads with these two. An app that reads the
-timeline a page at a time, as [Read history a page at a time](#read-history-a-page-at-a-time)
-describes, serves more processes than the chatty row shows.
+timeline a page at a time serves more processes than the chatty row shows.
+[Read history a page at a time](#read-history-a-page-at-a-time) describes how.
 
 ### Clusters
 

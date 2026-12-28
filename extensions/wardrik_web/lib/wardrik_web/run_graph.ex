@@ -101,7 +101,7 @@ defmodule WardrikWeb.RunGraph do
     (failed || running || List.last(jobs))["id"]
   end
 
-  @doc "Returns how long a job ran, or has run until `now`, as `12s`, `4m 05s` or `1h 02m`."
+  @doc "Returns how long a job ran, or has run until `now`, such as `12s`, `4m 05s` or `1h 02m`."
   @spec last(map(), DateTime.t()) :: String.t()
   def last(%{"started_at" => nil}, _now), do: ""
 

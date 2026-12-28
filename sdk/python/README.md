@@ -149,7 +149,7 @@ threading.Thread(target=wardrik.work, daemon=True).start()
 - If a dropped connection interrupts a call, Wardrik runs the call again only if the tool is
   `idempotent` or `read_only`.
 - Wardrik waits 60 seconds for an answer. Set `timeout`, in seconds, on a tool that takes longer.
-- To describe an argument, annotate it with Pydantic's `Field`, as in
+- To describe an argument, annotate it with Pydantic's `Field`, such as
   `Annotated[str, Field(description="The order's number.")]`.
 
 A parameter annotated with `ToolContext` gets the call's context:
@@ -173,7 +173,7 @@ def refund_order(number: str, context: ToolContext) -> str:
   thread, so a long function that isn't `async` should check it.
 - `context.id` is the call's ID, `context.conversation` its conversation, and `context.user` the
   person or principal the call acts for.
-- `context.metadata` is the `metadata` your app attached to the message that started the run, as in
+- `context.metadata` is the `metadata` your app attached to the message that started the run, such as
   `agent.ask(content="Refund order A1.", metadata={"account": "acct_7"})`.
 - A tool's results are trusted. Pass `open_world=True` to `tool` for a tool whose results always hold
   content from strangers, such as web pages, and call `context.label("outside")` on a result that
@@ -280,7 +280,7 @@ such as `wardrik.conversations.list(agent="agt_...")`.
 - Values in the path come first, and the rest are keywords.
 - `wardrik.run("agent.ask", agent="agt_...", content="Hi")` runs any operation by its ID.
 - A response with one field returns that field, so `interrupts.list` returns the list.
-- For a field whose name is a Python keyword, pass a dictionary, as in
+- For a field whose name is a Python keyword, pass a dictionary, such as
   `wardrik.agents.create("default", name="copy", **{"from": "agt_..."})`.
 - `wardrik.types` has the type of every input, response and event.
 

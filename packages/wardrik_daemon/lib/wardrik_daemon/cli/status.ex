@@ -156,7 +156,7 @@ defmodule WardrikDaemon.CLI.Status do
 
   @doc """
   Draws the line a last time as how the turn went at `now`, and leaves it there, once what was
-  written above it is out. `outcome` is `:done`, `:waiting` or `{:failed, what}`, as
+  written above it is out. `outcome` is `:done`, `:waiting` or `{:failed, what}`, such as
   `{:failed, "cancelled"}`.
   """
   @spec finish(t(), :done | :waiting | {:failed, String.t()}, integer()) :: t()

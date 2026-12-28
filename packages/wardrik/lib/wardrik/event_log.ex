@@ -31,7 +31,7 @@ defmodule Wardrik.EventLog do
   If the store fails to keep an event, the event log tries again up to three times, after waits
   that double from about a second up to four seconds, as the `:retries` option says. If the last
   try fails too, the event log logs an error and still sends the event to the
-  processes that follow the log, without a sequence number, as it sends message deltas. A stream
+  processes that follow the log, without a sequence number. A stream
   that waits for the end of a run therefore still ends. A later read of the log doesn't have the
   event.
 
@@ -153,7 +153,7 @@ defmodule Wardrik.EventLog do
   def covers?(_resource, _log), do: false
 
   @doc """
-  Writes `{type, subject, data}` to an agent's log, like the agent's own events.
+  Writes `{type, subject, data}` to an agent's log, beside the agent's own events.
 
       data = %{"trigger" => %{"name" => "daily"}, "status" => "asked"}
       :ok = Wardrik.EventLog.append(MyApp.Events, "agt_1", {"trigger.fired", "triggers/daily", data})
@@ -300,7 +300,7 @@ defmodule Wardrik.EventLog do
         save(Wardrik.EventLog.Cursor.encode(cursor))
       end)
 
-    * New events include live ones, like `wardrik.message.delta`.
+    * New events include live ones, such as `wardrik.message.delta`.
     * No event is skipped or repeated.
     * Returns `{:error, :invalid_cursor}` for a bad `:after`.
 

@@ -17,7 +17,7 @@ defmodule Wardrik.Workflow.Call do
       it. The agent makes the call itself, without its model, with its own tools, accounts and
       policy. See `WardrikCore.ask/3`.
     * The agent's policy decides the call. A call that a rule of the policy allows runs. A call
-      that no rule allows waits for a person to approve it, as the policy's other asks do, so a
+      that no rule allows waits for a person to approve it, so a
       workflow never runs a tool that nobody allowed. The run waits while the call does, within
       the step's timeout. A refused call fails the step.
     * Each value under `with` may hold expressions. A value that is one expression and nothing

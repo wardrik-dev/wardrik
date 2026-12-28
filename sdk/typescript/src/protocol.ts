@@ -4318,7 +4318,7 @@ export interface TokenInput {
  */
 export interface PasswordInput {
   /**
-   * The password. It can't start with wdk_, as tokens do. Use a long random one, because it gives full access.
+   * The password. It can't start with wdk_, because tokens start with it. Use a long random one, because it gives full access.
    */
   password: string;
 }

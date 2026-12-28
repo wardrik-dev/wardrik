@@ -3,8 +3,9 @@
 require "wardrik"
 
 module Wardrik
-  # Calls a tool in a test, as the deployment would, without a connection. Its hooks and
-  # Tool.rescue_from handlers run. An exception that no handler catches reaches the test.
+  # Calls a tool in a test without a connection. The call takes the same steps as a call from the
+  # deployment. Its hooks and Tool.rescue_from handlers run. An exception that no handler catches
+  # reaches the test.
   #
   #   outcome = call_tool(RefundTool, order_id: "A1", amount: 600)
   #   outcome.confirm?  # => true

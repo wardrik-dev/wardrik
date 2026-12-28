@@ -30,7 +30,7 @@ defmodule WardrikACP do
     * Each permission request from the coding agent runs through the agent's middleware as a tool
       call named `claude__execute`, `claude__edit`, and so on, by ACP tool kind. Its arguments
       are the request's `rawInput`.
-    * A request that parks parks the call. Answer it by the call's ID, as for any tool call.
+    * A request that parks parks the call. Answer it by the call's ID.
     * The answer lists the branch, its commits, and the coding agent's last message. Work
       without a checkout lists its directory in place of the branch and commits.
     * Harness options are in `WardrikACP.Harness`.

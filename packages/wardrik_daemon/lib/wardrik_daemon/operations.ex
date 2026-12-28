@@ -7,7 +7,8 @@ defmodule WardrikDaemon.Operations do
       {:ok, %{"tokens" => _tokens}} = WardrikDaemon.Operations.run(operations, "tokens.list", %{})
 
   Each takes one input: its path and query parameters and its body, together. It's checked
-  against the operation's schema, then the caller is checked, as each route's description says.
+  against the operation's schema, then the caller is checked. Each route's description says what
+  the caller needs.
   """
 
   alias Wardrik.Error

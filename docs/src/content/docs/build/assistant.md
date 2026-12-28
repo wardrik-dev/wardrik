@@ -89,9 +89,9 @@ assistant asks for a secret before it adds the server, target or app that uses i
 The assistant removes policies, servers, notify targets, OAuth apps, computers, APIs and chat apps,
 and stops, clears and forgets the org's agents, each once you approve it. A `config.yaml` that an
 earlier `init` wrote declares its own `workers` and `maintainer` roles, which don't let it remove
-settings or save policies. Remove those roles, as
-[the upgrade to 0.1.15](/run/upgrade-and-back-up/#to-0115-built-in-roles-policies-and-tools)
-says, to use the built-in ones.
+settings or save policies. Remove those roles to use the built-in ones.
+[The upgrade to 0.1.15](/run/upgrade-and-back-up/#to-0115-built-in-roles-policies-and-tools)
+says how.
 
 ## Limits in plain words
 

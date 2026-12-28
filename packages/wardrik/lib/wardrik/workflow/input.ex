@@ -1,6 +1,6 @@
 defmodule Wardrik.Workflow.Input do
   @moduledoc """
-  An input that a workflow run is started with, as in `on.workflow_dispatch.inputs`.
+  An input that a workflow run is started with, declared in `on.workflow_dispatch.inputs`.
 
       inputs:
         issue:

@@ -127,7 +127,7 @@ export interface LoadUIMessagesOptions {
  * you have as `before`. If the conversation has no older messages, the list is empty.
  *
  * When a run waits for a tool approval, the tool call's part is in the `approval-requested` state.
- * The person can answer the tool call after a reload, in the same way as before the reload.
+ * The person can answer the tool call after a reload.
  *
  * ```ts
  * const agent = wardrik.agent(process.env.WARDRIK_AGENT!, { conversation: id });

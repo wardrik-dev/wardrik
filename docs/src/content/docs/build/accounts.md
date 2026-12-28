@@ -136,7 +136,7 @@ The broker answers `200` with one of:
 | --- | --- |
 | `{"token": "...", "expires_in": 3600}` | The call goes ahead. The daemon keeps the token in memory for each agent until it expires. |
 | `{"url": "https://...", "headers": {...}, "expires_in": 3600}` | The same, and the MCP server is reached at that URL with those headers. Either may come alone or with `token`. |
-| `{"authorize": "https://..."}` | The call pauses until the user signs in at that link, as for an OAuth sign-in. |
+| `{"authorize": "https://..."}` | The call pauses until the user signs in at that link. |
 | `{"error": "..."}` | The call fails with that message. |
 
 When a credential changes, the broker posts a signed request to
@@ -178,8 +178,8 @@ broker answers `200` with each server by name:
 
 Notes:
 
-- Requests are signed in both directions with `secret`, as
-  [Standard Webhooks](https://www.standardwebhooks.com/) specifies. Check `webhook-signature`
+- Requests are signed in both directions with `secret`, in a
+  [Standard Webhooks](https://www.standardwebhooks.com/) signature. Check `webhook-signature`
   on each request the daemon sends.
 - `refused` is `true` after a service refused the last token the broker gave.
 - Without `expires_in`, the daemon asks the broker on every call.

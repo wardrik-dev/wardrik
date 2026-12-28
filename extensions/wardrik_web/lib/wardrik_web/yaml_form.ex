@@ -27,8 +27,8 @@ defmodule WardrikWeb.YamlForm do
   Reads the socket's `yaml` and checks it.
 
   Text that doesn't read as YAML, or reads as something other than a map, sets `problem`, and
-  `shape` is the problem for a value that isn't a map. Otherwise `ask` checks the map, as the
-  page's check operation does, and returns the socket with `problem` set.
+  `shape` is the problem for a value that isn't a map. Otherwise `ask` checks the map with the
+  page's check operation and returns the socket with `problem` set.
   """
   @spec check(
           Phoenix.LiveView.Socket.t(),

@@ -9,7 +9,7 @@ defmodule Wardrik.Workspace.Search do
       quotes that passage.
     * Any word of the query counts. Passages with more of its words, or rarer ones, rank first.
       See `Wardrik.Workspace.Search.BM25`.
-    * Words match whole, singular or plural: "posts" finds "post". Another form of a word, as
+    * Words match whole, singular or plural: "posts" finds "post". Another form of a word, such as
       "posted", or another word that means the same, doesn't match.
     * A newer file ranks a little higher than an older one that matches as well.
   """

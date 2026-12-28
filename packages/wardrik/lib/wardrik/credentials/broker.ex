@@ -41,8 +41,8 @@ defmodule Wardrik.Credentials.Broker do
 
   `principal` names who the call acts for. When a person sent the latest message the agent is
   answering, it is that person, even if the agent belongs to someone else. Otherwise it is the
-  agent's owner, as for scheduled runs, webhooks, notices and answers from agents it delegated
-  to. See `Wardrik.Context.acting_for/1`.
+  agent's owner. Scheduled runs, webhooks, notices and answers from agents it delegated to act
+  for the owner. See `Wardrik.Context.acting_for/1`.
 
   `refused` is `true` when the service refused the last token the broker gave. The broker
   answers `200` with one of:
@@ -52,7 +52,7 @@ defmodule Wardrik.Credentials.Broker do
     * `{"url": "https://...", "headers": {"x-api-key": "..."}, "expires_in": 3600}` - the same,
       for an MCP server each user reaches at a URL of their own, or with headers of their own.
       Either may come alone or with `token`. See `Wardrik.Credentials.Endpoint`.
-    * `{"authorize": "https://..."}` - the call waits on that link, as for a sign-in.
+    * `{"authorize": "https://..."}` - the call waits until the user signs in at that link.
     * `{"error": "..."}` - the call fails with that message.
 
   The broker tells Wardrik when something changes, at `Wardrik.Hook.broker/2` (over HTTP,

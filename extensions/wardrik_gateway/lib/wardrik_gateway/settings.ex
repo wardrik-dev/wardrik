@@ -14,7 +14,7 @@ defmodule WardrikGateway.Settings do
         type: {:list, :string},
         default: [],
         doc: """
-        The names of the endpoints that agents' `:model` can name, as in Wardrik's `:endpoints`. The
+        The names of the endpoints that agents' `:model` can name, from Wardrik's `:endpoints`. The
         other settings can name an endpoint wherever they name a model or a provider.
         """
       ],

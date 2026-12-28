@@ -12,7 +12,7 @@ defmodule Wardrik.Credentials.Endpoint do
     * `url` replaces the MCP server's `url`. A server whose credential always gives one may
       leave its own out.
     * `headers` are sent along with the server's own, and replace any of the same name.
-    * `token`, if given, goes in the server's `credential_header`, as a bare token does.
+    * `token`, if given, goes in the server's `credential_header`.
   """
 
   defstruct [:token, :url, headers: %{}]

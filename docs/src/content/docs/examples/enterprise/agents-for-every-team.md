@@ -103,7 +103,7 @@ access `growth` agents.
 ## How it works
 
 - Agents, credentials, and channels belong to one org.
-- Roles and bindings control access, in the same way as Kubernetes RBAC. See
+- Roles and bindings control who may do what. See
   [Organizations, roles, and tokens](/run/orgs/).
 - Teams create their own agents. The org's policy and budget apply to all of them.
 - `wardrik audit` lists every change, across all orgs.

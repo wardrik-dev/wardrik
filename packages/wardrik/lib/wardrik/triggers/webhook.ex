@@ -86,7 +86,7 @@ defmodule Wardrik.Triggers.Webhook do
   end
 
   @doc """
-  Returns the headers that sign `body` with `secret`, as Standard Webhooks specifies, for
+  Returns the Standard Webhooks headers that sign `body` with `secret`, for
   `verify/2` with `verify: :standard` to check.
 
       Wardrik.Triggers.Webhook.sign("whsec_...", body)

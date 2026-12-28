@@ -27,7 +27,7 @@ if Code.ensure_loaded?(Req) do
     both. Otherwise it fails to start, saying what the bucket let through.
 
     It then deletes the probe over a stale version. A bucket that refuses deletes over versions
-    from then on. One that deletes anyway, as MinIO does, gets a tombstone instead: an empty
+    from then on. One that deletes anyway, such as MinIO, gets a tombstone instead: an empty
     object written over the version. A tombstone reads as nothing, is written over by a write
     where nothing is written, and is left out of listings. Which of the two a bucket does is
     cached on the node.

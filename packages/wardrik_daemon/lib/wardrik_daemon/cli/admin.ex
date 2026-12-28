@@ -94,7 +94,7 @@ defmodule WardrikDaemon.CLI.Admin do
         count: 1,
         summary: "why something failed, by the key its message gave",
         details: [
-          "A failure with no plain words gives a key, as in \"Its details are kept as fail_k3m9q2x7v4bnq5r for an hour.\""
+          "A failure with no plain words gives a key, such as \"Its details are kept as fail_k3m9q2x7v4bnq5r for an hour.\""
         ],
         run: &failure/3
       }

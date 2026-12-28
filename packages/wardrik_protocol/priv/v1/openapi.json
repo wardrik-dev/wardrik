@@ -2027,7 +2027,7 @@
       "post": {
         "operationId": "hook.deliver",
         "summary": "Deliver a webhook request to a trigger",
-        "description": "Runs the agent once for a request sent to its webhook trigger, after checking the request against the trigger's secret. A request that fails the check returns not_found, the same as a missing trigger. unavailable means the agent can't run now and the service should retry later.",
+        "description": "Runs the agent once for a request sent to its webhook trigger, after checking the request against the trigger's secret. A request that fails the check returns not_found. A missing trigger returns not_found too. unavailable means the agent can't run now and the service should retry later.",
         "tags": [
           "Hooks"
         ],
@@ -4904,7 +4904,7 @@
       "post": {
         "operationId": "workflows.deliver",
         "summary": "Deliver a webhook request to a workflow",
-        "description": "Starts a run of the workflow for a request sent to its webhook, after checking the request against the webhook's secret. The run reads the request's JSON body as event. A request that fails the check returns not_found, the same as a workflow with no webhook. unavailable means the run can't start now and the service should retry later.",
+        "description": "Starts a run of the workflow for a request sent to its webhook, after checking the request against the webhook's secret. The run reads the request's JSON body as event. A request that fails the check returns not_found. A workflow with no webhook returns not_found too. unavailable means the run can't start now and the service should retry later.",
         "tags": [
           "Workflows"
         ],

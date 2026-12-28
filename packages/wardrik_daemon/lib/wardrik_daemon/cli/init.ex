@@ -374,7 +374,7 @@ defmodule WardrikDaemon.CLI.Init do
   defp start(_flags, _cx, _needed?),
     do:
       {:error,
-       "The daemon isn't running. Start it, as with mix wardrik serve, and run init again."}
+       "The daemon isn't running. Start it, such as with mix wardrik serve, and run init again."}
 
   defp service?(%{no_service: true}, _cx), do: false
 
@@ -482,7 +482,7 @@ defmodule WardrikDaemon.CLI.Init do
 
     # The assistant works with the org's agents and settings as the built-in role workers allows,
     # and runs the deployment as the built-in role maintainer allows. Each change waits until a
-    # person approves it, as its policy says. Declare either role under roles: to replace it.
+    # person approves it. Declare either role under roles: to replace it.
     bindings:
       - {org: #{org}, role: workers, subjects: [agent:assistant]}
       - {org: deployment, role: maintainer, subjects: [agent:assistant]}

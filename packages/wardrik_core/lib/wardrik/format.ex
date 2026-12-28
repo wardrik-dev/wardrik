@@ -38,7 +38,7 @@ defmodule Wardrik.Format do
   @callback load(version :: pos_integer(), json()) :: {:ok, term()} | {:error, String.t()}
 
   @doc """
-  The name the value is kept by where it sits beside values of other formats, as
+  The name the value is kept by where it sits beside values of other formats, such as
   `"tool_approval"`. Unique among an agent's formats.
   """
   @callback type() :: String.t()

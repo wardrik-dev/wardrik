@@ -46,8 +46,7 @@ defmodule Wardrik.Expression.Template do
 
   @doc """
   Returns the template's value. A template that is one expression and nothing else gives the
-  expression's value as it is, such as a number or a map. Any other template gives its text, as
-  `render/2` does.
+  expression's value as it is, such as a number or a map. Any other template gives its text.
 
       {:ok, template} = Wardrik.Expression.Template.parse("${{ event.issue }}", ["event"])
       {:ok, %{"id" => 42}} = Wardrik.Expression.Template.evaluate(template, %{"event" => %{"issue" => %{"id" => 42}}})

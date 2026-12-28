@@ -13,8 +13,8 @@ defmodule WardrikA2UI.Expression do
     * `openUrl` is refused here: it runs only when a person clicks.
     * Expressions nest at most 100 deep.
 
-  `read/2` returns the value, or `nil` when it can't be resolved, as A2UI's spec has failed
-  bindings resolve to null.
+  `read/2` returns the value, or `nil` when it can't be resolved. A2UI's spec
+  resolves failed bindings to null.
   """
 
   alias WardrikA2UI.Error

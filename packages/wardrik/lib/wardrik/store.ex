@@ -121,8 +121,7 @@ defmodule Wardrik.Store do
   @doc """
   Returns `{value, vsn}` for `key`, or `nil`.
 
-  Raises `Wardrik.Store.UnreadableError` where the scope's format can't read the value, as all
-  reads do.
+  Raises `Wardrik.Store.UnreadableError` where the scope's format can't read the value.
   """
   @spec lookup(t(), key()) :: {term(), vsn()} | nil
   def lookup(%__MODULE__{} = store, key) when is_binary(key) do

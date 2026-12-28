@@ -119,7 +119,10 @@ defmodule WardrikDaemon.Password do
   end
 
   defp check(""), do: {:error, "The password is empty."}
-  defp check("wdk_" <> _token), do: {:error, "A password can't start with wdk_, as tokens do."}
+
+  defp check("wdk_" <> _token),
+    do: {:error, "A password can't start with wdk_, because tokens start with it."}
+
   defp check(_password), do: :ok
 
   defp hash_password(password) do

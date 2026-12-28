@@ -28,8 +28,8 @@ defmodule WardrikRest do
       operation's path, query and body arguments.
     * `GET`s and the operations given as `:read_only` are read-only; the rest need a person's
       approval unless the policy allows them.
-    * The tools of an API are a group, with the API's name. If the agent has `Wardrik.ToolGroups`, as
-      Wardrik's agents do, it opens the ones it needs.
+    * The tools of an API are a group, with the API's name. If the agent has `Wardrik.ToolGroups`, it
+      opens the ones it needs. Wardrik's agents have it.
     * Answers are labelled `"outside"` unless the API is `:trusted`.
     * A tool whose schema is over the API's `:max_schema_bytes` names its deeper types instead
       of listing their fields, and `<api>__describe` gives them.

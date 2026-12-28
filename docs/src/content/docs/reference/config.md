@@ -519,7 +519,7 @@ broker:
 
 - `credentials` lists the credentials the broker gives, by name or glob, such as `team-*`. The
   vault gives the rest.
-- `secret` signs requests in both directions, as Standard Webhooks specifies. Use a `whsec_`
+- `secret` signs requests in both directions with a Standard Webhooks signature. Use a `whsec_`
   secret or any string.
 - `wardrik broker connect URL` writes this section for a broker that serves a link. See
   [Link to a broker](/build/accounts/#link-to-a-broker).

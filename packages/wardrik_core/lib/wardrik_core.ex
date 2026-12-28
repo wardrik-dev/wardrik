@@ -691,7 +691,7 @@ defmodule WardrikCore do
   reason can hold the agent's state, so it isn't returned. The log has it.
 
   An agent crashes for good after crashing too often in a short time. It isn't restarted on its
-  own then. Starting it again, as asking it something does, tries once more.
+  own then. Starting it again, such as by asking it something, tries once more.
 
   This reads the agent's whole saved state, so call it for one agent at a time.
   """

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Web search without a key says that whoever runs the deployment gives it one in `brave.api_key`.
+
 ## 0.1.1 (2026-12-23)
 
 - The message for a missing key says to ask whoever runs the deployment.

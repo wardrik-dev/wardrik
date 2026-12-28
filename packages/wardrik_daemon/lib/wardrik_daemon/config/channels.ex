@@ -15,8 +15,8 @@ defmodule WardrikDaemon.Config.Channels do
       `WardrikDiscord`, except `owner`, `installations` and `identities`.
     * `domains` maps email domains to orgs, and `members` member IDs to users. `joining` is what a
       member who is neither is told. See `WardrikDaemon.ChannelMembers`.
-    * `prompts` lists the prompts suggested when a member starts a conversation with the app, as
-      in Slack's Messages tab. Wardrik's own unless set.
+    * `prompts` lists the prompts suggested when a member starts a conversation with the app.
+      Wardrik's own unless set.
     * `direct` names the agent that answers direct messages, or with `per: member` the agent each
       member's own is made from. See `WardrikDaemon.Direct` and `WardrikDaemon.Direct.Members`.
     * Without `token`, a token per workspace is kept in the vault.

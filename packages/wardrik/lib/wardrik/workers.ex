@@ -5,7 +5,7 @@ defmodule Wardrik.Workers do
       tools: ["workers/*"]
 
     * An agent gets the tools of every worker whose scope your authorizer lets `agent.serve` it.
-    * `workers/NAME` gives an agent only the tool `NAME`. `NAME` can hold `*`, as in
+    * `workers/NAME` gives an agent only the tool `NAME`. `NAME` can hold `*`, such as
       `workers/tickets_*`. In a capability entry, the `:tools` option lists the names. It
       defaults to `["*"]`.
     * The model sees each as `workers__<name>`.

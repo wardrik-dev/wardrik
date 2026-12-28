@@ -77,13 +77,13 @@ reach the host's disk, network or environment.
 - **Tools.** Each of the agent's other tools is a function in the table `tools`, taking one table
   of named arguments: `tools.read_file{path = "notes.md"}`. A call returns the tool's answer, or
   raises its error. `pcall` catches the error.
-- **Policy.** The agent's policy decides each tool call a script makes, as it decides the model's
-  calls. A call that needs approval fails inside the script. The model then makes that call on its
+- **Policy.** The agent's policy decides each tool call a script makes, and each call the model
+  makes. A call that needs approval fails inside the script. The model then makes that call on its
   own, so a person can approve it.
 - **Outside content.** When a script reads [outside content](/concepts/outside-content/), the
   policy treats the script's later calls as it treats calls made after outside content in a turn.
   `run_lua`'s answer carries the `outside` label.
-- **Files.** `path` and `require` read the agent's files and the workspaces shared with it, as
+- **Files.** `path` and `require` read the agent's files and the workspaces shared with it, at
   `shared/<name>/...`. A script can't read files outside them.
 - **Libraries.** `string`, `table`, `math`, `utf8`, `os.time`, `os.date`, `json.encode` and
   `json.decode` work. `io`, `load` and `os.execute` raise.
@@ -99,8 +99,7 @@ Each run has limits:
 | Nested calls | 200 |
 
 If a restart interrupts a `run_lua` call, Wardrik doesn't run the call again, because a script
-can call tools that write. Instead, the call needs approval, like any other interrupted call that
-isn't safe to repeat. See [Pull the plug](/examples/pull-the-plug/).
+can call tools that write. Instead, the call needs approval. See [Pull the plug](/examples/pull-the-plug/).
 
 ## Give an agent skills
 

@@ -176,7 +176,7 @@ defmodule Wardrik.Context do
   end
 
   @doc """
-  Sets an attribute on the current step, like an OpenTelemetry span attribute.
+  Sets an attribute on the current step.
 
       Context.attribute(context, "gen_ai.tool.name", call.name)
 

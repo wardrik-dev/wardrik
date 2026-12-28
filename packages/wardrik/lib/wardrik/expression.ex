@@ -119,7 +119,7 @@ defmodule Wardrik.Expression do
 
   @doc """
   Returns the names that `expression` reads from the context `context`, as `secrets.TOKEN` or
-  `secrets['TOKEN']` reads `TOKEN`. A name that's computed, as in `secrets[inputs.name]`, isn't
+  `secrets['TOKEN']` reads `TOKEN`. A name that's computed, such as `secrets[inputs.name]`, isn't
   among them.
   """
   @spec properties(t(), String.t()) :: [String.t()]

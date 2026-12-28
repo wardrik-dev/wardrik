@@ -30,7 +30,7 @@ defmodule WardrikWeb.Page do
         end
       end
 
-  The page gets `@scope` and `@dashboard`, like the dashboard's own pages. Run operations with
+  The page gets `@scope` and `@dashboard`. Run operations with
   `Wardrik.Scope.run(@scope, id, input)`.
 
   These classes match the dashboard's look:

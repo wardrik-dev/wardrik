@@ -26,8 +26,8 @@ class AsyncWardrik(AsyncOperations):
         async with AsyncWardrik() as wardrik:
             reply = await wardrik.agent("agt_support").reply(content="What's on fire?")
 
-    - `url` defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`. The URL can carry the token, as
-      in `https://wdk_...@agents.example.com`.
+    - `url` defaults to `WARDRIK_URL`, then `http://127.0.0.1:4747`. The URL can carry the
+      token, such as `https://wdk_...@agents.example.com`.
     - `token` defaults to the token in the URL, then `WARDRIK_TOKEN`.
     - `user` is the person an app token acts for, by their ID in your app. Leave it out for any
       other token.

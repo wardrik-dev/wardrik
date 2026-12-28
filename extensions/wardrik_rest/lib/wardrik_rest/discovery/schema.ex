@@ -34,7 +34,7 @@ defmodule WardrikRest.Discovery.Schema do
 
   defp split(name), do: String.split(name, "__", parts: 2)
 
-  # Google Ads nests types with one underscore under the same prefix, as
+  # Google Ads nests types with one underscore under the same prefix, such as
   # `GoogleAdsGoogleadsV24Resources_Campaign_ShoppingSetting`.
   defp short(name, prefixes) do
     case split(name) do

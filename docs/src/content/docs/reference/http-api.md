@@ -21,7 +21,7 @@ curl $WARDRIK_URL/v1/agents -H "Authorization: Bearer $WARDRIK_TOKEN"
   curl $WARDRIK_URL/v1/agents
   ```
 
-  The token is the URL's password, with any name before it, as in
+  The token is the URL's password, with any name before it, such as
   `https://:wdk_...@agents.example.com`, or its name if it has no password. Clients send a URL's
   name and password as `Authorization: Basic`, and the daemon reads the token from it. The
   `wardrik` command and the SDKs read `WARDRIK_URL` the same way.
@@ -198,7 +198,7 @@ curl -X PUT $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2 -H "Authorization: Bearer $WAR
   --json '{"instructions": "You watch the incident queue.", "model": "anthropic:claude-sonnet-5", "tools": ["web_search"]}'
 ```
 
-Returns the agent, as [Read an agent](#read-an-agent) does. An unsupported key returns `501`.
+Returns the agent in the shape that [Read an agent](#read-an-agent) describes. An unsupported key returns `501`.
 
 An invalid definition returns `400`, naming every problem at once: unknown tools, channels and
 policies, unreadable triggers, and a model whose provider isn't known. A model that the catalog
@@ -272,7 +272,7 @@ Clears the agent's history. The agent, its definition and its other conversation
 curl -X DELETE $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/conversation -H "Authorization: Bearer $WARDRIK_TOKEN"
 ```
 
-Returns the agent, as [Read an agent](#read-an-agent) does.
+Returns the agent in the shape that [Read an agent](#read-an-agent) describes.
 
 ### Forget an agent
 
@@ -669,7 +669,7 @@ curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/timeline?through=run-0af7c&limit=1" 
 ```
 
 To keep a screen current, read the timeline with `Accept: text/event-stream`. The first event holds
-the newest page, with `items` and `more`, as the answer above does. Each event after it holds one
+the newest page, with `items` and `more`. Each event after it holds one
 change:
 
 - `items`: the items that changed, whole. Show each one in place of the item with the same `id`, or
@@ -748,7 +748,7 @@ curl $WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/policy_replay -H "Authorization: Bear
   calls.
 - Wardrik decides each call with the data it recorded for the call: the arguments, resources and
   annotations, the labels of content the agent had read, and the judge's answers.
-- The agent's other policies, such as the deployment's, still apply, as they do in a live call.
+- The agent's other policies, such as the deployment's, still apply.
 - The judge's model isn't called. If the edit adds or rewords a judge question, the log has no
   answer to it, and the calls that need the answer are listed in `unanswered`.
 - Budgets aren't replayed, because they depend on how much was spent at the time.
@@ -828,8 +828,8 @@ trigger that isn't paused changes nothing.
 
 Sends a webhook request to the agent's webhook trigger. Returns `202`.
 
-- The request needs no token. It authenticates with the trigger's secret, as
-  `Authorization: Bearer` or a Standard Webhooks signature.
+- The request needs no token. It authenticates with the trigger's secret, in
+  `Authorization: Bearer` or in a Standard Webhooks signature.
 - The body can be any content type. Wardrik passes the body and headers to the agent as sent.
 - A repeated request sends only one message.
 - The route returns `404` if the trigger doesn't exist or the secret doesn't match. It returns
@@ -1085,7 +1085,7 @@ curl "$WARDRIK_URL/v1/deployment/audit?starting_after=11" -H "Authorization: Bea
 {"events": [{"specversion": "1.0", "type": "wardrik.agent.defined", "...": "..."}], "next": 12}
 ```
 
-Each entry is a CloudEvent, like an agent's [events](/reference/events/).
+Each entry is a [CloudEvent](/reference/events/).
 
 ### Model prices
 
@@ -1411,7 +1411,7 @@ Returns `202`.
 {"type": "granted", "credential": "gmail", "principal": "acme/@maria"}
 ```
 
-- The request needs no token. The broker signs it with its `secret`, as Standard Webhooks specifies.
+- The request needs no token. The broker signs it with its `secret` in a Standard Webhooks signature.
 - On `granted`, the calls waiting for the credential resume.
 - On `revoked`, Wardrik deletes the credential's tokens and closes the MCP connections that use them.
 - The route returns `404` if the signature doesn't match or the daemon has no broker.
@@ -2354,7 +2354,7 @@ Replaces the saved settings, so send every setting you want to keep. Returns the
 | `models.gateway` | every [gateway setting](/run/model-gateway/#settings) |
 | `models.endpoints` | [endpoints](/reference/config/#models) by name |
 | `sprites` | `prefix`, `base_url` |
-| `media` | a bucket or a service, as in [`media`](/reference/config/#media) but without its keys, which you seal as secrets |
+| `media` | a bucket or a service, with the fields of [`media`](/reference/config/#media) but without its keys, which you seal as secrets |
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/config -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -2467,7 +2467,7 @@ Deletes what the deployment holds about the person, in this order:
 2. It forgets the person's agents, with their conversations, files and events.
 3. It forgets the person's private conversations on other agents.
 4. It deletes the person's secrets and connections.
-5. It removes the settings the person saved, as each setting's own remove route does.
+5. It removes the settings the person saved.
 6. It deletes the person's suggestions, knowledge files, chat installations and workflow runs.
 7. It writes `wardrik.person.erased` to the audit, with how many of each it removed.
 

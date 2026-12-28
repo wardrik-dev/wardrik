@@ -149,8 +149,8 @@ New agents start on the node with the most capacity. Agents that already run sta
 
 Set the new version in `image.tag`, or upgrade the chart, and run `helm upgrade`. Read the
 [changelog](https://github.com/wardrik-dev/wardrik/blob/main/packages/wardrik_daemon/CHANGELOG.md)
-for lines that start with **Breaking:** first, as [Upgrade and back up](/run/upgrade-and-back-up/)
-describes.
+for lines that start with **Breaking:** first. [Upgrade and back up](/run/upgrade-and-back-up/)
+describes the steps.
 
 During the upgrade, Kubernetes replaces one node at a time and waits for the new node to be
 ready:

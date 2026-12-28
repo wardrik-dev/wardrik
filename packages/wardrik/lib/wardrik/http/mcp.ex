@@ -13,7 +13,7 @@ defmodule Wardrik.HTTP.MCP do
 
     * Each operation is a tool, named with `_` for `.`, as `agent_ask`. Its arguments are the
       operation's input. It answers the operation's output, as JSON.
-    * A call runs in the request's scope, as the operation's HTTP route does. Your authorizer
+    * A call runs in the request's scope. Your authorizer
       decides it. A refused or failed call answers the error, with `isError`.
     * Deliveries from webhooks and chat apps aren't tools.
     * It's Streamable HTTP without sessions: each `POST` gets one JSON answer. `GET` and `DELETE`

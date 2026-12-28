@@ -86,7 +86,7 @@ defmodule Wardrik.MCP.Server do
             gated: [
               type: {:or, [:boolean, {:list, :string}]},
               doc: """
-              Which tools need a person's approval: `true`, `false`, or tool name globs, as
+              Which tools need a person's approval: `true`, `false`, or tool name globs, such as
               `["create_*"]`. Tools not marked read-only unless set.
               """
             ],

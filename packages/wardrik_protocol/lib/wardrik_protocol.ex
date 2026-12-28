@@ -65,7 +65,7 @@ defmodule WardrikProtocol do
   @spec dir() :: Path.t()
   def dir, do: @dir
 
-  @doc "Lists every event type, like `wardrik.run.started`."
+  @doc "Lists every event type, such as `wardrik.run.started`."
   @spec types() :: [String.t()]
   def types, do: Enum.map(@events, &("wardrik." <> &1))
 
@@ -94,7 +94,7 @@ defmodule WardrikProtocol do
   def live?(_host_type), do: false
 
   @doc """
-  Returns the schema `name`, like `"run.started"` or `"cloudevent"`, with every `$ref` inlined.
+  Returns the schema `name`, such as `"run.started"` or `"cloudevent"`, with every `$ref` inlined.
   """
   @spec schema(String.t()) :: map()
   for name <- @names do
@@ -110,7 +110,7 @@ defmodule WardrikProtocol do
   @spec operations() :: [operation()]
   def operations, do: @operations
 
-  @doc "Returns the operation with ID `id`, like `agent.ask`, or `nil`."
+  @doc "Returns the operation with ID `id`, such as `agent.ask`, or `nil`."
   @spec operation(String.t()) :: operation() | nil
   for %{id: id} = operation <- @operations do
     def operation(unquote(id)), do: unquote(Macro.escape(operation))

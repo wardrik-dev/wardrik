@@ -74,7 +74,7 @@ at once. When several do, the bot asks which one should.
 
 Each of Wardrik's operations is a slash command, such as `/agents list` and
 `/connections connect`. A command runs as the member who used it, through `Wardrik.run/3`, and
-only they see its answer. `/help` says what the bot does, as the bot says when it joins a server.
+only they see its answer. `/help` says what the bot does.
 See `WardrikDiscord.Commands`.
 
 ## Notices

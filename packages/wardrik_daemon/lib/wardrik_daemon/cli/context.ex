@@ -90,8 +90,8 @@ defmodule WardrikDaemon.CLI.Context do
   Returns the client that reaches the daemon:
 
     1. If `WARDRIK_URL` carries a token, the client sends that token. The token is the URL's
-       password, as in `https://:wdk_...@agents.example.com`, with any name before it. If the URL
-       has no password, the token is its name, as in `https://wdk_...@agents.example.com`.
+       password, such as `https://:wdk_...@agents.example.com`, with any name before it. If the URL
+       has no password, the token is its name, such as `https://wdk_...@agents.example.com`.
        `WARDRIK_TOKEN` must not be set too.
     2. If `WARDRIK_URL` and `WARDRIK_TOKEN` are both set, the client sends `WARDRIK_TOKEN` to
        `WARDRIK_URL`.

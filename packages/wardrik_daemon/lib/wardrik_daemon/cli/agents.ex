@@ -409,7 +409,7 @@ defmodule WardrikDaemon.CLI.Agents do
   end
 
   # The message, written in the person's editor. What the VM runs has no terminal of its own, so
-  # an editor that draws in one, as vi does, is given the VM's: on Linux, the device its stdin is.
+  # an editor that draws in one, such as vi, is given the VM's: on Linux, the device its stdin is.
   # Elsewhere, an editor that opens a window of its own, as `code --wait`, still works.
   defp editor(cx) do
     editor = cx.env["VISUAL"] || cx.env["EDITOR"] || "vi"

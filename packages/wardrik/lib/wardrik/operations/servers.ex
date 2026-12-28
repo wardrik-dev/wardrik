@@ -1,7 +1,7 @@
 defmodule Wardrik.Operations.Servers do
   @moduledoc false
 
-  # The MCP servers owners keep for agents. Each runs in `Wardrik.MCP` under its reference, as
+  # The MCP servers owners keep for agents. Each runs in `Wardrik.MCP` under its reference, such as
   # `acme:crm`, on every node. The deployment's are those Wardrik starts with, under their names.
   #
   #   * Agents sign in with nothing, a secret sealed for `header` (read as each connection

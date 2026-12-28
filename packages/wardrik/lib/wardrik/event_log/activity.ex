@@ -9,7 +9,7 @@ defmodule Wardrik.EventLog.Activity do
       }
 
     * `"doing"` - every tool call running, oldest first. With none, the last thing the agent
-      started, like a model call. Empty once a run ends, and when the agent stops or starts again,
+      started, such as a model call. Empty once a run ends, and when the agent stops or starts again,
       but for the calls a parked run waits on: those stay until a person answers them. Each says
       `"since"` when it began, and the ID of the `"run"` it is part of.
     * `"since"` - when `"doing"` last changed.

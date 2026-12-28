@@ -36,7 +36,7 @@ defmodule WardrikDaemon.CLI.Files do
         count: {2, :any},
         summary: "find the agent's files that best answer some words, best first",
         details: [
-          "Ranks its notes and digests by the words they share with WORDS, as search_memory does.",
+          "Ranks its notes and digests by the words they share with WORDS.",
           "--glob GLOB searches only the paths it matches. --limit N shows up to N, 5 unless set."
         ],
         run: &search/3

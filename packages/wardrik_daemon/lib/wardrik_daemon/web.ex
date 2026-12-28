@@ -12,7 +12,7 @@ defmodule WardrikDaemon.Web do
     * Signing in creates a token for the same user as the command. It lasts `web.session_days`,
       30 by default, and starts over when a page loads with less than half of it left. Signing
       out revokes it.
-    * The pages check permissions with `WardrikDaemon.Authorizer`, like the HTTP API.
+    * The pages check permissions with `WardrikDaemon.Authorizer`.
   """
 
   alias Wardrik.Error

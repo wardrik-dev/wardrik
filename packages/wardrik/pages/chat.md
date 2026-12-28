@@ -144,7 +144,7 @@ end
 ```
 
 Add it to an agent with `middleware: [MyApp.NextSteps]`. Your policy decides whether the model may
-call `suggest_next_steps`, as it does for any other tool, so allow the tool by name.
+call `suggest_next_steps`, so allow the tool by name.
 
 ## Access
 

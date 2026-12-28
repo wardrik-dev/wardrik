@@ -15,7 +15,7 @@ defmodule WardrikDaemon.Settings do
   | `channels` | the daemon's `channels.*` | `channel` |
 
   Each function runs the operation for the caller in `WardrikDaemon.Operations`, so it checks
-  `read`, `put` or `delete` on the owner's kind, as the HTTP API does.
+  `read`, `put` or `delete` on the owner's kind.
   """
 
   alias Wardrik.Error
