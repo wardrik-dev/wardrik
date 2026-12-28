@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.7 (2026-12-28)
+
+- Option docs, tool descriptions and the README read more plainly.
+
 ## 0.1.6 (2026-12-27)
 
 - `WardrikComputer.Kubernetes` runs computers as pods in a Kubernetes cluster, one pod for each

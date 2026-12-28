@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.3 (2026-12-28)
+
 - A type that refers to itself is described as "The X type described above." Tool descriptions
   and errors read more plainly.
 

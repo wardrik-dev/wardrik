@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.5 (2026-12-28)
+
 - A call that asks for a phrase shows a box for it above the note box. Approve sends the phrase, and
   a press without it tells only the presser which phrase to type.
 

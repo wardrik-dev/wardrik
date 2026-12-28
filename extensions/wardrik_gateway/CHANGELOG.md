@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.3 (2026-12-28)
+
 - The package description and the `rate_limits` option doc read more plainly.
 
 ## 0.1.2 (2026-12-26)

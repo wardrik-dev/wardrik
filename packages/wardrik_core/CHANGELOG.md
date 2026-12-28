@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.17 (2026-12-28)
+
 - New `Wardrik.Tool.Challenge`: a tool's request that a person type a phrase to confirm its call,
   such as "DO IT!" before a call that deletes data nobody can restore. It works as
   `Wardrik.Tool.Confirmation` does, and its interrupt is `tool_challenge`.

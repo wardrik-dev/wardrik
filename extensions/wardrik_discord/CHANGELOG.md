@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.4 (2026-12-28)
+
 - For a call that asks for a phrase, Approve opens a form where the person types the phrase, and a
   note if they like. The call has no Approve with a note.
 
