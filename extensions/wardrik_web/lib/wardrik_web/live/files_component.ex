@@ -3,7 +3,8 @@ defmodule WardrikWeb.FilesComponent do
 
   # Shows and edits a set of files. `source` says which: `of` is the input that names whose they
   # are, `list`, `read`, `search`, `put` and `delete` are the operations on them, and `about` is
-  # what the page says before someone picks one.
+  # what the page says before someone picks one. The list shows AGENTS.md first, then the other
+  # files, the most recently written first.
 
   use Phoenix.LiveComponent
 
@@ -48,7 +49,7 @@ defmodule WardrikWeb.FilesComponent do
     case run(socket, :list, %{}) do
       {:ok, %{"files" => files}} ->
         socket
-        |> assign(:files, Enum.sort_by(files, & &1["path"]))
+        |> assign(:files, sort_files(files))
         |> show()
         |> open()
 
@@ -57,6 +58,21 @@ defmodule WardrikWeb.FilesComponent do
         |> assign(files: [], opened: socket.assigns.path)
         |> flash(:error, error.message)
     end
+  end
+
+  defp sort_files(files) do
+    {pinned, rest} =
+      files
+      |> Enum.sort_by(& &1["path"])
+      |> Enum.split_with(&(&1["path"] == "AGENTS.md"))
+
+    recent = Enum.sort_by(rest, &read_at/1, {:desc, DateTime})
+    pinned ++ recent
+  end
+
+  defp read_at(file) do
+    {:ok, at, _offset} = DateTime.from_iso8601(file["at"])
+    at
   end
 
   defp open(%{assigns: %{path: nil}} = socket),

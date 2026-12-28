@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The files beside an agent's page and on the Knowledge page list AGENTS.md first, then the other
+  files, the most recently written first. They were in order of path.
+
 ## 0.1.30 (2026-12-28)
 
 - The Workflows, Policies, Knowledge and settings pages list every owner's items in sections, the
