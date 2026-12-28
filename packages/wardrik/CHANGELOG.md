@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `Wardrik.Store.S3` deletes up to 1,000 keys in each request, so event retention and forgetting an
+  agent send far fewer requests. With 20 ms added to each request to a local MinIO, deleting 1,000
+  keys took 0.1 s instead of 22 s.
+- Saving an agent to S3 writes its new pages up to 16 at once and removes its old pages in one
+  request. In the same test, a save that wrote and removed 4 pages took 67 ms instead of 198 ms.
+
 ## 0.1.32 (2026-12-28)
 
 - `Wardrik.Store.Ecto` prepares each statement once for each connection, so Postgres no longer
