@@ -110,6 +110,24 @@ defmodule WardrikWeb.WorkflowsTest do
              find_ask("workflows.put")
   end
 
+  test "says who owns a workflow, whom its runs act for, and which secrets are missing", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
+
+    assert has_element?(view, "#workflow-facts", "acme. Everyone in acme.")
+    assert has_element?(view, "#workflow-facts", "The person who starts each run.")
+    assert has_element?(view, "#secret-HOOK_SECRET .pill", "found")
+    assert has_element?(view, "#secret-HOOK_SECRET", "Signs the webhook's requests.")
+    assert has_element?(view, "#secret-GITHUB_TOKEN .pill", "missing")
+
+    assert has_element?(
+             view,
+             "#secret-GITHUB_TOKEN",
+             "Missing for Me. It's saved under acme. Add it under Me."
+           )
+  end
+
   test "runs a workflow with its inputs, then follows the run", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/workflows?owner=acme&workflow=fix-issue")
 

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The dashboard's Workflows page shows each webhook's URL at the daemon's `base_url`.
+- Agents with the operations tools can call `workflows.secrets`.
 
 ## 0.1.43 (2026-12-28)
 

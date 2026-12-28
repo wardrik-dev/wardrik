@@ -991,3 +991,10 @@ time.away .zone { display: inline; }
 .owner-toggle { display: block; color: inherit; text-decoration: none; border-radius: 8px; }
 .owner-toggle:hover { background: var(--hover, rgba(127, 127, 127, .08)); }
 .policy-list .owner-heading { flex-direction: column; align-items: flex-start; gap: 2px; }
+
+.owner-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 8px 0; }
+.owner-facts > div { display: flex; gap: 6px; }
+.owner-facts dt { color: var(--muted, inherit); opacity: .75; }
+.owner-facts dd { margin: 0; }
+.secret-checks { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.secret-checks li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }

@@ -91,10 +91,15 @@ defmodule Wardrik.Workflow do
   were `success() && (...)`. Write `if: always()` for a step that runs after a failure too.
   """
 
+  alias Wardrik.Expression.Template
+  alias Wardrik.Workflow.Ask
+  alias Wardrik.Workflow.Call
   alias Wardrik.Workflow.Concurrency
   alias Wardrik.Workflow.Fields
   alias Wardrik.Workflow.Input
   alias Wardrik.Workflow.Job
+  alias Wardrik.Workflow.SendBack
+  alias Wardrik.Workflow.Step
   alias Wardrik.Workflow.Triggers
 
   @enforce_keys [:name, :run_name, :jobs]
@@ -226,6 +231,51 @@ defmodule Wardrik.Workflow do
       {:error, why} -> {:error, "The run's name couldn't be written: #{why}"}
     end
   end
+
+  @doc """
+  Returns the names of the secrets that `job` reads as `secrets.NAME`, in its own expressions and
+  in the workflow's `env`.
+  """
+  @spec list_secrets(t(), Job.t()) :: [String.t()]
+  def list_secrets(%__MODULE__{env: env}, %Job{} = job) do
+    templates =
+      Map.values(env) ++
+        Map.values(job.env) ++
+        Map.values(job.outputs) ++
+        Enum.flat_map(job.steps, &list_step_templates/1) ++
+        list_send_back_templates(job.send_back)
+
+    templates
+    |> Enum.flat_map(&Template.properties(&1, "secrets"))
+    |> Enum.uniq()
+  end
+
+  @doc "Returns the names of the secrets that any of the workflow's jobs reads as `secrets.NAME`."
+  @spec list_secrets(t()) :: [String.t()]
+  def list_secrets(%__MODULE__{jobs: jobs} = workflow) do
+    jobs
+    |> Enum.flat_map(&list_secrets(workflow, &1))
+    |> Enum.uniq()
+  end
+
+  @doc "Returns the name of the signing secret that the workflow's webhook names, or `nil`."
+  @spec name_hook_secret(t()) :: String.t() | nil
+  def name_hook_secret(%__MODULE__{triggers: triggers}) do
+    Enum.find_value(triggers, fn
+      %{"webhook" => %{"secret" => "${" <> named}} -> String.trim_trailing(named, "}")
+      _trigger -> nil
+    end)
+  end
+
+  defp list_step_templates(%Step{} = step),
+    do: Map.values(step.env) ++ list_action_templates(step.action)
+
+  defp list_action_templates(%Ask{prompt: prompt}), do: [prompt]
+  defp list_action_templates(%Call{} = call), do: Call.templates(call)
+  defp list_action_templates(_action), do: []
+
+  defp list_send_back_templates(%SendBack{feedback: %Template{} = feedback}), do: [feedback]
+  defp list_send_back_templates(_send_back), do: []
 
   defp decode_on(on) when is_map(on) do
     with :ok <- Fields.check_keys(on, @triggers, "on"),

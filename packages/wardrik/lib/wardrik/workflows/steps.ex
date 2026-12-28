@@ -2,9 +2,7 @@ defmodule Wardrik.Workflows.Steps do
   @moduledoc false
 
   alias Wardrik.Expression.Template
-  alias Wardrik.Workflow.Ask
   alias Wardrik.Workflow.Attempt
-  alias Wardrik.Workflow.Call
   alias Wardrik.Workflow.Job
   alias Wardrik.Workflow.Result
   alias Wardrik.Workflow.SendBack
@@ -190,8 +188,8 @@ defmodule Wardrik.Workflows.Steps do
   end
 
   defp fetch_secrets(run, job, keys) do
-    run
-    |> secret_names(job)
+    run.workflow
+    |> Wardrik.Workflow.list_secrets(job)
     |> Enum.reduce_while({:ok, %{}}, fn name, {:ok, secrets} ->
       case fetch_secret(keys, name, run.principal) do
         {:ok, value} -> {:cont, {:ok, Map.put(secrets, name, value)}}
@@ -215,28 +213,6 @@ defmodule Wardrik.Workflows.Steps do
         {:error, "The secret #{name} can't be read: #{Wardrik.Reason.message(reason)}"}
     end
   end
-
-  defp secret_names(run, job) do
-    templates =
-      Map.values(run.workflow.env) ++
-        Map.values(job.env) ++
-        Map.values(job.outputs) ++
-        Enum.flat_map(job.steps, &step_templates/1) ++
-        send_back_templates(job.send_back)
-
-    templates
-    |> Enum.flat_map(&Template.properties(&1, "secrets"))
-    |> Enum.uniq()
-  end
-
-  defp step_templates(%Step{} = step), do: Map.values(step.env) ++ action_templates(step.action)
-
-  defp action_templates(%Ask{prompt: prompt}), do: [prompt]
-  defp action_templates(%Call{} = call), do: Call.templates(call)
-  defp action_templates(_action), do: []
-
-  defp send_back_templates(%SendBack{feedback: %Template{} = feedback}), do: [feedback]
-  defp send_back_templates(_send_back), do: []
 
   defp hide(result, secrets) when map_size(secrets) == 0, do: result
 

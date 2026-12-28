@@ -737,6 +737,23 @@ defmodule WardrikWeb.Test.Server do
   defp reply("workflow_runs.cancel", %{"owner" => owner, "run" => id}),
     do: {:ok, workflow_run(owner, id, "cancelled")}
 
+  defp reply("workflows.secrets", %{"owner" => "acme", "name" => "fix-issue"}),
+    do:
+      {:ok,
+       %{
+         "secrets" => [
+           %{"name" => "HOOK_SECRET", "use" => "webhook", "principal" => "acme", "found" => true},
+           %{"name" => "GITHUB_TOKEN", "use" => "steps", "principal" => "ana", "found" => false}
+         ]
+       }}
+
+  defp reply("workflows.secrets", _input), do: {:ok, %{"secrets" => []}}
+
+  defp reply("secrets.list", %{"owner" => "acme"}),
+    do: {:ok, %{"secrets" => [%{"name" => "GITHUB_TOKEN", "purpose" => "api_key"}]}}
+
+  defp reply("secrets.list", _input), do: {:ok, %{"secrets" => []}}
+
   defp reply(_id, _input), do: {:error, Wardrik.Error.new(:forbidden, "Not in this test.")}
 
   defp workflow_entry(owner, "nightly" = name, source) do

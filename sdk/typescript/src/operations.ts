@@ -113,6 +113,7 @@ import type {
   WorkflowRun,
   WorkflowRunInput,
   WorkflowRuns,
+  WorkflowSecrets,
   WorkflowStats,
   Workflows,
 } from "./protocol.ts";
@@ -743,6 +744,14 @@ export const operations = {
     path_params: ["owner", "name"],
     query: [],
     body: false,
+  },
+  "workflows.secrets": {
+    method: "GET",
+    path: "/v1/owners/{owner}/workflows/{name}/secrets",
+    path_params: ["owner", "name"],
+    query: [],
+    body: false,
+    unwrap: "secrets",
   },
   "workflow_runs.get": {
     method: "GET",
@@ -1462,6 +1471,12 @@ export interface Inputs {
     /** The workflow's name. */
     name: string;
   };
+  "workflows.secrets": {
+    /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
+    owner: string;
+    /** The workflow's name. */
+    name: string;
+  };
   "workflow_runs.get": {
     /** The owner, URL-encoded: an org, a person, deployment, or me for the caller. The deployment's access rules decide who may act for the owner. */
     owner: string;
@@ -1706,6 +1721,7 @@ export interface Outputs {
   "workflows.run": WorkflowRun;
   "workflow_runs.list": WorkflowRuns["runs"];
   "workflow_runs.stats": WorkflowStats;
+  "workflows.secrets": WorkflowSecrets["secrets"];
   "workflow_runs.get": WorkflowRun;
   "workflow_runs.cancel": WorkflowRun;
   "workflow_runs.rerun": WorkflowRun;
@@ -3118,6 +3134,19 @@ export class WorkflowsOperations {
     options: CallOptions = {},
   ): Promise<Outputs["workflows.run"]> {
     return this.#runner.call("workflows.run", { ...input, owner, name }, options);
+  }
+
+  /**
+   * Check a workflow's secrets.
+   *
+   * Says, for each secret that the workflow reads, whether it's found for the principal that needs it: the webhook's signing secret among the owner's secrets, and each secrets.NAME for the principal that runs act for. Values are never returned.
+   */
+  secrets(
+    owner: string,
+    name: string,
+    options: CallOptions = {},
+  ): Promise<Outputs["workflows.secrets"]> {
+    return this.#runner.call("workflows.secrets", { owner, name }, options);
   }
 }
 

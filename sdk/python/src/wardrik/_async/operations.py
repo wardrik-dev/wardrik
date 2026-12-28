@@ -828,6 +828,15 @@ class AsyncWorkflowsOperations:
         """
         return await self._runner.call("workflows.run", {"owner": owner, "name": name, **input})
 
+    async def secrets(
+        self, owner: str, name: str
+    ) -> builtins.list[types.WorkflowSecretsSecretsItem]:
+        """Check a workflow's secrets.
+
+        Says, for each secret that the workflow reads, whether it's found for the principal that needs it: the webhook's signing secret among the owner's secrets, and each secrets.NAME for the principal that runs act for. Values are never returned.
+        """
+        return await self._runner.call("workflows.secrets", {"owner": owner, "name": name})
+
 
 class AsyncWorkflowRunsOperations:
     """The `workflow_runs.*` operations."""

@@ -63,3 +63,17 @@ defmodule Wardrik.WorkflowStats do
       jobs: "jobs"
     ]
 end
+
+defmodule Wardrik.WorkflowSecrets do
+  @moduledoc """
+  Each secret that a workflow reads, and whether it's found for the principal that needs it.
+
+    * `:secrets` - a map for each secret, with `"name"`, `"use"` (`"webhook"` for the signing
+      secret that the workflow's webhook names, `"steps"` for a secret that a job reads as
+      `secrets.NAME`), `"principal"`, whom it was looked for, and `"found"`.
+  """
+
+  use Wardrik.Type,
+    schema: ["workflow_secrets"],
+    fields: [secrets: "secrets"]
+end

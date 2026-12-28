@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `workflows_secrets`, which says whether each secret that a workflow reads is found.
+
 ## 0.1.3 (2026-12-28)
 
 - `Wardrik::Policy` serves an app policy: it decides how a person is asked about a call that your

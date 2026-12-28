@@ -113,6 +113,7 @@ defmodule Wardrik.Catalog do
         "prices.remove" => &Prices.remove/2,
         "workflows.list" => &Workflows.list/2,
         "workflows.get" => &Workflows.get/2,
+        "workflows.secrets" => &Workflows.secrets/2,
         "workflows.check" => &Workflows.check/2,
         "workflows.put" => &Workflows.put/2,
         "workflows.remove" => &Workflows.remove/2,

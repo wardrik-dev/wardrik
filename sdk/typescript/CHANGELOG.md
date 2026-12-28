@@ -4,6 +4,7 @@
 
 - `WorkflowEntry` has `jobs`, and a workflow run's job has `if`.
 - `WorkflowRun` has `title`.
+- `WorkflowSecrets`, what `workflows.secrets` answers.
 
 ## 0.1.33 (2026-12-28)
 

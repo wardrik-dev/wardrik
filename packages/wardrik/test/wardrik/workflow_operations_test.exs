@@ -30,6 +30,7 @@ defmodule Wardrik.WorkflowOperationsTest do
         store: store,
         discovery_interval_ms: 100,
         vault_keys: [Wardrik.Vault.generate_key()],
+        key_source: {Wardrik.Test.Keys, []},
         workflows: [greet: @declared],
         runners: [
           box: {Wardrik.Runner.Local, root: Path.join(root, "machines")},
@@ -124,6 +125,56 @@ defmodule Wardrik.WorkflowOperationsTest do
 
     assert %{"source" => "config", "workflow" => %{"name" => "greet"}} =
              run!(scope, "workflows.get", remove)
+  end
+
+  test "checks each secret a workflow reads, for the principal that needs it", context do
+    fields = %{
+      "on" => %{"webhook" => %{"secret" => "${HOOK_SECRET}"}},
+      "jobs" => %{
+        "say" => %{
+          "runs-on" => "box",
+          "env" => %{"A" => "${{ secrets.TOKEN }}", "B" => "${{ secrets.MISSING }}"},
+          "steps" => [%{"run" => "echo hi"}]
+        }
+      }
+    }
+
+    run!(context.scope, "workflows.put", %{
+      "owner" => "acme",
+      "name" => "hooked",
+      "workflow" => fields
+    })
+
+    input = %{"owner" => "acme", "name" => "hooked"}
+
+    assert %{"secrets" => [hook, token, missing]} =
+             run!(context.scope, "workflows.secrets", input)
+
+    assert hook == %{
+             "name" => "HOOK_SECRET",
+             "use" => "webhook",
+             "principal" => "acme",
+             "found" => false
+           }
+
+    assert token == %{
+             "name" => "TOKEN",
+             "use" => "steps",
+             "principal" => "acme/@maria",
+             "found" => true
+           }
+
+    assert %{"name" => "MISSING", "found" => false} = missing
+
+    run!(context.scope, "secrets.put", %{
+      "owner" => "acme",
+      "name" => "HOOK_SECRET",
+      "purpose" => "signing_secret",
+      "value" => "s3cret"
+    })
+
+    assert %{"secrets" => [%{"name" => "HOOK_SECRET", "found" => true} | _rest]} =
+             run!(context.scope, "workflows.secrets", input)
   end
 
   test "runs a workflow, lists its runs and runs its failed jobs again", context do

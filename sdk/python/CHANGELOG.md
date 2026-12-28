@@ -5,6 +5,7 @@
 - `WorkflowEntry` has `jobs`, and a workflow run's job has `if`.
 - A field that the protocol allows to be `null`, such as a job's `send_back`, is typed `… | None`.
 - `WorkflowRun` has `title`.
+- `WorkflowSecrets`, what `workflows.secrets` answers.
 
 ## 0.1.5 (2026-12-28)
 

@@ -538,6 +538,8 @@ __all__ = [
     "WorkflowSavedData",
     "WorkflowSavedDataWorkflow",
     "WorkflowSavedEvent",
+    "WorkflowSecrets",
+    "WorkflowSecretsSecretsItem",
     "WorkflowStats",
     "WorkflowStatsDurationMs",
     "WorkflowStatsJobsItem",
@@ -2993,6 +2995,27 @@ class WorkflowRuns(TypedDict):
     """What workflow_runs.list answers: a workflow's runs, newest first, without their jobs."""
 
     runs: list[WorkflowRun]
+
+
+class WorkflowSecretsSecretsItem(TypedDict):
+    name: str
+    """The secret's name."""
+
+    use: Literal["webhook", "steps"]
+    """webhook for the signing secret that the workflow's webhook names, steps for a secret that a job reads as secrets.NAME."""
+
+    principal: str
+    """Whom the secret was looked for: the workflow's owner for the webhook's secret, and the principal that runs act for for the others."""
+
+    found: bool
+    """true when the secret is found for the principal."""
+
+
+class WorkflowSecrets(TypedDict):
+    """What workflows.secrets answers: each secret that a workflow reads, and whether it's found for the principal that needs it. Values are never returned."""
+
+    secrets: list[WorkflowSecretsSecretsItem]
+    """Each secret the workflow reads: the webhook's signing secret first, then the secrets that jobs read as secrets.NAME."""
 
 
 class WorkflowStatsDurationMs(TypedDict):
