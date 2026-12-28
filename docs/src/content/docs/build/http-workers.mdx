@@ -38,7 +38,10 @@ the app.
    echo "$SECRET" | wardrik vault put SHOP_WORKER_SECRET --for signing_secret
    ```
 
-   Give your app the same value in `WARDRIK_WORKER_SECRET`.
+   Give your app the same value in `WARDRIK_WORKER_SECRET`. Also give your app the deployment's URL
+   and token in `WARDRIK_URL`, or the token alone in `WARDRIK_TOKEN`. The client needs a token even
+   when your app only serves `handler()`. [Connect your app](/getting-started/connect-your-app/)
+   shows the URL that holds the token.
 
 2. Declare your app's route under `workers:` in the daemon's `config.yaml`:
 
@@ -64,7 +67,7 @@ the app.
    import { Wardrik } from "@wardrik/sdk";
    import { z } from "zod";
 
-   const wardrik = new Wardrik({ name: "shop" });
+   const wardrik = new Wardrik({ name: "shop" }); // reads WARDRIK_URL, with the token in it or in WARDRIK_TOKEN
 
    wardrik.tool({
      name: "refund_order",
@@ -92,7 +95,7 @@ the app.
    from fastapi import FastAPI
    from wardrik import ToolContext, Wardrik
 
-   wardrik = Wardrik(name="shop")
+   wardrik = Wardrik(name="shop")  # reads WARDRIK_URL, with the token in it or in WARDRIK_TOKEN
 
 
    @wardrik.tool(idempotent=True)
@@ -127,7 +130,8 @@ the app.
    `Wardrik.handler` answers calls to every tool class in `app/tools`, and reads the classes again
    for each request, so it offers a tool's latest code in development. It makes its client on the
    first request, so the routes load without the token or the secret. Rails can then precompile
-   assets without a token or secret.
+   assets without a token or secret. The client reads the token from `WARDRIK_URL`, from
+   `WARDRIK_TOKEN`, or from `wardrik.token` in the app's credentials.
 
    Outside Rails, `client.handler` returns the Rack app:
 
@@ -144,7 +148,7 @@ the app.
      end
    end
 
-   client = Wardrik::Client.new(name: "shop").with_tools([RefundOrder])
+   client = Wardrik::Client.new(name: "shop").with_tools([RefundOrder]) # reads WARDRIK_URL, with the token in it or in WARDRIK_TOKEN
    map("/wardrik/tools") { run client.handler }
    ```
 
@@ -233,7 +237,6 @@ call names a tool that your app no longer offers.
 - Your app can't learn that Wardrik stopped waiting. In TypeScript `context.signal` never aborts, in
   Python `context.cancelled` is never set, and in Ruby `context.cancelled?` stays false. Make a long
   tool `idempotent`, so that Wardrik can run it again safely.
-- The client needs a token when you make it, even if your app only serves tools over HTTP.
 - You can't add an endpoint while the daemon runs. Add it to `config.yaml` and run `wardrik reload`.
 
 ## Which agents can call the tools
