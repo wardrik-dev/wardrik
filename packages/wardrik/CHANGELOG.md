@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.32 (2026-12-28)
+
 - `Wardrik.Store.Ecto` prepares each statement once for each connection, so Postgres no longer
   plans every read and write. On three nodes with 512 messages at once, Postgres used 40% less CPU
   for each reply. Reads by prefix use the primary key's index with a prepared plan too. In a test
