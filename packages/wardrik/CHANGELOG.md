@@ -16,6 +16,9 @@
   ends in `.svc` or `.cluster.local`, or at a host that the new `:http_hosts` option names, such
   as `["tools.internal", "*.corp.example"]`. `Wardrik.HTTPHosts` decides, and its message for any
   other `http` URL names `http_hosts`.
+- A write to an event log no longer fails with `ArgumentError` when another writer takes the same
+  sequence number at the same moment. Before, about 2 in 1,000 agent creates on a three-node
+  cluster returned `500`, because every create writes to the shared audit log.
 - `Wardrik.Chat.Answer` has `phrase`, what a member typed for a call that asks for a phrase.
   `Wardrik.Chat.decide/2` sends it with the approval.
 - App policies: a worker can serve a policy for calls that it doesn't run, such as the calls to an

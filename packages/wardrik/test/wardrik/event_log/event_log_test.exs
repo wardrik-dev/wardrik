@@ -262,6 +262,7 @@ defmodule Wardrik.EventLogTest do
     stub(Wardrik.Store, :put, fn store, key, value, opts ->
       if String.starts_with?(key, "events/") and :counters.get(taken, 1) < 3 do
         :counters.add(taken, 1, 1)
+        {:ok, _vsn} = call_original(Wardrik.Store, :put, [store, key, value, opts])
         {:error, :conflict}
       else
         call_original(Wardrik.Store, :put, [store, key, value, opts])
@@ -270,7 +271,8 @@ defmodule Wardrik.EventLogTest do
 
     emit_stop(events, "agt_1")
 
-    assert sequences(events, ["agt_1"]) == ["000000000001"]
+    assert sequences(events, ["agt_1"]) ==
+             ["000000000001", "000000000002", "000000000003", "000000000004"]
   end
 
   test "reads past a number no event was written at, once the event after it is a minute old", %{
