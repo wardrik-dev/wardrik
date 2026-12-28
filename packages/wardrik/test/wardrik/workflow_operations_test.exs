@@ -184,11 +184,29 @@ defmodule Wardrik.WorkflowOperationsTest do
       }
     }
 
-    run!(context.scope, "workflows.put", %{
-      "owner" => "acme",
-      "name" => "loop",
-      "workflow" => workflow
-    })
+    saved =
+      run!(context.scope, "workflows.put", %{
+        "owner" => "acme",
+        "name" => "loop",
+        "workflow" => workflow
+      })
+
+    assert [
+             %{
+               "id" => "make",
+               "needs" => [],
+               "if" => "success()",
+               "send_back" => nil,
+               "steps" => [%{"id" => "step-1"}]
+             },
+             %{
+               "id" => "check",
+               "name" => "Check the count",
+               "needs" => ["make"],
+               "send_back" => %{"to" => "make", "max_iterations" => 3},
+               "steps" => [%{"id" => "c"}]
+             }
+           ] = saved["jobs"]
 
     started = run!(context.scope, "workflows.run", %{"owner" => "acme", "name" => "loop"})
 
@@ -198,6 +216,7 @@ defmodule Wardrik.WorkflowOperationsTest do
              "id" => "make",
              "name" => "make",
              "needs" => [],
+             "if" => "success()",
              "attempt" => 2,
              "send_back" => nil,
              "sent_back" => %{"from" => "check", "iteration" => 2}

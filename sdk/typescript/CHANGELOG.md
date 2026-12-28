@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `WorkflowEntry` has `jobs`, and a workflow run's job has `if`.
+
 ## 0.1.33 (2026-12-28)
 
 - `wardrik.policy({ name, patterns, input, execute })` serves an app policy: it decides how a

@@ -666,7 +666,15 @@ defmodule WardrikWeb.Test.Server do
   defp reply("workflows.check", _input), do: {:ok, %{"valid" => true}}
 
   defp reply("workflows.put", %{"owner" => owner, "name" => name, "workflow" => workflow}),
-    do: {:ok, %{"owner" => owner, "name" => name, "source" => "runtime", "workflow" => workflow}}
+    do:
+      {:ok,
+       %{
+         "owner" => owner,
+         "name" => name,
+         "source" => "runtime",
+         "workflow" => workflow,
+         "jobs" => []
+       }}
 
   defp reply("workflows.remove", %{"owner" => owner, "name" => name}),
     do: {:ok, workflow_entry(owner, name, "runtime")}
@@ -731,6 +739,31 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply(_id, _input), do: {:error, Wardrik.Error.new(:forbidden, "Not in this test.")}
 
+  defp workflow_entry(owner, "nightly" = name, source) do
+    workflow = %{
+      "name" => name,
+      "on" => %{"webhook" => %{"verify" => "hmac", "secret" => "${HOOK_SECRET}"}},
+      "jobs" => %{"build" => %{"steps" => [%{"run" => "mix compile"}]}}
+    }
+
+    job = %{
+      "id" => "build",
+      "name" => "build",
+      "needs" => [],
+      "if" => "success()",
+      "send_back" => nil,
+      "steps" => [%{"id" => "step-1", "name" => "mix compile"}]
+    }
+
+    %{
+      "owner" => owner,
+      "name" => name,
+      "source" => source,
+      "workflow" => workflow,
+      "jobs" => [job]
+    }
+  end
+
   defp workflow_entry(owner, name, source) do
     workflow = %{
       "name" => name,
@@ -746,7 +779,22 @@ defmodule WardrikWeb.Test.Server do
       "jobs" => %{"test" => %{"runs-on" => "box", "steps" => [%{"run" => "mix test"}]}}
     }
 
-    %{"owner" => owner, "name" => name, "source" => source, "workflow" => workflow}
+    job = %{
+      "id" => "test",
+      "name" => "test",
+      "needs" => [],
+      "if" => "success()",
+      "send_back" => nil,
+      "steps" => [%{"id" => "step-1", "name" => "mix test"}]
+    }
+
+    %{
+      "owner" => owner,
+      "name" => name,
+      "source" => source,
+      "workflow" => workflow,
+      "jobs" => [job]
+    }
   end
 
   defp follow_run(%{"owner" => owner, "run" => "wfr_live"}) do

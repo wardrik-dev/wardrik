@@ -183,7 +183,8 @@ class Types:
             return f"Literal[{', '.join(repr(value) for value in schema['enum'])}]"
         if "properties" in schema:
             self.define(name, schema)
-            return name
+            kinds = schema.get("type", "object")
+            return f"{name} | None" if isinstance(kinds, list) and "null" in kinds else name
         if variants := find_variants(schema):
             return " | ".join(
                 dict.fromkeys(

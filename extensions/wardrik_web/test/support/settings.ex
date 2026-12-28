@@ -195,6 +195,9 @@ defmodule WardrikWeb.Test.WorkflowOwners do
 
   @impl true
   def owners(_scope, _opts), do: ["acme", "deployment"]
+
+  @impl true
+  def base_url(_scope, _opts), do: "https://agents.acme.example"
 end
 
 defmodule WardrikWeb.Test.KnowledgeOwners do

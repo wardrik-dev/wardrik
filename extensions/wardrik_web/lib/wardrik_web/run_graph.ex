@@ -1,18 +1,23 @@
 defmodule WardrikWeb.RunGraph do
   @moduledoc """
-  Draws a workflow run's jobs as a graph on the server, so it needs no JavaScript.
+  Draws a workflow's jobs as a graph on the server, so it needs no JavaScript. `plan/1` draws the
+  jobs of a workflow's definition, before any run. `graph/1` draws the jobs of one run, with each
+  job's state.
 
   Each job is a box in a column. A job that needs no other job is in the first column, and every
   other job is one column to the right of the last job that it needs. An arrow joins each job to
   each job that it needs. A dashed arrow above the boxes joins a job with a send-back to the job
-  that it can send work back to, labeled with the times that job has run and the most times it may
-  run.
+  that it can send work back to. Its label says how many times that job may run, and, once a run
+  sends work back, how many times that job has run.
 
-  Each box shows the job's status, name and duration, and, given the workflow's stats, the job's
-  median duration and how many of its runs succeeded. A running job shows the step that it is on,
-  and an ended job shows how many steps it ran. A job with a matrix shows how many of its
-  combinations have ended. A colored dot beside the name shows the status too. Pressing a box sends `"job"` with
-  the job's `id`.
+  In `plan/1`, each box shows the job's name, how many steps it has, and its `if` condition when
+  the condition isn't the default, `success()`.
+
+  In `graph/1`, each box shows the job's status, name and duration, and, given the workflow's stats,
+  the job's median duration and how many of its runs succeeded. A running job shows the step that
+  it is on, and an ended job shows how many steps it ran. A job with a matrix shows how many of its
+  combinations have ended. A colored dot beside the name shows the status too. Pressing a box sends
+  `"job"` with the job's `id`.
   """
 
   use Phoenix.Component
@@ -44,26 +49,7 @@ defmodule WardrikWeb.RunGraph do
     ~H"""
     <div class="run-graph" role="group" aria-label="The run's jobs">
       <div class="run-graph-plane" style={size(@layout)}>
-        <svg width={@layout.width} height={@layout.height} aria-hidden="true">
-          <defs>
-            <marker
-              id="run-graph-arrow"
-              viewBox="0 0 8 8"
-              refX="7"
-              refY="4"
-              markerWidth="8"
-              markerHeight="8"
-              orient="auto"
-            >
-              <path d="M0 0 L8 4 L0 8 z" />
-            </marker>
-          </defs>
-          <path :for={edge <- @layout.edges} class="edge" d={edge} marker-end="url(#run-graph-arrow)" />
-          <g :for={back <- @layout.send_backs} class="send-back">
-            <path d={back.path} marker-end="url(#run-graph-arrow)" />
-            <text x={back.x} y={back.y} text-anchor="middle">{back.label}</text>
-          </g>
-        </svg>
+        <.wires layout={@layout} arrow="run-graph-arrow" />
         <button
           :for={node <- @layout.nodes}
           type="button"
@@ -87,6 +73,70 @@ defmodule WardrikWeb.RunGraph do
     </div>
     """
   end
+
+  attr :jobs, :list, required: true, doc: "The workflow's jobs from `workflows.get`."
+
+  @spec plan(map()) :: Phoenix.LiveView.Rendered.t()
+  def plan(assigns) do
+    assigns = assign(assigns, :layout, lay_out(assigns.jobs))
+
+    ~H"""
+    <div class="run-graph" role="group" aria-label="The workflow's jobs">
+      <div class="run-graph-plane" style={size(@layout)}>
+        <.wires layout={@layout} arrow="plan-graph-arrow" />
+        <div
+          :for={node <- @layout.nodes}
+          class="run-node plan"
+          style={"left: #{node.x}px; top: #{node.y}px"}
+        >
+          <span class="name">
+            <span class="text">{node.job["name"]}</span>
+          </span>
+          <span class="facts">
+            <span>{count_steps(node.job["steps"])}</span>
+          </span>
+          <span class="usual" title={say_condition(node.job["if"])}>
+            {say_condition(node.job["if"])}
+          </span>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  attr :layout, :map, required: true
+  attr :arrow, :string, required: true, doc: "The id of the arrowhead, unique on the page."
+
+  defp wires(assigns) do
+    ~H"""
+    <svg width={@layout.width} height={@layout.height} aria-hidden="true">
+      <defs>
+        <marker
+          id={@arrow}
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="8"
+          markerHeight="8"
+          orient="auto"
+        >
+          <path d="M0 0 L8 4 L0 8 z" />
+        </marker>
+      </defs>
+      <path :for={edge <- @layout.edges} class="edge" d={edge} marker-end={"url(##{@arrow})"} />
+      <g :for={back <- @layout.send_backs} class="send-back">
+        <path d={back.path} marker-end={"url(##{@arrow})"} />
+        <text x={back.x} y={back.y} text-anchor="middle">{back.label}</text>
+      </g>
+    </svg>
+    """
+  end
+
+  defp count_steps([_one]), do: "1 step"
+  defp count_steps(steps), do: "#{length(steps)} steps"
+
+  defp say_condition("success()"), do: ""
+  defp say_condition(condition), do: "if " <> condition
 
   defp index_stats(nil), do: %{}
   defp index_stats(%{"jobs" => jobs}), do: Map.new(jobs, &{&1["id"], &1})
@@ -156,8 +206,7 @@ defmodule WardrikWeb.RunGraph do
   defp count(%{"status" => "running", "steps" => steps}) when is_list(steps),
     do: "step #{length(steps) + 1}"
 
-  defp count(%{"steps" => [_one]}), do: "1 step"
-  defp count(%{"steps" => steps}), do: "#{length(steps)} steps"
+  defp count(%{"steps" => steps}), do: count_steps(steps)
 
   @doc """
   Returns where each job's box goes, the arrows between the boxes, and the plane's size. The
@@ -231,14 +280,19 @@ defmodule WardrikWeb.RunGraph do
       path: "M#{x1} #{node.y} C#{x1} 14 #{x2} 14 #{x2} #{target.y - 2}",
       x: div(x1 + x2, 2),
       y: 16,
-      label: "sent back: run #{iteration(target.job, node.job)} of #{max}"
+      label: say_send_back(target.job, node.job, max)
     }
   end
 
-  defp iteration(%{"sent_back" => %{"from" => from, "iteration" => iteration}}, %{"id" => from}),
-    do: iteration
+  defp say_send_back(
+         %{"sent_back" => %{"from" => from, "iteration" => iteration}},
+         %{"id" => from},
+         max
+       ),
+       do: "sent back: run #{iteration} of #{max}"
 
-  defp iteration(_target, _sender), do: 1
+  defp say_send_back(target, _sender, max),
+    do: "sends back: #{target["name"]} runs up to #{max} times"
 
   defp size(layout), do: "width: #{layout.width}px; height: #{layout.height}px"
 end

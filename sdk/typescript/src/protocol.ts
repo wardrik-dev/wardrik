@@ -2707,6 +2707,50 @@ export interface WorkflowEntry {
    * The workflow in the shape of a workflow file: name, on, env and jobs.
    */
   workflow: {};
+  /**
+   * The workflow's jobs, each after the jobs that it needs. A run of the workflow gives its jobs in the same order and shape, with the run's state added.
+   */
+  jobs: {
+    id: string;
+    /**
+     * The job's name, for people: its name in the workflow, or its id.
+     */
+    name: string;
+    /**
+     * The ids of the jobs that must finish before this job starts.
+     */
+    needs: string[];
+    /**
+     * The job's if condition, such as needs.triage.outputs.fixable == 'true'. success() when the workflow gives no condition.
+     */
+    if: string;
+    /**
+     * Where this job can send its work back to, or null when the job has no send-back.
+     */
+    send_back: {
+      /**
+       * The id of the job that this job can send its work back to.
+       */
+      to: string;
+      /**
+       * The most times that the job in to can run, counting its first run.
+       */
+      max_iterations: number;
+    } | null;
+    /**
+     * The job's steps, in the order that they run.
+     */
+    steps: {
+      /**
+       * The step's id in the workflow.
+       */
+      id: string;
+      /**
+       * The step's name, for people.
+       */
+      name: string;
+    }[];
+  }[];
 }
 /**
  * A workflow in the shape of a workflow file.
@@ -2772,6 +2816,10 @@ export interface WorkflowRun {
      * The ids of the jobs that must finish before this job starts.
      */
     needs?: string[];
+    /**
+     * The job's if condition, such as needs.triage.outputs.fixable == 'true'. success() when the workflow gives no condition.
+     */
+    if?: string;
     /**
      * Where this job can send its work back to, or null when the job has no send-back.
      */

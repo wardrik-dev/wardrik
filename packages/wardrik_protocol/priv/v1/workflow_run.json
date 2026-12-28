@@ -86,6 +86,10 @@
             },
             "description": "The ids of the jobs that must finish before this job starts."
           },
+          "if": {
+            "type": "string",
+            "description": "The job's if condition, such as needs.triage.outputs.fixable == 'true'. success() when the workflow gives no condition."
+          },
           "send_back": {
             "type": [
               "object",

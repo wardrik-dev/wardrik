@@ -9,6 +9,9 @@ defmodule Wardrik.WorkflowEntry do
       for a workflow in Wardrik's configuration, whose runs act for the deployment.
     * `:workflow` - the workflow in the shape of a workflow file: `"name"`, `"on"`, `"env"` and
       `"jobs"`.
+    * `:jobs` - the workflow's jobs, each after the jobs that it needs. Each job is a map with
+      `"id"`, `"name"`, `"needs"`, `"if"`, `"send_back"` and `"steps"`, the shape that a run's
+      jobs have before the run adds its state.
   """
 
   use Wardrik.Type,
@@ -18,7 +21,8 @@ defmodule Wardrik.WorkflowEntry do
       name: "name",
       source: {"source", [:config, :runtime]},
       saved_by: "saved_by",
-      workflow: "workflow"
+      workflow: "workflow",
+      jobs: "jobs"
     ]
 end
 

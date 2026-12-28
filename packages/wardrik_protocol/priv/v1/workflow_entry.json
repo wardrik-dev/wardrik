@@ -9,7 +9,8 @@
     "owner",
     "name",
     "source",
-    "workflow"
+    "workflow",
+    "jobs"
   ],
   "properties": {
     "owner": {
@@ -37,6 +38,86 @@
     "workflow": {
       "type": "object",
       "description": "The workflow in the shape of a workflow file: name, on, env and jobs."
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "needs",
+          "if",
+          "send_back",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "The job's name, for people: its name in the workflow, or its id."
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ids of the jobs that must finish before this job starts."
+          },
+          "if": {
+            "type": "string",
+            "description": "The job's if condition, such as needs.triage.outputs.fixable == 'true'. success() when the workflow gives no condition."
+          },
+          "send_back": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "to",
+              "max_iterations"
+            ],
+            "properties": {
+              "to": {
+                "type": "string",
+                "description": "The id of the job that this job can send its work back to."
+              },
+              "max_iterations": {
+                "type": "integer",
+                "description": "The most times that the job in to can run, counting its first run."
+              }
+            },
+            "description": "Where this job can send its work back to, or null when the job has no send-back."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The step's id in the workflow."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The step's name, for people."
+                }
+              }
+            },
+            "description": "The job's steps, in the order that they run."
+          }
+        }
+      },
+      "description": "The workflow's jobs, each after the jobs that it needs. A run of the workflow gives its jobs in the same order and shape, with the run's state added."
     }
   },
   "examples": [
@@ -80,7 +161,37 @@
             ]
           }
         }
-      }
+      },
+      "jobs": [
+        {
+          "id": "triage",
+          "name": "triage",
+          "needs": [],
+          "if": "success()",
+          "send_back": null,
+          "steps": [
+            {
+              "id": "read",
+              "name": "read"
+            }
+          ]
+        },
+        {
+          "id": "test",
+          "name": "test",
+          "needs": [
+            "triage"
+          ],
+          "if": "success()",
+          "send_back": null,
+          "steps": [
+            {
+              "id": "step-1",
+              "name": "mix test"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

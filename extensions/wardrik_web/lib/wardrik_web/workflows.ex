@@ -12,8 +12,11 @@ defmodule WardrikWeb.Workflows do
   can explain them. When the assistant calls the tool `workflows_put`, the editor shows the
   assistant's workflow. The call goes ahead only when the person presses Save.
 
-  The page needs one thing from your app: the owners that the signed-in person may choose from,
-  such as their orgs. Implement this behaviour, then turn the page on in the router:
+  A workflow with a webhook shows the URL that services send its requests to, with a Copy button.
+
+  The page needs two things from your app: the owners that the signed-in person may choose from,
+  such as their orgs, and the public address of the Wardrik that the page shows. Implement this
+  behaviour, then turn the page on in the router:
 
       wardrik_dashboard "/wardrik",
         resolver: {MyAppWeb.WardrikResolver, []},
@@ -27,4 +30,11 @@ defmodule WardrikWeb.Workflows do
 
   @doc "Returns the owners whose workflows the person may see, in the order the page lists them."
   @callback owners(Wardrik.Scope.t(), opts()) :: [String.t()]
+
+  @doc """
+  Returns the address that services reach the Wardrik at, without a trailing slash, such as
+  `"https://agents.acme.example"`. The page adds each webhook's path to it. When you return `""`,
+  the page shows the path alone.
+  """
+  @callback base_url(Wardrik.Scope.t(), opts()) :: String.t()
 end
