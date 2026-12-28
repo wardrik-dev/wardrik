@@ -1,7 +1,8 @@
 defmodule WardrikDaemon.Setup.Harness do
   @moduledoc """
   What every coding agent's setup step shares: its entry under `config.yaml`'s `harnesses`, and
-  `policies/coding.yaml`, where reading runs, each change asks a person, and deleting is refused.
+  `policies/coding.yaml`. Under this policy, an agent sends the coding agent a task without asking,
+  reading runs, each change asks a person, and deleting is refused.
   """
 
   alias WardrikDaemon.Setup
@@ -20,13 +21,15 @@ defmodule WardrikDaemon.Setup.Harness do
        "# Agents get a tool of the same name: tools: [#{name}]. It works in a scratch directory,\n" <>
          "# or on a branch of its own in a checkout, such as checkouts: {app: ~/src/app}.\n" <>
          text},
-      {:write, "policies/coding.yaml", policy()}
+      {:write, "policies/coding.yaml", policy(name)}
     ]
   end
 
-  defp policy do
+  defp policy(name) do
     """
-    # For workers that code: reading runs, each change asks a person, and deleting is refused.
+    # For workers that code: a worker sends #{name} a task without asking. Reading runs, each change
+    # asks a person, and deleting is refused.
+    allow: [#{name}]
     deny: ["*/delete"]
     default: {read_only: allow, else: ask}
     """

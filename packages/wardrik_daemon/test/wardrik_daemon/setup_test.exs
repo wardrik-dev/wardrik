@@ -242,7 +242,11 @@ defmodule WardrikDaemon.SetupTest do
     assert {:ok, [{"claude", _harness}]} = WardrikDaemon.Config.Harnesses.read(read["harnesses"])
 
     policies = Path.join(context.env["WARDRIK_CONFIG_DIR"], "policies")
-    assert {:ok, %{"coding" => _policy}} = WardrikDaemon.Policies.read(policies)
+    assert {:ok, %{"coding" => policy}} = WardrikDaemon.Policies.read(policies)
+    assert Wardrik.Policy.decide(policy, "claude") == :allow
+    assert {:ask, _message} = Wardrik.Policy.decide(policy, "claude__edit")
+    assert {:ask, _message} = Wardrik.Policy.decide(policy, "claude__execute")
+    assert {:deny, _message} = Wardrik.Policy.decide(policy, "claude__delete")
 
     assert {:ok, [{:kept, _config}, {:kept, _policy}, {:command, _command, _why}]} =
              Setup.apply(changes, Dirs.new(context.env))
