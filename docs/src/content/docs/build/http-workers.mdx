@@ -205,12 +205,15 @@ call names a tool that your app no longer offers.
 
 ## When a request fails
 
-- If your app refuses the connection or answers `503`, the call is unavailable. The agent's
-  `retries` setting applies, and each retry carries the same idempotency key.
-- If the connection drops, the request times out, or your app answers with another `5xx` status,
-  Wardrik doesn't know whether the call completed. Wardrik runs the call again only if the tool is
-  read-only or `idempotent`. A call to any other tool waits for a person's approval. See
-  [Durable runs](/concepts/agents/#durable-runs).
+- If your app refuses the connection or answers `503`, the call is unavailable. The call goes to
+  the next worker that offers the tool. If no other worker offers it, the agent's `retries`
+  setting applies, and each retry carries the same idempotency key.
+- If your app answers with a JSON-RPC error, the call goes to the next worker that offers the tool.
+  The model reads the error only if every worker refuses.
+- If the connection drops, the request times out, your app answers with another `5xx` status, or
+  your app answers `200` with a body that isn't JSON, Wardrik doesn't know whether the call
+  completed. Wardrik runs the call again only if the tool is read-only or `idempotent`. A call to
+  any other tool waits for a person's approval. See [Durable runs](/concepts/agents/#durable-runs).
 - A tool that fails answers normally, with the error as its result. The model reads the error.
 
 ## Limits
@@ -224,6 +227,9 @@ call names a tool that your app no longer offers.
   message that names `http_hosts`.
 - Each call must answer within your web server's HTTP timeout and the tool's `timeout`. Use
   `work()` for tools that take longer.
+- Each node opens up to 1,000 connections to each endpoint, one for each call that is running. A
+  call beyond that waits for a free connection. If the tool's `timeout` passes while the call
+  waits, Wardrik treats the call as one whose connection dropped.
 - Your app can't learn that Wardrik stopped waiting. In TypeScript `context.signal` never aborts, in
   Python `context.cancelled` is never set, and in Ruby `context.cancelled?` stays false. Make a long
   tool `idempotent`, so that Wardrik can run it again safely.
