@@ -70,12 +70,13 @@ You send coding work to the claude tool, then say what it did.
 ```
 
 ```yaml title="~/.config/wardrik/policies/coding.yaml"
-allow: ["claude/execute(command = mix test)"]
+allow: [claude, "claude/execute(command = mix test)"]
 deny: [claude/delete]
 default: {read_only: allow, else: ask}
 ```
 
-- Each harness is a tool of the same name.
+- Each harness is a tool of the same name. `claude` under `allow` lets the agent send Claude Code a task
+  without asking you. Claude Code's edits and commands still ask.
 - Each request from Claude Code is a call named by its ACP kind: `claude/read`, `claude/edit`,
   `claude/execute`, `claude/delete`, `claude/fetch`, and so on.
 - A rule matches a request's input, such as `command`, and its paths relative to the repository:

@@ -1,8 +1,8 @@
 # Get started
 
-Run Claude Code as a tool of a WardrikCore agent, from a fresh IEx session. The agent sends
-Claude Code a task. Claude Code asks before each change. You approve, see the commit, then sweep
-the worktree once the work is merged.
+Run Claude Code as a tool of a [Wardrik](https://hexdocs.pm/wardrik) agent, from a fresh IEx session.
+The agent sends Claude Code a task. Claude Code asks before each change. You approve each change, see
+the commit, and sweep the worktree once the work is merged.
 
 Requires Node.js, git, an Anthropic API key, and Claude Code signed in or the same key.
 
@@ -26,26 +26,41 @@ printf '# Demo\n\nOne module, demo.ex. Keep changes small.\n' > AGENTS.md
 git add . && git commit -m "First"
 ```
 
-## 3. Start WardrikACP
+## 3. Start the runtime
 
 Start `iex`, then paste this with your key:
 
 ```elixir
 Mix.install([
-  {:wardrik_acp, "~> 0.1.0"},
-  {:wardrik, "~> 0.1.0"}
+  {:wardrik, "~> 0.1.0"},
+  {:wardrik_acp, "~> 0.1.0"}
 ])
 
 System.put_env("ANTHROPIC_API_KEY", "sk-ant-...")
-demo = Path.expand("~/acp-demo")
+
+defmodule MyApp.AllowAll do
+  @behaviour Wardrik.Authorizer
+  @impl true
+  def authorize(_request, _opts), do: :ok
+end
+
+defmodule MyApp.Agents do
+  @behaviour Wardrik.Resolver
+  @impl true
+  def resolve(_request, _opts) do
+    {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
+  end
+end
+
+defmodule MyApp.AgentRuntime do
+  use Wardrik, otp_app: :my_app
+end
 
 children = [
-  {WardrikCore.Backends.MemoryStore, name: :agents},
-  {WardrikCore, backend: {WardrikCore.Backends.MemoryStore, name: :agents}},
   {WardrikACP,
-   name: :acp,
+   name: MyApp.ACP,
    worktrees: Path.expand("~/acp-demo-worktrees"),
-   checkouts: [demo: demo],
+   checkouts: [demo: Path.expand("~/acp-demo")],
    harnesses: [
      claude: [
        command: "claude-agent-acp",
@@ -54,12 +69,17 @@ children = [
        options: %{"mode" => "default"},
        context: ["AGENTS.md"]
      ]
-   ]}
+   ]},
+  {MyApp.AgentRuntime,
+   authorizer: {MyApp.AllowAll, []},
+   resolver: {MyApp.Agents, []},
+   capabilities: [coding: {WardrikACP, name: MyApp.ACP, harnesses: [:claude]}]}
 ]
 
 {:ok, _} = Supervisor.start_link(children, strategy: :rest_for_one)
 ```
 
+- The example authorizer permits every operation. Implement access checks for your app.
 - `settingSources: []` stops Claude Code from loading `~/.claude/settings.json` and the
   repository's `.claude/`, so neither one can allow a tool.
 - `mode: default` makes Claude Code ask before each change. Its own default, `auto`, may not ask.
@@ -76,70 +96,76 @@ children = [
 end, nil)
 ```
 
-## 5. Start an agent
+## 5. Define an agent
 
 ```elixir
-policy = Wardrik.Policy.new!(deny: ["claude/delete"], default: [read_only: :allow, else: :ask])
+scope = MyApp.AgentRuntime.as("maria")
 
-{:ok, agent} =
-  WardrikCore.start_agent(
-    agent_id: "builder",
+{:ok, builder} =
+  Wardrik.Agent.define(scope, "builder",
     model: "anthropic:claude-haiku-4-5",
     instructions: "You send coding work to the claude tool, then say what it did.",
-    capabilities: [{WardrikACP, name: :acp, harnesses: [:claude]}],
-    middleware: [{Wardrik.Policy.Middleware, policy}]
+    tools: ["coding"],
+    policy: [
+      allow: ["claude"],
+      deny: ["claude/delete"],
+      default: [read_only: :allow, else: :ask]
+    ]
   )
 ```
 
+- `allow: ["claude"]` lets the agent send Claude Code a task without asking you. The rule doesn't cover
+  what Claude Code then asks to do.
 - Claude Code's reads and searches run. Its edits and commands ask a person.
-- A delete is refused, and Claude Code is told so.
+- The policy refuses a delete, and Claude Code receives the refusal.
 
 ## 6. Ask for a change
 
 ```elixir
-:ok =
-  WardrikCore.ask(agent, """
+{:waiting, [request]} =
+  Wardrik.Agent.reply(scope, builder, """
   Use claude on the demo checkout, work add-greet: add greet/1 to demo.ex, returning
   "Hello, NAME!", then commit it.
   """)
 
-defmodule Wait do
-  def idle(agent) do
-    Process.sleep(1_000)
-    if WardrikCore.status(agent) == :running, do: idle(agent), else: WardrikCore.status(agent)
-  end
-end
-
-Wait.idle(agent)
-#=> :waiting
+request.message
+#=> "claude/edit needs your approval."
+request.arguments
+#=> %{"file_path" => ".../demo.ex", "old_string" => "...", "new_string" => "...", ...}
 ```
 
-`:waiting` means a request needs your answer.
+`{:waiting, [request]}` means that a request from Claude Code needs your answer.
 
 ## 7. Answer each request
 
-```elixir
-{:tool_calls, [{call, {:park, ask}}]} = WardrikCore.get_parked(agent)
-ask.message
-#=> "claude/edit needs your approval."
-ask.call.arguments
-#=> %{"file_path" => ".../demo.ex", "old_string" => "...", "new_string" => "..."}
+Claude Code asks again for each edit and each command. This helper waits until the agent asks for
+something or finishes, and returns the requests that wait for you:
 
-:ok = WardrikCore.resume(agent, %{call.id => :approve}, %{by: "you"})
-Wait.idle(agent)
+```elixir
+defmodule Wait do
+  def next(scope) do
+    Process.sleep(1_000)
+    {:ok, builder} = Wardrik.Agent.read(scope, "builder")
+    if builder.status == :running, do: next(scope), else: Wardrik.Interrupts.list(scope)
+  end
+end
 ```
 
-- `call` is the agent's `claude` call. `ask.call` is Claude Code's request, named by its ACP kind.
-- Approve each request the same way until `Wait.idle(agent)` returns `:idle`.
-- To refuse one: `WardrikCore.resume(agent, %{call.id => {:deny, "Not that file."}})`. Claude Code
-  receives the refusal and carries on without it.
+Approve the edit, then wait for the next request:
+
+```elixir
+{:ok, _decisions} = Wardrik.Agent.approve(scope, interrupt: request)
+
+{:ok, [request]} = Wait.next(scope)
+request.arguments
+#=> %{"command" => "git add demo.ex && git commit -m ...", ...}
+```
+
+- Approve each request the same way until `Wait.next(scope)` returns `{:ok, []}`.
+- To refuse a request, run `Wardrik.Agent.deny(scope, interrupt: request, reason: "Not that file.")`.
+  Claude Code receives the reason and carries on without the change.
 
 ## 8. See the result
-
-```elixir
-agent |> WardrikCore.history() |> List.last()
-#=> #Message<:assistant "Claude added greet/1 to demo.ex and committed it on wardrik/builder/_/add-greet.">
-```
 
 ```sh
 cd ~/acp-demo
@@ -152,8 +178,12 @@ The worktree is in `~/acp-demo-worktrees/claude/demo/builder/_/add-greet`. `main
 ## 9. Continue the same work
 
 ```elixir
-:ok = WardrikCore.ask(agent, "Use claude on the same work, add-greet: add a doc to greet/1, then commit.")
-Wait.idle(agent)
+{:waiting, [request]} =
+  Wardrik.Agent.reply(
+    scope,
+    builder,
+    "Use claude on the same work, add-greet: add a doc to greet/1, then commit."
+  )
 ```
 
 The same `work` name resumes the session and branch. Answer each request as in step 7.
@@ -166,15 +196,17 @@ git merge --squash wardrik/builder/_/add-greet && git commit -m "Add greet/1"
 ```
 
 ```elixir
-WardrikACP.sweep(:acp)
+WardrikACP.sweep(MyApp.ACP)
 #=> [".../acp-demo-worktrees/claude/demo/builder/_/add-greet"]
 ```
 
-The sweep removes the worktree and its branch, since `main` has the work. A sweep also runs every
+The sweep removes the worktree and its branch, because `main` has the work. A sweep also runs every
 day.
 
 ## Next
 
+- [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for configuration in your app, and storage
+  that lasts.
 - `WardrikACP.Harness` for every harness option, and `WardrikACP.Checkout` for `base` and `fetch`.
 - `Wardrik.Policy` for rules that match a request's arguments,
   such as `"claude/execute(command = mix test)"`.
