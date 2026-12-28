@@ -18,9 +18,16 @@ defmodule WardrikWeb.RunGraph do
   it is on, and an ended job shows how many steps it ran. A job with a matrix shows how many of its
   combinations have ended. A colored dot beside the name shows the status too. Pressing a box sends
   `"job"` with the job's `id`.
+
+  Both graphs sit in a frame that scrolls. A graph wider than its frame starts zoomed out to fit
+  it, but no further than its text stays readable. The buttons above the graph zoom in, zoom out and fit it again, Ctrl and the mouse wheel zoom
+  too, and dragging the background scrolls the graph. The zoom is the reader's: it stays as it is
+  while the run's jobs change.
   """
 
   use Phoenix.Component
+
+  alias Phoenix.LiveView.JS
 
   alias WardrikWeb.RunStats
 
@@ -31,6 +38,7 @@ defmodule WardrikWeb.RunGraph do
   @band 56
   @ended ~w(success failure cancelled skipped)
 
+  attr :id, :string, default: "run-graph", doc: "The graph's id, unique on the page."
   attr :jobs, :list, required: true, doc: "The run's jobs from `workflow_runs.get`."
   attr :open, :string, default: nil, doc: "The ID of the job whose steps are shown."
   attr :now, DateTime, required: true, doc: "The time that a running job's duration runs to."
@@ -47,33 +55,32 @@ defmodule WardrikWeb.RunGraph do
       |> assign(:usual, index_stats(assigns.stats))
 
     ~H"""
-    <div class="run-graph" role="group" aria-label="The run's jobs">
-      <div class="run-graph-plane" style={size(@layout)}>
-        <.wires layout={@layout} arrow="run-graph-arrow" />
-        <button
-          :for={node <- @layout.nodes}
-          type="button"
-          class={["run-node", node.job["status"], node.job["id"] == @open && "open"]}
-          style={"left: #{node.x}px; top: #{node.y}px"}
-          phx-click="job"
-          phx-value-id={node.job["id"]}
-          aria-pressed={to_string(node.job["id"] == @open)}
-        >
-          <span class="name">
-            <span class="dot" aria-hidden="true"></span>
-            <span class="text">{node.job["name"] || node.job["id"]}</span>
-          </span>
-          <span class="facts">
-            <span>{say_facts(node.job)}</span>
-            <span>{last(node.job, @now)}</span>
-          </span>
-          <span class="usual">{RunStats.say_usual(@usual[node.job["id"]])}</span>
-        </button>
-      </div>
-    </div>
+    <.frame id={@id} label="The run's jobs" layout={@layout}>
+      <.wires layout={@layout} arrow="run-graph-arrow" />
+      <button
+        :for={node <- @layout.nodes}
+        type="button"
+        class={["run-node", node.job["status"], node.job["id"] == @open && "open"]}
+        style={"left: #{node.x}px; top: #{node.y}px"}
+        phx-click="job"
+        phx-value-id={node.job["id"]}
+        aria-pressed={to_string(node.job["id"] == @open)}
+      >
+        <span class="name">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="text">{node.job["name"] || node.job["id"]}</span>
+        </span>
+        <span class="facts">
+          <span>{say_facts(node.job)}</span>
+          <span>{last(node.job, @now)}</span>
+        </span>
+        <span class="usual">{RunStats.say_usual(@usual[node.job["id"]])}</span>
+      </button>
+    </.frame>
     """
   end
 
+  attr :id, :string, default: "plan-graph", doc: "The graph's id, unique on the page."
   attr :jobs, :list, required: true, doc: "The workflow's jobs from `workflows.get`."
 
   @spec plan(map()) :: Phoenix.LiveView.Rendered.t()
@@ -81,23 +88,49 @@ defmodule WardrikWeb.RunGraph do
     assigns = assign(assigns, :layout, lay_out(assigns.jobs))
 
     ~H"""
-    <div class="run-graph" role="group" aria-label="The workflow's jobs">
-      <div class="run-graph-plane" style={size(@layout)}>
-        <.wires layout={@layout} arrow="plan-graph-arrow" />
+    <.frame id={@id} label="The workflow's jobs" layout={@layout}>
+      <.wires layout={@layout} arrow="plan-graph-arrow" />
+      <div
+        :for={node <- @layout.nodes}
+        class="run-node plan"
+        style={"left: #{node.x}px; top: #{node.y}px"}
+      >
+        <span class="name">
+          <span class="text">{node.job["name"]}</span>
+        </span>
+        <span class="facts">
+          <span>{count_steps(node.job["steps"])}</span>
+        </span>
+        <span class="usual" title={say_condition(node.job["if"])}>
+          {say_condition(node.job["if"])}
+        </span>
+      </div>
+    </.frame>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :label, :string, required: true
+  attr :layout, :map, required: true
+  slot :inner_block, required: true
+
+  defp frame(assigns) do
+    ~H"""
+    <div id={@id} class="run-graph" role="group" aria-label={@label} phx-hook="Zoom">
+      <div class="graph-tools">
+        <button type="button" class="btn small" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" class="btn small" data-zoom="fit">Fit</button>
+        <button type="button" class="btn small" data-zoom="in" aria-label="Zoom in">+</button>
+      </div>
+      <div class="graph-view">
         <div
-          :for={node <- @layout.nodes}
-          class="run-node plan"
-          style={"left: #{node.x}px; top: #{node.y}px"}
+          id={@id <> "-zoom"}
+          class="graph-zoom"
+          phx-mounted={JS.ignore_attributes(["style"])}
         >
-          <span class="name">
-            <span class="text">{node.job["name"]}</span>
-          </span>
-          <span class="facts">
-            <span>{count_steps(node.job["steps"])}</span>
-          </span>
-          <span class="usual" title={say_condition(node.job["if"])}>
-            {say_condition(node.job["if"])}
-          </span>
+          <div class="run-graph-plane" style={size(@layout)}>
+            {render_slot(@inner_block)}
+          </div>
         </div>
       </div>
     </div>

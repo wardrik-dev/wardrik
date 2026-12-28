@@ -19,6 +19,10 @@
 - A workflow's summary says who owns it, whom its runs act for, and whether each secret that it
   reads is found. A missing secret says where a secret of that name is saved instead, and links to
   the Secrets page.
+- A workflow's graph scrolls and zooms: a wide graph opens zoomed out as far as its text stays
+  readable, the buttons above it zoom in, zoom out and fit it, Ctrl and the mouse wheel zoom, and
+  dragging the background scrolls it. A run's page lists its jobs beside the graph, and hides the
+  list of workflows while the run is open.
 
 ## 0.1.29 (2026-12-28)
 
