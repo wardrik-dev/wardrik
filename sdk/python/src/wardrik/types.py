@@ -2952,6 +2952,9 @@ class WorkflowRun(TypedDict):
     """What workflows.run, workflow_runs.get, workflow_runs.cancel and workflow_runs.rerun answer: one run of a workflow."""
 
     id: str
+    title: str
+    """The run's title, for people: what the workflow's run-name writes as the run starts, or the workflow's name."""
+
     owner: str
     """Who keeps the workflow, and so the run."""
 

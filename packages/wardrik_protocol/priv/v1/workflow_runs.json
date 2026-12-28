@@ -21,6 +21,7 @@
       "runs": [
         {
           "id": "wfr_01JF8X5RQ2",
+          "title": "fix-issue",
           "owner": "acme",
           "workflow": "fix-issue",
           "status": "success",

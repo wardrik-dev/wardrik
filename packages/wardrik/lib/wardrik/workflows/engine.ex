@@ -118,9 +118,12 @@ defmodule Wardrik.Workflows.Engine do
          :ok <- check_runners(wardrik, workflow),
          :ok <- authorize_runners(scope, workflow),
          id = new_id(),
-         {:ok, group} <- name_group(workflow, id, inputs, opts[:event]) do
+         contexts = build_contexts(workflow, id, inputs, opts[:event]),
+         {:ok, title} <- refuse(Workflow.write_title(workflow, contexts)),
+         {:ok, group} <- name_group(workflow, contexts) do
       run =
         Run.new(id,
+          title: title,
           workflow: workflow,
           source: fields,
           owner: Keyword.get(opts, :owner, Wardrik.Owned.deployment()),
@@ -138,17 +141,18 @@ defmodule Wardrik.Workflows.Engine do
     end
   end
 
-  defp name_group(%Workflow{concurrency: nil}, _id, _inputs, _event), do: {:ok, nil}
-
-  defp name_group(%Workflow{concurrency: concurrency} = workflow, id, inputs, event) do
-    contexts = %{
+  defp build_contexts(workflow, id, inputs, event) do
+    %{
       "inputs" => inputs,
       "event" => event,
       "run" => %{"id" => id, "name" => workflow.name}
     }
-
-    refuse(Concurrency.name_group(concurrency, contexts))
   end
+
+  defp name_group(%Workflow{concurrency: nil}, _contexts), do: {:ok, nil}
+
+  defp name_group(%Workflow{concurrency: concurrency}, contexts),
+    do: refuse(Concurrency.name_group(concurrency, contexts))
 
   defp admit(wardrik, %Run{group: nil, id: id}), do: carry_on(wardrik, id)
 

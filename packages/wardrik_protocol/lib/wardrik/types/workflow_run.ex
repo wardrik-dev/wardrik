@@ -3,6 +3,8 @@ defmodule Wardrik.WorkflowRun do
   One run of a workflow.
 
     * `:id` - the run's ID.
+    * `:title` - the run's title, for people: what the workflow's `run-name` wrote as the run
+      started, or the workflow's name.
     * `:owner` - who keeps the workflow, and so the run.
     * `:workflow` - the workflow's name.
     * `:status` - `:pending`, `:running`, `:success`, `:failure` or `:cancelled`. A run is
@@ -24,6 +26,7 @@ defmodule Wardrik.WorkflowRun do
     schema: ["workflow_run"],
     fields: [
       id: "id",
+      title: "title",
       owner: "owner",
       workflow: "workflow",
       status: {"status", [:pending, :running, :success, :failure, :cancelled]},

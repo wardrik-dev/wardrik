@@ -2776,6 +2776,10 @@ export interface WorkflowRerunInput {
 export interface WorkflowRun {
   id: string;
   /**
+   * The run's title, for people: what the workflow's run-name writes as the run starts, or the workflow's name.
+   */
+  title: string;
+  /**
    * Who keeps the workflow, and so the run.
    */
   owner: string;

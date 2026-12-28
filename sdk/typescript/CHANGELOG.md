@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `WorkflowEntry` has `jobs`, and a workflow run's job has `if`.
+- `WorkflowRun` has `title`.
 
 ## 0.1.33 (2026-12-28)
 

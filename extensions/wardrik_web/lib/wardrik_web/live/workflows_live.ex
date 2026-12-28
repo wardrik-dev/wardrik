@@ -626,14 +626,28 @@ defmodule WardrikWeb.WorkflowsLive do
       </div>
 
       <div class="policy-main">
-        <.summary :if={@workflow} workflow={@workflow} base_url={@base_url} />
+        <.run_page
+          :if={@run}
+          run={@run}
+          job={@job}
+          now={@now}
+          stats={@stats}
+          back={
+            path(%{dashboard: @dashboard, page: @page}, %{
+              "owner" => @owner,
+              "workflow" => @run["workflow"]
+            })
+          }
+        />
+
+        <.summary :if={@workflow && !@run} workflow={@workflow} base_url={@base_url} />
 
         <div :if={!@workflow && @yaml == ""} class="card">
           <div class="empty">Choose a workflow to read, run or edit it, or start a new one.</div>
         </div>
 
         <form
-          :if={@workflow || @yaml != ""}
+          :if={!@run && (@workflow || @yaml != "")}
           id="workflow-form"
           class={["card", @call && "assisted"]}
           data-call={PageChat.name_call(@call)}
@@ -707,7 +721,7 @@ defmodule WardrikWeb.WorkflowsLive do
           </div>
         </form>
 
-        <form :if={@workflow} id="workflow-run" class="card" phx-submit="run">
+        <form :if={@workflow && !@run} id="workflow-run" class="card" phx-submit="run">
           <header>Run {@workflow["name"]}</header>
           <div class="body">
             <div :for={{name, input} <- Enum.sort(declare_inputs(@workflow))} class="field">
@@ -748,7 +762,7 @@ defmodule WardrikWeb.WorkflowsLive do
           </div>
         </form>
 
-        <div :if={@runs != []} class="card" id="workflow-runs">
+        <div :if={@runs != [] && !@run} class="card" id="workflow-runs">
           <header>Runs</header>
           <nav class="policy-list" aria-label="Runs">
             <.link
@@ -764,40 +778,11 @@ defmodule WardrikWeb.WorkflowsLive do
             >
               <span>
                 <span class={["pill", name_pill(run["status"])]}>{run["status"]}</span>
-                <code>{run["id"]}</code>
+                {run["title"]}
               </span>
               <span class="sub">{say_starter(run)}, started {ago(run["started_at"])}</span>
             </.link>
           </nav>
-        </div>
-
-        <div :if={@run} class="card" id="workflow-run-detail">
-          <header>
-            <span>
-              <span class={["pill", name_pill(@run["status"])]}>{@run["status"]}</span>
-              <code>{@run["id"]}</code>
-            </span>
-            <button
-              :if={@run["status"] in ["running", "pending"]}
-              type="button"
-              class="btn small"
-              phx-click="cancel"
-            >
-              Cancel
-            </button>
-            <button
-              :if={@run["status"] == "failure"}
-              type="button"
-              class="btn small"
-              phx-click="rerun"
-            >
-              Run failed jobs again
-            </button>
-          </header>
-          <div class="body run-jobs">
-            <RunGraph.graph jobs={@run["jobs"]} open={@job} now={@now} stats={@stats} />
-            <.run_job :for={job <- @run["jobs"]} :if={job["id"] == @job} job={job} />
-          </div>
         </div>
 
         <RunStats.table :if={@stats} stats={@stats} />
@@ -856,6 +841,79 @@ defmodule WardrikWeb.WorkflowsLive do
   defp say_usage(usage),
     do:
       "#{tokens(usage["input_tokens"] + usage["output_tokens"])} tokens, #{micro_usd(usage["micro_usd"])}"
+
+  attr :run, :map, required: true
+  attr :job, :string, default: nil
+  attr :now, DateTime, required: true
+  attr :stats, :map, default: nil
+  attr :back, :string, required: true
+
+  defp run_page(assigns) do
+    ~H"""
+    <section id="workflow-run-detail" class="run-page">
+      <.link id="run-back" class="sub" patch={@back}>← {@run["workflow"]}</.link>
+      <h2 id="run-title">{@run["title"]}</h2>
+      <div id="run-summary" class="card run-summary">
+        <div>
+          <span class="sub">Started by</span>
+          <span>{say_starter(@run)}, {ago(@run["started_at"])}</span>
+        </div>
+        <div>
+          <span class="sub">Status</span>
+          <span class={["pill", name_pill(@run["status"])]}>{@run["status"]}</span>
+        </div>
+        <div>
+          <span class="sub">Duration</span>
+          <span>{measure_run(@run, @now)}</span>
+        </div>
+        <div>
+          <span class="sub">Run</span>
+          <code>{@run["id"]}</code>
+        </div>
+        <div class="actions">
+          <button
+            :if={@run["status"] in ["running", "pending"]}
+            type="button"
+            class="btn small"
+            phx-click="cancel"
+          >
+            Cancel
+          </button>
+          <button
+            :if={@run["status"] == "failure"}
+            type="button"
+            class="btn small"
+            phx-click="rerun"
+          >
+            Run failed jobs again
+          </button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="body run-jobs">
+          <RunGraph.graph jobs={@run["jobs"]} open={@job} now={@now} stats={@stats} />
+          <.run_job :for={job <- @run["jobs"]} :if={job["id"] == @job} job={job} />
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  defp measure_run(%{"started_at" => started} = run, now) do
+    {:ok, from, _offset} = DateTime.from_iso8601(started)
+
+    run["finished_at"]
+    |> read_finished(now)
+    |> DateTime.diff(from, :millisecond)
+    |> took()
+  end
+
+  defp read_finished(nil, now), do: now
+
+  defp read_finished(finished, _now) do
+    {:ok, to, _offset} = DateTime.from_iso8601(finished)
+    to
+  end
 
   attr :workflow, :map, required: true
   attr :base_url, :string, required: true

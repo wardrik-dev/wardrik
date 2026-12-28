@@ -52,6 +52,9 @@ defmodule Wardrik.Workflow do
 
     * `name` - the workflow's name. It names its runs.
     * `description` - what the workflow does, for people.
+    * `run-name` - the title of each run, for people. It may read `inputs`, `event` and `run`, for
+      example `Fix ${{ event.data.issue.shortId }}`. A run's title is written as the run starts.
+      Without `run-name`, each run's title is the workflow's name.
     * `on` - what starts a run. `workflow_dispatch` takes `inputs`, each a
       `Wardrik.Workflow.Input`. A run can always be started by hand. `schedule` starts runs at
       set times, and `webhook` starts one for each request sent to the workflow's webhook. See
@@ -65,8 +68,8 @@ defmodule Wardrik.Workflow do
 
   ## Expressions
 
-  `if`, `env`, `outputs`, `prompt`, `with`, `send-back` and `strategy.matrix` can hold expressions in
-  `${{ }}`. See `Wardrik.Expression`. Expressions read these contexts:
+  `run-name`, `if`, `env`, `outputs`, `prompt`, `with`, `send-back` and `strategy.matrix` can hold
+  expressions in `${{ }}`. See `Wardrik.Expression`. Expressions read these contexts:
 
     * `inputs` - the run's inputs.
     * `event` - what started the run: a webhook request's JSON body, or `{schedule: CRON}` for a
@@ -94,11 +97,21 @@ defmodule Wardrik.Workflow do
   alias Wardrik.Workflow.Job
   alias Wardrik.Workflow.Triggers
 
-  @enforce_keys [:name, :jobs]
-  defstruct [:name, :description, :concurrency, inputs: %{}, triggers: [], env: %{}, jobs: []]
+  @enforce_keys [:name, :run_name, :jobs]
+  defstruct [
+    :name,
+    :run_name,
+    :description,
+    :concurrency,
+    inputs: %{},
+    triggers: [],
+    env: %{},
+    jobs: []
+  ]
 
   @type t() :: %__MODULE__{
           name: String.t(),
+          run_name: Wardrik.Expression.Template.t(),
           description: String.t() | nil,
           inputs: %{String.t() => Input.t()},
           triggers: [map()],
@@ -107,9 +120,10 @@ defmodule Wardrik.Workflow do
           jobs: [Job.t(), ...]
         }
 
-  @keys ["name", "description", "on", "env", "concurrency", "jobs"]
+  @keys ["name", "run-name", "description", "on", "env", "concurrency", "jobs"]
   @triggers ["workflow_dispatch", "schedule", "webhook"]
   @env_contexts ["inputs", "event", "run", "secrets"]
+  @run_contexts ["inputs", "event", "run"]
 
   @doc """
   Reads a workflow from its fields. Returns `{:error, message}` for the first thing that doesn't
@@ -119,6 +133,7 @@ defmodule Wardrik.Workflow do
   def decode(fields) when is_map(fields) do
     with :ok <- Fields.check_keys(fields, @keys, "the workflow"),
          {:ok, name} <- fetch_name(fields),
+         {:ok, run_name} <- fetch_run_name(fields, name),
          {:ok, description} <- Fields.fetch_text(fields, "description", "the workflow"),
          {:ok, inputs, triggers} <- decode_on(Map.get(fields, "on", %{})),
          {:ok, env} <- Fields.fetch_templates(fields, "env", @env_contexts, "the workflow"),
@@ -129,6 +144,7 @@ defmodule Wardrik.Workflow do
       {:ok,
        %__MODULE__{
          name: name,
+         run_name: run_name,
          description: description,
          inputs: inputs,
          triggers: triggers,
@@ -191,6 +207,25 @@ defmodule Wardrik.Workflow do
 
   defp fetch_name(%{"name" => name}), do: Fields.check_name(name, "the workflow's name")
   defp fetch_name(_fields), do: {:error, "a workflow needs a name"}
+
+  defp fetch_run_name(fields, name) do
+    fields
+    |> Map.put_new("run-name", name)
+    |> Fields.fetch_template("run-name", @run_contexts, "the workflow")
+  end
+
+  @doc """
+  Returns the title of a run that starts with `contexts`: its `inputs`, its `event` and `run`.
+  Returns `{:error, message}` when `run-name` can't be written or writes nothing.
+  """
+  @spec write_title(t(), map()) :: {:ok, String.t()} | {:error, String.t()}
+  def write_title(%__MODULE__{run_name: run_name}, contexts) do
+    case Wardrik.Expression.Template.render(run_name, contexts) do
+      {:ok, ""} -> {:error, "The run's name is empty. Change run-name so it writes some text."}
+      {:ok, title} -> {:ok, title}
+      {:error, why} -> {:error, "The run's name couldn't be written: #{why}"}
+    end
+  end
 
   defp decode_on(on) when is_map(on) do
     with :ok <- Fields.check_keys(on, @triggers, "on"),
@@ -298,9 +333,9 @@ defmodule Wardrik.Workflow do
   defp check_send_back(_jobs, %Job{send_back: nil}), do: nil
 
   defp check_send_back(jobs, %Job{id: id, send_back: send_back}) do
-    workflow = %__MODULE__{name: "check", jobs: jobs}
+    downstream = find_downstream(jobs, [send_back.to], [])
 
-    if id in downstream(workflow, send_back.to),
+    if id in downstream,
       do: nil,
       else:
         {:error, "jobs.#{id}.send-back.to is #{send_back.to}, which isn't a job that #{id} needs"}

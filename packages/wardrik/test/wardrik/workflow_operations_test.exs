@@ -139,7 +139,12 @@ defmodule Wardrik.WorkflowOperationsTest do
         "inputs" => %{"word" => "again"}
       })
 
-    assert %{"status" => "running", "workflow" => "flaky", "principal" => "acme/@maria"} = started
+    assert %{
+             "status" => "running",
+             "title" => "flaky",
+             "workflow" => "flaky",
+             "principal" => "acme/@maria"
+           } = started
 
     assert %{"status" => "failure", "jobs" => [%{"id" => "say", "status" => "failure"}]} =
              wait(context, started["id"])
@@ -165,6 +170,52 @@ defmodule Wardrik.WorkflowOperationsTest do
                "owner" => "globex",
                "run" => id
              })
+  end
+
+  test "titles each run with what the workflow's run-name writes as the run starts", context do
+    fields =
+      "echo \"$WORD\""
+      |> workflow()
+      |> Map.put("run-name", "Say ${{ inputs.word }}")
+
+    run!(context.scope, "workflows.put", %{
+      "owner" => "acme",
+      "name" => "say",
+      "workflow" => fields
+    })
+
+    started =
+      run!(context.scope, "workflows.run", %{
+        "owner" => "acme",
+        "name" => "say",
+        "inputs" => %{"word" => "hello"}
+      })
+
+    assert %{"title" => "Say hello"} = started
+    assert %{"title" => "Say hello"} = wait(context, started["id"])
+
+    listed = run!(context.scope, "workflow_runs.list", %{"owner" => "acme", "name" => "say"})
+    assert %{"runs" => [%{"title" => "Say hello"}]} = listed
+
+    {:ok, run} = Engine.fetch(context.wardrik, started["id"])
+
+    older =
+      run
+      |> Wardrik.Workflows.Records.dump()
+      |> Map.delete("title")
+
+    assert {:ok, %Run{title: "say"}} = Wardrik.Workflows.Records.load(1, older)
+
+    empty = Map.put(fields, "run-name", "${{ inputs.missing }}")
+
+    run!(context.scope, "workflows.put", %{
+      "owner" => "acme",
+      "name" => "say",
+      "workflow" => empty
+    })
+
+    assert :invalid_request =
+             assert_refused(context.scope, "workflows.run", %{"owner" => "acme", "name" => "say"})
   end
 
   test "gives each job its needs, its send-back and what sent it back", context do

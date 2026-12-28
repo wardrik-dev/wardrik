@@ -10,12 +10,13 @@ defmodule Wardrik.Workflows.Records do
   alias Wardrik.Workflows.StepRun
 
   @impl Wardrik.Format
-  def version, do: 1
+  def version, do: 2
 
   @impl Wardrik.Format
   def dump(%Run{} = run) do
     %{
       "id" => run.id,
+      "title" => run.title,
       "status" => Atom.to_string(run.status),
       "workflow" => run.source,
       "owner" => run.owner,
@@ -34,8 +35,16 @@ defmodule Wardrik.Workflows.Records do
   @impl Wardrik.Format
   def load(1, record) do
     with {:ok, workflow} <- Workflow.decode(record["workflow"]) do
+      record = Map.put(record, "title", workflow.name)
+      load(2, record)
+    end
+  end
+
+  def load(2, record) do
+    with {:ok, workflow} <- Workflow.decode(record["workflow"]) do
       run = %Run{
         id: record["id"],
+        title: record["title"],
         status: String.to_existing_atom(record["status"]),
         workflow: workflow,
         source: record["workflow"],

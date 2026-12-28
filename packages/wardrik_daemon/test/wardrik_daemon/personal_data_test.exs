@@ -158,6 +158,7 @@ defmodule WardrikDaemon.PersonalDataTest do
 
     run =
       Run.new(id,
+        title: workflow.name,
         workflow: workflow,
         source: fields,
         owner: owner,
