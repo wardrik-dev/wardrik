@@ -51,7 +51,16 @@ Give each daemon its own bot. Telegram sends a bot's messages to one place only.
        members: {"123456789": user:acme/@jon}
    ```
 
-7. Run `wardrik restart`, and send the bot a message: `What's on my plate today?`
+7. Give your user a role in the agent's org, in the same file. Without a role, the bot answers
+   that there's no such agent. An agent in `agents/` belongs to the org `default`, unless `org` in
+   `config.yaml` names another org:
+
+   ```yaml
+   bindings:
+     - {org: default, role: operator, subjects: [user:acme/@jon]}
+   ```
+
+8. Run `wardrik restart`, and send the bot a message: `What's on my plate today?`
 
 - `telegram` is the channel's name in `config.yaml`: lower-case letters, digits and `-`.
 - See all settings in [config.yaml › channels](/reference/config/#channels).
