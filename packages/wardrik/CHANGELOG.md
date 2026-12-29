@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.37 (2026-12-29)
+
 - An owner's notify target can be a room in a channel. Give `Wardrik.NotifyTargets.put/2` a `:channel`
   and a `:room` instead of a `:url`. A user's room takes the place of another owner's target with the
   same name for that user's agents, and replies to a notice there go to the agent that sent it.
