@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.35 (2026-12-28)
+
 - An agent that waits for a decision in a direct message on a chat channel posts the call there
   again, with its buttons. Before, the channel couldn't read the calls of a conversation that is
   private to its sender, so the agent waited and the chat showed nothing.
