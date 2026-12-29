@@ -12,7 +12,42 @@ how many agents a node keeps awake. CPU sets how many replies a node finishes ea
 
 ## Choose a size
 
-Start with the row that matches your busiest moment. The numbers come from the
+One machine with 4 CPUs and 16 GB served 6,000 people who chatted at the same moment. Over 10
+minutes, all 59,879 of their messages got a reply, and 95% of the replies started within 1 second.
+
+- Each person had an agent of their own and sent one message a minute. Each reply streamed for 10
+  seconds and called no tools.
+- The node stored its records in Postgres, and `max_per_provider` was `1024`.
+- [People chatting at the same moment](#people-chatting-at-the-same-moment) describes the test.
+
+### Set how many model calls run at once
+
+A node calls one provider up to 64 times at once unless you raise
+[`max_per_provider`](/run/model-gateway/#settings). When every call is in use, new messages wait for
+one to end. This setting usually limits a node before its CPUs do, because replies from real models
+take several seconds.
+
+| `max_per_provider` | People who each send a message a minute, with 10-second replies |
+| --- | --- |
+| `64`, the default | about 380 |
+| `256` | about 1,500 |
+| `1024`, the most | about 6,100 |
+
+- To work out the number for your app, multiply `max_per_provider` by 60, and divide the result by
+  the seconds that a reply takes. If your people send a message every 2 minutes, double it.
+- The numbers in the table are calculated. Only 6,000 people at `1024` was measured.
+- The limit applies to each provider on each node. Your provider must also allow that many calls.
+- A reply that calls tools calls the model more than once, so count the seconds of all its calls.
+
+```yaml title="~/.config/wardrik/config.yaml"
+models:
+  gateway:
+    max_per_provider: 1024
+```
+
+### Compare machines
+
+This table compares machines by the work their CPUs can do. The numbers come from the
 [measurements](#measurements) below, where the test model answered in 0.5 seconds.
 
 | Machine | Replies a second, with the 95th percentile under 1.1 s | Most replies a second |
@@ -187,6 +222,30 @@ the build of the previous figures, run back to back on the same host, and matche
 - **App processes:** each column shows the most app processes that the node served while the
   95th percentile of a message's reply time stayed within 25% of its time on an idle node. The
   next section defines the two kinds of process.
+
+### People chatting at the same moment
+
+This test ran on the host from [One node](#one-node), with the published image of daemon 0.1.47. The
+node and Postgres were each limited to 4 CPUs and 16 GB, the node kept 40 connections to Postgres,
+and `max_per_provider` was `1024`. Each person had an agent of their own, whose conversation started
+with 6 messages and their replies, and sent a message every 48 to 72 seconds. The test model sent
+the first piece of a reply after 0.5 seconds, and 95 pieces in all over 10 seconds. The SDK's retries
+were turned off. The host's load average was between 5 and 12.
+
+| | 3,000 people | 6,000 people | 9,000 people, with the queue fix |
+| --- | --- | --- | --- |
+| Measured for | 3 minutes | 10 minutes | 3 minutes |
+| Messages that finished, of those sent | 8,988 of 8,988 | 59,879 of 59,879 | 23,301 of 23,301 |
+| Time to the first piece: median, 95th percentile | 0.61 s, 0.61 s | 0.61 s, 0.97 s | 66 s, 79 s |
+| Node CPU, on average | 1.5 of 4 CPUs | 2.7 of 4 CPUs | 3.6 of 4 CPUs |
+| Most memory the node used | 2.8 GB | 5.7 GB | 10.6 GB |
+
+- 6,000 people kept about 1,000 replies streaming at once, which is close to the limit of 1,024.
+- 9,000 people need about 1,500 replies at once, so messages waited about a minute for their turn.
+  To serve more people than one node can, add nodes or shorten the replies.
+- On daemon 0.1.47, 10,425 of 23,721 messages failed with 9,000 people, because thousands of waiting
+  calls slowed the model gateway down. wardrik_gateway 0.1.4 fixes this. The 9,000 people column ran
+  the 0.1.47 image with that fix. With the fix, 6,000 people had the same times as without it.
 
 ### App processes
 
