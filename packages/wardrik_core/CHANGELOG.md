@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.18 (2026-12-28)
+
 - New `Wardrik.Search`: a behaviour for searching anything, such as the web or a product catalog, and a
   capability that gives agents a search tool with the backend that you choose.
 

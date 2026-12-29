@@ -1,6 +1,6 @@
 {
   "name": "@wardrik/sdk",
-  "version": "0.1.34",
+  "version": "0.1.35",
   "description": "The TypeScript client for Wardrik, the open-source server for running agents. Talk to agents, and give them tools from your app.",
   "license": "Apache-2.0",
   "repository": {

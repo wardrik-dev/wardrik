@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.33 (2026-12-28)
+
 - `Wardrik.Store.EKV` finds how many shards a disk store has, so it opens a store with any count. A
   new node of a cluster uses the count of the nodes that run. A new store still has 8 shards, so
   that the previous release can open it. `:shards` sets another count for a new store.

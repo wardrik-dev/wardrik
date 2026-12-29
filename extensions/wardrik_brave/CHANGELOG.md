@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.3 (2026-12-28)
+
 - `WardrikBrave` implements `Wardrik.Search`. `{WardrikBrave, brave: MyApp.Brave}` works as before.
 - A search with `freshness` sends Brave the dates of the period in place of its code.
 - `WardrikBrave.Client.search/2` takes a `Wardrik.Search.Request`, and returns a list of results.
