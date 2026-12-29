@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The settings that `config.save` takes have `services`, the HTTP services that do a job for every agent.
+
 ## 0.1.6 (2026-12-28)
 
 - `WorkflowEntry` has `jobs`, and a workflow run's job has `if`.

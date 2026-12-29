@@ -4787,6 +4787,21 @@ export interface ConfigInput {
     base_url?: string;
   };
   /**
+   * HTTP services that do a job for every agent, by the name of the job. search answers web_search.
+   */
+  services?: {
+    [k: string]: {
+      /**
+       * The service's address.
+       */
+      url: string;
+      /**
+       * The name of the deployment's secret that holds the service's token, sealed for api_key.
+       */
+      key: string;
+    };
+  };
+  /**
    * Where the images and videos that agents share from their computers are kept. Anyone with a file's link can open it. Agents can't share files unless it's set.
    */
   media?: ABucket | AService;
