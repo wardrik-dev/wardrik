@@ -43,7 +43,8 @@ PYTHON=python
 GEM=wardrik
 RUBY_SDK=ruby
 SDKS=("$SDK" "$PYTHON" "$RUBY_SDK")
-STEPS=(publish_hex publish_npm publish_pypi publish_gem tag_packages)
+# The gem goes first: in the workflow, its RubyGems key expires 15 minutes after the job gets it.
+STEPS=(publish_gem publish_hex publish_npm publish_pypi tag_packages)
 
 hex_packages() {
   local dir
