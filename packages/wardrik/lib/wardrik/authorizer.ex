@@ -1,6 +1,10 @@
 defmodule Wardrik.Authorizer do
   @moduledoc """
-  Says who may do what. Wardrik asks it before every operation.
+  Your app's permission check for agents. Wardrik asks it before every operation, whether a user
+  opens a page, a chat member sends a message or an agent acts for its user.
+
+  In a web app, a controller checks that the signed-in user may see a record before it shows the
+  record. An authorizer makes the same check for agents: may this user do this to this agent?
 
       defmodule MyApp.Authorizer do
         @behaviour Wardrik.Authorizer
@@ -23,6 +27,8 @@ defmodule Wardrik.Authorizer do
     * `:ok` - allowed.
     * `{:error, :not_found}` - the principal can't see the resource.
     * `{:error, :forbidden}` - they see it, but may not take the action.
+
+  To allow everything while you try Wardrik, use `Wardrik.Authorizer.AllowAll`.
 
   Operations over many agents make one request per agent, and pass them to `c:authorize_many/2`
   together.
