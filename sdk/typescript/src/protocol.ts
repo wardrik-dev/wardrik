@@ -50,6 +50,13 @@ export type Ask1 = {
   [k: string]: unknown;
 };
 /**
+ * A webhook or a room in a channel that receives notifications from the owner's agents. Give url for a webhook, or channel and room for a room.
+ */
+export type NotifyTargetInput = NotifyTargetInput1 & NotifyTargetInput2;
+export type NotifyTargetInput1 = {
+  [k: string]: unknown;
+};
+/**
  * An OAuth app that people use to connect an account. Set issuer, resource, or both authorization_endpoint and token_endpoint. Each URL must be allowed by the deployment's egress rules.
  */
 export type ProviderInput = ProviderInput1 & ProviderInput2;
@@ -1624,13 +1631,21 @@ export interface NotifyTarget {
   name: string;
   source: Source;
   /**
-   * How the target delivers notices: webhook or room. A target added at runtime is a webhook.
+   * How the target delivers notices: webhook or room.
    */
   kind: string;
   /**
    * Where a webhook posts. Omitted for other kinds.
    */
   url?: string;
+  /**
+   * The channel that a runtime room is in. Omitted for other kinds, and for a configured target.
+   */
+  channel?: string;
+  /**
+   * The channel's name for a runtime room. Omitted for other kinds, and for a configured target.
+   */
+  room?: string;
   /**
    * The vault secret that signs a runtime webhook's notices. Omitted when there is none, and for a configured target.
    */
@@ -1641,14 +1656,11 @@ export interface NotifyTarget {
     name: string;
   };
 }
-/**
- * A webhook that receives notifications from the owner's agents, and the secret that signs them.
- */
-export interface NotifyTargetInput {
+export interface NotifyTargetInput2 {
   /**
    * The HTTPS URL that notifications are posted to. The deployment checks the URL when you add the target and before each notification. It doesn't follow redirects.
    */
-  url: string;
+  url?: string;
   /**
    * A secret in the owner's vault. The deployment signs the body of each notification with it, and reads it each time, so a new value applies immediately.
    */
@@ -1658,6 +1670,14 @@ export interface NotifyTargetInput {
      */
     name: string;
   };
+  /**
+   * The name of the channel that the room is in, for example slack. The deployment has the channel already.
+   */
+  channel?: string;
+  /**
+   * The channel's name for the room, for example #updates in Slack or a chat's ID in Telegram. Replies to a notification there go to the agent that sent it.
+   */
+  room?: string;
 }
 /**
  * What notify_targets.list answers: the notify targets an owner keeps.
@@ -3658,7 +3678,9 @@ export interface NoticeHeldData {
 export interface NotifyTargetAddedData {
   notify_target: {
     name: string;
-    url: string;
+    url?: string;
+    channel?: string;
+    room?: string;
   };
   /**
    * The owner whose agents send notices to the target.

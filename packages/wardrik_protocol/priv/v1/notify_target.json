@@ -24,11 +24,19 @@
     },
     "kind": {
       "type": "string",
-      "description": "How the target delivers notices: webhook or room. A target added at runtime is a webhook."
+      "description": "How the target delivers notices: webhook or room."
     },
     "url": {
       "type": "string",
       "description": "Where a webhook posts. Omitted for other kinds."
+    },
+    "channel": {
+      "type": "string",
+      "description": "The channel that a runtime room is in. Omitted for other kinds, and for a configured target."
+    },
+    "room": {
+      "type": "string",
+      "description": "The channel's name for a runtime room. Omitted for other kinds, and for a configured target."
     },
     "secret": {
       "type": "object",
@@ -55,6 +63,14 @@
       "secret": {
         "name": "OPS_HOOK_SECRET"
       }
+    },
+    {
+      "owner": "acme",
+      "name": "updates",
+      "source": "runtime",
+      "kind": "room",
+      "channel": "slack",
+      "room": "#updates"
     },
     {
       "owner": "deployment",

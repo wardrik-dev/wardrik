@@ -43,7 +43,7 @@ defmodule WardrikDaemon.SettingsTools do
     {"server_save", "servers",
      "Add an MCP server that agents can use, or replace the owner's server with the same name. One that authenticates with a token needs it sealed first: call secret_request with purpose header, and save the server once settings_list shows the secret."},
     {"notify_target_save", "notify_targets",
-     "Add a notify target, or replace the owner's target with the same name. A notify target is a webhook that gets a notice when an agent parks, fails or finishes. Notices are signed only when secret names a secret sealed for signing_secret."},
+     "Add a notify target, or replace the owner's target with the same name. A notify target is a webhook, or a room in a channel, that gets a notice when an agent parks, fails or finishes. A webhook's notices are signed only when secret names a secret sealed for signing_secret."},
     {"oauth_app_save", "oauth_apps",
      "Add an OAuth app, such as Google or GitHub, that people connect their accounts with, or replace the owner's app with the same name."},
     {"computer_save", "computers",

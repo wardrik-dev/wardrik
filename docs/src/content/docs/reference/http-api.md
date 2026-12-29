@@ -1418,7 +1418,7 @@ Returns `202`.
 
 ## Notify targets
 
-These routes manage the webhooks an owner keeps as notify targets for its agents. For each target
+These routes manage the webhooks and rooms an owner keeps as notify targets for its agents. For each target
 name, an agent notifies its owner's target if there is one, otherwise its org's, otherwise the
 deployment's. Notifying another owner's target needs a role that grants `use` on the
 `notify_target` kind.
@@ -1442,14 +1442,20 @@ curl $WARDRIK_URL/v1/owners/acme/notify_targets -H "Authorization: Bearer $WARDR
 
 `PUT /v1/owners/{owner}/notify_targets/{name}`
 
-Adds a webhook as a notify target, or replaces the owner's target with that name. Agents use the
-name in `notify`. It is up to 32 letters, digits, `-` or `_`. If a target in the configuration
-has the same name, the request returns `409`.
+Adds a webhook, or a room in one of the deployment's [channels](/reference/config/#channels), as a
+notify target, or replaces the owner's target with that name. Agents use the name in `notify`. It is
+up to 32 letters, digits, `-` or `_`. If a target in the configuration has the same name, the request
+returns `409`.
+
+Give `url` for a webhook, or `channel` and `room` for a room. If the deployment has no channel with
+that name, the request returns `400`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `url` | string, required | an `https` URL; Wardrik doesn't follow redirects |
-| `secret.name` | string | the name of a vault secret that signs each notice |
+| `url` | string | an `https` URL; Wardrik doesn't follow redirects |
+| `secret.name` | string | the name of a vault secret that signs each notice to a webhook |
+| `channel` | string | the name of the channel that the room is in |
+| `room` | string | the channel's name for the room, such as `#updates` in Slack or a chat's ID in Telegram |
 
 ```sh
 curl -X PUT $WARDRIK_URL/v1/owners/acme/notify_targets/ops -H "Authorization: Bearer $WARDRIK_TOKEN" \
@@ -1459,6 +1465,16 @@ curl -X PUT $WARDRIK_URL/v1/owners/acme/notify_targets/ops -H "Authorization: Be
 ```json
 {"owner": "acme", "name": "ops", "source": "runtime", "kind": "webhook",
  "url": "https://hooks.acme.example/wardrik", "secret": {"name": "OPS_HOOK_SECRET"}}
+```
+
+A person's own target replaces their org's target with the same name for that person's agents. For
+example, if every agent notifies `ops`, this request sends the notices of Ana's agents to Ana's private
+chat in Telegram. Ana's replies there go to the agent that sent the notice. A chat app already shows
+the turns of a conversation that takes place in it, so the room gets no notice about those turns.
+
+```sh
+curl -X PUT $WARDRIK_URL/v1/owners/acme%2F@ana/notify_targets/ops -H "Authorization: Bearer $WARDRIK_TOKEN" \
+  --json '{"channel": "telegram", "room": "123456789"}'
 ```
 
 ### Remove a notify target

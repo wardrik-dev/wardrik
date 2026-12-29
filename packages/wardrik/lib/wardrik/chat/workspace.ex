@@ -229,13 +229,27 @@ defmodule Wardrik.Chat.Workspace do
       #=> true
   """
   @spec thread?(t(), String.t() | nil) :: boolean()
-  def thread?(_workspace, nil), do: false
+  def thread?(%__MODULE__{channel: channel, installation: installation}, conversation),
+    do: thread_in?({channel.name, installation.workspace}, conversation)
 
-  def thread?(workspace, conversation),
-    do: String.starts_with?(conversation, prefix(workspace))
+  @doc """
+  Returns whether `conversation` is a thread in one of the rooms of the workspace with the ID
+  `workspace`, in the channel named `channel`.
+
+      Wardrik.Chat.Workspace.thread_in?({"slack", "T0123"}, "slack.T0123.C024BE91L.1696.1234")
+      #=> true
+  """
+  @spec thread_in?({channel :: String.t(), workspace :: String.t()}, String.t() | nil) ::
+          boolean()
+  def thread_in?(_place, nil), do: false
+
+  def thread_in?({channel, workspace}, conversation),
+    do: String.starts_with?(conversation, prefix_in(channel, workspace))
 
   defp prefix(%__MODULE__{channel: channel, installation: installation}),
-    do: Enum.join([channel.name, installation.workspace, ""], ".")
+    do: prefix_in(channel.name, installation.workspace)
+
+  defp prefix_in(channel, workspace), do: Enum.join([channel, workspace, ""], ".")
 
   defp prefix(workspace, room), do: prefix(workspace) <> room <> "."
 end

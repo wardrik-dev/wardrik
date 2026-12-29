@@ -15,6 +15,9 @@ defmodule Wardrik.CorpusTest do
   alias Wardrik.EventLog.Checkpoint
   alias Wardrik.EventLog.Cursor
   alias Wardrik.MCP.Server
+  alias Wardrik.Notify.OwnedRoom
+  alias Wardrik.Notify.OwnedWebhook
+  alias Wardrik.Notify.Target
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.NotifyTargets
   alias Wardrik.Operations.Policies
@@ -191,13 +194,23 @@ defmodule Wardrik.CorpusTest do
       settings: %{"url" => "https://crm.test/mcp", "auth" => %{"oauth" => %{}}}
     }
 
-    target = %{owner: "acme", name: "ops", url: "https://hooks.test/ops", secret: "SIGNING"}
+    webhook = {OwnedWebhook, url: "https://hooks.test/ops", owner: "acme", secret: "SIGNING"}
+    room = {OwnedRoom, channel: "slack", room: "#ops", owner: "acme"}
 
     policy = %{owner: "acme", name: "coding", fields: %{"ask" => ["shell/*"]}}
 
     :ok = Wardrik.Owned.put(wardrik, Apps, app)
     :ok = Wardrik.Owned.put(wardrik, Servers, server)
-    :ok = Wardrik.Owned.put(wardrik, NotifyTargets, target)
+
+    for {name, target} <- [{"ops", webhook}, {"updates", room}],
+        do:
+          :ok =
+            Wardrik.Owned.put(wardrik, NotifyTargets, %Target{
+              owner: "acme",
+              name: name,
+              sender: target
+            })
+
     :ok = Wardrik.Owned.put(wardrik, Policies, policy)
 
     price = %{

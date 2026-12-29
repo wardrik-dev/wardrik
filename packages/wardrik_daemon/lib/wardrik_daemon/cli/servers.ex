@@ -67,13 +67,14 @@ defmodule WardrikDaemon.CLI.Servers do
         name: "notify save",
         group: "Notify targets",
         arguments: "NAME",
-        switches: [url: :string, secret: :string] ++ @owner,
+        switches: [url: :string, secret: :string, channel: :string, room: :string] ++ @owner,
         count: 1,
-        summary: "add a webhook at --url for an owner's agents' notices, or replace it",
+        summary: "add a webhook or a room for an owner's agents' notices, or replace it",
         details: [
+          "Give --url for a webhook, or --channel and --room for a room in one of the channels.",
           "--secret names the owner's secret in the vault, sealed for signing_secret, that signs",
-          "each notice. Agents route to it with notify: NAME. Saving a webhook with the name of",
-          "one the owner has replaces it."
+          "each notice to a webhook. Agents route to the target with notify: NAME. Saving a target",
+          "with the name of one the owner has replaces it."
         ],
         run: &save_target/3
       },
@@ -83,7 +84,7 @@ defmodule WardrikDaemon.CLI.Servers do
         arguments: "NAME",
         switches: @owner,
         count: 1,
-        summary: "remove a webhook an owner added",
+        summary: "remove a webhook or a room an owner added",
         run: &target_removed/3
       },
       %Command{
@@ -215,16 +216,31 @@ defmodule WardrikDaemon.CLI.Servers do
     with {:ok, %{"targets" => targets} = answer} <-
            Context.call(cx, "notify_targets.list", %{"owner" => owner(cx, flags)}) do
       Table.show(cx, answer,
-        header: ["TARGET", "KIND", "URL"],
-        rows: for(target <- targets, do: [target["name"], target["kind"], target["url"]]),
+        header: ["TARGET", "KIND", "PLACE"],
+        rows: for(target <- targets, do: [target["name"], target["kind"], show_place(target)]),
         empty: "No notify targets."
       )
     end
   end
 
+  defp show_place(%{"channel" => channel, "room" => room}), do: "#{channel}:#{room}"
+  defp show_place(target), do: target["url"]
+
+  defp save_target([name], %{channel: channel, room: room} = flags, cx),
+    do: put_target(name, %{"channel" => channel, "room" => room}, flags, cx)
+
   defp save_target([name], %{url: url} = flags, cx) do
-    target = %{"owner" => owner(cx, flags), "name" => name, "url" => url}
-    input = Context.put(target, "secret", flags[:secret] && %{"name" => flags[:secret]})
+    webhook =
+      Context.put(%{"url" => url}, "secret", flags[:secret] && %{"name" => flags[:secret]})
+
+    put_target(name, webhook, flags, cx)
+  end
+
+  defp save_target([_name], _flags, _cx),
+    do: {:error, "Give the webhook's --url, or the room's --channel and --room."}
+
+  defp put_target(name, target, flags, cx) do
+    input = Map.merge(target, %{"owner" => owner(cx, flags), "name" => name})
 
     with {:ok, answer} <- Context.call(cx, "notify_targets.put", input),
          do:
@@ -234,8 +250,6 @@ defmodule WardrikDaemon.CLI.Servers do
              "Saved #{name}. Agents route to it with notify: #{name}."
            )
   end
-
-  defp save_target([_name], _flags, _cx), do: {:error, "Give the webhook's --url."}
 
   defp target_removed([name], flags, cx) do
     input = %{"owner" => owner(cx, flags), "name" => name}

@@ -8,8 +8,9 @@ defmodule Wardrik.NotifyTarget do
     * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - what agents' definitions route to.
     * `:source` - `:config` for one the deployment starts with, `:runtime` for one added since.
-    * `:kind` - what sends its notices, such as `"webhook"`.
+    * `:kind` - what sends its notices, `"webhook"` or `"room"`.
     * `:url` - where a webhook posts.
+    * `:channel` and `:room` - where a room added since the deployment started is.
     * `:secret` - `%{"name" => name}`, the owner's secret that signs a webhook's notices.
   """
 
@@ -21,6 +22,8 @@ defmodule Wardrik.NotifyTarget do
       source: {"source", [:config, :runtime]},
       kind: "kind",
       url: "url",
+      channel: "channel",
+      room: "room",
       secret: "secret"
     ]
 end

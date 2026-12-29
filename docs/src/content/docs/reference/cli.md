@@ -248,8 +248,9 @@ These apply to the deployment's org, or to `--org ORG` or `--user USER`.
 | `server save NAME --url URL [--secret NAME \| --oauth [--scope S] \| --broker CREDENTIAL] [--only TOOLS] [--trusted]` | adds an MCP server, or replaces the owner's server with that name; agents reference it as `NAME/*`; `--trusted` marks its results as [trusted](/build/mcp/#trust-a-servers-results) |
 | `server rm NAME` | removes an MCP server |
 | `notify ls` | lists notice webhooks and rooms |
-| `notify save NAME --url URL [--secret NAME]` | adds a webhook, or replaces the owner's webhook with that name; agents use it with `notify: NAME` |
-| `notify rm NAME` | removes a webhook |
+| `notify save NAME --url URL [--secret NAME]` | adds a webhook, or replaces the owner's target with that name; agents use it with `notify: NAME` |
+| `notify save NAME --channel CHANNEL --room ROOM` | adds a room in a channel, or replaces the owner's target with that name |
+| `notify rm NAME` | removes a webhook or a room |
 | `provider ls` | lists OAuth apps |
 | `provider save NAME [--issuer U \| --resource U \| --authorization-endpoint U --token-endpoint U] --client-id ID [--secret NAME] [--scope S] [--flow device]` | adds an OAuth app, or replaces the owner's app with that name |
 | `provider rm NAME` | removes an OAuth app |

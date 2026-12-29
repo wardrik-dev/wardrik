@@ -1791,10 +1791,16 @@ class NotifyTarget(TypedDict):
 
     source: Source
     kind: str
-    """How the target delivers notices: webhook or room. A target added at runtime is a webhook."""
+    """How the target delivers notices: webhook or room."""
 
     url: NotRequired[str]
     """Where a webhook posts. Omitted for other kinds."""
+
+    channel: NotRequired[str]
+    """The channel that a runtime room is in. Omitted for other kinds, and for a configured target."""
+
+    room: NotRequired[str]
+    """The channel's name for a runtime room. Omitted for other kinds, and for a configured target."""
 
     secret: NotRequired[NotifyTargetSecret]
     """The vault secret that signs a runtime webhook's notices. Omitted when there is none, and for a configured target."""
@@ -1808,13 +1814,19 @@ class NotifyTargetInputSecret(TypedDict):
 
 
 class NotifyTargetInput(TypedDict):
-    """A webhook that receives notifications from the owner's agents, and the secret that signs them."""
+    """A webhook or a room in a channel that receives notifications from the owner's agents. Give url for a webhook, or channel and room for a room."""
 
-    url: str
+    url: NotRequired[str]
     """The HTTPS URL that notifications are posted to. The deployment checks the URL when you add the target and before each notification. It doesn't follow redirects."""
 
     secret: NotRequired[NotifyTargetInputSecret]
     """A secret in the owner's vault. The deployment signs the body of each notification with it, and reads it each time, so a new value applies immediately."""
+
+    channel: NotRequired[str]
+    """The name of the channel that the room is in, for example slack. The deployment has the channel already."""
+
+    room: NotRequired[str]
+    """The channel's name for the room, for example #updates in Slack or a chat's ID in Telegram. Replies to a notification there go to the agent that sent it."""
 
 
 class NotifyTargets(TypedDict):
@@ -3665,7 +3677,9 @@ class NoticeHeldData(TypedDict):
 
 class NotifyTargetAddedDataNotifyTarget(TypedDict):
     name: str
-    url: str
+    url: NotRequired[str]
+    channel: NotRequired[str]
+    room: NotRequired[str]
 
 
 class NotifyTargetAddedData(TypedDict):
