@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.53 (2026-12-29)
+
+- Runs on wardrik 0.1.36, wardrik_core 0.1.19 and wardrik_protocol 0.1.28, which change only the Elixir
+  packages' documentation and add modules for trying `wardrik` in an Elixir app. The server behaves the same.
+
 ## 0.1.52 (2026-12-29)
 
 - `member_groups` on a chat channel puts every member that the channel maps to a user in those groups, so one

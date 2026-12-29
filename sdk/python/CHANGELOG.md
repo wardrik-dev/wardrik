@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.10 (2026-12-29)
+
+- No changes to the SDK. This version is released together with wardrik_protocol 0.1.28.
+
 ## 0.1.9 (2026-12-29)
 
 - A chat app that a client saves with `channels.put` can have `member_groups`, the groups that its members are in.

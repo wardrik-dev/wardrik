@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.2 (2026-12-29)
+
+- The documentation starts with what the package does, without a notice about incomplete examples.
+
 ## 0.1.1 (2026-12-28)
 
 - Tool descriptions and errors read more plainly.
