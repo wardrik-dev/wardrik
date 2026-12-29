@@ -1,6 +1,9 @@
 defmodule Wardrik.Policy.Ask do
   @moduledoc """
-  What a call waits on when a policy asks. `Wardrik.Policy.Middleware` parks on it.
+  The reason that a tool call waits for a person after a policy's `ask` rule matched it.
+  `Wardrik.Policy.Middleware` parks the call on it.
+
+  [Approvals](approvals.md) shows how a person decides the call.
 
     * `:interrupt` - `"tool_approval"` or `"model_approval"`.
     * `:message` - the prompt for the person.

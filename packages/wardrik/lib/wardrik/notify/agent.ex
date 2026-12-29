@@ -12,6 +12,9 @@ defmodule Wardrik.Notify.Agent do
   @moduledoc """
   Notifies another agent: each notice reaches it as a message, which it answers as it sees fit.
 
+  It's a target for an agent's notices: see `Wardrik.Notify`. [Define agents](definitions.md)
+  shows the `notify` key.
+
       lead: {Wardrik.Notify.Agent, agent: "agt_lead"}
 
   With a route to `lead` for finished turns, a worker's answers go to the lead agent, which

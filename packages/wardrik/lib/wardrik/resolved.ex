@@ -1,6 +1,10 @@
 defmodule Wardrik.Resolved do
   @moduledoc """
-  What an agent gets. `c:Wardrik.Resolver.resolve/2` returns it.
+  The user that an agent belongs to, and everything that the agent may use.
+  `c:Wardrik.Resolver.resolve/2` returns it.
+
+  `Wardrik.Resolver` says when Wardrik asks for it, and [Connect agents to your
+  users](users-and-agents.md) shows a resolver that returns one.
 
       %Wardrik.Resolved{
         principal: %Wardrik.Principal{id: "user_42"},

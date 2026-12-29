@@ -4,6 +4,9 @@ defmodule Wardrik.Workflow.Step do
   `Wardrik.Workflow.Ask` for `agent:` with a `prompt:`, or `Wardrik.Workflow.Call` for
   `uses: tool/NAME`.
 
+  Steps belong to a `Wardrik.Workflow.Job` and run in order. [Run workflows](workflows.md)
+  introduces them.
+
     * `id` - how later steps and the job's `outputs` name it, in `steps.ID.outputs.NAME`.
       Defaults to `step-1`, `step-2`, ... by position.
     * `name` - what people see. Defaults to the `id`.

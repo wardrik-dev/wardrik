@@ -2,6 +2,9 @@ defmodule Wardrik.Memory do
   @moduledoc """
   The memory this node may use, and how much of it is free, on Linux.
 
+  `Wardrik.Deployment.runtime/1` reports it for each node. To limit how many agents a node runs,
+  read [Tune the runtime](tuning.md).
+
   A container or a Kubernetes pod with a memory limit may use its limit, not the machine's memory.
   The kernel stops a process that goes over its limit, however much memory the machine has free.
   So `read/1` reads the limit from the process's control group, and falls back to the machine's

@@ -12,7 +12,113 @@ defmodule WardrikProtocol.MixProject do
       docs: [
         main: "readme",
         skip_undefined_reference_warnings_on: ["CHANGELOG.md"],
-        extras: ["README.md", "CHANGELOG.md"]
+        extras: ["README.md", "CHANGELOG.md"],
+        groups_for_modules: [
+          "Start here": [
+            Wardrik.Scope,
+            Wardrik.Agent,
+            Wardrik.Definition,
+            Wardrik.Reply,
+            Wardrik.Error
+          ],
+          "Talk to agents": [
+            Wardrik.Agents,
+            Wardrik.Message,
+            Wardrik.Conversations,
+            Wardrik.Conversation,
+            Wardrik.Timeline,
+            Wardrik.Activity,
+            Wardrik.Call,
+            Wardrik.Runs,
+            Wardrik.Runs.Totals,
+            Wardrik.Run,
+            Wardrik.Forgotten,
+            Wardrik.AgentResolved
+          ],
+          "Rules and approvals": [
+            Wardrik.Interrupts,
+            Wardrik.Interrupt,
+            Wardrik.Decision,
+            Wardrik.Policies,
+            Wardrik.PolicyEntry,
+            Wardrik.PolicyCheck,
+            Wardrik.PolicyDecision,
+            Wardrik.PolicyReplay,
+            Wardrik.PolicyReplay.Call,
+            Wardrik.PolicyReplay.Change,
+            Wardrik.Prices,
+            Wardrik.Price
+          ],
+          "Files and knowledge": [
+            Wardrik.AgentFile,
+            Wardrik.MemoryHit,
+            Wardrik.Knowledge,
+            Wardrik.KnowledgeFile
+          ],
+          Triggers: [
+            Wardrik.Trigger,
+            Wardrik.Trigger.Paused,
+            Wardrik.Trigger.Webhook,
+            Wardrik.Hook
+          ],
+          Workflows: [
+            Wardrik.Workflows,
+            Wardrik.WorkflowEntry,
+            Wardrik.WorkflowCheck,
+            Wardrik.WorkflowSecrets,
+            Wardrik.WorkflowRuns,
+            Wardrik.WorkflowRun,
+            Wardrik.WorkflowStats
+          ],
+          "Events and notices": [
+            Wardrik.Events,
+            Wardrik.Event,
+            Wardrik.Page,
+            Wardrik.Notice,
+            Wardrik.NotifyTargets,
+            Wardrik.NotifyTarget,
+            Wardrik.Failures,
+            Wardrik.Failure
+          ],
+          "Connected services": [
+            Wardrik.Servers,
+            Wardrik.MCPServer,
+            Wardrik.ServerAdded,
+            Wardrik.Secrets,
+            Wardrik.SealedSecret,
+            Wardrik.Connections,
+            Wardrik.Connection,
+            Wardrik.Connecting,
+            Wardrik.Authorization,
+            Wardrik.Providers,
+            Wardrik.OAuthApp
+          ],
+          Suggestions: [
+            Wardrik.Suggestions,
+            Wardrik.Suggestion
+          ],
+          "Run a deployment": [
+            Wardrik.Deployment,
+            Wardrik.DeploymentActivity,
+            Wardrik.Nodes,
+            Wardrik.Node,
+            Wardrik.Runtime,
+            Wardrik.NodeRuntime,
+            Wardrik.AgentRuntime,
+            Wardrik.Audit
+          ],
+          "Write a chat channel": [
+            Wardrik.Channel,
+            Wardrik.Channel.Notification,
+            Wardrik.Channel.Installation,
+            Wardrik.Channel.Installations,
+            Wardrik.Channel.Installations.Request,
+            Wardrik.ChannelResponse
+          ],
+          "Run operations yourself": [
+            ~r/^/
+          ]
+        ]
       ],
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),

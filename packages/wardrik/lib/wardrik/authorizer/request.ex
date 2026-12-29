@@ -1,6 +1,10 @@
 defmodule Wardrik.Authorizer.Request do
   @moduledoc """
-  What `c:Wardrik.Authorizer.authorize/2` decides.
+  One question for your app's permission check: may this user take this action on this agent?
+  `c:Wardrik.Authorizer.authorize/2` gets it.
+
+  It says who asks (`principal`), what they want to do (`action`), and to what (`resource`).
+  [Connect agents to your users](users-and-agents.md) shows an authorizer that reads it.
 
       %Wardrik.Authorizer.Request{
         principal: %Wardrik.Principal{id: "user_42"},

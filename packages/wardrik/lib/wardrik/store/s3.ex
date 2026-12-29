@@ -2,6 +2,8 @@ defmodule Wardrik.Store.S3 do
   @moduledoc """
   Keeps keys in an S3 bucket, one object per key, written with S3's conditional requests.
 
+  It's a `Wardrik.Store.Adapter`. [Storage](storage.md) compares it with the others.
+
       store =
         Wardrik.Store.S3.new(
           bucket: "wardrik",

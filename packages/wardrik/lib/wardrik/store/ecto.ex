@@ -3,6 +3,8 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     @moduledoc """
     Keeps keys in a Postgres table.
 
+    It's a `Wardrik.Store.Adapter`. [Storage](storage.md) compares it with the others.
+
         # Through your app's repo
         store = Wardrik.Store.Ecto.new(repo: MyApp.Repo)
         children = [MyApp.Repo, {Wardrik.Store, store}]

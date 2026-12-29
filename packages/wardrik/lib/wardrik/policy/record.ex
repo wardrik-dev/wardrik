@@ -3,6 +3,8 @@ defmodule Wardrik.Policy.Record do
   A tool call that a policy decided, with the data the decision used, from the agent's log.
   `Wardrik.Policy.replay/2` decides the call again and compares the two decisions.
 
+  [Policies](policies.md) introduces policies.
+
   `Wardrik.DecisionLog` reads these from a log.
 
     * `:id` - the tool call's ID.

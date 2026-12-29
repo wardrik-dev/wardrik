@@ -5,8 +5,8 @@ stream as server-sent events. `Wardrik.HTTP.Endpoint` serves any `Wardrik.Server
 
 ## Serve HTTP requests
 
-Application supervision fragment: configure [MyApp.AgentRuntime](running-wardrik.md) first.
-Define the authenticator below before starting this tree.
+Add `Wardrik.HTTP` to your supervision tree, after the [runtime](running-wardrik.md). The next section
+defines `MyAppWeb.WardrikSession`.
 
 ```elixir
 children = [
@@ -115,3 +115,7 @@ Wardrik.Agent.define(scope, "agt_1",
 With Wardrik's `:oauth` set, `/oauth/` serves the pages a sign-in returns to. Set its `page` to
 that URL. See
 [Credentials and sign-ins](credentials.md).
+
+## Next
+
+[Operations](operations.md) lists what every surface can do.

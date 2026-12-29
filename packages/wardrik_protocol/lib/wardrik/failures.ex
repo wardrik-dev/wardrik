@@ -2,6 +2,9 @@ defmodule Wardrik.Failures do
   @moduledoc """
   Reads failures that had no plain words, by the key their message gave.
 
+  [Events](https://hexdocs.pm/wardrik/events.html) shows where a run's failure and its message
+  appear.
+
       Wardrik.Failures.get(scope, "fail_k3m9q2x7v4bnq5r")
       #=> {:ok, %Wardrik.Failure{key: "fail_k3m9q2x7v4bnq5r", reason: "%Finch.TransportError{...}"}}
 

@@ -1,9 +1,16 @@
 defmodule Wardrik.HTTP do
   @moduledoc """
-  Serves every operation over HTTP, plus workers, channels and sign-in pages. See `Wardrik.HTTP.Endpoint`.
+  Serves your agents over HTTP, so that a browser, a mobile app or a service in another language can use
+  them.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://github.com/wardrik-dev/wardrik#readme) for complete setup.
+  Inside your Elixir app, you call functions such as `Wardrik.Agent.ask/4`, and you don't need this
+  module. It offers the same operations as a JSON API, with the same `Wardrik.Authorizer` check before
+  each one. It also serves tool workers, chat apps and sign-in pages.
+
+  You write one module, a `Wardrik.HTTP.Authenticator`, which finds the signed-in user of each request.
+  [HTTP](http.md) sets it up.
+
+  Start it in your supervision tree, on a port of its own:
 
       children = [
         MyApp.AgentRuntime,

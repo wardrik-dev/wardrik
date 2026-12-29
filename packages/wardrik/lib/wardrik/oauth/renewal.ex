@@ -2,6 +2,9 @@ defmodule Wardrik.OAuth.Renewal do
   @moduledoc """
   Refreshes expired tokens. A cluster-wide lock keeps two nodes from spending the same refresh
   token.
+
+  A user gets a `Wardrik.OAuth.Token` when they sign in through `Wardrik.OAuth`.
+  [Credentials](credentials.md) introduces sign-in.
   """
 
   alias Wardrik.OAuth.Provider

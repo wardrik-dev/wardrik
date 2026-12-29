@@ -2,6 +2,10 @@ defmodule Wardrik.Runner do
   @moduledoc """
   Runs a workflow's shell steps on a machine, such as a computer or a directory on the host.
 
+  A workflow is a list of jobs whose steps ask agents or run scripts. The `runs-on` key of a job
+  names the runner. [Run workflows](https://hexdocs.pm/wardrik/workflows.html) introduces
+  workflows, and `Wardrik.Runner.Local` is a runner that's ready to use.
+
       defmodule MyApp.Runner do
         @behaviour Wardrik.Runner
 

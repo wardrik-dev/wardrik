@@ -3,6 +3,9 @@ defmodule Wardrik.Chat.Agents do
   Chooses the agent that answers in a room, or in a member's direct messages. Give the module as a
   channel's `:agents` option.
 
+  A channel is one chat app that Wardrik is connected to: see [Chat apps](chat.md). Without this
+  option, someone in the room picks its agent, and `Wardrik.Chat.Rooms` keeps the choice.
+
       slack: {WardrikSlack, ..., agents: {MyApp.ChatAgents, []}}
 
       defmodule MyApp.ChatAgents do

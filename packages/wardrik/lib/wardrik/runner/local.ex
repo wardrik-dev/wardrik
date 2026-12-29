@@ -2,6 +2,9 @@ defmodule Wardrik.Runner.Local do
   @moduledoc """
   Runs workflow steps on this machine, each workflow run's steps in a directory of their own.
 
+  It's a `Wardrik.Runner`, which runs the `run:` steps of a `Wardrik.Workflow`. [Run
+  workflows](workflows.md) introduces workflows and steps.
+
       {Wardrik.Runner.Local, root: "/var/lib/myapp/runs"}
 
     * Each `machine` gets the directory `root/MACHINE`. `release/2` deletes it.

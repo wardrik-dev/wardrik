@@ -2,6 +2,9 @@ defmodule Wardrik.Workflow.Shell do
   @moduledoc """
   A step that runs a shell script, written as `run:`.
 
+  It's one kind of step in a `Wardrik.Workflow`. The job's `runs-on` names the `Wardrik.Runner`
+  that runs the script. [Run workflows](workflows.md) introduces steps.
+
       - name: Test
         run: mix test
         working-directory: app

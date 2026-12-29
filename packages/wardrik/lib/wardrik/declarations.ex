@@ -1,6 +1,11 @@
 defmodule Wardrik.Declarations do
   @moduledoc """
-  Agents defined outside the API, such as agent files.
+  Loads agents from somewhere other than your code's calls to `Wardrik.Agent.define/3`, such as files in
+  your repository.
+
+  With it, a change to an agent goes through a pull request, in the same way as a change to code. Your
+  module reads the files and returns the agents. Wardrik defines them when it starts, and
+  `Wardrik.Agent.define/3` can't change them. [Define agents](definitions.md) introduces definitions.
 
       Wardrik.start_link(name: MyApp.AgentRuntime, declarations: {MyApp.AgentFiles, dir: "agents"})
 

@@ -1,6 +1,11 @@
 defmodule Wardrik.AgentDirectory do
   @moduledoc """
-  Finds agents by the names their owners gave them, for the workflow steps that name an agent.
+  Finds the agent that a workflow's step names, when agents have names of their own in your app.
+
+  A [workflow](workflows.md) is a list of jobs whose steps ask agents. Each of those steps says
+  which agent to ask with `agent:`, such as `agent: triager`. Without a directory, that name must
+  be the agent's ID. Give Wardrik a directory when each user or team names its own agents, so that
+  "triager" means one agent for one team and another agent for the next.
 
       Wardrik.start_link(name: MyApp.AgentRuntime, directory: {MyApp.AgentNames, []})
 
@@ -16,8 +21,9 @@ defmodule Wardrik.AgentDirectory do
         end
       end
 
-  A step's `agent:` is the agent's name, and the run's owner is the owner whose agents the
-  directory looks in. Without a directory, the name is the agent's ID.
+  The request's `name` is the step's `agent:`, and its `owner` is the workflow's owner, such as the
+  team that saved the workflow. `Wardrik.Workflow.Ask` describes the step, and `Wardrik.Workflows`
+  saves workflows.
   """
 
   alias Wardrik.AgentDirectory.Request

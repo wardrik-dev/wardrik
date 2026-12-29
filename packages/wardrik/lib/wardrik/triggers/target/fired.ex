@@ -5,6 +5,8 @@ defmodule Wardrik.Triggers.Target.Fired do
   `paused` is `true` when the run paused the trigger because its failures in a row reached its
   `max_failures`.
 
+  [Triggers](triggers.md) introduces triggers.
+
       %Wardrik.Triggers.Target.Fired{agent: "agt_triage", trigger: "daily", status: :asked}
   """
 

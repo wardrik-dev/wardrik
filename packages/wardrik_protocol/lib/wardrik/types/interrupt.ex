@@ -2,6 +2,10 @@ defmodule Wardrik.Interrupt do
   @moduledoc """
   A call an agent waits on a person for.
 
+  `Wardrik.Interrupts.list/2` returns them, and `Wardrik.Agent.approve/2` or
+  `Wardrik.Agent.deny/2` answers one. [Approvals](https://hexdocs.pm/wardrik/approvals.html) shows
+  both.
+
       {:waiting, [interrupt]} = Wardrik.Agent.reply(scope, "agt_1", "Refund order 1001.")
       Wardrik.Agent.approve(scope, interrupt: interrupt)
 

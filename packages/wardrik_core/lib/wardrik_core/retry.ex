@@ -3,8 +3,7 @@ defmodule WardrikCore.Retry do
   @moduledoc """
   Retries model calls and tool calls that a retry may fix.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/packages/wardrik_core#readme) for complete setup.
+  It's a `Wardrik.Middleware`. [Middleware](middleware.md) shows how to add one to an agent.
 
       WardrikCore.start_agent(
         agent_id: "triage",
@@ -35,7 +34,10 @@ defmodule WardrikCore.Retry do
 
   defmodule Exhausted do
     @moduledoc """
-    Why a turn parks once a model call's retries run out.
+    The reason that a turn waits after a model call failed and its retries ran out.
+
+    `WardrikCore.Retry` makes the retries. A turn that parks waits for someone to resume it: see
+    [Running agents](running-agents.md).
 
     Resume with `%{"model" => :approve}` to try again, or `%{"model" => {:deny, reason}}` to fail.
     """

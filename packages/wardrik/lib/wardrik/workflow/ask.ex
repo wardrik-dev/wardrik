@@ -2,6 +2,9 @@ defmodule Wardrik.Workflow.Ask do
   @moduledoc """
   A step that asks an agent, written as `agent:` with a `prompt:`.
 
+  It's one kind of step in a `Wardrik.Workflow`. [Run workflows](workflows.md) shows one in a
+  whole workflow.
+
       - id: review
         agent: reviewer
         prompt: |

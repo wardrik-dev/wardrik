@@ -12,18 +12,6 @@ Wardrik's options say what the names in a definition mean.
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-# Allows everything. Your app's authorizer decides who may do what.
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-# Every agent works for Maria.
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 defmodule MyApp.Orders do
   @behaviour Wardrik.Capability
 
@@ -43,8 +31,8 @@ end
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     capabilities: [orders: {MyApp.Orders, %{"A-1" => "shipped"}}],
     policies: [careful: [ask: ["order_*"], deny: ["shell/*"]]]
   )
@@ -60,6 +48,8 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 ## Define one
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.define(scope, "agt_assistant",
   model: "anthropic:claude-haiku-4-5",
   instructions: "You answer questions about Maria's orders.",
@@ -106,6 +96,8 @@ Configure tools by name:
 An agent sleeps after `idle_timeout`. Asking, deciding or signing in wakes it. Reading doesn't.
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.stop(scope, "agt_assistant")
 Wardrik.Agent.read(scope, "agt_assistant")
 #=> {:ok, %Wardrik.Agent{id: "agt_assistant", status: :asleep, ...}}
@@ -129,6 +121,8 @@ Each change goes in the [audit](events.md#the-audit).
 An agent can have multiple conversations. Each conversation has its own history:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.ask(scope, "agt_assistant", "Where's order A-1?", conversation: "C1")
 Wardrik.Agent.reply(scope, "agt_assistant", "And order A-2?", conversation: "C1")
 ```
@@ -136,3 +130,42 @@ Wardrik.Agent.reply(scope, "agt_assistant", "And order A-2?", conversation: "C1"
 - Each has its own history, log and queue, and runs on the agent's definition.
 - Your app picks its ID. Your authorizer sees it as its agent, `{:agent, "agt_assistant"}`.
 - Over HTTP: `/v1/agents/{agent}/conversations/{conversation}`.
+
+## Agents started in code
+
+A definition is data, and the store keeps it. You can also start an agent from code, and
+give it your tool modules directly:
+
+```elixir
+defmodule MyApp.Books do
+  @behaviour Wardrik.Capability
+
+  @impl true
+  def tools(_context, _opts) do
+    [
+      Wardrik.Tool.new!(
+        name: "pay_bill",
+        description: "Pays a bill.",
+        schema: [bill_id: [type: :string, required: true]],
+        run: fn %{bill_id: id}, _context -> {:ok, "Paid #{id}."} end
+      )
+    ]
+  end
+end
+
+Wardrik.start_agent(MyApp.AgentRuntime,
+  agent_id: "agt_books",
+  model: "anthropic:claude-haiku-4-5",
+  capabilities: [MyApp.Books],
+  policy: [ask: ["pay_bill"]]
+)
+#=> {:ok, #PID<0.938.0>}
+```
+
+- It takes what `WardrikCore.start_agent/2` takes, plus `:policy`.
+- The agent is held to its own policy, the one your resolver gives it, and Wardrik's `:policy`.
+- It runs until you stop it.
+
+## Next
+
+[Agent files](files.md) gives an agent files that it can read and write.

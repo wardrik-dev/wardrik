@@ -60,7 +60,7 @@ WardrikCore.whereis({"support", "C1"})
 
 The last three are under `DurableServer.Backends`.
 
-Alternative supervision-tree fragment for disk storage; add `{:ekv, "~> 0.4"}` to your dependencies:
+To keep agents on disk, add `{:ekv, "~> 0.4"}` to your dependencies, and start these children instead:
 
 ```elixir
 children = [
@@ -69,7 +69,7 @@ children = [
 ]
 ```
 
-Alternative supervision-tree fragment for S3 storage; set the AWS credential environment variables before startup:
+To keep agents in S3, set the AWS credential environment variables, and start these children instead:
 
 ```elixir
 children = [

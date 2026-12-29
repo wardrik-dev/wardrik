@@ -2,6 +2,8 @@ defmodule Wardrik.Store.EKV.Shards do
   @moduledoc """
   Finds how many shards a `Wardrik.Store.EKV` store has when its options don't say.
 
+  [Storage](storage.md) introduces stores.
+
   EKV divides a store's keys between shards, and each shard has one SQLite database and one
   process that writes to it. The count is fixed when a store is first opened, and nodes refuse a
   peer that has another count. So `fetch_count/1` uses the first of these that has an answer:

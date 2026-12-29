@@ -1,7 +1,9 @@
 defmodule Wardrik.Operations.Conversations.Access do
   @moduledoc """
-  Who reads a conversation: everyone who may read its agent, or only its participants. The first
-  message of a conversation decides it. See `Wardrik.Operations.Privacy`.
+  The people who may read a conversation: everyone who may read its agent, or only its
+  participants. The first message of a conversation decides it. See `Wardrik.Operations.Privacy`.
+
+  [Talk to agents](talking.md) introduces conversations.
   """
 
   alias Wardrik.Scope

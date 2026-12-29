@@ -1,6 +1,9 @@
 defmodule Wardrik.Triggers.Target.Ask do
   @moduledoc """
-  What `c:Wardrik.Triggers.Target.ask/2` asks: that `agent` be asked `prompt`, by `trigger`.
+  A trigger's message for an agent. `c:Wardrik.Triggers.Target.ask/2` gets it, and asks `agent`
+  the `prompt` that `trigger` holds.
+
+  [Triggers](triggers.md) introduces triggers.
 
       %Wardrik.Triggers.Target.Ask{
         agent: "agt_triage",

@@ -2,6 +2,9 @@ defmodule Wardrik.Expression.Template do
   @moduledoc """
   Text with expressions in it, written as `${{ }}`: `"Fix issue ${{ event.issue.id }}."`
 
+  The prompts and other values of a `Wardrik.Workflow` are templates. `Wardrik.Expression`
+  describes what goes between the braces, and [Run workflows](workflows.md) shows them in use.
+
       {:ok, template} = Wardrik.Expression.Template.parse("Fix ${{ event.issue.id }}.", ["event"])
       {:ok, "Fix 42."} = Wardrik.Expression.Template.render(template, %{"event" => %{"issue" => %{"id" => 42}}})
 

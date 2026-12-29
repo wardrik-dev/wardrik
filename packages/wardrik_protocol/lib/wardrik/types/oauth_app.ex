@@ -2,6 +2,9 @@ defmodule Wardrik.OAuthApp do
   @moduledoc """
   An OAuth app an owner keeps, never with its client secret.
 
+  `Wardrik.Providers` keeps them. [Credentials](https://hexdocs.pm/wardrik/credentials.html)
+  introduces sign-in.
+
     * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - the account it grants.
     * `:source` - `:config` for one the deployment declares, `:runtime` for one added since.

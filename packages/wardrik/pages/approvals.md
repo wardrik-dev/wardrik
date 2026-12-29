@@ -11,18 +11,6 @@ The agent calls a model, so set your Anthropic key.
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-# Allows everything. Your app's authorizer decides who may do what.
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-# Every agent works for Maria.
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 defmodule MyApp.Books do
   @behaviour Wardrik.Capability
 
@@ -44,8 +32,8 @@ System.put_env("ANTHROPIC_API_KEY", "sk-ant-...")
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     capabilities: [books: MyApp.Books]
   )
 
@@ -62,6 +50,8 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 ## Approve or deny one call
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:waiting, [initech, globex]} =
   Wardrik.Agent.reply(scope, "agt_books", "Pay Initech's $9400 bill and Globex's $2100 bill.")
 
@@ -86,14 +76,16 @@ Wardrik.Agent.deny(scope, interrupt: globex, reason: "Not before the 1st.")
 ## Decide several at once
 
 ```elixir
-{:waiting, [initech, globex]} =
-  Wardrik.Agent.reply(scope, "agt_books", "Pay Initech's $9400 bill and Globex's $2100 bill.")
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:waiting, [hooli, umbrella]} =
+  Wardrik.Agent.reply(scope, "agt_books", "Pay Hooli's $3000 bill and Umbrella's $1500 bill.")
 
 Wardrik.Agent.decide(scope,
   agent: "agt_books",
   decisions: %{
-    initech.id => {:approve, "Use the ops account."},
-    globex.id => {:deny, "Not before the 1st."}
+    hooli.id => {:approve, "Use the ops account."},
+    umbrella.id => {:deny, "Not before the 1st."}
   }
 )
 #=> {:ok, [%Wardrik.Decision{decision: :approved, ...}, %Wardrik.Decision{decision: :rejected, ...}]}
@@ -103,3 +95,7 @@ Wardrik.Agent.decide(scope,
 - Deciding a call the agent no longer waits on returns `conflict`.
 - A call waiting on a sign-in has a link: see `Wardrik.Agent.authorization/2` and
   [Credentials](credentials.md).
+
+## Next
+
+[Who may do what](access.md) decides which users may approve a call.

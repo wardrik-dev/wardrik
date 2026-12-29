@@ -2,6 +2,8 @@ defmodule Wardrik.Workspace.Knowledge do
   @moduledoc """
   Gives an agent the knowledge its owners share: conventions to follow, and documents to search.
 
+  [Agent files](files.md) introduces workspaces and shared files.
+
   Your resolver names the owners whose knowledge each agent gets:
 
       %Wardrik.Resolved{knowledge: ["acme", "deployment"]}

@@ -1,7 +1,13 @@
 defmodule Wardrik.Testing.Model do
   @moduledoc """
-  A model for tests. It serves OpenAI's Chat Completions API on a port of its own, and answers
-  each call with the next answer it's given. Each test starts its own, so tests run side by side.
+  Stands in for a model in your tests, and gives the answers that you write.
+
+  A real model costs money and answers differently each time. With this one, a test says what the model
+  answers, such as "call the tool `refund_order`", and then checks what your agent, your tools and your
+  policy did. It needs no API key. Each test starts its own, so tests run side by side.
+
+  [Testing](testing.md) shows a whole test. To test code that calls Wardrik, without running agents, use
+  `Wardrik.Testing.Server`.
 
       model = start_supervised!({Wardrik.Testing.Model, [Wardrik.Testing.Model.text("Done.")]})
 

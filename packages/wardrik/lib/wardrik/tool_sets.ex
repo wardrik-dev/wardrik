@@ -1,7 +1,9 @@
 defmodule Wardrik.ToolSets do
   @moduledoc """
-  Names that stand for several `tools` entries. `Wardrik.new/1` takes them in `:tool_sets`. A
+  Names that stand for several `tools` entries. Give them to Wardrik's `:tool_sets` option. A
   definition that lists a set's name gets every entry in the set.
+
+  [Define agents](definitions.md) shows how a definition lists its tools.
   """
 
   @doc """

@@ -16,7 +16,13 @@ defmodule Wardrik.Notify do
   # The moduledoc lists the options from the schema above.
   # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
   @moduledoc """
-  Notifies people when an agent parks, fails or finishes a turn nobody asked for.
+  Tells people when an agent needs them, such as when a refund waits for an approval or a scheduled run
+  fails.
+
+  Agents often work when nobody is watching. A notice does the job of a notification email in a web app:
+  it goes to a chat room, a webhook or another agent, and says what happened.
+
+  First name the places that notices can go, called targets, in Wardrik's `:notify` option:
 
       # Wardrik's options
       notify: [

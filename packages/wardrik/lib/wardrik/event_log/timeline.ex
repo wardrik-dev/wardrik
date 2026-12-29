@@ -2,6 +2,9 @@ defmodule Wardrik.EventLog.Timeline do
   @moduledoc """
   A view of a conversation: each message people sent, and each run that answered, step by step.
 
+  It's a `Wardrik.EventLog.View` over the agent's events, which [Events](events.md) introduces.
+  [Talk to agents](talking.md) introduces conversations and runs.
+
       {timeline, cursor} = Wardrik.EventLog.view(MyApp.Events, "agt_1", Wardrik.EventLog.Timeline)
       Wardrik.EventLog.Timeline.items(timeline)
 

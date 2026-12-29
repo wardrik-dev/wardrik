@@ -1,7 +1,10 @@
 defmodule Wardrik.Workflow.Result do
   @moduledoc """
-  How a step ended: `:success` or `:failure`, its `outputs` by name, the Markdown `summary` it
-  wrote for people, and its `log`, what it printed or why it failed.
+  The result of one step: `:success` or `:failure`, its `outputs` by name, the Markdown `summary`
+  that it wrote for people, and its `log`, which holds what it printed or why it failed.
+
+  Each `Wardrik.Workflow.Action` returns one when its step ends. Later steps read the outputs in
+  expressions, as [Run workflows](workflows.md) shows.
 
   An agent step's `usage` holds the tokens and cost of the agent's runs in three fields:
   `"input_tokens"`, `"output_tokens"` and `"micro_usd"`. Other steps leave it `nil`.

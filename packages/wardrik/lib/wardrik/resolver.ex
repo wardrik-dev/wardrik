@@ -34,8 +34,18 @@ defmodule Wardrik.Resolver do
     * A tool that needs a credential, such as a GitHub sign-in, gets Jon's.
     * When a trigger asks, and no user does, a tool gets Maria's credential.
 
-  While you try Wardrik, use `Wardrik.Resolver.Nobody`, which assigns no agent to a user. See
-  `Wardrik.Resolved` for everything a resolver can return.
+  While you try Wardrik, use `Wardrik.Resolver.Nobody`, which assigns no agent to a user.
+
+  ## Related concepts
+
+    * `Wardrik.Resolved` lists everything that a resolver can return.
+    * `Wardrik.Authorizer` decides who may use the agent.
+    * `Wardrik.Scope` carries the user who asks, who can be someone other than the agent's user.
+    * `Wardrik.Credentials` gives a tool the sign-in of the user that it acts for.
+
+  [Connect agents to your users](users-and-agents.md) builds a resolver step by step.
+
+  ## When Wardrik calls it
 
   Wardrik resolves an agent as it's defined, starts or wakes, each turn, and for each notice.
   Call `Wardrik.refresh/2` to apply changes to awake agents. An error keeps the agent from

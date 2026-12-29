@@ -1,23 +1,22 @@
 defmodule Wardrik.EventLog do
   @moduledoc """
-  Keeps each agent's events as CloudEvents, in logs you can read back and follow.
+  Keeps a history of everything that each agent did: each message, run, tool call, decision and
+  failure.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
+  Each entry is an event, such as `wardrik.run.completed`. The log works like the activity feed of a
+  web app: you can read back what happened, or follow it as new events arrive.
 
-      children = [
-        {Wardrik.Store, store},
-        {Wardrik.EventLog, name: MyApp.Events, store: store, deployment: "acme-prod"}
-      ]
+  Wardrik keeps this log for every agent, and deletes events after 30 days. The `:retention` option
+  changes that. In your app, read it with
+  `Wardrik.Agent.events/2` and `Wardrik.Agent.stream_events/3`, which check that the user may see the
+  agent:
 
-      WardrikCore.start_agent(
-        agent_id: "agt_1",
-        model: "anthropic:claude-haiku-4-5",
-        events: {Wardrik.EventLog, MyApp.Events}
-      )
+      {:ok, page} = Wardrik.Agent.events(scope, "support")
 
-      {:ok, stream} = Wardrik.EventLog.stream(MyApp.Events, ["agt_1"])
-      Enum.each(stream, fn {event, cursor} -> save(event, Wardrik.EventLog.Cursor.encode(cursor)) end)
+  This module reads the log without that check. To write events to your own database as they happen, use
+  a `Wardrik.Listener`. [Events](events.md) shows each way.
+
+  ## Logs
 
   Each conversation has its own log, `{agent, conversation}`. The main one is `{agent, nil}`.
   Functions that read take a list of:
@@ -36,6 +35,25 @@ defmodule Wardrik.EventLog do
   event.
 
   Every function raises `ArgumentError` if `name` isn't started.
+
+  ## With WardrikCore alone
+
+  `Wardrik` does this for you. Do it yourself only to use this part with `WardrikCore` and without
+  `Wardrik`:
+
+      children = [
+        {Wardrik.Store, store},
+        {Wardrik.EventLog, name: MyApp.Events, store: store, deployment: "acme-prod"}
+      ]
+
+      WardrikCore.start_agent(
+        agent_id: "agt_1",
+        model: "anthropic:claude-haiku-4-5",
+        events: {Wardrik.EventLog, MyApp.Events}
+      )
+
+      {:ok, stream} = Wardrik.EventLog.stream(MyApp.Events, ["agt_1"])
+      Enum.each(stream, fn {event, cursor} -> save(event, Wardrik.EventLog.Cursor.encode(cursor)) end)
   """
 
   @behaviour WardrikCore.Events

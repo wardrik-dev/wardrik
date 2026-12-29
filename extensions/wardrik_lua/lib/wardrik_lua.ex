@@ -2,9 +2,6 @@ defmodule WardrikLua do
   @moduledoc """
   Gives agents Lua 5.3 through the `run_lua` tool.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_lua#readme) for complete setup.
-
       children = [
         {MyApp.AgentRuntime,
          capabilities: [run_lua: {WardrikLua, limits: [timeout_ms: :timer.seconds(30)]}]}

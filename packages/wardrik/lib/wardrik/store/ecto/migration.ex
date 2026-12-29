@@ -3,6 +3,8 @@ if Code.ensure_loaded?(Ecto.Migration) do
     @moduledoc """
     Creates the table `Wardrik.Store.Ecto` keeps keys in.
 
+    [Storage](storage.md) shows the migration.
+
         defmodule MyApp.Repo.Migrations.AddWardrikStore do
           use Ecto.Migration
 

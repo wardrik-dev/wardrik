@@ -2,6 +2,8 @@ defmodule Wardrik.EventLog.Runs do
   @moduledoc """
   A view of an agent's runs, and the totals across them.
 
+  It's a `Wardrik.EventLog.View` over the agent's events, which [Events](events.md) introduces.
+
       {runs, _cursor} = Wardrik.EventLog.view(MyApp.Events, "agt_1", Wardrik.EventLog.Runs)
 
       Wardrik.EventLog.Runs.runs(runs)

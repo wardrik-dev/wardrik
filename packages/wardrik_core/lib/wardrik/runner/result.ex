@@ -1,6 +1,9 @@
 defmodule Wardrik.Runner.Result do
   @moduledoc """
-  How a `Wardrik.Runner.Step` ended.
+  The result of a `Wardrik.Runner.Step`: its exit status, what it printed and its outputs.
+
+  `c:Wardrik.Runner.run/2` returns it. [Run workflows](https://hexdocs.pm/wardrik/workflows.html)
+  introduces workflows and their steps.
 
     * `status` - the script's exit status. `0` means it succeeded.
     * `output` - what the script wrote to stdout and stderr. A runner may leave out the middle of

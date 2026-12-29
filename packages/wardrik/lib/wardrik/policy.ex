@@ -1,6 +1,15 @@
 defmodule Wardrik.Policy do
   @moduledoc """
-  Decides each tool call an agent makes: run it, ask a person first, or refuse it.
+  Rules for an agent's tools. A policy decides whether each tool call runs, waits for a person's
+  approval, or is refused.
+
+  An agent chooses its own tool calls, and a message can persuade it to make one that you don't want.
+  A policy is checked in code before each call runs, so the agent can't talk its way past a rule. For
+  example, an agent can look up any order, but each refund waits for a person.
+
+  A policy is about what an agent does. `Wardrik.Authorizer` is about people: who may ask the agent,
+  and who may approve its calls. To write a first rule, read
+  [Ask before a refund](first-approval.md). [Policies](policies.md) covers the rest.
 
       iex> policy =
       ...>   Wardrik.Policy.new!(

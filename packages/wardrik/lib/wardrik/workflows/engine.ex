@@ -2,6 +2,9 @@ defmodule Wardrik.Workflows.Engine do
   @moduledoc """
   Runs workflows. See `Wardrik.Workflow` for how one is written.
 
+  To save and run workflows in your app, use `Wardrik.Workflows` and `Wardrik.WorkflowRuns`, which
+  check permissions and are built on this module. [Run workflows](workflows.md) shows them.
+
       {:ok, run} = Wardrik.Workflows.Engine.start(scope, fields, inputs: %{"issue" => "42"})
       :ok = Wardrik.Workflows.Engine.subscribe(MyApp.AgentRuntime, run.id)
 

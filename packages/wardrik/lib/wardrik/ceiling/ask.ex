@@ -1,7 +1,9 @@
 # reach:disable-for-this-file behaviour_candidate -- park reasons share Wardrik.Format's callbacks
 defmodule Wardrik.Ceiling.Ask do
   @moduledoc """
-  What a model call waits on when a `Wardrik.Ceiling` asks before it runs.
+  The reason that a model call waits for a person after a `Wardrik.Ceiling` stopped it.
+
+  [Approvals](approvals.md) shows how a person answers it.
 
   An agent keeps it as `ceiling_reached`. See `Wardrik.Format`.
   """

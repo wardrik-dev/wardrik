@@ -2,6 +2,9 @@ defmodule Wardrik.Policy.Middleware do
   @moduledoc """
   A `Wardrik.Middleware` that holds an agent to one or more policies.
 
+  Wardrik adds it to every agent, so you need it only for an agent that you start with
+  `WardrikCore` alone. See [Policies](policies.md).
+
       middleware: [{Wardrik.Policy.Middleware, Wardrik.Policy.new!(deny: ["shell/*"])}]
       middleware: [{Wardrik.Policy.Middleware, [app_policy, agent_policy]}]
 

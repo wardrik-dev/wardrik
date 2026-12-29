@@ -1,6 +1,14 @@
 defmodule Wardrik.Agent do
   @moduledoc """
-  An agent, and the operations on one.
+  Defines agents, asks them questions, reads their answers and approves their calls. Most apps use this
+  module more than any other.
+
+  An agent is a model with instructions and tools, under an ID that your app chooses. You define an agent
+  once and then ask it by ID, in the way that you insert a record once and then load it by ID.
+
+  Each function takes a `Wardrik.Scope` first, which holds the user who asks, and then the agent's ID.
+  [Your first agent](https://hexdocs.pm/wardrik/getting-started.html) defines and asks one, and
+  [Talk to agents](https://hexdocs.pm/wardrik/talking.html) covers the rest.
 
       Wardrik.Agent.ask(scope, "agt_1", "What's on fire?")
       #=> {:ok, %Wardrik.Message{id: "msg_Xq3f...", cursor: "W1siYWd0XzEiLG51bGwsNDFdXQ"}}

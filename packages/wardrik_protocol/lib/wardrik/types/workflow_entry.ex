@@ -2,6 +2,9 @@ defmodule Wardrik.WorkflowEntry do
   @moduledoc """
   A workflow an owner keeps.
 
+  `Wardrik.Workflows` keeps them, and [Run workflows](https://hexdocs.pm/wardrik/workflows.html)
+  introduces workflows.
+
     * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - the name that `Wardrik.Workflows.run/2` takes.
     * `:source` - `:config` for a workflow in Wardrik's configuration, `:runtime` for a saved one.
@@ -28,7 +31,10 @@ end
 
 defmodule Wardrik.WorkflowCheck do
   @moduledoc """
-  Whether an owner may save a workflow under its name.
+  The result of checking a workflow before an owner saves it under a name.
+
+  `Wardrik.Workflows.check/2` returns it. [Run
+  workflows](https://hexdocs.pm/wardrik/workflows.html) introduces workflows.
 
     * `:valid` - `true` when saving the workflow would succeed.
     * `:problem` - when `:valid` is `false`, why saving would fail and how to fix it.
@@ -41,7 +47,10 @@ end
 
 defmodule Wardrik.WorkflowStats do
   @moduledoc """
-  How the newest 50 runs of a workflow that have ended went.
+  The results of a workflow's newest 50 runs that have ended.
+
+  `Wardrik.WorkflowRuns.stats/2` returns it. [Run
+  workflows](https://hexdocs.pm/wardrik/workflows.html) introduces workflows and runs.
 
     * `:workflow` - the workflow's name.
     * `:runs` - how many runs the stats count, and `:success`, how many of them succeeded.
@@ -67,6 +76,11 @@ end
 defmodule Wardrik.WorkflowSecrets do
   @moduledoc """
   Each secret that a workflow reads, and whether it's found for the principal that needs it.
+
+  `Wardrik.Workflows.secrets/2` returns it. [Run
+  workflows](https://hexdocs.pm/wardrik/workflows.html) introduces workflows, and
+  [Credentials](https://hexdocs.pm/wardrik/credentials.html) introduces the vault that seals
+  secrets.
 
     * `:secrets` - a map for each secret, with `"name"`, `"use"` (`"webhook"` for the signing
       secret that the workflow's webhook names, `"steps"` for a secret that a job reads as

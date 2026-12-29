@@ -1,6 +1,9 @@
 defmodule Wardrik.OAuth.Browser do
   @moduledoc """
   Browser sign-in: the authorization code flow with PKCE, on the service's own page.
+
+  It's one of the two ways that a user signs in through `Wardrik.OAuth`. `Wardrik.OAuth.Device` is
+  the other. [Credentials](credentials.md) introduces sign-in.
   """
 
   alias Wardrik.OAuth.Metadata

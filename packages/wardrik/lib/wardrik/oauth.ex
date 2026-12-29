@@ -1,9 +1,31 @@
 defmodule Wardrik.OAuth do
   @moduledoc """
-  OAuth sign-in for WardrikCore agents. Tokens are sealed in a `Wardrik.Vault`.
+  Lets a user connect their account at another service, such as GitHub, so that an agent's tools can
+  act in that account.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
+  It's the "Connect GitHub" button that many web apps have. The user signs in at the service and agrees,
+  and the service gives your app a token. Wardrik runs that sign-in, keeps the token in the
+  `Wardrik.Vault`, and refreshes the token when it expires. If a tool needs an account that the user
+  hasn't connected, the call waits until the user signs in.
+
+  Set Wardrik's `:oauth` option. It needs `:vault_keys` too:
+
+      oauth: [page: "https://agents.example.com/oauth", resolver: {MyApp.OAuthApps, []}]
+
+  `page` is the address where services send users back to. `Wardrik.OAuth.Plug` serves it. The
+  `Wardrik.OAuth.Resolver` returns your registration with the service, such as its client ID and secret.
+  [Credentials](credentials.md) sets up both.
+
+  ## Notes
+
+    * Mount `Wardrik.OAuth.Plug` at `page` to finish sign-ins.
+    * `:resolver` gives the OAuth app each user signs in with. See `Wardrik.OAuth.Resolver`.
+    * A token is refreshed only by the OAuth app that issued it.
+
+  ## With WardrikCore alone
+
+  `Wardrik` does this for you. Do it yourself only to use this part with `WardrikCore` and without
+  `Wardrik`:
 
       children = [
         {Wardrik.Vault, name: MyApp.Vault, store: store, keys: keys, grants: {Wardrik.OAuth, MyApp.OAuth}},
@@ -15,10 +37,6 @@ defmodule Wardrik.OAuth do
          resolver: {MyApp.OAuthApps, []},
          on_granted: {MyApp.Agents, :granted, []}}
       ]
-
-    * Mount `Wardrik.OAuth.Plug` at `page` to finish sign-ins.
-    * `:resolver` gives the OAuth app each user signs in with. See `Wardrik.OAuth.Resolver`.
-    * A token is refreshed only by the OAuth app that issued it.
   """
 
   @behaviour Wardrik.Vault.Grants

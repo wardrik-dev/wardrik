@@ -2,6 +2,8 @@ defmodule Wardrik.Search.Request do
   @moduledoc """
   One search, as a `Wardrik.Search` backend gets it.
 
+  [Tools](tools.md) introduces tools.
+
     * `:query` - what to search for.
     * `:count` - how many results to consider, from 1 to 50.
     * `:max_tokens` - about how many tokens all the results may take, from 1,024 to 32,768.

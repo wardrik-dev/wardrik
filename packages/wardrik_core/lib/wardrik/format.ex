@@ -1,6 +1,10 @@
 defmodule Wardrik.Format do
   @moduledoc """
-  How a kind of value is kept as JSON, so a release reads what an earlier one wrote.
+  Converts one kind of value to JSON and back, with a version, so that a release can read what an
+  earlier release wrote.
+
+  Agents and other records outlive the release that wrote them. [Running
+  agents](running-agents.md) shows where agents are kept.
 
       defmodule MyApp.Theme do
         @behaviour Wardrik.Format

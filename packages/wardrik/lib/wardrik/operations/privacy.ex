@@ -4,6 +4,9 @@ defmodule Wardrik.Operations.Privacy do
   through `check/3`, and each list of conversations, calls or events passes through the
   functions here, so no surface needs a rule of its own.
 
+  [Talk to agents](talking.md) introduces conversations, and [Who may do what](access.md) covers
+  who may read an agent.
+
   `Wardrik.Operations.Conversations.Access.choose/1` says which conversations are private. An
   agent's main conversation is always shared. So is a conversation that has no record yet:
   `agent.ask` writes the record of a conversation it starts before the message reaches the agent,

@@ -43,21 +43,11 @@ Add `ANTHROPIC_API_KEY` in the Secrets panel. This spends about three cents.
 ```elixir
 System.put_env("ANTHROPIC_API_KEY", System.fetch_env!("LB_ANTHROPIC_API_KEY"))
 
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []}
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []}
   )
 
 scope = Wardrik.as(MyApp.AgentRuntime, "maria")
@@ -80,6 +70,8 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 ## Live spend
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 rows = fn ->
   {:ok, agents} = Wardrik.Agents.list(scope)
 
@@ -95,6 +87,8 @@ table
 ## The writer asks
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 ask = fn agent, what ->
   Enum.reduce_while(1..10, nil, fn n, _ ->
     case Wardrik.Agent.reply(scope, agent, "Write #{what} #{n}, in about 300 words.") do

@@ -1,24 +1,44 @@
 defmodule Wardrik.Workspace do
   @moduledoc """
-  File tools for agents, kept in a `Wardrik.Store`.
+  Gives an agent files of its own, which it can read and write, and which it still has in its next
+  conversation.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
+  An agent forgets one conversation when another starts. Files are how it remembers. For example, an
+  assistant writes what a user prefers to `MEMORY.md`, and reads that file before each answer. The files
+  are records in the `Wardrik.Store`, not files on the server's disk, so the file
+  tools can't reach anything else on the machine.
+
+  Add the tools, and the files to read before each turn, to the agent's definition:
+
+      Wardrik.Agent.define(scope, "assistant",
+        model: "anthropic:claude-haiku-4-5",
+        tools: ["files"],
+        context: ["MEMORY.md"]
+      )
+
+  [Agent files](files.md) shows how agents share files, and which calls a policy can limit.
+
+  ## Tools
+
+  Gives `read_file`, `write_file`, `edit_file`, `list_files`, `search_files` and `delete_file`.
+  See `Wardrik.Workspace.Tools`.
+
+  ## Options with WardrikCore alone
+
+    * `:store` - required. The `Wardrik.Store` the files are kept in.
+    * `:tree` - required. The agent's own tree.
+    * `:shared` - `Wardrik.Workspace.Mount`s for trees shared with the agent. `[]` unless set.
+
+  ## With WardrikCore alone
+
+  `Wardrik` does this for you. Do it yourself only to use this part with `WardrikCore` and without
+  `Wardrik`:
 
       WardrikCore.start_agent(
         agent_id: "agt_triage",
         model: "anthropic:claude-haiku-4-5",
         capabilities: [{Wardrik.Workspace, store: store, tree: "agents/agt_triage"}]
       )
-
-  Gives `read_file`, `write_file`, `edit_file`, `list_files`, `search_files` and `delete_file`.
-  See `Wardrik.Workspace.Tools`.
-
-  ## Options
-
-    * `:store` - required. The `Wardrik.Store` the files are kept in.
-    * `:tree` - required. The agent's own tree.
-    * `:shared` - `Wardrik.Workspace.Mount`s for trees shared with the agent. `[]` unless set.
   """
 
   @behaviour Wardrik.Capability

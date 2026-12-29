@@ -2,6 +2,8 @@ defmodule Wardrik.OAuth.Plug do
   @moduledoc """
   Serves the sign-in pages. Mount it at `Wardrik.OAuth`'s `page`.
 
+  [Credentials](credentials.md) introduces sign-in.
+
       forward "/oauth", Wardrik.OAuth.Plug,
         oauth: MyApp.OAuth,
         principal: {MyApp.Session, :principal, []}

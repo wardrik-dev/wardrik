@@ -2,6 +2,8 @@ defmodule Wardrik.Chat.Identities.Request do
   @moduledoc """
   The member `c:Wardrik.Chat.Identities.identify/2` names.
 
+  [Chat apps](chat.md) introduces members and channels.
+
       %Wardrik.Chat.Identities.Request{
         channel: "slack",
         workspace: "T0123",

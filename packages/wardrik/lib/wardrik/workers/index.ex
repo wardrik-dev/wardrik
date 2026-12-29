@@ -2,6 +2,8 @@ defmodule Wardrik.Workers.Index do
   @moduledoc """
   This node's index of the tools that connected workers offer, built from the workers' group.
 
+  `Wardrik.Workers` introduces workers and the tools that they offer.
+
   The workers' group holds each connection with its scope and its tools, on every node. An agent
   reads offers here instead, so that the time to load an agent's tools and to route a call
   depends on how many tools and scopes there are, not on how many connections there are.
@@ -30,7 +32,8 @@ defmodule Wardrik.Workers.Index do
 
   defmodule Entry do
     @moduledoc """
-    What one subject offers of one tool.
+    What one subject offers of one tool. A subject is the user that a worker connected for.
+    `Wardrik.Workers` introduces workers.
 
       * `:subject` - the subject's number on this node.
       * `:principal` - the subject's principal's ID.

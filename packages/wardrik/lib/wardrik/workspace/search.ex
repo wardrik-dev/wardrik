@@ -2,6 +2,9 @@ defmodule Wardrik.Workspace.Search do
   @moduledoc """
   Finds the files that best answer a query in plain words, best first.
 
+  The agent's file tools use it: see `Wardrik.Workspace.Tools`. [Agent files](files.md) introduces
+  workspaces.
+
       Wardrik.Workspace.Search.search(files, "pumpkin loaf launch", limit: 5)
       #=> [%{path: "digests/C1.md", line: 12, excerpt: "...", at: ~U[...], score: 4.2, file: file}]
 

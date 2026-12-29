@@ -20,8 +20,8 @@ defmodule MyApp.AgentTest do
       {Wardrik,
        Wardrik.new(
          name: name,
-         authorizer: {MyApp.AllowAll, []},
-         resolver: {MyApp.Agents, []},
+         authorizer: {Wardrik.Authorizer.AllowAll, []},
+         resolver: {Wardrik.Resolver.Nobody, []},
          endpoints: %{"test" => Model.endpoint(model)}
        )}
     )
@@ -38,8 +38,8 @@ defmodule MyApp.AgentTest do
 end
 ```
 
-`MyApp.AllowAll` and `MyApp.Agents` are the authorizer and resolver from the
-[README](../README.md).
+The built-in authorizer allows everything, and the built-in resolver assigns the agent to no user. To
+test your own rules, pass your app's modules.
 
 * Each test starts its own model and its own Wardrik, named for the test.
 * An agent whose `model` is `"test"` calls the model.

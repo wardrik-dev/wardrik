@@ -1,6 +1,13 @@
 defmodule Wardrik.Middleware do
   @moduledoc """
-  Wraps every step of a turn: the turn, each model call and each tool call.
+  Runs your code around every step that an agent takes: each turn, each model call and each tool call.
+
+  It works like a plug in a web app. A plug gets a `Plug.Conn` before the controller runs, and can
+  change it or stop the request. Middleware gets a `Wardrik.Context` before a step runs, and can
+  change it, stop the step, or change the result after the step. A turn is all the work that an agent
+  does to answer one message. [Middleware](middleware.md) has more examples.
+
+  This middleware refuses every call to the tool `shell`:
 
       defmodule MyApp.NoShell do
         @behaviour Wardrik.Middleware

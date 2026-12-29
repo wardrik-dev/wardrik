@@ -2,6 +2,9 @@ defmodule Wardrik.Store.Durable do
   @moduledoc """
   A `DurableServer` backend that keeps WardrikCore's agents in a store.
 
+  Wardrik sets it up for you. You need it only when you run `WardrikCore` alone.
+  [Storage](storage.md) introduces stores.
+
       {WardrikCore, backend: {Wardrik.Store.Durable, store: store}}
 
   Agents are kept as JSON under the store's `durable` scope. DurableServer's own data about

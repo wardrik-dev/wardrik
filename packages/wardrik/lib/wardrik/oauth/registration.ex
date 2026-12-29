@@ -2,6 +2,10 @@ defmodule Wardrik.OAuth.Registration do
   @moduledoc """
   Makes Wardrik a client of an authorization server it has no `client_id` for.
 
+  An authorization server is the service that a user signs in to through `Wardrik.OAuth`. When you
+  registered an app with the service yourself, a `Wardrik.OAuth.Resolver` gives its `client_id`
+  instead. [Credentials](credentials.md) introduces sign-in.
+
   Happens once per provider key. The client is kept in the store.
 
     1. If the server reads Client ID Metadata Documents and `page` is `https`, the `client_id` is

@@ -9,7 +9,14 @@ Wardrik.
 
 - Lead with what the reader can accomplish, then explain how.
 - Use familiar technical terms and natural sentences. Keep the context needed to understand them.
-- Show runnable examples with prerequisites and expected results. Label partial examples and illustrative output.
+- Show runnable examples with prerequisites and expected results. Label illustrative output.
+- When an example is partial, say in a plain sentence which file it goes in or what the reader's app
+  defines. Don't call it a "fragment", and don't open a page with a note about setup.
+- Say in each module's opening what the module belongs to, and explain or link each concept that the
+  page uses, such as a workflow's step. From any module, a reader reaches the guide that introduces
+  its concepts in one or two links.
+- Start each section of a guide with every variable that the section uses, such as `scope`. Refer to an
+  agent by its ID.
 - Explain concepts when readers first need them. Use consistent names for the same thing.
 - Remove repetition. Link to reference pages for complete settings, fields, and edge cases.
 - State guarantees and limitations precisely, especially for approvals, budgets, security, and recovery.

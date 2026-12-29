@@ -2,6 +2,9 @@ defmodule Wardrik.DecisionLog do
   @moduledoc """
   A view of the tool calls that an agent's policies decided, newest first.
 
+  [Policies](policies.md) introduces policies, and [Events](events.md) introduces the events that
+  this view reads.
+
       {decisions, _cursor} = Wardrik.EventLog.view(MyApp.Events, "agt_1", Wardrik.DecisionLog)
       decisions.calls
       #=> [%Wardrik.Policy.Record{name: "shell__exec", decision: %Wardrik.Policy.Decision{...}}, ...]

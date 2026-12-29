@@ -3,6 +3,9 @@ defmodule Wardrik.OAuth.Apps do
   The OAuth apps owners keep, for people to connect accounts with. It's Wardrik's own
   `Wardrik.OAuth.Resolver`, used unless `:oauth` names another.
 
+  An OAuth app is your registration with a service, such as a client ID and secret.
+  [Credentials](credentials.md) introduces sign-in.
+
       Wardrik.Providers.put(scope,
         owner: "acme",
         name: "linear",

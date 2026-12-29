@@ -2,6 +2,9 @@ defmodule Wardrik.Channel.Installation do
   @moduledoc """
   A channel added to one workspace, such as a Slack app added to one Slack workspace.
 
+  `Wardrik.Channel.Installations` stores them. [Chat apps](https://hexdocs.pm/wardrik/chat.html)
+  introduces chat apps.
+
       %Wardrik.Channel.Installation{
         channel: "slack",
         workspace: "T0123",

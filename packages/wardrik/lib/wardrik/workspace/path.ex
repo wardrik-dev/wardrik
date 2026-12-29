@@ -2,6 +2,8 @@ defmodule Wardrik.Workspace.Path do
   @moduledoc """
   Paths and globs within a workspace.
 
+  `Wardrik.Workspace.Tools` takes them, and [Agent files](files.md) introduces workspaces.
+
       Wardrik.Workspace.Path.normalize("notes//./today.md")
       #=> {:ok, "notes/today.md"}
 

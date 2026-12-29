@@ -2,6 +2,9 @@ defmodule WardrikCore.Telemetry do
   @moduledoc """
   The events an agent emits, to `:telemetry` and to its `WardrikCore.Events` module.
 
+  [Events](events.md) introduces the events, and [Tracing](tracing.md) sends them to a tracing
+  service.
+
   Every event's metadata has `agent_id` and `conversation`. Each line lists the other metadata,
   then the measurements.
 

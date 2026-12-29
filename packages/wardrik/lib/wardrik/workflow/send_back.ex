@@ -2,6 +2,9 @@ defmodule Wardrik.Workflow.SendBack do
   @moduledoc """
   Sends a job's work back to an earlier job when the job finds it isn't done.
 
+  It's the `send-back` key of a `Wardrik.Workflow.Job`. [Run workflows](workflows.md) introduces
+  jobs.
+
       review:
         needs: code
         steps:

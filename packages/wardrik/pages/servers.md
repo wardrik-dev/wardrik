@@ -11,14 +11,8 @@ Nothing here calls a model. Adding a server reaches it over the network.
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-# Allows everything. Your app's authorizer decides who may do what.
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
 # Every agent works for Maria, and reaches DeepWiki, and Linear once it's added.
-defmodule MyApp.Agents do
+defmodule MyApp.AgentOwners do
   @behaviour Wardrik.Resolver
 
   def resolve(_request, _opts) do
@@ -33,8 +27,8 @@ end
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {MyApp.AgentOwners, []},
     mcp: [deepwiki: [transport: {:streamable_http, url: "https://mcp.deepwiki.com/mcp"}]]
   )
 
@@ -46,6 +40,8 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 `:mcp` starts servers. A definition names a server's tools as `deepwiki/*`:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:ok, _} =
   Wardrik.Agent.define(scope, "agt_assistant",
     model: "anthropic:claude-haiku-4-5",
@@ -137,3 +133,7 @@ WardrikCore.start_agent(
 
 - Give it a `:store` so every node sees servers you `add/3` later. Their options must be data.
 - Give it a `:check` to vet each URL when users supply them. Commands are then refused.
+
+## Next
+
+[Credentials and sign-ins](credentials.md) lets agents use each person's own account.

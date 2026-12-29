@@ -1,6 +1,10 @@
 defmodule Wardrik.Testing.Server do
   @moduledoc """
-  A `Wardrik.Server` for tests, which answers from a script.
+  Stands in for Wardrik in the tests of code that calls it, such as a controller or a LiveView.
+
+  No agent runs. Your code calls `Wardrik.Agent.ask/4` as usual, this server answers from a script, and
+  the test checks which operations your code asked for. To test the agents themselves, use a
+  `Wardrik.Testing.Model`. [Testing](testing.md) shows a whole test of each kind.
 
       setup do
         :ok = Wardrik.Testing.Server.start(:my_test)

@@ -2,6 +2,9 @@ defmodule Wardrik.Tool.Group do
   @moduledoc """
   A set of tools that serve one purpose, such as the tools of one MCP server.
 
+  `Wardrik.ToolGroups` lets an agent open one when it needs it. [Tools](tools.md) introduces
+  tools.
+
       crm = Wardrik.Tool.Group.new("crm", summary: "Look up customers and manage their orders.")
 
       Wardrik.Tool.new!(

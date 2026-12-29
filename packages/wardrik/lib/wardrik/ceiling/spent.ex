@@ -1,6 +1,9 @@
 defmodule Wardrik.Ceiling.Spent do
   @moduledoc """
-  What one model or tool call spent, given to `c:Wardrik.Ceiling.record/2`.
+  The cost of one model call or tool call. `c:Wardrik.Ceiling.record/2` gets it, so that your
+  ceiling can add it up.
+
+  [Policies](policies.md) introduces budgets, which are the simpler way to limit one agent.
 
     * `:context` - the call's `Wardrik.Context`, after it ran.
     * `:amounts` - any of `:input_tokens`, `:output_tokens`, `:usd` and `:unpriced_calls`. A key

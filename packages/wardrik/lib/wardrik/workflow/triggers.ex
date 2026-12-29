@@ -1,6 +1,11 @@
 defmodule Wardrik.Workflow.Triggers do
   @moduledoc """
-  What starts a workflow's runs besides a person: the `schedule` and `webhook` keys of its `on`.
+  Starts a workflow's runs without a person: on a schedule, or when a service sends a webhook.
+  They're the `schedule` and `webhook` keys of the workflow's `on`.
+
+  `Wardrik.Workflow` lists the other keys, and [Run workflows](workflows.md) shows how a person
+  starts a run. To ask one agent on a schedule or from a webhook, without a workflow, use
+  `Wardrik.Triggers`.
 
       on:
         schedule:

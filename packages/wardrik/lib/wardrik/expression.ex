@@ -2,6 +2,10 @@ defmodule Wardrik.Expression do
   @moduledoc """
   An expression, such as `event.action == 'created' && event.issue.level > 2`.
 
+  Workflows use expressions to pass values between steps and to decide what runs next: see [Run
+  workflows](workflows.md). A webhook trigger's `when` is an expression too: see
+  [Triggers](triggers.md).
+
       {:ok, expression} = Wardrik.Expression.parse("event.action == 'created'", ["event"])
       {:ok, true} = Wardrik.Expression.evaluate(expression, %{"event" => %{"action" => "Created"}})
 

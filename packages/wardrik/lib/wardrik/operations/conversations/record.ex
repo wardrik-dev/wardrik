@@ -2,6 +2,8 @@ defmodule Wardrik.Operations.Conversations.Record do
   @moduledoc """
   The record of one conversation. See `Wardrik.Operations.Conversations`.
 
+  [Talk to agents](talking.md) introduces conversations.
+
     * `:agent` - the ID of the agent that the conversation belongs to.
     * `:id` - the conversation's ID.
     * `:title` - the start of the conversation's first message.

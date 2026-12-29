@@ -2,6 +2,9 @@ defmodule Wardrik.Chat.Installations.Token do
   @moduledoc """
   The single installation a channel's `token:` makes, in the workspace that token reaches.
 
+  An installation is one workspace that added your chat app: see [Chat apps](chat.md). For an app
+  that many workspaces add, use `Wardrik.Chat.Installations.Stored`.
+
       slack: {WardrikSlack, token: "xoxb-...", owner: "acme", identities: {MyApp.ChatMembers, []}}
 
   Adding another installation returns an error.

@@ -2,6 +2,8 @@ defmodule Wardrik.Chat.Inbound do
   @moduledoc """
   A message someone posted in a room. Adapters pass it to `Wardrik.Chat.answer_inbound/2`.
 
+  `Wardrik.Chat` describes adapters, and [Chat apps](chat.md) introduces rooms.
+
     * `:room` - the room it was posted in.
     * `:thread` - the thread it replies in, or `nil` if it starts one.
     * `:parent` - the text of the message the thread starts with, if the chat app sends it. The

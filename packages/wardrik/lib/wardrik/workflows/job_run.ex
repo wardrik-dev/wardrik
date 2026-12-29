@@ -1,6 +1,9 @@
 defmodule Wardrik.Workflows.JobRun do
   @moduledoc """
-  How a job of a run is going.
+  The progress of one job in a workflow's run.
+
+  It's part of a `Wardrik.Workflows.Run`. `Wardrik.Workflow.Job` describes the job itself, and
+  [Run workflows](workflows.md) introduces jobs and runs.
 
     * `status` - `:waiting`, `:running`, then `:success`, `:failure`, `:cancelled` or `:skipped`.
     * `attempt` - `1`, and one more each time the job runs again.

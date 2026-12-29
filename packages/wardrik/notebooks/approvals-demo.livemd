@@ -28,21 +28,11 @@ defmodule MyApp.Books do
   end
 end
 
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     capabilities: [books: MyApp.Books]
   )
 
@@ -117,6 +107,8 @@ end
 The inbox redraws each time the agent stops to wait:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 inbox = Kino.Frame.new()
 log = Kino.Frame.new()
 
@@ -163,6 +155,8 @@ end)
 Approve Initech with a note. Deny Globex with a reason.
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Kino.Layout.grid([inbox, log], columns: 2) |> Kino.render()
 
 Wardrik.Agent.reply(scope, "agt_books", "Pay Initech's $9400 bill and Globex's $2100 bill.")
@@ -179,6 +173,8 @@ Wardrik.Agent.reply(scope, "agt_books", "Pay Initech's $9400 bill and Globex's $
 <!-- livebook:{"force_markdown":true} -->
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.decide(scope,
   agent: "agt_books",
   decisions: %{

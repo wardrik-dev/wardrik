@@ -3,6 +3,9 @@ defmodule Wardrik.HTTPHosts do
   Decides whether a URL may use plain `http`. Settings that carry a URL the daemon posts to, such
   as a tool worker's, read it at start.
 
+  `Wardrik.Workers` introduces tool workers, and `Wardrik.Egress` decides which URLs Wardrik may
+  reach at all. [Run Wardrik](running-wardrik.md) lists where options go.
+
   A URL may use `http` in these cases:
 
     1. Its host is `localhost`, or ends in `.svc` or `.cluster.local`. Services in the same

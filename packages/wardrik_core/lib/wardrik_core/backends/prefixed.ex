@@ -2,6 +2,9 @@ defmodule WardrikCore.Backends.Prefixed do
   @moduledoc """
   Lets supervisors on one node share a `DurableServer` prefix, each with a backend of its own.
 
+  A backend is where `WardrikCore` keeps its agents. [Running agents](running-agents.md)
+  introduces backends.
+
   DurableServer lets one supervisor on a node hold a prefix, whatever its storage. `options/1`
   gives a supervisor a prefix named after it, and a backend that stores under the shared one.
   Stored keys don't name the supervisor.

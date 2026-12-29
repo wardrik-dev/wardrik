@@ -1,6 +1,13 @@
 defmodule Wardrik.Capability do
   @moduledoc """
-  Gives an agent its tools.
+  Gives an agent tools that run your own code, such as looking up an order.
+
+  A model can only write text. A tool is a function that the model can ask to run, and a capability is
+  the module that holds the tools for one part of your app, in the way that a context module holds its
+  functions. The model reads each tool's name and description to decide when to call it.
+
+  [Give the agent a tool](https://hexdocs.pm/wardrik/first-tool.html) writes a first one, and [Tools](tools.md) covers the
+  rest. This capability has one tool:
 
       defmodule MyApp.Orders do
         @behaviour Wardrik.Capability

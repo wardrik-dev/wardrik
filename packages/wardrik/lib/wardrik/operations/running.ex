@@ -1,5 +1,10 @@
 defmodule Wardrik.Operations.Running do
-  @moduledoc "Finds the agents operations act on, waking them if needed."
+  @moduledoc """
+  Finds the agents operations act on, waking them if needed.
+
+  An agent sleeps when it has nothing to do, and an operation such as `Wardrik.Agent.ask/4` wakes
+  it. [Operations](operations.md) introduces operations.
+  """
 
   @behaviour WardrikCore.Configure
 

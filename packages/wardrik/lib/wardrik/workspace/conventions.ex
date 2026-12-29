@@ -2,6 +2,8 @@ defmodule Wardrik.Workspace.Conventions do
   @moduledoc """
   Middleware that adds the owners' shared conventions to the agent's instructions each turn.
 
+  [Agent files](files.md) introduces workspaces and shared files.
+
     * It adds each owner's `AGENTS.md`, and says when to search the shared documents.
     * The files' labels, such as `"outside"`, are added to the turn.
 

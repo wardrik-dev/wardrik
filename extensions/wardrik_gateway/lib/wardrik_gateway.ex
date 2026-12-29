@@ -2,9 +2,6 @@ defmodule WardrikGateway do
   @moduledoc """
   Rate limits, circuit breakers and model failover for agents' model calls.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_gateway#readme) for complete setup.
-
       children = [
         {WardrikGateway,
          name: MyApp.Gateway,

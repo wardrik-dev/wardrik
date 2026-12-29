@@ -1,6 +1,9 @@
 defmodule Wardrik.Resolver.Request do
   @moduledoc """
-  What `c:Wardrik.Resolver.resolve/2` resolves.
+  The agent that Wardrik needs a user for. `c:Wardrik.Resolver.resolve/2` gets it.
+
+  `Wardrik.Resolver` says when Wardrik asks, and [Connect agents to your
+  users](users-and-agents.md) shows a resolver that reads it.
 
       %Wardrik.Resolver.Request{agent: "agt_01JF8", definition: %{"model" => "anthropic:claude-haiku-4-5"}}
 

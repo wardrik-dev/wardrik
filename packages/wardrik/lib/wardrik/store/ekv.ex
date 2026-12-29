@@ -2,6 +2,8 @@ defmodule Wardrik.Store.EKV do
   @moduledoc """
   Keeps keys on disk with EKV, copied to each connected node.
 
+  It's a `Wardrik.Store.Adapter`. [Storage](storage.md) compares it with the others.
+
       store = Wardrik.Store.EKV.new(name: :my_app, data_dir: "/var/lib/my_app")
       children = [{Wardrik.Store, store}]
 

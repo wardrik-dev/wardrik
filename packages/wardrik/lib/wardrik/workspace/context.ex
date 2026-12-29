@@ -2,6 +2,8 @@ defmodule Wardrik.Workspace.Context do
   @moduledoc """
   Middleware that reads workspace files into the agent's instructions each turn.
 
+  [Agent files](files.md) introduces workspaces.
+
       middleware: [{Wardrik.Workspace.Context, store: store, tree: tree, files: ["MEMORY.md"]}]
 
     * Adds a `# Your workspace` section: each of `:files`, then the other top-level files and

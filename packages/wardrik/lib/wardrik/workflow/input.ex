@@ -2,6 +2,9 @@ defmodule Wardrik.Workflow.Input do
   @moduledoc """
   An input that a workflow run is started with, declared in `on.workflow_dispatch.inputs`.
 
+  `Wardrik.Workflows.run/2` starts a run with values for the inputs, and the workflow's
+  expressions read them as `inputs`. [Run workflows](workflows.md) shows both.
+
       inputs:
         issue:
           description: The issue to fix

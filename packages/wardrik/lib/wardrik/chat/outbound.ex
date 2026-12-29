@@ -3,6 +3,8 @@ defmodule Wardrik.Chat.Outbound do
   A message for the adapter to post, in `thread` of `room`, or in the room itself if `thread` is
   `nil`. See `c:Wardrik.Chat.deliver/2`.
 
+  `Wardrik.Chat` describes adapters, and [Chat apps](chat.md) introduces rooms and threads.
+
   `body` is one of:
 
     * `{:progress, [%Wardrik.Chat.Step{}]}` - what the agent has done so far in a run, oldest

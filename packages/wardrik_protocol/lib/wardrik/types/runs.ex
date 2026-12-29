@@ -1,5 +1,10 @@
 defmodule Wardrik.Runs do
-  @moduledoc "An agent's `runs`, newest first, and their `totals`."
+  @moduledoc """
+  An agent's `runs`, newest first, and their `totals`.
+
+  `Wardrik.Agent.runs/2` returns it. [Talk to agents](https://hexdocs.pm/wardrik/talking.html)
+  introduces runs.
+  """
 
   use Wardrik.Type,
     schema: ["runs"],
@@ -11,7 +16,12 @@ defmodule Wardrik.Runs do
 end
 
 defmodule Wardrik.Runs.Totals do
-  @moduledoc "Totals across an agent's runs."
+  @moduledoc """
+  Totals across an agent's runs.
+
+  It's part of a `Wardrik.Runs`. [Talk to agents](https://hexdocs.pm/wardrik/talking.html)
+  introduces runs.
+  """
 
   use Wardrik.Type,
     schema: ["runs", "properties", "totals"],

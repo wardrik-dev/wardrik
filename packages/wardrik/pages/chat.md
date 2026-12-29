@@ -5,8 +5,7 @@ shares: rooms, threads, replies and approvals.
 
 ## Set up
 
-Start with a [Wardrik runtime](running-wardrik.md) named `MyApp.AgentRuntime`.
-The following fragments belong in an existing app.
+First [add agents to your app](add-to-your-app.md).
 
 In `config/runtime.exs`, after implementing `MyApp.ChatMembers` below:
 
@@ -95,7 +94,7 @@ end
   room's agent. Your authorizer still decides each message.
 - Without `agents:`, direct messages aren't answered.
 
-## Next steps
+## Suggest what to ask next
 
 A reply can include a few questions the person might ask next. In a Slack channel they're buttons
 under the reply. In a direct message they're the suggested prompts on the Messages tab. When
@@ -160,7 +159,7 @@ end
 
 ## Many workspaces
 
-Alternative channel option fragments: replace `token:` and `owner:` with one of these options:
+Replace `token:` and `owner:` with one of these options:
 
 ```elixir
 # requires Wardrik's :vault_keys
@@ -174,3 +173,7 @@ Alternative channel option fragments: replace `token:` and `owner:` with one of 
 
 `notify: "slack:#ops"` in a definition posts in `#ops`. The workspace is the one your resolver gives
 the agent in `%Wardrik.Resolved{channels: %{"slack" => "T0123"}}`.
+
+## Next
+
+[HTTP](http.md) serves agents to other programs.

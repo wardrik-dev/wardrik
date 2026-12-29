@@ -2,6 +2,10 @@ defmodule Wardrik.Knowledge do
   @moduledoc """
   Operations on the knowledge an owner shares with agents: conventions and documents.
 
+  Agents read shared files in addition to their own workspace: see [Agent
+  files](https://hexdocs.pm/wardrik/files.html). An owner is a user, a team or anything else that
+  your app names: see [Who may do what](https://hexdocs.pm/wardrik/access.html).
+
       Wardrik.Knowledge.put(scope, "acme",
         path: "AGENTS.md",
         content: "Never email a customer without approval."

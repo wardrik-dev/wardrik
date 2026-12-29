@@ -2,6 +2,9 @@ defmodule Wardrik.Run do
   @moduledoc """
   One run of an agent: its conversation, the triggers that started it, how it ended, how long it
   took, and what it used and cost.
+
+  A run is the work that an agent does to answer. `Wardrik.Agent.runs/2` returns them, and [Talk
+  to agents](https://hexdocs.pm/wardrik/talking.html) introduces them.
   """
 
   use Wardrik.Type,

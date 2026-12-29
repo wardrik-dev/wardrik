@@ -2,6 +2,8 @@ defmodule Wardrik.KnowledgeFile do
   @moduledoc """
   A file in an owner's knowledge, without its content. See `Wardrik.Knowledge`.
 
+  [Agent files](https://hexdocs.pm/wardrik/files.html) introduces the files that agents read.
+
     * `:path` - its path, such as `"refunds.md"`.
     * `:version` - its version. `Wardrik.Knowledge.put/3` takes it to write over this version only.
     * `:bytes` - its size.

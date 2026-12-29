@@ -2,6 +2,10 @@ defmodule Wardrik.Workflows do
   @moduledoc """
   Operations on the workflows an owner keeps, and on starting runs of them.
 
+  [Run workflows](https://hexdocs.pm/wardrik/workflows.html) writes a first workflow and runs it.
+  An owner is a user, a team or anything else that your app names: see [Who may do
+  what](https://hexdocs.pm/wardrik/access.html).
+
       Wardrik.Workflows.put(scope, owner: "acme", name: "fix-issue", workflow: workflow)
       #=> {:ok, %Wardrik.WorkflowEntry{owner: "acme", name: "fix-issue", source: :runtime, ...}}
 

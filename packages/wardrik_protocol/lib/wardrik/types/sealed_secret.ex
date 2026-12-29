@@ -2,6 +2,9 @@ defmodule Wardrik.SealedSecret do
   @moduledoc """
   A secret an owner holds, without its value.
 
+  `Wardrik.Secrets.list/2` returns them.
+  [Credentials](https://hexdocs.pm/wardrik/credentials.html) introduces the vault that seals them.
+
     * `:name` - its name, such as `CRM_KEY`.
     * `:purpose` - what it's read for: `:api_key`, `:client_secret`, `:header` or
       `:signing_secret` for one the owner sealed, `:grant` for an account they connected,

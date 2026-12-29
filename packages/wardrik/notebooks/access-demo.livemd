@@ -49,8 +49,11 @@ defmodule MyApp.Authorizer do
   defp allowed(_request, _owner), do: {:error, :forbidden}
 end
 
-defmodule MyApp.Agents do
+# Maria owns every agent here. Your app looks up the owner. See Wardrik.Resolver.
+defmodule MyApp.AgentOwners do
   @behaviour Wardrik.Resolver
+
+  @impl true
   def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
 end
 
@@ -58,7 +61,7 @@ end
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
     authorizer: {MyApp.Authorizer, []},
-    resolver: {MyApp.Agents, []}
+    resolver: {MyApp.AgentOwners, []}
   )
 
 maria = Wardrik.as(MyApp.AgentRuntime, "maria")

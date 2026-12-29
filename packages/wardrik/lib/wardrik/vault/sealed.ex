@@ -2,6 +2,8 @@ defmodule Wardrik.Vault.Sealed do
   @moduledoc """
   A credential that the vault has sealed. Only a key can unseal it.
 
+  `Wardrik.Vault` seals credentials, and [Credentials](credentials.md) introduces it.
+
   The store keeps it as its kind, and its nonce, ciphertext and tag in base64.
   """
 

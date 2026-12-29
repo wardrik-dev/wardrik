@@ -4,6 +4,8 @@ defmodule Wardrik.Triggers.Handoff do
   as `:handoff` in the form `{module, opts}`, or to `Wardrik` as
   `triggers: [handoff: {module, opts}]`.
 
+  [Triggers](triggers.md) introduces triggers.
+
   A host that routes an agent's asks its own way, gathering them, pacing them or holding them for
   later, answers `:asked` when it took the ask, and the agent isn't asked now. It answers `:pass`
   to let the trigger ask the agent now. Any other answer is the run's

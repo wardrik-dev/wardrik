@@ -1,6 +1,13 @@
 defmodule Wardrik.Tool do
   @moduledoc """
-  A tool an agent may call.
+  A function in your app that an agent can call.
+
+  The model never runs code. It answers with a tool's name and arguments, such as `order_status` with
+  `order_id: "1042"`. Wardrik checks the arguments against the tool's schema, checks the agent's policy,
+  calls `run`, and gives the result back to the model.
+
+  A `Wardrik.Capability` holds an agent's tools. [Give the agent a tool](https://hexdocs.pm/wardrik/first-tool.html) writes
+  a first one, and [Tools](tools.md) covers the rest.
 
       Wardrik.Tool.new!(
         name: "order_status",

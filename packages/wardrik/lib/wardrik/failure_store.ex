@@ -3,6 +3,9 @@ defmodule Wardrik.FailureStore do
   Keeps each failure that `Wardrik.Reason` had no words for, by the key its message gave, so that
   `failures.get` can read it.
 
+  `Wardrik.Reason` writes the messages that people see when a run fails. [Events](events.md) shows
+  where failures appear.
+
     * It listens for `:telemetry`'s `[:wardrik, :reason, :unknown]` and keeps the reason as text:
       shortened, with values that look like secrets removed, such as tokens, passwords, API keys,
       the credentials in a URL, and `Authorization` headers.

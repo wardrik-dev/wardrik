@@ -1,5 +1,9 @@
 defmodule Wardrik.ToolCall do
-  @moduledoc "A tool call the model asked for, with the arguments the model wrote."
+  @moduledoc """
+  A tool call the model asked for, with the arguments the model wrote.
+
+  A `Wardrik.Tool` runs it. [Tools](tools.md) introduces tools.
+  """
 
   @behaviour Wardrik.Format
 

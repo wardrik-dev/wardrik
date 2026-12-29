@@ -1,6 +1,11 @@
 defmodule Wardrik.OAuth.Resolver do
   @moduledoc """
-  Says which OAuth app each user signs in with, by name.
+  Chooses the OAuth app that each user signs in with, by the service's name. Write one when your
+  customers register their own OAuth apps with a service.
+
+  An OAuth app is your registration with a service, such as a client ID and secret.
+  `Wardrik.OAuth` asks the resolver for one when a user signs in. [Credentials](credentials.md)
+  introduces sign-in.
 
       {Wardrik.OAuth, name: MyApp.OAuth, resolver: {MyApp.OAuthApps, []}, ...}
 

@@ -1,6 +1,7 @@
 defmodule Wardrik.Credentials.Request do
   @moduledoc """
-  What a `Wardrik.Credentials` module is asked for: the credential `name`, for `principal`.
+  A credential that a tool needs. A `Wardrik.Credentials` module gets the credential's `name`, and
+  the `principal` whose credential it is.
 
       %Wardrik.Credentials.Request{
         name: "github",

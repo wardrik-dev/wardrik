@@ -1,6 +1,14 @@
 defmodule Wardrik.Chat do
   @moduledoc """
-  Talk to Wardrik agents from chat apps, such as Slack. See the README to set one up.
+  Connects your agents to chat apps, such as Slack, so that people can talk to an agent in a channel or
+  a direct message.
+
+  Each connection is called a channel. It has an adapter, such as `WardrikSlack`, and a module that says
+  which user of your app each chat member is: see `Wardrik.Chat.Identities`. After that, a chat message
+  is the same as a message from your own app, and the same `Wardrik.Authorizer` and `Wardrik.Policy`
+  apply.
+
+  [Chat apps](chat.md) sets up a first channel. Channels go in Wardrik's `:channels` option:
 
       config :my_app, MyApp.AgentRuntime,
         channels: [

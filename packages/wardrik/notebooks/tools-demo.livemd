@@ -83,12 +83,7 @@ end
 `deepwiki` is for the last section.
 
 ```elixir
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
+defmodule MyApp.AgentOwners do
   @behaviour Wardrik.Resolver
 
   def resolve(_request, _opts),
@@ -98,15 +93,15 @@ end
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     capabilities: [orders: MyApp.Orders],
     mcp: [deepwiki: [transport: {:streamable_http, url: "https://mcp.deepwiki.com/mcp"}, gated: false]]
   )
 
 scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 
-{:ok, agent} =
+{:ok, _agent} =
   Wardrik.Agent.define(scope, "agt_support",
     model: "anthropic:claude-haiku-4-5",
     instructions: "You answer questions about Acme's orders. Be brief.",
@@ -120,9 +115,11 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 Add `ANTHROPIC_API_KEY` in the Secrets panel. The rest costs about two cents.
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 System.put_env("ANTHROPIC_API_KEY", System.fetch_env!("LB_ANTHROPIC_API_KEY"))
 
-{:ok, reply} = Wardrik.Agent.reply(scope, agent, "Where's order A-1, and where's its parcel?")
+{:ok, reply} = Wardrik.Agent.reply(scope, "agt_support", "Where's order A-1, and where's its parcel?")
 reply.text
 ```
 
@@ -131,13 +128,15 @@ Both tools are read-only, so neither asked.
 ## A refund asks
 
 ```elixir
-{:waiting, [refund]} = Wardrik.Agent.reply(scope, agent, "Refund order A-2, please.")
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:waiting, [refund]} = Wardrik.Agent.reply(scope, "agt_support", "Refund order A-2, please.")
 {refund.name, MyApp.Orders.status("A-2")}
 ```
 
 ```elixir
-{:ok, _decisions} = Wardrik.Agent.approve(scope, agent: agent, interrupt: refund.id)
-{:ok, _reply} = Wardrik.Agent.reply(scope, agent, "What's A-2's status now?")
+{:ok, _decisions} = Wardrik.Agent.approve(scope, agent: "agt_support", interrupt: refund.id)
+{:ok, _reply} = Wardrik.Agent.reply(scope, "agt_support", "What's A-2's status now?")
 
 MyApp.Orders.status("A-2")
 ```
@@ -145,7 +144,9 @@ MyApp.Orders.status("A-2")
 ## What it cost
 
 ```elixir
-{:ok, page} = Wardrik.Agent.events(scope, agent, types: ["wardrik.tool_call.completed"])
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, page} = Wardrik.Agent.events(scope, "agt_support", types: ["wardrik.tool_call.completed"])
 
 page.events
 |> Enum.map(&%{tool: &1.data["tool"]["name"], usd: (&1.data["cost"]["micro_usd"] || 0) / 1_000_000})
@@ -153,7 +154,7 @@ page.events
 ```
 
 ```elixir
-{:ok, runs} = Wardrik.Agent.runs(scope, agent)
+{:ok, runs} = Wardrik.Agent.runs(scope, "agt_support")
 
 runs.runs
 |> Enum.map(&%{status: &1.status, tool_calls: &1.tool_calls, usd: &1.cost_micro_usd / 1_000_000})
@@ -166,7 +167,9 @@ runs.runs
 `gated: false`:
 
 ```elixir
-{:ok, wiki} =
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, _agent} =
   Wardrik.Agent.define(scope, "agt_researcher",
     model: "anthropic:claude-haiku-4-5",
     instructions: "You answer questions about open source projects. Be brief.",
@@ -174,7 +177,7 @@ runs.runs
     policy: [budget: [usd: 0.50, per: :day]]
   )
 
-{:ok, reply} = Wardrik.Agent.reply(scope, wiki, "How does elixir-lang/elixir implement Task.async_stream?")
+{:ok, reply} = Wardrik.Agent.reply(scope, "agt_researcher", "How does elixir-lang/elixir implement Task.async_stream?")
 reply.text
 ```
 

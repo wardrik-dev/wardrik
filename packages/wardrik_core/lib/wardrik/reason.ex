@@ -2,6 +2,9 @@ defmodule Wardrik.Reason do
   @moduledoc """
   Puts why something failed into plain words.
 
+  The reasons are the `{:error, reason}` values of a run, a tool or a model call.
+  [Events](events.md) shows the events that carry them.
+
   Wardrik shows a failure's reason to people, and to models: in a tool's answer, or when an agent
   it asked couldn't answer. `message/1` gives the words for a reason, so neither sees an Elixir
   term printed as text.

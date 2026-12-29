@@ -2,6 +2,8 @@ defmodule Wardrik.Tool.Name do
   @moduledoc """
   Turns a tool's name into a name that model providers accept.
 
+  `Wardrik.Tool` describes a tool and its name.
+
   Model providers accept a tool name only when it has at most 64 characters, and only letters,
   digits, `_` and `-`. A tool's name can break these rules. For example, an MCP server adds its
   prefix to each tool name, and MCP allows `.` in names.

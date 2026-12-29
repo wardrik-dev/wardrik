@@ -1,6 +1,15 @@
 defmodule Wardrik.Workers do
   @moduledoc """
-  Tools offered by workers: programs that connect to Wardrik and run tool calls themselves.
+  Lets a program outside your Elixir app offer tools to agents, such as a TypeScript service that
+  already has the code to issue a refund.
+
+  The program, called a worker, connects to Wardrik over a WebSocket and lists its tools. When an agent
+  calls one, Wardrik sends the call to the worker, and the worker runs its own code and answers. It works
+  like a background job worker that takes jobs from a queue.
+
+  For tools in Elixir, you don't need a worker: write a `Wardrik.Capability`, as
+  [Give the agent a tool](first-tool.md) shows. Workers connect through [HTTP](http.md). An agent gets
+  their tools when its definition lists them:
 
       tools: ["workers/*"]
 
@@ -603,6 +612,10 @@ defmodule Wardrik.Workers do
 end
 
 defmodule Wardrik.Workers.LostError do
-  @moduledoc "Raised when a worker goes away mid-call. The call may have run."
+  @moduledoc """
+  Raised when a worker goes away mid-call. The call may have run.
+
+  `Wardrik.Workers` introduces workers, which run tools for agents from outside your app.
+  """
   defexception [:message]
 end

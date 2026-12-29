@@ -3,6 +3,11 @@ defmodule Wardrik.Suggestions do
   Operations on the suggestions made to an owner: ways to help that an agent or a person
   suggests, which a person accepts or declines.
 
+  A suggestion holds the operations to run if someone accepts it, such as defining an agent.
+  [Operations](https://hexdocs.pm/wardrik/operations.html) introduces operations. An owner is a
+  user, a team or anything else that your app names: see [Who may do
+  what](https://hexdocs.pm/wardrik/access.html).
+
       Wardrik.Suggestions.list(scope, "acme/@jon")
       #=> {:ok, [%Wardrik.Suggestion{name: "file-invoices", status: :open, ...}]}
 

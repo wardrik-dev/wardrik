@@ -2,6 +2,8 @@ defmodule Wardrik.Store.Save do
   @moduledoc """
   A value to write together with the entries that belong to it. `Wardrik.Store.save/3` writes it.
 
+  [Storage](storage.md) introduces stores.
+
       pages = Wardrik.Store.scope(store, "pages")
 
       store

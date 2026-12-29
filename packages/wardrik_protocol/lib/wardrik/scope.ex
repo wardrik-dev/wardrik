@@ -1,6 +1,12 @@
 defmodule Wardrik.Scope do
   @moduledoc """
-  Who an operation runs for. Every operation takes one.
+  The user that an operation runs for. Every operation takes one first, so Wardrik always knows
+  who is asking. It's like the `current_user` that a controller passes to the rest of a web app.
+
+  `Wardrik.as/2` makes one from a user's ID. [Your first
+  agent](https://hexdocs.pm/wardrik/getting-started.html) uses a first one, and [Connect agents to
+  your users](https://hexdocs.pm/wardrik/users-and-agents.html) shows how the scope decides which
+  agents a user can reach.
 
       # user_42
       scope = MyApp.AgentRuntime.as("user_42")

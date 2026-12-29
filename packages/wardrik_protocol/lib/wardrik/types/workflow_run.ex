@@ -2,6 +2,10 @@ defmodule Wardrik.WorkflowRun do
   @moduledoc """
   One run of a workflow.
 
+  `Wardrik.Workflows.run/2` starts one, and `Wardrik.WorkflowRuns` follows, cancels and reruns
+  them. [Run workflows](https://hexdocs.pm/wardrik/workflows.html) introduces workflows, jobs and
+  runs.
+
     * `:id` - the run's ID.
     * `:title` - the run's title, for people: what the workflow's `run-name` wrote as the run
       started, or the workflow's name.

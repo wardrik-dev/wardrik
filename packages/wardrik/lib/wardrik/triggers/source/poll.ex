@@ -1,6 +1,9 @@
 defmodule Wardrik.Triggers.Source.Poll do
   @moduledoc """
-  What a trigger passes to `c:Wardrik.Triggers.Source.poll/2` on each run.
+  One check of a trigger's source. `c:Wardrik.Triggers.Source.poll/2` gets it on each run of the
+  trigger.
+
+  [Triggers](triggers.md) introduces triggers and sources.
 
     * `agent` - the ID of the agent whose trigger polls. Use it to find whose account to read,
       such as the agent's owner's. Don't take that from `settings`, since an agent can write any

@@ -1,7 +1,9 @@
 defmodule Wardrik.Store.S3.Error do
   @moduledoc """
-  What a bucket answered that `Wardrik.Store.S3` can't take as an answer: a status and the
-  service's error code, or why no answer arrived.
+  An answer from a bucket that `Wardrik.Store.S3` can't use. It holds a status and the service's
+  error code, or why no answer arrived.
+
+  [Storage](storage.md) introduces stores.
   """
 
   defexception [:message, :status, :code]

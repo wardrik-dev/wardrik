@@ -26,16 +26,6 @@ defmodule MyApp.Notes do
   end
 end
 
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 defmodule MyApp.RunAlerts do
   @behaviour Wardrik.Sink
 
@@ -53,15 +43,15 @@ alerts = Kino.Frame.new()
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     capabilities: [notes: MyApp.Notes],
     sinks: [{MyApp.RunAlerts, frame: alerts}]
   )
 
 scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 
-{:ok, agent} =
+{:ok, _agent} =
   Wardrik.Agent.define(scope, "agt_assistant",
     model: "anthropic:claude-haiku-4-5",
     instructions: "You keep Maria's notes. Be brief.",
@@ -82,6 +72,8 @@ alerts
 ## Follow events
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:ok, cursor} = Wardrik.Events.head(scope, agents: ["agt_assistant"])
 live = Kino.Frame.new() |> Kino.render()
 
@@ -108,14 +100,16 @@ Now ask the agent. Add `ANTHROPIC_API_KEY` in the Secrets panel. It costs under 
 ```elixir
 System.put_env("ANTHROPIC_API_KEY", System.fetch_env!("LB_ANTHROPIC_API_KEY"))
 
-{:ok, reply} = Wardrik.Agent.reply(scope, agent, "What's on my notes?")
+{:ok, reply} = Wardrik.Agent.reply(scope, "agt_assistant", "What's on my notes?")
 reply.text
 ```
 
 ## Read a run back
 
 ```elixir
-{:ok, timeline} = Wardrik.Agent.timeline(scope, agent)
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, timeline} = Wardrik.Agent.timeline(scope, "agt_assistant")
 
 for %{"kind" => "run"} = run <- timeline.items, step <- run["steps"] do
   %{step: step["type"], detail: step["name"] || step["text"], status: step["status"]}
@@ -124,7 +118,7 @@ end
 ```
 
 ```elixir
-{:ok, runs} = Wardrik.Agent.runs(scope, agent)
+{:ok, runs} = Wardrik.Agent.runs(scope, "agt_assistant")
 
 Kino.DataTable.new(
   Enum.map(runs.runs, &Map.from_struct/1),
@@ -136,7 +130,9 @@ Kino.DataTable.new(
 ## Read the log
 
 ```elixir
-{:ok, page} = Wardrik.Agent.events(scope, agent, limit: 100)
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, page} = Wardrik.Agent.events(scope, "agt_assistant", limit: 100)
 
 page.events
 |> Enum.frequencies_by(& &1.type)
@@ -149,6 +145,8 @@ page.events
 The audit records what people did. It needs `deployment.audit`:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:ok, _agent} =
   Wardrik.Agent.define(scope, "agt_assistant",
     model: "anthropic:claude-haiku-4-5",

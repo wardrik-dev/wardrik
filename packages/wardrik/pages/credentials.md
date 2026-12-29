@@ -1,7 +1,13 @@
 # Credentials and sign-ins
 
-A tool that acts for a person needs their token. Wardrik keeps tokens sealed. An agent's tools
-get only the tokens of the person it works for. When there's none, that person is asked to sign in.
+A tool that acts for a person needs their token, such as their GitHub sign-in. Wardrik keeps tokens
+sealed, and gives a tool the token of one person:
+
+- When a person asks the agent, the tool gets the token of the person who asked.
+- When a trigger asks the agent, the tool gets the token of the agent's user, which your resolver
+  returns.
+
+If that person has no token, the call waits until they sign in.
 
 ## Setup
 
@@ -10,15 +16,11 @@ Nothing here calls a model. `"Iv1.your-client-id"` stands for your GitHub OAuth 
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-# Allows everything. Your app's authorizer decides who may do what.
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-# Every agent works for Maria.
-defmodule MyApp.Agents do
+# Maria owns every agent here. Your app looks up the owner. See Wardrik.Resolver.
+defmodule MyApp.AgentOwners do
   @behaviour Wardrik.Resolver
+
+  @impl true
   def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
 end
 
@@ -45,8 +47,8 @@ end
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {MyApp.AgentOwners, []},
     vault_keys: [Wardrik.Vault.generate_key()],
     oauth: [page: "https://agents.example.com/oauth", resolver: {MyApp.OAuthApps, []}]
   )
@@ -77,7 +79,8 @@ Wardrik's vault is `MyApp.AgentRuntime.Vault`. Seal a secret for a person, for o
   )
 ```
 
-- An agent's tools read only the secrets of the person it works for.
+- An agent's tools read only the secrets of the person who asked. When a trigger asks, they read the
+  secrets of the agent's user.
 - A secret is read only for its kind. See `t:Wardrik.Vault.kind/0`.
 - To keep secrets elsewhere, set `credentials: {MyApp.Tokens, opts}`, a `Wardrik.Credentials`.
 
@@ -148,14 +151,12 @@ Wardrik.signing_in?(MyApp.AgentRuntime, "github", Wardrik.principal("maria"))
 A broker is a service you run that gives credentials in place of the vault:
 
 ```elixir
-Wardrik.start_link(
-  name: MyApp.AgentRuntime,
+config :my_app, MyApp.AgentRuntime,
   broker: [
     url: "https://broker.internal/credentials",
     secret: {:secret, "BROKER_SECRET"},
     credentials: ["gmail"]
   ]
-)
 ```
 
 - Wardrik asks the broker for each credential in `credentials`. The vault gives the rest.
@@ -228,3 +229,7 @@ WardrikCore.start_agent(
   sets it for you.
 - A sign-in expires after 15 minutes. Asking again while one is open returns the same link.
 - See `Wardrik.OAuth.Provider` and `Wardrik.OAuth.start_link/1` for every option.
+
+## Next
+
+[Chat apps](chat.md) lets people talk to agents in Slack and other chat apps.

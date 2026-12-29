@@ -1,6 +1,10 @@
 defmodule Wardrik.Definition do
   @moduledoc """
-  What an agent is and what it may do.
+  Everything that describes an agent: its model, its instructions, its tools and the rules that it
+  follows. A definition is data, so your app can save it, change it and build it from a form.
+
+  `Wardrik.Agent.define/3` takes its fields. [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html) introduces them.
 
       definition =
         Wardrik.Definition.new!(

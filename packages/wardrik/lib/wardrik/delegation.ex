@@ -2,6 +2,9 @@ defmodule Wardrik.Delegation do
   @moduledoc """
   Sends an agent's answer back to the agent that asked it with `agent_ask`.
 
+  `agent_ask` is one of the `Wardrik.AgentTools`, which let one agent work with others. [Define
+  agents](definitions.md) shows how an agent gets its tools.
+
       From agent agt_reconciler:
       In answer to your message msg_x1:
       Two deposits match no invoice: …

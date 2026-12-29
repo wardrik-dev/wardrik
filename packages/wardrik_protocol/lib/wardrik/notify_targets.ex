@@ -2,6 +2,10 @@ defmodule Wardrik.NotifyTargets do
   @moduledoc """
   Operations on the webhooks an owner keeps for their agents' notices.
 
+  A notice tells people that an agent finished, failed or waits: see `Wardrik.Notice`. An owner is
+  a user, a team or anything else that your app names: see [Who may do
+  what](https://hexdocs.pm/wardrik/access.html).
+
       Wardrik.NotifyTargets.put(scope,
         owner: "acme",
         name: "ops",

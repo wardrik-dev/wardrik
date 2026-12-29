@@ -1,6 +1,10 @@
 defmodule Wardrik.HTTP.Authenticator do
   @moduledoc """
-  A behaviour that turns a request into the `Wardrik.Scope` it runs in. Required.
+  Signs in the caller of each HTTP request, and returns the `Wardrik.Scope` that the request runs in.
+  `Wardrik.HTTP` requires one.
+
+  It does what your app's sign-in plug does: it reads a session or a token, and finds the user who is
+  asking. `Wardrik.Authorizer` then decides what that user may do. [HTTP](http.md) sets one up.
 
       defmodule MyAppWeb.WardrikSession do
         use Wardrik.HTTP.Authenticator

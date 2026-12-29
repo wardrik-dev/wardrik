@@ -2,6 +2,9 @@ defmodule Wardrik.Workspace.File do
   @moduledoc """
   A file in a workspace.
 
+  `Wardrik.Workspace.Files` reads and writes them, and [Agent files](files.md) introduces
+  workspaces.
+
     * `:content` - the file's text.
     * `:by` - the agent that last wrote it.
     * `:at` - when it was last written.

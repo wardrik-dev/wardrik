@@ -32,21 +32,11 @@ defmodule MyApp.Books do
   end
 end
 
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     capabilities: [books: MyApp.Books],
     policy: [deny: ["shell/*"]]
   )
@@ -168,6 +158,8 @@ end
 `decide/3` never sees the prompt. A definition can't give itself `allow_after`:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.define(scope, "agt_triage",
   model: "anthropic:claude-haiku-4-5",
   policy: [allow_after: %{"outside" => ["github/add_labels"]}]
@@ -179,6 +171,8 @@ Wardrik.Agent.define(scope, "agt_triage",
 Add `ANTHROPIC_API_KEY` in the Secrets panel. It costs under a cent.
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 System.put_env("ANTHROPIC_API_KEY", System.fetch_env!("LB_ANTHROPIC_API_KEY"))
 
 {:ok, _agent} =

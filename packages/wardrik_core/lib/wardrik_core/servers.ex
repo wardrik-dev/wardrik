@@ -3,6 +3,9 @@ defmodule WardrikCore.Servers do
   Starts durable servers, such as agents, chat rooms and workflow runs, and tries a start again
   when the cluster's registry still names a stopped process.
 
+  `WardrikCore` uses it to start agents, which is what most apps need. [Running
+  agents](running-agents.md) shows that.
+
   A process that stops leaves its key in the cluster's registry for a moment. A start in that
   moment fails, because the registry says another process holds the key, and that process is
   gone. The new process stops at once. If it stops before the start can watch it, the start

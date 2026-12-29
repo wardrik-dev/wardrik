@@ -2,6 +2,8 @@ defmodule Wardrik.Chat.Supervisor do
   @moduledoc """
   Runs a channel.
 
+  `Wardrik.Chat` describes channels, and [Chat apps](chat.md) sets one up.
+
   Starts the processes that post in its rooms, then the adapter's `c:Wardrik.Chat.children/1`.
   """
 

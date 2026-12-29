@@ -215,7 +215,7 @@ errors and limitations.
 
 ## Other operations
 
-The following fragments use the connected `wardrik` client.
+These examples use the connected `wardrik` client.
 
 Every operation in the protocol is a method. Those not on an agent live on namespaces:
 
@@ -262,7 +262,7 @@ for await (const event of agent.streamEvents({}, { signal: AbortSignal.timeout(3
 * Deltas and tool progress are not resent after a reconnect. `wardrik.message.completed` has the whole text.
 * `wardrik.events.dropped` means that events after your cursor were trimmed from the log.
 
-Database integration fragment: implement `db.transaction`, `insertRun`, `saveCursor`, and `cursor` in your app.
+Your app implements `db.transaction`, `insertRun`, `saveCursor`, and `cursor`.
 Save the event and cursor in one transaction:
 
 ```ts
@@ -281,7 +281,7 @@ await wardrik.listen(
 
 Each event arrives at least once. Drop repeats by `event.id`.
 
-To backfill, read pages until one is empty. This fragment logs each event:
+To backfill, read pages until one is empty. This example logs each event:
 
 ```ts
 for (let after: string | undefined; ; ) {

@@ -2,6 +2,8 @@ defmodule Wardrik.Chat.Agents.Request do
   @moduledoc """
   Describes the room that `c:Wardrik.Chat.Agents.find_agent/2` chooses an agent for.
 
+  [Chat apps](chat.md) introduces rooms and channels.
+
       %Wardrik.Chat.Agents.Request{
         channel: "slack",
         workspace: "T0123",

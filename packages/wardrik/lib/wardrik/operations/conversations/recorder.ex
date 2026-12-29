@@ -4,6 +4,8 @@ defmodule Wardrik.Operations.Conversations.Recorder do
   which records the messages of the conversations that run on that node. See
   `Wardrik.Operations.Conversations`.
 
+  [Talk to agents](talking.md) introduces conversations.
+
   When the recorder starts, it creates the records that saved conversations don't have yet. If the
   recorder misses a message while it is down, the record's `last_message_at` is updated at the
   conversation's next message.

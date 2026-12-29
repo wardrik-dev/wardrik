@@ -2,6 +2,9 @@ defmodule Wardrik.Today do
   @moduledoc """
   Middleware that tells the agent today's date in its time zone at the start of each turn.
 
+  Wardrik adds it to every agent that you define: see [Define agents](definitions.md).
+  `Wardrik.Middleware` describes middleware, for an agent that you start yourself.
+
       middleware: [{Wardrik.Today, timezone: "America/Los_Angeles"}]
 
   It adds one line to the turn's instructions, such as "Today is Thursday, December 24, 2026, in
