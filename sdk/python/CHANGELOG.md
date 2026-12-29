@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.7 (2026-12-28)
+
 - The settings that `config.save` takes have `services`, the HTTP services that answer tools for every agent.
 
 ## 0.1.6 (2026-12-28)

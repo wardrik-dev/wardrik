@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.48 (2026-12-28)
+
 - `wardrik doctor` and the dashboard's checks say how much room is left on the disk that holds the
   disk store. They warn when 80% of the disk is in use, and fail when 95% is.
 - `services` in `config.yaml` names HTTP services that answer tools for every agent. `services.web_search`
@@ -11,6 +13,10 @@
 - `wardrik doctor` and the dashboard's checks accept an agent whose `model` names one of
   `models.endpoints` in `config.yaml`. Before, they said that the name isn't a model or an endpoint,
   although the agent ran.
+- With `storage: {s3: ...}`, forgetting an agent and removing old events send far fewer requests, and an
+  agent's state is saved faster. See wardrik 0.1.33.
+- A daemon that keeps its state on disk limits its write-ahead logs. Before, a node that was busy all the
+  time could fill its disk. See wardrik 0.1.33.
 
 ## 0.1.47 (2026-12-28)
 
