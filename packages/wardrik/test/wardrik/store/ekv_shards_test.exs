@@ -14,19 +14,19 @@ defmodule Wardrik.Store.EKVShardsTest do
     %{root: root}
   end
 
-  test "a new store on one node has 4 shards, and keeps them", %{root: root} do
+  test "a new store on one node has 8 shards, which the previous release can open", %{root: root} do
     options = build_options(root, "one", cluster_size: 1)
-    assert start_and_count(options) == 4
-    assert Shards.fetch_count(options) == {:ok, 4}
+    assert start_and_count(options) == 8
+    assert Shards.fetch_count(options) == {:ok, 8}
   end
 
   test "a store keeps the count that its files were made with", %{root: root} do
     options = build_options(root, "old", cluster_size: 1)
-    assert start_and_count([shards: 8] ++ options) == 8
-    assert start_and_count(options) == 8
+    assert start_and_count([shards: 4] ++ options) == 4
+    assert start_and_count(options) == 4
   end
 
-  test "a new node of a cluster that can't wait uses EKV's default", %{root: root} do
+  test "a new node of a cluster that can't wait has 8 shards", %{root: root} do
     options = build_options(root, "unasked", cluster_size: 3)
     start_supervised!({Shards, options})
     assert Shards.fetch_count(options) == {:ok, 8}
@@ -40,11 +40,11 @@ defmodule Wardrik.Store.EKVShardsTest do
 
   test "a new node uses the count of a node that runs the store", %{root: root} do
     other = Peer.start()
-    start_on(other, build_options(root, "running", cluster_size: 3, shards: 8))
+    start_on(other, build_options(root, "running", cluster_size: 3, shards: 4))
 
     options = build_options(root, "joining", cluster_size: 3, wait_for_quorum: 10_000)
     start_supervised!({Shards, options})
-    assert Shards.fetch_count(options) == {:ok, 8}
+    assert Shards.fetch_count(options) == {:ok, 4}
   end
 
   test "new nodes that start together choose the same count", %{root: root} do
@@ -56,8 +56,8 @@ defmodule Wardrik.Store.EKVShardsTest do
     start_supervised!({Wardrik.Store, DiskStore.new(options)})
     Task.await(asked, 20_000)
 
-    assert %{shards: 4} = EKV.info(@name)
-    assert %{shards: 4} = :erpc.call(other, EKV, :info, [@name])
+    assert %{shards: 8} = EKV.info(@name)
+    assert %{shards: 8} = :erpc.call(other, EKV, :info, [@name])
   end
 
   test "the store keeps running when the process that answers for it crashes", %{root: root} do
@@ -76,7 +76,7 @@ defmodule Wardrik.Store.EKVShardsTest do
     assert_receive {:DOWN, ^ref, :process, ^shards, :killed}
 
     assert Process.whereis(supervisor) == ekv
-    assert %{shards: 4} = EKV.info(@name)
+    assert %{shards: 8} = EKV.info(@name)
   end
 
   defp start_and_count(options) do

@@ -8,24 +8,24 @@ defmodule Wardrik.Store.EKV.Shards do
 
     1. The `:shards` option, or the count that this node's files were made with.
     2. The count of a connected node.
-    3. 4, when more than half of the cluster's nodes are new and connected, this node included.
+    3. 8, when more than half of the cluster's nodes are new and connected, this node included.
 
   This process answers the other nodes. It holds the node's count, or `:error` while the node is
   new. A node of an earlier version doesn't run this process, so EKV answers for it.
 
   A new node asks again every 200 ms until one of the last two has an answer, for as long as
   `:wait_for_quorum` lets the store wait. A new node of a cluster that doesn't set
-  `:wait_for_quorum` can't wait for the other nodes, so it uses EKV's own default, which is 8.
+  `:wait_for_quorum` can't wait for the other nodes, so it uses 8.
 
-  A new store has 4 shards because fewer shards answer more. On three nodes with 4 CPUs each and
-  128 messages at once, 4 shards answered 337 to 348 replies a second, and 8 shards answered 266
-  to 283.
+  A new store has 8 shards, because wardrik 0.1.32 and earlier can't open a store with another
+  count, and a person can go back to the previous release. An app that doesn't need that can set
+  `:shards` to 4, which answers more. On three nodes with 4 CPUs each and 128 messages at once, 4
+  shards answered 337 to 348 replies a second, and 8 shards answered 266 to 283.
   """
 
   use GenServer, restart: :temporary
 
-  @new 4
-  @unasked 8
+  @new 8
   @interval 200
   @call_timeout 5_000
 
@@ -48,7 +48,7 @@ defmodule Wardrik.Store.EKV.Shards do
 
   defp choose(options, 1, _wait), do: ask(options, @call_timeout)
   defp choose(options, _size, wait) when is_integer(wait), do: ask(options, wait)
-  defp choose(_options, _size, _no_wait), do: {:ok, @unasked}
+  defp choose(_options, _size, _no_wait), do: {:ok, @new}
 
   defp ask(options, wait), do: ask_until(options, System.monotonic_time(:millisecond) + wait)
 
