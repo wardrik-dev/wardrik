@@ -27,9 +27,9 @@ defmodule WardrikDaemon.Authorizer do
     * Making an agent is `create` on `agent`. A rule with `names` doesn't allow it.
     * Removing a secret, MCP server, webhook, computer, API, channel, OAuth app, connection or token
       is `delete`.
-    * A chat member acts as the user `WardrikDaemon.ChannelMembers` maps them to. They may only
-      `ask`, `read`, `events` and decide, on the agents of the workspace's owner. Whoever asked
-      for a turn may always decide its calls, and stop it.
+    * A chat member acts as the user `WardrikDaemon.ChannelMembers` maps them to, in the groups
+      that the channel names. They may only `ask`, `read`, `events` and decide, on the agents of
+      the workspace's owner. Whoever asked for a turn may always decide its calls, and stop it.
     * An app acts for a person in its org, with everything that person owns. It never acts with a
       role a binding gives that person, and reaches nothing else. See `WardrikDaemon.Authenticator`.
     * An app's worker, with no person named, may `agent.serve` the agents of every person in the

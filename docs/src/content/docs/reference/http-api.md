@@ -1664,6 +1664,7 @@ secrets for the owner first. A name that `config.yaml` or another owner uses ret
 | `redirect_uri` | string | where Slack sends someone once they've added the app |
 | `domains` | object | the org each email domain's members are users in. An org's app maps only to that org |
 | `members` | object | the user each member acts as, by member ID, such as `user:acme/@ana`. An org's app maps only to people in that org |
+| `groups` | array of strings | the groups that every member mapped to a user is in, for [bindings](/reference/config/#roles-and-bindings) to match. Only the deployment's app can have groups |
 | `direct` | string or object | the agent that answers direct messages, or `{"agent": NAME, "per": "member"}` |
 | `prompts` | array of strings | the prompts suggested when a member starts a conversation with the app |
 | `offering`, `deciding` | string | what a room with no agent, and a member who may not decide, are told |

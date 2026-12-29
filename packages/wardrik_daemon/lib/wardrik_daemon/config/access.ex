@@ -167,12 +167,17 @@ defmodule WardrikDaemon.Config.Access do
   end
 
   @doc """
-  Returns the `users` that no binding names, such as `acme/@ana`. They reach only what they own.
+  Returns the `users`, such as `acme/@ana`, that no binding reaches by name or by one of the
+  `:groups` that they're all in. They reach only what they own.
   """
-  @spec list_unbound(t(), [String.t()]) :: [String.t()]
-  def list_unbound(%{bindings: bindings}, users) do
-    bound = for %{subjects: subjects} <- bindings, "user:" <> id <- subjects, do: id
-    users -- bound
+  @spec list_unbound(t(), [String.t()], groups: [String.t()]) :: [String.t()]
+  def list_unbound(%{bindings: bindings}, users, groups: groups) do
+    bound = Enum.flat_map(bindings, & &1.subjects)
+    shared = Enum.map(groups, &("group:" <> &1))
+
+    Enum.reject(users, fn user ->
+      Enum.any?(["user:" <> user | shared], &(&1 in bound))
+    end)
   end
 
   @doc false

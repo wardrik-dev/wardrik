@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `groups` on a chat channel puts every member that the channel maps to a user in those groups, so one
+  binding, such as one on `group:team`, gives them all a role. See
+  [channels](https://wardrik.dev/reference/config/#channels).
+
 ## 0.1.51 (2026-12-28)
 
 - Agents answer in Telegram. Add a channel with `type: telegram` and a bot's token, and talk to an
