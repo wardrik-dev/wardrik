@@ -257,7 +257,7 @@ defmodule Wardrik do
               type: :mod_arg,
               required: true,
               doc:
-                "A `{module, config}` tuple for the `Wardrik.Resolver` that says what each agent gets."
+                "A `{module, config}` tuple for the `Wardrik.Resolver` that assigns each agent to a user of your app. To try Wardrik without one, use `Wardrik.Resolver.Nobody`."
             ],
             triggers: [
               type: :keyword_list,
@@ -294,7 +294,7 @@ defmodule Wardrik do
               type: :mod_arg,
               required: true,
               doc:
-                "A `{module, config}` tuple for the `Wardrik.Authorizer` that says who may do what."
+                "A `{module, config}` tuple for the `Wardrik.Authorizer` that checks what each user may do. To try Wardrik without one, use `Wardrik.Authorizer.AllowAll`."
             ],
             retention: [type: @timeout, default: 30, doc: "Days events are kept, or `:infinity`."],
             backend: [

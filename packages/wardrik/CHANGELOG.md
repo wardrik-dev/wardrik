@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `Wardrik.Authorizer.AllowAll` allows every operation, and `Wardrik.Resolver.Nobody` assigns no
+  agent to a user. Use them to try Wardrik before you write your own authorizer and resolver. Both
+  options are still required.
+
 ## 0.1.35 (2026-12-28)
 
 - An agent that waits for a decision in a direct message on a chat channel posts the call there
