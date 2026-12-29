@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.5 (2026-12-29)
+
 - The documentation says what the package is for and how it relates to a web app, and the README lists what
   to read next.
 
