@@ -145,6 +145,9 @@ defmodule WardrikDaemon.DirectTest do
     assert {:ok, ben} = Direct.Members.find_agent(ben, opts)
     assert {:ok, nil} = Wardrik.run(context.admin, "agent.forget", %{"agent" => ben})
 
+    reminder = %{"agent" => ana, "trigger" => "oven", "every" => "1h", "prompt" => "Check it."}
+    assert {:ok, _trigger} = Wardrik.run(context.admin, "agent.trigger_set", reminder)
+
     write(context, "agents/assistant.md", """
     ---
     channels: [slack]
@@ -159,7 +162,7 @@ defmodule WardrikDaemon.DirectTest do
              Wardrik.run(context.admin, "agent.definition", %{"agent" => ana})
 
     assert definition["instructions"] =~ "briefly"
-    refute Map.has_key?(definition, "triggers")
+    assert [%{"name" => "oven", "prompt" => "Check it."}] = definition["triggers"]
 
     assert {:error, %Wardrik.Error{type: :not_found}} =
              Wardrik.run(context.admin, "agent.definition", %{"agent" => ben})

@@ -2154,7 +2154,7 @@ curl $WARDRIK_URL/v1/owners/acme%2F%40jon/agents -H "Authorization: Bearer $WARD
 
 In the definition, `workspace.shared` names other agents of the org by name. A name that is already in use returns `409`.
 
-With `from`, the new agent gets the other agent's definition, without its `triggers` and `notify`. Any definition keys you send replace the copied ones. Whenever the other agent is defined again, by a reload or through the API, Wardrik defines the copy again too. This is how each person gets their own copy of a shared assistant:
+With `from`, the new agent gets the other agent's definition, without its `triggers` and `notify`. Any definition keys you send replace the copied ones. Whenever the other agent is defined again, by a reload or through the API, Wardrik defines the copy again too. The copy keeps its own `triggers` and `notify`. This is how each person gets their own copy of a shared assistant:
 
 ```sh
 curl $WARDRIK_URL/v1/owners/acme%2F%40jon/agents -H "Authorization: Bearer $WARDRIK_TOKEN" \
