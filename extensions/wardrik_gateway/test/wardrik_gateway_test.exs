@@ -94,7 +94,7 @@ defmodule WardrikGatewayTest do
 
   # Waits until the gateway has taken `call`'s request to go, which `trace_admissions/1` shows.
   defp await_request(gateway, call) do
-    assert_receive {:trace, _gateway, :receive, {:"$gen_call", {^call, _tag}, {:admit, _, _}}}
+    assert_receive {:trace, _gateway, :receive, {:"$gen_call", {^call, _tag}, {:admit, _model}}}
     :sys.get_state(gateway)
   end
 
@@ -159,7 +159,7 @@ defmodule WardrikGatewayTest do
       fresh = :"#{gateway} #{held} #{inspect(headers)}"
       start_supervised!({WardrikGateway, name: fresh}, id: fresh)
       assert {:error, %{status: 429}} = generate(fresh, [{429, headers}])
-      _plan = GenServer.call(fresh, {:plan, @haiku})
+      :sys.get_state(fresh)
       deadline = System.monotonic_time(:millisecond) + held
 
       assert {:go, @haiku, %{hold: hold}} = GenServer.call(fresh, {:admit, [@haiku], deadline})

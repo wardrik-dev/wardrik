@@ -77,31 +77,29 @@ defmodule WardrikGateway do
 
   @impl Wardrik.Middleware
   def call(%Context{step: :generate} = context, next, gateway) do
-    {models, wait} = GenServer.call(gateway, {:plan, context.model})
-    handle_try(context, next, gateway, models, now() + wait, nil)
+    gateway
+    |> GenServer.call({:admit, context.model}, :infinity)
+    |> handle_answer(context, next, gateway, nil)
   end
 
   def call(context, next, _gateway), do: next.(context)
 
-  defp handle_try(context, next, gateway, models, deadline, failed) do
-    case GenServer.call(gateway, {:admit, models, deadline}, :infinity) do
-      {:go, model, admission} ->
-        overflow(context, admission.full, model)
-        hold(context, model, admission)
-        result = next.(%{context | model: model})
+  defp handle_answer({:go, model, admission}, context, next, gateway, _failed) do
+    overflow(context, admission.full, model)
+    hold(context, model, admission)
+    result = next.(%{context | model: model})
 
-        answer(
-          result,
-          %{context: context, next: next, gateway: gateway, ref: admission.ref},
-          models,
-          deadline,
-          model
-        )
-
-      :unavailable ->
-        {:error, failed || %WardrikGateway.Unavailable{models: models}}
-    end
+    answer(
+      result,
+      %{context: context, next: next, gateway: gateway, ref: admission.ref},
+      admission.models,
+      admission.deadline,
+      model
+    )
   end
+
+  defp handle_answer({:unavailable, models}, _context, _next, _gateway, failed),
+    do: {:error, failed || %WardrikGateway.Unavailable{models: models}}
 
   defp overflow(context, full, model) do
     for from <- full do
@@ -162,7 +160,9 @@ defmodule WardrikGateway do
       agent_id: call.context.agent_id
     })
 
-    handle_try(call.context, call.next, call.gateway, rest, deadline, reason)
+    call.gateway
+    |> GenServer.call({:admit, rest, deadline}, :infinity)
+    |> handle_answer(call.context, call.next, call.gateway, reason)
   end
 
   defp after_model(models, model) do
@@ -210,19 +210,13 @@ defmodule WardrikGateway do
   def init(settings), do: {:ok, {State.new(settings), nil}}
 
   @impl GenServer
-  def handle_call({:plan, model}, _from, {state, _timer} = gateway),
-    do: {:reply, State.plan(state, model), gateway}
-
-  def handle_call({:admit, models, deadline}, {pid, _tag} = caller, {state, timer}) do
-    request = %{ref: Process.monitor(pid), caller: caller, models: models, deadline: deadline}
-
-    answered =
-      state
-      |> State.request(request, now())
-      |> send_answers(timer)
-
-    {:noreply, answered}
+  def handle_call({:admit, model}, caller, {state, _timer} = gateway) do
+    {models, wait} = State.plan(state, model)
+    {:noreply, admit(gateway, caller, models, now() + wait)}
   end
+
+  def handle_call({:admit, models, deadline}, caller, gateway),
+    do: {:noreply, admit(gateway, caller, models, deadline)}
 
   def handle_call({:configure, settings}, _from, {state, timer}) do
     served =
@@ -254,6 +248,14 @@ defmodule WardrikGateway do
 
   def handle_info(:wake, {state, timer}), do: {:noreply, serve(state, timer)}
 
+  defp admit({state, timer}, {pid, _tag} = caller, models, deadline) do
+    request = %{ref: Process.monitor(pid), caller: caller, models: models, deadline: deadline}
+
+    state
+    |> State.request(request, now())
+    |> send_answers(timer)
+  end
+
   defp serve(state, timer) do
     state
     |> State.serve(now())
@@ -261,12 +263,18 @@ defmodule WardrikGateway do
   end
 
   defp send_answers({answers, state}, timer) do
-    for {request, reply} <- answers do
-      if reply == :unavailable, do: Process.demonitor(request.ref, [:flush])
-      GenServer.reply(request.caller, reply)
-    end
-
+    Enum.each(answers, &send_answer/1)
     {state, rearm(timer, State.wake(state, now()))}
+  end
+
+  defp send_answer({request, {:go, model, admission}}) do
+    admission = Map.merge(admission, Map.take(request, [:models, :deadline]))
+    GenServer.reply(request.caller, {:go, model, admission})
+  end
+
+  defp send_answer({request, :unavailable}) do
+    Process.demonitor(request.ref, [:flush])
+    GenServer.reply(request.caller, {:unavailable, request.models})
   end
 
   defp rearm(nil, wake), do: arm(wake)

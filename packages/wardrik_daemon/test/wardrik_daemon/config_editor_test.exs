@@ -126,18 +126,22 @@ defmodule WardrikDaemon.ConfigEditorTest do
 
     assert {:ok, %{"saved" => ^settings}} = Client.run(context.client, "config.save", settings)
     assert Wardrik.Instance.fetch!(context.wardrik).endpoints["smart"][:model] == "openai:gpt-5"
-    assert {["smart", "spare"], _wait} = GenServer.call(gateway, {:plan, "smart"})
+
+    assert {:go, "smart", %{models: ["smart", "spare"]}} =
+             GenServer.call(gateway, {:admit, "smart"})
 
     pid = Process.whereis(gateway)
     monitor = Process.monitor(pid)
     Process.exit(pid, :kill)
     assert_receive {:DOWN, ^monitor, :process, ^pid, :killed}
     await_child(context.wardrik, WardrikDaemon.ModelGateway, pid)
-    assert {["smart", "spare"], _wait} = GenServer.call(gateway, {:plan, "smart"})
+
+    assert {:go, "smart", %{models: ["smart", "spare"]}} =
+             GenServer.call(gateway, {:admit, "smart"})
 
     assert {:ok, %{"saved" => %{}}} = Client.run(context.client, "config.save", %{})
     assert Wardrik.Instance.fetch!(context.wardrik).endpoints == %{}
-    assert {["smart"], _wait} = GenServer.call(gateway, {:plan, "smart"})
+    assert {:go, "smart", %{models: ["smart"]}} = GenServer.call(gateway, {:admit, "smart"})
 
     assert Process.whereis(context.wardrik) == running
     ref = context.ref
