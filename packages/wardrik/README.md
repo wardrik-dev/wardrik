@@ -114,8 +114,9 @@ Tools and capabilities for agents:
 
 Chat apps, pages and model calls:
 
-- [WardrikSlack](https://hexdocs.pm/wardrik_slack) and
-  [WardrikDiscord](https://hexdocs.pm/wardrik_discord) connect agents to chat apps.
+- [WardrikSlack](https://hexdocs.pm/wardrik_slack),
+  [WardrikDiscord](https://hexdocs.pm/wardrik_discord) and
+  [WardrikTelegram](https://hexdocs.pm/wardrik_telegram) connect agents to chat apps.
 - [WardrikWeb](https://hexdocs.pm/wardrik_web) is a dashboard for your Phoenix app.
 - [WardrikGateway](https://hexdocs.pm/wardrik_gateway) limits model calls, and fails over between models.
 

@@ -211,6 +211,7 @@ Tokens are sealed in Wardrik's vault, so Wardrik needs `:vault_keys`. See `Wardr
 ## Related
 
 - [WardrikDiscord](https://hexdocs.pm/wardrik_discord) connects agents to Discord.
+- [WardrikTelegram](https://hexdocs.pm/wardrik_telegram) connects agents to Telegram.
 - [Slack](https://docs.wardrik.tech/build/slack/) explains how to set up Slack in the daemon.
 - [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
 

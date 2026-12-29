@@ -90,6 +90,7 @@ defmodule WardrikDaemon.MixProject do
       sibling(:wardrik, "~> 0.1.34"),
       sibling(:wardrik_slack, "~> 0.1.5"),
       sibling(:wardrik_discord, "~> 0.1.4"),
+      sibling(:wardrik_telegram, "~> 0.1.0"),
       sibling(:wardrik_lua, "~> 0.1.1"),
       sibling(:wardrik_brave, "~> 0.1.3"),
       sibling(:wardrik_gateway, "~> 0.1.4"),
