@@ -6,7 +6,8 @@ defmodule WardrikDaemon.Capabilities do
 
     * `run_lua` - Lua in a sandbox that calls the agent's other tools and runs scripts from its
       files. See `WardrikLua` and `WardrikDaemon.LuaLibrary`.
-    * `web_search` - Brave search. Needs `brave.api_key`. See `WardrikBrave`.
+    * `web_search` - searches the web with the service that `services.search` names, or with Brave. See
+      `WardrikDaemon.SearchService` and `WardrikBrave`.
     * `deep_research` - researches a topic with subagents. See `WardrikResearch`.
     * `agent_create` - makes a worker for whoever the agent works for. See
       `WardrikDaemon.CreateAgent`.
@@ -26,16 +27,21 @@ defmodule WardrikDaemon.Capabilities do
   `:env` and `:web`.
   """
   @spec all(map()) :: keyword()
-  def all(%{wardrik: wardrik, store: store} = daemon),
+  def all(%{wardrik: wardrik, store: store, config: config} = daemon),
     do: [
       run_lua: {WardrikLua, library: {WardrikDaemon.LuaLibrary, []}},
-      web_search: {WardrikBrave, brave: brave(wardrik)},
+      web_search: choose_search(config.services, brave(wardrik), wardrik),
       deep_research: WardrikResearch,
       agent_create: {WardrikDaemon.CreateAgent, wardrik: wardrik, store: store},
       org_agent_create: {WardrikDaemon.CreateAgent, wardrik: wardrik, store: store, for: :org},
       settings: {WardrikDaemon.SettingsTools, daemon: daemon},
       help: {WardrikDaemon.HelpTools, daemon: daemon}
     ]
+
+  defp choose_search(%{search: service}, brave, wardrik),
+    do: {WardrikDaemon.SearchService, wardrik: wardrik, service: service, brave: brave}
+
+  defp choose_search(_services, brave, _wardrik), do: {WardrikBrave, brave: brave}
 
   @doc "Says how to give `web_search` a key, for its description and its error while it has none."
   @spec brave_help() :: String.t()

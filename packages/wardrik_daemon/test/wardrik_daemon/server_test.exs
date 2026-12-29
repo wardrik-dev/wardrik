@@ -101,7 +101,7 @@ defmodule WardrikDaemon.ServerTest do
     assert {:ok, %Wardrik.Definition{tools: ["run_lua"]}, []} =
              Wardrik.Agent.definition(context.admin, id(context, "acme", "clock"))
 
-    daemon = %{wardrik: :w, store: :store}
+    daemon = %{wardrik: :w, store: :store, config: %{services: %{}}}
 
     assert [
              run_lua: {WardrikLua, library: {WardrikDaemon.LuaLibrary, []}},

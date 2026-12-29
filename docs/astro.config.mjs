@@ -133,6 +133,7 @@ export default defineConfig({
 										'build/harnesses',
 										'build/computers',
 										'build/apis',
+										'build/web-search',
 										'build/accounts',
 										'build/vault',
 										'build/slack',

@@ -573,6 +573,23 @@ defmodule WardrikDaemon.DoctorTest do
              find_check(run(context.env), "env")
   end
 
+  test "says whether the deployment holds the search service's token", context do
+    write(
+      context,
+      "config.yaml",
+      "services: {search: {url: https://s.test, key: SEARCH_TOKEN}}\n"
+    )
+
+    for {opts, status, found} <- [
+          {[], :warn, "can't see whether the vault holds SEARCH_TOKEN"},
+          {[held: []], :warn, "wardrik vault put SEARCH_TOKEN --for api_key"},
+          {[held: ["SEARCH_TOKEN"]], :ok, "has a service and its token"}
+        ] do
+      assert [{^status, text}] = find_check(Doctor.run(context.env, opts), "search")
+      assert text =~ found
+    end
+  end
+
   test "finds an agent's notify targets in config.yaml, and says when one isn't there", context do
     write(context, "config.yaml", """
     org: acme

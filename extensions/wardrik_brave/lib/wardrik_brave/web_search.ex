@@ -24,9 +24,22 @@ defmodule WardrikBrave.WebSearch do
   """
   @spec tool(atom() | map(), Wardrik.Context.t() | nil) :: Wardrik.Tool.t()
   def tool(brave, context \\ nil) do
+    tool = build(fn args, context -> run(brave, args, context) end)
+    %{tool | description: describe(settings(brave, context))}
+  end
+
+  @doc """
+  Returns the tool with `run` as the function that searches. Use it to search with a service other
+  than Brave. `run` takes the tool's arguments and the call's `Wardrik.Context`.
+
+      WardrikBrave.WebSearch.build(fn args, context -> MyApp.Search.run(args, context) end)
+  """
+  @spec build((map(), Wardrik.Context.t() -> {:ok, map()} | {:error, String.t()})) ::
+          Wardrik.Tool.t()
+  def build(run) do
     Wardrik.Tool.new!(
       name: "web_search",
-      description: describe(settings(brave, context)),
+      description: @description,
       schema: [
         query: [type: :string, required: true, doc: "A search query for what you want to know"],
         count: [
@@ -50,7 +63,7 @@ defmodule WardrikBrave.WebSearch do
             "About how many tokens the whole result may take, 4096 unless set. Raise it only for research."
         ]
       ],
-      run: fn args, context -> run(brave, args, context) end,
+      run: run,
       annotations: [read_only: true, idempotent: true, open_world: true, labels: ["outside"]]
     )
   end

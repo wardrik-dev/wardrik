@@ -79,6 +79,7 @@ notify:
 | [`computers`, `sprites`, `kubernetes`](#computers) | `{}` | computers that agents work in, and where they run |
 | [`runners`](#runners) | `{}` | where the `run:` steps of workflows run |
 | [`media`](#media) | none | where the images and videos that agents share are kept |
+| [`services`](#services) | `{}` | HTTP services that do a job for every agent, such as search |
 | [`rest`](#rest) | `{}` | HTTP APIs, from their descriptions |
 | [`checkouts`](#checkouts) | `{}` | git repositories coding agents work in |
 | [`oauth`](#oauth) | sign-ins on when `base_url` is set | OAuth providers |
@@ -492,6 +493,55 @@ both. See [Let agents share screenshots and videos](/build/computers/#let-agents
 You can also save `media`, without its keys, while the daemon runs. See
 [Change settings](/run/dashboard/#change-settings). To write a service, see
 [Run your own upload service](/build/computers/#run-your-own-upload-service).
+
+## services
+
+```yaml
+services:
+  search:
+    url: https://search.acme.example
+    key: SEARCH_TOKEN
+```
+
+`services` names HTTP services that do a job for every agent of the deployment, by the name of the job.
+The daemon calls these services. It doesn't start them. To write one, see
+[Give agents web search](/build/web-search/#use-your-own-service).
+
+| Service | Job |
+| --- | --- |
+| `search` | answers `web_search` |
+
+| Key | Description |
+| --- | --- |
+| `url` | required; the service's address |
+| `key` | required; the name of the deployment's secret that holds the service's token, sealed with `wardrik vault put SEARCH_TOKEN --for api_key` |
+
+An agent whose own keys hold `BRAVE_API_KEY` searches with that key and not with the service. You can
+also save `services` while the daemon runs. See [Change settings](/run/dashboard/#change-settings).
+
+The daemon sends each search to `url` in a `POST` request, with the token in the `authorization` header
+in the form `Bearer TOKEN`:
+
+```json
+{"query": "elixir release", "count": 10, "freshness": "pw", "max_tokens": 4096}
+```
+
+| Field | Description |
+| --- | --- |
+| `query` | what to search for; always there |
+| `count` | how many results to consider, from 1 to 50 |
+| `freshness` | `pd`, `pw`, `pm` or `py`: pages from the past day, week, month or year |
+| `published_between` | pages from a window, such as `2025-01-01to2025-06-30` |
+| `max_tokens` | about how many tokens the answer may take |
+
+The service answers `200` with the pages that it found. Only `url` is required in each result:
+
+```json
+{"results": [{"url": "https://elixir-lang.org/blog/", "title": "Blog", "snippets": ["..."], "age": "October 1, 2026"}]}
+```
+
+To refuse a search, the service answers another status, with the reason in `error`. The agent reads the
+reason. After a `429` or a `5xx`, the daemon tries the search again.
 
 ## rest
 

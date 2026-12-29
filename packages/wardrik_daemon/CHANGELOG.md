@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `services` in `config.yaml` names HTTP services that do a job for every agent. `services.search`
+  answers `web_search`, so agents can search with any provider. People can also save `services` on the
+  dashboard's Settings page, with `wardrik config save` or over HTTP. See
+  [services](https://wardrik.dev/reference/config/#services).
 - `wardrik doctor` and the dashboard's checks accept an agent whose `model` names one of
   `models.endpoints` in `config.yaml`. Before, they said that the name isn't a model or an endpoint,
   although the agent ran.

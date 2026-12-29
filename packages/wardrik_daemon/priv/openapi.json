@@ -2508,6 +2508,35 @@
               }
             }
           },
+          "services": {
+            "type": "object",
+            "description": "HTTP services that do a job for every agent, by the name of the job. search answers web_search.",
+            "propertyNames": {
+              "enum": [
+                "search"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "key"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https?://",
+                  "description": "The service's address."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The name of the deployment's secret that holds the service's token, sealed for api_key."
+                }
+              }
+            }
+          },
           "media": {
             "description": "Where the images and videos that agents share from their computers are kept. Anyone with a file's link can open it. Agents can't share files unless it's set.",
             "oneOf": [

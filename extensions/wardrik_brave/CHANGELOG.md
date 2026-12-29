@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `WardrikBrave.WebSearch.build/1` returns the `web_search` tool with a function of yours that does the
+  search, so that a service other than Brave can answer it.
+
 ## 0.1.2 (2026-12-28)
 
 - Tool descriptions and errors read more plainly.
