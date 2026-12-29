@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- An agent that waits for a decision in a direct message on a chat channel posts the call there
+  again, with its buttons. Before, the channel couldn't read the calls of a conversation that is
+  private to its sender, so the agent waited and the chat showed nothing.
+
 ## 0.1.34 (2026-12-28)
 
 - The disk store's limit on its write-ahead logs also holds when two checkpoints of a shard meet.

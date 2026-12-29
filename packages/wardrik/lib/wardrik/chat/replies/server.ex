@@ -336,7 +336,7 @@ defmodule Wardrik.Chat.Replies.Server do
 
   defp waiting(state, {agent, id}, ids, asked_by) do
     with {:ok, workspace} <- workspace(state),
-         scope = Workspace.scope(workspace),
+         scope = Workspace.reading_scope(workspace, asked_by),
          {:ok, read} <- Wardrik.Agent.read(scope, agent, conversation: id) do
       for interrupt <- read.interrupts,
           ids == :all or interrupt.id in ids,

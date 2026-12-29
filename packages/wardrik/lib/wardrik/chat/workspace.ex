@@ -37,6 +37,15 @@ defmodule Wardrik.Chat.Workspace do
     do: acting(workspace, %Principal{id: installation.owner}, %{})
 
   @doc """
+  Returns the channel's own scope, acting for `asked_by`, the ID of who asked for a turn, or `nil`
+  when nobody did. A direct message starts a conversation that is private to its sender, so the
+  channel reads the conversation for the sender to post the calls that wait in it.
+  """
+  @spec reading_scope(t(), String.t() | nil) :: Wardrik.Scope.t()
+  def reading_scope(%__MODULE__{installation: installation} = workspace, asked_by),
+    do: acting(workspace, %Principal{id: installation.owner}, %{acts_for: asked_by})
+
+  @doc """
   Returns `member`'s scope, or what to tell them if your app doesn't know them.
 
   `:asked_by` is the ID of who asked for the turn the member acts on, for your authorizer to let
