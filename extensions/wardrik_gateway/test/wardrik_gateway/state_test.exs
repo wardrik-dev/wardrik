@@ -213,6 +213,54 @@ defmodule WardrikGateway.StateTest do
              free(state, glm, 0)
   end
 
+  test "gives freed slots to the oldest waiters, whichever models they ask for" do
+    state = state(max_per_provider: 1)
+    {{:go, @turbo, _admission}, held, state} = ask(state, [@turbo], 0, 60_000)
+    {:waiting, first, state} = ask(state, [@glm], 0, 60_000)
+    {:waiting, second, state} = ask(state, [@turbo], 0, 60_000)
+    {:waiting, third, state} = ask(state, [@glm], 0, 60_000)
+
+    assert {[{%{ref: ^first}, _go}], state} = free(state, held, 0)
+    assert {[{%{ref: ^second}, _go}], state} = free(state, first, 0)
+    assert {[{%{ref: ^third}, _go}], _state} = free(state, second, 0)
+  end
+
+  test "sends a call that can wait for room past an older one that can't" do
+    state =
+      state(max_concurrency: %{@turbo => 1}, limits: %{"anthropic" => [requests_per_minute: 1]})
+
+    {{:go, @turbo, _admission}, state} = admit(state, [@turbo], 0)
+    {{:go, @haiku, _admission}, state} = admit(state, [@haiku], 0)
+
+    assert {:waiting, _older, state} = ask(state, [@turbo, @haiku], 0, 1_000)
+
+    assert {{:go, @haiku, %{hold: 60_000}}, _ref, _state} =
+             ask(state, [@turbo, @haiku], 0, 90_000)
+  end
+
+  test "takes about as long to queue calls behind 10,000 as behind 100" do
+    assert count_reductions(10_000) < 4 * count_reductions(100)
+  end
+
+  defp count_reductions(waiting) do
+    state = state(max_per_provider: 1)
+    {_answer, state} = admit(state, [@turbo], 0)
+    state = queue(state, waiting)
+
+    {:reductions, before} = Process.info(self(), :reductions)
+    queue(state, 1_000)
+    {:reductions, later} = Process.info(self(), :reductions)
+    later - before
+  end
+
+  defp queue(state, calls) do
+    Enum.reduce(1..calls, state, fn _call, state ->
+      {:waiting, _ref, state} = ask(state, [@turbo], 0, 600_000)
+      assert State.wake(state, 0) == 600_000
+      state
+    end)
+  end
+
   test "answers a waiting call unavailable at its deadline, and one that can't wait at once" do
     state = state(max_concurrency: %{@turbo => 1})
     {{:go, @turbo, _admission}, state} = admit(state, [@turbo], 0, 60_000)
