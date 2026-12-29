@@ -294,8 +294,9 @@ one more machine of the same size in the same region. Each step ran for 30 secon
   to 30 GB on each node within minutes, and the same data took 5.5 GB on the NVMe host. The
   store's write-ahead log grew to about 4 GB for each part of the store, because the volume
   couldn't write it back into the database as fast as it grew. Two earlier runs with 20 GB volumes
-  filled their volumes and stopped. Give each node of a disk cluster a fast disk with room for
-  several times its data.
+  filled their volumes and stopped. Daemon 0.1.48 limits each log: the store starts a log again when
+  it is larger than 64 MB. This run came before that change and wasn't repeated on Fly.io. Give each
+  node of a disk cluster a fast disk with room for several times its data.
 - On 6 nodes, 64 agents were moved every 2 seconds while they received messages. 3,270 moves
   finished and 21 failed. A move took 208 ms at the median and 486 ms at the 95th percentile. No
   agent's state was unreadable after the run.
