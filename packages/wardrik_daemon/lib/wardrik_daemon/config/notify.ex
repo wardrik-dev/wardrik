@@ -17,7 +17,7 @@ defmodule WardrikDaemon.Config.Notify do
       one `conversation` names.
     * A target's name can't hold `:`.
     * Targets serve the deployment's org unless `orgs` says otherwise.
-    * Orgs and people add their own webhooks. See Wardrik's `notify_targets.*` operations.
+    * Orgs and people add their own webhooks and rooms. See Wardrik's `notify_targets.*` operations.
   """
 
   alias Wardrik.Notify.Room

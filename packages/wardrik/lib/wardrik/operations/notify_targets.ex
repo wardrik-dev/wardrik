@@ -1,7 +1,8 @@
 defmodule Wardrik.Operations.NotifyTargets do
   @moduledoc false
 
-  # The webhooks owners keep for their agents' notices, sent by `Wardrik.Notify.OwnedWebhook`.
+  # The targets owners keep for their agents' notices, as the module that sends to each and its
+  # options: a webhook is a `Wardrik.Notify.OwnedWebhook`, and a room a `Wardrik.Notify.OwnedRoom`.
   # The deployment's are those Wardrik's `:notify` names. Your resolver gives each agent the
   # targets it routes to; routing to another owner's is `notify_target.use`.
 
@@ -9,8 +10,11 @@ defmodule Wardrik.Operations.NotifyTargets do
   @behaviour Wardrik.Format
 
   alias Wardrik.Error
+  alias Wardrik.Notify.OwnedRoom
   alias Wardrik.Notify.OwnedWebhook
+  alias Wardrik.Notify.Target
   alias Wardrik.Operations.Changes
+  alias Wardrik.Operations.Channels
   alias Wardrik.Owned
   alias Wardrik.Principal
   alias Wardrik.Scope
@@ -21,15 +25,29 @@ defmodule Wardrik.Operations.NotifyTargets do
   def kind, do: "notify_targets"
 
   @impl Wardrik.Format
-  def version, do: 1
+  def version, do: 2
 
   @impl Wardrik.Format
-  def dump(%{owner: owner, name: name, url: url, secret: secret}),
-    do: %{"owner" => owner, "name" => name, "url" => url, "secret" => secret}
+  def dump(%Target{owner: owner, name: name, sender: {OwnedWebhook, opts}}),
+    do: %{"owner" => owner, "name" => name, "url" => opts[:url], "secret" => opts[:secret]}
+
+  def dump(%Target{owner: owner, name: name, sender: {OwnedRoom, opts}}),
+    do: %{"owner" => owner, "name" => name, "channel" => opts[:channel], "room" => opts[:room]}
 
   @impl Wardrik.Format
-  def load(1, %{"owner" => owner, "name" => name, "url" => url, "secret" => secret}),
-    do: {:ok, %{owner: owner, name: name, url: url, secret: secret}}
+  def load(1, webhook), do: load(2, webhook)
+
+  def load(2, %{"owner" => owner, "name" => name, "channel" => channel, "room" => room}),
+    do:
+      {:ok,
+       %Target{
+         owner: owner,
+         name: name,
+         sender: {OwnedRoom, channel: channel, room: room, owner: owner}
+       }}
+
+  def load(2, %{"owner" => owner, "name" => name, "url" => url, "secret" => secret}),
+    do: {:ok, %Target{owner: owner, name: name, sender: build_webhook(owner, url, secret)}}
 
   @doc "Lists the owner's targets. The deployment's include those Wardrik's `:notify` names."
   @spec list(Scope.t(), map()) :: {:ok, map()}
@@ -40,20 +58,41 @@ defmodule Wardrik.Operations.NotifyTargets do
   end
 
   @doc """
-  Adds a webhook for the owner's agents' notices, or replaces the owner's webhook with the same
-  name.
+  Adds a webhook or a channel's room for the owner's agents' notices, or replaces the owner's
+  target with the same name.
   """
   @spec put(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def put(%Scope{wardrik: wardrik} = scope, %{"owner" => owner, "name" => name} = input) do
     with :ok <- check_undeclared(wardrik, owner, name),
-         :ok <- reachable(wardrik, input["url"]),
-         {:ok, secret} <- secret(wardrik, owner, input["secret"]),
-         target = %{owner: owner, name: name, url: input["url"], secret: secret},
+         {:ok, sender} <- read_sender(wardrik, owner, input),
+         target = %Target{owner: owner, name: name, sender: sender},
          :ok <- Owned.put(wardrik, __MODULE__, target) do
-      change(scope, "notify_target.added", {owner, name, %{"url" => input["url"]}})
+      place = Map.take(input, ["url", "channel", "room"])
+      change(scope, "notify_target.added", {owner, name, place})
       {:ok, handle_list(target)}
     end
   end
+
+  defp read_sender(wardrik, owner, %{"channel" => channel, "room" => room}) do
+    case Channels.find(wardrik, channel) do
+      {:ok, _channel} ->
+        {:ok, {OwnedRoom, channel: channel, room: room, owner: owner}}
+
+      :error ->
+        {:error, Error.new(:invalid_request, "There's no channel #{channel} here.")}
+    end
+  end
+
+  defp read_sender(wardrik, owner, %{"url" => url} = input) do
+    with :ok <- reachable(wardrik, url),
+         {:ok, secret} <- secret(wardrik, owner, input["secret"]),
+         do: {:ok, build_webhook(owner, url, secret)}
+  end
+
+  defp build_webhook(owner, url, nil), do: {OwnedWebhook, url: url, owner: owner}
+
+  defp build_webhook(owner, url, secret),
+    do: {OwnedWebhook, url: url, owner: owner, secret: secret}
 
   @doc "Removes one of the owner's own targets. Returns it as it was."
   @spec remove(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
@@ -79,26 +118,21 @@ defmodule Wardrik.Operations.NotifyTargets do
         }
   def list_reached(wardrik, principal) do
     candidates =
-      for(target <- Owned.all(wardrik, __MODULE__), do: Map.put(target, :sent, webhook(target))) ++
+      Owned.all(wardrik, __MODULE__) ++
         for {name, _target} <- wardrik.notify.targets,
-            do: %{owner: Owned.deployment(), name: name, sent: name}
+            do: %Target{owner: Owned.deployment(), name: name, sender: name}
 
     for {name, named} <- Enum.group_by(candidates, & &1.name),
-        %{sent: sent} <- [Owned.choose(wardrik, principal, named, @use)],
+        %Target{sender: sender} <- [Owned.choose(wardrik, principal, named, @use)],
         into: %{},
-        do: {name, sent}
+        do: {name, sender}
   end
 
   @doc "Returns who keeps the resolved target `target`: its owner, or the deployment."
   @spec owner(Wardrik.Resolved.notify_target()) :: String.t()
   def owner({OwnedWebhook, opts}), do: Keyword.fetch!(opts, :owner)
+  def owner({OwnedRoom, opts}), do: Keyword.fetch!(opts, :owner)
   def owner(_target), do: Owned.deployment()
-
-  defp webhook(%{owner: owner, url: url, secret: nil}),
-    do: {OwnedWebhook, [url: url, owner: owner]}
-
-  defp webhook(target),
-    do: {OwnedWebhook, [url: target.url, owner: target.owner, secret: target.secret]}
 
   defp declare(wardrik) do
     for {name, {module, opts}} <- wardrik.notify.targets do
@@ -169,16 +203,19 @@ defmodule Wardrik.Operations.NotifyTargets do
          )}
   end
 
-  defp handle_list(target) do
-    listed = %{
-      "owner" => target.owner,
-      "name" => target.name,
-      "source" => "runtime",
-      "kind" => "webhook",
-      "url" => target.url
-    }
+  defp handle_list(%Target{owner: owner, name: name, sender: sender}) do
+    Map.merge(
+      %{"owner" => owner, "name" => name, "source" => "runtime"},
+      describe_sender(sender)
+    )
+  end
 
-    if target.secret, do: Map.put(listed, "secret", %{"name" => target.secret}), else: listed
+  defp describe_sender({OwnedRoom, opts}),
+    do: %{"kind" => "room", "channel" => opts[:channel], "room" => opts[:room]}
+
+  defp describe_sender({OwnedWebhook, opts}) do
+    webhook = %{"kind" => "webhook", "url" => opts[:url]}
+    if opts[:secret], do: Map.put(webhook, "secret", %{"name" => opts[:secret]}), else: webhook
   end
 
   defp change(scope, type, {owner, name, data}),

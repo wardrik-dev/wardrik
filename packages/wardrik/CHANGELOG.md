@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- An owner's notify target can be a room in a channel. Give `Wardrik.NotifyTargets.put/2` a `:channel`
+  and a `:room` instead of a `:url`. A user's room takes the place of another owner's target with the
+  same name for that user's agents, and replies to a notice there go to the agent that sent it.
+  The room gets no notice about a conversation that a channel already shows.
+- Notify targets are stored in a new version of their format. An earlier release can't read a target
+  that this release saves. Before you roll back, remove the targets that you saved with this release.
+
 ## 0.1.36 (2026-12-29)
 
 - `Wardrik.Authorizer.AllowAll` allows every operation, and `Wardrik.Resolver.Nobody` assigns no

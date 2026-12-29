@@ -91,11 +91,11 @@ defmodule WardrikDaemon.NotifyTargetsTest do
   defp remove(client, owner, name),
     do: Client.run(client, "notify_targets.remove", %{"owner" => owner, "name" => name})
 
-  defp seal(context, owner, name, value) do
+  defp seal(context, owner, name, value, kind \\ :signing_secret) do
     secret = %Secret{principal: %Principal{id: owner}, name: name, value: value}
 
     vault = Wardrik.vault(context.running)
-    {:ok, _vsn} = Wardrik.Vault.put(vault, secret, kind: :signing_secret)
+    {:ok, _vsn} = Wardrik.Vault.put(vault, secret, kind: kind)
   end
 
   defp notify(context, id) do
@@ -142,6 +142,35 @@ defmodule WardrikDaemon.NotifyTargetsTest do
     assert for(target <- listed, do: {target["owner"], target["name"], target["source"]}) == [
              {"payments/@ana", "ops", "runtime"}
            ]
+  end
+
+  test "a person's room takes the place of the org's webhook for that person's agents", context do
+    admin = client(context, "user:admin")
+    {:ok, _webhook} = add(admin, "payments", target(context, "ops"))
+    room = %{"name" => "ops", "channel" => "chat", "room" => "42"}
+
+    assert {:error, "invalid_request", "There's no channel chat here."} =
+             add(admin, "payments/@ana", room)
+
+    seal(context, "payments", "CHAT_TOKEN", "42:token", :api_key)
+
+    {:ok, _saved} =
+      Client.run(admin, "channels.put", %{
+        "owner" => "payments",
+        "name" => "chat",
+        "type" => "telegram",
+        "token" => "CHAT_TOKEN"
+      })
+
+    assert {:ok, %{"kind" => "room", "room" => "42"}} = add(admin, "payments/@ana", room)
+
+    assert {Wardrik.Notify.OwnedRoom, opts} = notify(context, "payments/@ana/notes")["ops"]
+    assert opts[:room] == "42"
+    assert {Wardrik.Notify.OwnedWebhook, _opts} = notify(context, "payments/@bo/notes")["ops"]
+    assert {Wardrik.Notify.OwnedWebhook, _opts} = notify(context, "payments/triage")["ops"]
+
+    {:ok, _removed} = remove(admin, "payments/@ana", "ops")
+    assert {Wardrik.Notify.OwnedWebhook, _opts} = notify(context, "payments/@ana/notes")["ops"]
   end
 
   test "a token bound in one org can't save, list or remove another org's targets", context do

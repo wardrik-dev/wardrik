@@ -43,8 +43,13 @@ defmodule WardrikDaemon.Web.Router do
         notify_targets:
           {WardrikDaemon.Web.Settings,
            kind: "notify_targets",
-           columns: [{"URL", "url"}, {"Signing secret", "secret"}],
-           common: ~w(name url secret)},
+           columns: [
+             {"URL", "url"},
+             {"Channel", "channel"},
+             {"Room", "room"},
+             {"Signing secret", "secret"}
+           ],
+           common: ~w(name url secret channel room)},
         oauth_apps:
           {WardrikDaemon.Web.Settings,
            kind: "oauth_apps",

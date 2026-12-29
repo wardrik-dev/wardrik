@@ -2,12 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wardrik:schema:v1:notify_target_input",
   "title": "A notify target to add",
-  "description": "A webhook that receives notifications from the owner's agents, and the secret that signs them.",
+  "description": "A webhook or a room in a channel that receives notifications from the owner's agents. Give url for a webhook, or channel and room for a room.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "url"
-  ],
   "properties": {
     "url": {
       "type": "string",
@@ -26,7 +23,40 @@
           "description": "The name of the secret in the owner's vault."
         }
       }
+    },
+    "channel": {
+      "type": "string",
+      "description": "The name of the channel that the room is in, for example slack. The deployment has the channel already."
+    },
+    "room": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The channel's name for the room, for example #updates in Slack or a chat's ID in Telegram. Replies to a notification there go to the agent that sent it."
     }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "required": [
+        "channel",
+        "room"
+      ]
+    }
+  ],
+  "dependentRequired": {
+    "secret": [
+      "url"
+    ],
+    "channel": [
+      "room"
+    ],
+    "room": [
+      "channel"
+    ]
   },
   "examples": [
     {
@@ -34,6 +64,10 @@
       "secret": {
         "name": "OPS_HOOK_SECRET"
       }
+    },
+    {
+      "channel": "slack",
+      "room": "#updates"
     }
   ]
 }

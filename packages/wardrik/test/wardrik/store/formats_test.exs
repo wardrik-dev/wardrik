@@ -3,6 +3,9 @@ defmodule Wardrik.Store.FormatsTest do
 
   alias Wardrik.Definitions
   alias Wardrik.MCP.Server
+  alias Wardrik.Notify.OwnedRoom
+  alias Wardrik.Notify.OwnedWebhook
+  alias Wardrik.Notify.Target
   alias Wardrik.OAuth.Apps
   alias Wardrik.Operations.NotifyTargets
   alias Wardrik.Operations.Servers
@@ -45,10 +48,14 @@ defmodule Wardrik.Store.FormatsTest do
       settings: %{"url" => "https://crm.example/mcp", "auth" => %{"oauth" => %{}}}
     }
 
-    target = %{owner: "acme", name: "ops", url: "https://hooks.example/ops", secret: nil}
+    webhook = {OwnedWebhook, url: "https://hooks.example/ops", owner: "acme"}
+    room = {OwnedRoom, channel: "slack", room: "#ops", owner: "acme"}
 
     assert round_trip(Servers, server) == {:ok, server}
-    assert round_trip(NotifyTargets, target) == {:ok, target}
+
+    for target <- [webhook, room], kept = %Target{owner: "acme", name: "ops", sender: target} do
+      assert round_trip(NotifyTargets, kept) == {:ok, kept}
+    end
   end
 
   test "keeps a sealed value's kind and bytes, and refuses a kind it doesn't know" do

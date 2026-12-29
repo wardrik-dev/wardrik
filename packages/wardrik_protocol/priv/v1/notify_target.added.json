@@ -13,12 +13,17 @@
         },
         "url": {
           "type": "string"
+        },
+        "channel": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
       "required": [
-        "name",
-        "url"
+        "name"
       ]
     },
     "owner": {

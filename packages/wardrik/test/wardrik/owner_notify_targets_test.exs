@@ -4,9 +4,26 @@ defmodule Wardrik.OwnerNotifyTargetsTest do
   import Wardrik.Test.Wardrik
 
   alias Wardrik.Authorizer.Request
+  alias Wardrik.Notify.OwnedRoom
   alias Wardrik.Notify.OwnedWebhook
   alias Wardrik.Operations.NotifyTargets
   alias Wardrik.Principal
+
+  defmodule Board do
+    @behaviour Wardrik.Channel
+
+    @impl Wardrik.Channel
+    def child_spec(_opts), do: %{id: __MODULE__, start: {Agent, :start_link, [fn -> nil end]}}
+
+    @impl Wardrik.Channel
+    def request(_request, _opts), do: %{status: 404, headers: %{}, body: ""}
+
+    @impl Wardrik.Channel
+    def notify(notification, opts) do
+      send(opts[:test], {:posted, notification.workspace, notification.room, notification.notice})
+      :ok
+    end
+  end
 
   # Gives each agent of Ana the targets the test names.
   defmodule Routes do
@@ -14,7 +31,13 @@ defmodule Wardrik.OwnerNotifyTargetsTest do
 
     @impl Wardrik.Resolver
     def resolve(_request, notify),
-      do: {:ok, %Wardrik.Resolved{principal: %Principal{id: "ana"}, notify: notify}}
+      do:
+        {:ok,
+         %Wardrik.Resolved{
+           principal: %Principal{id: "ana"},
+           notify: notify,
+           channels: %{"board" => "W1"}
+         }}
   end
 
   setup context do
@@ -37,6 +60,7 @@ defmodule Wardrik.OwnerNotifyTargetsTest do
         store: store,
         vault_keys: [Wardrik.Vault.generate_key()],
         egress: &Wardrik.Egress.any/1,
+        channels: [board: {Board, test: self()}],
         notify: [targets: [audit: {Wardrik.Test.Notified, test: self()}]]
       )
 
@@ -105,6 +129,66 @@ defmodule Wardrik.OwnerNotifyTargetsTest do
     assert ops[:owner] == "ana" and sales[:owner] == "acme"
     refute Map.has_key?(reached, "pager")
     assert NotifyTargets.list_reached(wardrik, %Principal{id: "bob"}) == %{"audit" => "audit"}
+  end
+
+  test "keeps a room in a channel, and refuses one in a channel there isn't", %{scope: scope} do
+    room = [owner: "ana", name: "ops", channel: "board", room: "#ana"]
+
+    assert {:ok,
+            %Wardrik.NotifyTarget{kind: "room", channel: "board", room: "#ana", url: nil} = kept} =
+             Wardrik.NotifyTargets.put(scope, room)
+
+    assert Wardrik.NotifyTargets.list(scope, "ana") == {:ok, [kept]}
+
+    assert {:error, %Wardrik.Error{message: "There's no channel chalk here."}} =
+             Wardrik.NotifyTargets.put(scope, Keyword.put(room, :channel, "chalk"))
+
+    for input <- [
+          Keyword.put(room, :url, "https://hooks.test/ops"),
+          Keyword.delete(room, :room),
+          Keyword.take(room, [:owner, :name])
+        ],
+        do:
+          assert(
+            {:error, %Wardrik.Error{type: :invalid_request}} =
+              Wardrik.NotifyTargets.put(scope, input)
+          )
+  end
+
+  test "an owner's room takes the place of another owner's webhook of the same name", %{
+    wardrik: wardrik,
+    scope: scope
+  } do
+    {:ok, _webhook} = add(scope, "acme", "ops")
+
+    {:ok, _room} =
+      Wardrik.NotifyTargets.put(scope, owner: "ana", name: "ops", channel: "board", room: "#ana")
+
+    assert %{"ops" => {OwnedRoom, opts}} =
+             NotifyTargets.list_reached(wardrik, %Principal{id: "ana"})
+
+    notice = %Wardrik.Notice{
+      kind: :failed,
+      agent: "acme/triage",
+      reason: "boom",
+      at: DateTime.utc_now()
+    }
+
+    assert :ok = OwnedRoom.deliver(notice, [wardrik: wardrik.name, target: "ops"] ++ opts)
+    assert_receive {:posted, "W1", "#ana", ^notice}
+
+    in_a_thread = %{notice | conversation: "board.W1.#lobby.1"}
+    assert :ok = OwnedRoom.deliver(in_a_thread, [wardrik: wardrik.name, target: "ops"] ++ opts)
+    refute_received {:posted, _workspace, _room, _notice}
+  end
+
+  @tag routes: %{"pager" => {OwnedRoom, channel: "board", room: "#pager", owner: "globex"}}
+  test "refuses an agent a room another owner keeps unless it may use it", %{scope: scope} do
+    assert {:error, %Wardrik.Error{message: "ana may not use globex's notify target pager."}} =
+             Wardrik.run(scope, "agent.define", %{
+               "agent" => "acme/triage",
+               "model" => "anthropic:claude-haiku-4-5"
+             })
   end
 
   @tag routes: %{"pager" => {OwnedWebhook, url: "https://hooks.test/pager", owner: "globex"}}

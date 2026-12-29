@@ -693,7 +693,7 @@ notify:
   main conversation, or to the conversation that `conversation` names.
 - A target name can't contain `:`.
 - `retries` sets how a failed notice is retried; default `{attempts: 3, max_wait: 10000}`.
-- Orgs and users add their own webhooks over the [HTTP API](/reference/http-api/#save-a-notify-target).
+- Orgs and users add their own webhooks and rooms over the [HTTP API](/reference/http-api/#save-a-notify-target).
 
 ## events
 

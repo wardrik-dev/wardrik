@@ -907,9 +907,9 @@ module Wardrik
         @runner.call("notify_targets.list", input.merge(owner: owner))
       end
 
-      # Add or replace a webhook for an owner's agents' notices.
+      # Add or replace a notify target for an owner's agents.
       #
-      # Adds a webhook that receives notices from the owner's agents, or replaces the owner's webhook with the same name. An agent that sends to another owner's target needs notify_target.use. The URL must pass the deployment's egress check when the target is saved and before each notice. You can't replace a target in the deployment's configuration.
+      # Adds a webhook, or a room in one of the deployment's channels, that receives notices from the owner's agents, or replaces the owner's target with the same name. An agent that sends to another owner's target needs notify_target.use. A room gets a notice in the workspace that the agent's owner posts in. A webhook's URL must pass the deployment's egress check when the target is saved and before each notice. You can't replace a target in the deployment's configuration.
       #
       # @param owner [String]
       # @param name [String]
