@@ -88,7 +88,54 @@ wardrik_c@localhost  12
 - `wardrik logs --node b` shows one node's log.
 - `wardrik service install --node a` installs each node as an instance of `wardrik@.service`.
 
-## On several machines
+## On three machines
+
+Three machines with the default disk store keep your agents running when one machine fails. You
+don't need a database. The machines need a private network that encrypts, such as Tailscale or
+WireGuard, because nodes talk to each other without encryption.
+
+These steps start a new cluster on machines whose private addresses are `100.64.0.1`, `100.64.0.2`
+and `100.64.0.3`.
+
+1. Install Wardrik on each machine, and don't start it yet. See [Install](/getting-started/install/).
+2. Make the two secrets that all machines share. Run this once, and keep the output in your password
+   manager:
+
+   ```sh
+   echo "RELEASE_COOKIE=$(openssl rand -hex 32)"
+   echo "WARDRIK_VAULT_KEY=$(openssl rand -base64 32)"
+   ```
+
+3. Write the same nodes to `config.yaml` on each machine:
+
+   ```yaml title="~/.config/wardrik/config.yaml"
+   cluster:
+     nodes: [wardrik@100.64.0.1, wardrik@100.64.0.2, wardrik@100.64.0.3]
+   ```
+
+4. Write the `env` file on each machine. Use the machine's own address in the first two lines, and
+   the same two secrets everywhere:
+
+   ```sh title="~/.config/wardrik/env"
+   WARDRIK_NODE=wardrik@100.64.0.1
+   WARDRIK_DIST_INTERFACE=100.64.0.1
+   WARDRIK_DIST_EXPOSED=1
+   RELEASE_COOKIE=...
+   WARDRIK_VAULT_KEY=...
+   ```
+
+5. Run `chmod 600 ~/.config/wardrik/env` on each machine. Anyone who has the cookie and reaches a node
+   can run code on it.
+6. Copy your agent files and policies to each machine.
+7. Run `wardrik start` on each machine. The command returns before the node is ready, and the first
+   node answers once a second node is up.
+8. Run `wardrik status` on any machine. The output lists the three nodes.
+
+To replace a machine, set up the new one with the old machine's address, `config.yaml` and `env`, and
+start it with an empty data directory. The node copies the store from the other two. While one
+machine is down, the other two carry on.
+
+## Node names and settings
 
 Name one node per machine, or find them by DNS:
 

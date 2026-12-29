@@ -21,8 +21,8 @@ one configured storage backend.
 - On one machine with 4 CPUs, the disk store answered 193 replies a second at most, and Postgres
   answered 297. On three such nodes, the disk store answered 233, and Postgres answered 477. See
   [Size a machine](/run/size-a-machine/#clusters) for how this was measured.
-- Give each node a fast disk with room for several times its data. On a slow volume, the store's
-  write-ahead log can grow faster than it is written back into the database.
+- Give each node a fast disk with room for several times its data. The store limits its write-ahead
+  logs, so a disk that is slower than the writes slows the replies down.
 
 ## In Postgres
 
