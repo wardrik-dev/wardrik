@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The disk store limits its write-ahead logs. Before, a log grew for as long as a shard took writes
+  all the time, and a busy node could fill its disk. Now `Wardrik.Store.EKV.Checkpointer` starts a
+  shard's log again when it is larger than `:wal_size_limit`, 64 MB unless set. On three local
+  nodes that answered 128 messages at once for 15 seconds, a node's logs took 0.5 GB instead of
+  2.7 GB. A disk that is slower than the writes now slows the writes down.
 - `Wardrik.Store.S3` deletes up to 1,000 keys in each request, so event retention and forgetting an
   agent send far fewer requests. With 20 ms added to each request to a local MinIO, deleting 1,000
   keys took 0.1 s instead of 22 s.

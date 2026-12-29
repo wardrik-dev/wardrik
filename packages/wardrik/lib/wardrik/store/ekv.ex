@@ -20,6 +20,8 @@ if Code.ensure_loaded?(EKV) do
 
     @behaviour Wardrik.Store.Adapter
 
+    alias Wardrik.Store.EKV.Checkpointer
+
     @root "wardrik_store/"
 
     @doc """
@@ -30,6 +32,9 @@ if Code.ensure_loaded?(EKV) do
       * `:name` - required. The EKV instance's name.
       * `:cluster_size` - `1` unless set.
 
+    `Wardrik.Store.EKV.Checkpointer` starts a shard's write-ahead log again when it is larger than
+    `:wal_size_limit`, which is 64 MB unless set.
+
     Other options, such as `:data_dir`, are passed to EKV when the store starts.
     """
     @spec new(keyword()) :: Wardrik.Store.t()
@@ -39,7 +44,27 @@ if Code.ensure_loaded?(EKV) do
     end
 
     @impl Wardrik.Store.Adapter
-    def child_spec(%{options: options}), do: EKV.child_spec(options)
+    def child_spec(%{name: name, options: options}) do
+      children = [{EKV, options}, supervise_checkpointers(options)]
+      supervise(name, children, strategy: :rest_for_one, name: Module.concat(name, Disk))
+    end
+
+    defp supervise(id, children, opts) do
+      Supervisor.child_spec(
+        %{id: id, start: {Supervisor, :start_link, [children, opts]}},
+        type: :supervisor
+      )
+    end
+
+    defp supervise_checkpointers(options) do
+      checkpointers =
+        for {:data_dir, dir} <- options,
+            do: {Checkpointer, [data_dir: dir] ++ build_limit(options)}
+
+      supervise(Checkpointer, checkpointers, strategy: :one_for_one)
+    end
+
+    defp build_limit(options), do: for({:wal_size_limit, limit} <- options, do: {:limit, limit})
 
     @impl Wardrik.Store.Adapter
     def put(%{name: name} = config, path, value, opts) do
