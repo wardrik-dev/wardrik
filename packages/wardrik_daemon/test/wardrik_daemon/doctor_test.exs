@@ -22,6 +22,9 @@ defmodule WardrikDaemon.DoctorTest do
 
   defp slack(%Plug.Conn{path_info: ["mcp"]} = conn), do: mcp(conn, [%{name: "search_issues"}])
 
+  defp slack(%Plug.Conn{path_info: ["bot1:good", "getMe"]} = conn),
+    do: Req.Test.json(conn, %{ok: true, result: %{id: 999, username: "helper_bot"}})
+
   defp slack(%Plug.Conn{path_info: ["api", "v10", "users", "@me"]} = conn) do
     case Plug.Conn.get_req_header(conn, "authorization") do
       ["Bot good"] ->
@@ -510,6 +513,7 @@ defmodule WardrikDaemon.DoctorTest do
       open: {type: slack, token: t, signing_secret: s}
       talk: {type: discord, token: good}
       refused: {type: discord, token: t}
+      phone: {type: telegram, token: "1:good"}
     """)
 
     write(context, "agents/broken.md", "---\ntools: [nope]\n---\n")
@@ -550,6 +554,9 @@ defmodule WardrikDaemon.DoctorTest do
 
     assert [{:fail, "Discord refused its token: 401: Unauthorized (0)"}] =
              find_check(checks, "channel refused")
+
+    assert [{:ok, "asks Telegram for its updates; posts as @helper_bot; start a chat" <> _}] =
+             find_check(checks, "channel phone")
 
     assert [{:fail, "http://127.0.0.1:" <> why}] = find_check(checks, "oauth")
     assert why =~ "didn't answer within 5 seconds, twice"

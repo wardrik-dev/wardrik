@@ -5174,20 +5174,20 @@ class ChannelInputDirect2(TypedDict):
 
 
 class ChannelInput(TypedDict):
-    type: Literal["slack", "discord"]
+    type: Literal["slack", "discord", "telegram"]
     """The kind of channel."""
 
     token: NotRequired[str]
-    """The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord bot's token. A Discord channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it."""
+    """The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord or Telegram bot's token. A Discord or Telegram channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it."""
 
     signing_secret: NotRequired[str]
-    """The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord channel takes Discord's events from a relay at /v1/channels/{name}/events in place of the gateway. The channel reads it each time it uses it."""
+    """The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord or Telegram channel takes its events from a relay at /v1/channels/{name}/events in place of asking the chat app. The channel reads it each time it uses it."""
 
     app_token: NotRequired[str]
     """The name of the owner's secret that holds an app-level token, xapp-..., with connections:write. With it, the channel takes Slack's requests over Socket Mode, with no public address, sealed for api_key. The channel reads it each time it uses it."""
 
     api_url: NotRequired[str]
-    """Where a Discord channel calls Discord's API. https://discord.com/api/v10 unless set. A relay that serves the API sets it."""
+    """Where a Discord or Telegram channel calls the chat app's API. https://discord.com/api/v10 or https://api.telegram.org unless set. A relay that serves the API sets it."""
 
     client_id: NotRequired[str]
     """The app's client ID, to add one app to many workspaces, with client_secret."""
@@ -5246,20 +5246,20 @@ class Channel(TypedDict):
     agents: list[ChannelAgentsItem]
     """The agents that list the channel in their channels, of those you may read."""
 
-    type: Literal["slack", "discord"]
+    type: Literal["slack", "discord", "telegram"]
     """The kind of channel."""
 
     token: NotRequired[str]
-    """The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord bot's token. A Discord channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it."""
+    """The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord or Telegram bot's token. A Discord or Telegram channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it."""
 
     signing_secret: NotRequired[str]
-    """The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord channel takes Discord's events from a relay at /v1/channels/{name}/events in place of the gateway. The channel reads it each time it uses it."""
+    """The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord or Telegram channel takes its events from a relay at /v1/channels/{name}/events in place of asking the chat app. The channel reads it each time it uses it."""
 
     app_token: NotRequired[str]
     """The name of the owner's secret that holds an app-level token, xapp-..., with connections:write. With it, the channel takes Slack's requests over Socket Mode, with no public address, sealed for api_key. The channel reads it each time it uses it."""
 
     api_url: NotRequired[str]
-    """Where a Discord channel calls Discord's API. https://discord.com/api/v10 unless set. A relay that serves the API sets it."""
+    """Where a Discord or Telegram channel calls the chat app's API. https://discord.com/api/v10 or https://api.telegram.org unless set. A relay that serves the API sets it."""
 
     client_id: NotRequired[str]
     """The app's client ID, to add one app to many workspaces, with client_secret."""

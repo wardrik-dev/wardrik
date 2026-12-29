@@ -140,6 +140,7 @@ export default defineConfig({
 										'build/vault',
 										'build/slack',
 										'build/discord',
+										'build/telegram',
 										{
 											label: 'Tools in your app',
 											collapsed: true,

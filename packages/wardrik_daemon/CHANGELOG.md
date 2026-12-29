@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Agents answer in Telegram. Add a channel with `type: telegram` and a bot's token, and talk to an
+  agent in a private chat or a group. See [Telegram](https://docs.wardrik.tech/build/telegram/).
+
 ## 0.1.50 (2026-12-28)
 
 - The 64 MB limit on each of the disk store's logs, new in 0.1.48, also holds when two checkpoints of

@@ -1131,6 +1131,26 @@ defmodule WardrikDaemon.ConfigTest do
     assert message =~ "channels.discord: unknown options [:app_token]"
   end
 
+  test "reads a Telegram channel, with members by their quoted user IDs", context do
+    yaml = """
+    channels:
+      telegram:
+        type: telegram
+        token: t
+        members: {"123456789": user:acme/@jon}
+        direct: assistant
+    """
+
+    assert {:ok, config} = read(context, yaml)
+    assert [{"telegram", {WardrikTelegram, telegram}}] = config.channels
+    assert telegram[:agents] == {WardrikDaemon.Direct, name: "assistant"}
+    assert {WardrikDaemon.ChannelMembers, members} = telegram[:identities]
+    assert members[:members] == %{"123456789" => "acme/@jon"}
+
+    assert {:error, message} = read(context, "channels: {chat: {type: pager, token: t}}")
+    assert message =~ "channels.chat.type: is the kind of channel: slack, discord or telegram"
+  end
+
   test "reads a credential broker, with its secret from the environment", context do
     yaml = """
     broker:

@@ -5358,13 +5358,13 @@ export interface ChannelInput {
   /**
    * The kind of channel.
    */
-  type: "slack" | "discord";
+  type: "slack" | "discord" | "telegram";
   /**
-   * The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord bot's token. A Discord channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
+   * The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord or Telegram bot's token. A Discord or Telegram channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
    */
   token?: string;
   /**
-   * The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord channel takes Discord's events from a relay at /v1/channels/{name}/events in place of the gateway. The channel reads it each time it uses it.
+   * The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord or Telegram channel takes its events from a relay at /v1/channels/{name}/events in place of asking the chat app. The channel reads it each time it uses it.
    */
   signing_secret?: string;
   /**
@@ -5372,7 +5372,7 @@ export interface ChannelInput {
    */
   app_token?: string;
   /**
-   * Where a Discord channel calls Discord's API. https://discord.com/api/v10 unless set. A relay that serves the API sets it.
+   * Where a Discord or Telegram channel calls the chat app's API. https://discord.com/api/v10 or https://api.telegram.org unless set. A relay that serves the API sets it.
    */
   api_url?: string;
   /**
@@ -5452,13 +5452,13 @@ export interface Channel {
   /**
    * The kind of channel.
    */
-  type: "slack" | "discord";
+  type: "slack" | "discord" | "telegram";
   /**
-   * The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord bot's token. A Discord channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
+   * The name of the owner's secret that holds the bot token: a Slack app's xoxb-... token for the one workspace the channel reaches, or a Discord or Telegram bot's token. A Discord or Telegram channel needs it. Without it, a Slack channel keeps a token for each workspace it's added to, sealed for api_key. The channel reads it each time it uses it.
    */
   token?: string;
   /**
-   * The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord channel takes Discord's events from a relay at /v1/channels/{name}/events in place of the gateway. The channel reads it each time it uses it.
+   * The name of the owner's secret that holds the app's signing secret, sealed for signing_secret. With it, a Slack channel takes Slack's requests at /v1/channels/{name}/events and /v1/channels/{name}/actions, and a Discord or Telegram channel takes its events from a relay at /v1/channels/{name}/events in place of asking the chat app. The channel reads it each time it uses it.
    */
   signing_secret?: string;
   /**
@@ -5466,7 +5466,7 @@ export interface Channel {
    */
   app_token?: string;
   /**
-   * Where a Discord channel calls Discord's API. https://discord.com/api/v10 unless set. A relay that serves the API sets it.
+   * Where a Discord or Telegram channel calls the chat app's API. https://discord.com/api/v10 or https://api.telegram.org unless set. A relay that serves the API sets it.
    */
   api_url?: string;
   /**

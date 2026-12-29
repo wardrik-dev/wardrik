@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A chat app that a client saves with `channels.save` can have the type `telegram`.
+
 ## 0.1.35 (2026-12-28)
 
 - The settings that `config.save` takes have `services`, the HTTP services that answer tools for every agent.

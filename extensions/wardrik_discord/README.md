@@ -112,6 +112,7 @@ package doesn't do yet.
 ## Related
 
 - [WardrikSlack](https://hexdocs.pm/wardrik_slack) connects agents to Slack.
+- [WardrikTelegram](https://hexdocs.pm/wardrik_telegram) connects agents to Telegram.
 - [Discord](https://docs.wardrik.tech/build/discord/) explains how to set up Discord in the daemon.
 - [Wardrik](https://hexdocs.pm/wardrik) runs agents in your Elixir app.
 
