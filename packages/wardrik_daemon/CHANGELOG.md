@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.49 (2026-12-28)
+
 - When a node has more work than `max_per_provider` allows, messages wait their turn. Before,
   thousands of waiting model calls slowed the model gateway down, and new messages failed after 5
   seconds. See wardrik_gateway 0.1.4.

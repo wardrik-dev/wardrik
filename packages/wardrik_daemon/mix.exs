@@ -4,7 +4,7 @@ defmodule WardrikDaemon.MixProject do
   def project do
     [
       app: :wardrik_daemon,
-      version: "0.1.48",
+      version: "0.1.49",
       elixir: "~> 1.20",
       description:
         "The open-source server for running agents. Install it once, and connect from any app.",
@@ -92,7 +92,7 @@ defmodule WardrikDaemon.MixProject do
       sibling(:wardrik_discord, "~> 0.1.4"),
       sibling(:wardrik_lua, "~> 0.1.1"),
       sibling(:wardrik_brave, "~> 0.1.3"),
-      sibling(:wardrik_gateway, "~> 0.1.3"),
+      sibling(:wardrik_gateway, "~> 0.1.4"),
       sibling(:wardrik_research, "~> 0.1.1"),
       sibling(:wardrik_acp, "~> 0.1.2"),
       sibling(:wardrik_rest, "~> 0.1.3"),
