@@ -284,6 +284,40 @@ defmodule Wardrik.Channel.PackageTest do
     end
   end
 
+  describe "deciding in a direct message" do
+    test "posts a waiting call to whoever asked, who alone reads the conversation", context do
+      define(context.owner, "acme/triage", tools: ["tools"], policy: "careful")
+      answers(context, [calling("call_1", "echo", %{"text" => "hi"}), answer("Done.")])
+      place = [room: "D1", thread: "1.1"]
+      :ok = Rooms.start(context.workspace, [agent: "acme/triage"] ++ place)
+
+      direct = %{reply("Echo hi", "1.1", "1.2") | room: "D1", direct?: true}
+      assert {:asked, _conversation} = Wardrik.Chat.answer_inbound(context.workspace, direct)
+
+      assert_receive {:delivered, %Outbound{room: "D1", body: {:waiting, [waiting]}}}, 1_000
+      assert %Waiting{asked_by: "acme/@ana", arguments: %{"text" => "hi"}} = waiting
+
+      assert {:ok, read} =
+               Wardrik.Agent.read(context.owner, "acme/triage",
+                 conversation: waiting.conversation
+               )
+
+      assert read.interrupts == []
+
+      answer = %Answer{
+        member: @ana,
+        agent: waiting.agent,
+        conversation: waiting.conversation,
+        interrupt: "call_1",
+        asked_by: waiting.asked_by,
+        decision: {:approve, nil}
+      }
+
+      assert {:ok, _decision} = Wardrik.Chat.decide(context.workspace, answer)
+      assert_receive {:delivered, %Outbound{body: {:reply, "Done.", _ids}}}, 1_000
+    end
+  end
+
   describe "members your app doesn't know" do
     test "can't ask or decide, and are told why", context do
       define(context.owner, "acme/triage", channels: ["chat"])
