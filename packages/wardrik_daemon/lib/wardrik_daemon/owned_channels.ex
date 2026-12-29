@@ -19,7 +19,8 @@ defmodule WardrikDaemon.OwnedChannels do
     * `token`, `signing_secret`, `app_token` and `client_secret` name secrets that the owner holds,
       in place of their values. The channel reads each one when it uses it, so a new secret takes
       effect at once.
-    * An org's channel maps email domains and members only to that org.
+    * An org's channel maps email domains and members only to that org, and has no `member_groups`. A
+      binding can give a group a role in any org, so only the deployment's channel names groups.
     * A channel's name is in its address, such as `/v1/channels/support/events`, so one name is one
       channel in the whole deployment.
     * Saving a channel starts it on every node, and saving it again starts it again with what was
@@ -162,7 +163,8 @@ defmodule WardrikDaemon.OwnedChannels do
 
   defp read(place, %SavedTool{owner: owner, name: name, fields: fields}) do
     with {:ok, {adapter, opts}} <- Config.Channels.read_channel({name, fields}, serves(owner)),
-         :ok <- check_members(owner, opts) do
+         :ok <- check_members(owner, opts),
+         :ok <- check_groups(owner, opts) do
       daemon = %{wardrik: place.wardrik, store: place.store}
       referred = refer(opts, owner) ++ [dashboard: place.dashboard]
       channels = [{name, {adapter, referred}}]
@@ -198,6 +200,22 @@ defmodule WardrikDaemon.OwnedChannels do
       [other | _rest] ->
         {:error,
          "An org's channel maps members only to that org, and #{owner}'s maps some to #{other}."}
+    end
+  end
+
+  defp check_groups("deployment", _opts), do: :ok
+
+  defp check_groups(owner, opts) do
+    {_module, identities} = Keyword.fetch!(opts, :identities)
+
+    case Keyword.fetch!(identities, :member_groups) do
+      [] ->
+        :ok
+
+      [_group | _rest] ->
+        {:error,
+         "An org's channel can't put its members in groups, and #{owner}'s does. Remove member_groups, " <>
+           "and give each member's user a role under bindings in config.yaml."}
     end
   end
 

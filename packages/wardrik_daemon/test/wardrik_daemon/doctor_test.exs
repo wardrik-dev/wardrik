@@ -516,8 +516,9 @@ defmodule WardrikDaemon.DoctorTest do
       talk: {type: discord, token: good}
       refused: {type: discord, token: t}
       phone: {type: telegram, token: "1:good", members: {"1": "user:acme/@ana", "2": "user:acme/@bo", "3": "user:admin"}}
+      crew: {type: telegram, token: "1:good", members: {"2": "user:acme/@bo"}, member_groups: [team]}
     bindings:
-      - {org: acme, role: operator, subjects: ["user:acme/@ana"]}
+      - {org: acme, role: operator, subjects: ["user:acme/@ana", "group:team"]}
     """)
 
     write(context, "agents/broken.md", "---\ntools: [nope]\n---\n")
@@ -563,6 +564,8 @@ defmodule WardrikDaemon.DoctorTest do
              {:ok, "asks Telegram for its updates; posts as @helper_bot; start a chat" <> _},
              {:warn, "user:acme/@bo has no role, so that member reaches only agents" <> _}
            ] = find_check(checks, "channel phone")
+
+    assert [{:ok, "asks Telegram for its updates" <> _}] = find_check(checks, "channel crew")
 
     assert [{:fail, "http://127.0.0.1:" <> why}] = find_check(checks, "oauth")
     assert why =~ "didn't answer within 5 seconds, twice"

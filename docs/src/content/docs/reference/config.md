@@ -659,6 +659,7 @@ channels:
 | `client_id`, `client_secret`, `redirect_uri` | for a Slack app installed in many workspaces |
 | `domains` | maps email domains to orgs; the member `ana@acme.com` acts as `user:acme/@ana` |
 | `members` | maps member IDs to users; takes precedence over `domains` |
+| `member_groups` | the groups that every member mapped to a user is in, for [bindings](#roles-and-bindings) to match; `[team]` gives each member the roles of `group:team`; none unless set |
 | `direct` | the agent, by name, that answers direct messages to the app, or `{agent: NAME, per: member}` for an agent per member made from it; none unless set |
 | `offering`, `deciding` | the messages shown in a room with no agent, and to a member who can't approve a call |
 | `joining` | the message shown to a member that `members` and `domains` don't map, such as where to link their account; unless set, it says to ask an admin |

@@ -102,7 +102,8 @@ defmodule WardrikDaemon.ConfigTest do
     assert slack == [
              owner: "acme",
              identities:
-               {WardrikDaemon.ChannelMembers, members: %{"U1" => "acme/@maria"}, domains: %{}},
+               {WardrikDaemon.ChannelMembers,
+                [member_groups: [], domains: %{}, members: %{"U1" => "acme/@maria"}]},
              req_options: [],
              reasoning: true,
              app_token: "xapp-1",
@@ -113,8 +114,8 @@ defmodule WardrikDaemon.ConfigTest do
     assert ops[:prompts] == {Wardrik.Chat.Prompts.Fixed, prompts: ["Plan my week"]}
     refute Keyword.has_key?(slack, :prompts)
 
-    assert {WardrikDaemon.ChannelMembers, members: %{}, domains: %{"acme.com" => "acme"}} =
-             ops[:identities]
+    assert {WardrikDaemon.ChannelMembers, identities} = ops[:identities]
+    assert identities[:domains] == %{"acme.com" => "acme"}
 
     assert config.brave == "k3y"
 
@@ -1065,6 +1066,7 @@ defmodule WardrikDaemon.ConfigTest do
         offering: Ask for @triage here.
         deciding: Ask @maria.
         joining: Link your account first.
+        member_groups: [team]
         req_options: {receive_timeout: 5000}
     """
 
@@ -1105,6 +1107,7 @@ defmodule WardrikDaemon.ConfigTest do
     assert slack[:deciding] == "Ask @maria."
     assert {WardrikDaemon.ChannelMembers, identities} = slack[:identities]
     assert identities[:joining] == "Link your account first."
+    assert identities[:member_groups] == ["team"]
     assert slack[:req_options] == [receive_timeout: 5000]
   end
 

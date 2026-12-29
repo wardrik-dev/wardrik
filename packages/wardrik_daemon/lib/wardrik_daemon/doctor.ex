@@ -439,7 +439,7 @@ defmodule WardrikDaemon.Doctor do
       |> Enum.uniq()
       |> Enum.sort()
 
-    for user <- Access.list_unbound(access, users) do
+    for user <- Access.list_unbound(access, users, groups: identities[:member_groups]) do
       {:warn, "channel #{name}",
        "user:#{user} has no role, so that member reaches only agents that they own. Give the " <>
          "user a role under bindings in config.yaml"}

@@ -132,6 +132,13 @@ defmodule WardrikDaemon.OwnedChannelsTest do
     assert message ==
              "An org's channel maps members only to that org, and growth's maps some to payments."
 
+    assert {:error, "invalid_request", message} =
+             save(admin, {"growth", "help"}, %{"member_groups" => ["team"]})
+
+    assert message ==
+             "An org's channel can't put its members in groups, and growth's does. Remove member_groups, " <>
+               "and give each member's user a role under bindings in config.yaml."
+
     assert {:error, "conflict", message} = save(admin, {"payments", "slack"}, %{})
     assert message =~ "the deployment's configuration has a channel named slack"
 
@@ -150,10 +157,15 @@ defmodule WardrikDaemon.OwnedChannelsTest do
     seal_slack(context, "deployment")
 
     assert {:ok, %{"owner" => "deployment"}} =
-             save(admin, {"deployment", "shared"}, %{"domains" => %{"growth.com" => "growth"}})
+             save(admin, {"deployment", "shared"}, %{
+               "domains" => %{"growth.com" => "growth"},
+               "member_groups" => ["team"]
+             })
 
     assert {:ok, {WardrikSlack, opts}} = Wardrik.Channels.fetch(context.wardrik, "shared")
     assert opts[:owner] == "*"
+    assert {WardrikDaemon.ChannelMembers, identities} = opts[:identities]
+    assert identities[:member_groups] == ["team"]
     assert opts[:signing_secret] == "first"
   end
 

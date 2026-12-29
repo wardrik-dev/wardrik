@@ -31,10 +31,13 @@ defmodule WardrikDaemon.ChannelMembersTest do
     defaults: {model: #{model()}}
     roles:
       reader: {rules: [{verbs: [read, events], kinds: [agent]}]}
+      asker: {rules: [{verbs: [read, ask], kinds: [agent]}]}
     bindings:
+      - {org: acme, role: asker, subjects: [group:team]}
       - {org: acme, role: reader, subjects: [user:acme/@ana, user:acme/@li]}
     channels:
       slack: {type: slack, token: xoxb-1, signing_secret: s, members: {U1: user:acme/@ana}, domains: {acme.com: acme}}
+      staff: {type: slack, token: xoxb-2, signing_secret: s, members: {U5: user:acme/@bo}, domains: {acme.com: acme}, member_groups: [team]}
     """)
 
     write(context, "agents/triage.md", "---\nchannels: [slack]\n---\nTriages.\n")
@@ -60,7 +63,9 @@ defmodule WardrikDaemon.ChannelMembersTest do
     domains = %{"acme.com" => "acme"}
     request = %Request{channel: "slack", workspace: "T1", member: "U9", name: "Stranger"}
 
-    assert {:error, why} = ChannelMembers.identify(request, members: %{}, domains: domains)
+    assert {:error, why} =
+             ChannelMembers.identify(request, members: %{}, domains: domains, member_groups: [])
+
     assert why =~ "channels.slack.members"
 
     joining = "Link your account at https://example.com/link."
@@ -68,17 +73,25 @@ defmodule WardrikDaemon.ChannelMembersTest do
     assert {:error, ^joining} =
              ChannelMembers.identify(request, members: %{}, domains: domains, joining: joining)
 
-    assert {:ok, %Principal{id: "acme/@ana", attributes: %{name: "Stranger"}}} =
-             ChannelMembers.identify(request, members: members, domains: domains)
+    assert {:ok, %Principal{id: "acme/@ana", attributes: %{name: "Stranger", groups: []}}} =
+             ChannelMembers.identify(request,
+               members: members,
+               domains: domains,
+               member_groups: []
+             )
 
     by_email = %{request | email: "ANA@acme.com"}
 
     assert {:ok, %Principal{id: "acme/@ana"}} =
-             ChannelMembers.identify(by_email, members: %{}, domains: domains)
+             ChannelMembers.identify(by_email, members: %{}, domains: domains, member_groups: [])
 
     for email <- ["ana@globex.com", "ana@sub.acme.com", "a:b@acme.com", "not-an-address"] do
       assert {:error, _why} =
-               ChannelMembers.identify(%{request | email: email}, members: %{}, domains: domains)
+               ChannelMembers.identify(%{request | email: email},
+                 members: %{},
+                 domains: domains,
+                 member_groups: []
+               )
     end
   end
 
@@ -99,6 +112,19 @@ defmodule WardrikDaemon.ChannelMembersTest do
     assert {:error, why} = Workspace.member_scope(slack, @stranger)
     assert why =~ "Ask an admin"
     assert Wardrik.Chat.Workspace.list_offered_agents(slack, @stranger) == []
+  end
+
+  test "a channel's groups give each mapped member the groups' roles, and no one else", context do
+    staff = workspace(context, "staff")
+    triage = id(context, "acme", "triage")
+
+    for member <- [%Member{id: "U5", name: "Bo"}, @li] do
+      assert {:ok, scope} = Workspace.member_scope(staff, member)
+      assert scope.principal.attributes.groups == ["team"]
+      assert {:ok, _message} = Wardrik.Agent.ask(scope, triage, content: "Hi")
+    end
+
+    assert {:error, _why} = Workspace.member_scope(staff, @stranger)
   end
 
   test "offers agents by their display names, or else by their names", context do
