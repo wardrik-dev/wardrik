@@ -1,9 +1,15 @@
 defmodule WardrikA2UI do
   @moduledoc """
-  [A2UI](https://a2ui.org) 1.0 for Elixir: agents describe a UI as messages, and a renderer draws it
-  with components it already has.
+  Reads and checks user interfaces that agents describe as data. An agent sends messages that say
+  "a card with a title and two buttons", and your app draws them with the components that it
+  already has.
 
-  This package does what every renderer needs, whatever draws the components:
+  The messages follow [A2UI](https://a2ui.org) 1.0. In a Phoenix app, you don't need to use this
+  package yourself: `WardrikWeb.Surface` draws the messages, and agents send them with the tool
+  `show`. Use this package to draw them somewhere else, such as in your own components or another
+  chat app.
+
+  It does the work that comes before drawing:
 
     * `validate/1` checks a message's envelope against A2UI's schema.
     * `WardrikA2UI.Surfaces` applies messages in order, and checks each component against its

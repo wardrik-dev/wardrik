@@ -1,10 +1,14 @@
 defmodule Wardrik.NotifyTargets do
   @moduledoc """
-  Operations on the webhooks and rooms an owner keeps for their agents' notices.
+  Saves the places that agents' notices are sent to, so that people or another service hear when an
+  agent finishes, fails or waits for a person.
 
-  A notice tells people that an agent finished, failed or waits: see `Wardrik.Notice`. An owner is
-  a user, a team or anything else that your app names: see [Who may do
-  what](https://hexdocs.pm/wardrik/access.html).
+  A target is a URL that gets a webhook, or a room in a chat app. Use this module for the page of
+  your app where a team chooses where its notices go. `Wardrik.Notice` describes what is sent. An
+  agent's definition names the targets that it uses in the key `notify`: see [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html). The owner in each call is a user, a team
+  or anything else that your app names. [Who may do what](https://hexdocs.pm/wardrik/access.html)
+  introduces owners.
 
       Wardrik.NotifyTargets.put(scope,
         owner: "acme",
@@ -23,8 +27,9 @@ defmodule Wardrik.NotifyTargets do
         room: "#updates"
       )
 
-  Your resolver gives each agent the targets it routes to. Routing to another owner's is
-  `notify_target.use` on `{:notify_target, owner}`. Your authorizer decides whether to allow it.
+  Your resolver gives each agent the targets that it can send notices to. When an agent sends
+  notices to another owner's target, your authorizer decides whether to allow it, with the action
+  `notify_target.use` on `{:notify_target, owner}`.
   """
 
   use Wardrik.Operations.Functions, prefix: "notify_targets"

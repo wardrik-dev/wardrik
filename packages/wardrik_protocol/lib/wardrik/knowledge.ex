@@ -1,10 +1,12 @@
 defmodule Wardrik.Knowledge do
   @moduledoc """
-  Operations on the knowledge an owner shares with agents: conventions and documents.
+  Saves documents that several agents share, such as a team's refund rules. An agent can read them
+  in addition to its own files.
 
-  Agents read shared files in addition to their own workspace: see [Agent
-  files](https://hexdocs.pm/wardrik/files.html). An owner is a user, a team or anything else that
-  your app names: see [Who may do what](https://hexdocs.pm/wardrik/access.html).
+  Use it for the page of your app where a team writes what all of its agents should know. The
+  owner in each call is a user, a team or anything else that your app names. [Who may do
+  what](https://hexdocs.pm/wardrik/access.html) introduces owners. [Agent
+  files](https://hexdocs.pm/wardrik/files.html) shows how agents read shared documents.
 
       Wardrik.Knowledge.put(scope, "acme",
         path: "AGENTS.md",

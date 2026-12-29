@@ -1,14 +1,15 @@
 # WardrikWeb
 
-**A web dashboard for [Wardrik](https://hexdocs.pm/wardrik) agents, in your Phoenix app.**
+**A dashboard for your [Wardrik](https://hexdocs.pm/wardrik) agents, inside your Phoenix app.**
 
-With the dashboard you can:
+You add it to your router with one line, and it uses the users that your app already has. With the
+dashboard you can:
 
-* Chat with your agents.
-* See all your agents and what they are doing.
-* Approve or reject tool calls.
-* Edit an agent's definition and triggers.
-* Run any [WardrikProtocol](https://hexdocs.pm/wardrik_protocol) operation from a form.
+- Chat with your agents.
+- See all your agents and what they are doing.
+- Approve or reject tool calls.
+- Edit an agent's definition and triggers.
+- Run any [WardrikProtocol](https://hexdocs.pm/wardrik_protocol) operation from a form.
 
 ## Pages
 
@@ -202,6 +203,16 @@ When a person clicks a button whose action has an event, the page's process gets
 `{WardrikWeb.Surface, message, data_model}`, with the A2UI `action` message, and the surface's data
 model if the surface sets `sendDataModel`. The timeline sends both to the agent with `agent.ask`,
 and the chat shows the button's `userMessage`.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Add the dashboard to your router | `WardrikWeb.Router` |
+| Decide who can open it | `WardrikWeb.Resolver`, [Who may do what](https://hexdocs.pm/wardrik/access.html) |
+| Turn on more pages | `WardrikWeb.Policies`, `WardrikWeb.Workflows`, `WardrikWeb.Knowledge`, `WardrikWeb.Settings` |
+| Add your own pages | `WardrikWeb.Extension`, `WardrikWeb.Page` |
+| Draw an agent's UI in your own pages | `WardrikWeb.Surface` |
 
 ## Related
 

@@ -17,7 +17,7 @@ end
 
 defmodule Wardrik.Runs.Totals do
   @moduledoc """
-  Totals across an agent's runs.
+  What an agent's runs used and cost, added up.
 
   It's part of a `Wardrik.Runs`. [Talk to agents](https://hexdocs.pm/wardrik/talking.html)
   introduces runs.

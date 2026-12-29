@@ -1,7 +1,7 @@
 defmodule Wardrik.Call do
   @moduledoc """
-  A tool call an agent is running: its `id`, the tool's `name`, `elapsed_ms`, and the ID of the
-  `run` it's part of.
+  A tool call that an agent is running now: its `id`, the tool's `name`, `elapsed_ms`, and the ID
+  of the `run` it's part of.
 
   `Wardrik.Agent.calls/2` returns them. [Talk to agents](https://hexdocs.pm/wardrik/talking.html)
   introduces runs.

@@ -1,10 +1,14 @@
 # WardrikCore
 
-**The agent runtime that [Wardrik](https://hexdocs.pm/wardrik) is built on.**
+**Run agents as processes in your Elixir app.**
 
-WardrikCore runs agents with persistent state, tool call approvals, and middleware for model and tool
-calls. To run agents in an app, start with [Wardrik](https://hexdocs.pm/wardrik), which adds policies,
-budgets, stored secrets and event logs. Use WardrikCore directly when you want only the runtime.
+An agent answers questions, calls your functions as tools and waits for a person when a call needs
+approval. Every model call and tool call runs through your code.
+
+Most apps should start with [Wardrik](https://hexdocs.pm/wardrik), which is built on this package
+and adds users, permissions, policies, budgets, triggers and chat apps: see [Your first
+agent](https://hexdocs.pm/wardrik/getting-started.html). Use WardrikCore alone when you want only
+the agents, and your app does the rest.
 
 ## Install
 
@@ -37,15 +41,17 @@ Supervisor.start_link(children, strategy: :rest_for_one)
 `MemoryStore` loses agents when the node stops. To keep them, see
 [Agent storage](pages/running-agents.md#agent-storage).
 
-## Guides
+## Learn WardrikCore
 
-- [Run agents](pages/running-agents.md): start, control and keep agents.
-- [Tools](pages/tools.md): give an agent tools.
-- [Middleware](pages/middleware.md): wrap every call, or wait for a person.
-- [Who sent a message](pages/principals.md): act for the person who asked.
-- [Credentials](pages/credentials.md): use a person's tokens and your own API keys.
-- [Tracing](pages/tracing.md): spans, attributes and measurements.
-- [Events](pages/events.md): follow an agent from a CLI or a web page.
+Follow these guides in order:
+
+1. [Run agents](pages/running-agents.md) starts an agent, controls it, and keeps it when your app restarts.
+2. [Tools](pages/tools.md) lets an agent call your functions.
+3. [Middleware](pages/middleware.md) runs your code around every call, and can make a call wait for a person.
+4. [Who sent a message](pages/principals.md) lets an agent act for the person who asked.
+5. [Credentials](pages/credentials.md) gives tools a person's tokens and your own API keys.
+6. [Events](pages/events.md) follows an agent from a command line or a web page.
+7. [Tracing](pages/tracing.md) sends what agents do to a tracing service.
 
 The modules you write tools and middleware with are named under `Wardrik`, because every `wardrik_*`
 package uses them: `Wardrik.Tool`, `Wardrik.Capability`, `Wardrik.Context`, `Wardrik.Middleware`,

@@ -1,8 +1,10 @@
 # WardrikBrave
 
-**Web search for [Wardrik](https://hexdocs.pm/wardrik) agents, through Brave's LLM Context API.**
+**Let your [Wardrik](https://hexdocs.pm/wardrik) agents search the web.**
 
-A search returns the relevant passages of each page, not only links.
+An agent gets the tool `web_search`. A search returns the passages of each page that answer the
+query, and not only links, so the model can use them at once. The searches use Brave's LLM Context
+API, so you need an API key from Brave.
 
 ## Install
 
@@ -18,8 +20,8 @@ end
 ## Give an agent web search
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 Set `BRAVE_API_KEY` and `ANTHROPIC_API_KEY`, then start `WardrikBrave` before your runtime:
 
@@ -58,6 +60,14 @@ write a module with the same behaviour and offer it through `Wardrik.Search` und
 - Keys are never saved with the agent's state.
 - If there's no key, the search returns an error that says the key is missing. The tool's description
   says the same. Set `:key_help` to add your own instructions for setting the key.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Understand how agents get tools | [Give the agent a tool](https://hexdocs.pm/wardrik/first-tool.html), [Define agents](https://hexdocs.pm/wardrik/definitions.html) |
+| Use another search provider, or search your own data | [`Wardrik.Search`](https://hexdocs.pm/wardrik_core/Wardrik.Search.html) |
+| Give each customer their own key | [Credentials](https://hexdocs.pm/wardrik/credentials.html) |
 
 ## Related
 

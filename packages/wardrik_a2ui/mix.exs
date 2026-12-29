@@ -13,7 +13,25 @@ defmodule WardrikA2UI.MixProject do
       docs: [
         main: "readme",
         skip_undefined_reference_warnings_on: ["CHANGELOG.md"],
-        extras: ["README.md", "CHANGELOG.md"]
+        extras: ["README.md", "CHANGELOG.md"],
+        groups_for_modules: [
+          "Start here": [
+            WardrikA2UI,
+            WardrikA2UI.Surfaces,
+            WardrikA2UI.Surface,
+            WardrikA2UI.Catalog,
+            WardrikA2UI.Error
+          ],
+          "Draw components": [
+            WardrikA2UI.Expression,
+            WardrikA2UI.Scope,
+            WardrikA2UI.Action,
+            WardrikA2UI.Table,
+            WardrikA2UI.Series,
+            WardrikA2UI.KeyValue
+          ],
+          "How WardrikA2UI works inside": [~r/^/]
+        ]
       ],
       start_permanent: Mix.env() == :prod,
       test_coverage: [ignore_modules: [WardrikA2UI.Schemas]],

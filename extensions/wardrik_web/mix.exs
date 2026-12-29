@@ -11,7 +11,34 @@ defmodule WardrikWeb.MixProject do
       docs: [
         main: "readme",
         skip_undefined_reference_warnings_on: ["CHANGELOG.md"],
-        extras: ["README.md", "CHANGELOG.md"]
+        extras: ["README.md", "CHANGELOG.md"],
+        groups_for_modules: [
+          "Start here": [
+            WardrikWeb,
+            WardrikWeb.Router,
+            WardrikWeb.Resolver,
+            WardrikWeb.Resolver.Request
+          ],
+          "Turn on more pages": [
+            WardrikWeb.Policies,
+            WardrikWeb.Workflows,
+            WardrikWeb.Knowledge,
+            WardrikWeb.Settings,
+            WardrikWeb.Connections,
+            WardrikWeb.Deployment
+          ],
+          "Add your own pages": [
+            WardrikWeb.Extension,
+            WardrikWeb.Page,
+            WardrikWeb.Components,
+            WardrikWeb.Form,
+            WardrikWeb.Follow,
+            WardrikWeb.SectionCard,
+            WardrikWeb.AgentTabs
+          ],
+          "Draw an agent's UI": [WardrikWeb.Surface, WardrikWeb.Catalog, WardrikWeb.Chart],
+          "How WardrikWeb works inside": [~r/^/]
+        ]
       ],
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),

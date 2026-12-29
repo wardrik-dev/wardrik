@@ -1,9 +1,12 @@
 # WardrikSlack
 
-**[Wardrik](https://hexdocs.pm/wardrik) agents in Slack.**
+**Let people talk to your [Wardrik](https://hexdocs.pm/wardrik) agents in Slack.**
 
-Agents answer in threads, and show Approve and Deny buttons before a tool call that they can't make
-alone.
+A person mentions the app in a channel or sends it a direct message, and the agent answers in a
+thread. When an agent needs approval for a call, such as a refund, it asks in the same conversation,
+with Approve and Deny buttons.
+
+To set it up, make a Slack app, and then add the channel to your runtime.
 
 ## Make the Slack app
 
@@ -114,8 +117,8 @@ Then `/invite @Wardrik` into a channel and ask `@Wardrik what time is it?`. Appr
 ## Set up
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 ```elixir
 def deps do
@@ -207,6 +210,16 @@ Replace the `slack` entry in the runtime configuration with this:
 ```
 
 Tokens are sealed in Wardrik's vault, so Wardrik needs `:vault_keys`. See `WardrikSlack.Install`.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Say who each member is in your app | `Wardrik.Chat.Identities`, [Who may do what](https://hexdocs.pm/wardrik/access.html) |
+| Choose the agent that answers | `Wardrik.Chat.Agents`, [Chat apps](https://hexdocs.pm/wardrik/chat.html) |
+| Decide which calls need approval | [Policies](https://hexdocs.pm/wardrik/policies.html), [Approvals](https://hexdocs.pm/wardrik/approvals.html) |
+| Add the app to many workspaces | `WardrikSlack.Install` |
+| Change the Home tab | `WardrikSlack.Home` |
 
 ## Related
 

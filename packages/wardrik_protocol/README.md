@@ -1,10 +1,15 @@
 # WardrikProtocol
 
-**The wire format of [Wardrik](https://hexdocs.pm/wardrik).**
+**The functions that you call agents with, and the description of
+[Wardrik](https://hexdocs.pm/wardrik)'s HTTP API.**
 
-The package holds events as [CloudEvents](https://cloudevents.io), operations as one
-[OpenAPI](https://spec.openapis.org/oas/v3.1.0) document, and typed Elixir functions such as
-`Wardrik.Agent.ask/4`.
+If you use `wardrik`, you already have this package. It holds `Wardrik.Agent`, the module that you
+ask agents questions with, and the other modules that take a `Wardrik.Scope`. New to Wardrik? Start
+with [Your first agent](https://hexdocs.pm/wardrik/getting-started.html).
+
+It also describes the HTTP API as data, for programs that talk to Wardrik in another way: operations
+as one [OpenAPI](https://spec.openapis.org/oas/v3.1.0) document, and events as
+[CloudEvents](https://cloudevents.io).
 
 ## Install
 
@@ -15,6 +20,19 @@ def deps do
   ]
 end
 ```
+
+## Call an operation
+
+Each function takes a scope. Get the scope from the Wardrik runtime in your app:
+
+```elixir
+scope = MyApp.AgentRuntime.as("maria")
+Wardrik.Agent.ask(scope, "agt_1", "Hi", conversation: "C1")
+Wardrik.Agent.approve(scope, agent: "agt_1", interrupt: "call_1", conversation: "C1")
+```
+
+- See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime setup.
+- See `Wardrik.Agent` for parameter conventions and operation reference.
 
 ## Check an event
 
@@ -70,18 +88,15 @@ route
 * Your app chooses its agents' IDs. An ID has 1 to 255 characters, and no control characters. In a route, `{agent}` is
   one URL-encoded segment.
 
-## Call an operation
+## Guides
 
-Each function takes a scope. Get the scope from the Wardrik runtime in your app:
-
-```elixir
-scope = MyApp.AgentRuntime.as("maria")
-Wardrik.Agent.ask(scope, "agt_1", "Hi", conversation: "C1")
-Wardrik.Agent.approve(scope, agent: "agt_1", interrupt: "call_1", conversation: "C1")
-```
-
-- See [Run Wardrik](https://hexdocs.pm/wardrik/running-wardrik.html) for runtime setup.
-- See `Wardrik.Agent` for parameter conventions and operation reference.
+| To | Read |
+| --- | --- |
+| Talk to agents | `Wardrik.Agent`, [Talk to agents](https://hexdocs.pm/wardrik/talking.html) |
+| Approve and deny calls | `Wardrik.Interrupts`, [Approvals](https://hexdocs.pm/wardrik/approvals.html) |
+| Build settings pages for your users | `Wardrik.Policies`, `Wardrik.Servers`, `Wardrik.Secrets`, `Wardrik.Workflows` |
+| Follow what agents do | `Wardrik.Events`, [Events](https://hexdocs.pm/wardrik/events.html) |
+| Call operations by ID | `WardrikProtocol`, [Operations](https://hexdocs.pm/wardrik/operations.html) |
 
 ## Related
 

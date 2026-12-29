@@ -1,7 +1,16 @@
 defmodule WardrikComputer do
   @moduledoc """
-  Gives agents computers. Each piece of work gets a computer of its own, where the agent runs
-  commands, starts an app, checks it and deletes it all when the work is done.
+  Gives agents computers to work on. An agent can run commands, start an app, look at it and share
+  a screenshot, without touching the machine that your own app runs on.
+
+  Each piece of work gets a computer of its own, which starts from a template that you describe,
+  like a CI job that starts from an image. The agent deletes the computer when the work is done.
+  An adapter says where the computers run, such as `WardrikComputer.Sprites` or
+  `WardrikComputer.Kubernetes`.
+
+  Start `WardrikComputer` beside your runtime, and list it as a capability. A capability is a
+  named set of tools that an agent's definition can ask for: see [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html).
 
       children = [
         {WardrikComputer,

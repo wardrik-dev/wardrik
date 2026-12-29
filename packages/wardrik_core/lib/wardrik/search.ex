@@ -1,12 +1,11 @@
 defmodule Wardrik.Search do
   @moduledoc """
-  Gives an agent a tool that searches, with a backend that you choose.
+  Gives agents a search tool over anything that your app can search, such as your product catalog,
+  your help pages or the web.
 
-  It's a `Wardrik.Capability`, so an agent gets it in the same way as your own tools. See
-  [Tools](tools.md).
-
-  A backend is a module that implements this behaviour. It can search anything, such as the web, a
-  product catalog or a wiki:
+  You write a module that searches, and `Wardrik.Search` makes a tool of it that agents can call.
+  If your app already has a function that searches, your module only needs to call it.
+  [Tools](tools.md) introduces tools.
 
       defmodule MyApp.Catalog do
         @behaviour Wardrik.Search
@@ -21,7 +20,8 @@ defmodule Wardrik.Search do
         def check(_context, _opts), do: :ok
       end
 
-  `Wardrik.Search` is a `Wardrik.Capability`. Its options name the tool, and say what it searches:
+  `Wardrik.Search` is a `Wardrik.Capability`, which is a named set of tools. Its options name the
+  tool, and say what it searches:
 
       capabilities: [
         catalog_search:

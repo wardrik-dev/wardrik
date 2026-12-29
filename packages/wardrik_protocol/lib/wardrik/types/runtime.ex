@@ -14,7 +14,7 @@ end
 
 defmodule Wardrik.NodeRuntime do
   @moduledoc """
-  Resource use of one node.
+  The memory and other resources that one node uses.
 
   It's part of a `Wardrik.Runtime`. [Tune the runtime](https://hexdocs.pm/wardrik/tuning.html)
   shows how to change what a node runs.

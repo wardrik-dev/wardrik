@@ -1,7 +1,17 @@
 defmodule WardrikRest do
   @moduledoc """
-  Tools for agents from an HTTP API's description: one tool per operation, with the API's own
-  sign-in and keys.
+  Turns an HTTP API into tools for agents, so that you don't write a tool for each request. You
+  give it the API's description, such as an OpenAPI document, and choose the operations that
+  agents may call.
+
+  Use it for an API that has no MCP server. An operation of the API, such as "run a report",
+  becomes one tool, and the operation's parameters become the tool's arguments. The calls use the
+  API's own sign-in and keys: see [Credentials](https://hexdocs.pm/wardrik/credentials.html).
+
+  Load the API when your app starts, and add it to your runtime as a capability. A capability is a
+  named set of tools that an agent's definition can ask for: see [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html). This example gives an agent reports from
+  Google Analytics:
 
       {:ok, analytics} =
         WardrikRest.API.load(
@@ -34,8 +44,9 @@ defmodule WardrikRest do
     * A tool whose schema is over the API's `:max_schema_bytes` names its deeper types instead
       of listing their fields, and `<api>__describe` gives them.
 
-  Descriptions are read by a `WardrikRest.Reader`. See `WardrikRest.Discovery` and
-  `WardrikRest.API`.
+  A `WardrikRest.Reader` reads the API's description. `WardrikRest.OpenAPI` reads OpenAPI
+  documents, and `WardrikRest.Discovery` reads the format that Google uses. `WardrikRest.API`
+  lists the options.
   """
 
   @behaviour Wardrik.Capability

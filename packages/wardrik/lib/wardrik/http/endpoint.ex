@@ -37,8 +37,11 @@ defmodule Wardrik.HTTP.Endpoint do
   # The moduledoc lists the options from the schema above.
   # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
   @moduledoc """
-  Serves Wardrik's operations over HTTP. Most apps use `Wardrik.HTTP`, which sets `:server` and
-  `:sign_in`:
+  Serves Wardrik's operations over HTTP, so that a browser, a mobile app or a service in another
+  language can talk to your agents.
+
+  Most apps don't use this module directly. They use `Wardrik.HTTP`, which fills in two of the
+  options below: see [HTTP](http.md). Come here for the list of routes and options.
 
       children = [
         MyApp.AgentRuntime,

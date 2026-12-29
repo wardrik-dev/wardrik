@@ -1,9 +1,11 @@
 defmodule Wardrik.NotifyTarget do
   @moduledoc """
-  A place an owner's agents' notices go, never with its secret.
+  Describes a place that agents' notices are sent to, such as a webhook's URL or a room in a chat
+  app. The struct holds the name of the secret that signs the notices, and never its value.
 
-  `Wardrik.NotifyTargets` keeps them. An owner is a user, a team or anything else that your app
-  names: see [Who may do what](https://hexdocs.pm/wardrik/access.html).
+  `Wardrik.NotifyTargets` lists and saves them, and `Wardrik.Notice` describes what is sent. An
+  owner is a user, a team or anything else that your app names: see [Who may do
+  what](https://hexdocs.pm/wardrik/access.html).
 
     * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - what agents' definitions route to.

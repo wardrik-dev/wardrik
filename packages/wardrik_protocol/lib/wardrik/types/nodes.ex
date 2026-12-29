@@ -20,7 +20,7 @@ end
 
 defmodule Wardrik.Node do
   @moduledoc """
-  One of the deployment's nodes: its `name`, and how many `agents` run on it.
+  One node of a deployment. `name` is the node's name, and `agents` is how many agents run on it.
 
   It's part of a `Wardrik.Nodes`. [Tune the runtime](https://hexdocs.pm/wardrik/tuning.html) shows
   how agents spread over nodes.

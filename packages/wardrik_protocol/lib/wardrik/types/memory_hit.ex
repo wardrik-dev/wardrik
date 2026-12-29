@@ -1,6 +1,7 @@
 defmodule Wardrik.MemoryHit do
   @moduledoc """
-  A file in an agent's workspace that answers a memory search, with its best passage.
+  One result of a search in an agent's files: the file, and the passage in it that answers the
+  search best.
 
   `Wardrik.Agent.memory_search/3` returns them. A workspace is an agent's own tree of files: see
   [Agent files](https://hexdocs.pm/wardrik/files.html).

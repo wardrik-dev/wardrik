@@ -1,8 +1,8 @@
 defmodule Wardrik.PolicyEntry do
   @moduledoc """
-  A policy an owner keeps, which agents' definitions name.
+  A policy and its name, with its rules and the agents that use it.
 
-  `Wardrik.Policies` keeps them, and [Policies](https://hexdocs.pm/wardrik/policies.html)
+  `Wardrik.Policies` lists and saves them. [Policies](https://hexdocs.pm/wardrik/policies.html)
   introduces policies.
 
     * `:owner` - your app's name for who keeps it, or `"deployment"`.

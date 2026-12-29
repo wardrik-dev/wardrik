@@ -12,7 +12,20 @@ defmodule WardrikRest.MixProject do
       docs: [
         main: "readme",
         skip_undefined_reference_warnings_on: ["CHANGELOG.md"],
-        extras: ["README.md", "CHANGELOG.md"]
+        extras: ["README.md", "CHANGELOG.md"],
+        groups_for_modules: [
+          "Start here": [WardrikRest, WardrikRest.API],
+          "Kinds of API descriptions": [WardrikRest.OpenAPI, WardrikRest.Discovery],
+          "Read another kind of description": [
+            WardrikRest.Reader,
+            WardrikRest.Spec,
+            WardrikRest.Operation,
+            WardrikRest.Parameter,
+            WardrikRest.Spec.Operation,
+            WardrikRest.Spec.Parameter
+          ],
+          "How WardrikRest works inside": [~r/^/]
+        ]
       ],
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),

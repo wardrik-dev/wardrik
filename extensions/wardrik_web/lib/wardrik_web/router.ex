@@ -1,6 +1,7 @@
 defmodule WardrikWeb.Router do
   @moduledoc """
-  Adds the dashboard to a Phoenix router.
+  Adds the dashboard to your Phoenix router. This is the first module to use: with this route and
+  a `WardrikWeb.Resolver`, the dashboard works.
 
       import WardrikWeb.Router
 

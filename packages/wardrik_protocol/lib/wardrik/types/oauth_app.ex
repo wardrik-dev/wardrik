@@ -1,9 +1,10 @@
 defmodule Wardrik.OAuthApp do
   @moduledoc """
-  An OAuth app an owner keeps, never with its client secret.
+  Describes an OAuth app that people sign in with to connect an account. The struct holds the name
+  of the app's client secret, and never its value.
 
-  `Wardrik.Providers` keeps them. [Credentials](https://hexdocs.pm/wardrik/credentials.html)
-  introduces sign-in.
+  `Wardrik.Providers` lists and saves them.
+  [Credentials](https://hexdocs.pm/wardrik/credentials.html) introduces sign-in.
 
     * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - the account it grants.

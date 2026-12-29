@@ -36,7 +36,14 @@ defmodule WardrikDiscord do
   # The moduledoc lists the options from the schema above.
   # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
   @moduledoc """
-  Discord for Wardrik. Agents answer in threads, and ask there with Approve and Deny buttons.
+  Lets people talk to your agents in Discord. A person mentions the bot in a channel and the agent
+  answers in a thread, or they send the bot a direct message. When an agent needs approval for a
+  call, it asks in the same conversation, with Approve and Deny buttons.
+
+  The channel goes in the `:channels` option of your runtime. `:identities` names the module that
+  says which user of your app a member is, so that your authorizer can check what they may do: see
+  `Wardrik.Chat.Identities`. [Chat apps](https://hexdocs.pm/wardrik/chat.html) goes through the
+  setup.
 
       config :my_app, MyApp.AgentRuntime,
         channels: [

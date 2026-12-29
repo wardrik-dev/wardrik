@@ -1,9 +1,12 @@
 # reach:disable-for-this-file behaviour_candidate -- park reasons share Wardrik.Format's callbacks
 defmodule WardrikCore.Retry do
   @moduledoc """
-  Retries model calls and tool calls that a retry may fix.
+  Tries a model call or a tool call again when it failed for a reason that may pass, such as a
+  timeout or a rate limit.
 
-  It's a `Wardrik.Middleware`. [Middleware](middleware.md) shows how to add one to an agent.
+  Every agent retries unless you change it, so you need this page only to change how often and how
+  long. It works like the retries of a background job: each wait is twice as long as the one
+  before. It's a `Wardrik.Middleware`, and the option `:retries` sets it:
 
       WardrikCore.start_agent(
         agent_id: "triage",

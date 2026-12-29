@@ -1,12 +1,10 @@
 defmodule WardrikWeb.Resolver do
   @moduledoc """
-  A resolver decides who can use the dashboard.
+  Decides who can open the dashboard, and which user of your app they are.
 
-  It returns the `Wardrik.Scope` that a signed-in person acts in. It can read the session and the
-  assigns set by your `:on_mount` hooks. Return an error to refuse access.
-
-  The dashboard calls the resolver each time a page loads. When you remove someone's access, they
-  lose the dashboard the next time their browser reconnects.
+  It does the job of the plug that loads `current_user` and sends everyone else to the sign-in
+  page. The dashboard gives your module the session and the assigns that your `:on_mount` hooks
+  set. Your module returns the `Wardrik.Scope` of the signed-in user, or an error to refuse them:
 
       defmodule MyAppWeb.WardrikResolver do
         @behaviour WardrikWeb.Resolver
@@ -19,7 +17,11 @@ defmodule WardrikWeb.Resolver do
           do: {:error, Wardrik.Error.new(:unauthorized, "Sign in first.")}
       end
 
-  Wardrik's authorizer checks each action the person takes. See `Wardrik.Authorizer`.
+  The resolver decides only who the person is. Your `Wardrik.Authorizer` checks each action that
+  they take on the dashboard: see [Who may do what](https://hexdocs.pm/wardrik/access.html).
+
+  The dashboard calls the resolver each time a page loads. When you remove someone's access, they
+  lose the dashboard the next time their browser reconnects.
   """
 
   defmodule Request do

@@ -1,9 +1,10 @@
 # WardrikRest
 
-**Tools for [Wardrik](https://hexdocs.pm/wardrik) agents from an HTTP API's description.**
+**Turn an HTTP API into tools for your [Wardrik](https://hexdocs.pm/wardrik) agents.**
 
-Each operation of the API becomes one tool, with the API's own sign-in and keys. Use WardrikRest for an
-API that has no MCP server, or whose MCP server falls short.
+You give WardrikRest the API's description, such as an OpenAPI document, and choose the operations
+that agents may call. Each operation becomes one tool, with the API's own sign-in and keys. Use it
+for an API that has no MCP server, or whose MCP server falls short.
 
 ## Install
 
@@ -19,8 +20,8 @@ end
 ## Give an agent an API
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 Load the API's description, and offer the API by name:
 
@@ -82,6 +83,16 @@ A source is a reader and what it reads, such as `{WardrikRest.Discovery, url: ur
 - Other formats: a module with the `WardrikRest.Reader` behaviour, whose `read/1` returns a
   `WardrikRest.Spec`. Its schemas refer to the spec's `types` by name, and tools are fitted from
   them.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| See every option of an API | `WardrikRest.API` |
+| Read OpenAPI or Google Discovery documents | `WardrikRest.OpenAPI`, `WardrikRest.Discovery` |
+| Call the API as the user who asked | [Credentials](https://hexdocs.pm/wardrik/credentials.html) |
+| Decide which calls need approval | [Policies](https://hexdocs.pm/wardrik/policies.html) |
+| Read another kind of description | `WardrikRest.Reader` |
 
 ## Related
 

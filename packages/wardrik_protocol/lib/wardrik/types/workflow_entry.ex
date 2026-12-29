@@ -1,9 +1,9 @@
 defmodule Wardrik.WorkflowEntry do
   @moduledoc """
-  A workflow an owner keeps.
+  A workflow and its name, with its jobs and who saved it.
 
-  `Wardrik.Workflows` keeps them, and [Run workflows](https://hexdocs.pm/wardrik/workflows.html)
-  introduces workflows.
+  `Wardrik.Workflows` lists and saves them. [Run
+  workflows](https://hexdocs.pm/wardrik/workflows.html) introduces workflows.
 
     * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - the name that `Wardrik.Workflows.run/2` takes.

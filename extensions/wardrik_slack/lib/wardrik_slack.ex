@@ -41,7 +41,14 @@ defmodule WardrikSlack do
   # The moduledoc lists the options from the schema above.
   # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
   @moduledoc """
-  Slack for Wardrik. Agents answer in threads, and ask there with Approve and Deny buttons.
+  Lets people talk to your agents in Slack. A person mentions the app in a channel or sends it a
+  direct message, and the agent answers in a thread. When an agent needs approval for a call, it
+  asks in the same conversation, with Approve and Deny buttons.
+
+  The channel goes in the `:channels` option of your runtime. `:identities` names the module that
+  says which user of your app a member is, so that your authorizer can check what they may do: see
+  `Wardrik.Chat.Identities`. [Chat apps](https://hexdocs.pm/wardrik/chat.html) goes through the
+  setup.
 
       config :my_app, MyApp.AgentRuntime,
         channels: [

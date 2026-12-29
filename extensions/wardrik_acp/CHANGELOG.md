@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The documentation says what the package is for and how it relates to a web app, and the README lists what
+  to read next.
+
 ## 0.1.2 (2026-12-28)
 
 - The package description and the `:harnesses` and `:checkouts` option docs read more plainly.
