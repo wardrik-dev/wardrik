@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `wardrik doctor` and the dashboard's checks say how much room is left on the disk that holds the
+  disk store. They warn when 80% of the disk is in use, and fail when 95% is.
 - `services` in `config.yaml` names HTTP services that answer tools for every agent. `services.web_search`
   answers `web_search`, so agents can search with any provider. People can also save `services` on the
   dashboard's Settings page, with `wardrik config save` or over HTTP. See

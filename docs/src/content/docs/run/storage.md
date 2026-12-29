@@ -107,4 +107,10 @@ still waits after the move.
 
 - `wardrik doctor` checks that the Postgres host or the S3 endpoint is reachable. It doesn't
   authenticate.
+- With the store on disk, `wardrik doctor` says how much room the disk has left. It warns when 80% of
+  the disk is in use, and fails when 95% is.
+- When the disk is full, requests that write return `500`, and the daemon can stop. Free some space,
+  and then start the daemon if it stopped. The daemon opens the store again with its agents. Don't
+  delete the data directory, even if the log says to wipe it: the store logs that message when it
+  can't read its files on a full disk.
 - `WARDRIK_DATA_DIR` sets the disk store's path.
