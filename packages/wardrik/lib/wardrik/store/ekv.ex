@@ -34,7 +34,7 @@ defmodule Wardrik.Store.EKV do
     * `:data_dir` - required. The directory that EKV keeps its files in.
     * `:cluster_size` - `1` unless set.
     * `:shards` - how many databases EKV divides the keys between. `Wardrik.Store.EKV.Shards` finds
-      the count unless set, and a new store has 4.
+      the count unless set, and a new store has 8.
     * `:wal_size_limit` - the size in bytes above which `Wardrik.Store.EKV.Checkpointer` starts a
       shard's write-ahead log again, 64 MB unless set.
 
