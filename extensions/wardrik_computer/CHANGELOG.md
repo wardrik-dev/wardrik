@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.8 (2026-12-29)
+
+- The documentation starts with what the package does, without a notice about incomplete examples.
+
 ## 0.1.7 (2026-12-28)
 
 - Option docs, tool descriptions and the README read more plainly.

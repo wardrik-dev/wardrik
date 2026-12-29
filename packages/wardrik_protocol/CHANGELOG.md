@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.28 (2026-12-29)
+
 - Each module's page says what the module is part of, and links to the guide that introduces it.
 
 ## 0.1.27 (2026-12-28)

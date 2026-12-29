@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.5 (2026-12-29)
+
+- No changes to the SDK. This version is released together with wardrik_protocol 0.1.28.
+
 ## 0.1.4 (2026-12-28)
 
 - `workflows_secrets`, which says whether each secret that a workflow reads is found.

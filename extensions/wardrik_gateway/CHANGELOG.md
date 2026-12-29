@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.5 (2026-12-29)
+
+- The documentation starts with what the package does, without a notice about incomplete examples.
+
 ## 0.1.4 (2026-12-28)
 
 - Calls that wait for a full provider or model no longer slow the gateway down, so replies wait their

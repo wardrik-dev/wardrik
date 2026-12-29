@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.4 (2026-12-29)
+
+- The documentation starts with what the package does, without a notice about incomplete examples.
+
 ## 0.1.3 (2026-12-28)
 
 - `WardrikBrave` implements `Wardrik.Search`. `{WardrikBrave, brave: MyApp.Brave}` works as before.

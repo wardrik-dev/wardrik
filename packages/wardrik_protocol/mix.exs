@@ -4,7 +4,7 @@ defmodule WardrikProtocol.MixProject do
   def project do
     [
       app: :wardrik_protocol,
-      version: "0.1.27",
+      version: "0.1.28",
       elixir: "~> 1.20",
       description:
         "What Wardrik sends and takes: CloudEvents for its events and OpenAPI for its operations.",

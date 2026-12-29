@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.36 (2026-12-29)
+
 - `Wardrik.Authorizer.AllowAll` allows every operation, and `Wardrik.Resolver.Nobody` assigns no
   agent to a user. Use them to try Wardrik before you write your own authorizer and resolver. Both
   options are still required.

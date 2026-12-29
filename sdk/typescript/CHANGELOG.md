@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.38 (2026-12-29)
+
+- The comments in the types describe the client and its events in plainer sentences.
+
 ## 0.1.37 (2026-12-29)
 
 - A chat app that a client saves with `channels.put` can have `member_groups`, the groups that its members are in.

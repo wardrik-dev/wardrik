@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.6 (2026-12-29)
+
+- The documentation starts with what the package does, without a notice about incomplete examples.
+
 ## 0.1.5 (2026-12-28)
 
 - A call that asks for a phrase shows a box for it above the note box. Approve sends the phrase, and
