@@ -162,6 +162,7 @@ __all__ = [
     "ConfigInputModelsGatewayLimitsValue",
     "ConfigInputModelsOptions",
     "ConfigInputOrgsValue",
+    "ConfigInputServicesValue",
     "ConfigInputSprites",
     "ConfigInputWorkspace",
     "ConfigInputWorkspaceSharedValue",
@@ -4702,6 +4703,14 @@ class ConfigInputSprites(TypedDict):
     """Where the Sprites API is. https://api.sprites.dev unless set."""
 
 
+class ConfigInputServicesValue(TypedDict):
+    url: str
+    """The service's address."""
+
+    bearer_token: str
+    """The name of the deployment's secret that holds the service's bearer token, sealed for api_key. It isn't the token."""
+
+
 class ConfigInputMedia1(TypedDict):
     """An S3 bucket. Its access key is the deployment's secrets MEDIA_ACCESS_KEY_ID and MEDIA_SECRET_ACCESS_KEY."""
 
@@ -4805,6 +4814,9 @@ class ConfigInput(TypedDict):
 
     sprites: NotRequired[ConfigInputSprites]
     """Sprites, which computers run on."""
+
+    services: NotRequired[dict[str, ConfigInputServicesValue]]
+    """HTTP services that answer tools for every agent, by the name of the tool."""
 
     media: NotRequired[ConfigInputMedia1 | ConfigInputMediaUrl]
     """Where the images and videos that agents share from their computers are kept. Anyone with a file's link can open it. Agents can't share files unless it's set."""

@@ -111,7 +111,7 @@ defmodule WardrikDaemon.Doctor do
     req_options = req_options(opts)
     instance = Keyword.get(opts, :wardrik, WardrikDaemon.Doctor)
 
-    [storage(config, dirs), vault(config, dirs, env), brave(config, opts)] ++
+    [storage(config, dirs), vault(config, dirs, env), search(config, opts)] ++
       check_broker(config.wardrik[:broker]) ++
       Enum.map(config.mcp, &WardrikDaemon.Doctor.MCP.check(&1, req_options)) ++
       WardrikDaemon.Doctor.Workers.check(config.workers, dirs, opts) ++
@@ -339,6 +339,27 @@ defmodule WardrikDaemon.Doctor do
       {:error, why} -> {:fail, "storage", "#{where} doesn't answer: #{why}"}
     end
   end
+
+  defp search(%Config{services: %{web_search: service}}, opts) do
+    case Keyword.fetch(opts, :held) do
+      {:ok, held} ->
+        check_service_token(service.bearer_token, service.bearer_token in held)
+
+      :error ->
+        {:warn, "web_search",
+         "this check can't see whether the vault holds #{service.bearer_token}. The dashboard's Health page can"}
+    end
+  end
+
+  defp search(config, opts), do: brave(config, opts)
+
+  defp check_service_token(_name, true),
+    do: {:ok, "web_search", "web_search has a service and its token"}
+
+  defp check_service_token(name, false),
+    do:
+      {:warn, "web_search",
+       "web_search's service has no token. Seal it with wardrik vault put #{name} --for api_key"}
 
   defp brave(%Config{brave: nil}, opts) do
     case Keyword.fetch(opts, :held) do

@@ -6,7 +6,8 @@ defmodule WardrikDaemon.Capabilities do
 
     * `run_lua` - Lua in a sandbox that calls the agent's other tools and runs scripts from its
       files. See `WardrikLua` and `WardrikDaemon.LuaLibrary`.
-    * `web_search` - Brave search. Needs `brave.api_key`. See `WardrikBrave`.
+    * `web_search` - searches the web with the service that `services.web_search` names, or with Brave. See
+      `WardrikDaemon.SearchService` and `WardrikBrave`.
     * `deep_research` - researches a topic with subagents. See `WardrikResearch`.
     * `agent_create` - makes a worker for whoever the agent works for. See
       `WardrikDaemon.CreateAgent`.
@@ -20,22 +21,39 @@ defmodule WardrikDaemon.Capabilities do
   `WardrikDaemon.Harnesses` and `WardrikDaemon.Computers`.
   """
 
+  @web_search """
+  Search the web and get back the passages that bear on your query from the pages found, ready to read, not a list of links.
+
+  Use it for anything you'd otherwise guess at: current facts, real companies and their prices, numbers, recent events, anything after your training. Prefer one specific query per thing you need over one broad query covering several.
+
+  Answers each source's URL, title, passages, and the page's date where it's known. No results means nothing relevant was found, not that the search failed.
+  """
+
   @doc """
   Returns the tools by name, in the shape that Wardrik's `:capabilities` option takes. `daemon`
   is the map the dashboard and HTTP API read: `:wardrik`, `:store`, `:orgs`, `:config`, `:dirs`,
   `:env` and `:web`.
   """
   @spec all(map()) :: keyword()
-  def all(%{wardrik: wardrik, store: store} = daemon),
+  def all(%{wardrik: wardrik, store: store, config: config} = daemon),
     do: [
       run_lua: {WardrikLua, library: {WardrikDaemon.LuaLibrary, []}},
-      web_search: {WardrikBrave, brave: brave(wardrik)},
+      web_search:
+        {Wardrik.Search,
+         name: "web_search",
+         description: @web_search,
+         backend: choose_backend(config.services, wardrik)},
       deep_research: WardrikResearch,
       agent_create: {WardrikDaemon.CreateAgent, wardrik: wardrik, store: store},
       org_agent_create: {WardrikDaemon.CreateAgent, wardrik: wardrik, store: store, for: :org},
       settings: {WardrikDaemon.SettingsTools, daemon: daemon},
       help: {WardrikDaemon.HelpTools, daemon: daemon}
     ]
+
+  defp choose_backend(%{web_search: service}, wardrik),
+    do: {WardrikDaemon.SearchService, wardrik: wardrik, service: service}
+
+  defp choose_backend(_services, wardrik), do: {WardrikBrave, brave: brave(wardrik)}
 
   @doc "Says how to give `web_search` a key, for its description and its error while it has none."
   @spec brave_help() :: String.t()

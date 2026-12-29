@@ -30,6 +30,22 @@ package's API in a way that needs you to act. When a release does:
 Removing or renaming an HTTP route, an API field, a CLI command or a configuration key is a breaking
 change. Adding one isn't.
 
+## Deprecated
+
+Everything in this table still works. The release in the last column removes it, so change your code
+before you install that release.
+
+| Package | Deprecated | Use instead | Since | Removed in |
+| --- | --- | --- | --- | --- |
+| `wardrik_brave` | `WardrikBrave.WebSearch` | `WardrikBrave.tools/2`, or `Wardrik.Search` with `WardrikBrave` as its backend | 0.1.3 | 0.2.0 |
+| `wardrik_protocol` | the `offer/2` callback of `Wardrik.Server`, and the adapter for it in `wardrik` | `offer/1` | 0.1.25 | 0.2.0 |
+| `wardrik` | a `Wardrik.HTTP.Authenticator` without `name_principal/2` | `use Wardrik.HTTP.Authenticator`, or define `name_principal/2` | 0.1.29 | 0.2.0 |
+| `wardrik_web` | a `WardrikWeb.Workflows` module without `base_url/2` | define `base_url/2` | 0.1.30 | 0.2.0 |
+
+A change that deprecates something adds a row here and a **Deprecated:** line to the package's
+changelog. The change that sets a package's version to the one in the last column also removes what the
+row names, deletes the row, and adds a **Breaking:** line to the changelog.
+
 ## Changelogs
 
 Each Elixir package and each SDK has its own version and its own `CHANGELOG.md`. A release

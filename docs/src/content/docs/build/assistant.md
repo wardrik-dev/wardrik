@@ -178,8 +178,8 @@ triggers:
   definitions aren't sent with every model call. See
   [Servers with many tools](/build/mcp/#servers-with-many-tools).
 - `web_search` needs a Brave Search API key, sealed with
-  `wardrik vault put BRAVE_API_KEY --for api_key`. Without the key, the assistant explains how to
-  add one.
+  `wardrik vault put BRAVE_API_KEY --for api_key`, or [a search service](/build/web-search/) of your
+  own. Without either, the assistant explains how to add a key.
 
 `init` also binds the assistant to two built-in roles. `workers` lets it act on the org's agents
 and settings, and `maintainer` lets it run the deployment. Both let it list secrets by name:

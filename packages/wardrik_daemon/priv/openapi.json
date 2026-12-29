@@ -2508,6 +2508,35 @@
               }
             }
           },
+          "services": {
+            "type": "object",
+            "description": "HTTP services that answer tools for every agent, by the name of the tool.",
+            "propertyNames": {
+              "enum": [
+                "web_search"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "bearer_token"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https?://",
+                  "description": "The service's address."
+                },
+                "bearer_token": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9_]*$",
+                  "description": "The name of the deployment's secret that holds the service's bearer token, sealed for api_key. It isn't the token."
+                }
+              }
+            }
+          },
           "media": {
             "description": "Where the images and videos that agents share from their computers are kept. Anyone with a file's link can open it. Agents can't share files unless it's set.",
             "oneOf": [

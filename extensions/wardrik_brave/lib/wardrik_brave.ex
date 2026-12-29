@@ -21,6 +21,15 @@ defmodule WardrikBrave do
     * Without a process, give the options inline: `{WardrikBrave, []}`.
     * The tool is `open_world`: anyone could have written the pages it finds.
 
+  `WardrikBrave` is also a `Wardrik.Search` backend. To give the tool a description of your own, or to
+  swap Brave for another provider later, offer it through `Wardrik.Search`:
+
+      web_search:
+        {Wardrik.Search,
+         name: "web_search",
+         description: "Search the web for news about our market.",
+         backend: {WardrikBrave, brave: MyApp.Brave}}
+
   ## Options
 
   Given to `start_link/1`, or inline in place of `:brave`:
@@ -33,8 +42,19 @@ defmodule WardrikBrave do
   """
 
   @behaviour Wardrik.Capability
+  @behaviour Wardrik.Search
 
   use GenServer
+
+  alias WardrikBrave.Client
+
+  @description """
+  Search the web and get back the passages that bear on your query from the pages found, ready to read, not a list of links.
+
+  Use it for anything you'd otherwise guess at: current facts, real companies and their prices, numbers, recent events, anything after your training. Prefer one specific query per thing you need over one broad query covering several.
+
+  Answers each source's URL, title, passages, and the page's date where it's known. No results means nothing relevant was found, not that the search failed.
+  """
 
   @settings [
     api_key: nil,
@@ -53,8 +73,38 @@ defmodule WardrikBrave do
 
   @impl Wardrik.Capability
   def tools(context, opts) do
-    source = source(opts)
-    [WardrikBrave.WebSearch.tool(source, context)]
+    Wardrik.Search.tools(context,
+      name: "web_search",
+      description: @description,
+      backend: {__MODULE__, opts}
+    )
+  end
+
+  @impl Wardrik.Search
+  def search(request, opts) do
+    opts
+    |> source()
+    |> read_settings(request.context)
+    |> Client.search(request)
+  end
+
+  @impl Wardrik.Search
+  def check(context, opts) do
+    opts
+    |> source()
+    |> read_settings(context)
+    |> Client.check()
+  end
+
+  defp read_settings(source, nil), do: settings(source)
+
+  defp read_settings(source, context) do
+    settings = settings(source)
+
+    case Wardrik.Keys.fetch(context, "BRAVE_API_KEY") do
+      {:ok, key} -> %{settings | api_key: key}
+      {:error, _none} -> settings
+    end
   end
 
   defp source(opts) do

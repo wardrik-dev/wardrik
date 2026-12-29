@@ -44,6 +44,13 @@ scope = MyApp.AgentRuntime.as("maria")
 Wardrik.Agent.reply(scope, agent, "What changed in the latest Elixir release?")
 ```
 
+## Swap the provider
+
+`WardrikBrave` implements the `Wardrik.Search` behaviour from
+[WardrikCore](https://hexdocs.pm/wardrik_core/Wardrik.Search.html). To search with another provider,
+write a module with the same behaviour and offer it through `Wardrik.Search` under the name
+`web_search`. Agents and policies that name `web_search` don't change.
+
 ## Keys
 
 - Each search uses `BRAVE_API_KEY` from the agent's `Wardrik.Keys` first, then `:api_key`.

@@ -22,6 +22,8 @@
       "Wardrik.Resume",
       "Wardrik.Runner",
       "Wardrik.Runner.*",
+      "Wardrik.Search",
+      "Wardrik.Search.Request",
       "Wardrik.Tool",
       "Wardrik.Tool.Answer",
       "Wardrik.Tool.Challenge",

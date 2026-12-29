@@ -40,7 +40,8 @@ defmodule WardrikDaemon.LuaLibraryTest do
   end
 
   defp run_lua(args, opts) do
-    {module, run_opts} = WardrikDaemon.Capabilities.all(%{wardrik: nil, store: nil})[:run_lua]
+    daemon = %{wardrik: nil, store: nil, config: %{services: %{}}}
+    {module, run_opts} = WardrikDaemon.Capabilities.all(daemon)[:run_lua]
     [run_lua] = module.tools(nil, run_opts)
 
     context =

@@ -290,6 +290,85 @@ defmodule WardrikDaemon.ConfigEditorTest do
     refute Enum.any?(missing, &(&1["name"] == "MEDIA_TOKEN"))
   end
 
+  test "saves the service that answers web_search, and searches with its token", context do
+    plug = fn conn, test ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test, {:searched, Plug.Conn.get_req_header(conn, "authorization"), JSON.decode!(body)})
+
+      {status, answer} =
+        case JSON.decode!(body) do
+          %{"query" => "refused"} -> {402, %{"error" => "This month's searches are used up."}}
+          %{"query" => "busy"} -> {429, %{}}
+          _search -> {200, %{"results" => [%{"url" => "https://a.test"}]}}
+        end
+
+      conn
+      |> Plug.Conn.put_resp_content_type("application/json")
+      |> Plug.Conn.send_resp(status, JSON.encode!(answer))
+    end
+
+    service =
+      start_supervised!(
+        {Bandit, plug: {plug, self()}, ip: :loopback, port: 0, startup_log: false}
+      )
+
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(service)
+    search = %{"url" => "http://127.0.0.1:#{port}/search", "bearer_token" => "SEARCH_TOKEN"}
+    settings = %{"services" => %{"web_search" => search}}
+
+    assert {:error, "invalid_request", _why} =
+             Client.run(context.client, "config.save", %{"services" => %{"auth" => search}})
+
+    capture_log(fn ->
+      assert {:ok, %{"saved" => ^settings}} = Client.run(context.client, "config.save", settings)
+      await_restart(context)
+    end)
+
+    {:ok, %{"missing" => missing}} = Client.run(context.client, "health.check", %{})
+    assert %{"restart" => false} = Enum.find(missing, &(&1["name"] == "SEARCH_TOKEN"))
+    refute Enum.any?(missing, &(&1["name"] == "BRAVE_API_KEY"))
+
+    {Wardrik.Search, opts} =
+      Wardrik.Instance.fetch!(context.wardrik).capabilities["web_search"]
+
+    context_of_call = Wardrik.Context.new(agent_id: "acme/scout")
+    [tool] = Wardrik.Search.tools(context_of_call, opts)
+
+    assert {:error, "This search has no token yet." <> _how} =
+             tool.run.(%{query: "elixir"}, context_of_call)
+
+    assert {:ok, _saved} =
+             Client.run(context.client, "secrets.put", %{
+               "owner" => "deployment",
+               "name" => "SEARCH_TOKEN",
+               "purpose" => "api_key",
+               "value" => "sealed"
+             })
+
+    assert {:ok, %{"count" => 1, "results" => [%{"url" => "https://a.test"}]}} =
+             tool.run.(
+               %{query: "elixir", published_between: "2025-01-01to2025-06-30"},
+               context_of_call
+             )
+
+    assert_receive {:searched, ["Bearer sealed"], body}
+
+    assert body == %{
+             "query" => "elixir",
+             "count" => 10,
+             "max_tokens" => 4096,
+             "published_from" => "2025-01-01",
+             "published_to" => "2025-06-30"
+           }
+
+    assert {:error, "This month's searches are used up."} =
+             tool.run.(%{query: "refused"}, context_of_call)
+
+    assert_raise WardrikDaemon.SearchService.Unavailable, fn ->
+      tool.run.(%{query: "busy"}, context_of_call)
+    end
+  end
+
   test "saves where events are posted, and signs them with the secret that's sealed", context do
     plug = fn conn, test ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)

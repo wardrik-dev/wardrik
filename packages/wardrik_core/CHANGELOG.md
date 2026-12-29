@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `Wardrik.Search`: a behaviour for searching anything, such as the web or a product catalog, and a
+  capability that gives agents a search tool with the backend that you choose.
+
 ## 0.1.17 (2026-12-28)
 
 - New `Wardrik.Tool.Challenge`: a tool's request that a person type a phrase to confirm its call,

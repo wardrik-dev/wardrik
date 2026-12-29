@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Settings page shows and saves `services`, the HTTP services that answer tools for every agent.
+
 ## 0.1.33 (2026-12-28)
 
 - A new install compiles again. `wardrik_web` now requires `mdex_core` 0.2, because `mdex_native`

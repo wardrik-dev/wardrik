@@ -1,0 +1,296 @@
+---
+title: Give agents web search
+description: "Turn on web_search with a Brave Search API key, or answer it with an HTTP service of your own that uses any search provider."
+sidebar:
+  order: 5
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+An agent that lists `web_search` in its `tools` can search the web:
+
+```yaml title="~/.config/wardrik/agents/scout.md"
+---
+tools: [web_search]
+---
+You answer questions with what you find on the web, and link to each source.
+```
+
+Something has to answer the searches. You can use a Brave Search API key, or an HTTP service of your
+own.
+
+| | Brave Search API key | Your own service |
+| --- | --- | --- |
+| Set up | seal one secret | run a service, and name it in `services.web_search` |
+| Search provider | Brave | any |
+| Who holds the provider's key | the deployment | your service |
+| Limits for each team or month | those of your Brave plan | any that your service sets |
+
+## Use a Brave Search API key
+
+Seal the key for the deployment. The next search uses it:
+
+```sh
+wardrik vault put BRAVE_API_KEY --for api_key
+```
+
+To give one organization a key of its own, add `--org acme`.
+
+## Use your own service
+
+Wardrik calls the service over HTTP. It doesn't start the service, so you run it wherever you run your
+other services.
+
+### Write the service
+
+The service gets each search in a `POST` request, and answers with the pages that it found. This one
+searches Wikipedia, so that you can try it without an account. To use another provider, change
+the `search` function.
+
+<Tabs syncKey="language">
+<TabItem label="TypeScript">
+
+```ts title="search.mts"
+import { timingSafeEqual } from "node:crypto";
+import { createServer } from "node:http";
+import { json } from "node:stream/consumers";
+
+type Search = { query: string; count?: number };
+type Found = { title: string; snippet: string; timestamp: string };
+
+const { SEARCH_TOKEN } = process.env;
+if (!SEARCH_TOKEN) throw new Error("Set SEARCH_TOKEN.");
+const expected = Buffer.from(`Bearer ${SEARCH_TOKEN}`);
+
+function isAllowed(header = "") {
+  const given = Buffer.from(header);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+async function search({ query, count = 10 }: Search) {
+  const url = new URL("https://en.wikipedia.org/w/api.php");
+  url.search = new URLSearchParams({
+    action: "query", list: "search", format: "json", formatversion: "2",
+    srsearch: query, srlimit: String(count),
+  }).toString();
+
+  const answer = await fetch(url, { headers: { "user-agent": "acme-search/1.0" } });
+  if (!answer.ok) throw new Error(`Wikipedia answered ${answer.status}.`);
+  const { query: { search: found } } = (await answer.json()) as { query: { search: Found[] } };
+
+  return found.map(({ title, snippet, timestamp }) => ({
+    url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+    title,
+    snippets: [snippet.replace(/<[^>]+>/g, "")],
+    age: timestamp.slice(0, 10),
+  }));
+}
+
+createServer(async (request, response) => {
+  const send = (status: number, body: object) =>
+    response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+
+  if (!isAllowed(request.headers.authorization)) return send(401, { error: "Wrong token." });
+
+  try {
+    send(200, { results: await search((await json(request)) as Search) });
+  } catch (error) {
+    console.error(error);
+    send(502, { error: "The search failed." });
+  }
+}).listen(8080);
+```
+
+```sh
+SEARCH_TOKEN=... node search.mts
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python title="search.py"
+import hmac
+import json
+import os
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import quote, urlencode
+from urllib.request import Request, urlopen
+
+EXPECTED = f"Bearer {os.environ['SEARCH_TOKEN']}".encode()
+
+
+def search(query: str, count: int = 10, **_filters) -> list[dict]:
+    params = urlencode({
+        "action": "query", "list": "search", "format": "json", "formatversion": 2,
+        "srsearch": query, "srlimit": count,
+    })
+    request = Request(
+        f"https://en.wikipedia.org/w/api.php?{params}",
+        headers={"user-agent": "acme-search/1.0"},
+    )
+    with urlopen(request, timeout=20) as answer:
+        found = json.load(answer)["query"]["search"]
+
+    return [
+        {
+            "url": "https://en.wikipedia.org/wiki/" + quote(page["title"].replace(" ", "_")),
+            "title": page["title"],
+            "snippets": [re.sub(r"<[^>]+>", "", page["snippet"])],
+            "age": page["timestamp"][:10],
+        }
+        for page in found
+    ]
+
+
+class Search(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        body = self.rfile.read(int(self.headers["content-length"]))
+        given = self.headers.get("authorization", "").encode()
+        if not hmac.compare_digest(given, EXPECTED):
+            return self.answer(401, {"error": "Wrong token."})
+        try:
+            results = search(**json.loads(body))
+        except (OSError, KeyError) as error:
+            self.log_error("%r", error)
+            return self.answer(502, {"error": "The search failed."})
+        self.answer(200, {"results": results})
+
+    def answer(self, status: int, body: dict) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+ThreadingHTTPServer(("", 8080), Search).serve_forever()
+```
+
+```sh
+SEARCH_TOKEN=... python search.py
+```
+
+</TabItem>
+<TabItem label="Ruby">
+
+```sh
+gem install rack rackup puma
+```
+
+```ruby title="search.ru"
+require "erb"
+require "json"
+require "net/http"
+require "rack"
+
+EXPECTED = "Bearer #{ENV.fetch("SEARCH_TOKEN")}"
+
+answer = ->(status, body) { [status, {"content-type" => "application/json"}, [JSON.generate(body)]] }
+
+search = lambda do |asked|
+  uri = URI("https://en.wikipedia.org/w/api.php")
+  uri.query = URI.encode_www_form(action: "query", list: "search", format: "json", formatversion: 2,
+    srsearch: asked["query"], srlimit: asked.fetch("count", 10))
+  found = Net::HTTP.get_response(uri, {"user-agent" => "acme-search/1.0"})
+  found.value
+
+  JSON.parse(found.body).fetch("query").fetch("search").map do |page|
+    {
+      url: "https://en.wikipedia.org/wiki/#{ERB::Util.url_encode(page["title"].tr(" ", "_"))}",
+      title: page["title"],
+      snippets: [page["snippet"].gsub(/<[^>]+>/, "")],
+      age: page["timestamp"][0, 10]
+    }
+  end
+end
+
+run lambda { |env|
+  request = Rack::Request.new(env)
+  return answer.call(401, {error: "Wrong token."}) unless Rack::Utils.secure_compare(request.get_header("HTTP_AUTHORIZATION").to_s, EXPECTED)
+
+  begin
+    answer.call(200, {results: search.call(JSON.parse(request.body.read))})
+  rescue Net::ProtocolError, SystemCallError, SocketError, KeyError => error
+    warn error.message
+    answer.call(502, {error: "The search failed."})
+  end
+}
+```
+
+```sh
+SEARCH_TOKEN=... rackup -p 8080 search.ru
+```
+
+</TabItem>
+</Tabs>
+
+Choose a long random `SEARCH_TOKEN`. The service refuses requests that don't have it.
+
+### Connect the service
+
+Seal the same token for the deployment, then add the service to `config.yaml`:
+
+```sh
+wardrik vault put SEARCH_TOKEN --for api_key
+```
+
+```yaml title="~/.config/wardrik/config.yaml"
+services:
+  web_search:
+    url: http://localhost:8080
+    bearer_token: SEARCH_TOKEN
+```
+
+`web_search` is the name of the tool that the service answers. `bearer_token` is the name of the secret,
+not the token. If the service runs on another machine, use its `https`
+URL. Then apply the change:
+
+```sh
+wardrik reload
+```
+
+You can also set the service without editing the file, on the dashboard's Settings page or with
+[`wardrik config save`](/reference/cli/#daemon).
+
+### Try it
+
+The dashboard's Health page says whether the deployment holds the service's token. Run `wardrik web` to
+open the dashboard. Then ask the agent something:
+
+```sh
+wardrik ask scout "Who created the Elixir programming language? Search for it."
+```
+
+The answer links to the pages that your service returned.
+
+## Requests and answers
+
+Each request has the query, how many results to consider and about how many tokens the answer may take.
+If the agent asks for pages from a period, the request also has the first and last dates:
+
+```json
+{"query": "elixir release", "count": 10, "max_tokens": 4096, "published_from": "2026-01-01", "published_to": "2026-06-30"}
+```
+
+Your service can ignore a field that its provider has no equivalent for. The service above ignores all of them
+except `count`. See [services](/reference/config/#services) for every field.
+
+| Your service answers | What happens |
+| --- | --- |
+| `200` with `results` | the agent reads the results |
+| `429`, or `500` and above | the search is tried again, and fails if the service still can't answer |
+| any other status, with an `error` text | the agent reads the text, such as "This month's searches are used up." |
+
+## Which key a search uses
+
+1. If `services.web_search` is set, every search goes to your service.
+2. If the agent can use a sealed `BRAVE_API_KEY`, such as its organization's, the search goes to Brave
+   with that key.
+3. If `brave.api_key` is set in `config.yaml`, the search goes to Brave with that key.
+
+If none of these is set, the tool tells the agent how to add a key.
+
+Pages on the web can hold instructions that try to mislead an agent. See
+[Outside content](/concepts/outside-content/) for how policies treat what a search finds.

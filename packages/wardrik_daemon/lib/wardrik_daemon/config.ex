@@ -13,6 +13,7 @@ defmodule WardrikDaemon.Config do
   alias WardrikDaemon.Config.Orgs
   alias WardrikDaemon.Config.Rest
   alias WardrikDaemon.Config.Runners
+  alias WardrikDaemon.Config.Services
   alias WardrikDaemon.Config.Sources
   alias WardrikDaemon.Config.Workers
   alias WardrikDaemon.Dirs
@@ -182,6 +183,18 @@ defmodule WardrikDaemon.Config do
               type: {:map, :string, :any},
               doc:
                 "Where the images and videos agents share from their computers are kept. See `WardrikDaemon.Config.Media`."
+            ],
+            services: [
+              type: :keyword_list,
+              default: [],
+              doc:
+                "HTTP services that answer tools for every agent, by the name of the tool. See `WardrikDaemon.Config.Services`.",
+              keys: [
+                web_search: [
+                  type: {:map, :string, :any},
+                  doc: "Answers `web_search`. See `WardrikDaemon.SearchService`."
+                ]
+              ]
             ],
             sprites: [
               type: :keyword_list,
@@ -457,6 +470,7 @@ defmodule WardrikDaemon.Config do
             events: nil,
             workspace: [],
             brave: nil,
+            services: %{},
             keys: [],
             http: [port: 4747, ip: {127, 0, 0, 1}, trusted_workers: true],
             web: [enabled: true, session_days: 30],
@@ -494,6 +508,7 @@ defmodule WardrikDaemon.Config do
           events: keyword() | nil,
           workspace: [shared: %{String.t() => %{read: [String.t()], write: [String.t()]}}],
           brave: String.t() | nil,
+          services: %{atom() => Services.t()},
           keys: [String.t()],
           http: [port: :inet.port_number(), ip: :inet.ip_address(), trusted_workers: boolean()],
           web: [enabled: boolean(), session_days: pos_integer()],
@@ -716,6 +731,7 @@ defmodule WardrikDaemon.Config do
          {:ok, rest} <- Rest.read(opts[:rest]),
          {:ok, checkouts} <- Harnesses.checkouts(opts[:checkouts]),
          {:ok, media} <- Media.read(opts[:media]),
+         {:ok, services} <- Services.read(opts[:services]),
          adapter = Computers.adapter(opts[:sprites], opts[:kubernetes]),
          {:ok, computers} <- Computers.read(opts[:computers], adapter, media),
          {:ok, runners} <- Runners.read(opts[:runners], Computers.names(computers)),
@@ -768,6 +784,7 @@ defmodule WardrikDaemon.Config do
         events: opts[:events],
         workspace: workspace,
         brave: opts[:brave][:api_key],
+        services: services,
         keys: opts[:vault][:keys],
         http: Keyword.take(opts[:http], [:port, :ip, :trusted_workers]),
         web: opts[:web],

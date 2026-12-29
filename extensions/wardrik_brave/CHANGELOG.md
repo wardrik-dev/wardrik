@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `WardrikBrave` implements `Wardrik.Search`. `{WardrikBrave, brave: MyApp.Brave}` works as before.
+- A search with `freshness` sends Brave the dates of the period in place of its code.
+- `WardrikBrave.Client.search/2` takes a `Wardrik.Search.Request`, and returns a list of results.
+- Deprecated: `WardrikBrave.WebSearch`. Use `WardrikBrave.tools/2`, or `Wardrik.Search` with
+  `WardrikBrave` as its backend. `wardrik_brave` 0.2.0 removes the module.
+
 ## 0.1.2 (2026-12-28)
 
 - Tool descriptions and errors read more plainly.

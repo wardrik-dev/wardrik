@@ -39,6 +39,7 @@ defmodule WardrikWeb.DeploymentLive do
     },
     %{id: "endpoints", title: "Model endpoints", fields: ~w(endpoints)},
     %{id: "computers", title: "Computers", fields: ~w(media prefix base_url)},
+    %{id: "services", title: "Services", fields: ~w(services)},
     %{id: "events", title: "Events", fields: ~w(url types)},
     %{id: "orgs", title: "Orgs and shared workspaces", fields: ~w(orgs shared)}
   ]

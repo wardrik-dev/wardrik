@@ -14,6 +14,7 @@ defmodule WardrikWeb.DeploymentForm do
     "fallbacks" => %{name: "model", value: "fallbacks"},
     "limits" => %{name: "provider"},
     "endpoints" => %{name: "name"},
+    "services" => %{name: "service"},
     "orgs" => %{name: "org"},
     "shared" => %{name: "agent"}
   }

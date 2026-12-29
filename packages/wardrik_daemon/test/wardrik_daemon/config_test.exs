@@ -830,6 +830,13 @@ defmodule WardrikDaemon.ConfigTest do
       {"http: 1", "invalid value for :http option: expected keyword list"},
       {"defaults: 1", "invalid value for :defaults option: expected map"},
       {"brave: {key: x}", "brave: unknown options [:key], valid options are: [:api_key]"},
+      {"services: {web_search: {url: https://s.test}}",
+       "services.web_search: required :bearer_token option not found, received options: [:url]"},
+      {"services: {web_search: {url: s.test, bearer_token: K}}",
+       "services.web_search.url: is an http or https URL"},
+      {"services: {web_search: {url: https://s.test, bearer_token: tok_4f9a}}",
+       "services.web_search.bearer_token: is the name of a secret, such as SEARCH_TOKEN, and not the token. " <>
+         "Seal the token with wardrik vault put SEARCH_TOKEN --for api_key"},
       {"models: {a:b: 1}",
        "models: unknown options [:a:b], valid options are: [:prices, :options, :endpoints, :gateway]"},
       {"models: {endpoints: {local: {model: zai:glm-5.1}}}",
