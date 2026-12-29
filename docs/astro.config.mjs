@@ -112,6 +112,7 @@ export default defineConfig({
 								},
 								{
 									label: 'Concepts',
+									collapsed: true,
 									items: [
 										'concepts/agents',
 										'concepts/policy',
@@ -126,6 +127,7 @@ export default defineConfig({
 								},
 								{
 									label: 'Build',
+									collapsed: true,
 									items: [
 										'build/assistant',
 										'build/packs',
@@ -140,6 +142,7 @@ export default defineConfig({
 										'build/discord',
 										{
 											label: 'Tools in your app',
+											collapsed: true,
 											items: ['build/tool-workers', 'build/first-tool', 'build/write-tools', 'build/host-tools', 'build/http-workers'],
 										},
 										'build/http-api',
@@ -152,7 +155,7 @@ export default defineConfig({
 										'build/notices',
 									],
 								},
-								{ label: 'Run', items: [{ autogenerate: { directory: 'run' } }] },
+								{ label: 'Run', collapsed: true, items: [{ autogenerate: { directory: 'run' } }] },
 							],
 						},
 						{
@@ -161,11 +164,11 @@ export default defineConfig({
 							items: [
 								{ label: 'Overview', slug: 'examples' },
 								// Each group fills itself from its folder, so adding an example is adding a file.
-								{ label: 'Incident response', items: [{ autogenerate: { directory: 'examples/team' } }] },
-								{ label: 'Team administration', items: [{ autogenerate: { directory: 'examples/enterprise' } }] },
-								{ label: 'Support and bookkeeping', items: [{ autogenerate: { directory: 'examples/business' } }] },
-								{ label: 'Personal automation', items: [{ autogenerate: { directory: 'examples/you' } }] },
-								{ label: 'Test the guarantees', items: ['examples/pull-the-plug', 'examples/hijack-me'] },
+								{ label: 'Incident response', collapsed: true, items: [{ autogenerate: { directory: 'examples/team' } }] },
+								{ label: 'Team administration', collapsed: true, items: [{ autogenerate: { directory: 'examples/enterprise' } }] },
+								{ label: 'Support and bookkeeping', collapsed: true, items: [{ autogenerate: { directory: 'examples/business' } }] },
+								{ label: 'Personal automation', collapsed: true, items: [{ autogenerate: { directory: 'examples/you' } }] },
+								{ label: 'Test the guarantees', collapsed: true, items: ['examples/pull-the-plug', 'examples/hijack-me'] },
 							],
 						},
 						{
