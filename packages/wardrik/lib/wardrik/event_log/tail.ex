@@ -7,6 +7,7 @@ defmodule Wardrik.EventLog.Tail do
   alias Wardrik.EventLog.Subscribers
 
   @page 500
+  @read_again_after [50, 250, 1_000, 5_000]
 
   @doc """
   Streams `{event, cursor}` after the cursor `:after`, of the `:types` given or `:all`. With `nil`
@@ -15,6 +16,15 @@ defmodule Wardrik.EventLog.Tail do
   An event that arrives right after the last one passed on is passed on as it came, without a
   read. The log is read from the last one passed on after a gap, for example when another node
   wrote to the log, and when a later event arrived before this one.
+
+  A store that copies its keys to each node can keep an event before this node has the copy. No
+  message follows when the copy arrives, so the stream reads a log again after 50 ms, 250 ms,
+  1 second and 5 seconds without an event. The stream does so in two cases:
+
+    1. The stream starts after a cursor, for each log that `resources` names as
+       `{agent, conversation}`. The stream doesn't do so for the logs that an agent's ID covers,
+       because an agent can have thousands.
+    2. An event arrived, and the copy doesn't hold it yet.
 
       Wardrik.EventLog.Tail.stream(settings, ["agt_1"], after: nil, types: :all)
   """
@@ -41,9 +51,14 @@ defmodule Wardrik.EventLog.Tail do
       resources: resources,
       replay: replay,
       positions: positions,
-      seen: %{}
+      seen: %{},
+      late: list_named(resources, cursor),
+      waits: @read_again_after
     }
   end
+
+  defp list_named(_resources, nil), do: []
+  defp list_named(resources, _cursor), do: Enum.filter(resources, &is_tuple/1)
 
   defp start(settings, resources, nil), do: {[], Reader.head(settings, resources)}
 
@@ -60,8 +75,14 @@ defmodule Wardrik.EventLog.Tail do
   defp next(%{replay: []} = tail) do
     receive do
       {Wardrik.EventLog, log, event} -> arrive(tail, log, event)
+    after
+      next_wait(tail) -> next(%{tail | replay: tail.late, waits: tl(tail.waits)})
     end
   end
+
+  defp next_wait(%{late: []}), do: :infinity
+  defp next_wait(%{waits: []}), do: :infinity
+  defp next_wait(%{waits: [wait | _waits]}), do: wait
 
   defp arrive(tail, log, %{"sequence" => _sequence} = event) do
     sequence = Log.sequence(event)
@@ -85,9 +106,15 @@ defmodule Wardrik.EventLog.Tail do
 
   defp catch_up(tail, log, taken) do
     case read(tail, log) do
-      {[], tail} -> {taken, tail}
+      {[], tail} -> {taken, note_late(tail, log)}
       {read, tail} -> catch_up(tail, log, taken ++ read)
     end
+  end
+
+  defp note_late(tail, log) do
+    if Map.get(tail.positions, log, 0) < Map.fetch!(tail.seen, log),
+      do: %{tail | late: Enum.uniq([log | tail.late]), waits: @read_again_after},
+      else: tail
   end
 
   defp read(tail, log) do

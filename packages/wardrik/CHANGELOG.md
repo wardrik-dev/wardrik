@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A reply in a cluster with the disk store no longer hangs when the caller's node gets the events
+  late. The stream read its own node's copy once, and then waited for events that were already sent,
+  until the agent slept. Now `Wardrik.EventLog.stream/3` reads a named log's copy again after 50 ms,
+  250 ms, 1 second and 5 seconds without an event.
 - The disk store's limit on its write-ahead logs also holds when two checkpoints of a shard meet.
   SQLite refuses a checkpoint while another one runs. Before, `Wardrik.Store.EKV.Checkpointer`
   skipped the shard then, and the log could stay above `:wal_size_limit` until a later try. Now the

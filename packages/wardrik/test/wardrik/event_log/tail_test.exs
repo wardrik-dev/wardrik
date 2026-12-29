@@ -88,6 +88,48 @@ defmodule Wardrik.EventLog.TailTest do
     end
   end
 
+  describe "streaming on a node whose copy of the log lags behind" do
+    setup context do
+      name = :"lagging #{context.test}"
+      store = Wardrik.Test.LaggingStore.new(name)
+      events = :"lagging events #{context.test}"
+      start_supervised!({Wardrik.Store, store}, id: :lagging_store)
+
+      start_supervised!(
+        {Wardrik.EventLog,
+         name: events, store: store, deployment: "test", retries: [attempts: 3, max_wait: 0]},
+        id: :lagging_events
+      )
+
+      trim_events(events)
+      %{events: events, store: Wardrik.Store.scope(store, "wardrik_events")}
+    end
+
+    @tag timeout: 5_000
+    test "passes on what was sent before the stream subscribed", %{events: events} do
+      for _event <- 1..3, do: emit_stop(events, "agt_1")
+
+      {:ok, stream} =
+        Wardrik.EventLog.stream(events, [{"agt_1", nil}], after: Cursor.encode(%{}))
+
+      taken = Enum.take(stream, 3)
+      assert Enum.map(taken, &sequence/1) == ["000000000001", "000000000002", "000000000003"]
+    end
+
+    @tag timeout: 5_000
+    test "passes on an event that arrives before the copy holds it", %{
+      events: events,
+      store: store
+    } do
+      for sequence <- 1..2, do: write(store, sequence)
+      assert_received {Wardrik.EventLog, _log, %{"sequence" => "000000000001"}}
+
+      {:ok, stream} = Wardrik.EventLog.stream(events, ["agt_1"], after: Cursor.encode(%{}))
+      taken = Enum.take(stream, 2)
+      assert Enum.map(taken, &sequence/1) == ["000000000001", "000000000002"]
+    end
+  end
+
   describe "streaming" do
     test "reads on from a cursor, then follows what's written", %{events: events} do
       emit_stop(events, "agt_1")
