@@ -16,14 +16,19 @@ defmodule Wardrik.Store.EKV.Checkpointer do
        then starts the log from its beginning.
 
   A disk that is slower than the writes therefore slows the writes down, and doesn't fill up with
-  logs. The second checkpoint waits up to a second for reads that still use the log. If a read
-  takes longer, the checkpoint gives up, and the process tries again half a second later.
+  logs.
+
+  The second checkpoint waits up to a second for reads that still use the log. SQLite runs one
+  checkpoint of a database at a time, and refuses another one at once, so the process asks again
+  every 20 ms for up to a second while EKV's own checkpoint runs. If the log still can't start
+  again, the process tries again half a second later.
   """
 
   use GenServer
 
   @interval 500
   @longest_wait 1_000
+  @retry_interval 20
 
   @enforce_keys [:data_dir, :limit]
   defstruct [:data_dir, :limit]
@@ -80,9 +85,22 @@ defmodule Wardrik.Store.EKV.Checkpointer do
   defp checkpoint({:ok, db}) do
     :ok = EKV.Sqlite3.execute(db, "PRAGMA busy_timeout=#{@longest_wait}")
     _copied = EKV.Sqlite3.fetch_all(db, "PRAGMA wal_checkpoint(PASSIVE)", [])
-    _restarted = EKV.Sqlite3.fetch_all(db, "PRAGMA wal_checkpoint(RESTART)", [])
+    :ok = restart_until(db, System.monotonic_time(:millisecond) + @longest_wait)
     EKV.Sqlite3.close(db)
   end
 
   defp checkpoint({:error, _reason}), do: :ok
+
+  defp restart_until(db, deadline) do
+    result = EKV.Sqlite3.fetch_all(db, "PRAGMA wal_checkpoint(RESTART)", [])
+
+    if refused?(result) and System.monotonic_time(:millisecond) < deadline do
+      Process.sleep(@retry_interval)
+      restart_until(db, deadline)
+    else
+      :ok
+    end
+  end
+
+  defp refused?(result), do: match?({:ok, [[1, _log, _copied]]}, result)
 end

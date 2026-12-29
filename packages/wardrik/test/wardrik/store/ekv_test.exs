@@ -53,6 +53,28 @@ defmodule Wardrik.Store.EKVTest do
     assert Wardrik.Store.get(store, "1/100") == text
   end
 
+  test "starts a log again when another checkpoint of the shard is running" do
+    dir = Path.join(System.tmp_dir!(), "wardrik_ekv_busy_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    path = Path.join(dir, "shard_0.db")
+    {:ok, writer} = EKV.Sqlite3.open(path)
+    write_log(writer, 40)
+    test = self()
+    reader = Task.async(fn -> read_until_stopped(path, test) end)
+    assert_receive :reading, 1_000
+    write_log(writer, 40)
+    other = Task.async(fn -> restart_slowly(path) end)
+    wait_for_checkpoint(writer)
+    Process.send_after(reader.pid, :stop, 300)
+
+    assert :ok = Checkpointer.restart_logs(%Checkpointer{data_dir: dir, limit: 1_000_000})
+    :ok = EKV.Sqlite3.execute(writer, "PRAGMA busy_timeout=0")
+    assert :ok = EKV.Sqlite3.execute(writer, "INSERT INTO kept (text) VALUES ('last')")
+    assert File.stat!(path <> "-wal").size < 1_000_000
+    Task.await_many([reader, other])
+  end
+
   test "keeps running when its checkpointers' supervisor gives up" do
     disk = Module.concat(:wardrik_store_test, Disk)
     ekv = find_child(disk, EKV)
@@ -82,6 +104,50 @@ defmodule Wardrik.Store.EKVTest do
   defp child_matches?(id, id), do: true
   defp child_matches?({id, _name}, id), do: true
   defp child_matches?(_child, _id), do: false
+
+  defp write_log(db, count) do
+    text = String.duplicate("x", 50_000)
+    row = "INSERT INTO kept (text) VALUES ('#{text}')"
+
+    settings = [
+      "PRAGMA journal_mode=WAL",
+      "PRAGMA wal_autocheckpoint=0",
+      "PRAGMA journal_size_limit=500000",
+      "CREATE TABLE IF NOT EXISTS kept (text TEXT)"
+    ]
+
+    rows = List.duplicate(row, count)
+    for statement <- settings ++ rows, do: :ok = EKV.Sqlite3.execute(db, statement)
+  end
+
+  defp read_until_stopped(path, test) do
+    {:ok, db} = EKV.Sqlite3.open(path)
+    :ok = EKV.Sqlite3.execute(db, "BEGIN")
+    {:ok, [[_count]]} = EKV.Sqlite3.fetch_all(db, "SELECT count(*) FROM kept", [])
+    send(test, :reading)
+    assert_receive :stop, 10_000
+    EKV.Sqlite3.execute(db, "COMMIT")
+  end
+
+  defp restart_slowly(path) do
+    {:ok, db} = EKV.Sqlite3.open(path)
+    :ok = EKV.Sqlite3.execute(db, "PRAGMA busy_timeout=5000")
+    restart_when_free(db)
+  end
+
+  defp restart_when_free(db) do
+    case EKV.Sqlite3.fetch_all(db, "PRAGMA wal_checkpoint(RESTART)", []) do
+      {:ok, [[1, -1, -1]]} -> restart_when_free(db)
+      result -> result
+    end
+  end
+
+  defp wait_for_checkpoint(db) do
+    case EKV.Sqlite3.fetch_all(db, "PRAGMA wal_checkpoint(PASSIVE)", []) do
+      {:ok, [[1, -1, -1]]} -> :ok
+      _not_running -> wait_for_checkpoint(db)
+    end
+  end
 
   defp write_until_written(_store, _text, _writer, 101), do: :ok
 
