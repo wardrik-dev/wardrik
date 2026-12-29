@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.34 (2026-12-28)
+
 - The disk store's limit on its write-ahead logs also holds when two checkpoints of a shard meet.
   SQLite refuses a checkpoint while another one runs. Before, `Wardrik.Store.EKV.Checkpointer`
   skipped the shard then, and the log could stay above `:wal_size_limit` until a later try. Now the

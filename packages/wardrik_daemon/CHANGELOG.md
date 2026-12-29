@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.50 (2026-12-28)
+
+- The 64 MB limit on each of the disk store's logs, new in 0.1.48, also holds when two checkpoints of
+  a log meet. Before, the store skipped the log then, and tried again half a second later. See
+  wardrik 0.1.34.
+
 ## 0.1.49 (2026-12-28)
 
 - When a node has more work than `max_per_provider` allows, messages wait their turn. Before,
