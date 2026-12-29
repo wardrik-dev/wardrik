@@ -5,6 +5,8 @@
 - An agent that waits for a decision in a direct message on a chat channel posts the call there
   again, with its buttons. Before, the channel couldn't read the calls of a conversation that is
   private to its sender, so the agent waited and the chat showed nothing.
+- A chat member who can't use an agent is told to ask an admin for access. Before, the chat app
+  showed the agent's ID and said that there's no such agent.
 
 ## 0.1.34 (2026-12-28)
 

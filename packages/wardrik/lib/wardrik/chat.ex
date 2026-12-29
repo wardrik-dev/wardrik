@@ -257,9 +257,14 @@ defmodule Wardrik.Chat do
       if waiting?, do: Replies.remind(workspace, held)
       {:asked, {agent, conversation}}
     else
-      {:error, %Error{message: message}} -> {:error, message}
+      {:error, error} -> {:error, explain_refusal(error)}
     end
   end
+
+  defp explain_refusal(%Error{type: type}) when type in [:forbidden, :not_found],
+    do: "You can't use this agent, or it was removed. Ask an admin to give you access to it."
+
+  defp explain_refusal(%Error{message: message}), do: message
 
   defp build_message(_agent, _started, %Inbound{action: %{} = action} = inbound),
     do:

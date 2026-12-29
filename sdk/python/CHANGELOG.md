@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A chat app that a client saves with `channels.save` can have the type `telegram`.
+- A chat app that a client saves with `channels.put` can have the type `telegram`.
 
 ## 0.1.7 (2026-12-28)
 

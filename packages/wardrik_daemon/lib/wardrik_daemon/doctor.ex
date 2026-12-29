@@ -23,6 +23,7 @@ defmodule WardrikDaemon.Doctor do
   alias WardrikDaemon.Client
   alias WardrikDaemon.CLIToken
   alias WardrikDaemon.Config
+  alias WardrikDaemon.Config.Access
   alias WardrikDaemon.DeploymentKeys
   alias WardrikDaemon.Dirs
   alias WardrikDaemon.Doctor.Disk
@@ -122,6 +123,7 @@ defmodule WardrikDaemon.Doctor do
       media(config.computers.storage, opts) ++
       events(config.events, opts) ++
       Enum.map(config.channels, &channel(&1, req_options)) ++
+      Enum.flat_map(config.channels, &check_members(&1, config.access)) ++
       oauth(config, req_options) ++
       Enum.map(config.warnings, &{:warn, "config", &1}) ++
       WardrikDaemon.Doctor.Agents.check(config, dirs, instance) ++
@@ -425,6 +427,22 @@ defmodule WardrikDaemon.Doctor do
       {:ok, "channel #{name}", Enum.join([how, reached, members(opts[:identities])], "; ")}
     else
       {:error, why} -> {:fail, "channel #{name}", why}
+    end
+  end
+
+  defp check_members({name, {_adapter, opts}}, access) do
+    {_module, identities} = opts[:identities]
+
+    users =
+      identities[:members]
+      |> Map.values()
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    for user <- Access.list_unbound(access, users) do
+      {:warn, "channel #{name}",
+       "user:#{user} has no role, so that member reaches only agents that they own. Give the " <>
+         "user a role under bindings in config.yaml"}
     end
   end
 
