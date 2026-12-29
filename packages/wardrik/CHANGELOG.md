@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A new disk store has 4 shards instead of 8, and answers more. On three local nodes with 4 CPUs
+  each and 128 messages at once, the nodes answered 337 to 348 replies a second instead of 266 to
+  283. A store that exists keeps its count, because EKV can't change it. A new node of a cluster
+  uses the count of the nodes that run. To move an existing store to 4 shards, run `wardrik dump`,
+  and then `wardrik restore` into an empty store. For a cluster, restore on one node without
+  `cluster` in `config.yaml` first, and then add the other nodes with empty stores. A store that an app embeds with `cluster_size`
+  above 1 and without `wait_for_quorum` still has 8 shards unless `:shards` is set.
 - The disk store limits its write-ahead logs. Before, a log grew for as long as a shard took writes
   all the time, and a busy node could fill its disk. Now `Wardrik.Store.EKV.Checkpointer` starts a
   shard's log again when it is larger than `:wal_size_limit`, 64 MB unless set. On three local

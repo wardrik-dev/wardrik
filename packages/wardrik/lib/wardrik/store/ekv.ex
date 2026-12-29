@@ -20,6 +20,7 @@ defmodule Wardrik.Store.EKV do
   @behaviour Wardrik.Store.Adapter
 
   alias Wardrik.Store.EKV.Checkpointer
+  alias Wardrik.Store.EKV.Shards
 
   @root "wardrik_store/"
   @wal_size_limit 64 * 1024 * 1024
@@ -32,6 +33,8 @@ defmodule Wardrik.Store.EKV do
     * `:name` - required. The EKV instance's name.
     * `:data_dir` - required. The directory that EKV keeps its files in.
     * `:cluster_size` - `1` unless set.
+    * `:shards` - how many databases EKV divides the keys between. `Wardrik.Store.EKV.Shards` finds
+      the count unless set, and a new store has 4.
     * `:wal_size_limit` - the size in bytes above which `Wardrik.Store.EKV.Checkpointer` starts a
       shard's write-ahead log again, 64 MB unless set.
 
@@ -50,9 +53,20 @@ defmodule Wardrik.Store.EKV do
       limit: Keyword.get(options, :wal_size_limit, @wal_size_limit)
     }
 
+    ekv = Supervisor.child_spec({EKV, options}, start: {__MODULE__, :start_link, [options]})
     checkpointers = supervise(Checkpointer, [{Checkpointer, checkpointer}], [])
 
-    supervise(name, [{EKV, options}, checkpointers], name: Module.concat(name, Disk))
+    supervise(name, [{Shards, options}, ekv, checkpointers], name: Module.concat(name, Disk))
+  end
+
+  @doc false
+  @spec start_link(keyword()) :: Supervisor.on_start() | {:error, :no_quorum}
+  def start_link(options) do
+    with {:ok, shards} <- Shards.fetch_count(options) do
+      options
+      |> Keyword.put(:shards, shards)
+      |> EKV.start_link()
+    end
   end
 
   defp supervise(id, children, opts) do
