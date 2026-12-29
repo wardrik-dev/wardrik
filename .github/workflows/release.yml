@@ -26,9 +26,10 @@ name: Release
 # GITHUB_TOKEN starts no workflow, and a wardrik_daemon-v* tag must start the daemon's.
 # The SDKs publish to npm, PyPI and RubyGems by trusted publishing, which npmjs.com, pypi.org and
 # rubygems.org allow for this workflow in the environment `release`. For RubyGems,
-# configure-rubygems-credentials trades the job's OIDC token for a key that expires after 15 minutes,
-# so no RubyGems key is stored, and the script publishes the gem before anything else. The variable RUBYGEMS_OWNER, the handle or ID of the account that
-# owns the gem, is needed only for the gem's first release, through a pending trusted publisher.
+# configure-rubygems-credentials trades the job's OIDC token for a key that expires after 15
+# minutes, so no RubyGems key is stored, and the script publishes the gem before anything else. The
+# variable RUBYGEMS_OWNER, the handle or ID of the account that owns the gem, is needed only for
+# the gem's first release, through a pending trusted publisher.
 
 on:
   push:
