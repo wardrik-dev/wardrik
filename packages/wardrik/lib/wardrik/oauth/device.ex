@@ -1,6 +1,9 @@
 defmodule Wardrik.OAuth.Device do
   @moduledoc """
   Device sign-in (RFC 8628): the user enters a code on any device.
+
+  It's one of the two ways that a user signs in through `Wardrik.OAuth`. `Wardrik.OAuth.Browser`
+  is the other. [Credentials](credentials.md) introduces sign-in.
   """
 
   alias Wardrik.OAuth.Metadata

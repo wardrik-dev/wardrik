@@ -2,6 +2,9 @@ defmodule Wardrik.EventLog.Cursor do
   @moduledoc """
   Encodes and decodes cursors. A cursor maps each log to the last sequence number read.
 
+  A log is one agent's list of events in the `Wardrik.EventLog`. [Events](events.md) shows how
+  your app keeps a cursor so that it misses nothing.
+
       Wardrik.EventLog.Cursor.encode(%{{"agt_1", nil} => 41, {"agt_1", "C1"} => 3})
   """
 

@@ -3,6 +3,9 @@ defmodule Wardrik.Workers.Policies do
   A `Wardrik.Middleware` that lets the app policies that workers serve decide what a person
   sees when a policy holds a tool call for them. See "App policies" in `Wardrik.Workers`.
 
+  `Wardrik.Workers` introduces workers, [Policies](policies.md) introduces policies, and
+  [Approvals](approvals.md) shows how a held call is decided.
+
       middleware: [{Wardrik.Workers.Policies, :my_wardrik}, {Wardrik.Policy.Middleware, policies}]
 
   It runs outside `Wardrik.Policy.Middleware`. When that middleware parks a tool call on a

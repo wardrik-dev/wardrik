@@ -3,6 +3,8 @@ defmodule Wardrik.Chat.Workspace do
   A channel in one workspace it's added to, such as one Slack workspace. Adapters get one with
   `Wardrik.Chat.workspace/2`.
 
+  [Chat apps](chat.md) introduces chat apps and workspaces.
+
   A member's scope, which your `Wardrik.Authorizer` sees, has:
 
     * `principal` - who `Wardrik.Chat.Identities` says the member is.

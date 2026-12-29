@@ -2,6 +2,11 @@ defmodule Wardrik.Policies do
   @moduledoc """
   Operations on the policies an owner keeps, which their agents' definitions name.
 
+  A policy decides which tool calls run, wait for a person or are refused.
+  [Policies](https://hexdocs.pm/wardrik/policies.html) introduces them. An owner is a user, a team
+  or anything else that your app names: see [Who may do
+  what](https://hexdocs.pm/wardrik/access.html).
+
       Wardrik.Policies.put(scope, owner: "acme", name: "coding", policy: %{"ask" => ["shell/*"]})
       #=> {:ok, %Wardrik.PolicyEntry{owner: "acme", name: "coding", source: :runtime, ...}}
 

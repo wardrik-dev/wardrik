@@ -14,21 +14,19 @@ Secrets panel. Ten minutes of it costs about a cent.
 ```elixir
 System.put_env("ANTHROPIC_API_KEY", System.fetch_env!("LB_ANTHROPIC_API_KEY"))
 
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
+# Maria owns every agent here. Your app looks up the owner. See Wardrik.Resolver.
+defmodule MyApp.AgentOwners do
   @behaviour Wardrik.Resolver
+
+  @impl true
   def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
 end
 
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {MyApp.AgentOwners, []},
     vault_keys: [Wardrik.Vault.generate_key()]
   )
 
@@ -48,6 +46,8 @@ hook_secret = "whsec_" <> Base.encode64(:crypto.strong_rand_bytes(24))
 ## The agent
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:ok, agent} =
   Wardrik.Agent.define(scope, "agt_watcher",
     model: "anthropic:claude-haiku-4-5",
@@ -69,8 +69,10 @@ agent.next_run
 ## Observe scheduled runs
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 woke = fn ->
-  {:ok, page} = Wardrik.Agent.events(scope, agent, types: ["wardrik.trigger.fired"])
+  {:ok, page} = Wardrik.Agent.events(scope, "agt_watcher", types: ["wardrik.trigger.fired"])
 
   for event <- page.events,
       do: %{time: event.time, trigger: event.data["trigger"]["name"], status: event.data["status"]}
@@ -89,6 +91,8 @@ The notebook plays the service. It signs the body and delivers it to the webhook
 `POST /v1/hooks/agt_watcher/orders`:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 sign = fn body ->
   "whsec_" <> key = hook_secret
   id = "msg_" <> Base.url_encode64(:crypto.strong_rand_bytes(9))
@@ -105,23 +109,25 @@ end
 body = ~s({"order": "A-3", "customer": "Initech", "total": "$1,240.00"})
 headers = sign.(body)
 
-Wardrik.Hook.deliver(scope, agent: agent, trigger: "orders", body: body, headers: headers)
+Wardrik.Hook.deliver(scope, agent: "agt_watcher", trigger: "orders", body: body, headers: headers)
 ```
 
 A changed body fails the signature, and returns `not_found`:
 
 ```elixir
-Wardrik.Hook.deliver(scope, agent: agent, trigger: "orders", body: ~s({"total": "$1"}), headers: headers)
+Wardrik.Hook.deliver(scope, agent: "agt_watcher", trigger: "orders", body: ~s({"total": "$1"}), headers: headers)
 ```
 
 ## Change and remove
 
 ```elixir
-Wardrik.Agent.trigger_set(scope, agent: agent, trigger: "heartbeat", every: "2m", prompt: "Still awake?")
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+Wardrik.Agent.trigger_set(scope, agent: "agt_watcher", trigger: "heartbeat", every: "2m", prompt: "Still awake?")
 ```
 
 ```elixir
-Wardrik.Agent.trigger_remove(scope, agent: agent, trigger: "heartbeat")
+Wardrik.Agent.trigger_remove(scope, agent: "agt_watcher", trigger: "heartbeat")
 ```
 
 ## Where next

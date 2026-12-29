@@ -1,6 +1,9 @@
 defmodule Wardrik.Policy.Decision do
   @moduledoc """
-  What a policy decided about a call, and why. Returned by `Wardrik.Policy.explain/3`.
+  A policy's decision about one tool call, with the rule that made it. `Wardrik.Policy.explain/3`
+  returns it.
+
+  [Policies](policies.md) introduces policies and shows how to explain a decision.
 
     * `:effect` - `:allow`, `:ask` or `:deny`.
     * `:message` - the prompt or refusal. `nil` for an allow.

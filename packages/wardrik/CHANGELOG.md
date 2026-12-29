@@ -5,6 +5,12 @@
 - `Wardrik.Authorizer.AllowAll` allows every operation, and `Wardrik.Resolver.Nobody` assigns no
   agent to a user. Use them to try Wardrik before you write your own authorizer and resolver. Both
   options are still required.
+- The guides start with five short pages that build one agent: ask a question, add a tool, require an
+  approval, add the agent to your app, and connect it to your users. Every guide links to the next one.
+- A new guide, "Run workflows", writes a workflow and runs it. Each module's page says what the module
+  is part of, and links to the guide that introduces it.
+- The modules in the sidebar are grouped by concept, in the order of the guides. Modules that most apps
+  never call are in the last groups.
 
 ## 0.1.35 (2026-12-28)
 

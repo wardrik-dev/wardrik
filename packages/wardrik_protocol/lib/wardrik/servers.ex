@@ -2,6 +2,10 @@ defmodule Wardrik.Servers do
   @moduledoc """
   Operations on the MCP servers an owner keeps for agents.
 
+  An MCP server offers tools to agents. [MCP servers](https://hexdocs.pm/wardrik/servers.html)
+  connects one. An owner is a user, a team or anything else that your app names: see [Who may do
+  what](https://hexdocs.pm/wardrik/access.html).
+
       Wardrik.Servers.put(scope,
         owner: "acme",
         name: "crm",

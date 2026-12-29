@@ -59,22 +59,12 @@ end
 Agents kept on disk outlive Wardrik. It looks for orphaned agents every second here:
 
 ```elixir
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 dir = Path.join(System.tmp_dir!(), "wardrik-#{System.unique_integer([:positive])}")
 
 opts = [
   name: MyApp.AgentRuntime,
-  authorizer: {MyApp.AllowAll, []},
-  resolver: {MyApp.Agents, []},
+  authorizer: {Wardrik.Authorizer.AllowAll, []},
+  resolver: {Wardrik.Resolver.Nobody, []},
   capabilities: [shop: MyApp.Shop],
   store: {Wardrik.Store.EKV, data_dir: dir},
   discovery_interval_ms: 1_000
@@ -83,7 +73,7 @@ opts = [
 {:ok, wardrik} = Wardrik.start_link(opts)
 scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 
-{:ok, agent} =
+{:ok, _agent} =
   Wardrik.Agent.define(scope, "agt_shop",
     model: "anthropic:claude-haiku-4-5",
     instructions: "You run Maria's shop. Use your tools. Be brief.",
@@ -114,8 +104,10 @@ end
 ## Kill it mid-lookup
 
 ```elixir
-{:ok, _message} = Wardrik.Agent.ask(scope, agent, "How many SKU-7 do we have?")
-running.(agent)
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, _message} = Wardrik.Agent.ask(scope, "agt_shop", "How many SKU-7 do we have?")
+running.("agt_shop")
 ```
 
 Wardrik has no function to crash an agent, so this demo uses `wardrik_core` to find the agent's
@@ -129,8 +121,8 @@ Process.exit(pid, :kill)
 Within a second it's back, and finishes on its own:
 
 ```elixir
-{:ok, cursor} = Wardrik.Events.head(scope, agents: [agent.id])
-run_end.(agent, cursor).type
+{:ok, cursor} = Wardrik.Events.head(scope, agents: ["agt_shop"])
+run_end.("agt_shop", cursor).type
 ```
 
 The lookup ran twice. The model never knew:
@@ -142,16 +134,18 @@ The lookup ran twice. The model never knew:
 ## Restart Wardrik mid-charge
 
 ```elixir
-{:ok, _message} = Wardrik.Agent.ask(scope, agent, "Charge Maria's card $40 for order 1042.")
-running.(agent)
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, _message} = Wardrik.Agent.ask(scope, "agt_shop", "Charge Maria's card $40 for order 1042.")
+running.("agt_shop")
 ```
 
 ```elixir
 :ok = Supervisor.stop(wardrik)
 {:ok, wardrik} = Wardrik.start_link(opts)
 
-{:ok, cursor} = Wardrik.Events.head(scope, agents: [agent.id])
-run_end.(agent, cursor).type
+{:ok, cursor} = Wardrik.Events.head(scope, agents: ["agt_shop"])
+run_end.("agt_shop", cursor).type
 ```
 
 The charge may have gone through, so the agent asks:
@@ -164,6 +158,8 @@ in_doubt.reason
 ## Decide
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 outcome = Kino.Frame.new()
 
 decide = fn decided ->
@@ -181,11 +177,11 @@ went_through = Kino.Control.button("It went through")
 charge_again = Kino.Control.button("Charge again")
 
 Kino.listen(went_through, fn _click ->
-  decide.(Wardrik.Agent.deny(scope, agent: agent, interrupt: in_doubt.id, reason: "It went through."))
+  decide.(Wardrik.Agent.deny(scope, agent: "agt_shop", interrupt: in_doubt.id, reason: "It went through."))
 end)
 
 Kino.listen(charge_again, fn _click ->
-  decide.(Wardrik.Agent.approve(scope, agent: agent, interrupt: in_doubt.id))
+  decide.(Wardrik.Agent.approve(scope, agent: "agt_shop", interrupt: in_doubt.id))
 end)
 
 Kino.Layout.grid([Kino.Layout.grid([went_through, charge_again], columns: 2), outcome], gap: 12)

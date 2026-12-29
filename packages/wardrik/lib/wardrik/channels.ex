@@ -3,6 +3,9 @@ defmodule Wardrik.Channels do
   Adds chat apps while Wardrik runs, and installs them into people's workspaces from your app's
   pages.
 
+  A channel is one chat app that Wardrik is connected to: see [Chat apps](chat.md). Channels that
+  you know in advance go in Wardrik's `:channels` option instead.
+
       # Add a chat app, and remove it
       :ok = Wardrik.Channels.add(MyApp.AgentRuntime, {"support", {WardrikSlack, opts}})
       :ok = Wardrik.Channels.remove(MyApp.AgentRuntime, "support")

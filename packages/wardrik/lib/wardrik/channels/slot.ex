@@ -4,6 +4,8 @@ defmodule Wardrik.Channels.Slot do
   its adapter and options, so that `Wardrik.Channels.fetch/2` finds it. The name is free again
   once the channel stops, even before the registry forgets it.
 
+  `Wardrik.Channels` adds channels, and [Chat apps](chat.md) introduces them.
+
   It supervises the adapter's process, which reads the channel's secrets each time it starts. A
   channel that gives up stays stopped, so it takes down no other channel: add it again to start it.
   """

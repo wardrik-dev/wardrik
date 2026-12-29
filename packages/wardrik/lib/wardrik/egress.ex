@@ -1,6 +1,12 @@
 defmodule Wardrik.Egress do
   @moduledoc """
-  Decides which URLs Wardrik may reach, such as an MCP server's.
+  Decides which URLs Wardrik may connect to when a user gives the URL, such as the address of an MCP
+  server.
+
+  Without this check, a user could give the address of a service inside your network and read its answers
+  through an agent. By default, `Wardrik.Egress.public/1` allows only addresses on the public internet.
+  [MCP servers](servers.md) shows how servers are added, and `Wardrik.HTTPHosts` decides which URLs may
+  use plain `http`. To connect to servers inside your network, give Wardrik another function:
 
       Wardrik.start_link(name: MyApp.AgentRuntime, egress: &Wardrik.Egress.any/1)
 

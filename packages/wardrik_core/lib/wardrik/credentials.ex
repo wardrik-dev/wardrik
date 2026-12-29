@@ -1,7 +1,15 @@
 defmodule Wardrik.Credentials do
   @moduledoc """
-  Gives tools the tokens of the person a turn acts for. For your own API keys, see
-  `Wardrik.Keys`.
+  Finds the token that a tool needs to act for a user, such as the user's GitHub token.
+
+  Two users can ask the same agent to open an issue, and each issue must come from the right account. So a
+  tool doesn't hold a token. It asks for one by name, and gets the token of the user it acts for. If the
+  user hasn't signed in to the service, the call waits until they do.
+
+  With `Wardrik`, the `Wardrik.Vault` does this for you. Implement this behaviour when your app already
+  keeps its users' tokens. For API keys that belong to your app and not to a user, use `Wardrik.Keys`.
+
+  This module reads the tokens from the app's own table:
 
       defmodule MyApp.Vault do
         @behaviour Wardrik.Credentials

@@ -40,9 +40,6 @@ defmodule Wardrik.HTTP.Endpoint do
   Serves Wardrik's operations over HTTP. Most apps use `Wardrik.HTTP`, which sets `:server` and
   `:sign_in`:
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
-
       children = [
         MyApp.AgentRuntime,
         {Wardrik.HTTP,

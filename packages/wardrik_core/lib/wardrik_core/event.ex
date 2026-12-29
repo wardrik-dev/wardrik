@@ -1,6 +1,8 @@
 defmodule WardrikCore.Event do
   @moduledoc """
-  Something that happened to an agent.
+  One thing that happened to an agent, such as a turn that started or a tool that was called.
+
+  [Events](events.md) lists the events, and `WardrikCore.Events` receives them.
 
   Each event goes to `:telemetry` and to the agent's `WardrikCore.Events` module. See
   `WardrikCore.Telemetry` for core's events. Packages emit their own:

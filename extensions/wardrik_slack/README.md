@@ -191,7 +191,7 @@ Wardrik.Agent.define(scope, "agt_01JF8Y2DGS",
 
 ## Many workspaces
 
-Replace the `slack` entry in the runtime configuration with this fragment:
+Replace the `slack` entry in the runtime configuration with this:
 
 ```elixir
 [

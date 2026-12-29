@@ -2,6 +2,10 @@ defmodule Wardrik.HTTP.BodyReader do
   @moduledoc """
   Keeps a request's raw body while `Plug.Parsers` reads it, for webhook signatures.
 
+  Services sign the webhooks that start `Wardrik.Triggers`, and a signature covers the exact
+  bytes. `Wardrik.HTTP.Endpoint` already uses it. [HTTP](http.md) introduces the endpoint, and
+  [Triggers](triggers.md) introduces webhooks.
+
       plug Plug.Parsers,
         parsers: [:json],
         json_decoder: JSON,

@@ -2,6 +2,8 @@ defmodule Wardrik.Store.Adapter do
   @moduledoc """
   Decides where a store keeps its keys. Callers use `Wardrik.Store`, not the adapter.
 
+  [Storage](storage.md) lists the built-in adapters.
+
       defmodule MyApp.Store do
         @behaviour Wardrik.Store.Adapter
 

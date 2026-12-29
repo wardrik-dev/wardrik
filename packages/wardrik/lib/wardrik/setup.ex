@@ -1,5 +1,10 @@
 defmodule Wardrik.Setup do
-  @moduledoc "Builds Wardrik's and each agent's options."
+  @moduledoc """
+  Builds Wardrik's and each agent's options.
+
+  The options come from `Wardrik.start_link/1`, your `Wardrik.Resolver` and the agent's
+  definition. [Run Wardrik](running-wardrik.md) lists where options go.
+  """
 
   @doc "Builds a `%Wardrik{}` from validated `Wardrik.start_link/1` options."
   @spec wardrik(keyword()) :: Wardrik.t()

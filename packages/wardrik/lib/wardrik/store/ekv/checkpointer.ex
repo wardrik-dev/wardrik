@@ -2,6 +2,8 @@ defmodule Wardrik.Store.EKV.Checkpointer do
   @moduledoc """
   Limits how large the write-ahead logs of a `Wardrik.Store.EKV` store grow.
 
+  [Storage](storage.md) introduces stores.
+
   EKV keeps each shard in one SQLite database. SQLite adds every write to the database's
   write-ahead log, and a checkpoint copies the log into the database. EKV checkpoints each shard
   about once a second, without making writers wait. SQLite starts a log again from its beginning

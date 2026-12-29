@@ -1,6 +1,7 @@
 defmodule Wardrik.Principal do
   @moduledoc """
-  Someone or something that can act, such as a person or a service.
+  A user of your app, or a service, that an agent or an operation acts for. It holds the user's ID
+  and anything else about the user that your own code needs, such as their team.
 
       %Wardrik.Principal{id: "user:maria", attributes: %{team: "billing"}}
 

@@ -1,7 +1,9 @@
 defmodule Wardrik.Operations.Snapshot.Batch do
   @moduledoc """
-  What the summaries of agents need from the store. The number of reads is the same for one agent
-  as for many.
+  The stored records that a list of agents' summaries needs, read together. The number of reads is
+  the same for one agent as for many.
+
+  `Wardrik.Agents.list/2` returns those summaries: see [Operations](operations.md).
 
     * `:definitions` - the agents' definitions, by ID.
     * `:names` - the names that people see for the agents, by ID.

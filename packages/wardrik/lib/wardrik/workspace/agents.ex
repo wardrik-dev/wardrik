@@ -2,6 +2,9 @@ defmodule Wardrik.Workspace.Agents do
   @moduledoc """
   Gives agents files: their own workspace, other agents', and files read into every turn.
 
+  `Wardrik.Workspace` describes the file tools, and [Agent files](files.md) shows them in use. The
+  keys below go in an agent's definition: see [Define agents](definitions.md).
+
       tools: [files]
       context: [MEMORY.md, shared/runbooks/deploy.md]
       workspace:

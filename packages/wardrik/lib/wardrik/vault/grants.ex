@@ -3,6 +3,8 @@ defmodule Wardrik.Vault.Grants do
   Refreshes and asks for credentials a user gives by signing in, such as OAuth tokens.
   `Wardrik.OAuth` implements it.
 
+  [Credentials](credentials.md) introduces sign-in and credentials.
+
       {Wardrik.Vault, name: MyApp.Vault, store: store, keys: keys, grants: {MyApp.OAuth, opts}}
 
   When a tool needs a credential, the vault calls:

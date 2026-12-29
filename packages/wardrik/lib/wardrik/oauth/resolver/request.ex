@@ -1,7 +1,9 @@
 defmodule Wardrik.OAuth.Resolver.Request do
   @moduledoc """
-  What `c:Wardrik.OAuth.Resolver.provider/2` resolves: the provider `principal` signs in with as
-  `name`.
+  A user's sign-in that needs an OAuth app. `c:Wardrik.OAuth.Resolver.provider/2` gets the `name`
+  of the service and the `principal` who signs in.
+
+  [Credentials](credentials.md) introduces sign-in and providers.
 
       %Wardrik.OAuth.Resolver.Request{name: "github", principal: %Wardrik.Principal{id: "user_42"}}
   """

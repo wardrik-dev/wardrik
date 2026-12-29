@@ -4,6 +4,9 @@ defmodule Wardrik.Workflow.Action do
   `Wardrik.Workflow.Ask` for `agent:` and `Wardrik.Workflow.Call` for `uses:`. Each action owns
   some of a step's keys. The first key marks a step as the action's, unless another action that
   the step names owns that key too.
+
+  A step is one item in a `Wardrik.Workflow.Job`. To write a workflow with the built-in actions,
+  read [Run workflows](workflows.md).
   """
 
   @doc "The keys of a step that belong to the action. The first one marks a step as the action's."

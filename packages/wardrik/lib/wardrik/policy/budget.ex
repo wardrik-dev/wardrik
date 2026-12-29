@@ -2,6 +2,9 @@ defmodule Wardrik.Policy.Budget do
   @moduledoc """
   Caps what an agent spends on model calls, in dollars, tokens or both.
 
+  It's the `budget` of a `Wardrik.Policy`. [Policies](policies.md) shows one in use. For a limit
+  that spans many agents, such as one for a team, write a `Wardrik.Ceiling`.
+
       iex> policy = Wardrik.Policy.new!(budget: [usd: 5.00, per: :day])
       iex> Wardrik.Policy.Budget.check(policy.budget, %{usd: 4.10})
       :allow

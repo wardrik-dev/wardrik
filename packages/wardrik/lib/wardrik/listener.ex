@@ -1,6 +1,15 @@
 defmodule Wardrik.Listener do
   @moduledoc """
-  Follows the events of the agents you name into your app.
+  Calls your code each time an agent that you name does something, such as finish a run.
+
+  Use it to copy what agents do into your own database, such as a row for each finished run. It works
+  like a consumer of a queue: it keeps a cursor, which marks the last event that you handled, so it
+  continues from there after a restart and misses nothing.
+
+  To send every agent's events to another system, such as a data warehouse, use a `Wardrik.Sink`.
+  [Events](events.md) introduces events and shows a listener in an app.
+
+  This listener saves each finished run and the cursor in one transaction:
 
       defmodule MyApp.Runs do
         use Wardrik.Listener,

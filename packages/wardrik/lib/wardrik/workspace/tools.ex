@@ -2,6 +2,8 @@ defmodule Wardrik.Workspace.Tools do
   @moduledoc """
   The seven file tools.
 
+  [Agent files](files.md) shows an agent that uses them.
+
   | Tool | Arguments | Answers |
   | --- | --- | --- |
   | `read_file` | `path`, `offset`, `limit` | Numbered lines, at most 2,000 or 128 KB, and the version |

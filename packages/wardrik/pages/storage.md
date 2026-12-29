@@ -54,7 +54,7 @@ Wardrik.Store.put(mine, "settings/theme", "blue", if_vsn: vsn)
 
 ## Keep agents in it
 
-Application supervision fragment: configure `MyApp.Repo` as an Ecto repo before starting this alternative tree.
+In your supervision tree, start the store after your Ecto repo:
 
 ```elixir
 store = Wardrik.Store.Ecto.new(repo: MyApp.Repo)
@@ -71,3 +71,7 @@ Use it with Ecto or ETS. With EKV, use DurableServer's own `EKVStore` instead. I
 ## Write an adapter
 
 Implement the callbacks in `Wardrik.Store.Adapter` and a `new/1` constructor returning a `Wardrik.Store` struct.
+
+## Next
+
+[Tune the runtime](tuning.md) covers model calls, clusters and unusual networks.

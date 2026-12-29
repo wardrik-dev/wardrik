@@ -22,84 +22,55 @@ def deps do
 end
 ```
 
-## Start in IEx
+## Your first agent
 
-Set `ANTHROPIC_API_KEY` before starting `iex`.
+Set `ANTHROPIC_API_KEY` in your terminal, start `iex`, and paste this:
 
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  @impl true
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  @impl true
-  def resolve(_request, _opts) do
-    {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-  end
-end
-
-defmodule MyApp.AgentRuntime do
-  use Wardrik, otp_app: :my_app
-end
-
-{:ok, _runtime} =
-  MyApp.AgentRuntime.start_link(
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []}
+{:ok, _pid} =
+  Wardrik.start_link(
+    name: MyApp.AgentRuntime,
+    # Who may do what. This one allows everything.
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    # Which user each agent works for. This one assigns no user.
+    resolver: {Wardrik.Resolver.Nobody, []}
   )
 
-scope = MyApp.AgentRuntime.as("maria")
+# The user who is asking.
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 
-{:ok, agent} =
-  Wardrik.Agent.define(scope, "agt_assistant",
-    model: "anthropic:claude-haiku-4-5",
-    instructions: "Summarize the user's notes.",
-    policy: [budget: [usd: 1.00, per: :day]]
-  )
+{:ok, _agent} = Wardrik.Agent.define(scope, "support", model: "anthropic:claude-haiku-4-5")
 
-Wardrik.Agent.reply(scope, agent, "Summarize this note: The release is scheduled for Friday.")
+{:ok, reply} = Wardrik.Agent.reply(scope, "support", "Say hello to Maria.")
+IO.puts(reply.text)
 ```
 
-- The example authorizer permits every operation. Implement access checks for your app.
-- The example stores data in memory. See [Run Wardrik](pages/running-wardrik.md) for persistent storage and application configuration.
-- See `Wardrik.start_link/1` for runtime options.
+The authorizer and the resolver connect agents to the users you already have. The authorizer is your
+app's permission check: may this user do this to this agent? The resolver assigns each agent to a user.
+It's the lookup that finds a record's owner. The built-in modules let you start without either.
+
+## Learn Wardrik
+
+Follow these guides in order. Each one adds one idea to the same support agent:
+
+1. [Your first agent](pages/getting-started.md) asks a question in IEx.
+2. [Give the agent a tool](pages/first-tool.md) lets it look up an order.
+3. [Ask before a refund](pages/first-approval.md) makes a risky call wait for a person.
+4. [Add agents to your app](pages/add-to-your-app.md) runs it in your supervision tree and keeps it on disk.
+5. [Connect agents to your users](pages/users-and-agents.md) gives each user an agent that only they can use.
+
+To click through the same ideas in Livebook, open [Wardrik in ten minutes](notebooks/tour-demo.livemd).
 
 ## Guides
 
-- [Run Wardrik](pages/running-wardrik.md)
-- [Send messages](pages/talking.md)
-- [Define agents](pages/definitions.md)
-- [Configure triggers](pages/triggers.md)
-- [Apply policies](pages/policies.md)
-- [Authorize operations](pages/access.md)
-- [Call operations](pages/operations.md)
-- [Approve tool calls](pages/approvals.md)
-- [Connect MCP servers](pages/servers.md)
-- [Store credentials and connect accounts](pages/credentials.md)
-- [Read events and audit records](pages/events.md)
-- [Store agents and events](pages/storage.md)
-- [Give agents files](pages/files.md)
-- [Serve HTTP requests](pages/http.md)
-- [Connect chat apps](pages/chat.md)
-- [Test agents and adapters](pages/testing.md)
-
-## Livebook examples
-
-Start with [Wardrik in ten minutes](notebooks/tour-demo.livemd).
-
-- [Tool policies](notebooks/policies-demo.livemd)
-- [Tool call approvals](notebooks/approvals-demo.livemd)
-- [Agent tools](notebooks/tools-demo.livemd)
-- [Spending limits](notebooks/budgets-demo.livemd)
-- [Crash recovery](notebooks/durability-demo.livemd)
-- [Scheduled runs and webhooks](notebooks/triggers-demo.livemd)
-- [Event logs](notebooks/events-demo.livemd)
-- [Operation authorization](notebooks/access-demo.livemd)
+| To | Read |
+| --- | --- |
+| Build agents | [Talk to agents](pages/talking.md), [Define agents](pages/definitions.md), [Agent files](pages/files.md), [Triggers](pages/triggers.md), [Workflows](pages/workflows.md) |
+| Control agents | [Policies](pages/policies.md), [Approvals](pages/approvals.md), [Who may do what](pages/access.md), [Events](pages/events.md) |
+| Connect services | [MCP servers](pages/servers.md), [Credentials](pages/credentials.md), [Chat apps](pages/chat.md), [HTTP](pages/http.md), [Operations](pages/operations.md) |
+| Run in production | [Run Wardrik](pages/running-wardrik.md), [Storage](pages/storage.md), [Tuning](pages/tuning.md), [Testing](pages/testing.md) |
 
 ## Related
 

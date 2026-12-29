@@ -1,6 +1,8 @@
 defmodule Wardrik.Views.Runs do
   @moduledoc """
-  What an agent's runs did and cost, kept current as its events arrive.
+  Lists an agent's runs with what each one did and cost, and stays current as events arrive.
+
+  [Events](events.md) introduces events and runs.
 
       runs = Wardrik.Views.Runs.fold(events, events: true)
       Wardrik.Views.Runs.runs(runs)

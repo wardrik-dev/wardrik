@@ -1,6 +1,9 @@
 defmodule Wardrik.Trigger do
   @moduledoc """
-  Asks an agent something without anyone typing. A trigger fires:
+  Asks an agent something without anyone typing.
+  [Triggers](https://hexdocs.pm/wardrik/triggers.html) sets up a first one.
+
+  A trigger fires:
 
     * on a schedule: `every`, a cron expression or interval, in `timezone`.
     * once: `at`, a time in `timezone`. It's removed after it runs.
@@ -41,6 +44,9 @@ defmodule Wardrik.Trigger.Paused do
   @moduledoc """
   When a trigger was paused, and why. `reason` is `:requested` when someone paused it, or
   `:failures` when it reached its `max_failures`.
+
+  It's part of a `Wardrik.Trigger`. [Triggers](https://hexdocs.pm/wardrik/triggers.html)
+  introduces triggers.
   """
 
   use Wardrik.Type,
@@ -54,6 +60,9 @@ defmodule Wardrik.Trigger.Webhook do
   `:standard` or `:hmac`. With `:hmac`, `header` is the header that holds the signature, and
   `prefix` is the text before the signature in that header. `when` is an expression on `event`,
   the request's JSON body. The agent is asked only when the expression is true.
+
+  It's part of a `Wardrik.Trigger`. [Triggers](https://hexdocs.pm/wardrik/triggers.html)
+  introduces webhooks and their secrets.
   """
 
   use Wardrik.Type,

@@ -1,9 +1,14 @@
 defmodule Wardrik.Store do
   @moduledoc """
-  A durable key-value store. Wardrik packages keep their data in it, each under its own scope.
+  Keeps everything that Wardrik saves, such as agents, conversations and events.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
+  You choose where with Wardrik's `:store` option: on disk, in your app's Postgres, in S3 or in memory.
+  Without the option, Wardrik keeps everything in memory, and a restart deletes it.
+
+      store: {Wardrik.Store.EKV, data_dir: "/var/lib/my_app"}
+
+  [Storage](storage.md) helps you choose. Most apps need only that option. The rest of this page is for
+  code that keeps its own data in the store, which works like a map of string keys to values:
 
       store = Wardrik.Store.ETS.new(name: MyApp.Store)
       children = [{Wardrik.Store, store}]

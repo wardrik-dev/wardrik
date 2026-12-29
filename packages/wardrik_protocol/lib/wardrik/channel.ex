@@ -2,6 +2,9 @@ defmodule Wardrik.Channel do
   @moduledoc """
   A behaviour for chat apps, such as Slack, that people reach agents through.
 
+  [Chat apps](https://hexdocs.pm/wardrik/chat.html) sets up a channel that already exists.
+  Implement this behaviour only for a chat app that has none.
+
       channels: [slack: {WardrikSlack, token: token, signing_secret: secret}]
 
   Requests to `POST /v1/channels/{channel}/{path}` reach `c:request/2` unchanged, so the channel

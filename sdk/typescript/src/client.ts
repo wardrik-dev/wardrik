@@ -104,7 +104,7 @@ export class Wardrik extends Operations {
    * your app, and reaches only what that person owns: their agents, secrets and connections.
    * An operation that takes an owner takes `"me"` for the person.
    *
-   * Integration fragment: `session` is your app's signed-in session, and `agentId` the person's
+   * `session` is your app's signed-in session, and `agentId` the person's
    * agent.
    *
    * ```ts
@@ -124,7 +124,7 @@ export class Wardrik extends Operations {
    * Iterating throws a `TypeError` if the export ends before its last line, so a loop that
    * finishes has read the whole export.
    *
-   * Integration fragment: `session` is your app's signed-in session.
+   * `session` is your app's signed-in session.
    *
    * ```ts
    * const lines = [];
@@ -140,7 +140,7 @@ export class Wardrik extends Operations {
    * agents, private conversations, secrets, saved settings, knowledge and workflow runs. Returns how
    * many of each it removed, and what it kept and why. Calling it again removes nothing more.
    *
-   * Integration fragment: `session` is your app's signed-in session.
+   * `session` is your app's signed-in session.
    *
    * ```ts
    * const { removed, kept } = await wardrik.as(session.userId).eraseData();
@@ -176,7 +176,7 @@ export class Wardrik extends Operations {
   /**
    * Calls the handler for each event type, with the cursor after it.
    *
-   * Integration fragment: implement `saveRun` and load `savedCursor` from your database.
+   * Implement `saveRun` and load `savedCursor` from your database.
    *
    * ```ts
    * await wardrik.listen(
@@ -203,7 +203,7 @@ export class Wardrik extends Operations {
    * Adds a tool that runs in this process. Agents whose tools include `workers/*` call it as
    * `workers__<name>`.
    *
-   * Integration fragment: import `z` from `zod` and configure your Stripe client as `stripe`.
+   * Import `z` from `zod` and configure your Stripe client as `stripe`.
    *
    * ```ts
    * wardrik.tool({
@@ -281,7 +281,7 @@ export class Wardrik extends Operations {
    * names. Use it in place of `work` when Wardrik can reach your app and every tool answers within
    * your HTTP timeout.
    *
-   * Integration fragment: `app` is your Hono app.
+   * `app` is your Hono app.
    *
    * ```ts
    * const tools = wardrik.handler();

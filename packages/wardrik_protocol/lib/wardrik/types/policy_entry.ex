@@ -2,6 +2,9 @@ defmodule Wardrik.PolicyEntry do
   @moduledoc """
   A policy an owner keeps, which agents' definitions name.
 
+  `Wardrik.Policies` keeps them, and [Policies](https://hexdocs.pm/wardrik/policies.html)
+  introduces policies.
+
     * `:owner` - your app's name for who keeps it, or `"deployment"`.
     * `:name` - the name that agents' definitions use, such as `policy: coding`.
     * `:source` - `:config` for a policy in Wardrik's configuration, `:runtime` for a saved policy.
@@ -23,7 +26,10 @@ end
 
 defmodule Wardrik.PolicyCheck do
   @moduledoc """
-  Whether an owner may save a policy under its name.
+  The result of checking a policy before an owner saves it under a name.
+
+  `Wardrik.Policies.check/2` returns it. [Policies](https://hexdocs.pm/wardrik/policies.html)
+  introduces policies.
 
     * `:valid` - `true` when saving the policy would succeed.
     * `:problem` - when `:valid` is `false`, why saving would fail and how to fix it.

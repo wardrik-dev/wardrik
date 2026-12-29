@@ -1,6 +1,10 @@
 defmodule Wardrik.Keys.Request do
   @moduledoc """
-  What a `Wardrik.Keys` module is asked for: the key `name`, for the agent's `principal`.
+  An API key that your code or a model call needs. A `Wardrik.Keys` module gets the key's `name`,
+  and the agent's `principal`.
+
+  `Wardrik.Keys` says when it's asked, and [Credentials](credentials.md) compares keys with the
+  credentials of a person.
 
       %Wardrik.Keys.Request{name: "BRAVE_API_KEY", principal: %Wardrik.Principal{id: "agent:support"}}
   """

@@ -8,23 +8,11 @@ code, HTTP, Slack or a terminal.
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-# Allows everything. Your app's authorizer decides who may do what.
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-# Every agent works for Maria.
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []}
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []}
   )
 
 scope = Wardrik.as(MyApp.AgentRuntime, "maria")
@@ -35,6 +23,8 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 Each operation is a function named by its ID. `agent.define` is `Wardrik.Agent.define/3`:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:ok, books} = Wardrik.Agent.define(scope, "agt_books", model: "anthropic:claude-haiku-4-5")
 
 Wardrik.Agent.read(scope, books)
@@ -74,6 +64,12 @@ Wardrik.Agent.read(scope, "agt_ledger")
 `Wardrik.run/3` takes and returns the protocol's JSON. Use it to build a surface of your own:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.run(scope, "agent.read", %{"agent" => "agt_books"})
 #=> {:ok, %{"agent" => %{"id" => "agt_books"}, "status" => "idle", ...}}
 ```
+
+## Next
+
+[Run Wardrik](running-wardrik.md) configures the runtime for production.

@@ -3,6 +3,8 @@ defmodule Wardrik.Workspace.Search.BM25 do
   Okapi BM25: how well each passage answers a query's terms, counting how often each term appears
   in it, how rare the term is across all passages, and how long the passage is.
 
+  `Wardrik.Workspace.Search` uses it to rank files. [Agent files](files.md) introduces workspaces.
+
       terms = Wardrik.Workspace.Search.BM25.terms("Pumpkin loaves are back")
       #=> ["pumpkin", "loave", "back"]
 

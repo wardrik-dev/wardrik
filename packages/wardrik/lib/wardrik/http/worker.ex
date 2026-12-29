@@ -2,6 +2,8 @@ defmodule Wardrik.HTTP.Worker do
   @moduledoc """
   The tool workers' WebSocket at `GET /v1/workers`. Wardrik is the MCP client over it.
 
+  `Wardrik.Workers` introduces tool workers, and [HTTP](http.md) introduces the endpoint.
+
   A worker is an MCP server that connects in. It serves the agents your authorizer lets it
   `agent.serve`. Messages are JSON-RPC 2.0, one per text frame, following MCP `2025-06-18`:
 

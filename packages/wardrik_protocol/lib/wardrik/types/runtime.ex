@@ -1,7 +1,10 @@
 defmodule Wardrik.Runtime do
   @moduledoc """
-  What `deployment.runtime` returns: resource use for each node in `nodes`, and the running
+  The memory and other resources that a deployment uses: each node in `nodes`, and the running
   agents that use the most memory in `agents`.
+
+  `Wardrik.Deployment.runtime/1` returns it. [Tune the
+  runtime](https://hexdocs.pm/wardrik/tuning.html) shows how to change what agents use.
   """
 
   use Wardrik.Type,
@@ -12,6 +15,9 @@ end
 defmodule Wardrik.NodeRuntime do
   @moduledoc """
   Resource use of one node.
+
+  It's part of a `Wardrik.Runtime`. [Tune the runtime](https://hexdocs.pm/wardrik/tuning.html)
+  shows how to change what a node runs.
 
   `memory`, `processes`, `ports`, `atoms`, `ets_tables`, `garbage_collections`, `io` and `os`
   are maps with string keys, the same keys as the protocol's JSON. `process_groups` is a list of
@@ -55,6 +61,9 @@ defmodule Wardrik.AgentRuntime do
   @moduledoc """
   Resource use of a running agent. The numbers cover the agent's process, its current turn and
   its running tool calls.
+
+  `Wardrik.Agent.runtime/2` returns it, and a `Wardrik.Runtime` holds the largest ones. [Tune the
+  runtime](https://hexdocs.pm/wardrik/tuning.html) shows how to change what agents use.
   """
 
   use Wardrik.Type,

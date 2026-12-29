@@ -1,7 +1,11 @@
 defmodule Wardrik.ToolGroups do
   @moduledoc """
-  Lets an agent open groups of tools when it needs them, so that their definitions aren't in every
-  model call.
+  Shows an agent a short list of its tools, and lets the agent open the ones that it needs.
+
+  Every tool that you give an agent is described in every model call, which costs tokens and makes it
+  harder for the model to choose. An agent with a large MCP server can have hundreds. With this
+  capability, the agent first sees only the names of its large groups. Each group is a `Wardrik.Tool.Group`.
+  [Tools](tools.md) introduces tools.
 
       WardrikCore.start_agent(
         agent_id: "support",

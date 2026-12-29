@@ -2,6 +2,8 @@ defmodule Wardrik.Channels.Slots do
   @moduledoc """
   Supervises the channels added while Wardrik runs, each in a `Wardrik.Channels.Slot`.
 
+  `Wardrik.Channels` adds channels, and [Chat apps](chat.md) introduces them.
+
   As it starts, it starts each channel that Wardrik's `:added_channels` function returns, so the
   added channels come back after it restarts. A slot from before the restart can still be stopping,
   so it waits for that slot to stop first. A channel that doesn't start is logged and left out, and

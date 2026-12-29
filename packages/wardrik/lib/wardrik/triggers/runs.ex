@@ -1,7 +1,9 @@
 defmodule Wardrik.Triggers.Runs do
   @moduledoc """
-  When one of an agent's triggers runs next, when its last run ended, how that run went, and
-  whether it's paused. See `Wardrik.Triggers.runs/2`.
+  The state of one trigger: when it runs next, when its last run ended, how that run went, and
+  whether the trigger is paused. `Wardrik.Triggers.runs/2` returns it.
+
+  [Triggers](triggers.md) introduces triggers.
 
     * `next_at` - `nil` for a webhook, for an `at` that has run, or while it's paused.
     * `last_at` and `last_status` - `nil` before the trigger's first run. `last_status` is one of

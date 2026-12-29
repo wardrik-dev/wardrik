@@ -2,6 +2,9 @@ defmodule Wardrik.Chat.Rooms do
   @moduledoc """
   Keeps the agent that answers in each room, and the agent that answers in each thread.
 
+  [Chat apps](chat.md) introduces rooms and threads. To choose the agent in code instead, write a
+  `Wardrik.Chat.Agents`.
+
       # The bot was invited into the room
       Wardrik.Chat.Rooms.join(workspace, room, member)
       #=> {:bound, binding, offer}  # one agent offered; it now answers when mentioned

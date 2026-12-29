@@ -3,6 +3,8 @@ if Code.ensure_loaded?(Ecto.Adapters.Postgres) do
     @moduledoc """
     The repo a `Wardrik.Store.Ecto` store starts when given a `:url`. A VM runs at most one.
 
+    [Storage](storage.md) shows both ways to use Postgres.
+
     Its migrations run under a Postgres advisory lock, so nodes migrate one at a time.
     """
 

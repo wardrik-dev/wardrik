@@ -1,7 +1,11 @@
 defmodule Wardrik.Chat.Prompts do
   @moduledoc """
-  Says which prompts to suggest when a member starts a conversation with the app, such as in
-  Slack's Messages tab. It's asked each time, so the prompts can follow your app's data.
+  Suggests messages that a member can send with one click when they start a conversation with the
+  app, such as in Slack's Messages tab. Wardrik calls it each time, so the suggestions can follow
+  your app's data.
+
+  A channel is one chat app that Wardrik is connected to: see [Chat apps](chat.md). Give the
+  module as the channel's `:prompts` option.
 
       slack: {WardrikSlack, ..., prompts: {MyApp.ChatPrompts, []}}
 

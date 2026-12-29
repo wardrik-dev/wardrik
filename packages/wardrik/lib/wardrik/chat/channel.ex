@@ -3,6 +3,8 @@ defmodule Wardrik.Chat.Channel do
   One chat app Wardrik runs, under the name it's configured with. Adapters get it from
   `Wardrik.Chat.channel/2`. See `Wardrik.Chat` for its options.
 
+  [Chat apps](chat.md) sets one up.
+
     * `:dashboard` - the URL of the dashboard's chat page, or `nil`.
     * `:options` - the options left over for the adapter, such as Slack's `:signing_secret`.
     * `:vault` - where tokens are sealed. `nil` without Wardrik's `:vault_keys`.

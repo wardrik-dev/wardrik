@@ -2,6 +2,10 @@ defmodule Wardrik.Error do
   @moduledoc """
   An operation's failure in the shape of the protocol's `error`.
 
+  Operations are functions such as `Wardrik.Agent.ask/4`, which return `{:error,
+  %Wardrik.Error{}}` when they fail. [Operations](https://hexdocs.pm/wardrik/operations.html)
+  introduces them.
+
       %Wardrik.Error{type: :not_found, message: "No agent agt_1."}
 
   `type` is one of `t:type/0`. `message` is for people to read.

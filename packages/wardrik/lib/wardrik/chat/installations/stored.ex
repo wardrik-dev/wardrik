@@ -2,6 +2,10 @@ defmodule Wardrik.Chat.Installations.Stored do
   @moduledoc """
   Keeps installations in Wardrik, for one app added to many workspaces.
 
+  An installation is one workspace that added your chat app, with the token that the workspace
+  gave. `Wardrik.Channels` adds them from your app's pages, and [Chat apps](chat.md) introduces
+  chat apps. For one workspace, `Wardrik.Chat.Installations.Token` is enough.
+
       slack: {WardrikSlack, installations: :stored, ...}
 
   Tokens are sealed in Wardrik's vault, so Wardrik needs `:vault_keys`. Without them, saving fails

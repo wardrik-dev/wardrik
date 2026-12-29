@@ -2,6 +2,9 @@ defmodule Wardrik.Workflow.Concurrency do
   @moduledoc """
   A workflow's `concurrency`: the group whose runs run one at a time.
 
+  Use it when two runs of a `Wardrik.Workflow` must not overlap, such as two deploys to one
+  environment. [Run workflows](workflows.md) introduces workflows and runs.
+
       concurrency: deploy-${{ inputs.environment }}
 
       concurrency:

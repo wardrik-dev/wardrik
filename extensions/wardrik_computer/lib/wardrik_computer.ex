@@ -3,9 +3,6 @@ defmodule WardrikComputer do
   Gives agents computers. Each piece of work gets a computer of its own, where the agent runs
   commands, starts an app, checks it and deletes it all when the work is done.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://github.com/wardrik-dev/wardrik/tree/main/extensions/wardrik_computer#readme) for complete setup.
-
       children = [
         {WardrikComputer,
          name: MyApp.Computers,

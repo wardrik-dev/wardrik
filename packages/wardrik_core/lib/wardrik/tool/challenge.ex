@@ -3,6 +3,10 @@ defmodule Wardrik.Tool.Challenge do
   @moduledoc ~S"""
   A tool's own request that a person type a phrase to confirm its call before the call carries on.
 
+  `Wardrik.Tool.Confirmation` asks for a yes instead of a phrase.
+  [Approvals](https://hexdocs.pm/wardrik/approvals.html) shows how a person answers a call that
+  waits.
+
       run: fn %{"list_id" => id}, context ->
         if Wardrik.Tool.Challenge.confirmed?(context),
           do: MyApp.Lists.delete(id),

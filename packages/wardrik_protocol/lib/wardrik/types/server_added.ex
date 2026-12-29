@@ -1,6 +1,10 @@
 defmodule Wardrik.ServerAdded do
   @moduledoc """
-  What adding an MCP server answers.
+  The result of adding an MCP server: agents can use the server now, or someone must sign in to it
+  first.
+
+  `Wardrik.Servers.put/2` returns it. [MCP servers](https://hexdocs.pm/wardrik/servers.html)
+  introduces MCP servers.
 
     * `:server` - its name.
     * `:connected` - whether its agents can call it now.

@@ -53,8 +53,7 @@ defmodule MyApp.AgentOwners do
 end
 ```
 
-The `:principal` is the user that the agent works for. The agent's tools get it, and an agent can use
-only that user's connected accounts, such as their GitHub sign-in.
+The `:principal` is the user that the agent belongs to.
 
 `Wardrik.Resolved` has more fields, for what depends on the user:
 
@@ -139,28 +138,39 @@ Wardrik.Agent.read(jon, "assistant-42")
 
 ## Give tools the user's own data
 
-A tool's second argument is its context, and `context.principal` is the user from your resolver. Use
-the principal to look up data, and never an ID that the model sends, because a message can persuade a
-model to send another user's ID:
+A tool's second argument is its context. `Wardrik.Context.acting_for/1` reads the user from the
+context, so a tool can look up that user's data:
 
 ```elixir
 Wardrik.Tool.new!(
   name: "list_orders",
   description: "Lists the customer's orders.",
   schema: [],
-  run: fn _args, context -> {:ok, MyApp.Orders.list_for_user(context.principal.id)} end
+  run: fn _args, context ->
+    user = Wardrik.Context.acting_for(context)
+    {:ok, MyApp.Orders.list_for_user(user.id)}
+  end
 )
 ```
 
-## Who asks and who the agent works for
+Don't make the user's ID an argument of the tool. The model writes the arguments, and a message can
+persuade a model to send another user's ID.
 
-These are usually the same user, but they don't have to be. Suppose your authorizer lets Maria's
-teammate Jon ask her assistant a question:
+## When someone else asks
 
-- Jon is the user in the scope. The authorizer decides whether he may ask.
-- Maria is the user from the resolver. The assistant still uses her orders and her accounts.
+Usually, the user who asks an agent is the user it belongs to. Suppose your authorizer also lets
+Maria's teammate Jon ask her assistant a question:
 
-If you let users share an agent, everyone who can ask it can learn what it can read.
+| | Comes from |
+| --- | --- |
+| Whether Jon may ask | The authorizer |
+| The agent's rules and MCP servers | The resolver, which returns Maria's |
+| The orders and connected accounts that tools use | Jon, because he asked |
+
+When a schedule asks the assistant, no user is asking, so tools use Maria's orders and accounts.
+
+Users who share a conversation can read what the agent already said in it. To keep each user's
+messages apart, give each user a [conversation](definitions.md#conversations) of their own.
 
 ## Next
 

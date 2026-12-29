@@ -2,6 +2,9 @@ defmodule Wardrik.EventLog.View do
   @moduledoc """
   A behaviour for views. A view folds a log's events, oldest first, into what a screen shows.
 
+  `Wardrik.EventLog` keeps the events, which [Events](events.md) introduces.
+  `Wardrik.EventLog.Timeline` and `Wardrik.EventLog.Runs` are the views to start with.
+
       {timeline, cursor} = Wardrik.EventLog.view(MyApp.Events, "agt_1", Wardrik.EventLog.Timeline)
 
   To keep it current, fold in new events:

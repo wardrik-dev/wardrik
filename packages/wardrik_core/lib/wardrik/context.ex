@@ -1,6 +1,7 @@
 defmodule Wardrik.Context do
   @moduledoc """
-  The state passed through a turn's middleware.
+  Holds everything about the step that an agent is taking, and passes through its middleware.
+  `Plug.Conn` does the same job for a web request.
 
   `step` is `:turn`, `:generate` (a model call), `{:tool_call, call}`, or `{:step, name}` for your
   own. Middleware reads and changes the rest, such as `messages`, `response` and `attributes`.

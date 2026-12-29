@@ -2,6 +2,11 @@ defmodule WardrikProtocol do
   @moduledoc """
   Wardrik's wire format: events as CloudEvents, and operations as OpenAPI.
 
+  Elixir apps use the functions built on it, such as `Wardrik.Agent.ask/4`: see [Your first
+  agent](https://hexdocs.pm/wardrik/getting-started.html).
+  [Operations](https://hexdocs.pm/wardrik/operations.html) introduces operations, and
+  [Events](https://hexdocs.pm/wardrik/events.html) introduces events.
+
       schema = JSV.build!(WardrikProtocol.schema("run.started"))
       {:ok, _data} = JSV.validate(event["data"], schema)
 

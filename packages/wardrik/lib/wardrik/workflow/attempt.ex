@@ -1,6 +1,9 @@
 defmodule Wardrik.Workflow.Attempt do
   @moduledoc """
-  One attempt at a step, which `Wardrik.Workflow.Action.run/2` gets.
+  One attempt at a step, which `c:Wardrik.Workflow.Action.run/2` gets.
+
+  `Wardrik.Workflow.Step` describes a step, and [Run workflows](workflows.md) introduces
+  workflows.
 
     * `key` - unique to the attempt. Running the same key again must not do the work twice.
     * `scope` - whom the run acts for, with actor `{:workflow, run_id}`.

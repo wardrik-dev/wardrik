@@ -3,6 +3,9 @@ defmodule Wardrik.Workflow do
   A workflow: jobs that run in a fixed order, each one a list of steps that run shell scripts or
   ask agents. `decode/1` reads a workflow from a map with string keys.
 
+  To write and run a first workflow, read [Run workflows](workflows.md). `Wardrik.Workflows` saves
+  workflows and starts runs, and `Wardrik.WorkflowRuns` follows runs.
+
       name: fix-issue
       on:
         workflow_dispatch:

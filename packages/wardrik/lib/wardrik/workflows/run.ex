@@ -2,6 +2,10 @@ defmodule Wardrik.Workflows.Run do
   @moduledoc """
   A run of a workflow: what it was started with, and how each of its jobs is going.
 
+  `Wardrik.Workflows.Engine` returns it. The operations in `Wardrik.WorkflowRuns` return a
+  `Wardrik.WorkflowRun` instead, which is what to use in your app. See [Run
+  workflows](workflows.md).
+
     * `status` - `:running`, then `:success`, `:failure` or `:cancelled`. A run of a workflow with
       `concurrency` is `:pending` while it waits for another run of its group to end.
     * `group` - the name of its concurrency group, or `nil`. See `Wardrik.Workflow.Concurrency`.

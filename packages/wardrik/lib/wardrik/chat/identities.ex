@@ -1,6 +1,12 @@
 defmodule Wardrik.Chat.Identities do
   @moduledoc """
-  Says who each chat member is in your app. Every channel needs one.
+  Matches a member of a chat app, such as a Slack user, to a user of your app. Every channel needs
+  one. It does the job that sign-in does on a website: a message arrives from a Slack ID, and your
+  app returns the user who linked that ID.
+
+  A channel is one chat app that Wardrik is connected to: see [Chat apps](chat.md). Wardrik uses
+  the answer in the same way as the user that a web request signs in, so your `Wardrik.Authorizer`
+  decides what the member may do.
 
       slack: {WardrikSlack, ..., identities: {MyApp.ChatMembers, []}}
 

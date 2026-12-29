@@ -2,17 +2,24 @@ defmodule Wardrik do
   @moduledoc """
   Runs your app's agents, holds them to policies, and records what they do.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://github.com/wardrik-dev/wardrik#readme) for complete setup.
+  To run an agent for the first time, follow [Your first agent](getting-started.md). This page
+  describes the module that your app runs agents with:
 
       defmodule MyApp.AgentRuntime do
         use Wardrik, otp_app: :my_app
       end
 
+      # In your application's supervision tree
       children = [MyApp.AgentRuntime]
 
+  With the runtime started, define an agent once, and then talk to it:
+
+      # The signed-in user
       scope = MyApp.AgentRuntime.as("user_42")
-      Wardrik.Agent.stream(scope, "agt_01JF8X5RQ2", "What's on today?") |> Enum.each(&IO.write/1)
+
+      {:ok, _agent} = Wardrik.Agent.define(scope, "assistant", model: "anthropic:claude-haiku-4-5")
+
+      {:ok, reply} = Wardrik.Agent.reply(scope, "assistant", "What's on today?")
 
   ## Configuration
 

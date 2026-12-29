@@ -11,23 +11,11 @@ Nothing here calls a model.
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-# Allows everything. Your app's authorizer decides who may do what.
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-# Every agent works for Maria.
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []}
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []}
   )
 
 scope = Wardrik.as(MyApp.AgentRuntime, "maria")
@@ -36,6 +24,8 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 ## Read and follow
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:ok, cursor} = Wardrik.Events.head(scope, agents: ["agt_assistant"])
 
 {:ok, _} = Wardrik.Agent.define(scope, "agt_assistant", model: "anthropic:claude-haiku-4-5")
@@ -65,6 +55,8 @@ Enum.take(stream, 1)
 A view folds an agent's events into what a screen shows, and keeps it current as more arrive:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:ok, %Wardrik.Page{events: events}} = Wardrik.Agent.events(scope, "agt_assistant")
 
 timeline = Wardrik.Views.Timeline.fold(events)
@@ -104,6 +96,7 @@ end
 
 {:ok, _} = Supervisor.start_link([MyApp.Started], strategy: :one_for_one)
 
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 Wardrik.Agent.define(scope, "agt_digest", model: "anthropic:claude-haiku-4-5")
 # Started agt_digest
 ```
@@ -129,8 +122,8 @@ end
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.Shipped,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     sinks: [MyApp.Shipper]
   )
 
@@ -148,6 +141,8 @@ Wardrik.Agent.define(Wardrik.as(MyApp.Shipped, "maria"), "agt_notes", model: "an
 What people did through Wardrik. It needs `deployment.audit` on `{:deployment, name}`:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Audit.list(scope, limit: 50)
 #=> {:ok,
 #=>  %Wardrik.Page{
@@ -209,3 +204,7 @@ Wardrik.EventLog.activity(MyApp.Events, "agt_1")
 ```
 
 Write your own view with `Wardrik.EventLog.View`.
+
+## Next
+
+[MCP servers](servers.md) connects agents to other services.

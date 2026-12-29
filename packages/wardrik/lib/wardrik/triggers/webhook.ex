@@ -2,6 +2,8 @@ defmodule Wardrik.Triggers.Webhook do
   @moduledoc """
   Verifies webhook requests against a trigger's secret.
 
+  [Triggers](triggers.md) introduces webhooks.
+
       :ok =
         Wardrik.Triggers.Webhook.verify(request,
           verify: :shared,

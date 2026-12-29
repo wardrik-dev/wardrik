@@ -1,6 +1,13 @@
 defmodule Wardrik.AgentTools do
   @moduledoc """
-  Tools for working with agents: `agents/*` for other agents, `self/*` for itself.
+  Lets an agent work with other agents, and change its own schedule.
+
+  For example, an agent that plans a trip asks a second agent to compare flights, and asks itself to check
+  the prices again tomorrow. The `agents/*` tools act on other agents, and the `self/*` tools act on the
+  agent itself. The agent can reach only the agents that its user can reach, because your
+  `Wardrik.Authorizer` checks each call: see [Who may do what](access.md).
+
+  List them in the agent's definition, as [Define agents](definitions.md) shows:
 
       tools: ["agents/*", "self/*"]
 

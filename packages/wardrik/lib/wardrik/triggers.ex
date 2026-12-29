@@ -1,10 +1,35 @@
 defmodule Wardrik.Triggers do
   @moduledoc """
-  Asks agents something on a clock, once at a set time, when a polled source finds something new,
-  such as a feed's new entries, or when a service sends a webhook.
+  Starts an agent's work when no person is there to ask: at a time, when a feed has a new entry, or
+  when another service sends a webhook.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
+  It does for agents what a cron job or a webhook controller does in a web app. For example, one agent
+  writes a report every morning at 9:00, and another sorts each new issue when GitHub sends a webhook.
+
+  List the triggers in the agent's definition. Each one has a name, a time or an event, and the prompt
+  that the agent gets:
+
+      Wardrik.Agent.define(scope, "digest",
+        model: "anthropic:claude-haiku-4-5",
+        triggers: [%{name: "daily", every: "0 9 * * *", prompt: "Write today's update."}]
+      )
+
+  Nobody is signed in when a trigger runs, so the agent works for the user that your
+  `Wardrik.Resolver` returns. [Triggers](triggers.md) sets up each kind of trigger. To run several
+  agents in order on a schedule, use a `Wardrik.Workflow`.
+
+  ## Notes
+
+    * Triggers are kept in a `Wardrik.Store`. Each run happens once in the cluster.
+    * Agents are asked through the `Wardrik.Triggers.Target` given as `:target`.
+    * Trigger keys are in `Wardrik.Triggers.Trigger`.
+    * A trigger can poll a `Wardrik.Triggers.Source` given as `:sources`, and asks the agent only
+      when the source finds something new.
+
+  ## With WardrikCore alone
+
+  `Wardrik` does this for you. Do it yourself only to use this part with `WardrikCore` and without
+  `Wardrik`:
 
       children = [
         {Wardrik.Triggers, name: MyApp.Triggers, store: store, target: {MyApp.Triggered, []}}
@@ -14,12 +39,6 @@ defmodule Wardrik.Triggers do
         Wardrik.Triggers.put(MyApp.Triggers, "agt_digest", [
           %{"name" => "daily", "every" => "0 9 * * *", "prompt" => "Write today's update."}
         ])
-
-    * Triggers are kept in a `Wardrik.Store`. Each run happens once in the cluster.
-    * Agents are asked through the `Wardrik.Triggers.Target` given as `:target`.
-    * Trigger keys are in `Wardrik.Triggers.Trigger`.
-    * A trigger can poll a `Wardrik.Triggers.Source` given as `:sources`, and asks the agent only
-      when the source finds something new.
   """
 
   use Supervisor

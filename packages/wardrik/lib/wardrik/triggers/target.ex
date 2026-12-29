@@ -3,6 +3,9 @@ defmodule Wardrik.Triggers.Target do
   Connects triggers to your agents. Given to `Wardrik.Triggers` as `:target` in the form
   `{module, opts}`.
 
+  `Wardrik` does this for its own agents, so you need a target only when you use triggers with
+  `WardrikCore` alone. [Triggers](triggers.md) introduces triggers.
+
       defmodule MyApp.Triggers do
         @behaviour Wardrik.Triggers.Target
 

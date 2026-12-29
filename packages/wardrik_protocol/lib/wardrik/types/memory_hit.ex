@@ -2,6 +2,9 @@ defmodule Wardrik.MemoryHit do
   @moduledoc """
   A file in an agent's workspace that answers a memory search, with its best passage.
 
+  `Wardrik.Agent.memory_search/3` returns them. A workspace is an agent's own tree of files: see
+  [Agent files](https://hexdocs.pm/wardrik/files.html).
+
       {:ok, hits} = Wardrik.Agent.memory_search(scope, "agt_1", query: "pumpkin loaf launch")
       #=> {:ok, [%Wardrik.MemoryHit{path: "digests/C1.md", line: 12, excerpt: "...", ...}]}
 

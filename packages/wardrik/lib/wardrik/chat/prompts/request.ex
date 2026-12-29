@@ -2,6 +2,8 @@ defmodule Wardrik.Chat.Prompts.Request do
   @moduledoc """
   The conversation `c:Wardrik.Chat.Prompts.suggest/2` suggests prompts for.
 
+  [Chat apps](chat.md) introduces prompts.
+
       %Wardrik.Chat.Prompts.Request{channel: "slack", workspace: "T0123", member: "U024BE7LH"}
 
     * `:channel` - the channel's name.

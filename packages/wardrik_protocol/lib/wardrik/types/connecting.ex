@@ -1,6 +1,10 @@
 defmodule Wardrik.Connecting do
   @moduledoc """
-  What connecting an account answers.
+  The result of connecting an account: the account is connected, or the person must sign in at a
+  URL first.
+
+  `Wardrik.Connections.connect/2` returns it.
+  [Credentials](https://hexdocs.pm/wardrik/credentials.html) introduces sign-in.
 
     * `:provider` - its name.
     * `:connected` - whether the caller holds it already.

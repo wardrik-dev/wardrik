@@ -1,6 +1,8 @@
 defmodule Wardrik.Testing.Script do
   @moduledoc """
-  How `Wardrik.Testing.Server` answers messages.
+  The answers that a `Wardrik.Testing.Server` gives to messages in a test.
+
+  [Testing](testing.md) shows a whole test.
 
   Answers are written to the conversation's log if the test started `Wardrik.EventLog` under
   `Wardrik.Testing.Server.events/1`.

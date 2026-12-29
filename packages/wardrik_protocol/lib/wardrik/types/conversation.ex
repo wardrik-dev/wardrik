@@ -3,6 +3,9 @@ defmodule Wardrik.Conversation do
   A conversation of an agent, other than the agent's main conversation. Each conversation has its
   own message history, a title, and the sender of its first message.
 
+  `Wardrik.Conversations.list/2` returns them. [Talk to
+  agents](https://hexdocs.pm/wardrik/talking.html) introduces conversations.
+
   A conversation is private when a person starts it directly, through an app that acts for them,
   or by a direct message on a channel. Only its participants read a private conversation. Others
   who may read the agent see that it exists, its status and its runs, but not its title or its

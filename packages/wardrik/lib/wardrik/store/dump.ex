@@ -3,6 +3,9 @@ defmodule Wardrik.Store.Dump do
   Copies everything a store holds to lines of text, and back into an empty store. Use it to back up
   a store, or to move from one adapter to another.
 
+  `Wardrik.Store` holds everything that Wardrik keeps, and [Storage](storage.md) introduces its
+  adapters.
+
       lines = Wardrik.Store.Dump.read(store)
       lines |> Stream.into(File.stream!("wardrik.dump")) |> Stream.run()
 

@@ -1,24 +1,21 @@
 defmodule Wardrik.MCP do
   @moduledoc """
-  Gives WardrikCore agents the tools of any MCP server.
+  Gives agents the tools of an MCP server.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
+  Many services, such as GitHub and Linear, offer their API to agents through a server that speaks MCP,
+  the Model Context Protocol. When your agent connects to one, you don't write a tool for each API call.
+  For tools that call your own code, write a `Wardrik.Capability` instead.
 
-      children = [
-        {Wardrik.MCP,
-         name: MyApp.MCP,
-         servers: [
-           github: [transport: {:stdio, command: "github-mcp-server", args: ["stdio"]}],
-           linear: [transport: {:streamable_http, url: "https://mcp.linear.app/mcp"}]
-         ]}
-      ]
+  Name the servers in Wardrik's `:mcp` option:
 
-      WardrikCore.start_agent(
-        agent_id: "triage",
-        model: "anthropic:claude-haiku-4-5",
-        capabilities: [{Wardrik.MCP, name: MyApp.MCP, servers: [:github, :linear]}]
-      )
+      mcp: [deepwiki: [transport: {:streamable_http, url: "https://mcp.deepwiki.com/mcp"}]]
+
+  An agent then needs two things. Your `Wardrik.Resolver` lists the server in `:servers`, which says
+  that the agent's user may use it. The agent's definition names the server's tools, such as
+  `tools: ["deepwiki/*"]`. [MCP servers](servers.md) shows both. `Wardrik.Policy` decides which of those
+  tools need an approval.
+
+  ## Notes
 
     * The model sees each tool as `github__search_issues`.
     * Server options are in `Wardrik.MCP.Server`.
@@ -37,6 +34,26 @@ defmodule Wardrik.MCP do
 
     * `[:wardrik_mcp, :tools]` when a server's tools change. Measurements: `:count` (`0` while
       down). Metadata: `:mcp`, `:server`.
+
+  ## With WardrikCore alone
+
+  `Wardrik` does this for you. Do it yourself only to use this part with `WardrikCore` and without
+  `Wardrik`:
+
+      children = [
+        {Wardrik.MCP,
+         name: MyApp.MCP,
+         servers: [
+           github: [transport: {:stdio, command: "github-mcp-server", args: ["stdio"]}],
+           linear: [transport: {:streamable_http, url: "https://mcp.linear.app/mcp"}]
+         ]}
+      ]
+
+      WardrikCore.start_agent(
+        agent_id: "triage",
+        model: "anthropic:claude-haiku-4-5",
+        capabilities: [{Wardrik.MCP, name: MyApp.MCP, servers: [:github, :linear]}]
+      )
   """
   @behaviour Wardrik.Capability
 
@@ -212,6 +229,8 @@ defmodule Wardrik.MCP.UnavailableError do
   @moduledoc """
   Raised when an MCP server fails transiently while it runs a call. The call may have run, so it's
   retried only if the tool is read-only or idempotent.
+
+  `Wardrik.MCP` introduces MCP servers, and [MCP servers](servers.md) connects one.
   """
   defexception [:message]
 end

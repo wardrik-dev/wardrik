@@ -2,6 +2,10 @@ defmodule Wardrik.Suggestion do
   @moduledoc """
   A way to help that an agent or a person suggests to an owner.
 
+  `Wardrik.Suggestions` lists, accepts and declines them.
+  [Operations](https://hexdocs.pm/wardrik/operations.html) introduces the operations that a
+  suggestion runs.
+
     * `:owner` - your app's name for who the suggestion is for.
     * `:name` - the suggestion's name, which stays the same while the idea stays the same.
     * `:made_by` - the ID of the agent that made the suggestion, or the principal who made it.

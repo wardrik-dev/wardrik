@@ -3,6 +3,8 @@ defmodule Wardrik.Triggers.Feed do
   The source behind a trigger's `feed` key. The key holds one RSS or Atom feed URL, or a list of
   them. See `Wardrik.Triggers.Source`.
 
+  [Triggers](triggers.md) introduces triggers.
+
     * The first poll of a feed only notes what it holds. Later polls ask about entries not seen
       before, oldest first.
     * A feed that answers with an error is logged and polled again next run. A run fails only

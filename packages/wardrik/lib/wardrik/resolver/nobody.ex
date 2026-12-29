@@ -3,6 +3,9 @@ defmodule Wardrik.Resolver.Nobody do
   A resolver that assigns no agent to a user. Use it to try Wardrik, or for agents that belong to no
   user, such as one support agent that every customer asks.
 
+  `Wardrik.Resolver` shows how to write your own, and [Connect agents to your
+  users](users-and-agents.md) shows when to.
+
       Wardrik.start_link(
         name: MyApp.AgentRuntime,
         authorizer: {Wardrik.Authorizer.AllowAll, []},

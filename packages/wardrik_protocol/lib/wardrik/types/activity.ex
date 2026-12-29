@@ -1,6 +1,10 @@
 defmodule Wardrik.Activity do
   @moduledoc """
-  What an agent is doing now.
+  The work that an agent is doing now.
+
+  `Wardrik.Agent.read/2` returns it as part of the agent. [Talk to
+  agents](https://hexdocs.pm/wardrik/talking.html) introduces runs, and
+  [Approvals](https://hexdocs.pm/wardrik/approvals.html) introduces calls that wait.
 
     * `:doing` - every tool call running, oldest first, or else the one thing it's doing. Each is
       the protocol's `doing` map.

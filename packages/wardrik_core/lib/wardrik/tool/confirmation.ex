@@ -3,6 +3,10 @@ defmodule Wardrik.Tool.Confirmation do
   @moduledoc ~S"""
   A tool's own request that a person confirm its call before the call carries on.
 
+  Use it when the tool itself knows that a call is risky. To make calls wait by a rule, without
+  changing the tool, use a policy. [Approvals](https://hexdocs.pm/wardrik/approvals.html) shows
+  how a person answers a call that waits.
+
       run: fn %{"order_id" => id, "amount" => amount}, context ->
         if amount > 500 and not Wardrik.Tool.Confirmation.confirmed?(context),
           do: {:park, Wardrik.Tool.Confirmation.new("Refund $#{amount} on #{id}?")},

@@ -3,6 +3,9 @@ defmodule Wardrik.Policy.Replay do
   The result of `Wardrik.Policy.replay/2`: what an edited policy would decide about past tool
   calls.
 
+  Use it to check a change to a policy before you make the change. [Policies](policies.md)
+  introduces policies.
+
     * `:changed` - a `Wardrik.Policy.Replay.Change` for each call whose effect would change.
     * `:unchanged` - how many calls would have the same effect.
     * `:unanswered` - each `Wardrik.Policy.Record` that needs a judge answer the log doesn't

@@ -3,6 +3,10 @@ defmodule Wardrik.Workflow.Call do
   A step that calls one of an agent's tools, written as `uses: tool/NAME` with the `agent:` whose
   tool it is, and the tool's arguments under `with:`.
 
+  It's one kind of step in a `Wardrik.Workflow`. `Wardrik.Workflow.Ask` is the step that asks the
+  agent's model instead. The agent's policy decides the call: see [Policies](policies.md). [Run
+  workflows](workflows.md) introduces steps.
+
       - id: issue
         uses: tool/github/create_issue
         agent: triage

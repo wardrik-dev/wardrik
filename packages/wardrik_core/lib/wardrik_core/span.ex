@@ -1,5 +1,9 @@
 defmodule WardrikCore.Span do
-  @moduledoc "A span in a turn's trace. The turn is the root, and each step a child."
+  @moduledoc """
+  A span in a turn's trace. The turn is the root, and each step a child.
+
+  [Tracing](tracing.md) shows how to send spans to a tracing service.
+  """
 
   @enforce_keys [:id, :trace]
   defstruct [:id, :trace, :parent]

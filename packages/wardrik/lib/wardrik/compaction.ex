@@ -4,6 +4,9 @@ defmodule Wardrik.Compaction do
   model's context window. A definition sets it with `compaction`, such as `{at: 0.5, keep: 0.15}`, or
   `false` to turn it off.
 
+  [Define agents](definitions.md) introduces definitions. To keep facts for longer than a
+  conversation, give the agent files: see [Agent files](files.md).
+
   ## Options
 
     * `:at` - the share of the context window that starts it. `0.5` unless set.

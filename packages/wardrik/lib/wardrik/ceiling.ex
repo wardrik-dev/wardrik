@@ -1,11 +1,13 @@
 defmodule Wardrik.Ceiling do
   @moduledoc """
-  A limit on spending that your app defines: what it counts, where the limit sits, and what
-  approving more means.
+  Limits what several agents may spend together, such as $20 a day for all the agents of one team.
 
-  Wardrik does the rest. Before each model call it asks your ceiling whether the call may run.
-  After each model and tool call it tells your ceiling what the call spent. When your ceiling
-  asks, the model call waits for a person, and their answer comes back to your ceiling.
+  To limit one agent, you don't need this: set a `budget` in its policy, as [Policies](policies.md)
+  shows. Write a ceiling when the limit is a rule of your app, such as the plan that a customer pays for.
+
+  Before each model call, Wardrik asks your ceiling whether the call may run. After each model call and
+  tool call, Wardrik tells your ceiling what the call cost. If your ceiling asks for an approval, the
+  model call waits for a person, and your ceiling gets their answer.
 
       defmodule MyApp.TeamCeiling do
         @behaviour Wardrik.Ceiling

@@ -1,6 +1,9 @@
 defmodule Wardrik.OAuth.Flow do
   @moduledoc """
   A process for one sign-in under way. It ends when the principal finishes, or after 15 minutes.
+
+  `Wardrik.OAuth` starts one when a user signs in to a service. [Credentials](credentials.md)
+  introduces sign-in.
   """
 
   use GenServer, restart: :temporary

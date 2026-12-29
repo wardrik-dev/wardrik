@@ -2,6 +2,8 @@ defmodule Wardrik.EventLog.Activity do
   @moduledoc """
   A view of what an agent is doing now. `Wardrik.EventLog.activity/2` returns the current one.
 
+  It's a `Wardrik.EventLog.View`. [Events](events.md) introduces events.
+
       %{
         "doing" => [%{"type" => "wardrik.tool_call.started", "tool" => %{"name" => "github__search_issues", "call" => %{"id" => "call_1"}}, "since" => "..."}],
         "since" => "2026-10-22T09:00:03.000000Z",

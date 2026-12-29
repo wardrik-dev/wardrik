@@ -54,3 +54,7 @@ WardrikCore.start_agent(
 
 `Wardrik.Workspace` gives the tools, and `Wardrik.Workspace.Context` reads files into each turn.
 The tree is where the agent's files are kept in the store.
+
+## Next
+
+[Trigger agents](triggers.md) asks an agent on a schedule or when a webhook arrives.

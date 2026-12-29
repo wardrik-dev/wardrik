@@ -3,6 +3,9 @@ defmodule Wardrik.SurfaceTools do
   Gives an agent the tool `show`, which shows a person a small UI in the chat: a card, a form,
   buttons, a list or a chart, described as [A2UI](https://a2ui.org) 1.0 messages.
 
+  An agent gets it when its definition lists it in `tools`: see [Define agents](definitions.md).
+  `Wardrik.Views.Timeline` holds what an agent showed, for your page to draw.
+
     * The messages use Wardrik's catalog, which `WardrikA2UI.Catalog.wardrik/0` describes, or A2UI's
       basic catalog.
     * `show` checks every message before anything is shown, and refuses the call with the reason

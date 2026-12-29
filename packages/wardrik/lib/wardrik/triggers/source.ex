@@ -3,6 +3,8 @@ defmodule Wardrik.Triggers.Source do
   Lets a trigger watch anything your code can check, such as a price, a database query or an API,
   and ask the agent only when it changes.
 
+  `Wardrik.Triggers.Feed` is a built-in source. [Triggers](triggers.md) introduces triggers.
+
   A source adds a key to triggers. For example, `Wardrik.Triggers.Feed` adds `feed`. Each time
   the trigger's clock runs, it polls the source. When the poll finds something new, the trigger asks
   the agent with its prompt, followed by the text the poll returned. That text is labelled as

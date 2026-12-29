@@ -1,6 +1,10 @@
 defmodule Wardrik.Workspace.Spec do
   @moduledoc """
-  What an agent's file tools reach: the `:store`, its `:own` mount, and `:shared` mounts.
+  The files that an agent's file tools can reach: the `:store` that holds them, the agent's `:own`
+  tree, and the `:shared` trees.
+
+  `Wardrik.Workspace.Tools` works from it. A `Wardrik.Workspace.Mount` is one tree of files.
+  [Agent files](files.md) introduces workspaces.
   """
 
   alias Wardrik.Workspace.Mount

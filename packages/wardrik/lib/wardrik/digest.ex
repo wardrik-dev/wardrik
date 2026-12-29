@@ -2,6 +2,9 @@ defmodule Wardrik.Digest do
   @moduledoc """
   Writes a digest of a conversation to `digests/` in the agent's workspace before it sleeps.
 
+  A workspace is an agent's own files. [Agent files](files.md) introduces it, and [Define
+  agents](definitions.md) introduces definitions.
+
   A definition turns it off with `digest: false`. It needs the `files` tool.
 
   ## Notes

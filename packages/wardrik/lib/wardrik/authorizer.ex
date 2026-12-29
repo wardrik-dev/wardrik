@@ -1,10 +1,24 @@
 defmodule Wardrik.Authorizer do
   @moduledoc """
-  Your app's permission check for agents. Wardrik asks it before every operation, whether a user
-  opens a page, a chat member sends a message or an agent acts for its user.
+  Checks whether a user of your app may do something to an agent, such as ask it a question, read
+  its conversations or approve a refund that it wants to make.
 
-  In a web app, a controller checks that the signed-in user may see a record before it shows the
-  record. An authorizer makes the same check for agents: may this user do this to this agent?
+  It's the same check that your web app already makes. Before a controller shows an invoice, your app
+  checks that the signed-in user may see that invoice. Before Wardrik does anything with an agent, it
+  calls your authorizer, which makes that check for the agent. If you keep these rules in one module,
+  such as a policy module or a `can?/3` function, your authorizer calls it.
+
+  For example, Maria has a support agent, and Jon works in another team. When Jon asks Maria's agent a
+  question, Wardrik calls your authorizer with this request, and your app decides:
+
+      %Wardrik.Authorizer.Request{
+        principal: %Wardrik.Principal{id: "jon"},
+        action: "agent.ask",
+        resource: {:agent, "maria-support"}
+      }
+
+  This authorizer lets the members of an agent's team use the agent, and hides the agent from everyone
+  else:
 
       defmodule MyApp.Authorizer do
         @behaviour Wardrik.Authorizer
@@ -28,7 +42,22 @@ defmodule Wardrik.Authorizer do
     * `{:error, :not_found}` - the principal can't see the resource.
     * `{:error, :forbidden}` - they see it, but may not take the action.
 
-  To allow everything while you try Wardrik, use `Wardrik.Authorizer.AllowAll`.
+  Wardrik calls the authorizer wherever the operation comes from: your own code, an HTTP request, a
+  member of a chat app, or an agent that acts for its user. So you write each rule once.
+
+  While you try Wardrik, use `Wardrik.Authorizer.AllowAll`, which allows everything.
+
+  ## Related concepts
+
+    * `Wardrik.Scope` carries the user who asks. Your code makes one with `Wardrik.as/2`.
+    * `Wardrik.Resolver` assigns an agent to a user. The authorizer decides who may use the agent.
+    * `Wardrik.Policy` decides what the agent itself may do with its tools, such as which refunds need
+      an approval. The authorizer decides who may give that approval.
+
+  [Connect agents to your users](users-and-agents.md) builds an authorizer step by step, and [Who may
+  do what](access.md) covers sharing and roles.
+
+  ## Many agents at once
 
   Operations over many agents make one request per agent, and pass them to `c:authorize_many/2`
   together.

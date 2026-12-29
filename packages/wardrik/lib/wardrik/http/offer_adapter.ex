@@ -2,6 +2,8 @@ defmodule Wardrik.HTTP.OfferAdapter do
   @moduledoc """
   Sends a worker's offer to a `Wardrik.Server` module that defines only the deprecated `offer/2`.
 
+  `Wardrik.Workers` introduces workers and offers, and [HTTP](http.md) introduces the endpoint.
+
   `Wardrik.HTTP.Endpoint` checks its `:server` module once, when the endpoint starts:
 
     1. If the module defines `offer/1`, a worker calls `offer/1` with a `Wardrik.Server.Offer`.

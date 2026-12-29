@@ -1,6 +1,9 @@
 defmodule Wardrik.OAuth.Metadata do
   @moduledoc """
   An authorization server's metadata, discovered from its issuer or resource.
+
+  An authorization server is the service that a user signs in to through `Wardrik.OAuth`. The
+  metadata says which URLs it uses. [Credentials](credentials.md) introduces sign-in.
   """
 
   alias Wardrik.OAuth.Provider

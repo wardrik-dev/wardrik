@@ -2,6 +2,9 @@ defmodule Wardrik.Workflow.Job do
   @moduledoc """
   A job of a workflow: steps that run in order, after the jobs it `needs`.
 
+  A `Wardrik.Workflow` has one or more jobs, and each item of a job's `steps` is a
+  `Wardrik.Workflow.Step`. [Run workflows](workflows.md) introduces them.
+
     * `name` - what people see. Defaults to the job's ID, its key under `jobs`.
     * `needs` - a job, or a list of jobs, that must finish first. Their outputs are in
       `needs.JOB.outputs`, and their results in `needs.JOB.result`.

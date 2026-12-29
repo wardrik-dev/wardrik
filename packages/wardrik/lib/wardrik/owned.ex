@@ -1,6 +1,10 @@
 defmodule Wardrik.Owned do
   @moduledoc """
-  What owners hold, by kind and name: OAuth apps, MCP servers and notify targets.
+  Keeps the records that belong to an owner, by kind and name: OAuth apps, MCP servers and notify
+  targets.
+
+  An owner is a user, a team or anything else that your app names, and your `Wardrik.Authorizer`
+  decides who may act for one. See [Who may do what](access.md).
 
   An owner is a name the host gives, such as `"acme"`, `"acme/@jon"` or `"deployment"`. Wardrik
   keys records by it and never reads it. The host's authorizer decides who may act for an owner,

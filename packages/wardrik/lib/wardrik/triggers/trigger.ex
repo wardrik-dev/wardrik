@@ -2,6 +2,8 @@ defmodule Wardrik.Triggers.Trigger do
   @moduledoc """
   A trigger: when to ask an agent, and what. Decoded from a map with string keys.
 
+  [Triggers](triggers.md) introduces triggers.
+
       {:ok, trigger} =
         Wardrik.Triggers.Trigger.decode(%{
           "name" => "daily",

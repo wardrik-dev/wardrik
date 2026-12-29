@@ -2,6 +2,9 @@ defmodule Wardrik.Policy.Judge do
   @moduledoc """
   Asks a model yes-or-no questions about each tool call, and decides by the probability of yes.
 
+  It's the `judge` of a `Wardrik.Policy`, for rules that a tool's name and arguments can't
+  express. See [Policies](policies.md).
+
       iex> policy =
       ...>   Wardrik.Policy.new!(
       ...>     judge: [

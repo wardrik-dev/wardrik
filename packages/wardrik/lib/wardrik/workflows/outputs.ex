@@ -3,6 +3,8 @@ defmodule Wardrik.Workflows.Outputs do
   Gives an agent the tool `workflow_result` while it answers a workflow step that names
   `outputs`. See `Wardrik.Workflow.Ask`.
 
+  `Wardrik.Workflow` describes steps, and [Run workflows](workflows.md) introduces them.
+
     * The tool's arguments are the step's outputs, checked against their JSON Schemas. A call that
       doesn't match is refused with the reason, so the model can fix it.
     * The last call that matches gives the step its outputs.

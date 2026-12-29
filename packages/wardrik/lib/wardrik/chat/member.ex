@@ -1,7 +1,10 @@
 defmodule Wardrik.Chat.Member do
   @moduledoc """
-  Someone in a workspace: the chat app's `id` for them, the `name` it shows, and the `email`
-  address it holds for them, if it gave one.
+  A person in a chat workspace. It has the chat app's `id` for them, the `name` that the app
+  shows, and their `email` address if the app gave one.
+
+  `Wardrik.Chat.Identities` says which user of your app a member is, and [Chat apps](chat.md)
+  introduces members.
 
   The channel's `Wardrik.Chat.Identities` says who they are in your app.
   """

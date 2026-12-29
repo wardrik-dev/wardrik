@@ -3,6 +3,9 @@ defmodule Wardrik.Children do
   Wardrik's supervision tree, in start order. Everything needs the store, so the store is first and
   everything restarts with it.
 
+  You start it with `Wardrik.start_link/1` or as a child of your own supervisor: see [Run
+  Wardrik](running-wardrik.md).
+
       rest_for_one                the store, then everything else
         one_for_one Parts
           one_for_one Services    the vault, OAuth, MCP servers, tool workers, notices, failures

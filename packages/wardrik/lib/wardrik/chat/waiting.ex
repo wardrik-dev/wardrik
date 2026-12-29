@@ -2,6 +2,9 @@ defmodule Wardrik.Chat.Waiting do
   @moduledoc """
   A call the agent waits on a person to decide.
 
+  [Approvals](approvals.md) introduces calls that wait, and `Wardrik.Chat.Answer` is the member's
+  answer.
+
     * `:agent` - the agent's ID.
     * `:conversation` - the conversation it's in, or `nil` for the agent's own.
     * `:interrupt` - the `Wardrik.Interrupt`.

@@ -2,6 +2,9 @@ defmodule Wardrik.Workflow.Strategy do
   @moduledoc """
   Runs a job once for each combination of a matrix, written as `strategy:`.
 
+  It's the `strategy` key of a `Wardrik.Workflow.Job`. [Run workflows](workflows.md) introduces
+  jobs.
+
       test:
         runs-on: local
         strategy:

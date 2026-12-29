@@ -3,6 +3,8 @@ defmodule Wardrik.Channel.Installations.Request do
   Which installations a `Wardrik.Channel.Installations` callback acts on: the one in `workspace`,
   or those `owner` added.
 
+  [Chat apps](https://hexdocs.pm/wardrik/chat.html) introduces chat apps.
+
       %Wardrik.Channel.Installations.Request{channel: "slack", workspace: "T0123"}
       %Wardrik.Channel.Installations.Request{channel: "slack", owner: "acme"}
   """

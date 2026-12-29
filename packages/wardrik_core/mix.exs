@@ -60,7 +60,62 @@ defmodule WardrikCore.MixProject do
         "pages/events.md",
         "CHANGELOG.md"
       ],
-      groups_for_extras: [Guides: ~r"pages/"]
+      groups_for_extras: [Guides: ~r"pages/"],
+      groups_for_modules: [
+        "Start here": [
+          WardrikCore
+        ],
+        Tools: [
+          Wardrik.Capability,
+          Wardrik.Tool,
+          Wardrik.ToolCall,
+          Wardrik.Tool.Confirmation,
+          Wardrik.Tool.Challenge,
+          Wardrik.Tool.UnavailableError,
+          Wardrik.Tool.Group,
+          Wardrik.ToolGroups,
+          Wardrik.Search,
+          Wardrik.Search.Request
+        ],
+        "Users and credentials": [
+          Wardrik.Principal,
+          Wardrik.Credentials,
+          Wardrik.Credentials.Request,
+          Wardrik.Credentials.Authorization,
+          Wardrik.Credentials.Endpoint,
+          Wardrik.Keys,
+          Wardrik.Keys.Request
+        ],
+        Middleware: [
+          Wardrik.Middleware,
+          Wardrik.Context,
+          Wardrik.Resume,
+          WardrikCore.Retry,
+          WardrikCore.Retry.Exhausted
+        ],
+        "Events and tracing": [
+          WardrikCore.Event,
+          WardrikCore.Events,
+          WardrikCore.Telemetry,
+          WardrikCore.Span,
+          Wardrik.Reason
+        ],
+        "Workflow runners": [
+          Wardrik.Runner,
+          Wardrik.Runner.Step,
+          Wardrik.Runner.Result,
+          Wardrik.Runner.Script
+        ],
+        "Storage and restarts": [
+          WardrikCore.Backends.MemoryStore,
+          WardrikCore.Configure,
+          WardrikCore.Sleep,
+          Wardrik.Format
+        ],
+        "How WardrikCore works inside": [
+          ~r/^/
+        ]
+      ]
     ]
   end
 

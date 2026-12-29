@@ -3,6 +3,9 @@ defmodule Wardrik.Chat.Install do
   Adding the chat app to a workspace, for `owner`. Passed to `c:Wardrik.Chat.install_url/2`
   and `c:Wardrik.Chat.complete_install/2`.
 
+  `Wardrik.Channels` starts an installation from your app's pages, and [Chat apps](chat.md)
+  introduces chat apps.
+
       %Wardrik.Chat.Install{owner: "acme", return_to: "/settings"}
       %Wardrik.Chat.Install{owner: "acme", query: conn.query_params}
 

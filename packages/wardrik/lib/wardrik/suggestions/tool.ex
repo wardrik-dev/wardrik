@@ -3,6 +3,8 @@ defmodule Wardrik.Suggestions.Tool do
   Gives an agent the tool `suggest`, which makes a suggestion to the person or org that the agent
   works for. See `Wardrik.Suggestions`.
 
+  An agent gets it when its definition lists it in `tools`: see [Define agents](definitions.md).
+
     * A suggestion names what the agent would set up, and why: a title, a reason with the evidence,
       and steps. Each step is an operation and its input, such as `workflows.put` with a workflow.
     * The agent's principal owns the suggestion. Accepting it runs the steps as whoever accepts it.

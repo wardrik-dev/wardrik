@@ -12,15 +12,11 @@ Triggered runs call the model, so set your Anthropic key. `:vault_keys` seals th
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-# Allows everything. Your app's authorizer decides who may do what.
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-# Every agent works for Maria.
-defmodule MyApp.Agents do
+# Maria owns every agent here. Your app looks up the owner. See Wardrik.Resolver.
+defmodule MyApp.AgentOwners do
   @behaviour Wardrik.Resolver
+
+  @impl true
   def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
 end
 
@@ -29,8 +25,8 @@ System.put_env("ANTHROPIC_API_KEY", "sk-ant-...")
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {MyApp.AgentOwners, []},
     vault_keys: [Wardrik.Vault.generate_key()]
   )
 
@@ -47,6 +43,8 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 ## Define them
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.define(scope, "agt_digest",
   model: "anthropic:claude-haiku-4-5",
   triggers: [
@@ -80,6 +78,8 @@ A service sends `POST /v1/hooks/{agent}/{trigger}` with the secret as a bearer t
 `POST /v1/hooks/{agent}/{trigger}/{secret}` if it only takes a URL. From Elixir:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Hook.deliver(scope,
   agent: "agt_digest",
   trigger: "issues",
@@ -97,6 +97,8 @@ Wardrik.Hook.deliver(scope,
 ## Change one
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.trigger_set(scope,
   agent: "agt_digest",
   trigger: "daily",
@@ -120,6 +122,8 @@ Wardrik.Agent.trigger_remove(scope, agent: "agt_digest", trigger: "daily")
 ## Pause one
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.trigger_pause(scope, agent: "agt_digest", trigger: "daily")
 #=> {:ok, %Wardrik.Trigger{name: "daily", paused: %Wardrik.Trigger.Paused{reason: :requested, ...}}}
 
@@ -187,3 +191,7 @@ end
 
 - Read the body before `Plug.Parsers` does. A signature covers the exact bytes.
 - Each request is asked once, keyed by `Idempotency-Key`, `webhook-id`, or its body.
+
+## Next
+
+[Run workflows](workflows.md) runs several agents in an order that you write down.

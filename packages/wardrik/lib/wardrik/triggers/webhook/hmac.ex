@@ -1,6 +1,11 @@
 defmodule Wardrik.Triggers.Webhook.Hmac do
   @moduledoc """
-  How a webhook trigger checks a request that a service signs with an HMAC.
+  Checks that a webhook's request came from the service, when the service signs its requests with
+  an HMAC.
+
+  A webhook trigger asks an agent when a service sends a request. The signature proves which
+  service sent the request. `Wardrik.Triggers.Webhook` lists the other ways to check one, and
+  [Triggers](triggers.md) introduces webhooks.
 
       %Wardrik.Triggers.Webhook.Hmac{header: "X-Hub-Signature-256", prefix: "sha256="}
 

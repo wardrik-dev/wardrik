@@ -2,6 +2,9 @@ defmodule Wardrik.Chat.Step do
   @moduledoc """
   One thing an agent does in a run, shown in the thread while it works.
 
+  `Wardrik.Chat.Replies` keeps the steps current while the agent works. [Chat apps](chat.md)
+  introduces chat apps.
+
     * `:id` - the same for every update of the step.
     * `:title` - what it does, such as `"Thinking"` or `"Running search"`.
     * `:status` - `:running`, `:waiting` on a person, `:done` or `:failed`. A run that ends,

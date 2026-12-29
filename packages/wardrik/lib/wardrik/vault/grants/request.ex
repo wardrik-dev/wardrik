@@ -1,6 +1,8 @@
 defmodule Wardrik.Vault.Grants.Request do
   @moduledoc """
-  What a `Wardrik.Vault.Grants` callback is asked about.
+  The credential, and the user who holds it, that a `Wardrik.Vault.Grants` callback acts on.
+
+  [Credentials](credentials.md) introduces sign-in and credentials.
 
       %Wardrik.Vault.Grants.Request{
         vault: MyApp.Vault,

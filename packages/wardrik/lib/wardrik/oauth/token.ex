@@ -2,6 +2,9 @@ defmodule Wardrik.OAuth.Token do
   @moduledoc """
   A token an authorization server granted. Kept in the vault as JSON.
 
+  `Wardrik.OAuth` gets it when a user signs in, and `Wardrik.Vault` keeps it.
+  [Credentials](credentials.md) introduces both.
+
   `provider` is the key of the provider that issued it. Only that provider refreshes it.
   """
 

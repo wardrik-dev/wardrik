@@ -3,6 +3,8 @@ defmodule Wardrik.ToolCache do
   Keeps large tool data that every agent reads, such as an MCP server's tools or an HTTP API's
   description, in one copy that every process shares.
 
+  [MCP servers](servers.md) introduces MCP servers, which agents get many tools from.
+
       :ok = Wardrik.ToolCache.put({MyApp.MCP, "github"}, tools)
       tools = Wardrik.ToolCache.get({MyApp.MCP, "github"}, [])
 

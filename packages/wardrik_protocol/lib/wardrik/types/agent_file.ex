@@ -2,6 +2,9 @@ defmodule Wardrik.AgentFile do
   @moduledoc """
   A file in an agent's workspace, without its content.
 
+  A workspace is an agent's own tree of files. [Agent
+  files](https://hexdocs.pm/wardrik/files.html) introduces it.
+
       {:ok, file, content} = Wardrik.Agent.file(scope, "agt_1", path: "skills/triage/SKILL.md")
       {:ok, file} =
         Wardrik.Agent.file_put(scope, "agt_1",

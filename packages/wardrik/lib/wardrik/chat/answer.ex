@@ -3,6 +3,9 @@ defmodule Wardrik.Chat.Answer do
   A member's answer to a call the agent waits on. Adapters pass it to `Wardrik.Chat.decide/2`
   when a button is pressed.
 
+  [Approvals](approvals.md) introduces calls that wait, and [Chat apps](chat.md) introduces chat
+  apps.
+
       %Wardrik.Chat.Answer{
         member: member,
         agent: "agt_01JF8X5RQ2",

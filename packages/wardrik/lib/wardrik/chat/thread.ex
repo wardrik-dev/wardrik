@@ -3,6 +3,8 @@ defmodule Wardrik.Chat.Thread do
   A thread in a room, and the agent that answers replies in it. `Wardrik.Chat.Rooms.get_thread/2`
   returns it.
 
+  [Chat apps](chat.md) introduces rooms and threads.
+
     * `:agent` - the agent that answers replies in the thread. It's the agent that posted the
       notice the thread starts with, or the agent that answered the thread last. It's `nil` for a
       thread an earlier release kept; the room's agent answers those.

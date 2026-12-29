@@ -2,6 +2,8 @@ defmodule Wardrik.HTTP.MCP.Tool do
   @moduledoc """
   A tool `Wardrik.HTTP.MCP` serves: an operation, and the function that runs it for the caller.
 
+  An operation is a named action, such as `agent.define`: see [Operations](operations.md).
+
       Wardrik.HTTP.MCP.Tool.new(WardrikProtocol.operation("agent.read"), fn input ->
         Wardrik.Scope.run(scope, "agent.read", input)
       end)

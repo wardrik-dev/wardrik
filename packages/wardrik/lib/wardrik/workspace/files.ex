@@ -2,6 +2,8 @@ defmodule Wardrik.Workspace.Files do
   @moduledoc """
   Stores trees of files in a `Wardrik.Store`, each file with its own version.
 
+  [Agent files](files.md) introduces workspaces.
+
       {:ok, version} =
         Wardrik.Workspace.Files.write(store,
           tree: "agents/agt_triage",

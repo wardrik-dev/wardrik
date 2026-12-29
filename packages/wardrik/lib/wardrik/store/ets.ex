@@ -2,8 +2,8 @@ defmodule Wardrik.Store.ETS do
   @moduledoc """
   Keeps keys in memory. They're gone when the store's process stops.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
+  It's the `Wardrik.Store.Adapter` that Wardrik uses when you don't set `:store`.
+  [Storage](storage.md) lists the adapters that keep data after a restart.
 
       store = Wardrik.Store.ETS.new(name: MyApp.Store)
       children = [{Wardrik.Store, store}]

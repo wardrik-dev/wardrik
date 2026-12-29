@@ -1,6 +1,9 @@
 defmodule WardrikCore.Events do
   @moduledoc """
-  Where an agent's events go, such as a log or a broadcast.
+  Receives every event of an agent, so that your app can log or broadcast them.
+
+  Each one is a `WardrikCore.Event`. [Events](events.md) lists them and shows a module that
+  receives them.
 
       defmodule MyApp.Events do
         @behaviour WardrikCore.Events

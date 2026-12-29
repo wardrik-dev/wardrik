@@ -1,7 +1,7 @@
 defmodule Wardrik.Resume do
   @moduledoc """
-  What a parked step sees when it runs again: why it parked, and the `input` and `metadata` given
-  to `WardrikCore.resume/3`.
+  The answer that a parked step runs again with. It holds the reason that the step parked, and the
+  `input` and `metadata` given to `WardrikCore.resume/3`.
   """
 
   @enforce_keys [:reason, :input]

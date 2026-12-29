@@ -2,6 +2,9 @@ defmodule Wardrik.Authorizer.AllowAll do
   @moduledoc """
   An authorizer that allows every operation. Use it to try Wardrik, or in tests.
 
+  `Wardrik.Authorizer` shows how to write your own, and [Connect agents to your
+  users](users-and-agents.md) shows when to.
+
       Wardrik.start_link(
         name: MyApp.AgentRuntime,
         authorizer: {Wardrik.Authorizer.AllowAll, []},

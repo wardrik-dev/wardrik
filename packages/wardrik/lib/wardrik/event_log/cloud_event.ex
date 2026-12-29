@@ -1,6 +1,8 @@
 defmodule Wardrik.EventLog.CloudEvent do
   @moduledoc """
   Builds Wardrik's CloudEvents: maps with string keys, and the payload under `"data"`.
+
+  `Wardrik.EventLog` keeps them, and [Events](events.md) lists the events that agents write.
   """
 
   alias WardrikCore.Span

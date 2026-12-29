@@ -1,6 +1,11 @@
 defmodule Wardrik.Keys do
   @moduledoc """
-  Gives your code its API keys, such as a model provider's.
+  Finds the API keys that belong to your app, such as the key of your model provider.
+
+  Without it, Wardrik reads keys from the environment, such as `ANTHROPIC_API_KEY`, which is enough for
+  most apps. Implement it when keys differ between customers, such as when each customer brings their own
+  model key. For a token that belongs to one user, such as their GitHub sign-in, use
+  `Wardrik.Credentials`. [Credentials](credentials.md) compares both.
 
       defmodule MyApp.Keys do
         @behaviour Wardrik.Keys

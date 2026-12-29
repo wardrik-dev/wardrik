@@ -1,6 +1,9 @@
 defmodule Wardrik.OAuth.ClientSecrets do
   @moduledoc """
   Seals the secrets of clients Wardrik registers in the vault, under a principal no agent acts as.
+
+  `Wardrik.OAuth.Registration` gets those secrets, and `Wardrik.Vault` is the vault.
+  [Credentials](credentials.md) introduces both.
   """
 
   alias Wardrik.Principal

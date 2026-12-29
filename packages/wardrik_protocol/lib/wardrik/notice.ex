@@ -2,6 +2,10 @@ defmodule Wardrik.Notice do
   @moduledoc """
   Tells someone what an agent did while nobody watched.
 
+  A `Wardrik.Channel` posts it in a chat app. [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html) shows the `notify` key, which says where an
+  agent's notices go.
+
   `agent` is the agent's ID, and `name` the name it shows people: its `display_name`, or `nil`
   if it has none. `conversation` is `nil` for the agent's main one. `kind` is one of:
 

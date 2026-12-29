@@ -3,6 +3,9 @@ defmodule Wardrik.Triggers.Clock do
   Computes a trigger's next run from a cron expression in a time zone, from an interval, or from a
   single time.
 
+  `Wardrik.Triggers` uses it for a trigger's `every` and `at` keys. [Triggers](triggers.md)
+  introduces them.
+
       {:ok, clock} = Wardrik.Triggers.Clock.parse("0 18 * * *")
       Wardrik.Triggers.Clock.next(clock, "Europe/Berlin", ~U[2026-10-22 09:00:00Z])
       #=> ~U[2026-10-22 16:00:00Z]

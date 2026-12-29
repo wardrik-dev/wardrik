@@ -2,6 +2,8 @@ defmodule Wardrik.Views.Timeline do
   @moduledoc """
   An agent's conversation for a person to read, kept current as its events arrive.
 
+  [Events](events.md) introduces events and runs.
+
       {:ok, %Wardrik.Page{events: events}} = Wardrik.Agent.events(scope, "agt_1")
       timeline = Wardrik.Views.Timeline.fold(events)
 

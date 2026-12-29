@@ -45,9 +45,11 @@ defmodule MyApp.Authorizer do
   defp allowed(_request), do: :ok
 end
 
-# Every agent works for Maria.
-defmodule MyApp.Agents do
+# Maria owns every agent here. Your app looks up the owner. See Wardrik.Resolver.
+defmodule MyApp.AgentOwners do
   @behaviour Wardrik.Resolver
+
+  @impl true
   def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
 end
 
@@ -55,7 +57,7 @@ end
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
     authorizer: {MyApp.Authorizer, []},
-    resolver: {MyApp.Agents, []}
+    resolver: {MyApp.AgentOwners, []}
   )
 
 maria = Wardrik.as(MyApp.AgentRuntime, "maria")
@@ -105,6 +107,10 @@ Wardrik.Agent.read(sam, "agt_books")
 agent, and leave out what's refused:
 
 ```elixir
+maria = Wardrik.as(MyApp.AgentRuntime, "maria")
+jon = Wardrik.as(MyApp.AgentRuntime, "jon")
+sam = Wardrik.as(MyApp.AgentRuntime, "sam")
+
 Wardrik.Agents.list(jon)
 #=> {:ok, [%Wardrik.Agent{id: "agt_books", ...}]}
 
@@ -174,3 +180,7 @@ forward "/agents", Wardrik.HTTP,
 ```
 
 It runs again while a stream or worker socket stays open. See `Wardrik.HTTP`.
+
+## Next
+
+[Events and the audit](events.md) shows what agents and users did.

@@ -1,9 +1,29 @@
 defmodule Wardrik.Vault do
   @moduledoc """
-  Keeps credentials sealed in a `Wardrik.Store`, and gives them to WardrikCore agents' tools.
+  Keeps users' passwords, tokens and API keys encrypted, and gives each one only to the tools that act
+  for that user.
 
-  Application integration fragment. Start the required processes before calling these functions.
-  See the [package README](https://hexdocs.pm/wardrik) for complete setup.
+  Your app may already keep a user's GitHub token in an encrypted database column. The vault does that
+  for agents. A tool asks for `"github"`, and gets the token of the user it acts for. The model never
+  sees the token.
+
+  Give Wardrik a key to encrypt with, and it starts a vault:
+
+      vault_keys: [System.fetch_env!("WARDRIK_KEY")]
+
+  Make a key with `Wardrik.Vault.generate_key/0`. A tool then reads a token with
+  `Wardrik.Credentials.fetch/2`. `Wardrik.OAuth` fills the vault when users sign in to a service.
+  [Credentials](credentials.md) shows a tool that uses both.
+
+  ## Notes
+
+    * A tool gets only what the agent's principal holds.
+    * Functions raise `ArgumentError` if the vault isn't started.
+
+  ## With WardrikCore alone
+
+  `Wardrik` does this for you. Do it yourself only to use this part with `WardrikCore` and without
+  `Wardrik`:
 
       children = [
         {Wardrik.Store, store},
@@ -16,9 +36,6 @@ defmodule Wardrik.Vault do
         principal: %Wardrik.Principal{id: "user:jon"},
         credentials: {Wardrik.Vault, MyApp.Vault}
       )
-
-    * A tool gets only what the agent's principal holds.
-    * Functions raise `ArgumentError` if the vault isn't started.
   """
 
   @behaviour Wardrik.Credentials

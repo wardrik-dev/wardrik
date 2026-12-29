@@ -10,23 +10,11 @@ why. Rules are configured outside the prompt. Model input cannot change them.
 ```elixir
 Mix.install([{:wardrik, "~> 0.1.0"}])
 
-# Allows everything. Your app's authorizer decides who may do what.
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-# Every agent works for Maria.
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     policy: [deny: ["shell/*"]],
     policies: [triage: [allow: ["linear/*"], allow_after: %{"outside" => ["github/add_labels"]}]]
   )
@@ -40,6 +28,8 @@ scope = Wardrik.as(MyApp.AgentRuntime, "maria")
 ## An agent's policy
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.define(scope, "agt_books",
   model: "anthropic:claude-haiku-4-5",
   tools: ["books/*"],
@@ -127,6 +117,8 @@ carries it in `labels`.
 definitions name a policy that has it:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 Wardrik.Agent.define(scope, "agt_triage",
   model: "anthropic:claude-haiku-4-5",
   tools: ["linear/*", "github/*"],
@@ -212,7 +204,8 @@ Wardrik.Policy.decide(policy, "books__pay_bill",
 
 ## With WardrikCore alone
 
-A policy runs as middleware on a `WardrikCore` agent, without Wardrik:
+A policy runs as middleware on a `WardrikCore` agent, without Wardrik. Start
+[WardrikCore](https://hexdocs.pm/wardrik_core) before you run this:
 
 ```elixir
 policy = Wardrik.Policy.new!(ask: ["books/*"])
@@ -231,3 +224,7 @@ WardrikCore.resume(agent, %{"call_123" => {:approve, "Checked with finance."}}, 
 - What the agent spent survives restarts.
 - Set a tool's `resources` annotation so rules can match what it acts on.
 - See `Wardrik.Policy.Middleware` for its telemetry.
+
+## Next
+
+[Approvals](approvals.md) shows how people answer the calls that a policy asks about.

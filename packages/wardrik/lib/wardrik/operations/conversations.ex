@@ -5,6 +5,9 @@ defmodule Wardrik.Operations.Conversations do
   messages arrived. `Wardrik.Operations.Conversations.Recorder` writes the records as messages
   arrive. `list/2` serves the `conversations.list` operation.
 
+  A conversation is a separate thread of messages with one agent: see [Talk to
+  agents](talking.md).
+
     * The title is the start of the first message's text in the timeline.
     * A record stays after event retention drops the events it was made from.
     * Forgetting an agent deletes the records of its conversations. Clearing a conversation keeps

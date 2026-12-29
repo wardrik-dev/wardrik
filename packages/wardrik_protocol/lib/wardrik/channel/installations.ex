@@ -2,6 +2,9 @@ defmodule Wardrik.Channel.Installations do
   @moduledoc """
   A behaviour for storing the workspaces a channel is added to, each with its token.
 
+  Each one is a `Wardrik.Channel.Installation`. [Chat apps](https://hexdocs.pm/wardrik/chat.html)
+  introduces chat apps.
+
     * A channel takes one as `installations: {module, opts}`.
     * Without it, a channel given `token:` serves only that token's workspace.
     * Tokens are secrets. Store them as you store your others.

@@ -2,6 +2,9 @@ defmodule Wardrik.Reply do
   @moduledoc """
   An agent's answer: its `text`, the `message` it answers, and the `run` that wrote it.
 
+  `Wardrik.Agent.reply/4` returns it. [Talk to agents](https://hexdocs.pm/wardrik/talking.html)
+  shows this and the other ways to read an answer.
+
   An agent answers `NO_REPLY` when a run finds nothing worth a reply. Wardrik then notifies none
   of the agent's notify targets. See `quiet?/1`.
   """

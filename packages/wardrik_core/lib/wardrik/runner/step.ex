@@ -2,6 +2,9 @@ defmodule Wardrik.Runner.Step do
   @moduledoc """
   A shell step for a `Wardrik.Runner` to run.
 
+  `c:Wardrik.Runner.run/2` gets it. [Run workflows](https://hexdocs.pm/wardrik/workflows.html)
+  introduces workflows and their steps.
+
     * `key` - unique to one attempt at the step. Running a key twice runs the command once.
     * `machine` - where the step runs. Steps with the same `machine` share their files.
     * `script` - the shell script.

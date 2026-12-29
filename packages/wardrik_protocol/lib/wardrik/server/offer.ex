@@ -1,7 +1,11 @@
 defmodule Wardrik.Server.Offer do
   @moduledoc """
-  What `c:Wardrik.Server.offer/1` offers: a worker's `tools` in the shape that MCP's `tools/list`
-  returns, in `scope`, from a worker that connected at `since`.
+  The tools that a worker offers to agents. `c:Wardrik.Server.offer/1` gets the `tools` in the
+  shape that MCP's `tools/list` returns, the worker's `scope`, and the time that the worker
+  connected, `since`.
+
+  A worker is a program that runs tools for agents from outside the app: see
+  [HTTP](https://hexdocs.pm/wardrik/http.html).
 
   `since` is in `System.system_time/0` units. Where workers of several principals offer a tool of
   the same name, the agent gets the tool of the worker that connected first. A worker that lists

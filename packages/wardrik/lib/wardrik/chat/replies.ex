@@ -2,6 +2,8 @@ defmodule Wardrik.Chat.Replies do
   @moduledoc """
   Posts agents' answers in each room's threads: progress, replies, calls to decide, and failures.
 
+  `Wardrik.Chat` describes channels, and [Chat apps](chat.md) introduces rooms and threads.
+
     * Each room has one process in the cluster. It saves its place in Wardrik's store, so no
       answer is lost to a restart.
     * A failed post is retried with backoff, up to eight times. Later posts wait behind it.

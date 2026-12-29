@@ -2,6 +2,9 @@ defmodule Wardrik.Runner.Script do
   @moduledoc """
   Builds the shell script that runs a `Wardrik.Runner.Step`, and reads the outputs it writes.
 
+  Use it when you write a `Wardrik.Runner`. [Run
+  workflows](https://hexdocs.pm/wardrik/workflows.html) introduces workflows and their steps.
+
   The script that `build/2` returns:
 
     1. Creates `directory`, and sets `WARDRIK_OUTPUT` and `WARDRIK_SUMMARY` to the files

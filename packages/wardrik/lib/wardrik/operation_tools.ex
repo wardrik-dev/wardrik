@@ -1,6 +1,13 @@
 defmodule Wardrik.OperationTools do
   @moduledoc """
-  Tools made from Wardrik's operations, so an agent can look into and run the deployment.
+  Lets an agent look into and run the deployment itself, such as an assistant that finds out why another
+  agent failed.
+
+  Each tool is one of Wardrik's operations, such as `agent.runs` or `agent.stop`: the same actions that
+  your app calls as functions. [Operations](operations.md) introduces them. Your `Wardrik.Authorizer` checks
+  each call for the agent's user.
+
+  List them in the agent's definition, as [Define agents](definitions.md) shows:
 
       tools: ["agents/*", "ops/read", "ops/agent.stop", "ops/deployment.reload"]
 

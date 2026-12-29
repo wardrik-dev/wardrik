@@ -48,25 +48,15 @@ end
 
 ## Start Wardrik
 
-`MyApp.AllowAll` lets Maria do anything. See [Who may do what](access-demo.livemd) for a real
+The built-in authorizer lets Maria do anything. See [Who may do what](access-demo.livemd) for a real
 authorizer.
 
 ```elixir
-defmodule MyApp.AllowAll do
-  @behaviour Wardrik.Authorizer
-  def authorize(_request, _opts), do: :ok
-end
-
-defmodule MyApp.Agents do
-  @behaviour Wardrik.Resolver
-  def resolve(_request, _opts), do: {:ok, %Wardrik.Resolved{principal: Wardrik.principal("maria")}}
-end
-
 {:ok, _} =
   Wardrik.start_link(
     name: MyApp.AgentRuntime,
-    authorizer: {MyApp.AllowAll, []},
-    resolver: {MyApp.Agents, []},
+    authorizer: {Wardrik.Authorizer.AllowAll, []},
+    resolver: {Wardrik.Resolver.Nobody, []},
     capabilities: [orders: MyApp.Orders]
   )
 
@@ -90,7 +80,9 @@ rules = Wardrik.Policy.new!(policy)
 ## The agent
 
 ```elixir
-{:ok, agent} =
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, _agent} =
   Wardrik.Agent.define(scope, "agt_support",
     model: "anthropic:claude-haiku-4-5",
     instructions: "You answer questions about Acme orders. Be brief.",
@@ -102,10 +94,12 @@ rules = Wardrik.Policy.new!(policy)
 ## Ask it
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 frame = Kino.Frame.new() |> Kino.render()
 
 scope
-|> Wardrik.Agent.stream(agent, "Where's my order 1042?")
+|> Wardrik.Agent.stream("agt_support", "Where's my order 1042?")
 |> Enum.reduce("", fn chunk, text ->
   text = text <> chunk
   Kino.Frame.render(frame, Kino.Text.new(text))
@@ -120,8 +114,10 @@ Kino.nothing()
 The run stops at the refund and returns it:
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 {:waiting, [refund]} =
-  Wardrik.Agent.reply(scope, agent, "The desk from 1042 arrived cracked. Refund it.")
+  Wardrik.Agent.reply(scope, "agt_support", "The desk from 1042 arrived cracked. Refund it.")
 
 refund
 ```
@@ -130,7 +126,7 @@ This helper decides, then shows how the run ends:
 
 ```elixir
 decide = fn agent, interrupt, decision, frame ->
-  {:ok, cursor} = Wardrik.Events.head(scope, agents: [agent.id])
+  {:ok, cursor} = Wardrik.Events.head(scope, agents: [agent])
 
   decided =
     case decision do
@@ -167,8 +163,8 @@ outcome = Kino.Frame.new()
 approve = Kino.Control.button("Approve refund")
 deny = Kino.Control.button("Deny")
 
-Kino.listen(approve, fn _click -> decide.(agent, refund, :approve, outcome) end)
-Kino.listen(deny, fn _click -> decide.(agent, refund, {:deny, "Send it to the carrier first."}, outcome) end)
+Kino.listen(approve, fn _click -> decide.("agt_support", refund, :approve, outcome) end)
+Kino.listen(deny, fn _click -> decide.("agt_support", refund, {:deny, "Send it to the carrier first."}, outcome) end)
 
 Kino.Layout.grid([Kino.Layout.grid([approve, deny], columns: 2), outcome], gap: 12)
 ```
@@ -176,6 +172,8 @@ Kino.Layout.grid([Kino.Layout.grid([approve, deny], columns: 2), outcome], gap: 
 ## The record
 
 ```elixir
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
 about = fn
   %{"tool" => %{"name" => name}} -> name
   %{"message" => %{"parts" => [%{"content" => text} | _]}} -> text
@@ -184,7 +182,7 @@ about = fn
   _data -> ""
 end
 
-{:ok, page} = Wardrik.Agent.events(scope, agent)
+{:ok, page} = Wardrik.Agent.events(scope, "agt_support")
 
 page.events
 |> Enum.map(&%{time: &1.time, type: &1.type, about: about.(&1.data)})
@@ -194,7 +192,9 @@ page.events
 ## Spend
 
 ```elixir
-{:ok, %Wardrik.Runs{runs: runs}} = Wardrik.Agent.runs(scope, agent)
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, %Wardrik.Runs{runs: runs}} = Wardrik.Agent.runs(scope, "agt_support")
 
 runs
 |> Enum.map(
@@ -204,7 +204,7 @@ runs
 ```
 
 ```elixir
-{:ok, %Wardrik.Agent{spent_today: spent}} = Wardrik.Agent.read(scope, agent)
+{:ok, %Wardrik.Agent{spent_today: spent}} = Wardrik.Agent.read(scope, "agt_support")
 spent
 ```
 
@@ -213,7 +213,9 @@ spent
 With 200 tokens a day, the second model call waits for a person:
 
 ```elixir
-{:ok, frugal} =
+scope = Wardrik.as(MyApp.AgentRuntime, "maria")
+
+{:ok, _agent} =
   Wardrik.Agent.define(scope, "agt_frugal",
     model: "anthropic:claude-haiku-4-5",
     instructions: "You answer questions about Acme orders. Be brief.",
@@ -221,7 +223,7 @@ With 200 tokens a day, the second model call waits for a person:
     policy: [budget: [tokens: 200, per: :day]]
   )
 
-{:waiting, [over_budget]} = Wardrik.Agent.reply(scope, frugal, "Where's order 1043?")
+{:waiting, [over_budget]} = Wardrik.Agent.reply(scope, "agt_frugal", "Where's order 1043?")
 over_budget.message
 ```
 
@@ -229,7 +231,7 @@ over_budget.message
 budget_outcome = Kino.Frame.new()
 allow = Kino.Control.button("Allow 200 more tokens")
 
-Kino.listen(allow, fn _click -> decide.(frugal, over_budget, :approve, budget_outcome) end)
+Kino.listen(allow, fn _click -> decide.("agt_frugal", over_budget, :approve, budget_outcome) end)
 
 Kino.Layout.grid([allow, budget_outcome], gap: 12)
 ```

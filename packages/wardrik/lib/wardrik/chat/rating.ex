@@ -3,6 +3,8 @@ defmodule Wardrik.Chat.Rating do
   A member's rating of a run's answer. Adapters pass it to `Wardrik.Chat.rate/2` when a feedback
   button is pressed.
 
+  `Wardrik.Chat` describes adapters, and [Chat apps](chat.md) introduces chat apps.
+
       %Wardrik.Chat.Rating{
         member: member,
         agent: "agt_01JF8X5RQ2",

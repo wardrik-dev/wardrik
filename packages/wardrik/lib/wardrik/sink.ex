@@ -1,6 +1,11 @@
 defmodule Wardrik.Sink do
   @moduledoc """
-  Sends every agent's events on, to a warehouse, a queue or tracing.
+  Sends the events of every agent to another system, such as a data warehouse, a queue or a tracing
+  service.
+
+  It works like a `Logger` handler: Wardrik calls your module with each event, and your module passes the
+  event on. To follow only some agents, or to miss nothing after a crash, use a `Wardrik.Listener`.
+  [Events](events.md) introduces events.
 
       defmodule MyApp.Shipper do
         @behaviour Wardrik.Sink

@@ -1,6 +1,9 @@
 defmodule Wardrik.Workflows.StepRun do
   @moduledoc """
-  How a step of a job ran.
+  The result of one step in a workflow's run.
+
+  It's part of a `Wardrik.Workflows.JobRun`. `Wardrik.Workflow.Step` describes the step itself,
+  and [Run workflows](workflows.md) introduces steps and runs.
 
     * `outcome` - how it ended: `:success`, `:failure` or `:skipped`.
     * `conclusion` - the same, except `:success` for a failure that `continue-on-error` let pass.

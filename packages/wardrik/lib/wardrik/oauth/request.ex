@@ -2,6 +2,9 @@ defmodule Wardrik.OAuth.Request do
   @moduledoc """
   Sends a flow's requests to an authorization server.
 
+  A `Wardrik.OAuth.Flow` is one sign-in through `Wardrik.OAuth`. [Credentials](credentials.md)
+  introduces sign-in.
+
   Each function takes `Req` options, plus `:check`, a function called on each URL first. URLs
   must be `https`, or `http` on localhost.
   """

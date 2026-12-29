@@ -2,6 +2,9 @@ defmodule Wardrik.Search do
   @moduledoc """
   Gives an agent a tool that searches, with a backend that you choose.
 
+  It's a `Wardrik.Capability`, so an agent gets it in the same way as your own tools. See
+  [Tools](tools.md).
+
   A backend is a module that implements this behaviour. It can search anything, such as the web, a
   product catalog or a wiki:
 

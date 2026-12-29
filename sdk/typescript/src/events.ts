@@ -33,7 +33,7 @@ const lastDelay = 10_000;
 /**
  * An async iterable of the events after a cursor. The `stream*` methods return one.
  *
- * Integration fragment: obtain `agent` from a connected client, load `saved`, and implement `save`.
+ * Obtain `agent` from a connected client, load `saved`, and implement `save`.
  *
  * ```ts
  * const events = agent.streamEvents({ after: saved });
@@ -248,7 +248,7 @@ export class ChangeStream<T> implements AsyncIterable<T> {
 /**
  * An async iterable of a conversation's timeline as it changes. Returned by `streamTimeline`.
  *
- * Integration fragment: obtain `agent` from a connected client, and implement `show`.
+ * Obtain `agent` from a connected client, and implement `show`.
  *
  * ```ts
  * for await (const change of agent.streamTimeline({ limit: 30 })) show(change);
@@ -264,7 +264,7 @@ export class TimelineStream extends ChangeStream<TimelineChange> {}
  * An async iterable of a workflow run as it changes. Returned by `streamGet` of
  * `workflowRuns`.
  *
- * Integration fragment: implement `show`.
+ * Implement `show`.
  *
  * ```ts
  * const wardrik = new Wardrik();
