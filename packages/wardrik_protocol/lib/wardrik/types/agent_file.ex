@@ -1,6 +1,7 @@
 defmodule Wardrik.AgentFile do
   @moduledoc """
-  A file in an agent's workspace, without its content.
+  Describes a file in an agent's workspace: its path, its size and who wrote it last. The struct
+  doesn't hold the file's content.
 
   A workspace is an agent's own tree of files. [Agent
   files](https://hexdocs.pm/wardrik/files.html) introduces it.

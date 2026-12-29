@@ -1,6 +1,11 @@
 defmodule WardrikSlack.Install do
   @moduledoc """
-  Adds one Slack app to many workspaces.
+  Lets your customers add your Slack app to their own workspaces, with an "Add to Slack" button in
+  your app.
+
+  You need this only if several workspaces use one app. For one workspace, give `WardrikSlack` its
+  `:token` instead. For many, leave the token out and give the app's client ID and secret. Wardrik
+  then gets a token for each workspace when someone adds the app:
 
       slack:
         {WardrikSlack,

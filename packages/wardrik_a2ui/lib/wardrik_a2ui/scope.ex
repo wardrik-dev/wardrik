@@ -7,7 +7,7 @@ defmodule WardrikA2UI.Scope do
     * `:path` - the base for relative paths: `"/"` at the root, `"/users/0"` in a template item.
     * `:indexes` - the template indexes, innermost first. `@index` reads the first one, and is an
       error when the list is empty.
-    * `:depth` - how deep the component sits. `WardrikA2UI.Surface.children/3` gives no children
+    * `:depth` - how deep the component sits. `WardrikA2UI.Surface.children/2` gives no children
       past 50, which also stops a component list that refers back to itself.
   """
 

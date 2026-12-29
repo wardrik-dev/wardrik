@@ -1,6 +1,7 @@
 defmodule Wardrik.KnowledgeFile do
   @moduledoc """
-  A file in an owner's knowledge, without its content. See `Wardrik.Knowledge`.
+  Describes a document that several agents share: its path, its size and who wrote it last. The
+  struct doesn't hold the document's content. `Wardrik.Knowledge` reads and saves them.
 
   [Agent files](https://hexdocs.pm/wardrik/files.html) introduces the files that agents read.
 

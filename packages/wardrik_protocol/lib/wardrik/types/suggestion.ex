@@ -1,6 +1,7 @@
 defmodule Wardrik.Suggestion do
   @moduledoc """
-  A way to help that an agent or a person suggests to an owner.
+  An idea for helping someone, which an agent or a person suggests. It holds what would change,
+  why it would help, and whether someone accepted it.
 
   `Wardrik.Suggestions` lists, accepts and declines them.
   [Operations](https://hexdocs.pm/wardrik/operations.html) introduces the operations that a

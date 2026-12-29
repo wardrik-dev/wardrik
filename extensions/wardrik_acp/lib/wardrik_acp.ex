@@ -1,7 +1,17 @@
 defmodule WardrikACP do
   @moduledoc """
-  Lets agents use coding agents, such as Claude Code, as tools. Each coding agent runs over the
-  Agent Client Protocol (ACP).
+  Lets your agents hand programming work to a coding agent, such as Claude Code. Your agent
+  describes the task, the coding agent edits the code in a branch of its own, and your agent gets
+  back the branch and its commits.
+
+  Use it when an agent should fix a bug or write a feature in a repository. Each task gets its own
+  git worktree, so several tasks can run at once without touching each other's files. When the
+  coding agent asks for permission, such as to run a command, your agent's policy decides.
+
+  Wardrik starts the coding agent as a program and talks to it over the Agent Client Protocol
+  (ACP). Start `WardrikACP` beside your runtime, and list it as a capability. A capability is a
+  named set of tools that an agent's definition can ask for: see [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html).
 
       children = [
         {WardrikACP,

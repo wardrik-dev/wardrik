@@ -1,11 +1,16 @@
 defmodule Wardrik.Compaction do
   @moduledoc """
-  Summarises an agent's older history before a model call, so the prompt stays under the
-  model's context window. A definition sets it with `compaction`, such as `{at: 0.5, keep: 0.15}`, or
-  `false` to turn it off.
+  Keeps a long conversation within the size that a model can read. Before a model call, it
+  replaces the older messages with a summary, and keeps the newest messages word for word.
 
-  [Define agents](definitions.md) introduces definitions. To keep facts for longer than a
-  conversation, give the agent files: see [Agent files](files.md).
+  A model reads the whole conversation again for each answer, and can read only so much. Without
+  compaction, a conversation that goes on for weeks costs more with each answer, and in the end
+  the model refuses it.
+
+  Every agent has compaction, so you need this page only to change it. An agent's definition sets
+  it with `compaction`, such as `compaction: %{at: 0.5, keep: 0.15}`, or turns it off with
+  `false`: see [Define agents](definitions.md). To keep facts for longer than a conversation, give
+  the agent files: see [Agent files](files.md).
 
   ## Options
 

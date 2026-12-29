@@ -1,6 +1,7 @@
 defmodule WardrikWeb.Extension do
   @moduledoc """
-  An extension adds pages, panels and tabs to the dashboard.
+  Adds your own pages, panels and tabs to the dashboard, such as a page that shows what each team
+  spends.
 
   A page is a LiveView with its own link in the navigation. A panel is a LiveComponent shown on
   an existing page. A tab is a link that an existing page shows before its own tabs.

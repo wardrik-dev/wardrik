@@ -1,10 +1,11 @@
 # WardrikLua
 
-**Lua 5.3 for [Wardrik](https://hexdocs.pm/wardrik) agents, in a sandbox.**
+**Let your [Wardrik](https://hexdocs.pm/wardrik) agents write small programs and run them in a
+sandbox.**
 
-The `run_lua` tool runs code that an agent writes, and returns the value. The code calls the agent's
-other tools as Lua functions, so one run can do work that would take the model many calls: read fifty
-files, filter what they hold, and write a summary.
+An agent gets the tool `run_lua`. The code that it writes can call the agent's other tools, so one
+run can do work that would take the model many calls: read fifty files, filter what they hold, and
+write a summary. The code can't reach your app, its files or the network.
 
 ## Install
 
@@ -20,8 +21,8 @@ end
 ## Give an agent Lua
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 Set `ANTHROPIC_API_KEY`, and offer `run_lua` by name:
 
@@ -93,6 +94,15 @@ capabilities: [run_lua: {WardrikLua, library: {MyApp.LuaLibrary, []}}]
   `io`, `load` and `os.execute` raise an error. `require` raises one if there's no library.
 - Each run has a deadline, a memory cap, a step cap, a call depth and a cap on tool calls. See
   `WardrikLua.Sandbox.Limits`.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| See how code calls the agent's tools | `WardrikLua.Tools` |
+| Limit time and memory | `WardrikLua.Sandbox.Limits` |
+| Keep scripts for later | `WardrikLua.Library`, `WardrikLua.Modules`, [Agent files](https://hexdocs.pm/wardrik/files.html) |
+| Decide which calls the code may make | [Policies](https://hexdocs.pm/wardrik/policies.html) |
 
 ## Related
 

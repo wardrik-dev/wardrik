@@ -7,6 +7,8 @@
 - `notify_target_input` takes a `channel` and a `room` instead of a `url`, and `notify_target` has both.
   `Wardrik.NotifyTarget` has `:channel` and `:room`. `wardrik.notify_target.added` has them for a room,
   and has no `url` then.
+- The pages of the modules that manage policies, MCP servers, secrets, workflows and other settings start with what
+  the module is for and how it relates to a web app. The README lists what to read next.
 
 ## 0.1.28 (2026-12-29)
 

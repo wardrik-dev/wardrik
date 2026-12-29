@@ -1,6 +1,7 @@
 defmodule Wardrik.Interrupt do
   @moduledoc """
-  A call an agent waits on a person for.
+  Something that an agent waits for a person to decide. Most often it's a tool call that needs
+  approval, such as a refund. Use it to draw an approval request with its two buttons.
 
   `Wardrik.Interrupts.list/2` returns them, and `Wardrik.Agent.approve/2` or
   `Wardrik.Agent.deny/2` answers one. [Approvals](https://hexdocs.pm/wardrik/approvals.html) shows

@@ -1,9 +1,14 @@
 # WardrikACP
 
-**Coding agents, such as Claude Code, as tools for [Wardrik](https://hexdocs.pm/wardrik) agents.**
+**Let your [Wardrik](https://hexdocs.pm/wardrik) agents hand programming work to a coding agent,
+such as Claude Code.**
 
-Each coding agent runs over the [Agent Client Protocol](https://agentclientprotocol.com) (ACP). It works
-in a git worktree of its own, and your policy decides each permission that it asks for.
+Your agent describes the task. The coding agent edits the code in a git worktree of its own, and
+your agent gets back the branch and its commits. When the coding agent asks for permission, such as
+to run a command, your agent's policy decides.
+
+Coding agents run over the [Agent Client Protocol](https://agentclientprotocol.com) (ACP). To try
+one from an empty folder, follow [Get started](guides/getting-started.md).
 
 ## Install
 
@@ -17,8 +22,8 @@ end
 ```
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 ## Start it
 
@@ -200,6 +205,15 @@ Budgets count it.
   `:harness`, `:update`.
 - `[:wardrik_acp, :sweep]` after each sweep. Measurements: `:removed`. Metadata: `:acp`,
   `:removed`.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Run Claude Code for the first time | [Get started](guides/getting-started.md) |
+| Choose the options of a coding agent | `WardrikACP.Harness` |
+| Choose the repositories | `WardrikACP.Checkout` |
+| Decide what it may do alone | [Policies](https://hexdocs.pm/wardrik/policies.html), [Approvals](https://hexdocs.pm/wardrik/approvals.html) |
 
 ## Related
 

@@ -2,7 +2,7 @@ defmodule Wardrik.Price do
   @moduledoc """
   The price of a model, used instead of the model catalog's price.
 
-  `Wardrik.Prices` keeps them. Budgets count what a run costs: see
+  `Wardrik.Prices` lists and saves them. Budgets count what a run costs: see
   [Policies](https://hexdocs.pm/wardrik/policies.html).
 
     * `:model` - the model's name in agents' definitions.

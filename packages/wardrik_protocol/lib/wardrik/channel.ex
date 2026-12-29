@@ -1,9 +1,12 @@
 defmodule Wardrik.Channel do
   @moduledoc """
-  A behaviour for chat apps, such as Slack, that people reach agents through.
+  Connects a chat app, such as Slack, so that people can talk to agents in it. Implement this
+  behaviour only for a chat app that Wardrik doesn't support yet.
 
-  [Chat apps](https://hexdocs.pm/wardrik/chat.html) sets up a channel that already exists.
-  Implement this behaviour only for a chat app that has none.
+  A channel does for a chat app what a controller does for a browser: it receives each request,
+  passes the message to an agent, and posts the answer. [Chat
+  apps](https://hexdocs.pm/wardrik/chat.html) sets up the chat apps that are ready to use. A
+  channel goes in Wardrik's `:channels` option:
 
       channels: [slack: {WardrikSlack, token: token, signing_secret: secret}]
 

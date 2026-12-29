@@ -1,6 +1,15 @@
 defmodule WardrikLua do
   @moduledoc """
-  Gives agents Lua 5.3 through the `run_lua` tool.
+  Lets agents write small programs and run them. An agent gets the tool `run_lua`, which runs Lua
+  code that can call the agent's other tools.
+
+  Use it when an agent would otherwise make many calls to do one job, such as reading forty files
+  to count something. The agent writes one loop, and the model reads only the result. The code
+  runs in a sandbox: it can't reach your app, its files or the network.
+
+  Add `WardrikLua` to your runtime as a capability. A capability is a named set of tools that an
+  agent's definition can ask for: see [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html).
 
       children = [
         {MyApp.AgentRuntime,

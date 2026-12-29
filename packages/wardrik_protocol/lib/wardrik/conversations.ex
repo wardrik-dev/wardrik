@@ -1,9 +1,11 @@
 defmodule Wardrik.Conversations do
   @moduledoc """
-  Lists the conversations of the agents that the scope can see.
+  Lists the conversations that a user can see, across all of their agents. Use it for a list of
+  past chats, such as the one beside a chat window.
 
-  A conversation is a separate thread of messages with one agent. [Talk to
-  agents](https://hexdocs.pm/wardrik/talking.html) introduces them.
+  A conversation is a separate thread of messages with one agent. The agent remembers what was
+  said in it, and keeps it apart from its other conversations. [Talk to
+  agents](https://hexdocs.pm/wardrik/talking.html) starts one.
 
       Wardrik.Conversations.list(scope, agent: "assistant", limit: 20)
       #=> {:ok, [%Wardrik.Conversation{agent: "assistant", title: "Set up GitHub", ...}]}

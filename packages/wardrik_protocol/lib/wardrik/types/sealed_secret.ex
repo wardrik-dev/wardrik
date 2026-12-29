@@ -1,6 +1,6 @@
 defmodule Wardrik.SealedSecret do
   @moduledoc """
-  A secret an owner holds, without its value.
+  Describes a saved secret: its name and what it's for. The struct never holds the secret's value.
 
   `Wardrik.Secrets.list/2` returns them.
   [Credentials](https://hexdocs.pm/wardrik/credentials.html) introduces the vault that seals them.

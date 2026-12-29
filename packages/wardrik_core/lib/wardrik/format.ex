@@ -1,10 +1,11 @@
 defmodule Wardrik.Format do
   @moduledoc """
-  Converts one kind of value to JSON and back, with a version, so that a release can read what an
-  earlier release wrote.
+  Lets a new release of your app read values that an old release saved. Implement it when your own
+  capability or middleware keeps data with an agent, and the shape of that data changes.
 
-  Agents and other records outlive the release that wrote them. [Running
-  agents](running-agents.md) shows where agents are kept.
+  In a database, you change old rows with a migration. An agent's saved data has no migration.
+  Instead, each saved value has a version number, and `c:load/2` turns each old version into the
+  shape that your code uses now. [Running agents](running-agents.md) shows where agents are saved.
 
       defmodule MyApp.Theme do
         @behaviour Wardrik.Format

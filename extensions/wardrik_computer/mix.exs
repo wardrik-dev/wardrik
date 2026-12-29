@@ -12,7 +12,29 @@ defmodule WardrikComputer.MixProject do
       docs: [
         main: "readme",
         skip_undefined_reference_warnings_on: ["CHANGELOG.md"],
-        extras: ["README.md", "CHANGELOG.md"]
+        extras: ["README.md", "CHANGELOG.md"],
+        groups_for_modules: [
+          "Start here": [WardrikComputer, WardrikComputer.Template, WardrikComputer.Devcontainer],
+          "Where computers run": [WardrikComputer.Sprites, WardrikComputer.Kubernetes],
+          "Share images and videos": [
+            WardrikComputer.Storage,
+            WardrikComputer.Bucket,
+            WardrikComputer.MediaService,
+            WardrikComputer.Media,
+            WardrikComputer.Upload
+          ],
+          Workflows: [WardrikComputer.Runner],
+          "Run computers somewhere else": [
+            WardrikComputer.Adapter,
+            WardrikComputer.Command,
+            WardrikComputer.Output,
+            WardrikComputer.Entry,
+            WardrikComputer.File,
+            WardrikComputer.Service,
+            WardrikComputer.Unavailable
+          ],
+          "How WardrikComputer works inside": [~r/^/]
+        ]
       ],
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),

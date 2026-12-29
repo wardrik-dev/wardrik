@@ -12,7 +12,11 @@ defmodule WardrikTelegram.MixProject do
       docs: [
         main: "readme",
         skip_undefined_reference_warnings_on: ["CHANGELOG.md"],
-        extras: ["README.md", "CHANGELOG.md"]
+        extras: ["README.md", "CHANGELOG.md"],
+        groups_for_modules: [
+          "Start here": [WardrikTelegram, WardrikTelegram.Poller, WardrikTelegram.Relay],
+          "How WardrikTelegram works inside": [~r/^/]
+        ]
       ],
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),

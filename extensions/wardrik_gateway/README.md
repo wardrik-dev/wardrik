@@ -1,7 +1,11 @@
 # WardrikGateway
 
-**Rate limits, circuit breakers and model failover for [Wardrik](https://hexdocs.pm/wardrik) agents'
-model calls.**
+**Keep your [Wardrik](https://hexdocs.pm/wardrik) agents working when a model provider is slow, down
+or refusing calls.**
+
+When a model fails, the call goes to another model that you name. When many agents call at once,
+calls wait for their turn instead of failing. It does for model calls what a connection pool and a
+circuit breaker do for a web app's other services.
 
 ## Install
 
@@ -17,8 +21,8 @@ end
 ## Put the gateway in front of your models
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 Set the API key of each model provider that you name, then start the gateway before your runtime:
 
@@ -66,6 +70,14 @@ See [benchmark results](https://github.com/wardrik-dev/wardrik/blob/main/extensi
 - Limits and `max_concurrency` are counted per node. On several nodes, divide each provider's
   quota and each model's `max_concurrency` between them.
 - Fallbacks use the deployment's API key for their provider. Agent definitions can't set them.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Choose how often a failed call is tried again | [`WardrikCore.Retry`](https://hexdocs.pm/wardrik_core/WardrikCore.Retry.html) |
+| Limit what agents spend | [Policies](https://hexdocs.pm/wardrik/policies.html) |
+| Prepare for many agents | [Tuning](https://hexdocs.pm/wardrik/tuning.html) |
 
 ## Related
 

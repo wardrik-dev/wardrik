@@ -29,5 +29,14 @@ Show each SDK example in TypeScript, Python and Ruby, in `<Tabs syncKey="languag
 about connecting an app can add curl. When an SDK lacks something that the page describes, say so and show what to do instead. Don't assume that readers know Elixir, and don't link to
 HexDocs: explain what they need on the page. Document Elixir embedding in HexDocs and package READMEs.
 
+Give each Elixir package the same path from simple to advanced:
+
+- The README says in one bold sentence what the package lets the reader do, and explains it in plain words.
+  Then it installs the package, shows the smallest use, and adds one idea in each section. A `## Guides`
+  table before `## Related` lists what to read for each task.
+- A module that people use directly opens with what it's for and when to use it. Compare it to something
+  that a web app developer already knows, when a close match exists.
+- `groups_for_modules` starts with "Start here". Modules that most apps never call go in the last group.
+
 For Elixir packages, use `MyApp.AgentRuntime` in examples, generate option documentation from
 NimbleOptions schemas, and verify guides in a fresh IEx session.

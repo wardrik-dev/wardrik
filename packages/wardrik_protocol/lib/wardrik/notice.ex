@@ -1,10 +1,11 @@
 defmodule Wardrik.Notice do
   @moduledoc """
-  Tells someone what an agent did while nobody watched.
+  A message that tells someone what an agent did while nobody watched, such as "The nightly report
+  failed." It does the job of a web app's notification email.
 
-  A `Wardrik.Channel` posts it in a chat app. [Define
-  agents](https://hexdocs.pm/wardrik/definitions.html) shows the `notify` key, which says where an
-  agent's notices go.
+  An agent's definition says where its notices go, in the key `notify`: see [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html). A place can be a chat app's room or a URL,
+  and `Wardrik.NotifyTargets` saves the places that a team or a user adds.
 
   `agent` is the agent's ID, and `name` the name it shows people: its `display_name`, or `nil`
   if it has none. `conversation` is `nil` for the agent's main one. `kind` is one of:

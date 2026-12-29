@@ -1,6 +1,7 @@
 defmodule Wardrik.Decision do
   @moduledoc """
-  A decided call: its `id`, and its `decision`, `:approved` or `:rejected`.
+  The answer that a person gave to a call that waited for them. `id` is the call's ID, and
+  `decision` is `:approved` or `:rejected`.
 
   `Wardrik.Agent.approve/2` and `Wardrik.Agent.deny/2` return them.
   [Approvals](https://hexdocs.pm/wardrik/approvals.html) shows both.

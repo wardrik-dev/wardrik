@@ -1,6 +1,7 @@
 defmodule Wardrik.Failure do
   @moduledoc """
-  A failure that had no plain words, which `Wardrik.Failures.get/2` reads.
+  The details of a failure whose message gave only a key. `Wardrik.Failures.get/2` looks one up by
+  its key.
 
   `Wardrik.Error` is how an operation's own failure is returned.
   [Events](https://hexdocs.pm/wardrik/events.html) shows where a run's failure appears.

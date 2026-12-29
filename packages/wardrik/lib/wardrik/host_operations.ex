@@ -1,12 +1,14 @@
 defmodule Wardrik.HostOperations do
   @moduledoc """
-  Operations that your app runs beside Wardrik's, which a suggestion's steps can name. An agent
-  can then suggest, for example, an agent that only your app knows how to make. Give the module to
-  Wardrik's `:host_operations` option in a `{module, config}` tuple.
+  Lets agents suggest actions that only your app knows how to do, such as creating a project in
+  your app.
 
-  An operation is a named action, such as `agent.define`: see [Operations](operations.md). A
-  suggestion is a list of operations that an agent proposes and a person accepts: see
-  `Wardrik.Suggestions`.
+  An agent can suggest an idea to a person, who accepts or declines it: see `Wardrik.Suggestions`.
+  A suggestion lists the operations that run when the person accepts it. An operation is a named
+  action, such as `agent.define`: see [Operations](operations.md). Wardrik has operations of its
+  own, and this behaviour adds yours.
+
+  Give your module to Wardrik's `:host_operations` option in a `{module, config}` tuple:
 
       host_operations: {MyApp.SuggestedOperations, %{repo: MyApp.Repo}}
 

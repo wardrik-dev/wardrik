@@ -1,18 +1,19 @@
 # WardrikA2UI
 
-**[A2UI](https://a2ui.org) 1.0 for Elixir.**
+**Read and check user interfaces that agents describe as data.**
 
-In A2UI, an agent describes a UI as JSON messages, and a renderer draws it with components that the
-renderer already has. This package does the work that every renderer needs:
+An agent sends messages that say "a card with a title and two buttons", and your app draws them with
+the components that it already has. The messages follow [A2UI](https://a2ui.org) 1.0.
+
+In a Phoenix app, [WardrikWeb](https://hexdocs.pm/wardrik_web) draws them for you, and
+[WardrikSlack](https://hexdocs.pm/wardrik_slack) lays them out as Slack messages. Use this package
+to draw them somewhere else. It does the work that comes before drawing:
 
 - It checks each message against A2UI's schema, and each component against its catalog.
 - It applies messages in order, so that surfaces build up while an agent streams them.
 - It resolves data bindings and function calls, and runs a component's checks.
 - It builds the `action` message that a click sends back to the agent.
 - It gives a surface's text, for places that can't draw components.
-
-[WardrikWeb](https://hexdocs.pm/wardrik_web) draws surfaces with it in Phoenix LiveView, and
-[WardrikSlack](https://hexdocs.pm/wardrik_slack) lays them out as Slack messages.
 
 ## Install
 
@@ -152,6 +153,15 @@ row that isn't an object is left out, and a field a row doesn't have is empty.
 
 `priv/v1_0` holds A2UI's schemas and basic catalog, copied unchanged from the A2UI project under
 the Apache License 2.0.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Apply the messages of a conversation | `WardrikA2UI.Surfaces`, `WardrikA2UI.Surface` |
+| Read a component's values | `WardrikA2UI.Expression`, `WardrikA2UI.Scope` |
+| Send a click back to the agent | `WardrikA2UI.Action` |
+| Choose the components that agents may use | `WardrikA2UI.Catalog` |
 
 ## Related
 

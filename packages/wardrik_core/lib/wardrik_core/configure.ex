@@ -1,10 +1,11 @@
 defmodule WardrikCore.Configure do
   @moduledoc """
-  Gives an agent its settings again as it loads, after a restart or on another node.
+  Gives an agent its model, instructions and tools again after your app restarts.
 
-  An agent keeps its conversation and the turn it was in, never how it's configured: its
-  instructions, model, capabilities, middleware and the rest of `WardrikCore.start_agent/2`'s
-  options. Those are your code's, so they're read again each time it loads.
+  An agent saves its conversation, and the turn that it was in. It doesn't save its settings,
+  because your code decides them, and a new release may change them. When an agent loads, it asks
+  your module for its settings by its ID, in the same way that a web app loads a user's record at
+  the start of a request. Your module can read them from your database:
 
       {WardrikCore, backend: backend, configure: {MyApp.AgentConfig, []}}
 

@@ -1,14 +1,25 @@
 defmodule WardrikWeb do
   @moduledoc """
-  A web dashboard for Wardrik agents.
+  Adds a dashboard for your agents to your Phoenix app. On it you can read what each agent did,
+  talk to an agent, approve the calls that wait, and see the audit log and the cluster's nodes.
 
-  It shows agents and their timelines, approvals, the audit log and cluster nodes. It has a form
-  for every `WardrikProtocol` operation.
+  You mount it in your router with one line, in the same way that you mount Phoenix LiveDashboard:
 
-  To add it to your app, see `WardrikWeb.Router.wardrik_dashboard/2`.
+      import WardrikWeb.Router
 
-  The dashboard runs every action in the `Wardrik.Scope` that your `WardrikWeb.Resolver` returns.
-  Wardrik's authorizer checks each action.
+      scope "/" do
+        pipe_through :browser
+        wardrik_dashboard "/wardrik", resolver: {MyAppWeb.WardrikResolver, []}
+      end
+
+  The resolver is a module of yours that turns the signed-in user into a `Wardrik.Scope`: see
+  `WardrikWeb.Resolver`. Everything that a person does on the dashboard runs in that scope, so
+  your authorizer checks it. [Who may do what](https://hexdocs.pm/wardrik/access.html) introduces
+  scopes and authorizers.
+
+  `WardrikWeb.Router` lists what your endpoint needs. When the dashboard runs, turn on more pages
+  with modules such as `WardrikWeb.Policies` and `WardrikWeb.Workflows`, or add your own with
+  `WardrikWeb.Extension`.
   """
 
   @doc "Returns the path to a dashboard page, with each of `segments` URL-encoded."

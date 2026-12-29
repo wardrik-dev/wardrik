@@ -12,7 +12,18 @@ defmodule WardrikLua.MixProject do
       docs: [
         main: "readme",
         skip_undefined_reference_warnings_on: ["CHANGELOG.md"],
-        extras: ["README.md", "CHANGELOG.md"]
+        extras: ["README.md", "CHANGELOG.md"],
+        groups_for_modules: [
+          "Start here": [WardrikLua, WardrikLua.Tools],
+          "Keep scripts": [
+            WardrikLua.Library,
+            WardrikLua.Library.Request,
+            WardrikLua.Library.Script,
+            WardrikLua.Modules
+          ],
+          "The sandbox": [WardrikLua.Sandbox, WardrikLua.Sandbox.Limits],
+          "How WardrikLua works inside": [~r/^/]
+        ]
       ],
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),

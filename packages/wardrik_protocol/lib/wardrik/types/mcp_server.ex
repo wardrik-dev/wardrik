@@ -1,8 +1,9 @@
 defmodule Wardrik.MCPServer do
   @moduledoc """
-  An MCP server an owner keeps, never with its headers.
+  Describes an MCP server that agents can use: its name, its URL and how agents sign in to it. The
+  struct never holds the headers that are sent to the server, because they can contain secrets.
 
-  `Wardrik.Servers` keeps them, and [MCP servers](https://hexdocs.pm/wardrik/servers.html)
+  `Wardrik.Servers` lists and saves them. [MCP servers](https://hexdocs.pm/wardrik/servers.html)
   introduces MCP servers.
 
     * `:owner` - your app's name for who keeps it, or `"deployment"`.

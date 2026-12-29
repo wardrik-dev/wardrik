@@ -1,9 +1,15 @@
 defmodule Wardrik.Server do
   @moduledoc """
-  A behaviour for what runs Wardrik's operations. `Wardrik` implements it.
+  Runs the operations that `Wardrik.Agent` and the other modules of this package describe. Your
+  app doesn't call it, and implements it only to run operations in a new way.
 
-  `Wardrik.Agent` and the other operation modules call the server in their `Wardrik.Scope`. So
-  packages call them without depending on `wardrik`. `Wardrik.Testing.Server` implements it for tests.
+  `Wardrik.Agent.ask/4` doesn't do the work itself. It passes the operation to the server in the
+  `Wardrik.Scope`. The server's job is like that of a database adapter in Ecto, which does the
+  work that a repo is asked for. In an app, the server is `Wardrik`. In a test, it can be
+  `Wardrik.Testing.Server`, which returns the answers that the test gives it: see
+  [Testing](https://hexdocs.pm/wardrik/testing.html).
+
+  Because of this, a package can call `Wardrik.Agent` and depend only on `wardrik_protocol`.
   """
 
   @doc "Runs the request's operation."

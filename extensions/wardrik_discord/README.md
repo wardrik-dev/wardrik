@@ -1,12 +1,14 @@
 # WardrikDiscord
 
-**[Wardrik](https://hexdocs.pm/wardrik) agents in Discord.**
+**Let people talk to your [Wardrik](https://hexdocs.pm/wardrik) agents in Discord.**
 
-Agents answer in threads, and show Approve and Deny buttons before a tool call that they can't make
-alone.
+A person mentions the bot in a channel and the agent answers in a thread, or they send the bot a
+direct message. When an agent needs approval for a call, such as a refund, it asks in the same
+conversation, with Approve and Deny buttons.
 
 The bot connects to Discord's gateway over a WebSocket, so it needs no public address. One bot
-serves every server it's added to.
+serves every server it's added to. To set it up, make a Discord app, and then add the channel to
+your runtime.
 
 ## Make the Discord app
 
@@ -27,8 +29,8 @@ connection, and another takes over when that node goes down.
 ## Set up
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 ```elixir
 def deps do
@@ -108,6 +110,15 @@ Wardrik.Agent.define(scope, "acme/digest",
 
 A gateway connection carries up to 2,500 servers. A bot in more servers needs sharding, which this
 package doesn't do yet.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Say who each member is in your app | `Wardrik.Chat.Identities`, [Who may do what](https://hexdocs.pm/wardrik/access.html) |
+| Choose the agent that answers | `Wardrik.Chat.Agents`, [Chat apps](https://hexdocs.pm/wardrik/chat.html) |
+| Decide which calls need approval | [Policies](https://hexdocs.pm/wardrik/policies.html), [Approvals](https://hexdocs.pm/wardrik/approvals.html) |
+| Receive events from a relay | `WardrikDiscord.Relay` |
 
 ## Related
 

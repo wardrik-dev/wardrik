@@ -1,12 +1,13 @@
 # WardrikTelegram
 
-**[Wardrik](https://hexdocs.pm/wardrik) agents in Telegram.**
+**Let people talk to your [Wardrik](https://hexdocs.pm/wardrik) agents in Telegram.**
 
-Agents answer in private chats and groups, and show Approve and Deny buttons before a tool call that
-they can't make alone.
+A person writes to the bot in a private chat, or mentions it in a group, and the agent answers
+there. When an agent needs approval for a call, such as a refund, it asks in the same conversation,
+with Approve and Deny buttons.
 
 The bot asks Telegram for its messages, so it needs no public address. One bot serves every chat
-that it's in.
+that it's in. To set it up, make a bot, and then add the channel to your runtime.
 
 ## Make the bot
 
@@ -20,8 +21,8 @@ Give each deployment its own bot, because Telegram sends a bot's messages to one
 ## Set up
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 ```elixir
 def deps do
@@ -118,6 +119,15 @@ a bot write to someone who hasn't. Replies to the notice go to the agent that po
 - The bot doesn't show the surfaces that an agent makes with the tool `show`.
 - Telegram takes at most 20 messages a minute from a bot in one group. The bot waits as long as
   Telegram asks, then posts.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Say who each member is in your app | `Wardrik.Chat.Identities`, [Who may do what](https://hexdocs.pm/wardrik/access.html) |
+| Choose the agent that answers | `Wardrik.Chat.Agents`, [Chat apps](https://hexdocs.pm/wardrik/chat.html) |
+| Decide which calls need approval | [Policies](https://hexdocs.pm/wardrik/policies.html), [Approvals](https://hexdocs.pm/wardrik/approvals.html) |
+| Receive messages from a relay | `WardrikTelegram.Relay` |
 
 ## Related
 

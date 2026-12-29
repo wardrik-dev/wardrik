@@ -1,9 +1,10 @@
 # WardrikComputer
 
-**Linux computers for [Wardrik](https://hexdocs.pm/wardrik) agents.**
+**Give your [Wardrik](https://hexdocs.pm/wardrik) agents Linux computers to work on.**
 
-Each piece of work gets a computer of its own. The agent runs commands there, starts an app, checks it
-in a browser, and deletes everything when the work is done.
+An agent can run commands, start an app and check it in a browser, without touching the machine that
+your own app runs on. Each piece of work gets a computer of its own, which the agent deletes when
+the work is done.
 
 ## Install
 
@@ -19,8 +20,8 @@ end
 ## Give an agent a computer
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 You also need a [Sprites](https://docs.fly.io/sprites) access token, from an organization that has
 Sprites 2 with custom images. `fly tokens create sprites --org ORG --expiry 720h` creates one.
@@ -213,6 +214,16 @@ step gets only the environment variables that the workflow gives it, and never t
 
 `WardrikComputer.Adapter` has six callbacks: open, run, write, serve, delete and list. Implement them
 to run computers somewhere else, and pass your module as `adapter: {MyApp.Machines, opts}`.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Run computers on Sprites or in Kubernetes | `WardrikComputer.Sprites`, `WardrikComputer.Kubernetes` |
+| Share screenshots and videos | `WardrikComputer.Bucket`, `WardrikComputer.MediaService` |
+| Run the steps of a workflow in computers | `WardrikComputer.Runner`, [Workflows](https://hexdocs.pm/wardrik/workflows.html) |
+| Decide which commands need approval | [Policies](https://hexdocs.pm/wardrik/policies.html) |
+| Run computers somewhere else | `WardrikComputer.Adapter` |
 
 ## Related
 

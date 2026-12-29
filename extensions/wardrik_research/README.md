@@ -1,9 +1,10 @@
 # WardrikResearch
 
-**Deep research for [Wardrik](https://hexdocs.pm/wardrik) agents.**
+**Let your [Wardrik](https://hexdocs.pm/wardrik) agents research a question in depth.**
 
-The `deep_research` tool splits a topic into angles, researches each angle in a subagent of its own at
-the same time, and combines the findings into one report.
+An agent gets the tool `deep_research`. It looks at a question from several angles at the same time,
+with a researcher for each angle, and combines what they find into one report. Use it for questions
+that one search can't answer, such as "How do our competitors price this?"
 
 ## Install
 
@@ -23,8 +24,8 @@ end
 ## Give an agent research
 
 Add the package to an app that runs a [Wardrik runtime](https://hexdocs.pm/wardrik/running-wardrik.html).
-If you don't have a runtime yet, [Start in IEx](https://hexdocs.pm/wardrik/readme.html#start-in-iex)
-shows how to define `MyApp.AgentRuntime`.
+If you don't have a runtime yet, follow [Your first agent](https://hexdocs.pm/wardrik/getting-started.html), and then
+[Add agents to your app](https://hexdocs.pm/wardrik/add-to-your-app.html), which defines `MyApp.AgentRuntime`.
 
 Set `BRAVE_API_KEY` and `ANTHROPIC_API_KEY`, and offer both tools by name:
 
@@ -70,6 +71,14 @@ See `WardrikResearch` for every option.
 - A failed angle is listed in `"gaps"`. The call fails only when every angle does.
 - Each researcher shows in the agent's events as `wardrik.subagent.started`, then `completed` or
   `failed`.
+
+## Guides
+
+| To | Read |
+| --- | --- |
+| Give the researchers a search tool | [WardrikBrave](https://hexdocs.pm/wardrik_brave) |
+| Understand how agents get tools | [Give the agent a tool](https://hexdocs.pm/wardrik/first-tool.html), [Define agents](https://hexdocs.pm/wardrik/definitions.html) |
+| Limit what a question may cost | [Policies](https://hexdocs.pm/wardrik/policies.html) |
 
 ## Related
 

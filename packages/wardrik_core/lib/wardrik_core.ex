@@ -1,7 +1,16 @@
 defmodule WardrikCore do
   @moduledoc """
-  A durable agent runtime. Agents survive a crash, wait for a person, and run every call through
-  your code.
+  Runs agents as processes in your app. An agent can wait days for a person to answer, and it runs
+  every model call and tool call through your code. With a backend that saves agents to disk, an
+  agent keeps its conversation when your app restarts.
+
+  Most apps use the package `wardrik` instead, which adds users, permissions, policies, triggers
+  and chat apps on top of this one: see [Your first
+  agent](https://hexdocs.pm/wardrik/getting-started.html). Use `wardrik_core` alone when you want
+  only the agents, and your app does the rest.
+
+  If you know `GenServer`, you know the shape: you start an agent under a supervisor, send it a
+  message, and read its state.
 
       children = [
         {WardrikCore.Backends.MemoryStore, name: :agents},
@@ -20,7 +29,7 @@ defmodule WardrikCore do
     * Every model call and tool call runs through `Wardrik.Middleware`.
     * To run more than one instance, give each child a `:name`, and pass it as `instance`.
 
-  See the [Run agents](running-agents.html) guide.
+  [Run agents](running-agents.html) goes through each part.
   """
 
   alias Wardrik.Context

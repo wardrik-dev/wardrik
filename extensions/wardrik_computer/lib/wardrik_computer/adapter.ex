@@ -1,6 +1,8 @@
 defmodule WardrikComputer.Adapter do
   @moduledoc """
-  Where computers run. `WardrikComputer.Sprites` is one.
+  Says where computers run: it creates them, runs commands in them and deletes them.
+  `WardrikComputer.Sprites` and `WardrikComputer.Kubernetes` are ready to use. Implement this
+  behaviour to run computers somewhere else.
 
       {WardrikComputer,
        name: MyApp.Computers,

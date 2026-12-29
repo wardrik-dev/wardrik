@@ -1,6 +1,8 @@
 defmodule Wardrik.Event do
   @moduledoc """
-  One event in CloudEvent form.
+  Something that happened, such as a run that finished or a file that an agent wrote. It has the
+  form of a CloudEvent, a standard way to describe events.
+  [Events](https://hexdocs.pm/wardrik/events.html) reads and follows them.
 
   `type` is like `"wardrik.run.completed"`, and `data` follows the protocol's schema for that type.
   An app's own event has its own type, such as `"my_app.refund.issued"`, and its own `data`. See

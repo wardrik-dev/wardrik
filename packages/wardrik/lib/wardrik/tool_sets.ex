@@ -1,9 +1,11 @@
 defmodule Wardrik.ToolSets do
   @moduledoc """
-  Names that stand for several `tools` entries. Give them to Wardrik's `:tool_sets` option. A
-  definition that lists a set's name gets every entry in the set.
+  Gives a name to a list of tools, so that several agents can share the list. For example, the set
+  `support` can stand for the tools that look up orders, read the help pages and send refunds.
 
-  [Define agents](definitions.md) shows how a definition lists its tools.
+  Put your sets in Wardrik's `:tool_sets` option. An agent whose definition lists the set's name
+  in `tools` gets every tool in the set. When you add a tool to the set, every agent that uses the
+  set gets it. [Define agents](definitions.md) shows how a definition lists its tools.
   """
 
   @doc """

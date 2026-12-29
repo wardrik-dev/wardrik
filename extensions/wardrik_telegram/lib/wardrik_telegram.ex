@@ -25,8 +25,14 @@ defmodule WardrikTelegram do
   # The moduledoc lists the options from the schema above.
   # credo:disable-for-next-line Credo.Check.Readability.StrictModuleLayout
   @moduledoc """
-  Telegram for Wardrik. Agents answer in private chats and groups, and ask there with Approve and
-  Deny buttons.
+  Lets people talk to your agents in Telegram. A person writes to the bot in a private chat, or
+  mentions it in a group, and the agent answers there. When an agent needs approval for a call, it
+  asks in the same conversation, with Approve and Deny buttons.
+
+  The channel goes in the `:channels` option of your runtime. `:identities` names the module that
+  says which user of your app a member is, so that your authorizer can check what they may do: see
+  `Wardrik.Chat.Identities`. [Chat apps](https://hexdocs.pm/wardrik/chat.html) goes through the
+  setup.
 
       config :my_app, MyApp.AgentRuntime,
         channels: [

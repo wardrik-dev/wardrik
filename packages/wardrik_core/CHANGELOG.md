@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The documentation says what the package is for and how it relates to a web app, and the README lists what
+  to read next.
+
 ## 0.1.19 (2026-12-29)
 
 - Each module's page says what the module is part of, and links to the guide that introduces it.

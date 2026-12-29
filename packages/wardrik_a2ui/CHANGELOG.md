@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The documentation says what the package is for and how it relates to a web app, and the README lists what
+  to read next. The modules in the sidebar are grouped by what you use them for.
+
 ## 0.1.4 (2026-12-28)
 
 - The catalog's Chart instructions and Table `rows` description read more plainly.

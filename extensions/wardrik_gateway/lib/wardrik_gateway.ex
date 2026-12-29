@@ -1,6 +1,14 @@
 defmodule WardrikGateway do
   @moduledoc """
-  Rate limits, circuit breakers and model failover for agents' model calls.
+  Keeps agents working when a model provider is slow, down or refusing calls. When a model fails,
+  the call goes to another model that you name. When many agents call at once, calls wait for
+  their turn instead of failing.
+
+  It does for model calls what a connection pool and a circuit breaker do for a web app's other
+  services. Use it in production, where many agents share one account's limits.
+
+  Start `WardrikGateway` beside your runtime, and add it to `:middleware`, which is the code that
+  runs around every model call:
 
       children = [
         {WardrikGateway,
@@ -11,7 +19,8 @@ defmodule WardrikGateway do
         {MyApp.AgentRuntime, middleware: [{WardrikGateway, MyApp.Gateway}]}
       ]
 
-  With `WardrikCore` alone, pass the same entry in an agent's `:middleware`.
+  If you use `WardrikCore` without Wardrik, put the same entry in the agent's `:middleware`. The
+  gateway decides where each call goes:
 
     * A model with an open breaker is skipped. The call goes to the next model in `fallbacks`.
     * A call to a model at its `max_concurrency`, or to a provider at `max_per_provider`, goes to

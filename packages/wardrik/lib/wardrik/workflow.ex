@@ -1,10 +1,16 @@
 defmodule Wardrik.Workflow do
   @moduledoc """
-  A workflow: jobs that run in a fixed order, each one a list of steps that run shell scripts or
-  ask agents. `decode/1` reads a workflow from a map with string keys.
+  A list of jobs that always run in the same order, such as "find the problem, fix it, review the
+  fix". Use a workflow when you want to decide the steps yourself, and let agents do the work
+  inside each step.
 
-  To write and run a first workflow, read [Run workflows](workflows.md). `Wardrik.Workflows` saves
-  workflows and starts runs, and `Wardrik.WorkflowRuns` follows runs.
+  A workflow looks like the file of a CI pipeline. It has jobs, each job has steps, and each step
+  runs a shell script (`run:`) or asks an agent (`agent:`). A job can wait for other jobs, and can
+  send work back to an earlier one.
+
+  [Run workflows](workflows.md) writes a first workflow and runs it. `Wardrik.Workflows` saves
+  workflows and starts runs, and `Wardrik.WorkflowRuns` follows the runs. This page lists every
+  key. `decode/1` reads a workflow from a map with string keys, such as this one from a YAML file:
 
       name: fix-issue
       on:

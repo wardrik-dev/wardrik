@@ -1,6 +1,12 @@
 defmodule WardrikBrave do
   @moduledoc """
-  Web search for agents, through Brave's LLM Context API.
+  Lets your agents search the web. An agent gets the tool `web_search`, which returns the pages
+  that match a query with the passages that matter, so that the model can answer from them.
+
+  The searches use Brave's LLM Context API, so you need an API key from Brave. Start
+  `WardrikBrave` beside your runtime, and list it as a capability. A capability is a named set of
+  tools that an agent's definition can ask for: see [Define
+  agents](https://hexdocs.pm/wardrik/definitions.html).
 
       children = [
         {WardrikBrave, name: MyApp.Brave, api_key: System.fetch_env!("BRAVE_API_KEY")},

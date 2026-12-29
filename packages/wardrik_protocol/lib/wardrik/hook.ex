@@ -1,9 +1,12 @@
 defmodule Wardrik.Hook do
   @moduledoc """
-  Delivers a service's request to an agent's webhook trigger.
+  Passes a webhook from another service, such as GitHub or Stripe, to an agent, which then works
+  on what the webhook says.
 
-  A trigger asks an agent without anyone typing, and a webhook is one kind: a service sends a
-  request. [Triggers](https://hexdocs.pm/wardrik/triggers.html) introduces them.
+  Your app may already have a controller that receives webhooks. Call `deliver/2` from it, with
+  the request's body and headers unchanged. The agent needs a trigger of the kind webhook, which
+  says how to check the request's signature and what to ask the agent.
+  [Triggers](https://hexdocs.pm/wardrik/triggers.html) adds one.
 
       :ok = Wardrik.Hook.deliver(scope,
         agent: "agt_1",
