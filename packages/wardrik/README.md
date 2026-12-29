@@ -5,7 +5,8 @@
 - **Rules outside the prompt.** Wardrik checks every tool call against your policy before the call runs.
 - **Approvals.** A risky call waits until a person approves it.
 - **Recovery.** An agent carries on after a crash or a restart, and doesn't repeat finished work.
-- **Budgets and records.** Each agent stops at its spending limit, and every call is logged.
+- **Budgets and records.** At its spending limit, an agent asks a person before it spends more, or ends
+  its turn. Every call is logged.
 
 This is the library that the Wardrik server is built on. If your app isn't written in Elixir, or you
 want agents to run apart from your app, [install the server](https://docs.wardrik.tech/getting-started/install/)
