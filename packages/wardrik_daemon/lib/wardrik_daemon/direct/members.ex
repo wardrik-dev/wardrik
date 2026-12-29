@@ -10,6 +10,7 @@ defmodule WardrikDaemon.Direct.Members do
     * Ana's agent is `assistant.ana`, owned by `acme/@ana`, in her org.
     * It's defined as `assistant` is, without its triggers or notices. A reload that defines
       `assistant` defines it again, so a change to `assistant.md` reaches every member's agent.
+      The member's agent keeps the triggers and notices that it has of its own.
     * If `assistant.md` is removed, members' agents keep their last definition.
     * A member who isn't a person, such as `user:admin`, is answered by `assistant` itself.
   """
@@ -58,8 +59,8 @@ defmodule WardrikDaemon.Direct.Members do
   end
 
   @doc """
-  Defines each agent made from the agent `template` again, from its definition now. Returns what
-  went wrong, for the log.
+  Defines each agent made from the agent `template` again, from its definition now. Each keeps its
+  own triggers and notices. Returns what went wrong, for the log.
 
     * `:wardrik` - the Wardrik.
     * `:store` - where agents' records are kept.
@@ -82,10 +83,13 @@ defmodule WardrikDaemon.Direct.Members do
   end
 
   defp define_again(scope, record, definition) do
-    definition = CreateAgent.copy(definition)
-
-    case Wardrik.run(scope, "agent.define", Map.put(definition, "agent", record.id)) do
-      {:ok, _snapshot} -> :ok
+    with {:ok, %{"definition" => own}} <-
+           Wardrik.run(scope, "agent.definition", %{"agent" => record.id}),
+         definition = CreateAgent.copy_over(definition, own),
+         {:ok, _snapshot} <-
+           Wardrik.run(scope, "agent.define", Map.put(definition, "agent", record.id)) do
+      :ok
+    else
       {:error, %Error{message: message}} -> "didn't define #{record.name} again: #{message}"
     end
   end

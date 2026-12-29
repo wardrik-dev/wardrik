@@ -5,6 +5,9 @@
 - A notify target that an org or a user saves can be a room in a channel:
   `wardrik notify save NAME --channel telegram --room 123456789`. The HTTP API, the dashboard and the
   `notify_target_save` tool take the same `channel` and `room`.
+- An agent made `from` another keeps its own triggers and notify targets when the original is defined
+  again. Before, a change to the original, or to the deployment's model settings, removed the reminders
+  and the schedules that a person had set with their own assistant.
 
 ## 0.1.53 (2026-12-29)
 

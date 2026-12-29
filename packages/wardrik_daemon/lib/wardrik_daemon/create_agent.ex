@@ -18,8 +18,8 @@ defmodule WardrikDaemon.CreateAgent do
 
   An agent made `from` another of its org gets that agent's definition, without its triggers and
   notify targets, which stay the original's. The fields given beside `from` replace the copied ones.
-  A reload that defines the original again defines its copies again. See
-  `WardrikDaemon.Direct.Members`.
+  A reload that defines the original again defines its copies again, and each copy keeps its own
+  triggers and notify targets. See `WardrikDaemon.Direct.Members`.
   """
 
   @behaviour Wardrik.Capability
@@ -63,6 +63,14 @@ defmodule WardrikDaemon.CreateAgent do
   @doc "Returns `definition` without its triggers and notify targets, for a copy."
   @spec copy(map()) :: map()
   def copy(definition), do: Map.drop(definition, @kept_back)
+
+  @doc "Returns `definition` for a copy that is defined as `own` now, which keeps its triggers and notify targets."
+  @spec copy_over(map(), map()) :: map()
+  def copy_over(definition, own) do
+    definition
+    |> copy()
+    |> Map.merge(Map.take(own, @kept_back))
+  end
 
   @impl Wardrik.Capability
   def tools(%Wardrik.Context{agent_id: id, principal: principal}, opts) do
