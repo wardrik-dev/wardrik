@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.29 (2026-12-29)
+
 - `notify_target_input` takes a `channel` and a `room` instead of a `url`, and `notify_target` has both.
   `Wardrik.NotifyTarget` has `:channel` and `:room`. `wardrik.notify_target.added` has them for a room,
   and has no `url` then.

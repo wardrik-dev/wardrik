@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.54 (2026-12-29)
+
 - A notify target that an org or a user saves can be a room in a channel:
   `wardrik notify save NAME --channel telegram --room 123456789`. The HTTP API, the dashboard and the
   `notify_target_save` tool take the same `channel` and `room`.

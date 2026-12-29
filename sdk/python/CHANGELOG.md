@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.11 (2026-12-29)
+
 - Saving a notify target takes a `channel` and a `room` in place of a `url`, to notify a room in a chat app.
 
 ## 0.1.10 (2026-12-29)
