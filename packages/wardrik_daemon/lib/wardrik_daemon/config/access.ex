@@ -166,6 +166,15 @@ defmodule WardrikDaemon.Config.Access do
     end
   end
 
+  @doc """
+  Returns the `users` that no binding names, such as `acme/@ana`. They reach only what they own.
+  """
+  @spec list_unbound(t(), [String.t()]) :: [String.t()]
+  def list_unbound(%{bindings: bindings}, users) do
+    bound = for %{subjects: subjects} <- bindings, "user:" <> id <- subjects, do: id
+    users -- bound
+  end
+
   @doc false
   @spec subject(term()) :: {:ok, String.t()} | {:error, String.t()}
   def subject("user:" <> id = subject) do

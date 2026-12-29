@@ -168,6 +168,8 @@ defmodule WardrikDaemon.DoctorTest do
         github: {issuer: https://github.com/login/oauth, client_id: "${GITHUB_CLIENT_ID}", client_secret: "${GITHUB_CLIENT_SECRET}", flow: device}
     channels:
       slack: {type: slack, token: "${SLACK_BOT_TOKEN}", app_token: xapp, members: {U1: user:acme/@maria}, domains: {acme.com: acme}}
+    bindings:
+      - {org: acme, role: operator, subjects: ["user:acme/@maria"]}
     brave: {api_key: x}
     ssh: {}
     """)
@@ -513,7 +515,9 @@ defmodule WardrikDaemon.DoctorTest do
       open: {type: slack, token: t, signing_secret: s}
       talk: {type: discord, token: good}
       refused: {type: discord, token: t}
-      phone: {type: telegram, token: "1:good"}
+      phone: {type: telegram, token: "1:good", members: {"1": "user:acme/@ana", "2": "user:acme/@bo", "3": "user:admin"}}
+    bindings:
+      - {org: acme, role: operator, subjects: ["user:acme/@ana"]}
     """)
 
     write(context, "agents/broken.md", "---\ntools: [nope]\n---\n")
@@ -555,8 +559,10 @@ defmodule WardrikDaemon.DoctorTest do
     assert [{:fail, "Discord refused its token: 401: Unauthorized (0)"}] =
              find_check(checks, "channel refused")
 
-    assert [{:ok, "asks Telegram for its updates; posts as @helper_bot; start a chat" <> _}] =
-             find_check(checks, "channel phone")
+    assert [
+             {:ok, "asks Telegram for its updates; posts as @helper_bot; start a chat" <> _},
+             {:warn, "user:acme/@bo has no role, so that member reaches only agents" <> _}
+           ] = find_check(checks, "channel phone")
 
     assert [{:fail, "http://127.0.0.1:" <> why}] = find_check(checks, "oauth")
     assert why =~ "didn't answer within 5 seconds, twice"

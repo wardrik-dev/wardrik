@@ -36,7 +36,16 @@ events to one connection only.
        direct: assistant
    ```
 
-6. Restart the daemon, and check the channel:
+6. Give your user a role in the agent's org, in the same file. Without a role, the bot says that
+   you can't use the agent. An agent in `agents/` belongs to the org `default`, unless `org` in
+   `config.yaml` names another org:
+
+   ```yaml
+   bindings:
+     - {org: default, role: operator, subjects: [user:acme/@jon]}
+   ```
+
+7. Restart the daemon, and check the channel:
 
    ```sh
    wardrik restart
@@ -44,13 +53,13 @@ events to one connection only.
    ```
 
    The doctor prints a link that adds the bot to a server. Open it, and choose the server.
-7. List the channel in the agent's file:
+8. List the channel in the agent's file:
 
    ```yaml
    channels: [discord]
    ```
 
-8. In a channel of the server, mention the bot: `@Wardrik what's on my plate today?`
+9. In a channel of the server, mention the bot: `@Wardrik what's on my plate today?`
 
 - To copy a user ID, turn on **Developer Mode** under **User Settings › Advanced** in Discord,
   then right-click the user and choose **Copy User ID**. Quote the ID in `config.yaml`.

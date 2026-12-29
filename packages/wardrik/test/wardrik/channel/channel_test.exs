@@ -318,6 +318,18 @@ defmodule Wardrik.Channel.PackageTest do
     end
   end
 
+  describe "members who can't use an agent" do
+    test "are told to ask for access, without the agent's ID", context do
+      define(context.owner, "acme/triage", channels: ["chat"])
+      Rooms.join(context.workspace, "C1")
+      :ok = Wardrik.Agent.forget(context.owner, "acme/triage")
+
+      assert Wardrik.Chat.answer_inbound(context.workspace, mention("Hi", "1.1")) ==
+               {:error,
+                "You can't use this agent, or it was removed. Ask an admin to give you access to it."}
+    end
+  end
+
   describe "members your app doesn't know" do
     test "can't ask or decide, and are told why", context do
       define(context.owner, "acme/triage", channels: ["chat"])
