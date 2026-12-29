@@ -21,7 +21,8 @@ defmodule Wardrik.Resolved do
 
   ## Fields
 
-    * `:principal` - who it works for. Its credentials are theirs. `nil` gives it none.
+    * `:principal` - the user it works for. When a trigger asks, tools get this user's credentials.
+      When a user asks, tools get the credentials of the user who asked. `nil` for no user.
     * `:policy` - a policy, its rules, or a list. Checked between Wardrik's and the agent's own.
     * `:policies` - named policies its definition may use, beside Wardrik's.
     * `:defaults` - what its definition gets where it says nothing.

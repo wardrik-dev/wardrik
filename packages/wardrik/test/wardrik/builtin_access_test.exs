@@ -4,7 +4,7 @@ defmodule Wardrik.BuiltinAccessTest do
   alias Wardrik.Testing.Model
 
   defmodule Orders do
-    @moduledoc "A tool that refunds an order."
+    @moduledoc "Tools that refund an order and read a credential."
     @behaviour Wardrik.Capability
 
     @impl true
@@ -15,6 +15,12 @@ defmodule Wardrik.BuiltinAccessTest do
           description: "Refunds an order.",
           schema: [id: [type: :string, required: true]],
           run: fn %{id: id}, _context -> {:ok, "Refunded order #{id}."} end
+        ),
+        Wardrik.Tool.new!(
+          name: "read_token",
+          description: "Reads the credential named crm.",
+          schema: [],
+          run: fn _args, context -> Wardrik.Credentials.fetch(context, "crm") end
         )
       ]
     end
@@ -31,6 +37,7 @@ defmodule Wardrik.BuiltinAccessTest do
          authorizer: {Wardrik.Authorizer.AllowAll, []},
          resolver: {Wardrik.Resolver.Nobody, []},
          capabilities: [orders: Orders],
+         vault_keys: [Wardrik.Vault.generate_key()],
          endpoints: %{"test" => Model.endpoint(model)}
        )}
     )
@@ -60,6 +67,35 @@ defmodule Wardrik.BuiltinAccessTest do
 
     jon = Wardrik.as(context.name, "jon")
     assert {:ok, [%{decision: :approved}]} = Wardrik.Agent.approve(jon, interrupt: refund)
+  end
+
+  test "a tool gets the credential of the user who asks", %{model: model} = context do
+    Model.answer(model, [Model.calls([{"call_1", "read_token", %{}}]), Model.text("Done.")])
+
+    for user <- ["maria", "jon"] do
+      secret = %Wardrik.Vault.Secret{
+        principal: Wardrik.principal(user),
+        name: "crm",
+        value: "#{user}'s token"
+      }
+
+      {:ok, _vsn} =
+        context.name
+        |> Module.concat(Vault)
+        |> Wardrik.Vault.put(secret)
+    end
+
+    {:ok, _agent} =
+      Wardrik.Agent.define(context.scope, "support", model: "test", tools: ["orders"])
+
+    jon = Wardrik.as(context.name, "jon")
+    assert {:ok, _reply} = Wardrik.Agent.reply(jon, "support", "What's my token?")
+
+    {:ok, page} =
+      Wardrik.Agent.events(jon, "support", types: ["wardrik.tool_call.completed"])
+
+    assert inspect(page.events) =~ "jon's token"
+    refute inspect(page.events) =~ "maria's token"
   end
 
   test "both options stay required" do

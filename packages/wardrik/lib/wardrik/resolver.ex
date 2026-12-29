@@ -3,13 +3,13 @@ defmodule Wardrik.Resolver do
   Assigns each agent to a user of your app, and says what the agent can use.
 
   In a web app, a request has a session. The session gives you the signed-in user, and the user gives
-  you their team, their plan and their connected accounts. An agent has no session, because it also
-  works when nobody is signed in, such as on a schedule at 9:00. A resolver takes the session's place:
-  Wardrik gives it an agent's ID, and your app returns the user that the agent works for.
+  you their team and their plan. An agent has no session, because it also works when nobody is signed
+  in, such as on a schedule at 9:00. A resolver takes the session's place: Wardrik gives it an agent's
+  ID, and your app returns the user that the agent belongs to.
 
   For example, Maria creates a support agent in your app, and your `agents` table stores her
-  `user_id` with it. When the agent runs, the resolver looks up that row. The agent then works with
-  Maria's GitHub account, her team's MCP servers and the rules of her team's plan.
+  `user_id` with it. When the agent runs, the resolver looks up that row. The agent then has her
+  team's MCP servers and the rules of her team's plan.
 
       defmodule MyApp.Agents do
         @behaviour Wardrik.Resolver
@@ -27,9 +27,12 @@ defmodule Wardrik.Resolver do
         end
       end
 
-  The resolver doesn't decide who may talk to the agent. `Wardrik.Authorizer` does. If Jon asks
-  Maria's agent a question, the authorizer decides whether he may, and the agent still works for
-  Maria.
+  The agent's user isn't always the user who asks. Suppose Jon asks Maria's agent a question:
+
+    * `Wardrik.Authorizer` decides whether Jon may ask. The resolver doesn't.
+    * The agent has the tools, servers and rules that the resolver returns.
+    * A tool that needs a credential, such as a GitHub sign-in, gets Jon's.
+    * When a trigger asks, and no user does, a tool gets Maria's credential.
 
   While you try Wardrik, use `Wardrik.Resolver.Nobody`, which assigns no agent to a user. See
   `Wardrik.Resolved` for everything a resolver can return.
