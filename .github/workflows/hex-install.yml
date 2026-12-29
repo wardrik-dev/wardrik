@@ -1,0 +1,36 @@
+name: Hex install
+
+# Installs the published packages as a new app does, with no mix.lock, so that a dependency's release
+# that breaks new installs fails here. The packages' own CI uses their locks, and can't see it.
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28.2"
+          elixir-version: "1.20.2"
+
+      - run: mix new fresh --sup
+      - name: Depend on the published packages
+        working-directory: fresh
+        run: |
+          sed -i 's/# {:dep_from_hexpm, "~> 0.3.0"},/{:wardrik, "~> 0.1"}, {:wardrik_web, "~> 0.1"}/' mix.exs
+          grep -q ':wardrik_web' mix.exs
+      - run: mix deps.get
+        working-directory: fresh
+      - run: mix compile
+        working-directory: fresh
