@@ -4,7 +4,7 @@ defmodule WardrikGateway.MixProject do
   def project do
     [
       app: :wardrik_gateway,
-      version: "0.1.5",
+      version: "0.1.6",
       elixir: "~> 1.20",
       description:
         "Wardrik middleware that adds rate limits, circuit breakers and model failover to agents' model calls.",

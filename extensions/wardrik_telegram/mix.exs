@@ -4,7 +4,7 @@ defmodule WardrikTelegram.MixProject do
   def project do
     [
       app: :wardrik_telegram,
-      version: "0.1.0",
+      version: "0.1.1",
       elixir: "~> 1.20",
       description:
         "Wardrik in Telegram: agents answer in private chats and groups, and ask there, with Approve and Deny, before a call they can't make alone.",

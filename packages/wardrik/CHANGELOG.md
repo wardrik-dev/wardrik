@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.38 (2026-12-29)
+
+- The pages of more modules, such as `Wardrik.Compaction` and `Wardrik.Workflow`, start with what the module is for.
+
 ## 0.1.37 (2026-12-29)
 
 - An owner's notify target can be a room in a channel. Give `Wardrik.NotifyTargets.put/2` a `:channel`
@@ -10,7 +14,6 @@
   The room gets no notice about a conversation that a channel already shows.
 - Notify targets are stored in a new version of their format. An earlier release can't read a target
   that this release saves. Before you roll back, remove the targets that you saved with this release.
-- The pages of more modules, such as `Wardrik.Compaction` and `Wardrik.Workflow`, start with what the module is for.
 
 ## 0.1.36 (2026-12-29)
 

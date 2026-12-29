@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.40 (2026-12-29)
+
+- No changes to the SDK. This version is released together with wardrik_protocol 0.1.30.
+
 ## 0.1.39 (2026-12-29)
 
 - Saving a notify target takes a `channel` and a `room` in place of a `url`, to notify a room in a chat app.
