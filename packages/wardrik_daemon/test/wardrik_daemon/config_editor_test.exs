@@ -313,8 +313,8 @@ defmodule WardrikDaemon.ConfigEditorTest do
       )
 
     {:ok, {_ip, port}} = ThousandIsland.listener_info(service)
-    search = %{"url" => "http://127.0.0.1:#{port}/search", "key" => "SEARCH_TOKEN"}
-    settings = %{"services" => %{"search" => search}}
+    search = %{"url" => "http://127.0.0.1:#{port}/search", "bearer_token" => "SEARCH_TOKEN"}
+    settings = %{"services" => %{"web_search" => search}}
 
     assert {:error, "invalid_request", _why} =
              Client.run(context.client, "config.save", %{"services" => %{"auth" => search}})
@@ -328,13 +328,13 @@ defmodule WardrikDaemon.ConfigEditorTest do
     assert %{"restart" => false} = Enum.find(missing, &(&1["name"] == "SEARCH_TOKEN"))
     refute Enum.any?(missing, &(&1["name"] == "BRAVE_API_KEY"))
 
-    {WardrikDaemon.SearchService, opts} =
+    {Wardrik.Search, opts} =
       Wardrik.Instance.fetch!(context.wardrik).capabilities["web_search"]
 
     context_of_call = Wardrik.Context.new(agent_id: "acme/scout")
-    [tool] = WardrikDaemon.SearchService.tools(context_of_call, opts)
+    [tool] = Wardrik.Search.tools(context_of_call, opts)
 
-    assert {:error, "Web search has no key yet." <> _how} =
+    assert {:error, "This search has no token yet." <> _how} =
              tool.run.(%{query: "elixir"}, context_of_call)
 
     assert {:ok, _saved} =
@@ -346,14 +346,25 @@ defmodule WardrikDaemon.ConfigEditorTest do
              })
 
     assert {:ok, %{"count" => 1, "results" => [%{"url" => "https://a.test"}]}} =
-             tool.run.(%{query: "elixir", freshness: "pw"}, context_of_call)
+             tool.run.(
+               %{query: "elixir", published_between: "2025-01-01to2025-06-30"},
+               context_of_call
+             )
 
-    assert_receive {:searched, ["Bearer sealed"], %{"query" => "elixir", "freshness" => "pw"}}
+    assert_receive {:searched, ["Bearer sealed"], body}
+
+    assert body == %{
+             "query" => "elixir",
+             "count" => 10,
+             "max_tokens" => 4096,
+             "published_from" => "2025-01-01",
+             "published_to" => "2025-06-30"
+           }
 
     assert {:error, "This month's searches are used up."} =
              tool.run.(%{query: "refused"}, context_of_call)
 
-    assert_raise WardrikBrave.Unavailable, fn ->
+    assert_raise WardrikDaemon.SearchService.Unavailable, fn ->
       tool.run.(%{query: "busy"}, context_of_call)
     end
   end

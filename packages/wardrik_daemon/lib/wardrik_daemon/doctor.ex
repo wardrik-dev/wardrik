@@ -340,26 +340,26 @@ defmodule WardrikDaemon.Doctor do
     end
   end
 
-  defp search(%Config{services: %{search: service}}, opts) do
+  defp search(%Config{services: %{web_search: service}}, opts) do
     case Keyword.fetch(opts, :held) do
       {:ok, held} ->
-        check_service_key(service.key, service.key in held)
+        check_service_token(service.bearer_token, service.bearer_token in held)
 
       :error ->
-        {:warn, "search",
-         "this check can't see whether the vault holds #{service.key}. The dashboard's Health page can"}
+        {:warn, "web_search",
+         "this check can't see whether the vault holds #{service.bearer_token}. The dashboard's Health page can"}
     end
   end
 
   defp search(config, opts), do: brave(config, opts)
 
-  defp check_service_key(_key, true),
-    do: {:ok, "search", "web_search has a service and its token"}
+  defp check_service_token(_name, true),
+    do: {:ok, "web_search", "web_search has a service and its token"}
 
-  defp check_service_key(key, false),
+  defp check_service_token(name, false),
     do:
-      {:warn, "search",
-       "web_search's service has no token. Seal it with wardrik vault put #{key} --for api_key"}
+      {:warn, "web_search",
+       "web_search's service has no token. Seal it with wardrik vault put #{name} --for api_key"}
 
   defp brave(%Config{brave: nil}, opts) do
     case Keyword.fetch(opts, :held) do

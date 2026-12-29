@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `services` in `config.yaml` names HTTP services that do a job for every agent. `services.search`
+- `services` in `config.yaml` names HTTP services that answer tools for every agent. `services.web_search`
   answers `web_search`, so agents can search with any provider. People can also save `services` on the
   dashboard's Settings page, with `wardrik config save` or over HTTP. See
   [services](https://wardrik.dev/reference/config/#services).

@@ -57,8 +57,11 @@ defmodule WardrikBraveTest do
                        "q" => "elixir",
                        "count" => 10,
                        "maximum_number_of_tokens" => 4096,
-                       "freshness" => "pw"
+                       "freshness" => published
                      }}
+
+    today = Date.utc_today()
+    assert published == "#{Date.add(today, -7)}to#{today}"
   end
 
   test "asks for an exact window, and refuses one that doesn't read", %{name: name, tool: tool} do
@@ -174,6 +177,24 @@ defmodule WardrikBraveTest do
   test "marks the tool as reaching the open world", %{tool: tool} do
     assert Wardrik.Tool.annotation(tool, :open_world)
     assert Wardrik.Tool.annotation(tool, :labels) == ["outside"]
+  end
+
+  test "the deprecated WardrikBrave.WebSearch still searches", %{name: name} do
+    Req.Test.stub(name, &Req.Test.json(&1, %{}))
+    context = Wardrik.Context.new(agent_id: "acme/triage")
+    found = {:ok, %{"count" => 0, "results" => []}}
+    deprecated = Module.concat([WardrikBrave, WebSearch])
+
+    assert %{name: "web_search"} = tool = deprecated.tool(name)
+    assert search(tool, %{query: "q"}) == found
+    assert deprecated.run(name, %{query: "q"}, context) == found
+
+    assert deprecated.body(%{query: "q"}, "pw") == %{
+             "q" => "q",
+             "count" => 10,
+             "maximum_number_of_tokens" => 4096,
+             "freshness" => "pw"
+           }
   end
 
   test "says which one isn't started" do

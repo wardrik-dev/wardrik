@@ -188,9 +188,9 @@ defmodule WardrikDaemon.Config do
               type: :keyword_list,
               default: [],
               doc:
-                "HTTP services that do a job for every agent, by the name of the job. See `WardrikDaemon.Config.Services`.",
+                "HTTP services that answer tools for every agent, by the name of the tool. See `WardrikDaemon.Config.Services`.",
               keys: [
-                search: [
+                web_search: [
                   type: {:map, :string, :any},
                   doc: "Answers `web_search`. See `WardrikDaemon.SearchService`."
                 ]

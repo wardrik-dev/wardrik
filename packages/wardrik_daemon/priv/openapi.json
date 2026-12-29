@@ -2510,10 +2510,10 @@
           },
           "services": {
             "type": "object",
-            "description": "HTTP services that do a job for every agent, by the name of the job. search answers web_search.",
+            "description": "HTTP services that answer tools for every agent, by the name of the tool.",
             "propertyNames": {
               "enum": [
-                "search"
+                "web_search"
               ]
             },
             "additionalProperties": {
@@ -2521,7 +2521,7 @@
               "additionalProperties": false,
               "required": [
                 "url",
-                "key"
+                "bearer_token"
               ],
               "properties": {
                 "url": {
@@ -2529,10 +2529,10 @@
                   "pattern": "^https?://",
                   "description": "The service's address."
                 },
-                "key": {
+                "bearer_token": {
                   "type": "string",
-                  "minLength": 1,
-                  "description": "The name of the deployment's secret that holds the service's token, sealed for api_key."
+                  "pattern": "^[A-Z][A-Z0-9_]*$",
+                  "description": "The name of the deployment's secret that holds the service's bearer token, sealed for api_key. It isn't the token."
                 }
               }
             }

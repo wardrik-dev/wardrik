@@ -79,7 +79,7 @@ notify:
 | [`computers`, `sprites`, `kubernetes`](#computers) | `{}` | computers that agents work in, and where they run |
 | [`runners`](#runners) | `{}` | where the `run:` steps of workflows run |
 | [`media`](#media) | none | where the images and videos that agents share are kept |
-| [`services`](#services) | `{}` | HTTP services that do a job for every agent, such as search |
+| [`services`](#services) | `{}` | HTTP services that answer tools for every agent, such as `web_search` |
 | [`rest`](#rest) | `{}` | HTTP APIs, from their descriptions |
 | [`checkouts`](#checkouts) | `{}` | git repositories coding agents work in |
 | [`oauth`](#oauth) | sign-ins on when `base_url` is set | OAuth providers |
@@ -498,41 +498,41 @@ You can also save `media`, without its keys, while the daemon runs. See
 
 ```yaml
 services:
-  search:
+  web_search:
     url: https://search.acme.example
-    key: SEARCH_TOKEN
+    bearer_token: SEARCH_TOKEN
 ```
 
-`services` names HTTP services that do a job for every agent of the deployment, by the name of the job.
+`services` names HTTP services that answer tools for every agent of the deployment. Each service has the
+name of the tool that it answers, which is the name in an agent's `tools`.
 The daemon calls these services. It doesn't start them. To write one, see
 [Give agents web search](/build/web-search/#use-your-own-service).
 
-| Service | Job |
+| Service | What it does |
 | --- | --- |
-| `search` | answers `web_search` |
+| `web_search` | searches the web |
 
 | Key | Description |
 | --- | --- |
 | `url` | required; the service's address |
-| `key` | required; the name of the deployment's secret that holds the service's token, sealed with `wardrik vault put SEARCH_TOKEN --for api_key` |
+| `bearer_token` | required; the name of the deployment's secret that holds the service's token, sealed with `wardrik vault put SEARCH_TOKEN --for api_key`. The name has only capital letters, digits and underscores |
 
-An agent whose own keys hold `BRAVE_API_KEY` searches with that key and not with the service. You can
+If `services.web_search` is set, every search goes to the service, and no agent uses a `BRAVE_API_KEY`. You can
 also save `services` while the daemon runs. See [Change settings](/run/dashboard/#change-settings).
 
 The daemon sends each search to `url` in a `POST` request, with the token in the `authorization` header
 in the form `Bearer TOKEN`:
 
 ```json
-{"query": "elixir release", "count": 10, "freshness": "pw", "max_tokens": 4096}
+{"query": "elixir release", "count": 10, "max_tokens": 4096, "published_from": "2026-01-01", "published_to": "2026-06-30"}
 ```
 
 | Field | Description |
 | --- | --- |
 | `query` | what to search for; always there |
-| `count` | how many results to consider, from 1 to 50 |
-| `freshness` | `pd`, `pw`, `pm` or `py`: pages from the past day, week, month or year |
-| `published_between` | pages from a window, such as `2025-01-01to2025-06-30` |
-| `max_tokens` | about how many tokens the answer may take |
+| `count` | how many results to consider, from 1 to 50; always there |
+| `max_tokens` | about how many tokens the answer may take, from 1,024 to 32,768; always there |
+| `published_from`, `published_to` | the first and last dates that the pages were published on; both are there when the agent asks for a period |
 
 The service answers `200` with the pages that it found. Only `url` is required in each result:
 

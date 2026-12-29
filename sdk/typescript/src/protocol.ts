@@ -4787,7 +4787,7 @@ export interface ConfigInput {
     base_url?: string;
   };
   /**
-   * HTTP services that do a job for every agent, by the name of the job. search answers web_search.
+   * HTTP services that answer tools for every agent, by the name of the tool.
    */
   services?: {
     [k: string]: {
@@ -4796,9 +4796,9 @@ export interface ConfigInput {
        */
       url: string;
       /**
-       * The name of the deployment's secret that holds the service's token, sealed for api_key.
+       * The name of the deployment's secret that holds the service's bearer token, sealed for api_key. It isn't the token.
        */
-      key: string;
+      bearer_token: string;
     };
   };
   /**

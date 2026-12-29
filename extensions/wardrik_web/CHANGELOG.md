@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Settings page shows and saves `services`, the HTTP services that do a job for every agent.
+- The Settings page shows and saves `services`, the HTTP services that answer tools for every agent.
 
 ## 0.1.33 (2026-12-28)
 

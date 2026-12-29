@@ -577,7 +577,7 @@ defmodule WardrikDaemon.DoctorTest do
     write(
       context,
       "config.yaml",
-      "services: {search: {url: https://s.test, key: SEARCH_TOKEN}}\n"
+      "services: {web_search: {url: https://s.test, bearer_token: SEARCH_TOKEN}}\n"
     )
 
     for {opts, status, found} <- [
@@ -585,7 +585,7 @@ defmodule WardrikDaemon.DoctorTest do
           {[held: []], :warn, "wardrik vault put SEARCH_TOKEN --for api_key"},
           {[held: ["SEARCH_TOKEN"]], :ok, "has a service and its token"}
         ] do
-      assert [{^status, text}] = find_check(Doctor.run(context.env, opts), "search")
+      assert [{^status, text}] = find_check(Doctor.run(context.env, opts), "web_search")
       assert text =~ found
     end
   end

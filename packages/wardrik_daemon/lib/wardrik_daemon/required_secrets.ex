@@ -6,7 +6,7 @@ defmodule WardrikDaemon.RequiredSecrets do
     * the API key of each model provider that `defaults`, the gateway's fallbacks, an agent file,
       its `compaction` or a judge names, unless `models.endpoints` serves the model;
     * the token of each service that `services` names;
-    * `BRAVE_API_KEY`, when an agent has `web_search`, and neither `brave` nor `services.search` is set;
+    * `BRAVE_API_KEY`, when an agent has `web_search`, and neither `brave` nor `services.web_search` is set;
     * `SPRITES_TOKEN`, when `config.yaml` names `computers` and gives them no `sprites.token` and
       no `kubernetes`;
     * the login of each registry that `sprites.registries` names;
@@ -229,19 +229,19 @@ defmodule WardrikDaemon.RequiredSecrets do
   end
 
   defp list_service_secrets(%{"services" => %{} = services}) do
-    for {name, %{"key" => key}} <- services do
+    for {tool, %{"bearer_token" => name}} <- services do
       %Secret{
-        name: key,
+        name: name,
         purpose: "api_key",
-        uses: ["the deployment's #{name} service"],
-        ask: "The token that the #{name} service accepts."
+        uses: ["the deployment's #{tool} service"],
+        ask: "The token that the #{tool} service accepts."
       }
     end
   end
 
   defp list_service_secrets(_config), do: []
 
-  defp list_search_secrets(%{"services" => %{"search" => _service}}, _agents), do: []
+  defp list_search_secrets(%{"services" => %{"web_search" => _service}}, _agents), do: []
   defp list_search_secrets(%{"brave" => %{"api_key" => _key}}, _agents), do: []
 
   defp list_search_secrets(_config, agents) do

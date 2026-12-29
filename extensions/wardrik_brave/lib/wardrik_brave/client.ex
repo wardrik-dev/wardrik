@@ -6,20 +6,42 @@ defmodule WardrikBrave.Client do
   runner retries.
   """
 
+  alias Wardrik.Search.Request
+
   @path "/res/v1/llm/context"
   @receive_timeout 30_000
 
   @doc """
-  Runs one search.
-
-  `params` are the API's own, such as `"q"`. Returns `{:error, message}` if `settings` has no
-  `:api_key`, or if Brave answers with a 4xx other than 429.
+  Runs one search. Returns `{:error, message}` if `settings` has no `:api_key`, or if Brave answers with
+  a 4xx other than 429.
   """
-  @spec search(map(), map()) :: {:ok, map()} | {:error, String.t()} | no_return()
-  def search(%{api_key: key} = settings, _params) when key in [nil, ""],
-    do: {:error, no_key(settings)}
+  @spec search(map(), Request.t()) :: {:ok, [Wardrik.Search.result()]} | {:error, String.t()}
+  def search(settings, request) do
+    with :ok <- check(settings), do: post(settings, build_params(request))
+  end
 
-  def search(settings, params) do
+  @doc "Says whether `settings` has a key, and if it doesn't, how to give it one."
+  @spec check(map()) :: :ok | {:error, String.t()}
+  def check(%{api_key: key} = settings) when key in [nil, ""], do: {:error, no_key(settings)}
+  def check(_settings), do: :ok
+
+  defp build_params(request) do
+    put_published(
+      %{
+        "q" => request.query,
+        "count" => request.count,
+        "maximum_number_of_tokens" => request.max_tokens
+      },
+      request.published
+    )
+  end
+
+  defp put_published(params, nil), do: params
+
+  defp put_published(params, %Date.Range{first: first, last: last}),
+    do: Map.put(params, "freshness", "#{first}to#{last}")
+
+  defp post(settings, params) do
     options =
       [
         json: params,
@@ -49,17 +71,16 @@ defmodule WardrikBrave.Client do
   end
 
   @doc """
-  Returns `%{"results" => [...], "count" => n}`. Each result has `"url"`, `"title"`, `"snippets"`
-  and, where known, `"age"`.
+  Returns the results in Brave's answer. Each has `"url"`, `"title"`, `"snippets"` and, where known,
+  `"age"`.
   """
-  @spec summarize(term()) :: map()
+  @spec summarize(term()) :: [Wardrik.Search.result()]
   def summarize(%{} = body) do
     sources = Map.get(body, "sources", %{})
-    results = for %{} = entry <- generic(body["grounding"]), do: result(entry, sources)
-    %{"results" => results, "count" => length(results)}
+    for %{} = entry <- generic(body["grounding"]), do: result(entry, sources)
   end
 
-  def summarize(_body), do: %{"results" => [], "count" => 0}
+  def summarize(_body), do: []
 
   defp generic(%{"generic" => generic}) when is_list(generic), do: generic
   defp generic(_grounding), do: []

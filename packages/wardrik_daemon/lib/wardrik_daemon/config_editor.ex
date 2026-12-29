@@ -2,7 +2,7 @@ defmodule WardrikDaemon.ConfigEditor do
   @moduledoc """
   Reads and saves the settings that people can change while the daemon runs: how much each node
   takes on, timeouts, the time zone, the model gateway, model endpoints, the defaults for agents, where computers run,
-  where the files that agents share are kept, the services that do a job for every agent, where events are posted, the orgs and what their
+  where the files that agents share are kept, the services that answer tools for every agent, where events are posted, the orgs and what their
   agents get, and which agents' workspaces others mount.
 
       {:ok, %{"saved" => saved, "config" => _file}} = ConfigEditor.read(editor)

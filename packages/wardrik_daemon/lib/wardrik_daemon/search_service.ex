@@ -1,17 +1,15 @@
 defmodule WardrikDaemon.SearchService do
   @moduledoc """
-  Answers `web_search` with the HTTP service that `services.search` in `config.yaml` names. Use it to
-  search with any provider, or to keep the provider's key out of the deployment.
-
-  An agent whose own keys hold `BRAVE_API_KEY` searches with that key and not with the service.
+  A `Wardrik.Search` backend that asks an HTTP service. A search tool uses it when `services` in
+  `config.yaml` has an entry with the tool's name. See `WardrikDaemon.Config.Services`.
 
   Each search is a `POST` to the service's `url`, with its token in the `authorization` header in the
-  form `Bearer TOKEN`. The body has the arguments that the agent gave:
+  form `Bearer TOKEN`:
 
-      {"query": "elixir release", "count": 10, "freshness": "pw", "max_tokens": 4096}
+      {"query": "elixir release", "count": 10, "max_tokens": 4096}
 
-  Only `query` is always there. `published_between`, such as `"2025-01-01to2025-06-30"`, can take the
-  place of `freshness`. The service answers `200` with the pages that it found:
+  When the agent asks for pages from a period, the body also has `published_from` and `published_to`, the
+  first and last dates, such as `"2025-01-01"`. The service answers `200` with what it found:
 
       {"results": [{"url": "https://...", "title": "...", "snippets": ["..."], "age": "October 1, 2026"}]}
 
@@ -22,48 +20,47 @@ defmodule WardrikDaemon.SearchService do
 
     * `:wardrik` - required. The Wardrik whose vault holds the token.
     * `:service` - required. The `WardrikDaemon.Config.Services` to search with.
-    * `:brave` - required. The name that `WardrikBrave` runs under.
-    * `:req_options` - merged into every request. `[]` unless set.
   """
 
-  @behaviour Wardrik.Capability
+  @behaviour Wardrik.Search
 
   alias Wardrik.Owned
   alias Wardrik.Principal
-  alias WardrikBrave.Unavailable
-  alias WardrikBrave.WebSearch
+  alias WardrikDaemon.SearchService.Unavailable
 
   @receive_timeout :timer.seconds(30)
 
-  @impl Wardrik.Capability
-  def tools(context, opts) do
-    case Wardrik.Keys.fetch(context, "BRAVE_API_KEY") do
-      {:ok, _key} ->
-        [WebSearch.tool(opts[:brave], context)]
-
-      {:error, _none} ->
-        [WebSearch.build(fn args, _context -> search(args, opts) end)]
-    end
-  end
-
-  defp search(args, opts) do
+  @impl Wardrik.Search
+  def search(request, opts) do
     service = Keyword.fetch!(opts, :service)
 
-    with {:ok, token} <- fetch_token(opts[:wardrik], service.key) do
-      options = Keyword.get(opts, :req_options, [])
-
+    with {:ok, token} <- fetch_token(opts[:wardrik], service.bearer_token) do
       [
         url: service.url,
-        json: args,
+        json: build_body(request),
         auth: {:bearer, token},
         receive_timeout: @receive_timeout,
         retry: false
       ]
-      |> Keyword.merge(options)
       |> Req.post()
       |> read_answer()
     end
   end
+
+  @doc "Returns `:ok`. A search says when the vault doesn't hold the token."
+  @impl Wardrik.Search
+  def check(_context, _opts), do: :ok
+
+  defp build_body(request) do
+    request
+    |> Map.take([:query, :count, :max_tokens])
+    |> put_published(request.published)
+  end
+
+  defp put_published(body, nil), do: body
+
+  defp put_published(body, %Date.Range{first: first, last: last}),
+    do: Map.merge(body, %{published_from: first, published_to: last})
 
   defp fetch_token(wardrik, name) do
     vault =
@@ -73,12 +70,12 @@ defmodule WardrikDaemon.SearchService do
 
     with {:error, _none} <-
            Wardrik.Vault.fetch(vault, %Principal{id: Owned.deployment()}, name, kind: :api_key),
-         do: {:error, "Web search has no key yet. A person seals #{name} for the deployment."}
+         do: {:error, "This search has no token yet. A person seals #{name} for the deployment."}
   end
 
   defp read_answer({:ok, %Req.Response{status: 200, body: %{"results" => results}}})
        when is_list(results),
-       do: {:ok, %{"results" => results, "count" => length(results)}}
+       do: {:ok, results}
 
   defp read_answer({:ok, %Req.Response{status: 429}}),
     do: raise(Unavailable, "The search service is limiting searches just now.")
@@ -94,4 +91,9 @@ defmodule WardrikDaemon.SearchService do
 
   defp read_answer({:error, reason}),
     do: raise(Unavailable, "The search service didn't answer: #{Exception.message(reason)}")
+end
+
+defmodule WardrikDaemon.SearchService.Unavailable do
+  @moduledoc "Raised when a search service fails in a way that a retry may fix."
+  defexception [:message]
 end

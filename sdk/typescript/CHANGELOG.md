@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The settings that `config.save` takes have `services`, the HTTP services that do a job for every agent.
+- The settings that `config.save` takes have `services`, the HTTP services that answer tools for every agent.
 
 ## 0.1.34 (2026-12-28)
 

@@ -79,7 +79,7 @@ tools: [web_search, files, github/*, agents/*]
 
 | Entry | Tools |
 | --- | --- |
-| `web_search` | searches the web, with [`services.search`](/reference/config/#services) if the deployment has it. Without that service, it needs a Brave Search API key, sealed with `wardrik vault put BRAVE_API_KEY --for api_key` or set as [`brave.api_key`](/reference/config/#keys). A key in the environment works only through `brave.api_key`. Without a key, the tool tells the model how to add one |
+| `web_search` | searches the web, with [`services.web_search`](/reference/config/#services) if the deployment has it. Without that service, it needs a Brave Search API key, sealed with `wardrik vault put BRAVE_API_KEY --for api_key` or set as [`brave.api_key`](/reference/config/#keys). A key in the environment works only through `brave.api_key`. Without a key, the tool tells the model how to add one |
 | `deep_research` | researches a topic with several subagents |
 | `run_lua` | runs Lua in a sandbox. The Lua code can call the agent's other tools, and can run a script from the agent's files by path. See [Skills](/build/skills/) |
 | `agent_create` | creates another agent, owned by whoever this agent works for: a person's agent makes agents of their own |
