@@ -18,6 +18,9 @@ minutes, all 59,879 of their messages got a reply, and 95% of the replies starte
 - Each person had an agent of their own and sent one message a minute. Each reply streamed for 10
   seconds and called no tools.
 - The node stored its records in Postgres, and `max_per_provider` was `1024`.
+- With the default [disk store](/run/storage/), three such machines also served 6,000 people, and 95%
+  of the replies started within 1 second. One machine served them too, and its replies started after
+  2.8 seconds at the median.
 - [People chatting at the same moment](#people-chatting-at-the-same-moment) describes the test.
 
 ### Set how many model calls run at once
@@ -246,6 +249,26 @@ were turned off. The host's load average was between 5 and 12.
 - On daemon 0.1.47, 10,425 of 23,721 messages failed with 9,000 people, because thousands of waiting
   calls slowed the model gateway down. wardrik_gateway 0.1.4 fixes this. The 9,000 people column ran
   the 0.1.47 image with that fix. With the fix, 6,000 people had the same times as without it.
+
+#### With the disk store
+
+The same test ran on nodes that kept their records in the default [disk store](/run/storage/), on an
+NVMe drive. Each node had 4 CPUs and 16 GB, and ran an image built from the code of daemon 0.1.48.
+On three nodes, a third of the people talked to each node.
+
+| | One node, 6,000 people | Three nodes, 6,000 people | Three nodes, 12,000 people |
+| --- | --- | --- | --- |
+| Measured for | 3 minutes | 2 minutes | 2 minutes |
+| Messages that finished, of those sent | 18,001 of 18,001 | 11,974 of 11,974 | 14,815 of 19,735 |
+| Time to the first piece: median, 95th percentile | 2.84 s, 4.43 s | 0.61 s, 0.63 s | 9.4 s, 56 s |
+| CPU of each node, on average | 2.8 of 4 CPUs | 2.0 to 2.7 of 4 CPUs | 3.9 to 4.0 of 4 CPUs |
+| Written to disk by each node | 214 MB/s | 196 to 207 MB/s | 310 to 327 MB/s |
+
+- 5 of the 11,974 replies on three nodes finished without sending their pieces to the caller.
+- 12,000 people were too many for three nodes. The nodes had no CPU left, and 25% of the messages
+  failed. No test ran between 6,000 and 12,000 people.
+- The three nodes shared one drive, so together they wrote about 600 MB/s to it. A cloud volume that
+  writes more slowly than these numbers serves fewer people.
 
 ### App processes
 
