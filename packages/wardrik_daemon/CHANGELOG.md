@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `groups` on a chat channel puts every member that the channel maps to a user in those groups, so one
+- `member_groups` on a chat channel puts every member that the channel maps to a user in those groups, so one
   binding, such as one on `group:team`, gives them all a role. See
   [channels](https://wardrik.dev/reference/config/#channels).
 

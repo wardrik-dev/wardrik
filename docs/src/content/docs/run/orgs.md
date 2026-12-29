@@ -61,7 +61,7 @@ A binding grants a role to users, groups, or agents in one organization, in `dep
 
 - `user:ORG/@NAME`: a user, such as `user:acme/@jon`.
 - `group:NAME`: every token that lists the group, and every mapped member of a
-  [channel](/reference/config/#channels) that lists the group in `groups`.
+  [channel](/reference/config/#channels) that lists the group in `member_groups`.
 - `agent:NAME`: the agent with that name in the binding's org, when calling its tools. In
   `deployment`, the agent of that name in the deployment's own org. `"*"` can't name an agent.
 

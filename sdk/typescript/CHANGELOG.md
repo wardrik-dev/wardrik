@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A chat app that a client saves with `channels.put` can have `groups`, the groups that its members are in.
+- A chat app that a client saves with `channels.put` can have `member_groups`, the groups that its members are in.
 
 ## 0.1.36 (2026-12-28)
 

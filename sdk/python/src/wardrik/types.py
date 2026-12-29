@@ -5213,7 +5213,7 @@ class ChannelInput(TypedDict):
     offering: NotRequired[str]
     """What a room with no agent is told."""
 
-    groups: NotRequired[list[str]]
+    member_groups: NotRequired[list[str]]
     """The groups that every member mapped to a user is in, for bindings to match. For example, ["team"] gives each member the roles of group:team. Only the deployment's channel can have groups."""
 
     joining: NotRequired[str]
@@ -5288,7 +5288,7 @@ class Channel(TypedDict):
     offering: NotRequired[str]
     """What a room with no agent is told."""
 
-    groups: NotRequired[list[str]]
+    member_groups: NotRequired[list[str]]
     """The groups that every member mapped to a user is in, for bindings to match. For example, ["team"] gives each member the roles of group:team. Only the deployment's channel can have groups."""
 
     joining: NotRequired[str]

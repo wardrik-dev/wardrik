@@ -37,7 +37,7 @@ defmodule WardrikDaemon.ChannelMembersTest do
       - {org: acme, role: reader, subjects: [user:acme/@ana, user:acme/@li]}
     channels:
       slack: {type: slack, token: xoxb-1, signing_secret: s, members: {U1: user:acme/@ana}, domains: {acme.com: acme}}
-      staff: {type: slack, token: xoxb-2, signing_secret: s, members: {U5: user:acme/@bo}, domains: {acme.com: acme}, groups: [team]}
+      staff: {type: slack, token: xoxb-2, signing_secret: s, members: {U5: user:acme/@bo}, domains: {acme.com: acme}, member_groups: [team]}
     """)
 
     write(context, "agents/triage.md", "---\nchannels: [slack]\n---\nTriages.\n")
@@ -64,7 +64,7 @@ defmodule WardrikDaemon.ChannelMembersTest do
     request = %Request{channel: "slack", workspace: "T1", member: "U9", name: "Stranger"}
 
     assert {:error, why} =
-             ChannelMembers.identify(request, members: %{}, domains: domains, groups: [])
+             ChannelMembers.identify(request, members: %{}, domains: domains, member_groups: [])
 
     assert why =~ "channels.slack.members"
 
@@ -74,19 +74,23 @@ defmodule WardrikDaemon.ChannelMembersTest do
              ChannelMembers.identify(request, members: %{}, domains: domains, joining: joining)
 
     assert {:ok, %Principal{id: "acme/@ana", attributes: %{name: "Stranger", groups: []}}} =
-             ChannelMembers.identify(request, members: members, domains: domains, groups: [])
+             ChannelMembers.identify(request,
+               members: members,
+               domains: domains,
+               member_groups: []
+             )
 
     by_email = %{request | email: "ANA@acme.com"}
 
     assert {:ok, %Principal{id: "acme/@ana"}} =
-             ChannelMembers.identify(by_email, members: %{}, domains: domains, groups: [])
+             ChannelMembers.identify(by_email, members: %{}, domains: domains, member_groups: [])
 
     for email <- ["ana@globex.com", "ana@sub.acme.com", "a:b@acme.com", "not-an-address"] do
       assert {:error, _why} =
                ChannelMembers.identify(%{request | email: email},
                  members: %{},
                  domains: domains,
-                 groups: []
+                 member_groups: []
                )
     end
   end

@@ -3731,7 +3731,7 @@
             "type": "string",
             "description": "What a room with no agent is told."
           },
-          "groups": {
+          "member_groups": {
             "type": "array",
             "items": {
               "type": "string",
@@ -3894,7 +3894,7 @@
             "type": "string",
             "description": "What a room with no agent is told."
           },
-          "groups": {
+          "member_groups": {
             "type": "array",
             "items": {
               "type": "string",

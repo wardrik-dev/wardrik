@@ -103,7 +103,7 @@ defmodule WardrikDaemon.ConfigTest do
              owner: "acme",
              identities:
                {WardrikDaemon.ChannelMembers,
-                [groups: [], domains: %{}, members: %{"U1" => "acme/@maria"}]},
+                [member_groups: [], domains: %{}, members: %{"U1" => "acme/@maria"}]},
              req_options: [],
              reasoning: true,
              app_token: "xapp-1",
@@ -1066,7 +1066,7 @@ defmodule WardrikDaemon.ConfigTest do
         offering: Ask for @triage here.
         deciding: Ask @maria.
         joining: Link your account first.
-        groups: [team]
+        member_groups: [team]
         req_options: {receive_timeout: 5000}
     """
 
@@ -1107,7 +1107,7 @@ defmodule WardrikDaemon.ConfigTest do
     assert slack[:deciding] == "Ask @maria."
     assert {WardrikDaemon.ChannelMembers, identities} = slack[:identities]
     assert identities[:joining] == "Link your account first."
-    assert identities[:groups] == ["team"]
+    assert identities[:member_groups] == ["team"]
     assert slack[:req_options] == [receive_timeout: 5000]
   end
 

@@ -516,7 +516,7 @@ defmodule WardrikDaemon.DoctorTest do
       talk: {type: discord, token: good}
       refused: {type: discord, token: t}
       phone: {type: telegram, token: "1:good", members: {"1": "user:acme/@ana", "2": "user:acme/@bo", "3": "user:admin"}}
-      crew: {type: telegram, token: "1:good", members: {"2": "user:acme/@bo"}, groups: [team]}
+      crew: {type: telegram, token: "1:good", members: {"2": "user:acme/@bo"}, member_groups: [team]}
     bindings:
       - {org: acme, role: operator, subjects: ["user:acme/@ana", "group:team"]}
     """)

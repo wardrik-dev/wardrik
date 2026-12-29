@@ -13,8 +13,8 @@ defmodule WardrikDaemon.Config.Channels do
     * `type` is required: `slack`, `discord` or `telegram`.
     * It takes `Wardrik.Chat`'s options and those of its type's adapter, `WardrikSlack`,
       `WardrikDiscord` or `WardrikTelegram`, except `owner`, `installations` and `identities`.
-    * `domains` maps email domains to orgs, and `members` member IDs to users. `groups` names the
-      groups that those people are in. `joining` is what a member who is neither is told. See
+    * `domains` maps email domains to orgs, and `members` member IDs to users. `member_groups`
+      names the groups that those people are in. `joining` is what a member who is neither is told. See
       `WardrikDaemon.ChannelMembers`.
     * `prompts` lists the prompts suggested when a member starts a conversation with the app.
       Wardrik's own unless set.
@@ -43,7 +43,7 @@ defmodule WardrikDaemon.Config.Channels do
       doc:
         "The org each email domain's members are users in. For example, `ana@acme.com` is `acme/@ana`."
     ],
-    groups: [
+    member_groups: [
       type: {:list, :string},
       default: [],
       doc:
@@ -102,7 +102,7 @@ defmodule WardrikDaemon.Config.Channels do
            |> Options.validate(schema(adapter), path) do
       {members, opts} = Keyword.split(opts, Keyword.keys(@members))
 
-      found = Keyword.take(members, [:members, :domains, :groups, :joining])
+      found = Keyword.take(members, [:members, :domains, :member_groups, :joining])
       identities = {WardrikDaemon.ChannelMembers, found}
 
       {:ok,

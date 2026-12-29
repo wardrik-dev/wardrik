@@ -19,7 +19,7 @@ defmodule WardrikDaemon.OwnedChannels do
     * `token`, `signing_secret`, `app_token` and `client_secret` name secrets that the owner holds,
       in place of their values. The channel reads each one when it uses it, so a new secret takes
       effect at once.
-    * An org's channel maps email domains and members only to that org, and has no `groups`. A
+    * An org's channel maps email domains and members only to that org, and has no `member_groups`. A
       binding can give a group a role in any org, so only the deployment's channel names groups.
     * A channel's name is in its address, such as `/v1/channels/support/events`, so one name is one
       channel in the whole deployment.
@@ -208,13 +208,13 @@ defmodule WardrikDaemon.OwnedChannels do
   defp check_groups(owner, opts) do
     {_module, identities} = Keyword.fetch!(opts, :identities)
 
-    case Keyword.fetch!(identities, :groups) do
+    case Keyword.fetch!(identities, :member_groups) do
       [] ->
         :ok
 
       [_group | _rest] ->
         {:error,
-         "An org's channel can't put its members in groups, and #{owner}'s does. Remove groups, " <>
+         "An org's channel can't put its members in groups, and #{owner}'s does. Remove member_groups, " <>
            "and give each member's user a role under bindings in config.yaml."}
     end
   end

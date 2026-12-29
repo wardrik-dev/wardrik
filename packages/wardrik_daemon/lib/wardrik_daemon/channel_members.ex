@@ -14,8 +14,8 @@ defmodule WardrikDaemon.ChannelMembers do
     * `members` maps a member ID to a user, and wins over `domains`. A user is a person in an org,
       such as `user:acme/@ana`, or `user:admin`.
     * A member acts as their user, with that user's bindings.
-    * `groups` names the groups that every mapped member is in, such as `[team]`. A member then also
-      gets the bindings of `group:team`. An org's saved channel can't have groups, because a binding
+    * `member_groups` names the groups that every mapped member is in, such as `[team]`. A member then also
+      gets the bindings of `group:team`. An org's saved channel can't have `member_groups`, because a binding
       on a group can hold in any org.
     * Anyone else is refused. `joining` is what they're told, such as where to link their account.
       Unless set, they're told to ask an admin.
@@ -35,7 +35,7 @@ defmodule WardrikDaemon.ChannelMembers do
         attributes =
           request
           |> put_name()
-          |> Map.put(:groups, Keyword.fetch!(opts, :groups))
+          |> Map.put(:groups, Keyword.fetch!(opts, :member_groups))
 
         {:ok, %Principal{id: user, attributes: attributes}}
 
