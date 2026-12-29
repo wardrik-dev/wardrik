@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.4 (2026-12-28)
+
 - Calls that wait for a full provider or model no longer slow the gateway down, so replies wait their
   turn when a node has more work than `max_per_provider` allows. Before, thousands of waiting calls
   kept the gateway so busy that new turns failed after 5 seconds.
