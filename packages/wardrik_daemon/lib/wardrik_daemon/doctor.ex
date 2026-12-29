@@ -25,6 +25,7 @@ defmodule WardrikDaemon.Doctor do
   alias WardrikDaemon.Config
   alias WardrikDaemon.DeploymentKeys
   alias WardrikDaemon.Dirs
+  alias WardrikDaemon.Doctor.Disk
   alias WardrikDaemon.EnvFile
   alias WardrikDaemon.EventWebhook
 
@@ -317,8 +318,7 @@ defmodule WardrikDaemon.Doctor do
       else: {:fail, "vault", "a key from #{from} isn't 32 bytes of base64"}
   end
 
-  defp storage(%Config{storage: nil}, dirs),
-    do: {:ok, "storage", "keeps everything on this node's disk, under #{dirs.data}"}
+  defp storage(%Config{storage: nil}, dirs), do: Disk.check(dirs.data)
 
   defp storage(%Config{storage: {:postgres, url}}, _dirs) do
     %URI{host: host, port: port, path: path} = URI.parse(url)
