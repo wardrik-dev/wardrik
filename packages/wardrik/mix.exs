@@ -4,7 +4,7 @@ defmodule Wardrik.MixProject do
   def project do
     [
       app: :wardrik,
-      version: "0.1.34",
+      version: "0.1.35",
       elixir: "~> 1.20",
       description:
         "Runs agents in your Elixir app, with policies, approvals, budgets and crash recovery. " <>

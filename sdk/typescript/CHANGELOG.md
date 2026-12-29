@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.36 (2026-12-28)
+
 - A chat app that a client saves with `channels.put` can have the type `telegram`.
 
 ## 0.1.35 (2026-12-28)

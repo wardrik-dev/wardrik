@@ -79,7 +79,7 @@ defmodule WardrikTelegram.MixProject do
 
   defp deps do
     [
-      sibling(:wardrik, "~> 0.1.30"),
+      sibling(:wardrik, "~> 0.1.35"),
       {:nimble_options, "~> 1.1"},
       {:req, "~> 0.7"},
       {:mimic, "~> 2.5", only: :test},

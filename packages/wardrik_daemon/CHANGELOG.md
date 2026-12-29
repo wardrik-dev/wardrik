@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.51 (2026-12-28)
+
 - Agents answer in Telegram. Add a channel with `type: telegram` and a bot's token, and talk to an
   agent in a private chat or a group. See [Telegram](https://docs.wardrik.tech/build/telegram/).
 - `wardrik doctor` warns when a chat channel maps a member to a user who has no role. That member
