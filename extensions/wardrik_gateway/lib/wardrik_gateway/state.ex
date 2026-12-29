@@ -1,11 +1,22 @@
 defmodule WardrikGateway.State do
   @moduledoc false
 
+  alias WardrikGateway.Line
+
   # Limits are per minute. A bucket lets a minute's worth through at once, then spaces the rest.
   @window 60_000
 
   @enforce_keys [:settings]
-  defstruct [:settings, breakers: %{}, buckets: %{}, in_flight: %{}, holders: %{}, waiting: []]
+  defstruct [
+    :settings,
+    breakers: %{},
+    buckets: %{},
+    in_flight: %{},
+    holders: %{},
+    lines: %{},
+    places: %{},
+    arrivals: 0
+  ]
 
   @type t() :: %__MODULE__{
           settings: map(),
@@ -13,7 +24,9 @@ defmodule WardrikGateway.State do
           buckets: map(),
           in_flight: %{String.t() => pos_integer()},
           holders: %{reference() => String.t()},
-          waiting: [request()]
+          lines: %{[String.t()] => Line.t()},
+          places: %{reference() => {[String.t()], Line.arrival()}},
+          arrivals: Line.arrival()
         }
   @type outcome() ::
           {:ok, non_neg_integer()}
@@ -22,13 +35,7 @@ defmodule WardrikGateway.State do
           | :hopeless
           | :parked
   @type event() :: {[atom()], map()}
-  @type request() :: %{
-          :ref => reference(),
-          :caller => GenServer.from(),
-          :models => [String.t()],
-          :deadline => integer(),
-          optional(:since) => integer()
-        }
+  @type request() :: Line.request()
   @type admission() :: %{
           ref: reference(),
           hold: non_neg_integer(),
@@ -53,33 +60,106 @@ defmodule WardrikGateway.State do
   that can't go waits until `request.deadline`.
   """
   @spec request(t(), request(), integer()) :: {[answer()], t()}
-  def request(state, request, now),
-    do: serve(%{state | waiting: state.waiting ++ [Map.put(request, :since, now)]}, now)
+  def request(state, request, now) do
+    state
+    |> join(Map.put(request, :since, now))
+    |> serve(now)
+  end
+
+  defp join(%{arrivals: arrival} = state, %{models: models} = request) do
+    line =
+      state.lines
+      |> Map.get_lazy(models, &Line.new/0)
+      |> Line.add(arrival, request)
+
+    %{
+      state
+      | lines: Map.put(state.lines, models, line),
+        places: Map.put(state.places, request.ref, {models, arrival}),
+        arrivals: arrival + 1
+    }
+  end
+
+  defp leave(state, ref) do
+    {{models, arrival}, places} = Map.pop!(state.places, ref)
+
+    line =
+      state.lines
+      |> Map.fetch!(models)
+      |> Line.remove(arrival)
+
+    lines =
+      if Line.empty?(line),
+        do: Map.delete(state.lines, models),
+        else: Map.put(state.lines, models, line)
+
+    %{state | lines: lines, places: places}
+  end
 
   @doc """
   Answers each waiting call, oldest first, that can go now or can't go before its deadline. A call
   goes to the first model that has a free slot, lets it through its breaker and has room at its
   provider. Failing that, the first such model whose provider has room by the deadline, which
   `admission.hold` says to wait for.
+
+  Calls to the same models wait in one line. Whether a call can go depends only on its models and
+  its deadline, so serving looks at the front of each line, not at every call. While one of its
+  models is full, a call waits until its deadline, because a slot can free at any moment. Otherwise
+  it waits only if a breaker closes or a provider has room by then.
   """
   @spec serve(t(), integer()) :: {[answer()], t()}
-  def serve(state, now) do
-    {answers, waiting, state} =
-      Enum.reduce(state.waiting, {[], [], state}, fn waiter, {answers, waiting, state} ->
-        case admit(state, waiter.models, remaining(waiter, now), now) do
-          {:go, model, admission, state} ->
-            admission = Map.merge(admission, %{ref: waiter.ref, queued: now - waiter.since})
-            {[{waiter, {:go, model, admission}} | answers], waiting, take(state, waiter, model)}
+  def serve(state, now), do: serve(state, now, [])
 
-          {:wait, _soonest} ->
-            {answers, [waiter | waiting], state}
+  defp serve(state, now, answers) do
+    case find_next(state, now) do
+      nil ->
+        {expired, state} = expire(state, now)
+        {Enum.reverse(answers, expired), state}
 
-          :unavailable ->
-            {[{waiter, :unavailable} | answers], waiting, state}
-        end
+      {_arrival, request} ->
+        {answer, state} = send_on(state, request, now)
+        serve(state, now, [answer | answers])
+    end
+  end
+
+  defp find_next(state, now) do
+    state.lines
+    |> Enum.map(fn {models, line} ->
+      find_in_line(line, look_until_free(state, models, now), now)
+    end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.min_by(fn {arrival, _request} -> arrival end, fn -> nil end)
+  end
+
+  defp find_in_line(line, looks, now) do
+    case Enum.sort(for {:free, _model, wait, _state} <- looks, do: wait) do
+      [] -> nil
+      [0 | _waits] -> Line.oldest(line)
+      [wait | _waits] -> Line.find_oldest(line, now + wait)
+    end
+  end
+
+  defp send_on(state, request, now) do
+    {model, admission, admitted} = admit(state, request.models, remaining(request, now), now)
+    admission = Map.merge(admission, %{ref: request.ref, queued: now - request.since})
+
+    left =
+      admitted
+      |> leave(request.ref)
+      |> take(request, model)
+
+    {{request, {:go, model, admission}}, left}
+  end
+
+  defp expire(state, now) do
+    expired =
+      Enum.flat_map(state.lines, fn {models, line} ->
+        looks = look_until_free(state, models, now)
+        Line.list_due(line, now + least_wait(looks))
       end)
 
-    {Enum.reverse(answers), %{state | waiting: Enum.reverse(waiting)}}
+    left = Enum.reduce(expired, state, &leave(&2, &1.ref))
+    {Enum.map(expired, &{&1, :unavailable}), left}
   end
 
   @doc """
@@ -88,24 +168,27 @@ defmodule WardrikGateway.State do
   """
   @spec wake(t(), integer()) :: non_neg_integer() | nil
   def wake(state, now) do
-    state.waiting
-    |> Enum.map(fn waiter ->
-      remaining = remaining(waiter, now)
-
-      case admit(state, waiter.models, remaining, now) do
-        {:wait, soonest} -> min(soonest || remaining, remaining)
-        _answered -> 0
-      end
+    state.lines
+    |> Enum.map(fn {models, line} ->
+      wake_line(line, look_until_free(state, models, now), now)
     end)
     |> Enum.min(fn -> nil end)
   end
 
-  @doc "Frees the slot `ref` holds, or drops `ref` from the queue."
+  defp wake_line(line, looks, now) do
+    left = max(Line.earliest_deadline(line) - now, 0)
+
+    if left < least_wait(looks) or find_in_line(line, looks, now) != nil,
+      do: 0,
+      else: Enum.min([left | list_waits(looks)])
+  end
+
+  @doc "Frees the slot `ref` holds, or drops `ref` from its line."
   @spec release(t(), reference()) :: t()
   def release(state, ref) do
     case Map.pop(state.holders, ref) do
       {nil, _holders} ->
-        %{state | waiting: Enum.reject(state.waiting, &(&1.ref == ref))}
+        drop(state, ref)
 
       {model, holders} ->
         in_flight =
@@ -117,6 +200,8 @@ defmodule WardrikGateway.State do
         %{state | holders: holders, in_flight: in_flight}
     end
   end
+
+  defp drop(state, ref), do: if(is_map_key(state.places, ref), do: leave(state, ref), else: state)
 
   defp remaining(waiter, now), do: max(waiter.deadline - now, 0)
 
@@ -131,14 +216,11 @@ defmodule WardrikGateway.State do
   defp admit(state, models, remaining, now) do
     looks = look_until_free(state, models, now)
 
-    chosen =
+    {:free, model, hold, state} =
       Enum.find(looks, &match?({:free, _model, 0, _state}, &1)) ||
         Enum.find(looks, &match?({:free, _model, wait, _state} when wait <= remaining, &1))
 
-    case chosen do
-      {:free, model, hold, state} -> {:go, model, %{hold: hold, full: full(looks, model)}, state}
-      nil -> wait(looks, remaining)
-    end
+    {model, %{hold: hold, full: full(looks, model)}, state}
   end
 
   # Stops at the first model that can take the call now: the models after it don't matter.
@@ -193,22 +275,22 @@ defmodule WardrikGateway.State do
     for {:full, full} <- before, do: full
   end
 
-  # A call waits for the soonest breaker to close, or for a slot until its deadline.
-  defp wait(looks, remaining) do
-    soonest =
-      looks
-      |> Enum.flat_map(fn
-        {:open, wait} -> [wait]
-        {:free, _model, wait, _state} -> [wait]
-        {:full, _model} -> []
-      end)
-      |> Enum.min(fn -> nil end)
+  defp least_wait(looks) do
+    if Enum.any?(looks, &match?({:full, _model}, &1)), do: 1, else: find_soonest(looks)
+  end
 
-    full? = Enum.any?(looks, &match?({:full, _model}, &1))
+  defp find_soonest(looks) do
+    looks
+    |> list_waits()
+    |> Enum.min()
+  end
 
-    if (is_integer(soonest) and soonest <= remaining) or (full? and remaining > 0),
-      do: {:wait, soonest},
-      else: :unavailable
+  defp list_waits(looks) do
+    Enum.flat_map(looks, fn
+      {:open, wait} -> [wait]
+      {:free, _model, wait, _state} -> [wait]
+      {:full, _model} -> []
+    end)
   end
 
   @doc "Records how a call to `model` went. Returns the events it set off."
