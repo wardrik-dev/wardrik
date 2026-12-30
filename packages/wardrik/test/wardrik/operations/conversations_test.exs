@@ -128,7 +128,11 @@ defmodule Wardrik.Operations.ConversationsTest do
     record(wardrik)
 
     context =
-      Wardrik.Context.new(agent_id: "acme/front", principal: %Principal{id: "acme/@maria"})
+      Wardrik.Context.new(
+        agent_id: "acme/triage",
+        conversation: "c2",
+        principal: %Principal{id: "acme/@maria"}
+      )
 
     tool =
       context

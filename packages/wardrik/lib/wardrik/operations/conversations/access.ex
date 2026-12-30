@@ -33,9 +33,18 @@ defmodule Wardrik.Operations.Conversations.Access do
   def choose(%{"sender" => %{"id" => id}}), do: {:private, [id]}
   def choose(_data), do: :shared
 
-  @doc "Returns whether `scope` reads a conversation with `access`."
+  @doc """
+  Returns whether `scope` reads a conversation with `access`.
+
+  A person reads the private conversations they take part in. An agent reads them only when its
+  context has that person as `:acts_for`, also when the agent belongs to the person, because its
+  answer may go to a conversation that others read. See `Wardrik.Operations.Privacy`.
+  """
   @spec reads?(Scope.t(), t()) :: boolean()
   def reads?(_scope, :shared), do: true
+
+  def reads?(%Scope{actor: {:agent, _id}, context: context}, {:private, ids}),
+    do: Map.get(context, :acts_for) in ids
 
   def reads?(%Scope{principal: %{id: id}, context: context}, {:private, ids}),
     do: id in ids or Map.get(context, :acts_for) in ids

@@ -17,7 +17,8 @@ defmodule Wardrik.Operations.Privacy do
   calls. An agent reads it too while it works in another conversation private to the same one
   person, because what it reads there goes back to that person alone. `agent_context/2` gives its
   tools' scope that person as `:acts_for`. In a shared conversation, or one with several
-  participants, an agent reads only shared conversations, so nothing private reaches others.
+  participants, an agent reads only shared conversations, so nothing private reaches others. This
+  also holds for an agent that belongs to the participant.
 
   Anyone else whom the authorizer lets read the agent sees what surrounds the conversation: that
   it exists, who started it, its status, its runs and their cost. They may cancel, stop and move

@@ -976,5 +976,24 @@ defmodule Wardrik.OperationsTest do
       assert [listed] = list.({"acme/triage", nil})
       refute Map.has_key?(listed, "title")
     end
+
+    test "isn't read by its participant's own agent working in a shared conversation", %{
+      wardrik: wardrik,
+      private: private
+    } do
+      work_in = fn key ->
+        context = Privacy.agent_context(wardrik, key)
+        Wardrik.as(wardrik, maria(), actor: {:agent, "acme/triage"}, context: context)
+      end
+
+      alone = work_in.({"acme/triage", "P1"})
+      assert [%{"title" => "Echo"}] = run!(alone, "conversations.list", %{})["conversations"]
+      assert %{"items" => [_item | _items]} = run!(alone, "agent.timeline", private)
+
+      shared = work_in.({"acme/triage", nil})
+      assert [listed] = run!(shared, "conversations.list", %{})["conversations"]
+      refute Map.has_key?(listed, "title")
+      assert assert_refused(shared, "agent.timeline", private) == :forbidden
+    end
   end
 end

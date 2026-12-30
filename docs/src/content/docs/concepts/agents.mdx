@@ -67,7 +67,11 @@ An agent works for the person whose private conversation it is in. While it work
 tools also read that person's other private conversations, so it can find what the person said
 before. The [digests](/concepts/files-and-memory/#digests) of private conversations follow the same
 rule. The agent's answer goes back to that person alone. In a shared conversation, or one with more than
-one person in it, the agent finds only the digests of shared conversations.
+one person in it, the agent reads only shared conversations and their digests.
+
+These rules also hold for an agent that belongs to a person. If Ana mentions her own agent in a
+channel, or her agent runs on a schedule, the agent can't read what Ana told it in private. To have
+the agent use something there, ask it in the private conversation to save that to a file.
 
 The agent's files aren't private. If the agent saves something from a private conversation to a file,
 such as `MEMORY.md`, it can read the file in every conversation. See
