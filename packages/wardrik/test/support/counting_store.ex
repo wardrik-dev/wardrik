@@ -48,6 +48,12 @@ defmodule Wardrik.Test.CountingStore do
   end
 
   @impl true
+  def versions(name, prefix) do
+    count()
+    ETS.versions(name, prefix)
+  end
+
+  @impl true
   def last(name, prefix, opts) do
     count()
     ETS.last(name, prefix, opts)

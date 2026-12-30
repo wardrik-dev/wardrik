@@ -191,9 +191,15 @@ defmodule Wardrik.Operations.Conversations do
       |> Wardrik.agents()
       |> WardrikCore.list()
 
+    recorded =
+      store
+      |> Wardrik.Store.keys("")
+      |> MapSet.new()
+
     for {agent, id} <- saved,
         id != nil,
         key = encode_key(agent, id),
+        not MapSet.member?(recorded, key),
         Wardrik.Store.get(store, key) == nil do
       {messages, _cursor} = Wardrik.EventLog.view(events, {agent, id}, Messages)
       {:ok, _vsn} = Wardrik.Store.put(store, key, build_record(agent, id, messages))

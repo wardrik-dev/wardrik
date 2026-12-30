@@ -163,6 +163,52 @@ defmodule Wardrik.EventLog.Log do
   @spec sequence(CloudEvent.t()) :: pos_integer()
   def sequence(%{"sequence" => sequence}), do: String.to_integer(sequence)
 
+  @doc """
+  Returns the logs of `logs` whose oldest event was written before `cutoff`. Reads up to
+  #{@logs_at_once} logs at once.
+
+      Wardrik.EventLog.Log.list_expired(store, [{"agt_1", nil}, {"agt_2", nil}], cutoff)
+      #=> [{"agt_1", nil}]
+  """
+  @spec list_expired(Wardrik.Store.t(), [Wardrik.EventLog.log()], DateTime.t()) ::
+          [Wardrik.EventLog.log()]
+  def list_expired(store, logs, cutoff) do
+    logs
+    |> Enum.chunk_every(@logs_at_once)
+    |> Enum.flat_map(&find_expired(store, &1, cutoff))
+  end
+
+  defp find_expired(store, logs, cutoff) do
+    positions = list_dropped(store, logs)
+    next = read_oldest(store, positions, 1..1)
+
+    later =
+      positions
+      |> Enum.reject(fn {log, _dropped} -> Map.has_key?(next, log) end)
+      |> then(&read_oldest(store, &1, 2..(@lookahead + 1)))
+
+    for {log, event} <- Enum.concat(next, later), expired?(event, cutoff), do: log
+  end
+
+  defp list_dropped(store, logs) do
+    keys = Enum.map(logs, &index_key/1)
+    found = Wardrik.Store.lookup_many(store, keys)
+
+    for log <- logs,
+        {%{"dropped" => dropped}, _vsn} <- [found[index_key(log)]],
+        do: {log, dropped}
+  end
+
+  defp read_oldest(store, positions, offsets) do
+    keys = for {log, dropped} <- positions, offset <- offsets, do: key(log, dropped + offset)
+    found = Wardrik.Store.lookup_many(store, keys)
+
+    for {log, dropped} <- positions,
+        {event, _vsn} <- [Enum.find_value(offsets, &found[key(log, dropped + &1)])],
+        into: %{},
+        do: {log, event}
+  end
+
   @doc "Drops the log's events written before `cutoff`."
   @spec trim(Wardrik.Store.t(), Wardrik.EventLog.log(), DateTime.t()) :: :ok | {:error, term()}
   def trim(store, log, cutoff) do

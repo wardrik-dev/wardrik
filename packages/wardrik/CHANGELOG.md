@@ -14,6 +14,10 @@
 - The main conversation and a conversation named `agent` no longer share one digest.
 - `Wardrik.Workspace` takes `:mounts`, a module that adds trees of files for each conversation. See
   `Wardrik.Workspace.Mounts`.
+- Retention checks up to 500 event logs in each read. Before, it read every log one at a time, so a
+  pass over a million logs could take longer than the hour between passes.
+- Wardrik starts faster with many conversations. It lists their records at once instead of reading
+  each record.
 
 ## 0.1.38 (2026-12-29)
 

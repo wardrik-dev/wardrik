@@ -6,7 +6,9 @@ defmodule Wardrik.EventLog.RetentionTest do
   import Wardrik.EventLog.Test.Events
 
   alias Wardrik.EventLog.Cursor
+  alias Wardrik.EventLog.Log
   alias Wardrik.EventLog.Retention
+  alias Wardrik.Test.CountingStore
 
   setup :start_events
 
@@ -101,5 +103,43 @@ defmodule Wardrik.EventLog.RetentionTest do
 
     children = Supervisor.which_children(:infinite)
     refute List.keyfind(children, Retention, 0)
+  end
+
+  test "reads as many times for twenty logs with nothing to drop as for three", context do
+    store_name = :"counting #{context.test}"
+    store = CountingStore.new(store_name)
+    events = :"counted #{context.test}"
+    start_supervised!({Wardrik.Store, store}, id: :counting)
+    start_supervised!({Wardrik.EventLog, name: events, store: store}, id: :counted)
+
+    count = fn cutoff ->
+      CountingStore.count_reads(fn -> Wardrik.EventLog.trim(events, cutoff) end)
+    end
+
+    for n <- 1..3, do: emit_stop(events, "agt_#{n}")
+    few = count.(~U[2000-01-03 00:00:00Z])
+
+    for n <- 4..20, do: emit_stop(events, "agt_#{n}")
+    assert count.(~U[2000-01-03 00:00:00Z]) == few
+
+    tomorrow = DateTime.add(DateTime.utc_now(), 1, :day)
+    count.(tomorrow)
+    assert sequences(events, ["agt_20"]) == ["wardrik.events.dropped"]
+    assert count.(tomorrow) == few
+  end
+
+  test "lists only the logs with an expired event, past a number no event took", %{
+    events: events,
+    store: store
+  } do
+    emit_stop(events, "agt_2")
+    kept = Wardrik.Store.scope(store, "wardrik_events")
+    logs = [{"agt_1", nil}, {"agt_2", nil}]
+
+    assert Log.list_expired(kept, logs, ~U[2000-01-03 00:00:00Z]) == [{"agt_1", nil}]
+
+    :ok = Wardrik.Store.delete(kept, Log.key({"agt_1", nil}, 1))
+    assert Log.list_expired(kept, logs, ~U[2000-01-03 00:00:00Z]) == [{"agt_1", nil}]
+    assert Log.list_expired(kept, logs, ~U[2000-01-01 12:00:00Z]) == []
   end
 end
