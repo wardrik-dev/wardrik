@@ -19,7 +19,8 @@ defmodule Wardrik.Workspace.Agents do
     * `files` in `tools` adds the file tools.
     * `context` lists up to 20 files, or `{files: [...], max_bytes: 16384}`.
     * `mode: read` mounts a write share read only.
-    * An agent's conversations share its workspace.
+    * An agent's conversations share its workspace. `:mounts` adds the trees that only some of them
+      may read: see `Wardrik.Workspace.Mounts`.
   """
 
   alias Wardrik.Error
@@ -35,25 +36,28 @@ defmodule Wardrik.Workspace.Agents do
         agent: "agt_triage",
         definition: definition,
         workspaces: %{"agt_runbooks" => :read},
-        files: true
+        files: true,
+        mounts: {Wardrik.Workspace.Mounts, []}
       )
   """
   @spec resolve(Wardrik.t(),
           agent: String.t(),
           definition: map(),
           workspaces: %{String.t() => :read | :write},
-          files: boolean()
+          files: boolean(),
+          mounts: {module(), term()}
         ) :: {:ok, [capabilities: list(), middleware: list()]} | {:error, Error.t()}
   def resolve(wardrik, args) do
     id = Keyword.fetch!(args, :agent)
     definition = Keyword.fetch!(args, :definition)
     files? = Keyword.fetch!(args, :files)
     shares = Keyword.fetch!(args, :workspaces)
+    mounts = Keyword.fetch!(args, :mounts)
 
     with {:ok, shared} <-
            mount_shared(id, shares, get_in(definition, ["workspace", "shared"]) || %{}),
          {:ok, context} <- context(definition["context"]) do
-      base = [store: wardrik.store, tree: tree(id), shared: shared]
+      base = [store: wardrik.store, tree: tree(id), shared: shared, mounts: mounts]
 
       {:ok,
        [

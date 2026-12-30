@@ -263,8 +263,9 @@ wardrik channel save support --org acme --token SLACK_BOT_TOKEN \
 - Mention the bot to start a thread. Replies in the thread need no mention.
 - Each thread is a conversation, such as `conversation: "slack.T0123.C024BE91L.1696.1234"`. Threads
   share the agent's definition and [files](/concepts/files-and-memory/).
-- Every channel an agent answers in shares its files and digests. To keep a private channel's
-  work out of a public one, give each its own agent.
+- The agent remembers the threads of every channel that it answers in, and can bring up one
+  channel's thread in another. To keep a private channel's work out of a public one, give each its
+  own agent. See [Team memory](/concepts/files-and-memory/#team-memory).
 - :eyes: means the agent received the message. :white_check_mark: means it replied.
 - While the agent works, one message in the thread lists its steps: each model call, with its
   reasoning under it, each tool call, and each retry with its wait. A step that runs quietly shows
@@ -282,7 +283,9 @@ wardrik channel save support --org acme --token SLACK_BOT_TOKEN \
 
 ## Direct messages
 
-Name the agent that answers direct messages to the app:
+### An agent per member
+
+Give each member an agent of their own, made from the agent that you name:
 
 ```yaml title="~/.config/wardrik/config.yaml"
 channels:
@@ -291,8 +294,37 @@ channels:
     token: ${SLACK_BOT_TOKEN}
     signing_secret: ${SLACK_SIGNING_SECRET}
     domains: {acme.com: acme}
+    direct: {agent: assistant, per: member}
+```
+
+- When Ana sends her first direct message, the daemon creates the agent `assistant.ana`, owned by
+  Ana. Her later messages go to that agent.
+- The member's agent has its own files and memory. Other members' agents don't see what Ana tells
+  Ana's agent.
+- A member's agent has `assistant`'s instructions, tools and policy, but not its triggers or
+  notices.
+- `wardrik reload` redefines every member's agent from `assistant.md`. A change to the file, such
+  as a removed tool, reaches every member's agent.
+- If `assistant.md` is removed, the members' agents keep their last definition.
+- To start over for a member, forget the member's agent. The member's next message creates a new
+  one.
+- `assistant` itself answers members that aren't people, such as `user:admin`.
+
+### One agent for everyone
+
+If the whole team should share one agent and its files, name the agent alone:
+
+```yaml
     direct: assistant
 ```
+
+- Each member's direct messages are private to that member. The agent doesn't find them, or their
+  digests, while it works for anyone else.
+- The members share the agent's files. If the agent saves something from Ana's direct messages to
+  `MEMORY.md`, it can bring that up with everyone. Say in the agent's instructions what it may save.
+  See [Team memory](/concepts/files-and-memory/#team-memory).
+
+### How it answers
 
 - The agent answers every direct message in a new thread, without a mention. Replies in the
   thread continue that conversation.
@@ -300,7 +332,6 @@ channels:
   This works even when `direct` isn't set. If the person can't read that agent,
   the `direct` agent answers instead.
 - The agent runs as the member who sent the message, and only that member can approve its calls.
-- Each member's threads are separate conversations, but they share the agent's files and digests.
 - The app needs the `im:history` scope and the `message.im` event. The manifest above has both. If
   the app lacks either, add it and install the app again.
 
@@ -333,25 +364,6 @@ is current each time the member opens it, and shows only what the member may rea
 
 The Home tab needs `home_tab_enabled: true` and the `app_home_opened` event. The manifest
 above has both.
-
-### An agent per member
-
-Give each member an agent of their own, made from the one `direct` names:
-
-```yaml
-    direct: {agent: assistant, per: member}
-```
-
-- When Ana sends her first direct message, the daemon creates the agent `assistant.ana`, owned by
-  Ana. Her later messages go to that agent.
-- A member's agent has `assistant`'s instructions, tools and policy, but not its triggers or
-  notices. Its files and digests belong to that member alone.
-- `wardrik reload` redefines every member's agent from `assistant.md`. A change to the file, such
-  as a removed tool, reaches every member's agent.
-- If `assistant.md` is removed, the members' agents keep their last definition.
-- To start over for a member, forget the member's agent. The member's next message creates a new
-  one.
-- `assistant` itself answers members that aren't people, such as `user:admin`.
 
 ## Approvals
 

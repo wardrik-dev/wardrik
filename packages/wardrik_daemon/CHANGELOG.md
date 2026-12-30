@@ -2,12 +2,18 @@
 
 ## Unreleased
 
+- Breaking: What a person says in a private conversation, such as a direct message, stays out of the
+  agent's conversations with other people. Before, the agent's digest of a private conversation was a
+  file that all its conversations could search. Digests are now under `digests/shared/` and
+  `digests/private/` in the agent's file tools, and `wardrik agent files` doesn't list them. The daemon
+  moves the digests when it starts. If your instructions or scripts read a digest by its path, see
+  [Upgrade and back up](https://docs.wardrik.tech/run/upgrade-and-back-up/#to-0156-digests-of-private-conversations-stay-private).
+- `wardrik agent clear` also deletes the conversation's digest.
 - `wardrik person erase` also deletes the digests of the person's private conversations on other people's
-  agents. Before, each digest stayed in the agent's files. An erasure that an earlier release ran may
-  have left digests behind: list them with `wardrik agent files ls AGENT "digests/**"`, and delete them
-  with `wardrik agent files rm`.
-- For a shared conversation that `wardrik person erase` leaves, the answer also says how to delete the
-  conversation's digest, and that its events stay until the retention period ends.
+  agents, and `wardrik person export` includes them. When the daemon starts, it deletes the digests that
+  erasures by earlier releases left behind.
+- For a shared conversation that `wardrik person erase` leaves, the answer also says that its events stay
+  until the retention period ends.
 
 ## 0.1.55 (2026-12-29)
 

@@ -6,7 +6,7 @@ defmodule Wardrik.Workspace.Search do
   workspaces.
 
       Wardrik.Workspace.Search.search(files, "pumpkin loaf launch", limit: 5)
-      #=> [%{path: "digests/C1.md", line: 12, excerpt: "...", at: ~U[...], score: 4.2, file: file}]
+      #=> [%{path: "digests/shared/C1.md", line: 12, excerpt: "...", at: ~U[...], score: 4.2, file: file}]
 
     * Each file is cut into passages at blank lines. A file scores by its best passage, and its hit
       quotes that passage.

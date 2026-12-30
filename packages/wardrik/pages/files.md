@@ -16,6 +16,8 @@ workspace:
   `search_memory` and `delete_file`. See `Wardrik.Workspace.Tools`.
 - `search_memory` ranks files by how well they answer plain words, with BM25. See
   `Wardrik.Workspace.Search`. People and apps call it as `Wardrik.Agent.memory_search/3`.
+- The agent also finds the digests of its past conversations with these tools. A digest is as private
+  as its conversation. See `Wardrik.Digest`.
 - `context` reads files into every turn.
 - Paths are relative to the agent's files, such as `notes/today.md`. Shared trees are under
   `shared/<name>/`. `mode: read` only reads one.

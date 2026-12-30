@@ -61,6 +61,29 @@ Wardrik is at 0.1. A release can still change `config.yaml`, agent files, the CL
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
 
+### To 0.1.56: digests of private conversations stay private
+
+The [digest](/concepts/files-and-memory/#digests) of a private conversation is now found only in the
+same person's private conversations. Before, digests were files in the agent's workspace, so an agent
+that several people talked to could bring up one person's private conversation with another.
+
+The daemon moves the digests when it starts, and deletes the digests of conversations that no longer
+exist. In a cluster, the move finishes when the last node runs the new release. You need these steps
+only if something reads a digest by its path:
+
+1. In your agents' instructions, replace `digests/ID.md` with `digests/shared/ID.md` or
+   `digests/private/ID.md`, and `digests/agent.md` with `digests/shared/@main.md`. Instructions that
+   say to run `search_memory` need no change.
+2. If an app or a script reads digests with `wardrik agent files` or the HTTP API, read the
+   conversation instead. Digests are no longer among an agent's files.
+
+The upgrade can't take back what an agent already told someone. If an agent brought up one person's
+private conversation with another person, that other conversation and its digest still hold it. To
+remove it, clear the other conversation with `wardrik agent clear AGENT --conversation ID`.
+
+If you roll back, the earlier release doesn't find the moved digests, and writes new ones to the
+workspace. The daemon moves those when you upgrade again.
+
 ### To the TypeScript SDK 0.1.33, the Python SDK 0.1.5 and the Ruby SDK 0.1.3: a timeline reads one page
 
 `agent.timeline()` now reads the newest 20 items of a conversation, oldest first, and not the whole

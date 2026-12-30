@@ -28,6 +28,8 @@ defmodule Wardrik.Workspace do
     * `:store` - required. The `Wardrik.Store` the files are kept in.
     * `:tree` - required. The agent's own tree.
     * `:shared` - `Wardrik.Workspace.Mount`s for trees shared with the agent. `[]` unless set.
+    * `:mounts` - a `{module, opts}` tuple that adds trees for each conversation. It adds none
+      unless set. See `Wardrik.Workspace.Mounts`.
 
   ## With WardrikCore alone
 
@@ -64,8 +66,9 @@ defmodule Wardrik.Workspace do
   Returns `{:error, message}` for a path that isn't there, and for an agent without files.
   """
   @spec read(Context.t(), String.t()) :: {:ok, Wardrik.Workspace.File.t()} | {:error, String.t()}
-  def read(%Context{capabilities: capabilities}, path) do
-    with {:ok, spec} <- find_spec(capabilities),
+  def read(%Context{capabilities: capabilities} = context, path) do
+    with {:ok, found} <- find_spec(capabilities),
+         spec = Spec.open(found, context),
          {:ok, mount, inner} <- Spec.resolve(spec, path) do
       spec.store
       |> Files.read(tree: mount.tree, path: inner)

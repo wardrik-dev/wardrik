@@ -155,14 +155,16 @@ defmodule WardrikDaemon.PersonalDataTest do
     {:ok, _version} =
       Wardrik.Workspace.Files.write(wardrik.store,
         tree: Wardrik.Workspace.Agents.tree(context.front),
-        path: Wardrik.Digest.path(conversation),
+        path: "digests/#{conversation}.md",
         file: %Wardrik.Workspace.File{
-          content: content,
+          content: "---\nconversation: #{conversation}\nthrough: msg_1\n---\n\n#{content}\n",
           by: context.front,
           at: DateTime.utc_now()
         },
         version: nil
       )
+
+    :ok = Wardrik.Digest.move_files(wardrik)
   end
 
   defp put_run(context, id, owner) do
@@ -234,6 +236,7 @@ defmodule WardrikDaemon.PersonalDataTest do
     text = JSON.encode!(lines)
     assert text =~ "1 Main St"
     assert text =~ "Help cust_42 with an order."
+    assert Enum.any?(lines, &(&1["digest"] && &1["digest"] =~ "an order, in short."))
     assert text =~ "Likes tea"
     assert %{"name" => "SHOP_KEY", "kind" => _kind} = Enum.find(lines, &(&1["type"] == "secret"))
     refute text =~ "secret-value-of"
@@ -364,7 +367,6 @@ defmodule WardrikDaemon.PersonalDataTest do
 
     assert what =~ "room 1"
     assert reason =~ "wardrik agent clear #{context.front} --conversation room 1"
-    assert reason =~ "wardrik agent files rm #{context.front} digests/room+1.md"
   end
 
   test "keeps an agent a file declares, and says how to remove it", context do

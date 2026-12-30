@@ -233,7 +233,8 @@ digest: false
 ```
 
 - Digests are on by default. The agent writes a digest of each conversation before it sleeps, after
-  `idle_timeout`. See [Digests](/concepts/files-and-memory/#digests).
+  `idle_timeout`. Only the same person's private conversations find the digest of a private
+  conversation. See [Digests](/concepts/files-and-memory/#digests).
 - A digest needs the `files` tool. Without `files`, the agent writes no digest.
 - Each digest is a model call, and counts towards the agent's budget.
 

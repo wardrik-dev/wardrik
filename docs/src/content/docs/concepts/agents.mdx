@@ -65,9 +65,13 @@ decided each call, without the call's tool, its arguments or the person's note.
 
 An agent works for the person whose private conversation it is in. While it works there, its
 tools also read that person's other private conversations, so it can find what the person said
-before. Its answer goes back to that person alone. In a shared conversation, or one with more than
-one person in it, the agent's tools read only shared conversations, so nothing private reaches the
-others.
+before. The [digests](/concepts/files-and-memory/#digests) of private conversations follow the same
+rule. The agent's answer goes back to that person alone. In a shared conversation, or one with more than
+one person in it, the agent finds only the digests of shared conversations.
+
+The agent's files aren't private. If the agent saves something from a private conversation to a file,
+such as `MEMORY.md`, it can read the file in every conversation. See
+[What an agent remembers](/concepts/files-and-memory/#what-an-agent-remembers).
 
 An app that embeds Wardrik can start a conversation for a person, such as a weekly report for
 them. The conversation is private to that person from its first message. Only the app's own code

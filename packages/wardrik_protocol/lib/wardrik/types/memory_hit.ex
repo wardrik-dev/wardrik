@@ -7,7 +7,7 @@ defmodule Wardrik.MemoryHit do
   [Agent files](https://hexdocs.pm/wardrik/files.html).
 
       {:ok, hits} = Wardrik.Agent.memory_search(scope, "agt_1", query: "pumpkin loaf launch")
-      #=> {:ok, [%Wardrik.MemoryHit{path: "digests/C1.md", line: 12, excerpt: "...", ...}]}
+      #=> {:ok, [%Wardrik.MemoryHit{path: "notes/launches.md", line: 12, excerpt: "...", ...}]}
 
     * `:path` - its path in the workspace.
     * `:line` - the line its best passage starts on.

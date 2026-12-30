@@ -35,33 +35,47 @@ defmodule Wardrik.Workspace.Tools do
       tool(
         "read_file",
         read_file(),
-        fn args, _context -> Reads.read_file(spec, args) end,
+        open_and_run(spec, &Reads.read_file/2),
         reading
       ),
-      tool("write_file", write_file(), &Writes.write_file(spec, &1, &2), []),
-      tool("edit_file", edit_file(), &Writes.edit_file(spec, &1, &2), []),
+      tool("write_file", write_file(), open_and_write(spec, &Writes.write_file/3), []),
+      tool("edit_file", edit_file(), open_and_write(spec, &Writes.edit_file/3), []),
       tool(
         "list_files",
         list_files(),
-        fn args, _context -> Reads.list_files(spec, args) end,
+        open_and_run(spec, &Reads.list_files/2),
         reading
       ),
       tool(
         "search_files",
         search_files(),
-        fn args, _context -> Reads.search_files(spec, args) end,
+        open_and_run(spec, &Reads.search_files/2),
         reading
       ),
       tool(
         "search_memory",
         search_memory(),
-        fn args, _context -> Reads.search_memory(spec, args) end,
+        open_and_run(spec, &Reads.search_memory/2),
         reading
       ),
-      tool("delete_file", delete_file(), fn args, _context -> Writes.delete_file(spec, args) end,
+      tool("delete_file", delete_file(), open_and_run(spec, &Writes.delete_file/2),
         idempotent: true
       )
     ]
+  end
+
+  defp open_and_run(spec, run) do
+    fn args, context ->
+      opened = Spec.open(spec, context)
+      run.(opened, args)
+    end
+  end
+
+  defp open_and_write(spec, write) do
+    fn args, context ->
+      opened = Spec.open(spec, context)
+      write.(opened, args, context)
+    end
   end
 
   defp tool(name, {description, schema}, run, annotations) do

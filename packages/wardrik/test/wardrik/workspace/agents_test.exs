@@ -130,7 +130,8 @@ defmodule Wardrik.Workspace.AgentsTest do
         agent: &1,
         definition: definition,
         workspaces: &2,
-        files: true
+        files: true,
+        mounts: {Wardrik.Workspace.Mounts, []}
       )
 
     assert {:ok, [capabilities: [{Wardrik.Workspace, read}], middleware: []]} =
