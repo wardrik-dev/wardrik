@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Wardrik.Operations.Lifecycle.forget_conversation/2` also deletes the conversation's digest. Before, the
+  digest stayed in the agent's files.
+
 ## 0.1.38 (2026-12-29)
 
 - The pages of more modules, such as `Wardrik.Compaction` and `Wardrik.Workflow`, start with what the module is for.

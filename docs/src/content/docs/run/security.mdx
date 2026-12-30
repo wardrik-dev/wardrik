@@ -97,6 +97,12 @@ older messages instead of the messages. To delete these, follow [Delete data](#d
 | an API token | `wardrik token revoke ID` |
 | everything about one person | `wardrik person erase PERSON`; see [Delete one person's data](#delete-one-persons-data) |
 
+`wardrik agent clear` empties the conversation that the agent's model reads. It doesn't delete the
+conversation's events, which stay until the retention period ends. It doesn't delete the
+conversation's [digest](/concepts/files-and-memory/#digests) either, and the agent folds an old digest
+into the next one. To delete the digest, run `wardrik agent files rm AGENT digests/ID.md`, or
+`digests/agent.md` for the main conversation.
+
 `wardrik agent rm` removes the agent's definition, its triggers, its files, its conversations, their
 records and their events. The audit keeps the entry that says who removed the agent until the
 retention period ends. You can't remove an agent that a file in `agents/` defines. Delete the file,
@@ -123,7 +129,8 @@ Erasing a person does these things:
 
 1. It revokes the person's API tokens.
 2. It removes the person's agents, with their conversations, files, records and events.
-3. It removes the person's private conversations on other agents, with their records and events.
+3. It removes the person's private conversations on other agents, with their digests, records and
+   events.
 4. It deletes the person's secrets and connections from the vault.
 5. It removes the settings that the person saved, such as MCP servers, notify targets and policies.
 6. It deletes the person's suggestions, shared knowledge, chat installations and workflow runs.
@@ -137,7 +144,11 @@ When `person erase` returns, the store holds nothing of the person except these:
 - An agent that a file in `agents/` declares stays, because the file defines the agent again. The
   answer lists the agent under `kept`. Delete the file, run `wardrik reload`, and erase again.
 - A shared conversation that the person started stays, because other people read it. The answer
-  lists each one under `kept`. Clear it with `wardrik agent clear AGENT --conversation ID`.
+  lists each one under `kept`, with the commands that clear it and delete its digest. Its events stay
+  until the retention period ends.
+- Other files of an agent that isn't the person's stay, such as a note that the agent wrote about the
+  person. Erasure can't tell whom a file is about. List the agent's files with
+  `wardrik agent files ls AGENT`, and delete the ones that hold the person's data.
 - Other people's records keep the person's ID where the person took part: a shared conversation's
   first sender, and the author of a shared knowledge file that an org owns.
 

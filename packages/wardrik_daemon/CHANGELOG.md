@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `wardrik person erase` also deletes the digests of the person's private conversations on other people's
+  agents. Before, each digest stayed in the agent's files. An erasure that an earlier release ran may
+  have left digests behind: list them with `wardrik agent files ls AGENT "digests/**"`, and delete them
+  with `wardrik agent files rm`.
+- For a shared conversation that `wardrik person erase` leaves, the answer also says how to delete the
+  conversation's digest, and that its events stay until the retention period ends.
+
 ## 0.1.55 (2026-12-29)
 
 - The dashboard's page of an agent covers all of the agent's conversations, such as those that a webhook
