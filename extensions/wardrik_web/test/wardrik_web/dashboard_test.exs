@@ -320,7 +320,53 @@ defmodule WardrikWeb.DashboardTest do
 
     {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=events")
     run = "0af7651916cd43dd8448eb211c80319c"
-    assert has_element?(view, ~s(a.run[href="/ops/agents/triage?run=#{run}&tab=runs"]))
+
+    assert has_element?(
+             view,
+             ~s(a.run[href="/ops/agents/triage?conversation=C1&run=#{run}&tab=runs"])
+           )
+  end
+
+  test "shows the newest events of all the agent's conversations", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=events")
+
+    assert has_element?(view, ~s(#event-e9 a[href="/ops/agents/triage?conversation=C1"]), "C1")
+
+    assert {"events.list", %{"agents" => ["triage"], "order" => "newest", "limit" => 100}} in Server.list_asks()
+
+    assert {"events.list", %{"agents" => ["triage"], "after" => "c0"}} in Server.list_streams()
+
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?conversation=C1&tab=events")
+    refute has_element?(view, "#event-e9")
+
+    assert {"agent.events",
+            %{"agent" => "triage", "conversation" => "C1", "order" => "newest", "limit" => 100}} in Server.list_asks()
+  end
+
+  test "shows what all the agent's conversations do now", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage")
+
+    assert has_element?(
+             view,
+             ~s(.doing a[href="/ops/agents/triage?conversation=C1"]),
+             "Release 1.2 is out"
+           )
+
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?conversation=C1")
+    refute has_element?(view, ".doing a")
+  end
+
+  test "opens a run of another conversation from the agent's runs", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage")
+
+    view
+    |> element(~s(td.lead a[href="/ops/agents/triage?conversation=C1&run=r2&tab=runs"]))
+    |> render_click()
+
+    asked = %{"agent" => "triage", "conversation" => "C1", "through" => "run-r2", "limit" => 1}
+    assert {"agent.timeline", asked} in Server.list_asks()
+
+    assert {"agent.events", %{"agent" => "triage", "conversation" => "C1", "after" => "c1"}} in Server.list_streams()
   end
 
   test "charts the last 30 days of runs", %{conn: conn} do

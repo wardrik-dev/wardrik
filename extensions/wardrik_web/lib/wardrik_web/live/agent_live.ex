@@ -7,6 +7,7 @@ defmodule WardrikWeb.AgentLive do
   alias WardrikWeb.AgentTabs
   alias WardrikWeb.Dashboard
   alias WardrikWeb.Follow
+  alias WardrikWeb.Now
   alias WardrikWeb.Timeline
   alias WardrikWeb.WaitingCall
 
@@ -14,26 +15,18 @@ defmodule WardrikWeb.AgentLive do
               wardrik.message.completed wardrik.message.retrying)
 
   @impl true
-  def mount(%{"agent" => agent} = params, _session, socket) do
+  def mount(%{"agent" => agent}, _session, socket) do
     names = socket.assigns.names.([agent])
     name = Map.get(names, agent, agent)
-
-    input =
-      Map.reject(
-        %{"agent" => agent, "conversation" => params["conversation"]},
-        &is_nil(elem(&1, 1))
-      )
 
     socket =
       socket
       |> assign(
         page_title: name,
         name: name,
-        agent: agent,
-        conversation: params["conversation"],
-        input: input
+        agent: agent
       )
-      |> assign(tabs: AgentTabs.list(params["conversation"]), tab: nil, file: nil, read: nil)
+      |> assign(tab: nil, file: nil, read: nil, now: nil, followed_input: nil)
       |> assign(data: nil, error: nil, shown_names: %{})
       |> assign(run_id: nil, run: nil, trigger: nil)
       |> Timeline.init()
@@ -42,11 +35,13 @@ defmodule WardrikWeb.AgentLive do
       |> assign(:source, read_source(socket.assigns.scope, agent))
 
     if connected?(socket), do: :timer.send_interval(5_000, :refresh)
-    {:ok, runtime(socket)}
+    {:ok, socket}
   end
 
   @impl true
   def handle_params(params, _uri, socket) do
+    socket = open_conversation(socket, params["conversation"])
+
     tab =
       if params["tab"] in Enum.map(socket.assigns.tabs, &elem(&1, 0)),
         do: params["tab"],
@@ -58,13 +53,28 @@ defmodule WardrikWeb.AgentLive do
       |> Timeline.forget_shown()
       |> load()
 
-    {:noreply, if(socket.assigns[:live] == nil, do: follow(socket), else: socket)}
+    {:noreply, follow(socket)}
   end
 
-  defp follow(%{assigns: %{read: %{"cursor" => cursor}}} = socket),
-    do: Follow.start(socket, "agent.events", Map.put(socket.assigns.input, "after", cursor))
+  defp open_conversation(%{assigns: %{agent: agent}} = socket, conversation) do
+    input =
+      Map.reject(
+        %{"agent" => agent, "conversation" => conversation},
+        &is_nil(elem(&1, 1))
+      )
 
-  defp follow(socket), do: Follow.start(socket, "agent.events", socket.assigns.input)
+    socket
+    |> assign(conversation: conversation, input: input, tabs: AgentTabs.list(conversation))
+    |> runtime()
+  end
+
+  defp follow(%{assigns: %{input: input, followed_input: input}} = socket), do: socket
+
+  defp follow(%{assigns: %{input: input, now: now}} = socket) do
+    socket
+    |> assign(:followed_input, input)
+    |> Now.follow(input, now["cursor"])
+  end
 
   @impl true
   def handle_event(event, params, socket) when event in ~w(ask approve deny older),
@@ -120,7 +130,13 @@ defmodule WardrikWeb.AgentLive do
     do: {:noreply, put_flash(socket, kind, message)}
 
   def handle_info({Follow, _message} = message, socket),
-    do: {:noreply, Follow.handle(message, socket, &load/1, on_event: &Timeline.add_draft/2)}
+    do: {:noreply, Follow.handle(message, socket, &load/1, on_event: &add_draft/2)}
+
+  # The agent's page follows all the conversations, and its timeline shows only the main one.
+  defp add_draft(%{"conversation" => _other}, %{assigns: %{conversation: nil}} = socket),
+    do: socket
+
+  defp add_draft(event, socket), do: Timeline.add_draft(event, socket)
 
   defp act(socket, id, input, done), do: Timeline.act(socket, id, input, done, &load/1)
 
@@ -130,9 +146,10 @@ defmodule WardrikWeb.AgentLive do
     input = put_trigger(socket.assigns.input, socket.assigns.tab, socket.assigns.trigger)
 
     with {:ok, read} <- Wardrik.Scope.run(scope, "agent.read", socket.assigns.input),
+         {:ok, now} <- Now.read(scope, read, socket.assigns.input),
          {:ok, data} <- tab(scope, socket.assigns.tab, input) do
       socket
-      |> assign(read: read, error: nil)
+      |> assign(read: read, now: now, error: nil)
       |> put_data(data)
     else
       {:error, error} -> assign(socket, error: error.message)
@@ -240,19 +257,10 @@ defmodule WardrikWeb.AgentLive do
   defp tab(_scope, tab, _input) when tab in ["definition", "files", "knowledge", "triggers"],
     do: {:ok, nil}
 
-  defp tab(scope, "events", input), do: newest(scope, input)
+  defp tab(scope, "events", input), do: Now.list_events(scope, input)
 
   defp tab(scope, "access", input),
     do: Wardrik.Scope.run(scope, "agent.resolved", Map.take(input, ["agent"]))
-
-  # agent.events returns the oldest events first. Start from the cursor that events.head returns.
-  defp newest(scope, input) do
-    with {:ok, %{"events" => events}} <-
-           Wardrik.Scope.run(scope, "agent.events", Map.put(input, "limit", 500)) do
-      latest = Enum.take(events, -100)
-      {:ok, %{"events" => Enum.reverse(latest)}}
-    end
-  end
 
   defp in_conversation?(waiting, %{"conversation" => conversation}),
     do: waiting["conversation"] == conversation
@@ -296,10 +304,10 @@ defmodule WardrikWeb.AgentLive do
   defp trigger_path(dashboard, agent, trigger),
     do: WardrikWeb.path(dashboard, ["agents", agent], %{"tab" => "runs", "trigger" => trigger})
 
-  defp event_run_path(dashboard, agent, conversation, %{"type" => type} = event) do
+  defp event_run_path(dashboard, agent, %{"type" => type} = event) do
     with true <- String.starts_with?(type, @in_runs),
          "00-" <> <<run::binary-32, "-", _rest::binary>> <- event["traceparent"] do
-      run_path(dashboard, agent, %{"id" => run, "conversation" => conversation}, nil)
+      run_path(dashboard, agent, %{"id" => run, "conversation" => event["conversation"]}, nil)
     else
       _none -> nil
     end
@@ -338,7 +346,7 @@ defmodule WardrikWeb.AgentLive do
   def render(assigns) do
     ~H"""
     <.head title={@name} lead={@conversation && "Conversation #{@conversation}"}>
-      <:badge :if={@read}><.status value={@read["status"]} /></:badge>
+      <:badge :if={@now}><.status value={@now["status"]} /></:badge>
       <:crumb><.link navigate={WardrikWeb.path(@dashboard, [])}>Agents</.link> /</:crumb>
       <:actions>
         <.live live={@live} stopped={@stopped} />
@@ -463,7 +471,8 @@ defmodule WardrikWeb.AgentLive do
           :if={@tab == "events" && @data}
           timezone={@timezone}
           events={@data["events"]}
-          open={&event_run_path(@dashboard, @agent, @conversation, &1)}
+          open={&event_run_path(@dashboard, @agent, &1)}
+          converse={!@conversation && (&conversation_path(@dashboard, @agent, &1, nil))}
         />
         <.access
           :if={@tab == "access" && @data}
@@ -474,29 +483,29 @@ defmodule WardrikWeb.AgentLive do
       </div>
 
       <aside>
-        <div :if={@read} class="card">
+        <div :if={@now} class="card">
           <header>Now</header>
           <div class="body">
             <dl class="facts">
-              <dt>Status</dt><dd><.status value={@read["status"]} /></dd>
-              <%= if @read["status"] == "unreadable" do %>
-                <dt>Problem</dt><dd>{@read["problem"]}. Define it again to start it over.</dd>
+              <dt>Status</dt><dd><.status value={@now["status"]} /></dd>
+              <%= if @now["status"] == "unreadable" do %>
+                <dt>Problem</dt><dd>{@now["problem"]}. Define it again to start it over.</dd>
               <% end %>
-              <%= if @read["status"] == "crashed" do %>
-                <dt>Problem</dt><dd>{@read["problem"]}</dd>
+              <%= if @now["status"] == "crashed" do %>
+                <dt>Problem</dt><dd>{@now["problem"]}</dd>
               <% end %>
-              <dt>Queued</dt><dd>{@read["pending"]}</dd>
+              <dt>Queued</dt><dd>{@now["pending"]}</dd>
               <dt>Node</dt>
               <dd class="mono">
                 <.page_link to={
-                  @read["node"] && @nodes != [] && WardrikWeb.path(@dashboard, ["nodes"])
+                  @now["node"] && @nodes != [] && WardrikWeb.path(@dashboard, ["nodes"])
                 }>
-                  {@read["node"] || "—"}
+                  {@now["node"] || "—"}
                 </.page_link>
               </dd>
-              <dt>Next run</dt><dd>{ago(@read["next_run"])}</dd>
-              <dt>Spent today</dt><dd>{usd(get_in(@read, ["spent_today", "usd"]))}</dd>
-              <dt>Tokens today</dt><dd>{number(get_in(@read, ["spent_today", "tokens"]) || 0)}</dd>
+              <dt>Next run</dt><dd>{ago(@now["next_run"])}</dd>
+              <dt>Spent today</dt><dd>{usd(get_in(@now, ["spent_today", "usd"]))}</dd>
+              <dt>Tokens today</dt><dd>{number(get_in(@now, ["spent_today", "tokens"]) || 0)}</dd>
               <%= if @runtime do %>
                 <dt>Memory</dt><dd title="Memory of the agent's processes">
                   {bytes(@runtime["memory_bytes"])}
@@ -512,7 +521,12 @@ defmodule WardrikWeb.AgentLive do
                 </dd>
               <% end %>
             </dl>
-            <.doing :if={@read["activity"]} activity={@read["activity"]} />
+            <.doing
+              :if={@now["activity"]}
+              activity={@now["activity"]}
+              busy={@now["busy"]}
+              path={&conversation_path(@dashboard, @agent, &1, &2)}
+            />
             <form
               :if={length(@nodes) > 1 and !@conversation}
               id="move-form"
@@ -539,13 +553,15 @@ defmodule WardrikWeb.AgentLive do
   end
 
   attr :activity, :map, required: true
+  attr :busy, :list, required: true, doc: "The other conversations that run or wait."
+  attr :path, :any, required: true, doc: "Returns a conversation's path, given it and a tab."
 
   defp doing(assigns) do
     ~H"""
     <div class="doing">
       <div class="label">Doing</div>
       <ul>
-        <li :if={(@activity["doing"] || []) == []} class="sub">
+        <li :if={(@activity["doing"] || []) == [] and @busy == []} class="sub">
           Idle since {ago(@activity["since"])}
         </li>
         <li :for={item <- @activity["doing"] || []} title={item["type"]}>
@@ -553,6 +569,12 @@ defmodule WardrikWeb.AgentLive do
           <span :if={item["since"] || @activity["since"]} class="sub">
             · {ago(item["since"] || @activity["since"])}
           </span>
+        </li>
+        <li :for={entry <- @busy} :key={entry["id"]}>
+          <.link navigate={@path.(entry["id"], open_tab(entry))} title={entry["id"]}>
+            {entry["title"] || "Private conversation"}
+          </.link>
+          <.status value={entry["status"]} />
         </li>
       </ul>
     </div>
