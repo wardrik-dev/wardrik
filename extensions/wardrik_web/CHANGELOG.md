@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- An agent's Events tab shows the agent's newest 100 events. It showed the last events of the oldest 500,
+  so an agent with more events never showed new ones.
+- An agent's page covers all of the agent's conversations, such as those that a webhook trigger starts.
+  The Events tab lists their events and links each one to its conversation. The page also updates when
+  a conversation changes. The Now card shows the status, the queue and the last activity
+  across the conversations, and links to those that run or wait for a person.
+- The links to a run open the run when it belongs to another conversation. The page said that the run was
+  no longer in the conversation.
+
 ## 0.1.35 (2026-12-29)
 
 - The documentation says what the package is for and how it relates to a web app, and the README lists what

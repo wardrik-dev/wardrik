@@ -141,6 +141,20 @@ defmodule WardrikWeb.Test.Server do
     {:ok, %{"agents" => [triage, Map.put(digest, "conversations", 12)]}}
   end
 
+  defp reply("conversations.list", %{"agent" => "triage"}) do
+    [thread | _older] = list_threads()
+
+    running =
+      Map.merge(thread, %{
+        "agent" => "triage",
+        "id" => "C1",
+        "title" => "Release 1.2 is out",
+        "status" => "running"
+      })
+
+    {:ok, %{"conversations" => [running], "next" => nil}}
+  end
+
   defp reply("conversations.list", input) do
     listed =
       Enum.filter(list_threads(), fn thread ->
@@ -242,6 +256,25 @@ defmodule WardrikWeb.Test.Server do
          ]
        }}
 
+  defp reply("events.head", _input), do: {:ok, %{"cursor" => "c0"}}
+
+  defp reply("events.list", %{"agents" => [agent], "order" => "newest"}),
+    do:
+      {:ok,
+       %{
+         "events" => [
+           %{
+             "id" => "e9",
+             "type" => "wardrik.run.started",
+             "time" => "2026-11-10T19:00:00Z",
+             "agent" => agent,
+             "conversation" => "C1",
+             "traceparent" => "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+             "data" => %{"model" => "zai:glm"}
+           }
+         ]
+       }}
+
   defp reply("agent.events", _input),
     do:
       {:ok,
@@ -294,7 +327,11 @@ defmodule WardrikWeb.Test.Server do
     digest =
       @agents
       |> List.last()
-      |> Map.merge(%{"cursor" => "c1", "interrupts" => []})
+      |> Map.merge(%{
+        "cursor" => "c1",
+        "interrupts" => [],
+        "activity" => %{"since" => "2026-11-10T18:00:00Z", "doing" => []}
+      })
 
     {:ok, digest}
   end

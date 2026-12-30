@@ -232,13 +232,16 @@ defmodule WardrikWeb.Components do
   see the full event.
 
   Set `:agent` to show a link to each event's agent. The link needs `:dashboard`. Set `:open` to a
-  function that returns the path of an event's run, or `nil`, to link each event to its run.
+  function that returns the path of an event's run, or `nil`, to link each event to its run. Set
+  `:converse` to a function that returns a conversation's path, to link each event to its
+  conversation. An event of an agent's main conversation has no such link.
   """
   attr :events, :list, required: true
   attr :empty, :string, default: "No events."
   attr :dashboard, :any, default: nil
   attr :agent, :boolean, default: false
   attr :open, :any, default: nil
+  attr :converse, :any, default: nil
 
   attr :timezone, :string,
     default: "Etc/UTC",
@@ -257,6 +260,7 @@ defmodule WardrikWeb.Components do
         dashboard={@dashboard}
         agent={@agent}
         run={@open && @open.(event)}
+        thread={@converse && event["conversation"] && @converse.(event["conversation"])}
         timezone={@timezone}
       />
     </div>
@@ -313,6 +317,7 @@ defmodule WardrikWeb.Components do
   attr :agent, :boolean, required: true
   attr :names, :map, default: %{}
   attr :run, :string, default: nil, doc: "The path of the event's run."
+  attr :thread, :string, default: nil, doc: "The path of the event's conversation."
   attr :timezone, :string, required: true
 
   defp event_row(assigns) do
@@ -328,6 +333,7 @@ defmodule WardrikWeb.Components do
         >
           {Map.get(@names, @event["agent"], @event["agent"])}
         </.link>
+        <.link :if={@thread} class="agent" navigate={@thread}>{@event["conversation"]}</.link>
         <span class="preview">
           {preview(@event["data"], except: @event["agent"], names: @names)}
         </span>
