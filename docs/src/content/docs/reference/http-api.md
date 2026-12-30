@@ -885,7 +885,7 @@ curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/file?path=MEMORY.md" -H "Authorizati
 
 Returns the agent's files that best answer `query`, best first, each with its best passage. The
 search works as the agent's [`search_memory`](/concepts/files-and-memory/#search-memory) tool
-does, in the agent's own workspace only.
+does, in the agent's own workspace only. It doesn't search the digests of conversations.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -898,7 +898,7 @@ curl "$WARDRIK_URL/v1/agents/agt_01JF8X5RQ2/memory?query=pumpkin+loaf+launch" -H
 ```
 
 ```json
-{"hits": [{"path": "digests/C1.md", "line": 12, "excerpt": "Posted the pumpkin loaf launch to X at 9:00.",
+{"hits": [{"path": "notes/launches.md", "line": 12, "excerpt": "Posted the pumpkin loaf launch to X at 9:00.",
  "at": "2026-11-11T17:02:00Z", "score": 3.41}]}
 ```
 
@@ -2452,7 +2452,7 @@ missing, the export isn't whole. Each line between has a `type`:
 | --- | --- |
 | `token` | the name and expiry of an API token that acts as the person, never its secret |
 | `agent` | one of the person's agents, with its definition |
-| `conversation` | a conversation, with its timeline: the person's agents' conversations and the person's private conversations on other agents |
+| `conversation` | a conversation, with its timeline and its `digest`: the person's agents' conversations and the person's private conversations on other agents |
 | `file` | a file of one of the person's agents |
 | `knowledge` | one of the person's shared knowledge files |
 | `secret` | the name and kind of a secret or connection, never its value |

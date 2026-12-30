@@ -32,7 +32,11 @@ defmodule Wardrik.Workspace.Context do
 
   @impl Wardrik.Middleware
   def call(%Context{step: :turn, instructions: instructions} = context, next, opts) do
-    spec = Spec.new(opts)
+    spec =
+      opts
+      |> Spec.new()
+      |> Spec.open(context)
+
     files = Keyword.get(opts, :files, [])
     read = read(spec, files, Keyword.get(opts, :max_bytes, 16_384))
     context = label(context, Enum.flat_map(read, &Map.get(&1, :labels, [])))

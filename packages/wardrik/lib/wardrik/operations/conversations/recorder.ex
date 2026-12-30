@@ -6,7 +6,9 @@ defmodule Wardrik.Operations.Conversations.Recorder do
 
   [Talk to agents](talking.md) introduces conversations.
 
-  When the recorder starts, it creates the records that saved conversations don't have yet. If the
+  When the recorder starts, it creates the records that saved conversations don't have yet. Then it
+  moves the digests that earlier releases kept in agents' workspaces: see
+  `Wardrik.Digest.move_files/1`. If the
   recorder misses a message while it is down, the record's `last_message_at` is updated at the
   conversation's next message.
   """
@@ -29,6 +31,7 @@ defmodule Wardrik.Operations.Conversations.Recorder do
   @impl GenServer
   def handle_continue(:catch_up, wardrik) do
     :ok = Conversations.catch_up(wardrik)
+    :ok = Wardrik.Digest.move_files(wardrik)
     {:noreply, wardrik}
   end
 

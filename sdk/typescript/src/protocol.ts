@@ -577,7 +577,7 @@ export interface AgentDefinition {
    */
   idle_timeout?: number | "infinity";
   /**
-   * Whether the agent writes a digest of each conversation to digests/ in its workspace before it sleeps. A later conversation finds it with search_files. It needs the files tool, and counts towards the agent's budget. Defaults to true.
+   * Whether the agent writes a digest of each conversation before it sleeps. A later conversation finds it with search_memory. Only the same person's private conversations find the digest of a private conversation. It needs the files tool, and counts towards the agent's budget. Defaults to true.
    */
   digest?: boolean;
   /**
@@ -4596,7 +4596,7 @@ export interface ConfigInput {
      */
     timeout?: number;
     /**
-     * Whether the agent writes a digest of each conversation to digests/ in its workspace before it sleeps. A later conversation finds it with search_files. It needs the files tool, and counts towards the agent's budget. Defaults to true.
+     * Whether the agent writes a digest of each conversation before it sleeps. A later conversation finds it with search_memory. Only the same person's private conversations find the digest of a private conversation. It needs the files tool, and counts towards the agent's budget. Defaults to true.
      */
     digest?: boolean;
     /**

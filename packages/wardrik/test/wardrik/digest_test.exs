@@ -4,6 +4,12 @@ defmodule Wardrik.DigestTest do
   import Wardrik.Test.LLM
   import Wardrik.Test.Wardrik
 
+  alias Wardrik.Operations.Conversations
+  alias Wardrik.Operations.Lifecycle
+  alias Wardrik.Workspace.Agents
+  alias Wardrik.Workspace.File
+  alias Wardrik.Workspace.Files
+
   @moduletag :capture_log
 
   @model "anthropic:claude-haiku-4-5"
@@ -86,11 +92,12 @@ defmodule Wardrik.DigestTest do
     asleep(cx)
   end
 
-  defp digest(scope) do
-    case Wardrik.run(scope, "agent.file", %{"agent" => @agent, "path" => "digests/agent.md"}) do
-      {:ok, %{"file" => file, "content" => content}} -> {file, content}
-      {:error, %Wardrik.Error{type: :not_found}} -> nil
-    end
+  defp digest(wardrik), do: Wardrik.Digest.read(wardrik, {@agent, nil})
+
+  defp labels(wardrik) do
+    place = [tree: "digests/acme%2Ftriage/shared", path: "@main.md"]
+    {:ok, file, _version} = Files.read(wardrik.store, place)
+    {file.by, file.labels}
   end
 
   @tag middleware: [Outside]
@@ -98,21 +105,20 @@ defmodule Wardrik.DigestTest do
        %{scope: scope, wardrik: wardrik} = cx do
     define(cx, %{"tools" => ["files"]})
     refute_received {:digesting, _messages}
-    assert digest(scope) == nil
+    assert digest(wardrik) == nil
 
     ask(cx, "Which tea?")
     assert_received {:digesting, [_system, %{role: :user}, %{role: :assistant}]}
+    assert labels(wardrik) == {@agent, ["outside"]}
 
-    assert {%{"by" => @agent, "labels" => ["outside"]}, content} = digest(scope)
-
-    assert content =~
+    assert digest(wardrik) =~
              ~r/\A---\nconversation: agent\nupdated: .+\nthrough: \S+\n---\n\nAsked about tea.\n\z/
 
     assert %{"tokens" => 50} = Wardrik.Spending.today(wardrik, @agent)
 
     assert %{"events" => events} = run!(scope, "audit.list", %{})
 
-    assert %{"data" => %{"file" => %{"path" => "digests/agent.md"}}} =
+    assert %{"data" => %{"file" => %{"path" => "digests/shared/@main.md"}}} =
              Enum.find(events, &(&1["type"] == "wardrik.file.written"))
   end
 
@@ -136,7 +142,7 @@ defmodule Wardrik.DigestTest do
   end
 
   test "lets the agent sleep when its digest fails, is off, or has no files to go in",
-       %{scope: scope} = cx do
+       %{wardrik: wardrik} = cx do
     define(cx, %{"tools" => ["files"]})
 
     Wardrik.Testing.Model.answer(cx.fake, fn request ->
@@ -145,47 +151,165 @@ defmodule Wardrik.DigestTest do
     end)
 
     ask(cx, "Which tea?")
-    assert digest(scope) == nil
+    assert digest(wardrik) == nil
 
     for definition <- [%{"tools" => ["files"], "digest" => false}, %{}] do
       define(cx, definition)
       ask(cx, "Which tea?")
-      assert digest(scope) == nil
+      assert digest(wardrik) == nil
     end
   end
 
-  test "is deleted with its conversation, and leaves the other digests",
-       %{scope: scope, wardrik: wardrik} = cx do
+  defp person(wardrik, id), do: Wardrik.as(wardrik, %Wardrik.Principal{id: id})
+
+  defp start(scope, id, input \\ %{}) do
+    asked = Map.merge(%{"agent" => @agent, "conversation" => id, "content" => "Hi."}, input)
+    run!(scope, "agent.ask", asked)
+
+    assert_receive {Wardrik.EventLog, {@agent, ^id}, %{"type" => "wardrik.agent.stopped"}},
+                   5_000
+  end
+
+  defp call(wardrik, conversation, tool, args) do
+    opts = [
+      store: wardrik.store,
+      tree: Agents.tree(@agent),
+      mounts: {Wardrik.Digest, wardrik: wardrik.name, agent: @agent}
+    ]
+
+    context = Wardrik.Context.new(agent_id: @agent, conversation: conversation)
+    tools = Wardrik.Workspace.tools(context, opts)
+    %{run: run} = Enum.find(tools, &(&1.name == tool))
+    {:ok, answer} = run.(args, context)
+    answer
+  end
+
+  defp list_seen(wardrik, conversation) do
+    listed = call(wardrik, conversation, "list_files", %{})
+    paths = Enum.map(listed.files, & &1.path)
+
+    found = call(wardrik, conversation, "search_files", %{pattern: "tea"})
+    hits = call(wardrik, conversation, "search_memory", %{"query" => "tea"}).hits
+    seen = MapSet.new(paths)
+    assert MapSet.new(found.matches, & &1.path) == seen
+    assert MapSet.new(hits, & &1["path"]) == seen
+
+    Enum.sort(paths)
+  end
+
+  test "shows a private conversation's digest only to the same person's private conversations",
+       %{wardrik: wardrik} = cx do
+    define(cx, %{"tools" => ["files"]})
+    ana = person(wardrik, "acme/@ana")
+    ben = person(wardrik, "acme/@ben")
+    ask(cx, "Which tea?")
+    start(ana, "ana 1")
+    start(ana, "ana 2")
+    start(ben, "ben 1")
+    room = Wardrik.as(wardrik, maria(), actor: {:channel, "slack"})
+    start(room, "room 1")
+
+    shared = ["digests/shared/@main.md", "digests/shared/room+1.md"]
+    hers = ["digests/private/ana+1.md", "digests/private/ana+2.md"]
+
+    assert list_seen(wardrik, "ana 1") == hers ++ shared
+    assert list_seen(wardrik, "ben 1") == ["digests/private/ben+1.md" | shared]
+    assert list_seen(wardrik, "room 1") == shared
+    assert list_seen(wardrik, nil) == shared
+
+    read = %{path: "digests/private/ana+1.md"}
+    assert %{ok: true, content: content} = call(wardrik, "ana 2", "read_file", read)
+    assert content =~ "Asked about tea."
+
+    for conversation <- ["ben 1", "room 1", nil] do
+      assert %{error: %{code: :not_found}} = call(wardrik, conversation, "read_file", read)
+    end
+
+    assert %{error: %{code: :read_only}} = call(wardrik, "ana 2", "delete_file", read)
+
+    assert %{"files" => []} = run!(cx.scope, "agent.files", %{"agent" => @agent})
+  end
+
+  test "is deleted when its conversation is cleared or forgotten, and leaves the others",
+       %{wardrik: wardrik, scope: scope} = cx do
     define(cx, %{"tools" => ["files"]})
     ask(cx, "Which tea?")
+    for id <- ["order 42", "order 43", "agent"], do: start(scope, id)
 
-    for id <- ["order 42", "order 43"] do
-      run!(scope, "agent.ask", %{"agent" => @agent, "conversation" => id, "content" => "Hi."})
+    assert :ok = Lifecycle.forget_conversation(wardrik, {@agent, "order 42"})
+    assert :ok = Lifecycle.forget_conversation(wardrik, {@agent, "order 42"})
+    run!(scope, "agent.clear", %{"agent" => @agent, "conversation" => "order 43"})
+    assert list_kept(wardrik) == [nil, "agent"]
 
-      assert_receive {Wardrik.EventLog, {@agent, ^id}, %{"type" => "wardrik.agent.stopped"}},
-                     5_000
-    end
+    run!(scope, "agent.clear", %{"agent" => @agent})
+    assert list_kept(wardrik) == ["agent"]
 
-    assert list_digests(wardrik) == [
-             "digests/agent.md",
-             "digests/order+42.md",
-             "digests/order+43.md"
-           ]
-
-    assert :ok =
-             Wardrik.Operations.Lifecycle.forget_conversation(wardrik, {@agent, "order 42"})
-
-    assert list_digests(wardrik) == ["digests/agent.md", "digests/order+43.md"]
-
-    assert :ok =
-             Wardrik.Operations.Lifecycle.forget_conversation(wardrik, {@agent, "order 42"})
+    assert :ok = Lifecycle.forget_agent(wardrik, @agent)
+    assert Files.list_paths(wardrik.store, "digests/") == []
   end
 
-  defp list_digests(wardrik) do
-    tree = Wardrik.Workspace.Agents.tree(@agent)
+  defp list_kept(wardrik) do
+    for id <- [nil, "agent", "order 42", "order 43"],
+        Wardrik.Digest.read(wardrik, {@agent, id}) != nil,
+        do: id
+  end
 
-    wardrik.store
-    |> Wardrik.Workspace.Files.paths(tree)
-    |> Enum.sort()
+  defp put_old(wardrik, name, content, at \\ DateTime.utc_now()) do
+    tree = Agents.tree(@agent)
+    file = %File{content: content, by: @agent, at: at, labels: ["outside"]}
+    place = [tree: tree, path: "digests/" <> name]
+    {:ok, _version} = Files.write(wardrik.store, [file: file, version: nil] ++ place)
+  end
+
+  defp record(wardrik, id, sender) do
+    data = %{"sender" => %{"id" => sender}, "message" => %{"parts" => []}}
+    :ok = Conversations.start(wardrik, {@agent, id}, data)
+  end
+
+  defp old(text), do: "---\nconversation: c\nthrough: msg_1\n---\n\n" <> text <> "\n"
+
+  test "moves what earlier releases kept in the workspace, and deletes what nobody owns",
+       %{wardrik: wardrik} do
+    record(wardrik, "ana 1", "acme/@ana")
+    put_old(wardrik, "ana+1.md", old("Ana's tea."))
+    put_old(wardrik, "agent.md", old("Main tea."))
+    put_old(wardrik, "forgotten.md", old("Nobody's tea."))
+    put_old(wardrik, "mine.md", "A note that a person wrote.")
+    put_old(wardrik, "100%zz.md", old("A name that no conversation has."))
+
+    assert :ok = Wardrik.Digest.move_files(wardrik)
+    assert :ok = Wardrik.Digest.move_files(wardrik)
+
+    assert Files.paths(wardrik.store, Agents.tree(@agent)) ==
+             ["digests/mine.md"]
+
+    assert Wardrik.Digest.read(wardrik, {@agent, "ana 1"}) =~ "Ana's tea."
+    assert Wardrik.Digest.read(wardrik, {@agent, nil}) =~ "Main tea."
+
+    moved = Files.list_paths(wardrik.store, "digests/")
+
+    assert MapSet.new(moved) ==
+             MapSet.new([
+               {"digests/acme%2Ftriage/private/acme%2F%40ana", "ana+1.md"},
+               {"digests/acme%2Ftriage/shared", "@main.md"}
+             ])
+
+    put_old(wardrik, "ana+1.md", old("Older tea."), ~U[2026-01-01 00:00:00Z])
+    assert :ok = Wardrik.Digest.move_files(wardrik)
+    assert Wardrik.Digest.read(wardrik, {@agent, "ana 1"}) =~ "Ana's tea."
+
+    put_old(wardrik, "ana+1.md", old("Newer tea."))
+    assert :ok = Wardrik.Digest.move_files(wardrik)
+    assert Wardrik.Digest.read(wardrik, {@agent, "ana 1"}) =~ "Newer tea."
+
+    record(wardrik, "agent", "acme/@ana")
+    put_old(wardrik, "agent.md", old("Whose tea?"))
+    assert :ok = Wardrik.Digest.move_files(wardrik)
+    assert Wardrik.Digest.read(wardrik, {@agent, "agent"}) == nil
+    assert Wardrik.Digest.read(wardrik, {@agent, nil}) =~ "Main tea."
+
+    assert Files.paths(wardrik.store, Agents.tree(@agent)) == [
+             "digests/mine.md"
+           ]
   end
 end

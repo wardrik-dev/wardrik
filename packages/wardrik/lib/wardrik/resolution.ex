@@ -102,7 +102,8 @@ defmodule Wardrik.Resolution do
           agent: id,
           definition: definition,
           workspaces: resolved.workspaces,
-          files: files?(wardrik, definition)
+          files: files?(wardrik, definition),
+          mounts: {Wardrik.Digest, wardrik: wardrik.name, agent: id}
         ),
       channels: channels(wardrik, Map.get(definition, "channels", [])),
       notify: Wardrik.Notify.check(wardrik, resolved.notify, definition),

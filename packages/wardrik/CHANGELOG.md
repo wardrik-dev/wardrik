@@ -2,8 +2,18 @@
 
 ## Unreleased
 
-- `Wardrik.Operations.Lifecycle.forget_conversation/2` also deletes the conversation's digest. Before, the
-  digest stayed in the agent's files.
+- Breaking: The digest of a private conversation is found only in the same person's private
+  conversations. Before, digests were files in the agent's workspace, so an agent could bring up one
+  person's private conversation with another person. The agent's file tools now show digests under
+  `digests/shared/` and `digests/private/`, and can't change them. `agent.files`, `agent.file` and
+  `agent.memory_search` no longer return digests, and an agent that shares the workspace doesn't see
+  them. Digests that earlier releases wrote are moved when Wardrik starts, and the digests of
+  conversations that no longer exist are deleted.
+- `agent.clear` and `Wardrik.Operations.Lifecycle.forget_conversation/2` also delete the conversation's
+  digest.
+- The main conversation and a conversation named `agent` no longer share one digest.
+- `Wardrik.Workspace` takes `:mounts`, a module that adds trees of files for each conversation. See
+  `Wardrik.Workspace.Mounts`.
 
 ## 0.1.38 (2026-12-29)
 

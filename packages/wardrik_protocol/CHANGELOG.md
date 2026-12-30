@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The description of an agent definition's `digest` says which conversations find a digest.
+
 ## 0.1.30 (2026-12-29)
 
 - The pages of the modules that manage policies, MCP servers, secrets, workflows and other settings start with what

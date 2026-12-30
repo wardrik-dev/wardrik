@@ -1007,7 +1007,7 @@ class AgentDefinition(TypedDict):
     """Seconds without work before the agent sleeps. It wakes on the next message or trigger. Defaults to the server's setting."""
 
     digest: NotRequired[bool]
-    """Whether the agent writes a digest of each conversation to digests/ in its workspace before it sleeps. A later conversation finds it with search_files. It needs the files tool, and counts towards the agent's budget. Defaults to true."""
+    """Whether the agent writes a digest of each conversation before it sleeps. A later conversation finds it with search_memory. Only the same person's private conversations find the digest of a private conversation. It needs the files tool, and counts towards the agent's budget. Defaults to true."""
 
     max_iterations: NotRequired[int | Literal["infinity"]]
     """The maximum number of tool-call rounds in one turn."""
@@ -4603,7 +4603,7 @@ class ConfigInputDefaults(TypedDict):
     """The maximum length of a turn, in seconds."""
 
     digest: NotRequired[bool]
-    """Whether the agent writes a digest of each conversation to digests/ in its workspace before it sleeps. A later conversation finds it with search_files. It needs the files tool, and counts towards the agent's budget. Defaults to true."""
+    """Whether the agent writes a digest of each conversation before it sleeps. A later conversation finds it with search_memory. Only the same person's private conversations find the digest of a private conversation. It needs the files tool, and counts towards the agent's budget. Defaults to true."""
 
     max_iterations: NotRequired[int | Literal["infinity"]]
     """The maximum number of tool-call rounds in one turn."""

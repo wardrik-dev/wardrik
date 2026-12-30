@@ -188,7 +188,7 @@ defmodule Wardrik.Operations.Lifecycle do
   defp asleep_now(%{"status" => "unreadable"} = summary), do: summary
   defp asleep_now(summary), do: %{summary | "status" => "asleep"}
 
-  @doc "Clears the agent's history, and restarts it from its definition."
+  @doc "Clears the agent's history and its digest, and restarts it from its definition."
   @spec clear(Scope.t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def clear(%Scope{wardrik: wardrik} = scope, input) do
     {agent, conversation} = key = Running.key(input)
@@ -200,6 +200,7 @@ defmodule Wardrik.Operations.Lifecycle do
          before = messages(wardrik, key),
          agents = Wardrik.agents(wardrik),
          :ok <- WardrikCore.delete(agents, key),
+         :ok <- delete_digest(wardrik, key),
          {:ok, _pid} <- Running.bring(wardrik, Running.put_conversation(opts, conversation)) do
       subject = Wardrik.EventLog.CloudEvent.subject(agent)
       cleared = {"conversation.cleared", subject, %{"messages_before" => before}}
@@ -208,6 +209,16 @@ defmodule Wardrik.Operations.Lifecycle do
       Changes.record(scope, type: "agent.cleared", agent: key)
       Agent.read(scope, input)
     end
+  end
+
+  defp delete_digest(wardrik, key) do
+    with {:error, reason} <- Wardrik.Digest.delete(wardrik, key),
+         do:
+           {:error,
+            Error.new(
+              :unavailable,
+              "The digest of #{Running.describe(key)} wasn't deleted: #{Reason.message(reason)}"
+            )}
   end
 
   @doc """
@@ -252,7 +263,7 @@ defmodule Wardrik.Operations.Lifecycle do
 
   @doc """
   Stops the agent and deletes all its data: its saved state, its conversations, its event logs, its
-  files, its definition, its triggers, what it spent, and the questions other agents asked it.
+  files and digests, its definition, its triggers, what it spent, and the questions other agents asked it.
   """
   @spec forget_agent(Wardrik.t(), String.t()) :: :ok | {:error, Error.t()}
   def forget_agent(wardrik, id) do
@@ -264,6 +275,7 @@ defmodule Wardrik.Operations.Lifecycle do
          :ok <- Wardrik.Operations.Conversations.delete_agent(wardrik, id),
          :ok <- Wardrik.EventLog.delete(events, [id]),
          :ok <- Wardrik.Workspace.Files.delete_tree(wardrik.store, tree),
+         :ok <- Wardrik.Digest.delete_agent(wardrik, id),
          :ok <- Definitions.delete(wardrik, id),
          :ok <- Wardrik.Triggers.put(triggers, id, []),
          :ok <- Wardrik.Spending.delete(wardrik, id),

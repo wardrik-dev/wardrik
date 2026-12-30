@@ -19,14 +19,15 @@ Give each daemon its own bot. Telegram sends a bot's messages to one place only.
    echo "..." | wardrik vault put TELEGRAM_BOT_TOKEN --for api_key
    ```
 
-3. Add the channel to `config.yaml`. `direct` names the agent that answers in private chats:
+3. Add the channel to `config.yaml`. `direct` gives each member an agent
+   of their own, made from `assistant`, that answers in their private chat:
 
    ```yaml title="~/.config/wardrik/config.yaml"
    channels:
      telegram:
        type: telegram
        token: ${TELEGRAM_BOT_TOKEN}
-       direct: assistant
+       direct: {agent: assistant, per: member}
    ```
 
 4. Restart the daemon, and check the channel:
@@ -77,9 +78,10 @@ permissions. See [built-in rules](/run/orgs/#built-in-rules).
 
 ## In a private chat
 
-`direct` names the agent that answers private chats with the bot. To give each member an agent of
-their own, use `direct: {agent: assistant, per: member}`. See
-[An agent per member](/build/slack/#an-agent-per-member).
+`direct: {agent: assistant, per: member}` gives each member an agent of their own, made from
+`assistant`, to answer their private chat with the bot. See
+[An agent per member](/build/slack/#an-agent-per-member). To share one agent and its files with
+everyone, set `direct: assistant`. See [One agent for everyone](/build/slack/#one-agent-for-everyone).
 
 - A member's private chat is one conversation. The agent answers every message.
 - 👀 means that the agent received the message. The mark goes away when the agent has answered.

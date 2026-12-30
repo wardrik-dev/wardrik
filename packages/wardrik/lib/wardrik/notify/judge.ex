@@ -8,7 +8,6 @@ defmodule Wardrik.Notify.Judge do
   alias Wardrik.Notice
   alias Wardrik.Operations.Changes
   alias Wardrik.Operations.Running
-  alias Wardrik.Workspace.Files
 
   require Logger
 
@@ -81,15 +80,9 @@ defmodule Wardrik.Notify.Judge do
   defp state(wardrik, notice) do
     answer = "The agent's answer, to send or hold:\n\n" <> (notice.text || "")
 
-    case Files.read(wardrik.store,
-           tree: Wardrik.Workspace.Agents.tree(notice.agent),
-           path: Wardrik.Digest.path(notice.conversation)
-         ) do
-      {:ok, digest, _version} ->
-        answer <> "\n\nIts digest of the conversation before it:\n\n" <> digest.content
-
-      :none ->
-        answer
+    case Wardrik.Digest.read(wardrik, {notice.agent, notice.conversation}) do
+      nil -> answer
+      digest -> answer <> "\n\nIts digest of the conversation before it:\n\n" <> digest
     end
   end
 

@@ -33,7 +33,7 @@ events to one connection only.
        type: discord
        token: ${DISCORD_BOT_TOKEN}
        members: {"123456789012345678": user:acme/@jon}
-       direct: assistant
+       direct: {agent: assistant, per: member}
    ```
 
 6. Give your user a role in the agent's org, in the same file. Without a role, the bot says that
@@ -161,10 +161,13 @@ When the agent changes the surface, the message changes.
 
 ## Direct messages
 
-`direct` names the agent that answers direct messages to the bot. A member's direct messages with
-the bot are one conversation, which the agent answers without a mention. As in Slack,
-`direct: {agent: assistant, per: member}` gives each member an agent of their own. See
+`direct: {agent: assistant, per: member}` gives each member an agent of their own, made from
+`assistant`, to answer their direct messages to the bot. A member's direct messages with the bot are
+one conversation, which the agent answers without a mention. See
 [An agent per member](/build/slack/#an-agent-per-member).
+
+To share one agent and its files with everyone, set `direct: assistant`. See
+[One agent for everyone](/build/slack/#one-agent-for-everyone).
 
 ## Approvals
 

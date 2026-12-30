@@ -79,6 +79,31 @@ defmodule Wardrik.Workspace.Files do
     |> Enum.find(:ok, &(&1 != :ok))
   end
 
+  @doc "Deletes every file in the trees whose names start with `prefix`."
+  @spec delete_trees(Wardrik.Store.t(), String.t()) :: :ok | {:error, term()}
+  def delete_trees(store, prefix) do
+    scoped = scope_store(store)
+
+    scoped
+    |> Wardrik.Store.keys(prefix)
+    |> Enum.map(&Wardrik.Store.delete(scoped, &1))
+    |> Enum.find(:ok, &(&1 != :ok))
+  end
+
+  @doc "Returns the tree and the path of every file in the trees whose names start with `prefix`."
+  @spec list_paths(Wardrik.Store.t(), String.t()) :: [{String.t(), String.t()}]
+  def list_paths(store, prefix) do
+    keys =
+      store
+      |> scope_store()
+      |> Wardrik.Store.keys(prefix)
+
+    for key <- keys do
+      [tree, path] = String.split(key, "//", parts: 2)
+      {tree, path}
+    end
+  end
+
   @doc "Returns every path in `tree`."
   @spec paths(Wardrik.Store.t(), String.t()) :: [String.t()]
   def paths(store, tree) do

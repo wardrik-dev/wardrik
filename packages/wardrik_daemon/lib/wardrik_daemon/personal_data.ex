@@ -15,7 +15,7 @@ defmodule WardrikDaemon.PersonalData do
 
     1. `{"wardrik_personal_data": 1, "person": ..., "exported_at": ...}` comes first.
     2. One line for each thing found, with its `"type"`: `token` (name and expiry only), `agent`
-       (with its definition), `conversation` (with its timeline), `file`, `knowledge`, `secret`
+       (with its definition), `conversation` (with its timeline and its digest), `file`, `knowledge`, `secret`
        (name and kind, never the value), `owned` (the kind and name of a saved setting, never its credentials), `suggestion`, `run`, `installation`,
        `shared_conversation` (a reference only) and `audit` (an entry where the person acted, or
        an app acted for them).
@@ -37,7 +37,7 @@ defmodule WardrikDaemon.PersonalData do
   An agent that a file in `agents/` declares is left, because the file defines it again. Erasure
   lists it in `kept`: delete the file, run `wardrik reload`, and erase again. A shared conversation
   that the person started is left too, because other people read it. Erasure lists it in `kept`, with
-  the commands that clear it and delete its digest. Its events stay until the retention period ends.
+  the command that clears it and its digest. Its events stay until the retention period ends.
   Running erasure again removes nothing more, so its counts are all zero once nothing that erasure
   finds is left.
 
@@ -296,6 +296,7 @@ defmodule WardrikDaemon.PersonalData do
       "agent" => agent,
       "conversation" => id,
       "title" => title,
+      "digest" => Wardrik.Digest.read(wardrik, key),
       "items" => Wardrik.JSON.json(items)
     }
   end
@@ -466,9 +467,8 @@ defmodule WardrikDaemon.PersonalData do
     %Kept{
       what: "shared conversation #{id} of #{agent}",
       reason:
-        "Other people read it. Clear it with wardrik agent clear #{agent} --conversation #{id}, " <>
-          "then delete its digest, if it has one, with wardrik agent files rm #{agent} " <>
-          "#{Wardrik.Digest.path(id)}. Its events stay until the retention period ends."
+        "Other people read it. Clear it, and its digest, with wardrik agent clear #{agent} " <>
+          "--conversation #{id}. Its events stay until the retention period ends."
     }
   end
 
