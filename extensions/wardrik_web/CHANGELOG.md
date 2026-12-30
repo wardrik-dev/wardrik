@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.36 (2026-12-29)
+
 - An agent's Events tab shows the agent's newest 100 events. It showed the last events of the oldest 500,
   so an agent with more events never showed new ones.
 - An agent's page covers all of the agent's conversations, such as those that a webhook trigger starts.

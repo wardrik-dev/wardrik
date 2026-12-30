@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.55 (2026-12-29)
+
+- The dashboard's page of an agent covers all of the agent's conversations, such as those that a webhook
+  trigger starts, and its Events tab shows the newest events. See wardrik_web 0.1.36.
+
 ## 0.1.54 (2026-12-29)
 
 - A notify target that an org or a user saves can be a room in a channel:
