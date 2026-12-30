@@ -153,4 +153,39 @@ defmodule Wardrik.DigestTest do
       assert digest(scope) == nil
     end
   end
+
+  test "is deleted with its conversation, and leaves the other digests",
+       %{scope: scope, wardrik: wardrik} = cx do
+    define(cx, %{"tools" => ["files"]})
+    ask(cx, "Which tea?")
+
+    for id <- ["order 42", "order 43"] do
+      run!(scope, "agent.ask", %{"agent" => @agent, "conversation" => id, "content" => "Hi."})
+
+      assert_receive {Wardrik.EventLog, {@agent, ^id}, %{"type" => "wardrik.agent.stopped"}},
+                     5_000
+    end
+
+    assert list_digests(wardrik) == [
+             "digests/agent.md",
+             "digests/order+42.md",
+             "digests/order+43.md"
+           ]
+
+    assert :ok =
+             Wardrik.Operations.Lifecycle.forget_conversation(wardrik, {@agent, "order 42"})
+
+    assert list_digests(wardrik) == ["digests/agent.md", "digests/order+43.md"]
+
+    assert :ok =
+             Wardrik.Operations.Lifecycle.forget_conversation(wardrik, {@agent, "order 42"})
+  end
+
+  defp list_digests(wardrik) do
+    tree = Wardrik.Workspace.Agents.tree(@agent)
+
+    wardrik.store
+    |> Wardrik.Workspace.Files.paths(tree)
+    |> Enum.sort()
+  end
 end

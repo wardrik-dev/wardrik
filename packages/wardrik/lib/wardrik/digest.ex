@@ -27,6 +27,7 @@ defmodule Wardrik.Digest do
 
   alias Wardrik.Context
   alias Wardrik.Operations.Changes
+  alias Wardrik.Workspace.Agents
   alias Wardrik.Workspace.File
   alias Wardrik.Workspace.Files
 
@@ -65,6 +66,17 @@ defmodule Wardrik.Digest do
       else: :unchanged
   end
 
+  @doc "Deletes the digest of the conversation `key`. Returns `:ok` when it has none."
+  @spec delete(Wardrik.t(), {String.t(), String.t() | nil}) :: :ok | {:error, term()}
+  def delete(wardrik, {agent, conversation}) do
+    file = [tree: Agents.tree(agent), path: path(conversation)]
+
+    case Files.read(wardrik.store, file) do
+      {:ok, _file, version} -> Files.delete(wardrik.store, [version: version] ++ file)
+      :none -> :ok
+    end
+  end
+
   @doc "Returns the workspace path of the conversation's digest."
   @spec path(String.t() | nil) :: String.t()
   def path(nil), do: "digests/agent.md"
@@ -79,7 +91,7 @@ defmodule Wardrik.Digest do
          file = file(context, key, newer, messages, summarized),
          {:ok, version} <-
            Files.write(wardrik.store,
-             tree: Wardrik.Workspace.Agents.tree(context.agent_id),
+             tree: Agents.tree(context.agent_id),
              path: path,
              file: file,
              version: version
@@ -121,7 +133,7 @@ defmodule Wardrik.Digest do
   end
 
   defp prior(wardrik, agent, path) do
-    case Files.read(wardrik.store, tree: Wardrik.Workspace.Agents.tree(agent), path: path) do
+    case Files.read(wardrik.store, tree: Agents.tree(agent), path: path) do
       {:ok, file, version} -> {parse(file), version}
       :none -> {%{}, nil}
     end

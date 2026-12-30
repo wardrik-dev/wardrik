@@ -26,7 +26,7 @@ defmodule WardrikDaemon.PersonalData do
 
     1. It revokes the person's tokens.
     2. It stops and forgets the person's agents, with their conversations, files and records.
-    3. It forgets the person's private conversations on other agents.
+    3. It forgets the person's private conversations on other agents, with their digests.
     4. It deletes the person's secrets and connections from the vault.
     5. It removes what the person saved, through each kind's own remove operation.
     6. It deletes the person's suggestions, knowledge, chat installations and workflow runs.
@@ -36,9 +36,13 @@ defmodule WardrikDaemon.PersonalData do
 
   An agent that a file in `agents/` declares is left, because the file defines it again. Erasure
   lists it in `kept`: delete the file, run `wardrik reload`, and erase again. A shared conversation
-  that the person started is left too, because other people read it. Clear it with
-  `wardrik agent clear AGENT --conversation ID`. Running erasure again removes nothing more, so its
-  counts are all zero once nothing of the person is left.
+  that the person started is left too, because other people read it. Erasure lists it in `kept`, with
+  the commands that clear it and delete its digest. Its events stay until the retention period ends.
+  Running erasure again removes nothing more, so its counts are all zero once nothing that erasure
+  finds is left.
+
+  Erasure doesn't find what an agent that isn't the person's wrote to its other files, such as a
+  note about the person. Read that agent's files, and delete the ones that hold it.
 
   The audit keeps the entries where the person acted until the retention period ends. Audit
   entries name who did what, never what anyone wrote.
@@ -462,7 +466,9 @@ defmodule WardrikDaemon.PersonalData do
     %Kept{
       what: "shared conversation #{id} of #{agent}",
       reason:
-        "Other people read it. Clear it with wardrik agent clear #{agent} --conversation #{id}."
+        "Other people read it. Clear it with wardrik agent clear #{agent} --conversation #{id}, " <>
+          "then delete its digest, if it has one, with wardrik agent files rm #{agent} " <>
+          "#{Wardrik.Digest.path(id)}. Its events stay until the retention period ends."
     }
   end
 

@@ -114,6 +114,7 @@ defmodule WardrikDaemon.PersonalDataTest do
     ask(person, own, "mine-" <> name, "The address of #{name} is 1 Main St.")
     direct = client(context, "user:" <> owner)
     ask(direct, context.front, "private-" <> name, "Help #{name} with an order.")
+    put_digest(context, "private-" <> name, "Help #{name} with an order, in short.")
 
     {:ok, _secret} =
       Client.run(person, "secrets.put", %{
@@ -146,6 +147,22 @@ defmodule WardrikDaemon.PersonalDataTest do
 
     put_run(context, "wfr_" <> name, owner)
     %{client: person, owner: owner, agent: own}
+  end
+
+  defp put_digest(context, conversation, content) do
+    wardrik = Wardrik.Instance.fetch!(context.wardrik)
+
+    {:ok, _version} =
+      Wardrik.Workspace.Files.write(wardrik.store,
+        tree: Wardrik.Workspace.Agents.tree(context.front),
+        path: Wardrik.Digest.path(conversation),
+        file: %Wardrik.Workspace.File{
+          content: content,
+          by: context.front,
+          at: DateTime.utc_now()
+        },
+        version: nil
+      )
   end
 
   defp put_run(context, id, owner) do
@@ -325,6 +342,29 @@ defmodule WardrikDaemon.PersonalDataTest do
 
       assert message =~ "isn't a person"
     end
+  end
+
+  test "keeps a shared conversation the person started, and says how to delete it", context do
+    wardrik = Wardrik.Instance.fetch!(context.wardrik)
+
+    :ok =
+      Wardrik.Operations.Conversations.start(wardrik, {context.front, "room 1"}, %{
+        "message" => %{
+          "role" => "user",
+          "parts" => [%{"type" => "text", "content" => "Hi, everyone."}]
+        },
+        "sender" => %{"id" => "growth/@cust_42"},
+        "via" => %{"channel" => "chat"}
+      })
+
+    person = client(context, "user:growth/@cust_42")
+
+    assert {:ok, %{"kept" => [%{"what" => what, "reason" => reason}]}} =
+             Client.run(person, "person.erase", %{"owner" => "me"})
+
+    assert what =~ "room 1"
+    assert reason =~ "wardrik agent clear #{context.front} --conversation room 1"
+    assert reason =~ "wardrik agent files rm #{context.front} digests/room+1.md"
   end
 
   test "keeps an agent a file declares, and says how to remove it", context do
