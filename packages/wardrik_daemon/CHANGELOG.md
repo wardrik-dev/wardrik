@@ -4,6 +4,9 @@
 
 - A tool call that finished before a crash doesn't run again, and doesn't wait for a person to say whether
   it may run again. Its `tool_call.completed` event has `"replayed": true`.
+- If the daemon stops while an agent runs a call that a person approved, `wardrik approval ls` lists the
+  call after the restart and says that the call may have run. Before, a crash left the call waiting, and
+  no list showed it.
 
 ## 0.1.56 (2026-12-30)
 

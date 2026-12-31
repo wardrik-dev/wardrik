@@ -6,6 +6,10 @@
   a crash, the agent uses the saved results and doesn't run those calls again. Before, each call in the
   round ran again or waited for a person, even if it had finished. The new event
   `[:wardrik_core, :tool_call, :replayed]` reports each result that is used again.
+- If an agent stops while it runs a call that a person approved, the agent asks a person about the call
+  again after the restart. The call waits with the reason `:in_doubt`, and the agent emits
+  `[:wardrik_core, :turn, :stop]`. Before, a crash left the call waiting on its first approval, and the
+  agent emitted no event.
 
 ## 0.1.20 (2026-12-29)
 

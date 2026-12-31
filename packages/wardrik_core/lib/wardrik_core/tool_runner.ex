@@ -330,10 +330,24 @@ defmodule WardrikCore.ToolRunner do
     with :run <- InDoubt.check(context, call),
          :run <- Confirmation.check(context, call),
          :run <- Challenge.check(context, call) do
+      report_resumed(context, call)
       {:ok, handle_answer(context, Tool.call(tools, call, context))}
     else
       answer -> {:ok, handle_answer(context, answer)}
     end
+  end
+
+  defp report_resumed(%Context{on_call: nil}, _call), do: :ok
+  defp report_resumed(%Context{resume: nil}, _call), do: :ok
+
+  defp report_resumed(%Context{on_call: on_call} = context, call) do
+    repeatable =
+      context
+      |> Context.tool(call)
+      |> repeatable?()
+
+    recovery = if repeatable, do: :repeat, else: :ask
+    on_call.({:resumed, call.id, recovery})
   end
 
   defp handle_answer(_context, {tag, output, %Context{} = context}) when tag in [:ok, :error],

@@ -18,11 +18,16 @@ defmodule Wardrik.Context do
   @type entry :: module() | {module(), term()}
 
   @typedoc """
-  What `on_call` is told: a call started in a process, or a call finished with an outcome
-  and what it measured.
+  What `on_call` is told:
+
+    1. A call started in a process.
+    2. A call that waited on a person is about to run its tool. If the turn is lost after this, the
+       call is run again with `:repeat`, or waits for a person with `:ask`.
+    3. A call finished with an outcome and what it measured.
   """
   @type progress ::
           {:started, String.t(), pid()}
+          | {:resumed, String.t(), :repeat | :ask}
           | {:finished, String.t(), {:ok | :error, term()}, map()}
 
   @type t() :: %__MODULE__{

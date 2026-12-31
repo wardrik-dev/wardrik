@@ -455,8 +455,11 @@ defmodule Wardrik.CorpusTest do
         checkpoint: %{
           history: 0,
           added: messages,
-          calls: [%ToolCall{id: "c1", name: "books__pay", arguments: %{}}],
-          results: %{"c1" => {:ok, "paid"}},
+          calls: [
+            %ToolCall{id: "c1", name: "books__pay", arguments: %{}},
+            %ToolCall{id: "c2", name: "books__pay", arguments: %{}}
+          ],
+          results: %{"c1" => {:ok, "paid"}, "c2" => {:park, :in_doubt}},
           rounds: 24,
           metadata: %{},
           private: %{},

@@ -10,6 +10,9 @@
   app's `:repo`, add a migration that runs version 3 of `Wardrik.Store.Ecto.Migration`. Without it,
   the store works as before.
 - `Wardrik.Store.Adapter` has an optional callback, `c:Wardrik.Store.Adapter.awake_versions/2`.
+- If a node stops while an agent runs a call that a person approved, the lists of waiting calls show the
+  call after the restart, with the reason `in_doubt`. Before, a crash left the call waiting, and no list
+  showed it.
 
 ## 0.1.39 (2026-12-30)
 

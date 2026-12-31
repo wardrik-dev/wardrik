@@ -137,7 +137,7 @@ If Wardrik stops before it saves a call's result, the call may have run:
 - Calls that are safe to repeat run again: file reads, read-only MCP tools, and read-only or
   `idempotent` worker tools.
 - Any other call waits for approval, with the message "This call may have run, but its answer was
-  lost."
+  lost." This includes a call that a person had already approved.
 - A call whose tool isn't offered yet, such as a worker's tool before the worker connects again,
   is tried again as the agent's `retries` allow. If the call may have run, it still waits for
   approval once its tool is back.

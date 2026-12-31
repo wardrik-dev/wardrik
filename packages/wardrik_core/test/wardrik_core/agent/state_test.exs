@@ -192,20 +192,44 @@ defmodule WardrikCore.Agent.StateTest do
         measurements: %{usd: 0.25}
       }
 
-      %{running(state) | parked: parked}
+      State.reopen_turn(%{state | state: :waiting, parked: parked})
     end
 
-    test "a resumed turn that is lost still waits on the calls that didn't finish", %{
+    test "a turn lost as a person answers waits on the same calls", %{state: state} do
+      assert %State{state: :due, parked: nil, checkpoint: checkpoint} =
+               state
+               |> resume_parked()
+               |> keep()
+
+      assert [%{id: "1"}, %{id: "2"}] = checkpoint.calls
+      assert %{"1" => {:park, %NeedsApproval{}}, "2" => {:park, _reason}} = checkpoint.results
+    end
+
+    test "a resumed turn that is lost while a call runs asks whether to run it again", %{
       state: state
     } do
       state =
         state
         |> resume_parked()
-        |> State.put_result("1", {:ok, "paid"}, %{usd: 0.5})
+        |> State.note_running("1", :ask)
 
-      assert %State{state: :waiting, parked: parked} = keep(state)
-      assert %{measurements: %{usd: 0.75}, reason: {:tool_calls, results}} = parked
-      assert [{%{id: "1"}, {:ok, "paid"}}, {%{id: "2"}, {:park, %NeedsApproval{}}}] = results
+      assert %State{state: :due, checkpoint: %{results: results}} = keep(state)
+      assert %{"1" => {:park, :in_doubt}, "2" => {:park, %NeedsApproval{}}} = results
+
+      assert {:tool_calls, [{%{id: "1"}, {:park, :in_doubt}}, {%{id: "2"}, {:park, _reason}}]} =
+               State.find_reason(state)
+    end
+
+    test "a resumed turn that is lost while a repeatable call runs has it to run again", %{
+      state: state
+    } do
+      state =
+        state
+        |> resume_parked()
+        |> State.note_running("1", :repeat)
+
+      assert %State{state: :due, checkpoint: checkpoint} = keep(state)
+      refute is_map_key(checkpoint.results, "1")
     end
 
     test "a resumed turn that is lost after its last call finished waits on nobody", %{
@@ -214,17 +238,18 @@ defmodule WardrikCore.Agent.StateTest do
       state =
         state
         |> resume_parked()
-        |> State.put_result("2", {:ok, "paid"}, %{})
+        |> State.put_result("2", {:ok, "paid"}, %{usd: 0.5})
         |> State.put_result("1", {:error, "declined"}, %{})
 
+      assert State.find_reason(state) == nil
       assert %State{state: :due, parked: nil, checkpoint: checkpoint} = keep(state)
       assert %{"1" => {:error, "declined"}, "2" => {:ok, "paid"}} = checkpoint.results
-      assert [%{id: "1"}, %{id: "2"}] = checkpoint.calls
+      assert checkpoint.measurements == %{usd: 0.75}
     end
 
-    test "a resumed turn comes back waiting on the same calls", %{state: state} do
+    test "a turn lost as a person answers its model call takes its step again", %{state: state} do
       parked = %{
-        reason: :in_doubt,
+        reason: %NeedsApproval{},
         at: ~U[2026-12-10 09:00:00.000000Z],
         history: 0,
         added: [],
@@ -233,14 +258,16 @@ defmodule WardrikCore.Agent.StateTest do
         measurements: %{}
       }
 
-      state = %{running(state) | parked: parked, in_flight: [ask("taken")]}
+      state =
+        State.reopen_turn(%{state | state: :waiting, parked: parked, in_flight: [ask("taken")]})
+
+      assert State.find_reason(state) == %NeedsApproval{}
 
       assert %State{
-               state: :waiting,
+               state: :due,
                in_flight: [%{metadata: %{id: "msg_taken"}}],
-               parked: ^parked
-             } =
-               keep(state)
+               checkpoint: %{calls: [], results: %{}}
+             } = keep(state)
     end
 
     test "a turn that checkpointed a batch comes back due to recover it", %{state: state} do
