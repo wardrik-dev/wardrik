@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A tool call that finished before a crash doesn't run again, and doesn't wait for a person. Its
+  `tool_call.completed` event has `"replayed": true`.
 - With Postgres, finding the agents to start again, such as those of a node that died, takes as long
   as the deployment has agents awake. Before, it listed every saved agent every 30 seconds. A store
   with a `:url` builds the index for this in the background when it starts. If you give the store your

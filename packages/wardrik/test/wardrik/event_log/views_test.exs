@@ -603,6 +603,10 @@ defmodule Wardrik.EventLog.ViewsTest do
             }),
             event("tool_call.started", tool("a")),
             event("tool_call.completed", Map.put(tool("a"), "status", "error")),
+            event(
+              "tool_call.completed",
+              Map.merge(tool("a"), %{"status" => "error", "replayed" => true})
+            ),
             event("tool_call.denied", tool("b")),
             event("run.interrupted", %{}),
             event("run.resumed", %{}),

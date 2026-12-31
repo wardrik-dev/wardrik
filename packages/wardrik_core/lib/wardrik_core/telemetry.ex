@@ -24,6 +24,8 @@ defmodule WardrikCore.Telemetry do
       have run.
     * `[:wardrik_core, :turn, :checkpoint]` - measures `calls`.
     * `[:wardrik_core, :tool_call, :exit]` - `call`, `reason`.
+    * `[:wardrik_core, :tool_call, :replayed]` - `span`, `call`, `response`. A turn that carries on after
+      a crash used the call's saved result, and didn't run the call again.
     * `[:wardrik_core, :step, :start]` - `step`, `span`, and `model` for `:generate`.
     * `[:wardrik_core, :step, :stop]` - `step`, `span`, `status`, `attributes`, and `response` or
       `reason`. Measures `duration` and what the step measured, less what its own steps' events

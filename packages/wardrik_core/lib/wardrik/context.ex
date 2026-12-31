@@ -17,6 +17,14 @@ defmodule Wardrik.Context do
           | {:evaluate, String.t()}
   @type entry :: module() | {module(), term()}
 
+  @typedoc """
+  What `on_call` is told: a call started in a process, or a call finished with an outcome
+  and what it measured.
+  """
+  @type progress ::
+          {:started, String.t(), pid()}
+          | {:finished, String.t(), {:ok | :error, term()}, map()}
+
   @type t() :: %__MODULE__{
           agent_id: String.t(),
           conversation: String.t() | nil,
@@ -40,7 +48,7 @@ defmodule Wardrik.Context do
           approval_timeout: timeout(),
           resume: Wardrik.Resume.t() | nil,
           checkpoint: (map() -> :ok) | nil,
-          call_started: (String.t() -> :ok) | nil,
+          on_call: (progress() -> :ok) | nil,
           on_chunk: [(ReqLLM.StreamChunk.t() -> any())],
           private: map(),
           metadata: map(),
@@ -61,7 +69,7 @@ defmodule Wardrik.Context do
     :span,
     :resume,
     :checkpoint,
-    :call_started,
+    :on_call,
     :principal,
     :credentials,
     :keys,

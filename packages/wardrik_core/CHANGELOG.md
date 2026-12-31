@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- An agent saves the result of each tool call as the call finishes, unless the tool is `read_only`. After
+  a crash, the agent uses the saved results and doesn't run those calls again. Before, each call in the
+  round ran again or waited for a person, even if it had finished. The new event
+  `[:wardrik_core, :tool_call, :replayed]` reports each result that is used again.
+
 ## 0.1.20 (2026-12-29)
 
 - The documentation says what the package is for and how it relates to a web app, and the README lists what

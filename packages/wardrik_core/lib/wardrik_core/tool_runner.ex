@@ -34,6 +34,10 @@ defmodule WardrikCore.ToolRunner do
 
   @doc """
   Runs `calls` and answers each, in order. Adds what they measured to the context.
+
+  As each call finishes, its answer goes to the context's `on_call`, which saves it. A call that
+  waits on a person has no answer yet. A `read_only` call's answer isn't saved, because running the
+  call again does no harm.
   """
   @spec run(Context.t(), [ToolCall.t()], keyword()) :: {[{ToolCall.t(), outcome()}], Context.t()}
   def run(%Context{} = context, calls, opts \\ []) do
@@ -56,7 +60,10 @@ defmodule WardrikCore.ToolRunner do
     try do
       supervisor
       |> stream(context, calls, opts)
-      |> Enum.zip_with(calls, fn {:ok, {outcome, measured}}, call -> {call, outcome, measured} end)
+      |> Stream.map(fn {:ok, ran} -> ran end)
+      |> Stream.each(fn {_index, ran} -> finish(context, ran) end)
+      |> Enum.sort_by(fn {index, _ran} -> index end)
+      |> Enum.map(fn {_index, ran} -> ran end)
     after
       Supervisor.stop(supervisor)
     end
@@ -67,12 +74,25 @@ defmodule WardrikCore.ToolRunner do
 
     Task.Supervisor.async_stream_nolink(
       supervisor,
-      calls,
-      &retry(supervisor, %{context | resume: Map.get(resume, &1.id)}, &1, opts),
-      ordered: true,
+      Enum.with_index(calls),
+      fn {call, index} ->
+        context = %{context | resume: Map.get(resume, call.id)}
+        {outcome, measured} = retry(supervisor, context, call, opts)
+        {index, {call, outcome, measured}}
+      end,
+      ordered: false,
       max_concurrency: Keyword.get(opts, :max_concurrency, @max_concurrency),
       timeout: :infinity
     )
+  end
+
+  defp finish(%Context{on_call: nil}, _ran), do: :ok
+  defp finish(_context, {_call, {:park, _reason}, _measured}), do: :ok
+
+  defp finish(context, {call, outcome, measured}) do
+    if annotation(context.tools, call, :read_only, false),
+      do: :ok,
+      else: context.on_call.({:finished, call.id, outcome, measured})
   end
 
   defp retry(supervisor, context, call, opts) do
@@ -149,7 +169,7 @@ defmodule WardrikCore.ToolRunner do
     inner = %{
       context
       | resume: nil,
-        call_started: nil,
+        on_call: nil,
         measurements: %{},
         subagent: context.subagent || calling(context)
     }
@@ -267,8 +287,8 @@ defmodule WardrikCore.ToolRunner do
     kind, reason -> {:crashed, {kind, reason}}
   end
 
-  defp start(%Context{call_started: nil}, _call), do: :ok
-  defp start(%Context{call_started: started}, call), do: started.(call.id)
+  defp start(%Context{on_call: nil}, _call), do: :ok
+  defp start(%Context{on_call: on_call}, call), do: on_call.({:started, call.id, self()})
 
   defp emit_exit(context, call, reason) do
     Event.emit(context, [:wardrik_core, :tool_call, :exit], %{

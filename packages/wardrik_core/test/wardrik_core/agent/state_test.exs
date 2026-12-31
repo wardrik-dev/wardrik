@@ -150,6 +150,78 @@ defmodule WardrikCore.Agent.StateTest do
       assert %{parked | reason: loaded.reason} == loaded
     end
 
+    test "a checkpoint kept before this release has no saved results", %{state: state} do
+      checkpoint = %{
+        history: 0,
+        added: [],
+        calls: [%ToolCall{id: "1", name: "pay", arguments: %{}}],
+        results: %{},
+        rounds: 3,
+        metadata: %{},
+        private: %{},
+        span: nil,
+        measurements: %{}
+      }
+
+      {_results, json} =
+        %{running(state) | checkpoint: checkpoint}
+        |> State.dump()
+        |> pop_in(["checkpoint", "results"])
+
+      loaded =
+        json
+        |> State.load()
+        |> State.configure([])
+
+      assert %State{state: :due, checkpoint: ^checkpoint} = loaded
+    end
+
+    defp resume_parked(state) do
+      parked = %{
+        reason:
+          {:tool_calls,
+           [
+             {%ToolCall{id: "1", name: "pay", arguments: %{}}, {:park, %NeedsApproval{}}},
+             {%ToolCall{id: "2", name: "pay", arguments: %{}}, {:park, %NeedsApproval{}}}
+           ]},
+        at: ~U[2026-12-10 09:00:00.000000Z],
+        history: 0,
+        added: [],
+        metadata: %{},
+        span: WardrikCore.Span.root(),
+        measurements: %{usd: 0.25}
+      }
+
+      %{running(state) | parked: parked}
+    end
+
+    test "a resumed turn that is lost still waits on the calls that didn't finish", %{
+      state: state
+    } do
+      state =
+        state
+        |> resume_parked()
+        |> State.put_result("1", {:ok, "paid"}, %{usd: 0.5})
+
+      assert %State{state: :waiting, parked: parked} = keep(state)
+      assert %{measurements: %{usd: 0.75}, reason: {:tool_calls, results}} = parked
+      assert [{%{id: "1"}, {:ok, "paid"}}, {%{id: "2"}, {:park, %NeedsApproval{}}}] = results
+    end
+
+    test "a resumed turn that is lost after its last call finished waits on nobody", %{
+      state: state
+    } do
+      state =
+        state
+        |> resume_parked()
+        |> State.put_result("2", {:ok, "paid"}, %{})
+        |> State.put_result("1", {:error, "declined"}, %{})
+
+      assert %State{state: :due, parked: nil, checkpoint: checkpoint} = keep(state)
+      assert %{"1" => {:error, "declined"}, "2" => {:ok, "paid"}} = checkpoint.results
+      assert [%{id: "1"}, %{id: "2"}] = checkpoint.calls
+    end
+
     test "a resumed turn comes back waiting on the same calls", %{state: state} do
       parked = %{
         reason: :in_doubt,
@@ -176,6 +248,7 @@ defmodule WardrikCore.Agent.StateTest do
         history: 0,
         added: [ask("asked")],
         calls: [%ToolCall{id: "1", name: "look", arguments: %{}}],
+        results: %{"1" => {:ok, %{"found" => ["it"]}}},
         rounds: :infinity,
         metadata: %{},
         private: %{},

@@ -227,6 +227,7 @@ defmodule WardrikCore.Agent.Stored do
       "history" => checkpoint.history,
       "added" => Message.dump(checkpoint.added),
       "calls" => Enum.map(checkpoint.calls, &call/1),
+      "results" => Map.new(checkpoint.results, fn {id, result} -> {id, outcome(result)} end),
       "rounds" => rounds(checkpoint.rounds),
       "private" => private(checkpoint.private),
       "span" => span(checkpoint.span),
@@ -239,12 +240,19 @@ defmodule WardrikCore.Agent.Stored do
     |> read_split_messages()
     |> Map.merge(%{
       calls: Enum.map(checkpoint["calls"], &read_call/1),
+      results: read_results(checkpoint, formats),
       rounds: read_rounds(checkpoint["rounds"]),
       metadata: %{},
       private: read_private(checkpoint["private"], formats),
       span: read_span(checkpoint["span"]),
       measurements: read_measurements(checkpoint["measurements"])
     })
+  end
+
+  defp read_results(checkpoint, formats) do
+    checkpoint
+    |> Map.get("results", %{})
+    |> Map.new(fn {id, outcome} -> {id, read_outcome(outcome, formats)} end)
   end
 
   defp read_split_messages(%{"history" => history, "added" => added}),
