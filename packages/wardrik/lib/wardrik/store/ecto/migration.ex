@@ -19,23 +19,39 @@ if Code.ensure_loaded?(Ecto.Migration) do
           end
         end
 
+        defmodule MyApp.Repo.Migrations.IndexAwakeAgents do
+          use Ecto.Migration
+
+          @disable_ddl_transaction true
+          @disable_migration_lock true
+
+          def up, do: Wardrik.Store.Ecto.Migration.up(version: 3)
+          def down, do: Wardrik.Store.Ecto.Migration.down(version: 3)
+        end
+
     Each version runs once. When a release adds a version, add a migration that runs it.
 
       * 1 - creates the table.
       * 2 - keeps values as `jsonb`. Fails where the table holds values an earlier release wrote,
         which no release since reads.
+      * 3 - builds `Wardrik.Store.Ecto.AwakeIndex`, so finding the agents to start again stays fast
+        with many saved agents. Agents can be saved while it builds. Postgres can't build an index
+        that way in a transaction, so give this version a migration of its own that sets
+        `@disable_ddl_transaction` and `@disable_migration_lock`.
     """
 
     use Ecto.Migration
 
-    @versions [1, 2]
+    alias Wardrik.Store.Ecto.AwakeIndex
+
+    @versions [1, 2, 3]
 
     @doc "Makes what `:version` changes. Raises `ArgumentError` for an unknown version."
     @spec up(keyword()) :: :ok
     def up(opts) do
       opts
       |> version()
-      |> change(:up)
+      |> change_up()
 
       :ok
     end
@@ -45,7 +61,7 @@ if Code.ensure_loaded?(Ecto.Migration) do
     def down(opts) do
       opts
       |> version()
-      |> change(:down)
+      |> change_down()
 
       :ok
     end
@@ -59,7 +75,7 @@ if Code.ensure_loaded?(Ecto.Migration) do
           raise(ArgumentError, "Wardrik.Store.Ecto.Migration has no version #{inspect(version)}")
     end
 
-    defp change(1, :up) do
+    defp change_up(1) do
       execute("""
       CREATE TABLE IF NOT EXISTS wardrik_store (
         key text COLLATE "C" PRIMARY KEY,
@@ -69,18 +85,22 @@ if Code.ensure_loaded?(Ecto.Migration) do
       """)
     end
 
-    defp change(1, :down), do: execute("DROP TABLE IF EXISTS wardrik_store")
-
-    defp change(2, :up) do
+    defp change_up(2) do
       alter_type(
         "bytea",
         "ALTER COLUMN value TYPE jsonb USING convert_from(value, 'UTF8')::jsonb"
       )
     end
 
-    defp change(2, :down) do
+    defp change_up(3), do: Enum.each(AwakeIndex.list_up(), &execute/1)
+
+    defp change_down(1), do: execute("DROP TABLE IF EXISTS wardrik_store")
+
+    defp change_down(2) do
       alter_type("jsonb", "ALTER COLUMN value TYPE bytea USING convert_to(value::text, 'UTF8')")
     end
+
+    defp change_down(3), do: Enum.each(AwakeIndex.list_down(), &execute/1)
 
     # Alters the value column only where it has the type `from`, so a version runs once however
     # many repos run it over the table.

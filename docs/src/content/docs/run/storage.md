@@ -33,6 +33,9 @@ storage:
 ```
 
 - The daemon creates its table on startup.
+- The daemon also builds an index of the agents that aren't asleep. Each node reads the index every 30
+  seconds to find agents to start again, such as those of a node that died. The daemon builds the
+  index in the background, so it serves requests meanwhile.
 - Use the primary, not a replica.
 - Add `?ssl=true` for TLS.
 - The daemon keeps 10 connections open unless the URL sets `pool_size`, such as

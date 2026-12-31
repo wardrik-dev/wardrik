@@ -17,3 +17,14 @@ defmodule Wardrik.Store.TestMigration do
     Wardrik.Store.Ecto.Migration.down(version: 1)
   end
 end
+
+defmodule Wardrik.Store.TestIndexMigration do
+  @moduledoc "Runs version 3 of `Wardrik.Store.Ecto.Migration` in the tests."
+  use Ecto.Migration
+
+  @disable_ddl_transaction true
+  @disable_migration_lock true
+
+  def up, do: Wardrik.Store.Ecto.Migration.up(version: 3)
+  def down, do: Wardrik.Store.Ecto.Migration.down(version: 3)
+end

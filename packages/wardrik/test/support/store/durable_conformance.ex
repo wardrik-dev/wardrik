@@ -1,10 +1,34 @@
 defmodule Wardrik.Store.DurableConformance do
   @moduledoc "The tests `Wardrik.Store.Durable` passes over a store, run on the store under `:store`."
 
+  alias DurableServer.Meta
+  alias DurableServer.StoredState
+  alias Wardrik.Store.Durable
+
+  @doc "Saves a server of each kind of status, and a node's heartbeat. Returns the keys not asleep."
+  def save_statuses(backend, prefix) do
+    for status <- [:cordoned, :crashed, :running, :stopped_graceful, :stopped_permanent] do
+      meta = Meta.put_status(%Meta{}, status)
+      stored = %StoredState{vsn: 1, state: %{}, meta: meta}
+      {:ok, _object} = Durable.put_object(backend, "#{prefix}#{status}", stored, [])
+    end
+
+    {:ok, _object} = Durable.put_object(backend, prefix <> "__nodes/a", %{"node" => "a"}, [])
+    for name <- ~w(__nodes/a cordoned crashed running stopped_graceful), do: prefix <> name
+  end
+
+  @doc "Lists the keys under `prefix`, as DurableServer does with `opts`."
+  def list_keys(backend, prefix, opts) do
+    backend
+    |> Durable.list_all_objects_stream(prefix, opts)
+    |> Enum.map(& &1.key)
+  end
+
   defmacro __using__(_opts) do
     quote do
       import ExUnit.CaptureLog
       import Wardrik.Store.Conformance, only: [unique_key: 1]
+      import Wardrik.Store.DurableConformance, only: [list_keys: 3, save_statuses: 2]
 
       alias DurableServer.Meta
       alias DurableServer.StoredState
@@ -107,6 +131,14 @@ defmodule Wardrik.Store.DurableConformance do
           assert [%{key: key, etag: ^etag} = listed] = objects
           assert key == prefix <> "a"
           refute Map.has_key?(listed, :body)
+        end
+
+        test "leaves out no state but a sleeping server's when a background job lists",
+             %{backend: backend} = context do
+          prefix = unique_key(context) <> "/"
+          awake = save_statuses(backend, prefix)
+          assert awake -- list_keys(backend, prefix, include_objects: true) == []
+          assert list_keys(backend, prefix, []) == awake ++ [prefix <> "stopped_permanent"]
         end
 
         test "keeps a server's state and metadata", %{backend: backend} = context do

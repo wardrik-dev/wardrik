@@ -6,7 +6,11 @@ if System.get_env("DATABASE_URL") do
     use Wardrik.Store.DurableConformance
     use Wardrik.Store.DurablePagesConformance
 
+    alias DurableServer.Meta
+    alias DurableServer.StoredState
     alias Ecto.Adapters.SQL
+    alias Wardrik.Store
+    alias Wardrik.Store.Durable
     alias Wardrik.Store.Save
     alias Wardrik.Store.TestRepo
 
@@ -20,15 +24,15 @@ if System.get_env("DATABASE_URL") do
       )
 
       SQL.query!(TestRepo, "CREATE SCHEMA IF NOT EXISTS wardrik_ecto_test")
-      migrations = [{1, Wardrik.Store.TestMigration}]
+      migrations = [{1, Wardrik.Store.TestMigration}, {2, Wardrik.Store.TestIndexMigration}]
       Ecto.Migrator.run(TestRepo, migrations, :down, all: true, log: false)
 
       {:ignore, missing} =
-        ExUnit.CaptureLog.with_log(fn -> Wardrik.Store.Ecto.start_link(TestRepo) end)
+        ExUnit.CaptureLog.with_log(fn -> Store.Ecto.start_link(TestRepo) end)
 
       Ecto.Migrator.run(TestRepo, migrations, :up, all: true, log: false)
 
-      store = Wardrik.Store.Ecto.new(repo: TestRepo)
+      store = Store.Ecto.new(repo: TestRepo)
       start_supervised!({Wardrik.Store, store})
       %{store: store, missing: missing}
     end
@@ -59,7 +63,7 @@ if System.get_env("DATABASE_URL") do
       %{rows: rows} =
         SQL.query!(
           TestRepo,
-          "SELECT name FROM pg_prepared_statements WHERE statement LIKE '%key >= $1 AND key < $2 ORDER BY key'"
+          "SELECT name FROM pg_prepared_statements WHERE statement LIKE '%WHERE key >= $1 AND key < $2 ORDER BY key'"
         )
 
       for [name] <- rows do
@@ -92,8 +96,91 @@ if System.get_env("DATABASE_URL") do
     end
 
     test "has no migration past the versions it knows" do
-      assert_raise ArgumentError, ~r/no version 3/, fn ->
-        Wardrik.Store.Ecto.Migration.up(version: 3)
+      assert_raise ArgumentError, ~r/no version 4/, fn ->
+        Store.Ecto.Migration.up(version: 4)
+      end
+    end
+
+    describe "a background job's listing" do
+      setup %{store: store} do
+        {:ok, %{state: backend}} = Durable.init_backend(store: store)
+        %{backend: backend}
+      end
+
+      test "leaves out only sleeping agents, wherever the status is in the saved term", %{
+        backend: backend
+      } do
+        statuses = [
+          :running,
+          :crashed,
+          :permanently_crashed,
+          :stopped_graceful,
+          :stopped_permanent,
+          :deleting,
+          :cordoned
+        ]
+
+        for status <- statuses, size <- 1..3 do
+          reason = String.duplicate("x", size)
+          meta = Meta.put_status(%Meta{crash_history: [%{reason: reason}]}, status)
+          save(backend, "statuses/#{status}/#{size}", meta)
+        end
+
+        expected =
+          for status <- statuses -- [:stopped_permanent],
+              size <- 1..3,
+              do: "statuses/#{status}/#{size}"
+
+        assert list_awake(backend, "statuses/") == Enum.sort(expected)
+      end
+
+      test "follows an agent that falls asleep and wakes", %{backend: backend} do
+        for {status, listed} <- [
+              running: ["naps/a"],
+              stopped_permanent: [],
+              running: ["naps/a"]
+            ] do
+          save(backend, "naps/a", Meta.put_status(%Meta{}, status))
+          assert list_awake(backend, "naps/") == listed
+        end
+      end
+
+      test "keeps a state whose metadata can't be read", %{backend: backend, store: store} do
+        durable = Wardrik.Store.scope(store, "durable")
+
+        for {meta, n} <- Enum.with_index(["not base64!", 1, nil, %{"a" => 1}]),
+            do: {:ok, _vsn} = Wardrik.Store.put(durable, "odd/#{n}", %{"meta" => meta})
+
+        {:ok, _vsn} = Wardrik.Store.put(durable, "odd/4", "text")
+        assert list_awake(backend, "odd/") == for(n <- 0..4, do: "odd/#{n}")
+      end
+
+      test "reads the index, also with a plan made for any prefix" do
+        TestRepo.checkout(fn ->
+          SQL.query!(TestRepo, "SET plan_cache_mode = force_generic_plan")
+          SQL.query!(TestRepo, "SET enable_seqscan = off")
+          Store.Ecto.awake_versions(TestRepo, "durable:plans/")
+
+          %{rows: lines} =
+            SQL.query!(
+              TestRepo,
+              "EXPLAIN EXECUTE wardrik_store_awake_versions('durable:a', 'durable:b')"
+            )
+
+          SQL.query!(TestRepo, "RESET ALL")
+          assert Enum.join(lines, "\n") =~ "Scan on wardrik_store_awake"
+        end)
+      end
+
+      defp save(backend, key, meta) do
+        stored = %StoredState{vsn: 1, state: %{}, meta: meta}
+        {:ok, _object} = Durable.put_object(backend, key, stored, [])
+      end
+
+      defp list_awake(backend, prefix) do
+        backend
+        |> Durable.list_all_objects_stream(prefix, include_objects: true)
+        |> Enum.map(& &1.key)
       end
     end
   end

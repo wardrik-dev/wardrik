@@ -47,6 +47,8 @@ defmodule Wardrik.MixProject do
       Wardrik.Store.Counter,
       Wardrik.Store.TestRepo,
       Wardrik.Store.TestMigration,
+      Wardrik.Store.TestIndexMigration,
+      Wardrik.Test.AwakeStore,
       Wardrik.Store.Test.S3Bucket,
       Wardrik.Store.Ecto.Repo.V1,
       Wardrik.OAuth.GitHub,
@@ -59,6 +61,7 @@ defmodule Wardrik.MixProject do
         support ++
           [
             Wardrik.Store.Ecto,
+            Wardrik.Store.Ecto.AwakeIndex,
             Wardrik.Store.Ecto.Migration,
             Wardrik.Store.Ecto.Repo,
             Wardrik.Store.Ecto.Repo.V1

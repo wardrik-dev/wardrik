@@ -22,6 +22,8 @@ defmodule Wardrik.Store.Adapter do
     * `c:last/3` is optional. Implement it when the adapter can find the greatest path under a
       prefix in one read, such as with an ordered index. Without it, the event log finds the end of
       a log by reading one key at a time.
+    * `c:awake_versions/2` is optional. Implement it when the adapter can list the agents that
+      aren't asleep without reading every saved agent. Without it, the store calls `c:versions/2`.
     * `c:save/3` and `c:delete_many/2` are optional. Implement them when the adapter can write or
       remove several paths at once. Without them, the store writes or removes one path at a time.
   """
@@ -66,6 +68,14 @@ defmodule Wardrik.Store.Adapter do
   @callback versions(config(), prefix :: String.t()) :: [{String.t(), Wardrik.Store.vsn()}]
 
   @doc """
+  Returns what `c:versions/2` does, but may leave out the agents that `Wardrik.Store.Durable` saved
+  as asleep. Never leaves out any other path.
+  """
+  @callback awake_versions(config(), prefix :: String.t()) :: [
+              {String.t(), Wardrik.Store.vsn()}
+            ]
+
+  @doc """
   Returns the greatest path that starts with `prefix` and has no `/` after it, or `nil`. Paths
   compare byte by byte.
 
@@ -89,6 +99,7 @@ defmodule Wardrik.Store.Adapter do
                       lookup_many: 2,
                       entries: 2,
                       versions: 2,
+                      awake_versions: 2,
                       last: 3,
                       save: 3,
                       delete_many: 2

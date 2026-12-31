@@ -7,6 +7,7 @@ if System.get_env("DATABASE_URL") do
     alias Ecto.Adapters.Postgres
     alias Ecto.Adapters.SQL
     alias Wardrik.Store
+    alias Wardrik.Store.Ecto.AwakeIndex
     alias Wardrik.Store.Ecto.Repo
 
     setup_all do
@@ -35,6 +36,29 @@ if System.get_env("DATABASE_URL") do
                )
 
       refute inspect(store) =~ url
+    end
+
+    test "lists every agent until the index is built, and builds an interrupted one again",
+         %{store: store} do
+      assert AwakeIndex.build(Repo) == :ok
+      SQL.query!(Repo, "DROP INDEX wardrik_store_awake")
+      SQL.query!(Repo, "CREATE INDEX wardrik_store_awake ON wardrik_store (vsn)")
+
+      SQL.query!(
+        Repo,
+        "UPDATE pg_index SET indisvalid = false WHERE indexrelid = to_regclass('wardrik_store_awake')"
+      )
+
+      refute AwakeIndex.built?(Repo)
+      asleep = Base.encode64(<<119, 6, "status", 119, 17, "stopped_permanent">>)
+
+      durable = Wardrik.Store.scope(store, "durable")
+      {:ok, vsn} = Wardrik.Store.put(durable, "nap/a", %{"meta" => asleep})
+
+      assert Store.Ecto.awake_versions(Repo, "durable:nap/") == [{"durable:nap/a", vsn}]
+      assert AwakeIndex.build(Repo) == :ok
+      assert AwakeIndex.built?(Repo)
+      assert Store.Ecto.awake_versions(Repo, "durable:nap/") == []
     end
 
     test "connects over TLS where the url says so" do
