@@ -148,6 +148,7 @@ export default defineConfig({
 										},
 										'build/http-api',
 										'build/ai-sdk',
+										'build/check-answers',
 										'build/listen',
 										'build/triggers',
 										'build/workflows',
