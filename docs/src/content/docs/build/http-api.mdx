@@ -163,6 +163,7 @@ reply.interrupts.each { |interrupt| puts "Approval required: #{interrupt.to_h}" 
 - The SDK example displays pending approvals. Review them with `wardrik approval`, or use the
   [approval endpoints](#approve-tool-calls) to add approval controls to your app.
 - `agent.reply` waits until the turn ends or pauses for approval, and returns the agent's answer.
+- To check an answer before a person sees it, see [Check answers](/build/check-answers/).
 - `wardrik.agents.create`, `wardrik.agents.find` and `wardrik.tokens` cover the daemon's own routes,
   such as `/v1/owners` and `/v1/tokens`.
 - In Python, `AsyncWardrik` has the same methods for `asyncio`.
