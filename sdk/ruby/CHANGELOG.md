@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.8 (2026-12-30)
+
+- No changes to the SDK. This version is released together with wardrik_protocol 0.1.31.
+
 ## 0.1.7 (2026-12-29)
 
 - No changes to the SDK. This version is released together with wardrik_protocol 0.1.30.
