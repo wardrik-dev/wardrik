@@ -59,6 +59,56 @@ jobs:
       - run: mix compile --force
       - run: mix precommit
 
+  # The tests of the packages that can keep their data in Postgres, run on Postgres. The job above
+  # runs them on the default store.
+  postgres:
+    name: ${{ matrix.package }} on Postgres
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [packages/wardrik, packages/wardrik_daemon]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      MIX_ENV: test
+      MIX_OS_CONCURRENCY_LOCK: "0"
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28.2"
+          elixir-version: "1.20.2"
+
+      - uses: actions/cache/restore@v5
+        with:
+          path: |
+            ${{ matrix.package }}/deps
+            ${{ matrix.package }}/_build
+            ${{ matrix.package }}/priv/plts
+          key: ${{ runner.os }}-${{ matrix.package }}-${{ hashFiles(format('{0}/mix.lock', matrix.package), format('{0}/mix.exs', matrix.package)) }}
+          restore-keys: ${{ runner.os }}-${{ matrix.package }}-
+
+      - run: mix deps.get
+      - run: mix compile --force
+      - run: mix test
+
   modules:
     runs-on: ubuntu-24.04
     steps:
