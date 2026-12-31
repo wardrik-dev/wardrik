@@ -61,7 +61,7 @@ defmodule WardrikCore.Subagent do
         response: nil,
         resume: nil,
         checkpoint: nil,
-        call_started: nil,
+        on_call: nil,
         on_chunk: [],
         events: nil,
         tools: [],

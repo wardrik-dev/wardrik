@@ -215,6 +215,55 @@ defmodule WardrikCore.Agent.State do
   end
 
   @doc """
+  Keeps the result of a call that the running turn finished, and adds what the call measured, so that
+  a turn lost after this doesn't run the call again.
+
+  1. A turn that saved a checkpoint keeps the result there.
+  2. A turn that a person's answer resumed has no checkpoint yet. The result replaces what the call
+     waited on. Once no call is left waiting, the turn has nothing to ask a person, so what it parked
+     with becomes its checkpoint.
+  """
+  @spec put_result(t(), String.t(), {:ok | :error, term()}, map()) :: t()
+  def put_result(%__MODULE__{checkpoint: %{} = checkpoint} = state, call_id, outcome, measured) do
+    checkpoint =
+      checkpoint
+      |> put_in([:results, call_id], outcome)
+      |> add_measured(measured)
+
+    %{state | checkpoint: checkpoint}
+  end
+
+  def put_result(%__MODULE__{parked: %{} = parked} = state, call_id, outcome, measured) do
+    {:tool_calls, results} = parked.reason
+    results = Enum.map(results, &replace_outcome(&1, call_id, outcome))
+    parked = add_measured(%{parked | reason: {:tool_calls, results}}, measured)
+
+    if Enum.any?(results, &match?({_call, {:park, _reason}}, &1)),
+      do: %{state | parked: parked},
+      else: %{state | parked: nil, checkpoint: to_checkpoint(state, parked, results)}
+  end
+
+  defp replace_outcome({%{id: id} = call, _outcome}, id, outcome), do: {call, outcome}
+  defp replace_outcome(result, _call_id, _outcome), do: result
+
+  defp add_measured(kept, measured) do
+    update_in(kept.measurements, fn measurements ->
+      Map.merge(measurements, measured, fn _key, before, amount -> before + amount end)
+    end)
+  end
+
+  defp to_checkpoint(state, parked, results) do
+    parked
+    |> Map.take([:history, :added, :metadata, :span, :measurements])
+    |> Map.merge(%{
+      calls: Enum.map(results, fn {call, _outcome} -> call end),
+      results: Map.new(results, fn {call, outcome} -> {call.id, outcome} end),
+      rounds: state.context.max_rounds,
+      private: state.context.private
+    })
+  end
+
+  @doc """
   Splits a turn's messages into `history`, how many of the messages the turn started from it still
   begins with, and `added`, the rest. A turn starts from the agent's messages and the messages in
   flight, and the agent holds them until the turn ends, so a checkpoint or a parked turn keeps only

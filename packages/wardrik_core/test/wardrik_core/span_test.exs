@@ -133,6 +133,7 @@ defmodule WardrikCore.SpanTest do
     checkpoint = %{
       messages: context.messages ++ [assistant],
       calls: Enum.map(assistant.tool_calls, &Wardrik.ToolCall.from_req_llm/1),
+      results: %{},
       rounds: 3,
       metadata: %{},
       private: %{},

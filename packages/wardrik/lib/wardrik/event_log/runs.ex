@@ -212,6 +212,8 @@ defmodule Wardrik.EventLog.Runs do
   defp step(run, "wardrik.tool_call.started", _data, _event),
     do: %{run | tool_calls: run.tool_calls + 1}
 
+  defp step(run, "wardrik.tool_call.completed", %{"replayed" => true}, _event), do: run
+
   defp step(run, "wardrik.tool_call.completed", %{"status" => "error"}, _event),
     do: %{run | tool_errors: run.tool_errors + 1}
 

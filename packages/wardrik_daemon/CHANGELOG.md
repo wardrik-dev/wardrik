@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A tool call that finished before a crash doesn't run again, and doesn't wait for a person to say whether
+  it may run again. Its `tool_call.completed` event has `"replayed": true`.
+
 ## 0.1.56 (2026-12-30)
 
 - Breaking: What a person says in a private conversation, such as a direct message, stays out of the

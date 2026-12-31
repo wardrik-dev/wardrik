@@ -15,6 +15,7 @@ defmodule WardrikCore.Turn do
   @type checkpoint :: %{
           messages: [ReqLLM.Message.t()],
           calls: [Wardrik.ToolCall.t()],
+          results: %{optional(String.t()) => {:ok | :error, term()}},
           rounds: non_neg_integer() | :infinity,
           metadata: map(),
           private: map(),
@@ -44,8 +45,10 @@ defmodule WardrikCore.Turn do
   turn's messages that the checkpoint saved.
 
   1. If the turn was lost before it ran any calls, it starts again from its first step.
-  2. If the turn was lost while its tools ran, each call may already have run. A call whose tool
-     is safe to repeat, `read_only` or `idempotent`, is repeated. Any other parks as `:in_doubt`.
+  2. If the turn was lost while its tools ran, a call whose result was saved isn't run again. Its
+     saved result is used, and the `[:tool_call, :replayed]` event says so. Any other call may already
+     have run. A call whose tool is safe to repeat, `read_only` or `idempotent`, is repeated. The
+     rest park as `:in_doubt`.
      A call whose tool isn't offered yet, such as a worker's before the worker connects again, is
      tried again as the agent's `:retries` allow.
   """
@@ -56,12 +59,27 @@ defmodule WardrikCore.Turn do
     |> Context.run(:turn, fn context -> loop(context, rounds) end)
   end
 
-  def recover(%Context{} = context, %{calls: calls, rounds: rounds} = checkpoint) do
+  def recover(%Context{} = context, %{calls: calls, results: saved, rounds: rounds} = checkpoint) do
+    {finished, unfinished} = Enum.split_with(calls, &is_map_key(saved, &1.id))
+
     context
     |> restore(checkpoint)
     |> Context.run(:turn, fn context ->
-      run_calls(context, calls, rounds, resume: InDoubt.resumes(calls))
+      Enum.each(finished, &announce_replayed(context, &1, saved[&1.id]))
+      resume = InDoubt.resumes(unfinished)
+      {ran, context} = ToolRunner.run(context, unfinished, resume: resume)
+      results = Enum.map(calls, fn call -> {call, saved[call.id]} end)
+      continue(context, replace_outcomes(results, ran), rounds)
     end)
+  end
+
+  defp announce_replayed(context, call, outcome) do
+    Event.emit(context, [:wardrik_core, :tool_call, :replayed], %{}, %{
+      agent_id: context.agent_id,
+      span: context.span,
+      call: call,
+      response: outcome
+    })
   end
 
   @doc """
@@ -74,6 +92,7 @@ defmodule WardrikCore.Turn do
     do: %{
       messages: context.messages,
       calls: calls,
+      results: %{},
       rounds: rounds,
       metadata: context.metadata,
       private: context.private,
@@ -235,11 +254,7 @@ defmodule WardrikCore.Turn do
   defp run_tools(context, calls, rounds) do
     checkpoint = checkpoint(context, calls, rounds)
     :ok = save_checkpoint(context, checkpoint)
-    run_calls(context, calls, rounds)
-  end
-
-  defp run_calls(context, calls, rounds, opts \\ []) do
-    {results, context} = ToolRunner.run(context, calls, opts)
+    {results, context} = ToolRunner.run(context, calls)
     continue(context, results, rounds)
   end
 

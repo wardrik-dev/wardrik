@@ -595,6 +595,21 @@ defmodule Wardrik.EventLog.EncoderTest do
              } = one(core([:tool_call, :retrying], Map.put(crashed, :call, call)))
     end
 
+    test "a call that a recovered run didn't run again says its result is replayed", %{step: step} do
+      call = %ToolCall{id: "c1", name: "refund", arguments: %{"usd" => 25}}
+      replayed = %{span: step, call: call, response: {:ok, "re_1"}}
+
+      assert %{
+               "type" => "wardrik.tool_call.completed",
+               "subject" => "tool_calls/c1",
+               "data" => %{
+                 "replayed" => true,
+                 "status" => "ok",
+                 "tool" => %{"name" => "refund", "call" => %{"id" => "c1", "result" => "re_1"}}
+               }
+             } = one(core([:tool_call, :replayed], replayed))
+    end
+
     test "arguments past 64 KiB keep their short fields, and say so", %{step: step} do
       call = %ToolCall{
         id: "c1",

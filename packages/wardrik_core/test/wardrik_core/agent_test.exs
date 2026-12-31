@@ -99,6 +99,24 @@ defmodule WardrikCore.AgentTest do
     end
   end
 
+  defmodule Refund do
+    @behaviour Wardrik.Capability
+
+    @impl true
+    def tools(_context, _opts) do
+      [
+        Wardrik.Tool.new!(
+          name: "refund",
+          description: "Refunds a customer",
+          run: fn _args, %{step: {:tool_call, call}} ->
+            send(WardrikCore.AgentTest, {:refunded, call.id})
+            {:ok, "refunded"}
+          end
+        )
+      ]
+    end
+  end
+
   defmodule SignIn do
     @behaviour Wardrik.Capability
 
@@ -128,6 +146,7 @@ defmodule WardrikCore.AgentTest do
       [:wardrik_core, :turn, :start],
       [:wardrik_core, :turn, :stop],
       [:wardrik_core, :turn, :checkpoint],
+      [:wardrik_core, :tool_call, :replayed],
       [:wardrik_core, :step, :stop]
     ]
 
@@ -378,6 +397,40 @@ defmodule WardrikCore.AgentTest do
              agent_state(agent)
 
     assert [:user, :assistant, :tool, :assistant] = Enum.map(messages, & &1.role)
+  end
+
+  test "an agent lost after a call finished uses the call's result and doesn't run it again" do
+    Process.register(self(), WardrikCore.AgentTest)
+    test = self()
+
+    ReqLLM
+    |> expect(:stream_text, fn _, _, _ -> {:ok, calling([call("call-a", "refund")])} end)
+    |> expect(:stream_text, fn _, _, _ ->
+      send(test, :thinking)
+      receive do: (:never -> :ok)
+    end)
+    |> expect(:stream_text, fn _, messages, _ ->
+      assert %{role: :tool, tool_call_id: "call-a"} = List.last(messages)
+      {:ok, answer("done")}
+    end)
+
+    {id, agent} = start_agent(capabilities: [Refund])
+    WardrikCore.ask(agent, "hi")
+    assert_receive {:refunded, "call-a"}
+    assert_receive :thinking
+
+    ref = Process.monitor(agent)
+    Process.exit(agent, :kill)
+    assert_receive {:DOWN, ^ref, :process, _pid, :killed}
+
+    {^id, _agent} = start_agent(agent_id: id, capabilities: [Refund])
+    assert_receive {[:turn, :start], %{agent_id: ^id, kind: :recover}}
+
+    assert_receive {[:tool_call, :replayed],
+                    %{agent_id: ^id, call: %{id: "call-a"}, response: {:ok, "refunded"}}}
+
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :ok}}
+    refute_received {:refunded, "call-a"}
   end
 
   test "gives each message an id, keeping one it was given" do

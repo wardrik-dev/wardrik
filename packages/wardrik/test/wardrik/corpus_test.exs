@@ -456,6 +456,7 @@ defmodule Wardrik.CorpusTest do
           history: 0,
           added: messages,
           calls: [%ToolCall{id: "c1", name: "books__pay", arguments: %{}}],
+          results: %{"c1" => {:ok, "paid"}},
           rounds: 24,
           metadata: %{},
           private: %{},

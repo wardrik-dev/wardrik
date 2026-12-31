@@ -8,7 +8,7 @@ sidebar:
 import { TabItem, Tabs } from "@astrojs/starlight/components";
 
 Simulate onboarding two new hires, then kill and restart Wardrik during a tool call. The agent
-carries on from the round of calls that it was running. Calls from earlier rounds don't run again. The
+carries on from the round of calls that it was running. Calls that finished don't run again. The
 interrupted call runs again with the same idempotency key. Then cancel a turn and restart again to
 check that the turn stays cancelled.
 
@@ -326,11 +326,9 @@ No calls run after the restart. Wardrik saved the cancellation, so the agent sta
 
 - Wardrik saves each round of tool calls before running it, so a restarted daemon resumes the
   turn from that round. See [Durable runs](/concepts/agents/#durable-runs).
-- Wardrik saves the results of a round when it saves the next round, or when the turn ends. Calls
-  from earlier rounds don't run again.
-- If Wardrik stops before it saves a round's results, every call in the round runs again with the same
-  idempotency key, including calls that finished.
-- If you remove `idempotent` from the tools and kill the daemon, the calls in that round need approval
+- Wardrik saves each call's result as the call finishes. A call with a saved result doesn't run again.
+- A call that was interrupted runs again with the same idempotency key.
+- If you remove `idempotent` from the tools and kill the daemon, the interrupted call needs approval
   instead of running again.
 - A cancelled turn stays cancelled after a crash.
 

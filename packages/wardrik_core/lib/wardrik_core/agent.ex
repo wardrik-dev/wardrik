@@ -96,6 +96,16 @@ defmodule WardrikCore.Agent do
 
   def handle_call({:checkpoint, _checkpoint}, _from, state), do: {:reply, :stale, state}
 
+  def handle_call(
+        {:call_finished, call_id, outcome, measured},
+        {pid, _tag},
+        %State{task: %Task{pid: pid}} = state
+      ),
+      do: {:reply, :ok, State.put_result(state, call_id, outcome, measured), sync: true}
+
+  def handle_call({:call_finished, _call_id, _outcome, _measured}, _from, state),
+    do: {:reply, :stale, state}
+
   def handle_call(:interrupt, _from, %State{state: :running} = state),
     do: {:reply, :ok, stop_running(state, :interrupted), {:continue, :maybe_run}, sync: true}
 
@@ -371,12 +381,17 @@ defmodule WardrikCore.Agent do
         checkpoint: fn checkpoint ->
           GenServer.call(agent, {:checkpoint, checkpoint}, :timer.seconds(30))
         end,
-        call_started: fn call_id ->
-          send(agent, {:call_started, call_id, self()})
-          :ok
-        end
+        on_call: &report_call(agent, &1)
     }
   end
+
+  defp report_call(agent, {:started, call_id, pid}) do
+    send(agent, {:call_started, call_id, pid})
+    :ok
+  end
+
+  defp report_call(agent, {:finished, call_id, outcome, measured}),
+    do: GenServer.call(agent, {:call_finished, call_id, outcome, measured}, :timer.seconds(30))
 
   defp start_turn(state, kind, context, started \\ %{}, fun) do
     started = Map.merge(started, %{span: context.span, kind: kind})

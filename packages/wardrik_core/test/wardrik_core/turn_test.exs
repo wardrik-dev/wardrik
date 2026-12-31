@@ -569,6 +569,7 @@ defmodule WardrikCore.TurnTest do
 
       checkpoint = %{
         calls: Enum.map(assistant.tool_calls, &Wardrik.ToolCall.from_req_llm/1),
+        results: %{},
         rounds: 3,
         metadata: %{trace: "t1"},
         private: %{},
@@ -585,6 +586,31 @@ defmodule WardrikCore.TurnTest do
                Turn.recover(context, checkpoint)
 
       assert [:user, :assistant, :tool, :assistant] = Enum.map(messages, & &1.role)
+    end
+
+    test "recover/2 uses a saved result instead of running the call again", %{context: context} do
+      context = %{context | capabilities: [{Named, "refund"}]}
+      saved = %{checkpoint(context, "refund") | results: %{"1" => {:ok, "refunded once"}}}
+
+      expect(ReqLLM, :stream_text, fn _, messages, _ ->
+        assert %{role: :tool, tool_call_id: "1", content: [%{text: "refunded once"}]} =
+                 List.last(messages)
+
+        {:ok, answer("done")}
+      end)
+
+      assert {:ok, _context} = Turn.recover(context, saved)
+    end
+
+    test "recover/2 parks only the calls without a saved result", %{context: context} do
+      context = %{context | capabilities: [{Named, "refund"}]}
+      %{calls: [call]} = checkpoint = checkpoint(context, "refund")
+      calls = [call, %{call | id: "2"}]
+      saved = %{checkpoint | calls: calls, results: %{"2" => {:ok, "refunded once"}}}
+
+      assert {:park, {:tool_calls, results}, _context} = Turn.recover(context, saved)
+
+      assert [{%{id: "1"}, {:park, :in_doubt}}, {%{id: "2"}, {:ok, "refunded once"}}] = results
     end
 
     test "recover/2 parks a call it can't safely run again", %{context: context} do
@@ -834,6 +860,7 @@ defmodule WardrikCore.TurnTest do
     %{
       messages: context.messages ++ [assistant],
       calls: Enum.map(assistant.tool_calls, &Wardrik.ToolCall.from_req_llm/1),
+      results: %{},
       rounds: 3,
       metadata: %{},
       private: %{},

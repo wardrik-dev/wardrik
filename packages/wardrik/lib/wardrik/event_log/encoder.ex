@@ -140,6 +140,12 @@ defmodule Wardrik.EventLog.Encoder do
        error_status(%{"tool" => tool(call), "replayed" => false}, describe_exit(reason))}
     ]
 
+  defp core([:tool_call, :replayed], %{metadata: %{call: call, response: response} = metadata}) do
+    replayed = %{"tool" => tool(call, response), "replayed" => true}
+    data = tool_status(replayed, response, metadata)
+    [{"tool_call.completed", "tool_calls/" <> call.id, data}]
+  end
+
   defp core([:subagent, :started], %{metadata: metadata}),
     do: [subagent("subagent.started", metadata, %{"prompt" => metadata.prompt})]
 
