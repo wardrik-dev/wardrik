@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- With Postgres, finding the agents to start again, such as those of a node that died, takes as long
+  as the deployment has agents awake. Before, it listed every saved agent every 30 seconds. A store
+  with a `:url` builds the index for this in the background when it starts. If you give the store your
+  app's `:repo`, add a migration that runs version 3 of `Wardrik.Store.Ecto.Migration`. Without it,
+  the store works as before.
+- `Wardrik.Store.Adapter` has an optional callback, `c:Wardrik.Store.Adapter.awake_versions/2`.
+
 ## 0.1.39 (2026-12-30)
 
 - Breaking: The digest of a private conversation is found only in the same person's private
@@ -23,12 +30,6 @@
   pass over a million logs could take longer than the hour between passes.
 - Wardrik starts faster with many conversations. It lists their records at once instead of reading
   each record.
-- With Postgres, finding the agents to start again, such as those of a node that died, takes as long
-  as the deployment has agents awake. Before, it listed every saved agent every 30 seconds. A store
-  with a `:url` builds the index for this in the background when it starts. If you give the store your
-  app's `:repo`, add a migration that runs version 3 of `Wardrik.Store.Ecto.Migration`. Without it,
-  the store works as before.
-- `Wardrik.Store.Adapter` has an optional callback, `c:Wardrik.Store.Adapter.awake_versions/2`.
 
 ## 0.1.38 (2026-12-29)
 
