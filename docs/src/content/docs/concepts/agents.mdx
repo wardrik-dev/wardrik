@@ -126,7 +126,10 @@ in seconds, or set it to `infinity` to keep the agent running.
 ## Durable runs
 
 Wardrik saves each round of tool calls before executing it. After a restart, or a node failure in
-a cluster, the agent resumes from the saved round. Completed calls replay their saved results.
+a cluster, the agent resumes from the saved round. Calls from earlier rounds don't run again.
+
+Wardrik saves the results of a round when it saves the next round, or when the turn ends. If Wardrik
+stops before then, every call in the round may have run, including calls that finished:
 
 - Calls that are safe to repeat run again: file reads, read-only MCP tools, and read-only or
   `idempotent` worker tools.

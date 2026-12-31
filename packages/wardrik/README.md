@@ -4,7 +4,8 @@
 
 - **Rules outside the prompt.** Wardrik checks every tool call against your policy before the call runs.
 - **Approvals.** A risky call waits until a person approves it.
-- **Recovery.** An agent carries on after a crash or a restart, and doesn't repeat finished work.
+- **Recovery.** An agent carries on after a crash or a restart. If a call may have
+  run and isn't safe to repeat, the agent asks a person first.
 - **Budgets and records.** At its spending limit, an agent asks a person before it spends more, or ends
   its turn. Every call is logged.
 

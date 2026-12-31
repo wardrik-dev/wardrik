@@ -1,15 +1,16 @@
 ---
 title: Test crash recovery and cancellation
-description: Restart Wardrik during a task to test saved results, idempotent retries, and persistent cancellation.
+description: Restart Wardrik during a task to test saved progress, idempotent retries, and persistent cancellation.
 sidebar:
   order: 8
 ---
 
 import { TabItem, Tabs } from "@astrojs/starlight/components";
 
-Simulate onboarding two new hires, then kill and restart Wardrik during a tool call. Completed
-calls return their saved results instead of running again. An interrupted call runs again with the
-same idempotency key. Then cancel a turn and restart again to check that the turn stays cancelled.
+Simulate onboarding two new hires, then kill and restart Wardrik during a tool call. The agent
+carries on from the round of calls that it was running. Calls from earlier rounds don't run again. The
+interrupted call runs again with the same idempotency key. Then cancel a turn and restart again to
+check that the turn stays cancelled.
 
 The demo tools simulate account creation, laptop orders, and email. They do not call external services.
 
@@ -105,7 +106,6 @@ const agent = wardrik.agent(process.env.AGENT!);
 
 for await (const event of agent.stream("Ana and Ben start on Monday. Please set them both up.")) {
   if (event.type === "wardrik.agent.started") console.log(`[agent] started again on ${event.data.node}`);
-  if (event.type === "wardrik.tool_call.completed" && event.data.replayed) console.log("[agent] answered from its log");
   if (event.type === "wardrik.run.completed" || event.type === "wardrik.run.cancelled") console.log(`[agent] ${event.type}`);
 }
 
@@ -168,8 +168,6 @@ async def main() -> None:
     ):
         if event["type"] == "wardrik.agent.started":
             print(f"[agent] started again on {event['data']['node']}")
-        if event["type"] == "wardrik.tool_call.completed" and event["data"].get("replayed"):
-            print("[agent] answered from its log")
         if event["type"] in ("wardrik.run.completed", "wardrik.run.cancelled"):
             print(f"[agent] {event['type']}")
 
@@ -241,7 +239,6 @@ agent = Wardrik::Client.new.agent(ENV.fetch("AGENT"))
 agent.stream("Ana and Ben start on Monday. Please set them both up.") do |event|
   case event.type
   when "wardrik.agent.started" then puts "[agent] started again on #{event.data.node}"
-  when "wardrik.tool_call.completed" then puts "[agent] answered from its log" if event.data[:replayed]
   when "wardrik.run.completed", "wardrik.run.cancelled" then puts "[agent] #{event.type}"
   end
 end
@@ -329,10 +326,11 @@ No calls run after the restart. Wardrik saved the cancellation, so the agent sta
 
 - Wardrik saves each round of tool calls before running it, so a restarted daemon resumes the
   turn from that round. See [Durable runs](/concepts/agents/#durable-runs).
-- A call with a saved result isn't run again. Its `tool_call.completed` event has
-  `"replayed": true`.
-- A call that was interrupted runs again with the same idempotency key.
-- If you remove `idempotent` from the tools and kill the daemon, the interrupted call needs approval
+- Wardrik saves the results of a round when it saves the next round, or when the turn ends. Calls
+  from earlier rounds don't run again.
+- If Wardrik stops before it saves a round's results, every call in the round runs again with the same
+  idempotency key, including calls that finished.
+- If you remove `idempotent` from the tools and kill the daemon, the calls in that round need approval
   instead of running again.
 - A cancelled turn stays cancelled after a crash.
 
