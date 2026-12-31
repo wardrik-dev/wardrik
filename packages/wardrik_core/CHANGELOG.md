@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.21 (2026-12-30)
+
 - An agent saves the result of each tool call as the call finishes, unless the tool is `read_only`. After
   a crash, the agent uses the saved results and doesn't run those calls again. Before, each call in the
   round ran again or waited for a person, even if it had finished. The new event

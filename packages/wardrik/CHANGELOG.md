@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.40 (2026-12-30)
+
 - A tool call that finished before a crash doesn't run again, and doesn't wait for a person. Its
   `tool_call.completed` event has `"replayed": true`.
 - With Postgres, finding the agents to start again, such as those of a node that died, takes as long
