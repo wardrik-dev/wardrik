@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+## 0.1.57 (2026-12-30)
+
 - A tool call that finished before a crash doesn't run again, and doesn't wait for a person to say whether
   it may run again. Its `tool_call.completed` event has `"replayed": true`.
 - If the daemon stops while an agent runs a call that a person approved, `wardrik approval ls` lists the
   call after the restart and says that the call may have run. Before, a crash left the call waiting, and
   no list showed it.
+- With Postgres, the daemon finds the agents to start again, such as those of a node that died, in a time
+  that depends on how many agents are awake. Before, the daemon listed every saved agent every 30 seconds.
+  The daemon builds a database index for this in the background when it starts. See wardrik 0.1.40.
 
 ## 0.1.56 (2026-12-30)
 
