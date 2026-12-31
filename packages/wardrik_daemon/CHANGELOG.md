@@ -8,6 +8,10 @@
   `digests/private/` in the agent's file tools, and `wardrik agent files` doesn't list them. The daemon
   moves the digests when it starts. If your instructions or scripts read a digest by its path, see
   [Upgrade and back up](https://docs.wardrik.tech/run/upgrade-and-back-up/#to-0156-digests-of-private-conversations-stay-private).
+- When a person mentions their own agent in a channel, or their agent runs on a schedule, the agent no
+  longer reads the person's private conversations. Before, its answer in the channel could show them to
+  everyone there. To have the agent use something from a private conversation, ask the agent there to
+  save it to a file.
 - `wardrik agent clear` also deletes the conversation's digest.
 - `wardrik person erase` also deletes the digests of the person's private conversations on other people's
   agents, and `wardrik person export` includes them. When the daemon starts, it deletes the digests that

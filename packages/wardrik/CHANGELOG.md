@@ -9,6 +9,9 @@
   `agent.memory_search` no longer return digests, and an agent that shares the workspace doesn't see
   them. Digests that earlier releases wrote are moved when Wardrik starts, and the digests of
   conversations that no longer exist are deleted.
+- An agent that belongs to a person reads that person's private conversations only while it works in a
+  conversation private to them. Before, its `agents/*` and `ops/*` tools also read them in a shared
+  conversation, such as a channel's thread, so its answer could show them to others.
 - `agent.clear` and `Wardrik.Operations.Lifecycle.forget_conversation/2` also delete the conversation's
   digest.
 - The main conversation and a conversation named `agent` no longer share one digest.
