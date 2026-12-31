@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.13 (2026-12-30)
+
 - The description of an agent definition's `digest` says which conversations find a digest.
 
 ## 0.1.12 (2026-12-29)

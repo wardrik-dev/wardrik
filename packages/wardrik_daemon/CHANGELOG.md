@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.56 (2026-12-30)
+
 - Breaking: What a person says in a private conversation, such as a direct message, stays out of the
   agent's conversations with other people. Before, the agent's digest of a private conversation was a
   file that all its conversations could search. Digests are now under `digests/shared/` and
@@ -18,6 +20,8 @@
   erasures by earlier releases left behind.
 - For a shared conversation that `wardrik person erase` leaves, the answer also says that its events stay
   until the retention period ends.
+- The hourly deletion of old events checks up to 500 agents' and conversations' logs in each read, and
+  the daemon starts faster with many conversations. See wardrik 0.1.39.
 
 ## 0.1.55 (2026-12-29)
 

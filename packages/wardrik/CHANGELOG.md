@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.39 (2026-12-30)
+
 - Breaking: The digest of a private conversation is found only in the same person's private
   conversations. Before, digests were files in the agent's workspace, so an agent could bring up one
   person's private conversation with another person. The agent's file tools now show digests under
