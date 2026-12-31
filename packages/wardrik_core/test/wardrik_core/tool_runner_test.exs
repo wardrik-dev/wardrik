@@ -170,6 +170,45 @@ defmodule WardrikCore.ToolRunnerTest do
       assert_receive {:retrying, %{call: %{id: "1"}, reason: %Wardrik.Tool.UnavailableError{}}}
     end
 
+    test "reports a resumed call before its tool runs, and says if it's safe to repeat", %{
+      context: context
+    } do
+      test = self()
+
+      report = fn progress ->
+        send(test, progress)
+        :ok
+      end
+
+      tool = fn name, annotations ->
+        Wardrik.Tool.new!(
+          name: name,
+          description: name,
+          run: fn _args, %{step: {:tool_call, call}} ->
+            send(test, {:ran, call.id, name})
+            {:ok, "done"}
+          end,
+          annotations: annotations
+        )
+      end
+
+      tools = [tool.("pay", []), tool.("look", read_only: true)]
+      context = %{context | tools: tools, on_call: report}
+      calls = [call("1", "pay"), call("2", "look"), call("3", "pay")]
+      resume = Map.new(["1", "2"], &{&1, %Wardrik.Resume{reason: :signed_in, input: %{}}})
+
+      assert [{_, {:ok, _}}, {_, {:ok, _}}, {_, {:ok, _}}] = run(context, calls, resume: resume)
+      {:messages, messages} = Process.info(test, :messages)
+
+      for {id, name, recovery} <- [{"1", "pay", :ask}, {"2", "look", :repeat}] do
+        reported = Enum.find_index(messages, &(&1 == {:resumed, id, recovery}))
+        ran = Enum.find_index(messages, &(&1 == {:ran, id, name}))
+        assert reported < ran
+      end
+
+      refute_received {:resumed, "3", _recovery}
+    end
+
     test "answers a resumed call whose tool is never offered", %{context: context} do
       context = %{context | retries: [attempts: 1, max_wait: 0]}
       resume = %{"1" => %Wardrik.Resume{reason: :in_doubt, input: %{}}}

@@ -215,13 +215,69 @@ defmodule WardrikCore.Agent.State do
   end
 
   @doc """
+  Makes the parked turn's checkpoint, to save before a person's answer resumes the turn. Each call
+  keeps what it waits on, so a turn lost before a call runs waits on the same answer again.
+  """
+  @spec reopen_turn(t()) :: t()
+  def reopen_turn(%__MODULE__{parked: parked} = state) do
+    batch = split_results(parked.reason)
+
+    checkpoint =
+      parked
+      |> Map.take([:history, :added, :metadata, :span, :measurements])
+      |> Map.merge(%{rounds: state.context.max_rounds, private: state.context.private})
+      |> Map.merge(batch)
+
+    %{state | checkpoint: checkpoint}
+  end
+
+  defp split_results({:tool_calls, results}),
+    do: %{
+      calls: Enum.map(results, fn {call, _outcome} -> call end),
+      results: Map.new(results, fn {call, outcome} -> {call.id, outcome} end)
+    }
+
+  defp split_results(_reason), do: %{calls: [], results: %{}}
+
+  @doc """
+  Notes that a call that waited on a person is about to run its tool, so a turn lost after this can't
+  know whether the call ran.
+
+  1. With `:repeat`, the call's tool is safe to repeat, so the lost turn runs the call again.
+  2. With `:ask`, the lost turn asks a person whether to run the call again.
+  """
+  @spec note_running(t(), String.t(), :repeat | :ask) :: t()
+  def note_running(%__MODULE__{checkpoint: %{} = checkpoint} = state, call_id, :repeat) do
+    results = Map.delete(checkpoint.results, call_id)
+    %{state | checkpoint: %{checkpoint | results: results}}
+  end
+
+  def note_running(%__MODULE__{checkpoint: %{} = checkpoint} = state, call_id, :ask) do
+    checkpoint = put_in(checkpoint.results[call_id], {:park, :in_doubt})
+    %{state | checkpoint: checkpoint}
+  end
+
+  @doc """
+  Returns what a resumed turn that stops now waits on, or `nil` if no person has to answer.
+  """
+  @spec find_reason(t()) :: term() | nil
+  def find_reason(%__MODULE__{
+        parked: %{reason: {:tool_calls, results}},
+        checkpoint: checkpoint
+      }) do
+    results =
+      Enum.map(results, fn {call, outcome} ->
+        {call, Map.get(checkpoint.results, call.id, outcome)}
+      end)
+
+    if Enum.any?(results, &match?({_call, {:park, _reason}}, &1)), do: {:tool_calls, results}
+  end
+
+  def find_reason(%__MODULE__{parked: %{reason: reason}}), do: reason
+
+  @doc """
   Keeps the result of a call that the running turn finished, and adds what the call measured, so that
   a turn lost after this doesn't run the call again.
-
-  1. A turn that saved a checkpoint keeps the result there.
-  2. A turn that a person's answer resumed has no checkpoint yet. The result replaces what the call
-     waited on. Once no call is left waiting, the turn has nothing to ask a person, so what it parked
-     with becomes its checkpoint.
   """
   @spec put_result(t(), String.t(), {:ok | :error, term()}, map()) :: t()
   def put_result(%__MODULE__{checkpoint: %{} = checkpoint} = state, call_id, outcome, measured) do
@@ -233,34 +289,10 @@ defmodule WardrikCore.Agent.State do
     %{state | checkpoint: checkpoint}
   end
 
-  def put_result(%__MODULE__{parked: %{} = parked} = state, call_id, outcome, measured) do
-    {:tool_calls, results} = parked.reason
-    results = Enum.map(results, &replace_outcome(&1, call_id, outcome))
-    parked = add_measured(%{parked | reason: {:tool_calls, results}}, measured)
-
-    if Enum.any?(results, &match?({_call, {:park, _reason}}, &1)),
-      do: %{state | parked: parked},
-      else: %{state | parked: nil, checkpoint: to_checkpoint(state, parked, results)}
-  end
-
-  defp replace_outcome({%{id: id} = call, _outcome}, id, outcome), do: {call, outcome}
-  defp replace_outcome(result, _call_id, _outcome), do: result
-
   defp add_measured(kept, measured) do
     update_in(kept.measurements, fn measurements ->
       Map.merge(measurements, measured, fn _key, before, amount -> before + amount end)
     end)
-  end
-
-  defp to_checkpoint(state, parked, results) do
-    parked
-    |> Map.take([:history, :added, :metadata, :span, :measurements])
-    |> Map.merge(%{
-      calls: Enum.map(results, fn {call, _outcome} -> call end),
-      results: Map.new(results, fn {call, outcome} -> {call.id, outcome} end),
-      rounds: state.context.max_rounds,
-      private: state.context.private
-    })
   end
 
   @doc """

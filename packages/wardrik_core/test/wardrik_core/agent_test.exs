@@ -4,6 +4,7 @@ defmodule WardrikCore.AgentTest do
 
   import WardrikCore.Test.LLM
 
+  alias Wardrik.Credentials.Authorization
   alias Wardrik.Principal
   alias WardrikCore.Test.Echo
   alias WardrikCore.Test.ParkTools
@@ -117,6 +118,47 @@ defmodule WardrikCore.AgentTest do
     end
   end
 
+  defmodule Pay do
+    @behaviour Wardrik.Capability
+
+    @impl true
+    def tools(_context, _opts) do
+      [
+        Wardrik.Tool.new!(
+          name: "pay",
+          description: "Pays until released",
+          run: fn _args, %{step: {:tool_call, call}} ->
+            send(WardrikCore.AgentTest, {:tool_running, call.id, self()})
+            receive do: (:release -> {:ok, "paid"})
+          end
+        )
+      ]
+    end
+  end
+
+  defmodule PayOnceSignedIn do
+    @behaviour Wardrik.Capability
+
+    @impl true
+    def tools(_context, _opts) do
+      [
+        Wardrik.Tool.new!(
+          name: "pay",
+          description: "Waits on a sign-in, then pays until released",
+          run: &pay/2
+        )
+      ]
+    end
+
+    defp pay(_args, %{resume: nil}),
+      do: {:park, Authorization.new("bank", "https://sign.in")}
+
+    defp pay(_args, %{step: {:tool_call, call}}) do
+      send(WardrikCore.AgentTest, {:tool_running, call.id, self()})
+      receive do: (:release -> {:ok, "paid"})
+    end
+  end
+
   defmodule SignIn do
     @behaviour Wardrik.Capability
 
@@ -127,7 +169,7 @@ defmodule WardrikCore.AgentTest do
           name: "calendar",
           description: "Waits on a sign-in",
           run: fn _args, _context ->
-            {:park, Wardrik.Credentials.Authorization.new("calendar", "https://sign.in")}
+            {:park, Authorization.new("calendar", "https://sign.in")}
           end
         )
       ]
@@ -1331,8 +1373,70 @@ defmodule WardrikCore.AgentTest do
     assert_receive {[:agent, :stop], %{agent_id: ^id}}
 
     {^id, agent} = start_agent(agent_id: id, capabilities: [Blocking], middleware: [ParkTools])
-    assert_receive {[:agent, :start], %{agent_id: ^id, state: :waiting}}
+    assert_receive {[:agent, :start], %{agent_id: ^id, state: :due}}
+    assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :recover, outcome: :park}}
     assert {:tool_calls, [{%{id: "1"}, {:park, _reason}}]} = WardrikCore.get_parked(agent)
+  end
+
+  test "an agent lost while an approved call runs says that the call may have run" do
+    Process.register(self(), WardrikCore.AgentTest)
+
+    ReqLLM
+    |> expect(:stream_text, fn _, _, _ ->
+      {:ok, calling([call("1", "pay"), call("2", "pay")])}
+    end)
+    |> expect(:stream_text, fn _, _, _ -> {:ok, answer("done")} end)
+
+    settings = [capabilities: [Pay], middleware: [ParkTools]]
+    {id, agent} = start_agent(settings)
+    WardrikCore.ask(agent, "hi")
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :park}}
+
+    assert :ok = WardrikCore.resume(agent, %{"1" => :approve})
+    assert_receive {:tool_running, "1", _tool}
+    ref = Process.monitor(agent)
+    Process.exit(agent, :kill)
+    assert_receive {:DOWN, ^ref, :process, _pid, :killed}
+
+    {^id, agent} = start_agent([agent_id: id] ++ settings)
+
+    assert_receive {[:turn, :stop],
+                    %{agent_id: ^id, kind: :recover, outcome: :park, reason: reason}}
+
+    assert {:tool_calls, [{%{id: "1"}, {:park, :in_doubt}}, {%{id: "2"}, {:park, waits}}]} =
+             reason
+
+    assert %WardrikCore.Test.NeedsApproval{} = waits
+    assert WardrikCore.get_parked(agent) == reason
+    refute_received {:tool_running, _id, _tool}
+
+    denied = %{"1" => {:deny, "It was paid."}, "2" => {:deny, "No."}}
+    assert :ok = WardrikCore.resume(agent, denied)
+    assert_receive {[:turn, :stop], %{agent_id: ^id, kind: :resume, outcome: :ok}}
+    refute_received {:tool_running, _id, _tool}
+  end
+
+  test "an agent lost while a call runs after a sign-in says that the call may have run" do
+    Process.register(self(), WardrikCore.AgentTest)
+    expect(ReqLLM, :stream_text, fn _, _, _ -> {:ok, calling([call("1", "pay")])} end)
+
+    {id, agent} = start_agent(capabilities: [PayOnceSignedIn])
+    WardrikCore.ask(agent, "hi")
+    assert_receive {[:turn, :stop], %{agent_id: ^id, outcome: :park}}
+
+    assert :ok = WardrikCore.resume(agent, %{})
+    assert_receive {:tool_running, "1", _tool}
+    ref = Process.monitor(agent)
+    Process.exit(agent, :kill)
+    assert_receive {:DOWN, ^ref, :process, _pid, :killed}
+
+    {^id, _agent} = start_agent(agent_id: id, capabilities: [PayOnceSignedIn])
+
+    assert_receive {[:turn, :stop],
+                    %{agent_id: ^id, kind: :recover, outcome: :park, reason: reason}}
+
+    assert {:tool_calls, [{%{id: "1"}, {:park, :in_doubt}}]} = reason
+    refute_received {:tool_running, _id, _tool}
   end
 
   test "an agent stopped while it waits on a person emits no turn as it stops" do

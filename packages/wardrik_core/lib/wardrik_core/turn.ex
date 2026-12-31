@@ -15,7 +15,7 @@ defmodule WardrikCore.Turn do
   @type checkpoint :: %{
           messages: [ReqLLM.Message.t()],
           calls: [Wardrik.ToolCall.t()],
-          results: %{optional(String.t()) => {:ok | :error, term()}},
+          results: %{optional(String.t()) => ToolRunner.outcome()},
           rounds: non_neg_integer() | :infinity,
           metadata: map(),
           private: map(),
@@ -48,7 +48,7 @@ defmodule WardrikCore.Turn do
   2. If the turn was lost while its tools ran, a call whose result was saved isn't run again. Its
      saved result is used, and the `[:tool_call, :replayed]` event says so. Any other call may already
      have run. A call whose tool is safe to repeat, `read_only` or `idempotent`, is repeated. The
-     rest park as `:in_doubt`.
+     rest park as `:in_doubt`. A call that was saved as waiting on a person waits again.
      A call whose tool isn't offered yet, such as a worker's before the worker connects again, is
      tried again as the agent's `:retries` allow.
   """
@@ -72,6 +72,8 @@ defmodule WardrikCore.Turn do
       continue(context, replace_outcomes(results, ran), rounds)
     end)
   end
+
+  defp announce_replayed(_context, _call, {:park, _reason}), do: :ok
 
   defp announce_replayed(context, call, outcome) do
     Event.emit(context, [:wardrik_core, :tool_call, :replayed], %{}, %{

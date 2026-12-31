@@ -75,8 +75,10 @@ defmodule WardrikCore.Agent do
   def handle_call(:expires_at, _from, state), do: {:reply, State.expires_at(state), state}
   def handle_call(:stop, _from, state), do: {:stop, :permanent, :ok, state}
 
-  def handle_call({:resume, input, metadata}, _from, %State{state: :waiting} = state),
-    do: {:reply, :ok, resume(state, input, metadata)}
+  def handle_call({:resume, input, metadata}, _from, %State{state: :waiting} = state) do
+    resume = build_resume(state, input, metadata)
+    {:reply, :ok, State.reopen_turn(state), {:continue, {:resume, resume}}, sync: true}
+  end
 
   def handle_call({:resume, input, metadata}, _from, %State{state: :running} = state) do
     if answerable?(state, input),
@@ -106,6 +108,12 @@ defmodule WardrikCore.Agent do
   def handle_call({:call_finished, _call_id, _outcome, _measured}, _from, state),
     do: {:reply, :stale, state}
 
+  def handle_call({:call_resumed, call_id, recovery}, {pid, _tag}, state) do
+    if state.calls[call_id] == pid,
+      do: {:reply, :ok, State.note_running(state, call_id, recovery), sync: true},
+      else: {:reply, :stale, state}
+  end
+
   def handle_call(:interrupt, _from, %State{state: :running} = state),
     do: {:reply, :ok, stop_running(state, :interrupted), {:continue, :maybe_run}, sync: true}
 
@@ -133,6 +141,8 @@ defmodule WardrikCore.Agent do
   def handle_continue(:maybe_run, state) do
     if State.ready?(state), do: maybe_run(state), else: {:noreply, state}
   end
+
+  def handle_continue({:resume, resume}, state), do: {:noreply, resume(state, resume)}
 
   defp maybe_run(%State{state: :due, checkpoint: checkpoint} = state) do
     messages = State.join_messages(state, checkpoint)
@@ -162,9 +172,12 @@ defmodule WardrikCore.Agent do
   defp maybe_run(%State{state: :waiting, answers: [{input, metadata} | rest]} = state) do
     state = %{state | answers: rest}
 
-    if answerable?(state, input),
-      do: {:noreply, resume(state, input, metadata), {:continue, :maybe_run}},
-      else: {:noreply, state, {:continue, :maybe_run}}
+    if answerable?(state, input) do
+      resume = build_resume(state, input, metadata)
+      {:noreply, State.reopen_turn(state), {:continue, {:resume, resume}}, sync: true}
+    else
+      {:noreply, state, {:continue, :maybe_run}}
+    end
   end
 
   defp maybe_run(%State{state: :running} = state), do: {:noreply, state}
@@ -226,9 +239,12 @@ defmodule WardrikCore.Agent do
     state = %{state | expiry: nil}
     expires_at = State.expires_at(state)
 
-    if expired?(expires_at),
-      do: {:noreply, expire(state), sync: true},
-      else: {:noreply, arm_expiry(state)}
+    if expired?(expires_at) do
+      resume = reject_expired(state)
+      {:noreply, State.reopen_turn(state), {:continue, {:resume, resume}}, sync: true}
+    else
+      {:noreply, arm_expiry(state)}
+    end
   end
 
   def handle_info({:timeout, _timer, :approval_timeout}, state), do: {:noreply, state}
@@ -256,8 +272,12 @@ defmodule WardrikCore.Agent do
     emit(state, [:agent, :stop], %{}, %{reason: reason})
   end
 
-  defp park_again(%State{state: :running, checkpoint: nil, parked: %{reason: reason}} = state),
-    do: stop_turn(state, %{outcome: :park, reason: reason})
+  defp park_again(%State{state: :running, parked: %{}} = state) do
+    case State.find_reason(state) do
+      nil -> :ok
+      reason -> stop_turn(state, %{outcome: :park, reason: reason})
+    end
+  end
 
   defp park_again(_state), do: :ok
 
@@ -288,10 +308,10 @@ defmodule WardrikCore.Agent do
   defp start(state),
     do: emit(state, [:agent, :start], %{system_time: System.system_time()}, %{state: state.state})
 
-  defp resume(state, input, metadata) do
-    parked = state.parked
-    resume = %Resume{reason: parked.reason, input: input, metadata: metadata}
+  defp build_resume(state, input, metadata),
+    do: %Resume{reason: state.parked.reason, input: input, metadata: metadata}
 
+  defp resume(%State{parked: parked} = state, %Resume{} = resume) do
     messages = State.join_messages(state, parked)
 
     context = %{
@@ -301,8 +321,10 @@ defmodule WardrikCore.Agent do
     }
 
     state
-    |> start_turn(:resume, context, %{metadata: metadata}, fn -> Turn.resume(context, resume) end)
-    |> State.note_answered(input)
+    |> start_turn(:resume, context, %{metadata: resume.metadata}, fn ->
+      Turn.resume(context, resume)
+    end)
+    |> State.note_answered(resume.input)
   end
 
   defp arm_expiry(state) do
@@ -336,11 +358,11 @@ defmodule WardrikCore.Agent do
   defp expired?(expires_at), do: not DateTime.after?(expires_at, DateTime.utc_now())
 
   # Nothing is ever approved by waiting: each call still waiting is rejected, and the turn goes on.
-  defp expire(%State{context: %{approval_timeout: ms}} = state) do
+  defp reject_expired(%State{context: %{approval_timeout: ms}} = state) do
     wait = describe_wait(ms)
     Logger.info("Agent #{state.agent_id} stopped waiting on a person after #{wait}")
     input = State.reject_waiting(state, "Nobody answered within #{wait}, so it wasn't done.")
-    resume(state, input, %{expired: true})
+    build_resume(state, input, %{expired: true})
   end
 
   defp describe_wait(ms) when rem(ms, @hour) == 0,
@@ -389,6 +411,9 @@ defmodule WardrikCore.Agent do
     send(agent, {:call_started, call_id, pid})
     :ok
   end
+
+  defp report_call(agent, {:resumed, call_id, recovery}),
+    do: :ok = GenServer.call(agent, {:call_resumed, call_id, recovery}, :timer.seconds(30))
 
   defp report_call(agent, {:finished, call_id, outcome, measured}),
     do: GenServer.call(agent, {:call_finished, call_id, outcome, measured}, :timer.seconds(30))

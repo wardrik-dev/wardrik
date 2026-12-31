@@ -55,7 +55,7 @@ defmodule WardrikCore.Agent.Stored do
       "asked" => state.asked
     }
 
-    Map.merge(core, defer(state))
+    Map.merge(core, defer(kept))
   end
 
   defp defer(%State{deferred: %{} = json}), do: Map.take(json, @deferred)
@@ -68,8 +68,7 @@ defmodule WardrikCore.Agent.Stored do
     }
   end
 
-  defp settle(%State{state: :running, checkpoint: %{}} = state), do: %{state | state: :due}
-  defp settle(%State{state: :running, parked: %{}} = state), do: %{state | state: :waiting}
+  defp settle(%State{checkpoint: %{}} = state), do: %{state | state: :due, parked: nil}
   defp settle(state), do: state
 
   @doc """
