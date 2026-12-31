@@ -143,6 +143,29 @@ place of the daemon's own:
 ERL_FLAGS="+sbwt medium +sbwtdcpu short +sbwtdio short" wardrik serve
 ```
 
+## Estimate storage
+
+In Postgres, plan for about 5 KB for each reply that calls no tools. A reply saves about 5 events,
+and each event takes about 0.9 KB with its share of the indexes and the saved conversations.
+Replies that call tools save more events, and long messages make larger ones.
+
+| Replies a day | Events kept for 30 days | Storage |
+| --- | --- | --- |
+| 10,000 | 1.6 million | about 1.4 GB |
+| 100,000 | 16 million | about 14 GB |
+| 2 million | 310 million | about 280 GB |
+
+- The numbers in the table are calculated from the measured size of
+  [a large Postgres table](#a-large-postgres-table), whose messages were short.
+- The daemon deletes events once they are older than [`retention`](/run/security/#retention), which
+  is 30 days by default. To need less storage, set a shorter `retention`.
+- `retention` doesn't delete the saved conversations. They stay until you clear or remove them, so
+  the storage they need grows with the number of conversations.
+- You don't need to partition the table. In a test of Postgres alone, one table with 400 million
+  events and 4 million conversations served over 1,000 replies a second. A table of 100 million
+  events that was split into 32 hash partitions served less than a fifth as many replies a second as
+  one table.
+
 ## Read history a page at a time
 
 An app that reads the whole timeline of a long conversation on every page view spends most of a
@@ -385,6 +408,38 @@ one more machine of the same size in the same region. Each step ran for 30 secon
 - On 6 nodes, a machine that held 496 awake agents was killed. Messages sent to the other nodes
   reached the first of those agents after 6 s, half of them within 12 s, 95% within 19 s, and all
   of them within 52 s.
+
+### A large Postgres table
+
+This test measured Postgres alone, on the host from [One node](#one-node). It replayed the SQL
+statements that daemon 0.1.55 runs for a reply that calls no tools, for conversations chosen at
+random. No daemon ran, so the test shows what the table can do and not how many replies a deployment
+of that size serves. Postgres 17.12 was limited to 4 CPUs and 16 GB, with its data on an NVMe drive.
+Autovacuum was off, so the test doesn't show the cost of cleaning up old rows. Each run lasted 25
+seconds, after 5 to 15 seconds of the same load.
+
+| | 100 million events, 1 million conversations | 400 million events, 4 million conversations |
+| --- | --- | --- |
+| Table and its primary key | 76 GB and 12 GB | 317 GB and 47 GB |
+| Replies a second, 32 at once, two runs | 1,751 and 1,607 | 1,442 and 1,063 |
+| 95th percentile of the database's time for a reply | 68 ms | 68 ms and 121 ms |
+| Replies a second, 128 at once | 1,147 | 955 |
+
+- **Agents to start again:** every 30 seconds, each node lists the agents that aren't asleep, to find
+  those of a node that died. With 4 million saved agents, 283,000 of them awake, the list took 8.4
+  seconds just after Postgres started and 0.17 seconds after that. An
+  [index](/run/storage/#in-postgres) holds only the agents that aren't asleep. Postgres built the
+  index in 292 seconds.
+- **Retention:** a check of 500,000 conversations with nothing to delete took 129 seconds. At that
+  rate, 4 million conversations take about 17 minutes. The daemon checks every hour. Deleting events
+  takes more time.
+- **Partitions:** with 100 million events, 32 hash partitions on the key served 273 and 318 replies a
+  second, 32 at once. A reply reads events by a range of keys, so Postgres has to look in every
+  partition.
+- The list of agents ran the SQL statement of commit `4dd68685`, which is newer than daemon 0.1.56.
+  Daemon 0.1.56 and earlier releases list every saved agent, which took 255 to 322 seconds with 4
+  million. The retention check ran the code of daemon 0.1.56. Earlier releases need about 4.7 hours
+  for 4 million conversations.
 
 ### How to repeat this
 
