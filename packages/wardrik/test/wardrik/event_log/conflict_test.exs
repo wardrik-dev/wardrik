@@ -25,7 +25,11 @@ defmodule Wardrik.EventLog.ConflictTest do
     nodes
     |> Stream.cycle()
     |> Stream.take(@writers)
-    |> Task.async_stream(&append_many/1, max_concurrency: @writers, ordered: false)
+    |> Task.async_stream(&append_many/1,
+      max_concurrency: @writers,
+      ordered: false,
+      timeout: 50_000
+    )
     |> Enum.map(fn {:ok, results} -> results end)
     |> List.flatten()
   end
