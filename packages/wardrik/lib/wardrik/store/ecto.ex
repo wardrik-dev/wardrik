@@ -15,7 +15,8 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
 
       * With `:repo`, create the table with `Wardrik.Store.Ecto.Migration`. A missing table logs an
         error, but your app still boots.
-      * With `:url`, it starts `Wardrik.Store.Ecto.Repo` and creates the table itself.
+      * With `:url`, it starts `Wardrik.Store.Ecto.Repo` and creates the table itself. It then builds
+        `Wardrik.Store.Ecto.AwakeIndex` in the background.
       * `?ssl=true` connects over TLS, verified against the system's certificates.
 
     Each connection prepares a statement once and runs it again by name, so Postgres doesn't plan
@@ -27,6 +28,7 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     @behaviour Wardrik.Store.Adapter
 
     alias Ecto.Adapters.SQL
+    alias Wardrik.Store.Ecto.AwakeIndex
     alias Wardrik.Store.Save
 
     require Logger
@@ -88,7 +90,8 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     def child_spec(%Own{url: url}) do
       children = [
         {Wardrik.Store.Ecto.Repo, Wardrik.Store.Ecto.Repo.options(url)},
-        %{id: :migrated, start: {Wardrik.Store.Ecto.Repo, :migrate, []}}
+        %{id: :migrated, start: {Wardrik.Store.Ecto.Repo, :migrate, []}},
+        {AwakeIndex, Wardrik.Store.Ecto.Repo}
       ]
 
       %{
@@ -232,6 +235,28 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
           [prefix, past(prefix)]
         )
 
+      for [key, vsn] <- rows, do: {key, vsn}
+    end
+
+    @doc "Reads `Wardrik.Store.Ecto.AwakeIndex` where it's built, and does what `versions/2` does where it isn't."
+    @impl Wardrik.Store.Adapter
+    def awake_versions(%Own{}, prefix), do: awake_versions(Wardrik.Store.Ecto.Repo, prefix)
+
+    def awake_versions(repo, "durable:" <> _rest = prefix) do
+      repo
+      |> AwakeIndex.built?()
+      |> read_awake(repo, prefix)
+    end
+
+    def awake_versions(repo, prefix), do: versions(repo, prefix)
+
+    defp read_awake(false, repo, prefix), do: versions(repo, prefix)
+
+    defp read_awake(true, repo, prefix) do
+      statement =
+        "SELECT key, vsn FROM #{@table} WHERE #{AwakeIndex.condition()} AND key >= $1 AND key < $2 ORDER BY key"
+
+      %{rows: rows} = query!(repo, "awake_versions", statement, [prefix, past(prefix)])
       for [key, vsn] <- rows, do: {key, vsn}
     end
 

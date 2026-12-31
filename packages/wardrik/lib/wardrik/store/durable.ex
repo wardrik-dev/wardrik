@@ -42,6 +42,11 @@ defmodule Wardrik.Store.Durable do
   discovery then reads only the states it might start, and doesn't read sleeping agents again
   until they change.
 
+  DurableServer passes `include_objects: true` only when one of its background jobs lists: discovery,
+  or the check of which nodes are alive. Neither needs sleeping agents, so that listing calls
+  `Wardrik.Store.awake_versions/2`, which leaves them out where the store can. Every other listing
+  names every saved state.
+
   ## Options
 
     * `:store` - required. The `Wardrik.Store` to keep agents in.
@@ -125,8 +130,17 @@ defmodule Wardrik.Store.Durable do
   end
 
   @impl DurableServer.StorageBackend
-  def list_all_objects_stream(store, prefix, _opts),
-    do: for({key, vsn} <- Wardrik.Store.versions(store, prefix), do: %{key: key, etag: etag(vsn)})
+  def list_all_objects_stream(store, prefix, opts) do
+    versions =
+      opts
+      |> Keyword.get(:include_objects, false)
+      |> list_versions(store, prefix)
+
+    for {key, vsn} <- versions, do: %{key: key, etag: etag(vsn)}
+  end
+
+  defp list_versions(true, store, prefix), do: Wardrik.Store.awake_versions(store, prefix)
+  defp list_versions(false, store, prefix), do: Wardrik.Store.versions(store, prefix)
 
   @impl DurableServer.StorageBackend
   def put_object(store, key, data, opts) do

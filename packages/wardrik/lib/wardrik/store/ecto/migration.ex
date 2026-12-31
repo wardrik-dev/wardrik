@@ -19,16 +19,32 @@ if Code.ensure_loaded?(Ecto.Migration) do
           end
         end
 
+        defmodule MyApp.Repo.Migrations.IndexAwakeAgents do
+          use Ecto.Migration
+
+          @disable_ddl_transaction true
+          @disable_migration_lock true
+
+          def up, do: Wardrik.Store.Ecto.Migration.up(version: 3)
+          def down, do: Wardrik.Store.Ecto.Migration.down(version: 3)
+        end
+
     Each version runs once. When a release adds a version, add a migration that runs it.
 
       * 1 - creates the table.
       * 2 - keeps values as `jsonb`. Fails where the table holds values an earlier release wrote,
         which no release since reads.
+      * 3 - builds `Wardrik.Store.Ecto.AwakeIndex`, so finding the agents to start again stays fast
+        with many saved agents. Agents can be saved while it builds. Postgres can't build an index
+        that way in a transaction, so give this version a migration of its own that sets
+        `@disable_ddl_transaction` and `@disable_migration_lock`.
     """
 
     use Ecto.Migration
 
-    @versions [1, 2]
+    alias Wardrik.Store.Ecto.AwakeIndex
+
+    @versions [1, 2, 3]
 
     @doc "Makes what `:version` changes. Raises `ArgumentError` for an unknown version."
     @spec up(keyword()) :: :ok
@@ -81,6 +97,9 @@ if Code.ensure_loaded?(Ecto.Migration) do
     defp change(2, :down) do
       alter_type("jsonb", "ALTER COLUMN value TYPE bytea USING convert_to(value::text, 'UTF8')")
     end
+
+    defp change(3, :up), do: Enum.each(AwakeIndex.list_up(), &execute/1)
+    defp change(3, :down), do: Enum.each(AwakeIndex.list_down(), &execute/1)
 
     # Alters the value column only where it has the type `from`, so a version runs once however
     # many repos run it over the table.

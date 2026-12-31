@@ -296,6 +296,26 @@ defmodule Wardrik.Store do
   end
 
   @doc """
+  Returns what `versions/2` does, but may leave out the agents that `Wardrik.Store.Durable` saved as
+  asleep. A store whose adapter implements `c:Wardrik.Store.Adapter.awake_versions/2` leaves them
+  out, so the listing stays fast however many agents sleep.
+  """
+  @spec awake_versions(t(), String.t()) :: [{key(), vsn()}]
+  def awake_versions(%__MODULE__{adapter: adapter, config: config} = store, prefix)
+      when is_binary(prefix) do
+    root = path(store, "")
+
+    if Code.ensure_loaded?(adapter) and function_exported?(adapter, :awake_versions, 2) do
+      config
+      |> adapter.awake_versions(root <> prefix)
+      |> Enum.map(fn {path, vsn} -> {String.replace_prefix(path, root, ""), vsn} end)
+      |> Enum.sort_by(&elem(&1, 0))
+    else
+      versions(store, prefix)
+    end
+  end
+
+  @doc """
   Returns the greatest of the scope's keys that starts with `prefix` and has no `/` after it, or
   `nil`. Keys compare byte by byte, so zero-padded numbers sort in order.
 

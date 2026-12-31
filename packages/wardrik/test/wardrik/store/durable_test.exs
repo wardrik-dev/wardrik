@@ -5,6 +5,7 @@ defmodule Wardrik.Store.DurableTest do
   use Wardrik.Store.DurablePagesConformance
 
   alias Wardrik.Store.Counter
+  alias Wardrik.Test.AwakeStore
 
   @moduletag :capture_log
 
@@ -27,6 +28,23 @@ defmodule Wardrik.Store.DurableTest do
     {:ok, {pid, _meta}} = DurableServer.Supervisor.start_child(__MODULE__.Servers, child)
 
     assert GenServer.call(pid, :count) == 1
+  end
+
+  test "lists without sleeping agents only for DurableServer's background jobs" do
+    store = AwakeStore.new(__MODULE__.Awake, self())
+    start_supervised!({Wardrik.Store, store}, id: :awake_store)
+    backend = {Durable, store: store}
+
+    supervisor = [name: __MODULE__.Listed, prefix: "listed/", backend: backend]
+
+    start_supervised!({DurableServer.Supervisor, [initial_discovery_delay_ms: 0] ++ supervisor})
+
+    assert_receive {:awake_versions, "durable:listed/"}, 5_000
+    assert_receive {:awake_versions, "durable:listed/__nodes/"}, 5_000
+
+    {:ok, %{state: state}} = Durable.init_backend(store: store)
+    Durable.list_all_objects_stream(state, "all/", error_handler: fn _reason -> :halt end)
+    assert_received {:versions, "durable:all/"}
   end
 
   test "tries a save the store failed again, and keeps the server", %{store: store} do
