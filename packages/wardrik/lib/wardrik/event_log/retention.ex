@@ -16,8 +16,11 @@ defmodule Wardrik.EventLog.Retention do
   @doc "Drops the events written before `cutoff` from every log in `store`."
   @spec trim(Wardrik.Store.t(), DateTime.t()) :: :ok
   def trim(store, cutoff) do
-    for log <- Log.logs(store), do: trim(store, log, cutoff)
-    :ok
+    logs = Log.logs(store)
+
+    store
+    |> Log.list_expired(logs, cutoff)
+    |> Enum.each(&trim(store, &1, cutoff))
   end
 
   @impl GenServer
