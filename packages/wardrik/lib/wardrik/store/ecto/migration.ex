@@ -51,7 +51,7 @@ if Code.ensure_loaded?(Ecto.Migration) do
     def up(opts) do
       opts
       |> version()
-      |> change(:up)
+      |> change_up()
 
       :ok
     end
@@ -61,7 +61,7 @@ if Code.ensure_loaded?(Ecto.Migration) do
     def down(opts) do
       opts
       |> version()
-      |> change(:down)
+      |> change_down()
 
       :ok
     end
@@ -75,7 +75,7 @@ if Code.ensure_loaded?(Ecto.Migration) do
           raise(ArgumentError, "Wardrik.Store.Ecto.Migration has no version #{inspect(version)}")
     end
 
-    defp change(1, :up) do
+    defp change_up(1) do
       execute("""
       CREATE TABLE IF NOT EXISTS wardrik_store (
         key text COLLATE "C" PRIMARY KEY,
@@ -85,21 +85,22 @@ if Code.ensure_loaded?(Ecto.Migration) do
       """)
     end
 
-    defp change(1, :down), do: execute("DROP TABLE IF EXISTS wardrik_store")
-
-    defp change(2, :up) do
+    defp change_up(2) do
       alter_type(
         "bytea",
         "ALTER COLUMN value TYPE jsonb USING convert_from(value, 'UTF8')::jsonb"
       )
     end
 
-    defp change(2, :down) do
+    defp change_up(3), do: Enum.each(AwakeIndex.list_up(), &execute/1)
+
+    defp change_down(1), do: execute("DROP TABLE IF EXISTS wardrik_store")
+
+    defp change_down(2) do
       alter_type("jsonb", "ALTER COLUMN value TYPE bytea USING convert_to(value::text, 'UTF8')")
     end
 
-    defp change(3, :up), do: Enum.each(AwakeIndex.list_up(), &execute/1)
-    defp change(3, :down), do: Enum.each(AwakeIndex.list_down(), &execute/1)
+    defp change_down(3), do: Enum.each(AwakeIndex.list_down(), &execute/1)
 
     # Alters the value column only where it has the type `from`, so a version runs once however
     # many repos run it over the table.
