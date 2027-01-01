@@ -5,6 +5,7 @@
 [![CI](https://github.com/wardrik-dev/wardrik/actions/workflows/ci.yml/badge.svg)](https://github.com/wardrik-dev/wardrik/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-docs.wardrik.tech-blue.svg)](https://docs.wardrik.tech)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-donate-ffdd00.svg?logo=buymeacoffee)](https://buymeacoffee.com/jonlunsford)
 
 **The open-source server for running agents. Install it once, and connect from any app.**
 
