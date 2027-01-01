@@ -55,7 +55,9 @@ defmodule Wardrik.Suggestions.Tool do
           "properties" => %{
             "operation" => %{
               "type" => "string",
-              "description" => "An operation's ID, such as agent.define or workflows.put."
+              "description" =>
+                "An operation's ID. agents.create makes a new agent, agent.define changes an " <>
+                  "agent that exists, and workflows.put saves a workflow."
             },
             "input" => %{
               "type" => "object",

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The tool `suggest` tells agents to use `agents.create` for a new agent. Before, its description named
+  only `agent.define`, which changes an agent that exists, so accepting the suggestion was refused.
+
 ## 0.1.57 (2026-12-30)
 
 - A tool call that finished before a crash doesn't run again, and doesn't wait for a person to say whether

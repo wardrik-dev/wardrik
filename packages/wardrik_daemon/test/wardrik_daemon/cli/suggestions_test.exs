@@ -77,4 +77,25 @@ defmodule WardrikDaemon.CLI.SuggestionsTest do
     assert {0, listed} = wardrik(context, ["agent", "ls"])
     assert listed =~ ~r/^morning-brief\s/m
   end
+
+  test "says that a step can't change an agent that doesn't exist, and runs nothing", context do
+    define = %{"agent" => "morning-brief", "instructions" => "Say what changed in the field."}
+
+    input = %{
+      "owner" => "acme",
+      "name" => "first-worker",
+      "title" => "A morning brief.",
+      "reason" => "No worker runs yet.",
+      "steps" => [%{"operation" => "agent.define", "input" => define}]
+    }
+
+    assert {:ok, _suggestion} = Wardrik.run(context.admin, "suggestions.put", input)
+
+    accept = %{"owner" => "acme", "name" => "first-worker"}
+    assert {:error, refused} = Wardrik.run(context.admin, "suggestions.accept", accept)
+    assert refused.type == :not_found
+    assert refused.message =~ "Step 1 (agent.define) can't run: There's no agent morning-brief."
+
+    assert {:ok, %{"status" => "open"}} = Wardrik.run(context.admin, "suggestions.get", accept)
+  end
 end
