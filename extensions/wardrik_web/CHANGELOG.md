@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.37 (2027-01-01)
+
 - When an agent asks for a secret with its tool `secret_request`, the chat shows a form where the person
   types the value. The value is saved as the person and never reaches the agent or the conversation. The
   agent gets a message that the secret is saved, and goes on with its work. See `WardrikWeb.SecretForm`.
