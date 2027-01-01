@@ -407,7 +407,7 @@ defmodule WardrikWeb.Form do
 
     ~H"""
     <details class="group" open={@open}>
-      <summary><.label label={@label} required={@required} /></summary>
+      <summary>{@label}<span :if={@required} class="req">required</span></summary>
       <div :if={@schema["description"]} class="hint">{@schema["description"]}</div>
       <.field
         :for={{name, schema} <- @schema["properties"]}

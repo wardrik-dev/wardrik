@@ -603,7 +603,7 @@ defmodule WardrikWeb.SettingsLive do
           </div>
           <Form.fields schema={@schema} params={@params} only={@common -- ["name"]} />
           <details :if={more?(@schema, @common)} class="group">
-            <summary><b>More settings</b></summary>
+            <summary>More settings</summary>
             <Form.fields schema={@schema} params={@params} except={["name" | @common]} />
           </details>
         </fieldset>

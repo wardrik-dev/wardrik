@@ -167,7 +167,7 @@ defmodule WardrikWeb.DefinitionComponent do
             models={@models}
           />
           <details class="group" open={false}>
-            <summary><b>More settings</b></summary>
+            <summary>More settings</summary>
             <Form.fields
               schema={@schema}
               params={@params}
@@ -199,7 +199,7 @@ defmodule WardrikWeb.DefinitionComponent do
               <dd class={name == "instructions" && "prose"}>{show(value)}</dd>
             <% end %>
           </dl>
-          <details style="margin-top: 14px">
+          <details class="group" style="margin: 14px 0 0">
             <summary>Full definition (JSON)</summary>
             <.json value={Map.drop(@current, ["triggers"])} />
           </details>

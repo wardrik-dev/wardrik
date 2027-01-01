@@ -156,4 +156,21 @@ defmodule WardrikWeb.FormTest do
     assert html =~ ~s(name="input[picks][]")
     assert html =~ ~s(name="input[any][value]")
   end
+
+  test "titles a panel of nested settings without a label, which would stop clicks from opening it" do
+    schema = %{
+      "type" => "object",
+      "properties" => %{
+        "secret" => %{"type" => "object", "properties" => %{"name" => %{"type" => "string"}}}
+      }
+    }
+
+    html = render_component(&Form.fields/1, schema: schema, params: %{})
+    document = LazyHTML.from_fragment(html)
+    summary = LazyHTML.query(document, "details.group > summary")
+    labels = LazyHTML.query(summary, "label")
+
+    assert LazyHTML.text(summary) =~ "secret"
+    assert Enum.empty?(labels)
+  end
 end
