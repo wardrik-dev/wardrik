@@ -538,6 +538,8 @@ textarea.prose { font-family: var(--font); font-size: 14px; min-height: 96px; }
 
 /* Rows that open to show their detail at full width */
 .rows { display: flex; flex-direction: column; gap: 6px; }
+.pager { display: flex; gap: 8px; margin-bottom: 16px; }
+.rows + .pager { margin-top: 16px; }
 details.row { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-raised); }
 details.row > summary { align-items: baseline; gap: 14px; min-width: 0; padding: 9px 14px; font-size: inherit; color: inherit; }
 details.row > summary::before { align-self: center; margin-right: -6px; }

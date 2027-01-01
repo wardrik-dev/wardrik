@@ -61,7 +61,9 @@ defmodule WardrikWeb.AuditLive do
       agent
       names={@shown_names}
     />
-    <button :if={!@done} class="btn" phx-click="more">Show older</button>
+    <div :if={!@done} class="pager">
+      <button class="btn" phx-click="more">Show older</button>
+    </div>
     """
   end
 end

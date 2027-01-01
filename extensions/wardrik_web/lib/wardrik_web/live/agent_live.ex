@@ -623,12 +623,14 @@ defmodule WardrikWeb.AgentLive do
 
   defp pager(assigns) do
     ~H"""
-    <button :if={@cursors != []} class="btn" phx-click={turn_page("page-newer", %{})}>
-      Show newer
-    </button>
-    <button :if={@older} class="btn" phx-click={turn_page("page-older", %{"cursor" => @older})}>
-      Show older
-    </button>
+    <div :if={@cursors != [] or @older} class="pager">
+      <button :if={@cursors != []} class="btn" phx-click={turn_page("page-newer", %{})}>
+        Show newer
+      </button>
+      <button :if={@older} class="btn" phx-click={turn_page("page-older", %{"cursor" => @older})}>
+        Show older
+      </button>
+    </div>
     """
   end
 
