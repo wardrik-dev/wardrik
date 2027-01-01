@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.41 (2027-01-01)
+
 - The tool `suggest` tells agents to use `agents.create` for a new agent. Before, its description named
   only `agent.define`, which changes an agent that exists, so accepting the suggestion was refused.
 - A store on disk gives back the space that deleted data leaves in its files. Every five minutes, each

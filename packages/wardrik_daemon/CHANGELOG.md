@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.58 (2027-01-01)
+
 - `secret_request` also answers the `secret` that it asks for, with its name, purpose and owner, so the
   dashboard's chat shows a form where the person saves the value. The page and the command stay in the
   answer for people who write from a chat app or a terminal.
@@ -10,6 +12,8 @@
 - A store on disk gives back the space that deleted data leaves in its files. Every five minutes, each
   node shrinks the files where more than a quarter, and more than 16 MB, is free. Before, the files never
   shrank, so a small disk could fill up with free space.
+- On the dashboard, an agent's lists and the audit move between pages of 100 entries, the Nodes page shows
+  small disks, and a click anywhere on a panel's title opens the panel. See wardrik_web 0.1.37.
 
 ## 0.1.57 (2026-12-30)
 
