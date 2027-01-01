@@ -287,6 +287,7 @@ defmodule Wardrik.OperationsTest do
 
     start_agent(wardrik, "acme/triage", capabilities: [{Wardrik.Test.Blocking, self()}])
     until("wardrik.agent.started")
+    until("wardrik.run.interrupted")
     run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Still there?"})
 
     assert %{"interrupts" => [%{"interrupt" => %{"id" => "call_1"}}]} =
