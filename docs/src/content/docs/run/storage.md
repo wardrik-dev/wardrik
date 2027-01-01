@@ -23,6 +23,8 @@ one configured storage backend.
   [Size a machine](/run/size-a-machine/#clusters) for how this was measured.
 - Give each node a fast disk with room for several times its data. The store limits its write-ahead
   logs, so a disk that is slower than the writes slows the replies down.
+- Every five minutes, each node gives the disk back the space that deleted data leaves in the store's
+  files. A node shrinks a file when more than a quarter of it, and more than 16 MB, is free.
 
 ## In Postgres
 

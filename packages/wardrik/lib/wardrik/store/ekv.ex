@@ -23,9 +23,11 @@ defmodule Wardrik.Store.EKV do
 
   alias Wardrik.Store.EKV.Checkpointer
   alias Wardrik.Store.EKV.Shards
+  alias Wardrik.Store.EKV.Vacuum
 
   @root "wardrik_store/"
   @wal_size_limit 64 * 1024 * 1024
+  @free_size_limit 16 * 1024 * 1024
 
   @doc """
   Builds a store. Starts nothing.
@@ -50,15 +52,21 @@ defmodule Wardrik.Store.EKV do
 
   @impl Wardrik.Store.Adapter
   def child_spec(%{name: name, options: options}) do
+    data_dir = Keyword.fetch!(options, :data_dir)
+
     checkpointer = %Checkpointer{
-      data_dir: Keyword.fetch!(options, :data_dir),
+      data_dir: data_dir,
       limit: Keyword.get(options, :wal_size_limit, @wal_size_limit)
     }
 
+    vacuum = %Vacuum{data_dir: data_dir, limit: @free_size_limit}
+
     ekv = Supervisor.child_spec({EKV, options}, start: {__MODULE__, :start_link, [options]})
     checkpointers = supervise(Checkpointer, [{Checkpointer, checkpointer}], [])
+    vacuums = supervise(Vacuum, [{Vacuum, vacuum}], [])
+    children = [{Shards, options}, ekv, checkpointers, vacuums]
 
-    supervise(name, [{Shards, options}, ekv, checkpointers], name: Module.concat(name, Disk))
+    supervise(name, children, name: Module.concat(name, Disk))
   end
 
   @doc false
