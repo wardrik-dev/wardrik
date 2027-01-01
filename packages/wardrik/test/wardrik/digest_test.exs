@@ -87,7 +87,7 @@ defmodule Wardrik.DigestTest do
 
   # Asks the sleeping agent, and waits for it to sleep again.
   defp ask(%{scope: scope} = cx, text) do
-    run!(scope, "agent.ask", %{"agent" => @agent, "content" => text})
+    ask!(scope, %{"agent" => @agent, "content" => text})
     until("wardrik.run.completed")
     asleep(cx)
   end
@@ -164,7 +164,8 @@ defmodule Wardrik.DigestTest do
 
   defp start(scope, id, input \\ %{}) do
     asked = Map.merge(%{"agent" => @agent, "conversation" => id, "content" => "Hi."}, input)
-    run!(scope, "agent.ask", asked)
+    ask!(scope, asked)
+    until("wardrik.run.completed")
 
     assert_receive {Wardrik.EventLog, {@agent, ^id}, %{"type" => "wardrik.agent.stopped"}},
                    5_000

@@ -761,11 +761,8 @@ defmodule Wardrik.DefinitionsTest do
       answers([answer("Hello.")])
       define(scope, "acme/triage", %{"model" => @model})
 
-      run!(scope, "agent.ask", %{
-        "agent" => "acme/triage",
-        "conversation" => "C1",
-        "content" => "Hi"
-      })
+      ask!(scope, %{"agent" => "acme/triage", "conversation" => "C1", "content" => "Hi"})
+      until("wardrik.run.completed")
 
       assert_receive {Wardrik.EventLog, {"acme/triage", "C1"},
                       %{"type" => "wardrik.agent.stopped"}}
