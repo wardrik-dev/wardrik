@@ -59,7 +59,7 @@ defmodule WardrikWeb.NewAgentLive do
         <NewAgent.fields owners={@owners} params={@named} />
         <Form.fields schema={@schema} params={@params} only={@common} models={@choices} />
         <details class="group">
-          <summary><b>More settings</b></summary>
+          <summary>More settings</summary>
           <Form.fields
             schema={@schema}
             params={@params}

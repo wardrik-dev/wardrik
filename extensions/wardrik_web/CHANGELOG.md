@@ -16,6 +16,10 @@
   the last five minutes has axes, and a table of its points.
 - A chart in an agent's answer no longer fails when a series has one point, or points less than 4 ms
   apart. A chart that covers ten minutes or less shows seconds on its time axis.
+- A click anywhere on the title row of a panel that folds in a form opens the panel. In panels for nested
+  settings, only the arrow opened the panel. The titles of all these panels have the same weight.
+- The message box on the Chat page sits at the bottom of the window. There was an empty strip below the box.
+- The label of an idle agent is grey. The label was green, which also marks a run that completed.
 
 ## 0.1.36 (2026-12-29)
 
