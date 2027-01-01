@@ -104,8 +104,9 @@ tools: [web_search, files, github/*, agents/*]
 - In `self/*`, `agents/*`, `ops/` and `settings`, reads have no default approval requirement.
   Changes need approval unless explicitly allowed. Policy rules still apply to both.
 - Each of these tools acts with the agent's own [bindings](/run/orgs/#roles-and-bindings).
-- `secret_request` never sees a secret's value. It returns the dashboard page and the command
-  a person uses to seal the secret.
+- `secret_request` never sees a secret's value. The dashboard's chat shows the person a form for
+  the value, and the agent gets a message once the person saves it. The tool also returns the
+  dashboard page and the command that seal the secret, for people who write from somewhere else.
 - A created agent inherits the policy of the agent that created it.
 
 ## workspace

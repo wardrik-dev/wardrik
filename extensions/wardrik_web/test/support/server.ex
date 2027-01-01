@@ -339,6 +339,21 @@ defmodule WardrikWeb.Test.Server do
   defp reply("agent.read", _input),
     do: {:error, Wardrik.Error.new(:not_found, "There's no such agent.")}
 
+  defp reply("agent.timeline", %{"conversation" => "secret " <> owner}) do
+    secret = %{"name" => "DEVTO_API_KEY", "purpose" => "api_key", "owner" => owner}
+
+    step = %{
+      "type" => "tool",
+      "name" => "secret_request",
+      "status" => "ok",
+      "arguments" => Map.delete(secret, "owner"),
+      "result" => %{"secret" => secret, "url" => "https://example.com/web/secrets"}
+    }
+
+    run = %{"id" => "r1", "kind" => "run", "status" => "completed", "steps" => [step]}
+    {:ok, %{"items" => [run], "more" => false}}
+  end
+
   defp reply("agent.timeline", %{"conversation" => "sign-in" <> _person}),
     do:
       {:ok,
@@ -695,6 +710,9 @@ defmodule WardrikWeb.Test.Server do
     {:ok, Map.put(entry, "agents", [])}
   end
 
+  defp reply("secrets.put", %{"value" => "refused"}),
+    do: {:error, Wardrik.Error.new(:forbidden, "You can't save secrets of acme.")}
+
   defp reply("secrets.put", _input), do: {:ok, nil}
 
   defp reply("workflows.list", %{"owner" => "deployment"}) do
@@ -815,6 +833,9 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("secrets.list", %{"owner" => "acme"}),
     do: {:ok, %{"secrets" => [%{"name" => "GITHUB_TOKEN", "purpose" => "api_key"}]}}
+
+  defp reply("secrets.list", %{"owner" => "sealed"}),
+    do: {:ok, %{"secrets" => [%{"name" => "DEVTO_API_KEY", "purpose" => "api_key"}]}}
 
   defp reply("secrets.list", _input), do: {:ok, %{"secrets" => []}}
 

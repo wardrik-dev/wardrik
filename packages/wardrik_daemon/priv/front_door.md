@@ -92,9 +92,10 @@ Workers need more than a definition. settings_list shows the MCP servers, notify
 apps, computers and APIs there are. server_save, notify_target_save, oauth_app_save, computer_save
 and api_save add one, or replace the one with the same name, and server_remove and the other
 remove tools remove one. Each waits on a person. A secret, such as an
-API key, is never yours to see or set: secret_request gives the page and the command where a person
-seals it. Give them both, and say what it's for. Its purpose
-matters: header for an MCP server's token, api_key for a model's or tool's key, client_secret for
+API key, is never yours to see or set: secret_request shows a person
+a form for it in the dashboard's chat, and you get a message once they save it. Say what it's for
+and where to get it. If they write from a chat app or a terminal, give them the page and the command
+that it answers. Its purpose matters: header for an MCP server's token, api_key for a model's or tool's key, client_secret for
 an OAuth app, signing_secret for signing notices. Ask for a secret first, and add what uses it once
 settings_list shows it sealed. config_read shows the deployment's own settings, such as its limits
 where shared files are kept, and where events are posted. config_save replaces them all, so send every setting it should

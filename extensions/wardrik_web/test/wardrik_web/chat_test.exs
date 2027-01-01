@@ -322,6 +322,66 @@ defmodule WardrikWeb.ChatTest do
     assert has_element?(other, ".ask.sign-in", "Only the person that the agent works for")
   end
 
+  test "saves a secret that the agent asks for, and tells the agent without the value", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage?conversation=secret%20acme")
+
+    assert has_element?(view, ".ask.secret .why", "Save DEVTO_API_KEY")
+    assert has_element?(view, ".ask.secret .sub", "The value is sealed in the vault.")
+    assert has_element?(view, ".ask.secret .sub", "Agents that work for other people")
+    assert has_element?(view, ~s(.ask.secret input[type="password"]))
+
+    view
+    |> form(".ask.secret form", %{"password" => "refused"})
+    |> render_submit()
+
+    render_async(view)
+    assert has_element?(view, ~s(.ask.secret [role="alert"]), "You can't save secrets of acme.")
+
+    view
+    |> form(".ask.secret form", %{"password" => " s3cret-value "})
+    |> render_submit()
+
+    render_async(view)
+
+    assert last("secrets.put") == %{
+             "name" => "DEVTO_API_KEY",
+             "purpose" => "api_key",
+             "owner" => "acme",
+             "value" => "s3cret-value"
+           }
+
+    render_async(view)
+    refute render(view) =~ "s3cret-value"
+
+    asked = last("agent.ask")
+    assert %{"name" => "secret_saved", "userMessage" => "Saved DEVTO_API_KEY."} = asked["action"]
+    refute inspect(asked) =~ "s3cret-value"
+
+    {:ok, own, _html} = live(conn, "/ops/chat/triage?conversation=secret%20acme/@ana")
+    refute has_element?(own, ".ask.secret.saved")
+    assert has_element?(own, ".ask.secret .sub", "Only the agents of one person")
+  end
+
+  test "says that a secret the agent asked for is saved, and replaces the value", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/chat/triage?conversation=secret%20sealed")
+
+    assert has_element?(
+             view,
+             ".ask.secret.saved",
+             "DEVTO_API_KEY is saved and sealed in the vault"
+           )
+
+    refute has_element?(view, ".ask.secret input")
+
+    view
+    |> element(".ask.secret button", "Replace")
+    |> render_click()
+
+    assert has_element?(view, ~s{.ask.secret:not(.saved) input[type="password"]})
+  end
+
   test "keeps the older items it shows while the newest page moves on" do
     [m1, r1, m2, r2, m3] =
       for id <- ~w(m1 r1 m2 r2 m3), do: %{"id" => id, "kind" => "user", "text" => id}

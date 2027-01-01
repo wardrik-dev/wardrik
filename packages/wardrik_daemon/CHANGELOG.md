@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `secret_request` also answers the `secret` that it asks for, with its name, purpose and owner, so the
+  dashboard's chat shows a form where the person saves the value. The page and the command stay in the
+  answer for people who write from a chat app or a terminal.
 - The tool `suggest` tells agents to use `agents.create` for a new agent. Before, its description named
   only `agent.define`, which changes an agent that exists, so accepting the suggestion was refused.
 
