@@ -121,7 +121,26 @@ defmodule Wardrik.Test.Wardrik do
 
   @doc "Runs `id`, and checks what it answers against the operation's output schema."
   def run!(scope, id, input) do
-    assert {:ok, output} = Wardrik.run(scope, id, input)
+    scope
+    |> Wardrik.run(id, input)
+    |> check_output(id)
+  end
+
+  @doc """
+  Asks an agent that sleeps soon after it wakes. An agent can fall asleep before it takes the message.
+  The message is then sent again with the same id, as the error says to.
+  """
+  def ask!(scope, input) do
+    input = Map.put_new_lazy(input, "id", fn -> "msg_#{System.unique_integer([:positive])}" end)
+
+    case Wardrik.run(scope, "agent.ask", input) do
+      {:error, %Wardrik.Error{type: :unavailable}} -> ask!(scope, input)
+      result -> check_output(result, "agent.ask")
+    end
+  end
+
+  defp check_output(result, id) do
+    assert {:ok, output} = result
 
     case WardrikProtocol.operation(id).output do
       nil ->
