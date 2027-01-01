@@ -4,6 +4,7 @@ defmodule Wardrik.Store.EKVTest do
   use Wardrik.Store.DurablePagesConformance
 
   alias Wardrik.Store.EKV.Checkpointer
+  alias Wardrik.Store.EKV.Vacuum
 
   setup_all do
     dir =
@@ -83,15 +84,76 @@ defmodule Wardrik.Store.EKVTest do
     Process.exit(checkpointers, :kill)
     assert_receive {:DOWN, ^ref, :process, ^checkpointers, :killed}
 
-    restarted = find_restarted(disk, checkpointers)
+    restarted = find_restarted(disk, Checkpointer, checkpointers)
     assert find_child(disk, EKV) == ekv
     assert is_pid(find_child(restarted, Checkpointer))
   end
 
-  defp find_restarted(supervisor, stopped) do
-    case find_child(supervisor, Checkpointer) do
+  test "gives the disk back the space of deleted data while writes go on" do
+    dir = Path.join(System.tmp_dir!(), "wardrik_ekv_vacuum_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    path = Path.join(dir, "shard_0.db")
+    {:ok, writer} = EKV.Sqlite3.open(path)
+    :ok = EKV.Sqlite3.execute(writer, "PRAGMA auto_vacuum=INCREMENTAL")
+    write_log(writer, 400)
+    :ok = EKV.Sqlite3.execute(writer, "DELETE FROM kept WHERE rowid % 40 != 0")
+    {:ok, _copied} = EKV.Sqlite3.fetch_all(writer, "PRAGMA wal_checkpoint(TRUNCATE)", [])
+    before = File.stat!(path).size
+
+    assert :ok = Vacuum.shrink_files(%Vacuum{data_dir: dir, limit: 100_000_000})
+    assert File.stat!(path).size == before
+
+    shrink = Task.async(fn -> Vacuum.shrink_files(%Vacuum{data_dir: dir, limit: 1_000_000}) end)
+    for _n <- 1..20, do: :ok = EKV.Sqlite3.execute(writer, "INSERT INTO kept VALUES ('new')")
+    assert :ok = Task.await(shrink, 30_000)
+
+    {:ok, _copied} = EKV.Sqlite3.fetch_all(writer, "PRAGMA wal_checkpoint(TRUNCATE)", [])
+    assert File.stat!(path).size < div(before, 10)
+    assert {:ok, [[30]]} = EKV.Sqlite3.fetch_all(writer, "SELECT count(*) FROM kept", [])
+    assert {:ok, [["ok"]]} = EKV.Sqlite3.fetch_all(writer, "PRAGMA integrity_check", [])
+  end
+
+  test "leaves a database without incremental vacuum as it is" do
+    dir = Path.join(System.tmp_dir!(), "wardrik_ekv_full_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    path = Path.join(dir, "shard_0.db")
+    {:ok, writer} = EKV.Sqlite3.open(path)
+    write_log(writer, 40)
+    :ok = EKV.Sqlite3.execute(writer, "DELETE FROM kept")
+    {:ok, _copied} = EKV.Sqlite3.fetch_all(writer, "PRAGMA wal_checkpoint(TRUNCATE)", [])
+    before = File.stat!(path).size
+
+    assert :ok = Vacuum.shrink_files(%Vacuum{data_dir: dir, limit: 100_000})
+    assert File.stat!(path).size == before
+  end
+
+  test "keeps the store running when its vacuum crashes once, and then four times" do
+    disk = Module.concat(:wardrik_store_test, Disk)
+    ekv = find_child(disk, EKV)
+    vacuums = find_child(disk, Vacuum)
+    kill_child(vacuums)
+    assert find_child(disk, Vacuum) == vacuums
+
+    ref = Process.monitor(vacuums)
+    for _crash <- 1..3, do: kill_child(vacuums)
+    assert_receive {:DOWN, ^ref, :process, ^vacuums, :shutdown}
+    assert is_pid(find_restarted(disk, Vacuum, vacuums))
+    assert find_child(disk, EKV) == ekv
+  end
+
+  defp kill_child(supervisor) do
+    pid = find_child(supervisor, Vacuum)
+    ref = Process.monitor(pid)
+    Process.exit(pid, :kill)
+    assert_receive {:DOWN, ^ref, :process, ^pid, :killed}
+  end
+
+  defp find_restarted(supervisor, id, stopped) do
+    case find_child(supervisor, id) do
       pid when is_pid(pid) and pid != stopped -> pid
-      _stopped -> find_restarted(supervisor, stopped)
+      _stopped -> find_restarted(supervisor, id, stopped)
     end
   end
 

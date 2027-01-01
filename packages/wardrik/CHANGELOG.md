@@ -4,6 +4,9 @@
 
 - The tool `suggest` tells agents to use `agents.create` for a new agent. Before, its description named
   only `agent.define`, which changes an agent that exists, so accepting the suggestion was refused.
+- A store on disk gives back the space that deleted data leaves in its files. Every five minutes, each
+  node shrinks the files where more than a quarter, and more than 16 MB, is free. Before, the files never
+  shrank, so a small disk could fill up with free space. See `Wardrik.Store.EKV.Vacuum`.
 
 ## 0.1.40 (2026-12-30)
 
