@@ -4,6 +4,8 @@ defmodule WardrikWeb.AuditLive do
 
   import WardrikWeb.Components
 
+  alias WardrikWeb.Pager
+
   @page 100
 
   @impl true
@@ -13,15 +15,22 @@ defmodule WardrikWeb.AuditLive do
        socket
        |> stream_configure(:events, dom_id: &event_dom_id/1)
        |> stream(:events, [])
-       |> assign(page_title: "Audit", next: nil, done: false, error: nil, shown_names: %{})
-       |> more()}
+       |> assign(page_title: "Audit", cursors: [], older: nil, error: nil, shown_names: %{})
+       |> load()}
 
   @impl true
-  def handle_event("more", _params, socket), do: {:noreply, more(socket)}
+  def handle_event("page-" <> _turn = event, params, socket) do
+    socket =
+      socket
+      |> update(:cursors, &Pager.turn(&1, event, params))
+      |> load()
 
-  defp more(socket) do
+    {:noreply, socket}
+  end
+
+  defp load(socket) do
     newest = %{"limit" => @page, "order" => "newest"}
-    input = continue(newest, socket.assigns.next)
+    input = put_before(newest, socket.assigns.cursors)
 
     case Wardrik.Scope.run(socket.assigns.scope, "audit.list", input) do
       {:ok, %{"events" => events} = page} ->
@@ -29,17 +38,17 @@ defmodule WardrikWeb.AuditLive do
         names = socket.assigns.names.(ids)
 
         socket
-        |> stream(:events, events)
-        |> assign(shown_names: names)
-        |> assign(next: page["next"], done: length(events) < @page)
+        |> stream(:events, events, reset: true)
+        |> assign(shown_names: names, error: nil)
+        |> assign(:older, if(length(events) == @page, do: page["next"]))
 
       {:error, error} ->
         assign(socket, error: error.message)
     end
   end
 
-  defp continue(input, nil), do: input
-  defp continue(input, next), do: Map.put(input, "ending_before", next)
+  defp put_before(input, []), do: input
+  defp put_before(input, [cursor | _newer]), do: Map.put(input, "ending_before", cursor)
 
   defp list_ids(events) do
     events
@@ -61,7 +70,7 @@ defmodule WardrikWeb.AuditLive do
       agent
       names={@shown_names}
     />
-    <button :if={!@done} class="btn" phx-click="more">Show older</button>
+    <Pager.pager list="events" older={@older} cursors={@cursors} />
     """
   end
 end

@@ -8,11 +8,14 @@ defmodule WardrikWeb.AgentLive do
   alias WardrikWeb.Dashboard
   alias WardrikWeb.Follow
   alias WardrikWeb.Now
+  alias WardrikWeb.Pager
   alias WardrikWeb.Timeline
   alias WardrikWeb.WaitingCall
 
   @in_runs ~w(wardrik.run. wardrik.tool_call. wardrik.step. wardrik.message.started
               wardrik.message.completed wardrik.message.retrying)
+
+  @page 100
 
   @impl true
   def mount(%{"agent" => agent}, _session, socket) do
@@ -28,7 +31,7 @@ defmodule WardrikWeb.AgentLive do
       )
       |> assign(tab: nil, file: nil, read: nil, now: nil, followed_input: nil)
       |> assign(data: nil, error: nil, shown_names: %{})
-      |> assign(run_id: nil, run: nil, trigger: nil)
+      |> assign(run_id: nil, run: nil, trigger: nil, listed: nil, cursors: [])
       |> Timeline.init()
       |> assign(runtime: nil, runtime_at: nil, work: nil)
       |> assign(:nodes, nodes(socket.assigns.scope))
@@ -50,11 +53,15 @@ defmodule WardrikWeb.AgentLive do
     socket =
       socket
       |> assign(tab: tab, file: params["file"], run_id: params["run"], trigger: params["trigger"])
+      |> open_list({socket.assigns.conversation, tab, params["trigger"]})
       |> Timeline.forget_shown()
       |> load()
 
     {:noreply, follow(socket)}
   end
+
+  defp open_list(%{assigns: %{listed: list}} = socket, list), do: socket
+  defp open_list(socket, list), do: assign(socket, listed: list, cursors: [])
 
   defp open_conversation(%{assigns: %{agent: agent}} = socket, conversation) do
     input =
@@ -79,6 +86,15 @@ defmodule WardrikWeb.AgentLive do
   @impl true
   def handle_event(event, params, socket) when event in ~w(ask approve deny older),
     do: {:noreply, Timeline.handle_event(event, params, socket)}
+
+  def handle_event("page-" <> _turn = event, params, socket) do
+    socket =
+      socket
+      |> update(:cursors, &Pager.turn(&1, event, params))
+      |> load()
+
+    {:noreply, socket}
+  end
 
   def handle_event("decide", params, socket) do
     socket =
@@ -147,7 +163,7 @@ defmodule WardrikWeb.AgentLive do
 
     with {:ok, read} <- Wardrik.Scope.run(scope, "agent.read", socket.assigns.input),
          {:ok, now} <- Now.read(scope, read, socket.assigns.input),
-         {:ok, data} <- tab(scope, socket.assigns.tab, input) do
+         {:ok, data} <- read_tab(socket.assigns, input) do
       socket
       |> assign(read: read, now: now, error: nil)
       |> put_data(data)
@@ -233,6 +249,45 @@ defmodule WardrikWeb.AgentLive do
 
   defp work(_assigns, _runtime, _now), do: nil
 
+  defp read_tab(%{tab: "events", scope: scope, cursors: cursors}, input),
+    do: Now.list_events(scope, input, cursors)
+
+  defp read_tab(%{tab: "runs", scope: scope, cursors: cursors}, input) do
+    with {:ok, %{"runs" => runs} = data} <- tab(scope, "runs", input) do
+      {page, older} = take_runs(runs, cursors)
+      {:ok, Map.merge(data, %{"page" => page, "older" => older})}
+    end
+  end
+
+  defp read_tab(%{tab: "conversations", scope: scope, cursors: cursors}, %{"agent" => agent}) do
+    input = put_after(%{"agent" => agent, "limit" => @page}, cursors)
+
+    with {:ok, data} <- Wardrik.Scope.run(scope, "conversations.list", input),
+         do: {:ok, Map.put(data, "older", data["next"])}
+  end
+
+  defp read_tab(%{tab: tab, scope: scope}, input), do: tab(scope, tab, input)
+
+  defp put_after(input, []), do: input
+  defp put_after(input, [cursor | _newer]), do: Map.put(input, "after", cursor)
+
+  defp take_runs(runs, cursors) do
+    {page, rest} =
+      runs
+      |> skip_runs(cursors)
+      |> Enum.split(@page)
+
+    {page, if(rest != [], do: List.last(page)["id"])}
+  end
+
+  defp skip_runs(runs, []), do: runs
+
+  defp skip_runs(runs, [last | _newer]) do
+    runs
+    |> Enum.drop_while(&(&1["id"] != last))
+    |> Enum.drop(1)
+  end
+
   defp tab(scope, "timeline", input),
     do: Wardrik.Scope.run(scope, "agent.timeline", Timeline.limit_to_page(input))
 
@@ -241,9 +296,6 @@ defmodule WardrikWeb.AgentLive do
 
   defp tab(scope, "runs", input),
     do: Wardrik.Scope.run(scope, "agent.runs", Map.put(input, "all_conversations", true))
-
-  defp tab(scope, "conversations", %{"agent" => agent}),
-    do: Wardrik.Scope.run(scope, "conversations.list", %{"agent" => agent, "limit" => 500})
 
   defp tab(scope, "calls", input), do: Wardrik.Scope.run(scope, "agent.calls", input)
 
@@ -256,8 +308,6 @@ defmodule WardrikWeb.AgentLive do
   # These tabs' components load what they show themselves.
   defp tab(_scope, tab, _input) when tab in ["definition", "files", "knowledge", "triggers"],
     do: {:ok, nil}
-
-  defp tab(scope, "events", input), do: Now.list_events(scope, input)
 
   defp tab(scope, "access", input),
     do: Wardrik.Scope.run(scope, "agent.resolved", Map.take(input, ["agent"]))
@@ -406,6 +456,9 @@ defmodule WardrikWeb.AgentLive do
           :if={@tab == "runs" && @data}
           timezone={@timezone}
           runs={@data["runs"]}
+          page={@data["page"]}
+          older={@data["older"]}
+          cursors={@cursors}
           totals={@data["totals"]}
           run={@run}
           run_id={@run_id}
@@ -419,6 +472,8 @@ defmodule WardrikWeb.AgentLive do
         <.conversations
           :if={@tab == "conversations" && @data}
           conversations={@data["conversations"]}
+          older={@data["older"]}
+          cursors={@cursors}
           path={&conversation_path(@dashboard, @agent, &1, &2)}
         />
         <div :if={@tab == "waiting" && @data} class="waiting-calls">
@@ -467,13 +522,15 @@ defmodule WardrikWeb.AgentLive do
           open={&run_path(@dashboard, @agent, &1, nil)}
           started_by={&trigger_path(@dashboard, @agent, &1)}
         />
-        <.events
-          :if={@tab == "events" && @data}
-          timezone={@timezone}
-          events={@data["events"]}
-          open={&event_run_path(@dashboard, @agent, &1)}
-          converse={!@conversation && (&conversation_path(@dashboard, @agent, &1, nil))}
-        />
+        <div :if={@tab == "events" && @data} id="agent-page">
+          <.events
+            timezone={@timezone}
+            events={@data["events"]}
+            open={&event_run_path(@dashboard, @agent, &1)}
+            converse={!@conversation && (&conversation_path(@dashboard, @agent, &1, nil))}
+          />
+          <Pager.pager list="agent-page" older={@data["older"]} cursors={@cursors} />
+        </div>
         <.access
           :if={@tab == "access" && @data}
           access={@data}
@@ -581,7 +638,10 @@ defmodule WardrikWeb.AgentLive do
     """
   end
 
-  attr :runs, :list, required: true
+  attr :runs, :list, required: true, doc: "All the runs, for the chart."
+  attr :page, :list, required: true, doc: "The runs that the table shows."
+  attr :older, :string, required: true, doc: "The cursor of the next page back, or `nil`."
+  attr :cursors, :list, required: true, doc: "The cursors of the pages that the reader opened."
   attr :totals, :map, required: true
   attr :run, :map, default: nil, doc: "The open run's timeline item."
   attr :run_id, :string, default: nil
@@ -649,7 +709,7 @@ defmodule WardrikWeb.AgentLive do
         </dl>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="agent-page">
       <table class="list stack">
         <thead>
           <tr>
@@ -663,7 +723,7 @@ defmodule WardrikWeb.AgentLive do
           </tr>
         </thead>
         <tbody>
-          <tr :for={run <- @runs} :key={run["id"]} class={run["id"] == @run_id && "on"}>
+          <tr :for={run <- @page} :key={run["id"]} class={run["id"] == @run_id && "on"}>
             <td class="lead" title={write_full(run["started_at"], @timezone)}>
               <.link patch={@open.(run)} class="when">{ago(run["started_at"])}</.link>
               <div class="sub">
@@ -711,6 +771,7 @@ defmodule WardrikWeb.AgentLive do
       </table>
       <div :if={@runs == []} class="empty">No runs yet.</div>
     </div>
+    <Pager.pager list="agent-page" older={@older} cursors={@cursors} />
     <div :if={@run} class="timeline" id="run">
       <Timeline.item id={@run["id"]} item={@run} chat={false} />
     </div>
@@ -721,11 +782,13 @@ defmodule WardrikWeb.AgentLive do
   end
 
   attr :conversations, :list, required: true
+  attr :older, :string, required: true, doc: "The cursor of the next page back, or `nil`."
+  attr :cursors, :list, required: true, doc: "The cursors of the pages that the reader opened."
   attr :path, :any, required: true, doc: "Returns a conversation's path, given it and a tab."
 
   defp conversations(assigns) do
     ~H"""
-    <div class="card">
+    <div class="card" id="agent-page">
       <table class="list stack">
         <thead>
           <tr>
@@ -753,6 +816,7 @@ defmodule WardrikWeb.AgentLive do
         No conversations. Everything it does is in its own history.
       </div>
     </div>
+    <Pager.pager list="agent-page" older={@older} cursors={@cursors} />
     """
   end
 

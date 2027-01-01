@@ -235,13 +235,29 @@ defmodule WardrikWeb.DashboardTest do
     assert render_click(view, "run", %{"input" => %{"agents" => "triage"}}) =~ "Not in this test."
   end
 
-  test "shows the newest audit entries first and loads older ones", %{conn: conn} do
+  test "shows the newest audit entries first and pages through older ones", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/audit")
     assert html =~ "agent.defined"
     assert has_element?(view, "#event-a1 .preview", "Ana Silva · Triage desk")
     assert has_element?(view, "#event-a0 .type", "interrupt.decided (rejected)")
     assert has_element?(view, "#event-a0 .preview", "app:tok_1")
-    render_click(view, "more", %{})
+    refute has_element?(view, "button", "Show newer")
+
+    view
+    |> element("button", "Show older")
+    |> render_click()
+
+    assert has_element?(view, "#event-oldest")
+    refute has_element?(view, "#event-a1")
+    refute has_element?(view, "button", "Show older")
+
+    view
+    |> element("button", "Show newer")
+    |> render_click()
+
+    assert has_element?(view, "#event-a1")
+    refute has_element?(view, "#event-oldest")
+
     newest = %{"limit" => 100, "order" => "newest"}
     assert {"audit.list", newest} in Server.list_asks()
     assert {"audit.list", Map.put(newest, "ending_before", 1)} in Server.list_asks()
@@ -341,6 +357,81 @@ defmodule WardrikWeb.DashboardTest do
 
     assert {"agent.events",
             %{"agent" => "triage", "conversation" => "C1", "order" => "newest", "limit" => 100}} in Server.list_asks()
+  end
+
+  test "pages through the agent's older events", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?tab=events")
+    refute has_element?(view, "button", "Show newer")
+
+    view
+    |> element("button", "Show older")
+    |> render_click()
+
+    assert has_element?(view, "#event-e8")
+    refute has_element?(view, "#event-e9")
+    refute has_element?(view, "button", "Show older")
+
+    send(view.pid, {WardrikWeb.Follow, :reload})
+    assert has_element?(view, "#event-e8")
+
+    view
+    |> element("button", "Show newer")
+    |> render_click()
+
+    assert has_element?(view, "#event-e9")
+    refute has_element?(view, "button", "Show newer")
+  end
+
+  test "pages through the agent's runs, and keeps the page when a run opens", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/busy")
+    assert has_element?(view, ".stat b", "150")
+    assert has_element?(view, ~s(#agent-page a[href*="run=n100&"]))
+    refute has_element?(view, ~s(#agent-page a[href*="run=n101&"]))
+
+    view
+    |> element("button", "Show older")
+    |> render_click()
+
+    refute has_element?(view, ~s(#agent-page a[href*="run=n100&"]))
+    refute has_element?(view, "button", "Show older")
+
+    view
+    |> element(~s(#agent-page a[href*="run=n101&"]))
+    |> render_click()
+
+    assert has_element?(view, ~s(#agent-page tr.on a[href*="run=n101&"]))
+
+    view
+    |> element("button", "Show newer")
+    |> render_click()
+
+    assert has_element?(view, ~s(#agent-page a[href*="run=n1&"]))
+  end
+
+  test "pages through the agent's conversations", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/busy?tab=conversations")
+    assert has_element?(view, "#agent-page", "Newest chat")
+
+    view
+    |> element("button", "Show older")
+    |> render_click()
+
+    assert has_element?(view, "#agent-page", "Oldest chat")
+    refute has_element?(view, "#agent-page", "Newest chat")
+    refute has_element?(view, "button", "Show older")
+
+    view
+    |> element(".tabs a", "Runs")
+    |> render_click()
+
+    refute has_element?(view, "button", "Show newer")
+  end
+
+  test "offers no older events at the start of a conversation's log", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/ops/agents/triage?conversation=C1&tab=events")
+    assert has_element?(view, "#event-e1")
+    refute has_element?(view, "button", "Show older")
+    refute has_element?(view, "button", "Show newer")
   end
 
   test "shows what all the agent's conversations do now", %{conn: conn} do

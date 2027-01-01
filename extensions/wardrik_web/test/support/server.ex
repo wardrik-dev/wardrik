@@ -115,6 +115,23 @@ defmodule WardrikWeb.Test.Server do
   def put_assistant_items(items),
     do: Agent.update(__MODULE__, &[{:assistant, :items, items} | &1])
 
+  defp fill_audit(count) do
+    for number <- 1..count do
+      %{
+        "id" => "fill#{number}",
+        "type" => "wardrik.agent.defined",
+        "time" => "2026-11-10T16:00:00Z",
+        "data" => %{"agent" => %{"id" => "triage"}, "actor" => %{"id" => "acme/@ana"}}
+      }
+    end
+  end
+
+  defp name_chat(id, title) do
+    list_threads()
+    |> hd()
+    |> Map.merge(%{"agent" => "busy", "id" => id, "title" => title})
+  end
+
   defp list_assistant_items do
     Agent.get(
       __MODULE__,
@@ -140,6 +157,12 @@ defmodule WardrikWeb.Test.Server do
     [triage, digest] = @agents
     {:ok, %{"agents" => [triage, Map.put(digest, "conversations", 12)]}}
   end
+
+  defp reply("conversations.list", %{"agent" => "busy", "after" => "after-newest"}),
+    do: {:ok, %{"conversations" => [name_chat("C2", "Oldest chat")], "next" => nil}}
+
+  defp reply("conversations.list", %{"agent" => "busy"}),
+    do: {:ok, %{"conversations" => [name_chat("C1", "Newest chat")], "next" => "after-newest"}}
 
   defp reply("conversations.list", %{"agent" => "triage"}) do
     [thread | _older] = list_threads()
@@ -204,6 +227,12 @@ defmodule WardrikWeb.Test.Server do
      })}
   end
 
+  defp reply("agent.runs", %{"agent" => "busy"}) do
+    {:ok, %{"runs" => [run | _older], "totals" => totals}} = reply("agent.runs", %{})
+    runs = for number <- 1..150, do: %{run | "id" => "n#{number}"}
+    {:ok, %{"runs" => runs, "totals" => %{totals | "runs" => 150}}}
+  end
+
   defp reply("agent.runs", _input),
     do:
       {:ok,
@@ -258,6 +287,25 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("events.head", _input), do: {:ok, %{"cursor" => "c0"}}
 
+  defp reply("events.list", %{"order" => "newest", "before" => "before-e8"}),
+    do: {:ok, %{"events" => [], "next" => "before-e8"}}
+
+  defp reply("events.list", %{"agents" => [agent], "order" => "newest", "before" => "before-e9"}),
+    do:
+      {:ok,
+       %{
+         "events" => [
+           %{
+             "id" => "e8",
+             "type" => "wardrik.run.started",
+             "time" => "2026-11-10T18:30:00Z",
+             "agent" => agent,
+             "data" => %{}
+           }
+         ],
+         "next" => "before-e8"
+       }}
+
   defp reply("events.list", %{"agents" => [agent], "order" => "newest"}),
     do:
       {:ok,
@@ -272,7 +320,8 @@ defmodule WardrikWeb.Test.Server do
              "traceparent" => "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
              "data" => %{"model" => "zai:glm"}
            }
-         ]
+         ],
+         "next" => "before-e9"
        }}
 
   defp reply("agent.events", _input),
@@ -288,7 +337,8 @@ defmodule WardrikWeb.Test.Server do
              "traceparent" => "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
              "data" => %{"model" => "zai:glm"}
            }
-         ]
+         ],
+         "next" => "before-e1"
        }}
 
   defp reply("deployment.reload", _input),
@@ -322,6 +372,8 @@ defmodule WardrikWeb.Test.Server do
 
   defp reply("agent.runtime", %{"agent" => "triage"}),
     do: {:ok, hd(@runtime["agents"])}
+
+  defp reply("agent.read", %{"agent" => "busy"}), do: reply("agent.read", %{"agent" => "digest"})
 
   defp reply("agent.read", %{"agent" => "digest"}) do
     digest =
@@ -628,8 +680,12 @@ defmodule WardrikWeb.Test.Server do
                      agent.clear agent.spawn agent.kill),
        do: {:ok, input}
 
-  defp reply("audit.list", %{"ending_before" => _next}),
-    do: {:ok, %{"events" => [], "next" => 0}}
+  defp reply("audit.list", %{"ending_before" => 1} = input) do
+    {:ok, %{"events" => [newest | _older]}} =
+      reply("audit.list", Map.delete(input, "ending_before"))
+
+    {:ok, %{"events" => [%{newest | "id" => "oldest"}], "next" => 0}}
+  end
 
   defp reply("audit.list", _input),
     do:
@@ -654,6 +710,7 @@ defmodule WardrikWeb.Test.Server do
                "assumed_by" => [%{"id" => "app:tok_1"}]
              }
            }
+           | fill_audit(98)
          ],
          "next" => 1
        }}
