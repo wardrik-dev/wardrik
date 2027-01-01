@@ -10,7 +10,8 @@ defmodule WardrikWeb.DeploymentTest do
 
   defp sign_in(user), do: Plug.Test.init_test_session(build_conn(), %{"user" => user})
 
-  defp find_saved_secret, do: List.keyfind(Server.list_asks(), "secrets.put", 0)
+  defp find_saved_secret(name),
+    do: Enum.find(Server.list_asks(), &match?({"secrets.put", %{"name" => ^name}}, &1))
 
   test "shows the Health and Settings pages only where the host turns them on" do
     {:ok, view, _html} = live(sign_in("ana"), "/ops")
@@ -36,7 +37,9 @@ defmodule WardrikWeb.DeploymentTest do
     assert html =~ "Saved BRAVE_API_KEY."
     assert html =~ "Restart it to use BRAVE_API_KEY"
     refute html =~ "s3cret"
-    assert {"secrets.put", %{"purpose" => "api_key", "value" => "s3cret"}} = find_saved_secret()
+
+    assert {"secrets.put", %{"purpose" => "api_key", "value" => "s3cret"}} =
+             find_saved_secret("BRAVE_API_KEY")
   end
 
   test "saves the settings, and keeps those of config.yaml read-only" do
