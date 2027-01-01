@@ -5,6 +5,8 @@ defmodule WardrikWeb.NodesLive do
   import WardrikWeb.Components
   import WardrikWeb.SectionCard
 
+  alias WardrikA2UI.Series
+  alias WardrikWeb.Chart
   alias WardrikWeb.PageChat
 
   @prompts [
@@ -104,8 +106,11 @@ defmodule WardrikWeb.NodesLive do
   defp states(_answer), do: nil
 
   defp record(history, nodes) do
+    at = System.system_time(:millisecond)
+
     Map.new(nodes, fn node ->
       sample = %{
+        at: at,
         cpu: node["scheduler_utilization"],
         memory: node["memory"]["total"],
         run_queue: node["run_queue"],
@@ -132,12 +137,15 @@ defmodule WardrikWeb.NodesLive do
     assign(socket, agents: agents, rates: rates, last: last)
   end
 
-  defp series(history, name, field) do
+  defp list_points(history, name, read) do
     history
     |> Map.get(name, [])
-    |> Enum.map(& &1[field])
+    |> Enum.map(&{&1.at, read.(&1)})
     |> Enum.reverse()
   end
+
+  defp read_percent(sample), do: Float.round(sample.cpu * 100.0, 1)
+  defp read_megabytes(sample), do: Float.round(sample.memory / 1024 ** 2, 1)
 
   # Mounts of the same disk report the same size and use, so show it once, at its shortest path.
   defp disks(node) do
@@ -224,8 +232,16 @@ defmodule WardrikWeb.NodesLive do
     {"atom", "Atoms", "The names that code uses. They stay for the life of the node."}
   ]
 
+  @limits [
+    {"processes", "Processes"},
+    {"ports", "Ports"},
+    {"atoms", "Atoms"},
+    {"ets_tables", "ETS tables"}
+  ]
+
   # Applications listed before "more applications".
   @applications_shown 8
+  @disks_shown 3
 
   # The memory the listed types don't cover: the runtime's own allocators, ports and the rest.
   defp other(memory) do
@@ -280,19 +296,79 @@ defmodule WardrikWeb.NodesLive do
     """
   end
 
+  attr :label, :string, required: true
+  attr :value, :integer, required: true
+  attr :detail, :string, required: true, doc: "What the number counts, under it."
+
+  defp tile(assigns) do
+    ~H"""
+    <div class="tile">
+      <span class="tile-label">{@label}</span>
+      <span class="tile-value">{number(@value)}</span>
+      <span class="tile-sub">{@detail}</span>
+    </div>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  attr :value, :string, required: true, doc: "The newest value, beside the title."
+  attr :least, :integer, default: 0, doc: "The lowest value at the top of the chart."
+  attr :detail, :string, default: nil, doc: "A second number, before the value."
+  attr :unit, :string, required: true
+  attr :points, :list, required: true, doc: "The last 5 minutes as `{time, value}`, oldest first."
+  attr :tip, :string, required: true
+
+  defp trend(assigns) do
+    ~H"""
+    <.section_card id={@id} title={@title} class="tips">
+      <:facts>
+        <span :if={@detail}>{@detail}</span>
+        <span><b>{@value}</b><.tip text={@tip} /></span>
+      </:facts>
+      <Chart.chart
+        id={@id <> "-chart"}
+        variant="area"
+        unit={@unit}
+        least={@least}
+        series={[%Series{label: @title, points: @points}]}
+        label={@title <> " over the last 5 minutes"}
+      />
+    </.section_card>
+    """
+  end
+
+  attr :disk, :map, required: true
+
+  defp disk(assigns) do
+    ~H"""
+    <.meter
+      label={"Disk " <> @disk["path"]}
+      count={div(@disk["total_bytes"] * @disk["used_percent"], 100)}
+      limit={@disk["total_bytes"]}
+      format={&bytes/1}
+    />
+    """
+  end
+
+  defp write_load(os),
+    do: Enum.map_join(["load_1", "load_5", "load_15"], ", ", &Float.round(os[&1] / 1, 2))
+
   @impl true
   def render(assigns) do
     assigns =
       assign(assigns,
         memory_types: @memory,
+        limits: @limits,
         applications_shown: @applications_shown,
+        disks_shown: @disks_shown,
         prompts: @prompts
       )
 
     ~H"""
     <.head
       title="Nodes"
-      lead="The nodes in the cluster, their resource use, and the agents that use the most memory. This page refreshes every 5 seconds."
+      lead="The nodes in the cluster, their resource use, and the agents that use the most memory. This page refreshes every 5 seconds. The charts are in UTC."
     >
       <:actions>
         <button
@@ -303,262 +379,223 @@ defmodule WardrikWeb.NodesLive do
       </:actions>
     </.head>
     <div :if={@error} class="flash error">{@error}</div>
-    <div class="stats">
-      <div class="stat"><b>{length(@nodes)}</b><span>nodes</span></div>
-      <div :if={!@states} class="stat">
-        <b>{Enum.sum_by(@nodes, & &1["agents"])}</b><span>agents running</span>
-      </div>
-      <div :if={@states} class="stat">
-        <b>{@states.running}</b><span>working<.tip text="Agents answering a message or running a tool now." /></span>
-      </div>
-      <div :if={@states} class="stat">
-        <b>{@states.idle}</b><span>idle<.tip text="Agents in memory that wait for a message. An idle agent uses a few hundred KB and no CPU." /></span>
-      </div>
-      <div :if={@states} class="stat">
-        <b>{@states.parked}</b><span>wait on a person<.tip text="Agents that wait for someone to approve or deny a call. Approvals lists them." /></span>
-      </div>
-      <div class="stat">
-        <b>{@asleep}</b><span>asleep<.tip text="Agents saved to the store, not in memory. A sleeping agent uses no memory or CPU, and wakes when something asks it." /></span>
-      </div>
+    <div class="tiles">
+      <.tile label="Nodes" value={length(@nodes)} detail="In the cluster" />
+      <.tile
+        :if={!@states}
+        label="Running"
+        value={Enum.sum_by(@nodes, & &1["agents"])}
+        detail="Agents in memory"
+      />
+      <.tile
+        :if={@states}
+        label="Working"
+        value={@states.running}
+        detail="Agents answering or running a tool"
+      />
+      <.tile
+        :if={@states}
+        label="Idle"
+        value={@states.idle}
+        detail="Agents in memory, using no CPU"
+      />
+      <.tile
+        :if={@states}
+        label="Waiting on a person"
+        value={@states.parked}
+        detail="Agents with a call to approve"
+      />
+      <.tile label="Asleep" value={@asleep} detail="Agents in the store, using no memory" />
     </div>
 
     <div :if={@runtime_error} class="flash info">
       Resource use isn't available: {@runtime_error}
     </div>
 
-    <div :if={!@runtime} class="card">
-      <table class="list">
-        <thead>
-          <tr>
-            <th>Node</th><th class="num">Agents</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr :for={node <- @nodes}>
-            <td class="mono">{node["name"]}</td><td class="num">{node["agents"]}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <.section_card :if={!@runtime} id="nodes" title="Nodes">
+      <.section_table id="node-rows" rows={@nodes}>
+        <:col :let={node} label="Node"><code>{node["name"]}</code></:col>
+        <:col :let={node} label="Agents" numeric>{number(node["agents"])}</:col>
+      </.section_table>
+    </.section_card>
 
     <section
       :for={node <- (@runtime && @runtime["nodes"]) || []}
-      class="card node"
+      class="node"
       id={"node-" <> node["name"]}
     >
-      <header>
-        <span class="mono">{node["name"]}</span>
-        <span class="node-meta">
+      <header class="node-head">
+        <h2>{node["name"]}</h2>
+        <p>
           Up {took(node["uptime_ms"])} · OTP {node["otp_release"]} · Elixir {node["elixir_version"]}
-        </span>
+        </p>
       </header>
-      <div class="body">
-        <div class="tiles">
-          <div class="tile">
-            <span class="tile-label">
-              Scheduler use<.tip text="How busy the BEAM's schedulers were over the last 250 ms. An idle node stays near 0%." />
-            </span>
-            <span class="tile-value">{cpu(node["scheduler_utilization"])}</span>
-            <.spark
-              values={series(@history, node["name"], :cpu)}
-              max={1}
-              format={&cpu/1}
-              label={"Scheduler use on #{node["name"]} over the last 5 minutes"}
-            />
-          </div>
-          <div class="tile">
-            <span class="tile-label">
-              BEAM memory<.tip text={memory_tip(node["memory"])} />
-            </span>
-            <span class="tile-value">
-              {bytes(node["memory"]["total"])}<span
-                :if={node["memory"]["resident"]}
-                class="tile-sub"
-              >{bytes(node["memory"]["resident"])} in the OS</span>
-            </span>
-            <.spark
-              values={series(@history, node["name"], :memory)}
+
+      <div class="node-trends">
+        <.trend
+          id={"cpu-" <> node["name"]}
+          title="Scheduler use"
+          value={cpu(node["scheduler_utilization"])}
+          unit="%"
+          least={100}
+          points={list_points(@history, node["name"], &read_percent/1)}
+          tip="How busy the BEAM's schedulers were over the last 250 ms. An idle node stays near 0%."
+        />
+        <.trend
+          id={"memory-" <> node["name"]}
+          title="BEAM memory"
+          value={bytes(node["memory"]["total"])}
+          detail={node["memory"]["resident"] && "#{bytes(node["memory"]["resident"])} in the OS"}
+          unit="MB"
+          points={list_points(@history, node["name"], &read_megabytes/1)}
+          tip={memory_tip(node["memory"])}
+        />
+        <.trend
+          id={"queue-" <> node["name"]}
+          title="Run queue"
+          value={number(node["run_queue"])}
+          unit="waiting"
+          least={4}
+          points={list_points(@history, node["name"], & &1.run_queue)}
+          tip="Processes ready to run that wait for a scheduler. 0 means the node keeps up with its work."
+        />
+        <.trend
+          id={"processes-" <> node["name"]}
+          title="Processes"
+          value={number(node["processes"]["count"])}
+          unit="processes"
+          points={list_points(@history, node["name"], & &1.processes)}
+          tip="BEAM processes are light, a few KB each. Most belong to the web server and libraries. What runs on this node lists them."
+        />
+      </div>
+
+      <div class="node-use">
+        <.section_card id={"memory-types-" <> node["name"]} title="Memory by type" class="tips">
+          <div class="meters">
+            <.meter
+              :for={{type, label, tip} <- @memory_types}
+              :if={node["memory"][type]}
+              label={label}
+              tip={tip}
+              count={node["memory"][type]}
+              limit={node["memory"]["total"]}
               format={&bytes/1}
-              label={"Memory on #{node["name"]} over the last 5 minutes"}
+              warn={false}
+            />
+            <.meter
+              label="Other"
+              tip="The runtime's own memory: allocators, ports, schedulers and the rest."
+              count={other(node["memory"])}
+              limit={node["memory"]["total"]}
+              format={&bytes/1}
+              warn={false}
             />
           </div>
-          <div class="tile">
-            <span class="tile-label">
-              Run queue<.tip text="Processes ready to run that wait for a scheduler. 0 means the node keeps up with its work." />
-            </span>
-            <span class="tile-value">{number(node["run_queue"])}</span>
-            <.spark
-              values={series(@history, node["name"], :run_queue)}
-              label={"Processes waiting to run on #{node["name"]} over the last 5 minutes"}
-            />
-          </div>
-          <div class="tile">
-            <span class="tile-label">
-              Processes<.tip text="BEAM processes are light, a few KB each. Most belong to the web server and libraries. What runs on this node lists them." />
-            </span>
-            <span class="tile-value">{number(node["processes"]["count"])}</span>
-            <.spark
-              values={series(@history, node["name"], :processes)}
-              label={"Processes on #{node["name"]} over the last 5 minutes"}
-            />
-          </div>
-        </div>
+        </.section_card>
 
-        <div class="split">
-          <div>
-            <h3 class="section">Memory by type</h3>
-            <div class="meters">
-              <.meter
-                :for={{type, label, tip} <- @memory_types}
-                :if={node["memory"][type]}
-                label={label}
-                tip={tip}
-                count={node["memory"][type]}
-                limit={node["memory"]["total"]}
-                format={&bytes/1}
-                warn={false}
-              />
-              <.meter
-                label="Other"
-                tip="The runtime's own memory: allocators, ports, schedulers and the rest."
-                count={other(node["memory"])}
-                limit={node["memory"]["total"]}
-                format={&bytes/1}
-                warn={false}
-              />
-            </div>
+        <.section_card id={"limits-" <> node["name"]} title="Limits" class="tips">
+          <:facts>
+            <span>The BEAM's fixed limits<.tip text="How close the node is to the BEAM's fixed limits. A bar turns red at 80%." /></span>
+          </:facts>
+          <div class="meters">
+            <.meter
+              :for={{key, label} <- @limits}
+              label={label}
+              count={node[key]["count"]}
+              limit={node[key]["limit"]}
+            />
           </div>
-          <div>
-            <h3 class="section">
-              Limits<.tip text="How close the node is to the BEAM's fixed limits. A bar turns red at 80%." />
-            </h3>
-            <div class="meters">
-              <.meter
-                label="Processes"
-                count={node["processes"]["count"]}
-                limit={node["processes"]["limit"]}
-              />
-              <.meter label="Ports" count={node["ports"]["count"]} limit={node["ports"]["limit"]} />
-              <.meter label="Atoms" count={node["atoms"]["count"]} limit={node["atoms"]["limit"]} />
-              <.meter
-                label="ETS tables"
-                count={node["ets_tables"]["count"]}
-                limit={node["ets_tables"]["limit"]}
-              />
-            </div>
-          </div>
-          <div :if={node["os"]}>
-            <h3 class="section">Machine</h3>
-            <dl class="facts">
-              <dt>Load</dt>
-              <dd class="num">
-                {Float.round(node["os"]["load_1"] / 1, 2)}, {Float.round(node["os"]["load_5"] / 1, 2)} and {Float.round(
-                  node["os"]["load_15"] / 1,
-                  2
-                )}
-                <span class="sub">over 1, 5 and 15 minutes</span>
-              </dd>
-              <dt>Cores</dt>
-              <dd>{node["logical_processors"] || "—"}</dd>
-              <dt>Schedulers</dt>
-              <dd>{node["schedulers_online"]} of {node["schedulers"]} online</dd>
-            </dl>
-            <div class="meters" style="margin-top: 12px">
-              <.meter
-                :if={node["os"]["memory_total_bytes"] && node["os"]["memory_available_bytes"]}
-                label="Machine memory"
-                tip="Memory in use by everything on the machine, not only this node."
-                count={node["os"]["memory_total_bytes"] - node["os"]["memory_available_bytes"]}
-                limit={node["os"]["memory_total_bytes"]}
-                format={&bytes/1}
-              />
-              <.meter
-                :for={disk <- Enum.take(disks(node), 3)}
-                label={"Disk " <> disk["path"]}
-                count={div(disk["total_bytes"] * disk["used_percent"], 100)}
-                limit={disk["total_bytes"]}
-                format={&bytes/1}
-              />
-            </div>
-            <details :if={length(disks(node)) > 3} class="group" style="margin-top: 12px">
-              <summary>{length(disks(node)) - 3} more disks</summary>
-              <div class="meters" style="margin-top: 12px">
-                <.meter
-                  :for={disk <- Enum.drop(disks(node), 3)}
-                  label={"Disk " <> disk["path"]}
-                  count={div(disk["total_bytes"] * disk["used_percent"], 100)}
-                  limit={disk["total_bytes"]}
-                  format={&bytes/1}
-                />
-              </div>
-            </details>
-          </div>
-        </div>
+        </.section_card>
 
-        <h3 class="section" style="margin-top: 20px">
-          What runs on this node<.tip text="Processes grouped by the application whose code they run. Each running agent adds one process, and one more for each turn or tool call in progress. Sleeping agents add none." />
-        </h3>
-        <.section_card id={"apps-" <> node["name"]} class="flat">
-          <.applications
-            id={"app-" <> node["name"]}
-            apps={Enum.take(list_applications(node), @applications_shown)}
-          />
+        <.section_card :if={node["os"]} id={"machine-" <> node["name"]} title="Machine" class="tips">
+          <:facts>
+            <span><b>{node["logical_processors"] || "—"}</b> cores</span>
+            <span><b>{node["schedulers_online"]}</b> of {node["schedulers"]} schedulers online</span>
+          </:facts>
+          <div class="meters">
+            <.meter
+              :if={node["os"]["memory_total_bytes"] && node["os"]["memory_available_bytes"]}
+              label="Memory"
+              tip="Memory in use by everything on the machine, not only this node."
+              count={node["os"]["memory_total_bytes"] - node["os"]["memory_available_bytes"]}
+              limit={node["os"]["memory_total_bytes"]}
+              format={&bytes/1}
+            />
+            <.disk :for={disk <- Enum.take(disks(node), @disks_shown)} disk={disk} />
+            <div class="meter-text">
+              <span>Load over 1, 5 and 15 minutes</span>
+              <span class="num">{write_load(node["os"])}</span>
+            </div>
+          </div>
           <.section
-            :if={length(list_applications(node)) > @applications_shown}
-            id={"more-apps-" <> node["name"]}
-            label="More applications"
-            count={length(list_applications(node)) - @applications_shown}
+            :if={length(disks(node)) > @disks_shown}
+            id={"more-disks-" <> node["name"]}
+            label="More disks"
+            count={length(disks(node)) - @disks_shown}
           >
-            <.applications
-              id={"app-" <> node["name"]}
-              apps={Enum.drop(list_applications(node), @applications_shown)}
-            />
+            <div class="meters">
+              <.disk :for={disk <- Enum.drop(disks(node), @disks_shown)} disk={disk} />
+            </div>
           </.section>
         </.section_card>
       </div>
+
+      <.section_card id={"apps-" <> node["name"]} title="What runs on this node" class="tips">
+        <:facts>
+          <span>Processes by application<.tip text="Processes grouped by the application whose code they run. Each running agent adds one process, and one more for each turn or tool call in progress. Sleeping agents add none." /></span>
+        </:facts>
+        <.applications
+          id={"app-" <> node["name"]}
+          apps={Enum.take(list_applications(node), @applications_shown)}
+        />
+        <.section
+          :if={length(list_applications(node)) > @applications_shown}
+          id={"more-apps-" <> node["name"]}
+          label="More applications"
+          count={length(list_applications(node)) - @applications_shown}
+        >
+          <.applications
+            id={"app-" <> node["name"]}
+            apps={Enum.drop(list_applications(node), @applications_shown)}
+          />
+        </.section>
+      </.section_card>
     </section>
 
-    <div :if={@runtime} class="card">
-      <header>Agents by memory</header>
-      <table class="list stack">
-        <thead>
-          <tr>
-            <th>Agent</th><th>Node</th><th class="num">Memory</th><th class="num">Binaries</th>
-            <th class="num">Mailbox</th><th class="num">Processes</th><th class="num">
-              Work per second
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr :for={agent <- @agents}>
-            <td class="lead">
-              <.link
-                title={agent["agent"]}
-                navigate={
-                  WardrikWeb.path(@dashboard, ["agents", agent["agent"]], %{
-                    "conversation" => agent["conversation"]
-                  })
-                }
-              >
-                {Map.get(@shown_names, agent["agent"], agent["agent"])}
-              </.link>
-              <div :if={agent["conversation"]} class="sub" title={agent["conversation"]}>
-                {agent["title"] || agent["conversation"]}
-              </div>
-            </td>
-            <td data-label="Node" class="mono">{agent["node"]}</td>
-            <td data-label="Memory" class="num">{bytes(agent["memory_bytes"])}</td>
-            <td data-label="Binaries" class="num">{bytes(agent["binary_bytes"])}</td>
-            <td data-label="Mailbox" class="num">{number(agent["message_queue"])}</td>
-            <td data-label="Processes" class="num">{agent["processes"]}</td>
-            <td data-label="Work per second" class="num" title="BEAM reductions per second">
-              {rate(@rates[{agent["agent"], agent["conversation"]}])}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div :if={@agents == []} class="empty">No agents are running.</div>
-    </div>
+    <.section_card :if={@runtime} id="agents" title="Agents by memory">
+      <.section_table :if={@agents != []} id="agent-rows" rows={@agents}>
+        <:col :let={agent} label="Agent">
+          <.link
+            class="section-name"
+            title={agent["agent"]}
+            navigate={
+              WardrikWeb.path(@dashboard, ["agents", agent["agent"]], %{
+                "conversation" => agent["conversation"]
+              })
+            }
+          >
+            {Map.get(@shown_names, agent["agent"], agent["agent"])}
+          </.link>
+          <small :if={agent["conversation"]} title={agent["conversation"]}>
+            {agent["title"] || agent["conversation"]}
+          </small>
+        </:col>
+        <:col :let={agent} label="Node"><code>{agent["node"]}</code></:col>
+        <:col :let={agent} label="Memory" numeric>{bytes(agent["memory_bytes"])}</:col>
+        <:col :let={agent} label="Binaries" numeric>{bytes(agent["binary_bytes"])}</:col>
+        <:col :let={agent} label="Mailbox" numeric>{number(agent["message_queue"])}</:col>
+        <:col :let={agent} label="Processes" numeric>{number(agent["processes"])}</:col>
+        <:col
+          :let={agent}
+          label="Work per second"
+          numeric
+          title={fn _agent -> "BEAM reductions per second" end}
+        >
+          {rate(@rates[{agent["agent"], agent["conversation"]}])}
+        </:col>
+      </.section_table>
+      <.section_empty :if={@agents == []}>No agents are running.</.section_empty>
+    </.section_card>
 
     <PageChat.toggle chat={@chat} open={@chat_open} />
     <PageChat.drawer
