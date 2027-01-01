@@ -266,9 +266,9 @@ defmodule WardrikWeb.DashboardTest do
   test "lists nodes and reloads definitions", %{conn: conn} do
     {:ok, view, html} = live(conn, "/ops/nodes")
     assert html =~ "wardrik@box1"
-    assert html =~ "working"
-    assert html =~ "wait on a person"
-    refute html =~ "agents running"
+    assert has_element?(view, ".tile", "Working")
+    assert has_element?(view, ".tile", "Waiting on a person")
+    refute has_element?(view, ".tile", "Running")
     assert render_click(view, "reload", %{}) =~ "Reloaded agent definitions."
     send(view.pid, :refresh)
     assert render(view) =~ "wardrik@box1"
@@ -588,8 +588,9 @@ defmodule WardrikWeb.DashboardTest do
 
     send(view.pid, :refresh)
     html = render(view)
-    assert html =~ "<polyline"
-    assert html =~ "/s" or html =~ "Work per second"
+    assert html =~ "Work per second"
+    assert has_element?(view, ~s([id="cpu-wardrik@box1"] svg path.line))
+    assert has_element?(view, ~s([id="memory-wardrik@box1"] td), "94 MB")
   end
 
   test "shows a running agent's memory and mailbox", %{conn: conn} do

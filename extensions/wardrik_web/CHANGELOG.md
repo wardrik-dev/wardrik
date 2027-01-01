@@ -12,6 +12,10 @@
   entries below the others.
 - The Nodes page shows disks smaller than 1 GB, such as a small volume that holds the store. The page left
   these disks out, so a full volume didn't appear. Small system mounts, such as `/dev/shm`, stay hidden.
+- The Nodes page shows its numbers in the cards, charts and tables that newer pages use. Each chart of
+  the last five minutes has axes, and a table of its points.
+- A chart in an agent's answer no longer fails when a series has one point, or points less than 4 ms
+  apart. A chart that covers ten minutes or less shows seconds on its time axis.
 
 ## 0.1.36 (2026-12-29)
 

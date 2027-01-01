@@ -13,6 +13,7 @@ defmodule WardrikWeb.Chart do
 
   use Phoenix.Component
 
+  alias Phoenix.LiveView.JS
   alias WardrikA2UI.Functions
   alias WardrikA2UI.Series
 
@@ -27,9 +28,13 @@ defmodule WardrikWeb.Chart do
   attr :label, :string, default: nil, doc: "The chart's accessible name, if not its title."
   attr :style, :string, default: nil
 
+  attr :least, :integer,
+    default: 0,
+    doc: "The lowest value that the top of the chart stands for, however small the values are."
+
   @spec chart(map()) :: Phoenix.LiveView.Rendered.t()
   def chart(assigns) do
-    assigns = assign(assigns, :plot, plan(assigns.series, assigns.variant))
+    assigns = assign(assigns, :plot, plan(assigns.series, assigns.variant, assigns.least))
 
     ~H"""
     <figure id={@id} class="a2ui-chart" style={@style}>
@@ -95,7 +100,12 @@ defmodule WardrikWeb.Chart do
           </div>
         </div>
       </div>
-      <details :if={!@plot.empty} class="a2ui-chart-data">
+      <details
+        :if={!@plot.empty}
+        id={@id <> "-data"}
+        class="a2ui-chart-data"
+        phx-mounted={JS.ignore_attributes("open")}
+      >
         <summary>Data</summary>
         <table class="list">
           <thead>
@@ -118,7 +128,7 @@ defmodule WardrikWeb.Chart do
     """
   end
 
-  defp plan(series, variant) do
+  defp plan(series, variant, least) do
     points = Enum.flat_map(series, & &1.points)
 
     times =
@@ -130,7 +140,7 @@ defmodule WardrikWeb.Chart do
     {low, high, step} =
       points
       |> Enum.map(&elem(&1, 1))
-      |> choose_values()
+      |> choose_values(least)
 
     {first, last} = choose_times(times, variant)
 
@@ -154,6 +164,7 @@ defmodule WardrikWeb.Chart do
     x_ticks =
       0..4
       |> Enum.map(&(first + div((last - first) * &1, 4)))
+      |> Enum.uniq()
       |> Enum.map(&{&1, place_x(plot, &1)})
 
     Map.merge(plot, %{y_ticks: y_ticks, x_ticks: list_x_ticks(times, x_ticks)})
@@ -162,12 +173,12 @@ defmodule WardrikWeb.Chart do
   defp list_x_ticks([], _ticks), do: []
   defp list_x_ticks(_times, ticks), do: ticks
 
-  defp choose_values([]), do: {0, 1, 0.25}
+  defp choose_values([], _least), do: {0, 1, 0.25}
 
-  defp choose_values(values) do
+  defp choose_values(values, least) do
     {min, max} = Enum.min_max(values)
     low = min(min, 0)
-    high = max(max, 0)
+    high = max(max, least)
     step = round_step((high - low) / 4)
     floor = :math.floor(low / step) * step
     ceiling = :math.ceil(high / step) * step
@@ -272,7 +283,7 @@ defmodule WardrikWeb.Chart do
       |> Enum.chunk_every(2, 1, :discard)
       |> Enum.map(fn [a, b] -> Float.round((a + b) / 2, 2) end)
 
-    Enum.zip_with([plot.times, [0 | middles], middles ++ [plot.size]], fn [at, from, to] ->
+    Enum.zip_with([plot.times, [0.0 | middles], middles ++ [plot.size / 1]], fn [at, from, to] ->
       %{at: at, x: from, width: Float.round(to - from, 2)}
     end)
   end
@@ -301,6 +312,7 @@ defmodule WardrikWeb.Chart do
   end
 
   defp choose_format(0), do: "MMM d, yyyy HH:mm"
+  defp choose_format(span) when span <= 600_000, do: "HH:mm:ss"
   defp choose_format(span) when span <= 129_600_000, do: "HH:mm"
   defp choose_format(span) when span <= 10_368_000_000, do: "MMM d"
   defp choose_format(_span), do: "MMM yyyy"
