@@ -58,11 +58,42 @@ defmodule WardrikWeb.Now do
     %{activity | "since" => Enum.max([since | times])}
   end
 
-  @doc "Returns the newest events of what the page covers, the newest first."
-  @spec list_events(Scope.t(), map()) :: {:ok, map()} | {:error, Wardrik.Error.t()}
-  def list_events(scope, input) do
+  @doc """
+  Returns one page of the events of what the page covers, the newest first.
+
+  `cursors` holds the `"next"` of each page that the reader went back from, the last one first. An
+  empty list returns the newest events.
+
+  `"older"` is the cursor of the next page back, or `nil` when no older events remain. A page can
+  hold fewer events than its limit before the log ends, because `events.list` leaves out the private
+  conversations of other people. After such a page, this function reads one event further back.
+  Older events remain if that read moves the cursor.
+  """
+  @spec list_events(Scope.t(), map(), [String.t()]) :: {:ok, map()} | {:error, Wardrik.Error.t()}
+  def list_events(scope, input, cursors) do
     {operation, input} = choose_events(input)
-    Scope.run(scope, operation, Map.merge(input, %{"order" => "newest", "limit" => @events}))
+    newest = Map.put(input, "order", "newest")
+
+    page =
+      newest
+      |> Map.put("limit", @events)
+      |> put_before(cursors)
+
+    with {:ok, %{"events" => events, "next" => next} = read} <- Scope.run(scope, operation, page),
+         {:ok, older} <- find_older(scope, operation, newest, {length(events), next}),
+         do: {:ok, Map.put(read, "older", older)}
+  end
+
+  defp put_before(input, []), do: input
+  defp put_before(input, [cursor | _newer]), do: Map.put(input, "before", cursor)
+
+  defp find_older(_scope, _operation, _newest, {@events, next}), do: {:ok, next}
+
+  defp find_older(scope, operation, newest, {_count, next}) do
+    further = Map.merge(newest, %{"before" => next, "limit" => 1})
+
+    with {:ok, %{"next" => reached}} <- Scope.run(scope, operation, further),
+         do: {:ok, if(reached != next, do: next)}
   end
 
   @doc "Starts to stream the events of what the page covers, after `cursor`."

@@ -5,6 +5,9 @@
 - When an agent asks for a secret with its tool `secret_request`, the chat shows a form where the person
   types the value. The value is saved as the person and never reaches the agent or the conversation. The
   agent gets a message that the secret is saved, and goes on with its work. See `WardrikWeb.SecretForm`.
+- An agent's Events, Runs and Conversations tabs show 100 entries on a page, and the buttons "Show older"
+  and "Show newer" move between the pages. The Events tab showed only the newest 100 events, the
+  Conversations tab showed only the latest 500 conversations, and the Runs tab showed every run at once.
 
 ## 0.1.36 (2026-12-29)
 
