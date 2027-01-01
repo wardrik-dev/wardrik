@@ -115,6 +115,17 @@ defmodule WardrikWeb.Test.Server do
   def put_assistant_items(items),
     do: Agent.update(__MODULE__, &[{:assistant, :items, items} | &1])
 
+  defp fill_audit(count) do
+    for number <- 1..count do
+      %{
+        "id" => "fill#{number}",
+        "type" => "wardrik.agent.defined",
+        "time" => "2026-11-10T16:00:00Z",
+        "data" => %{"agent" => %{"id" => "triage"}, "actor" => %{"id" => "acme/@ana"}}
+      }
+    end
+  end
+
   defp name_chat(id, title) do
     list_threads()
     |> hd()
@@ -669,8 +680,12 @@ defmodule WardrikWeb.Test.Server do
                      agent.clear agent.spawn agent.kill),
        do: {:ok, input}
 
-  defp reply("audit.list", %{"ending_before" => _next}),
-    do: {:ok, %{"events" => [], "next" => 0}}
+  defp reply("audit.list", %{"ending_before" => 1} = input) do
+    {:ok, %{"events" => [newest | _older]}} =
+      reply("audit.list", Map.delete(input, "ending_before"))
+
+    {:ok, %{"events" => [%{newest | "id" => "oldest"}], "next" => 0}}
+  end
 
   defp reply("audit.list", _input),
     do:
@@ -695,6 +710,7 @@ defmodule WardrikWeb.Test.Server do
                "assumed_by" => [%{"id" => "app:tok_1"}]
              }
            }
+           | fill_audit(98)
          ],
          "next" => 1
        }}

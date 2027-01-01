@@ -4,11 +4,11 @@ defmodule WardrikWeb.AgentLive do
 
   import WardrikWeb.Components
 
-  alias Phoenix.LiveView.JS
   alias WardrikWeb.AgentTabs
   alias WardrikWeb.Dashboard
   alias WardrikWeb.Follow
   alias WardrikWeb.Now
+  alias WardrikWeb.Pager
   alias WardrikWeb.Timeline
   alias WardrikWeb.WaitingCall
 
@@ -87,19 +87,10 @@ defmodule WardrikWeb.AgentLive do
   def handle_event(event, params, socket) when event in ~w(ask approve deny older),
     do: {:noreply, Timeline.handle_event(event, params, socket)}
 
-  def handle_event("page-older", %{"cursor" => cursor}, socket) do
+  def handle_event("page-" <> _turn = event, params, socket) do
     socket =
       socket
-      |> update(:cursors, &[cursor | &1])
-      |> load()
-
-    {:noreply, socket}
-  end
-
-  def handle_event("page-newer", _params, socket) do
-    socket =
-      socket
-      |> update(:cursors, &Enum.drop(&1, 1))
+      |> update(:cursors, &Pager.turn(&1, event, params))
       |> load()
 
     {:noreply, socket}
@@ -538,7 +529,7 @@ defmodule WardrikWeb.AgentLive do
             open={&event_run_path(@dashboard, @agent, &1)}
             converse={!@conversation && (&conversation_path(@dashboard, @agent, &1, nil))}
           />
-          <.pager older={@data["older"]} cursors={@cursors} />
+          <Pager.pager list="agent-page" older={@data["older"]} cursors={@cursors} />
         </div>
         <.access
           :if={@tab == "access" && @data}
@@ -616,28 +607,6 @@ defmodule WardrikWeb.AgentLive do
       </aside>
     </div>
     """
-  end
-
-  attr :older, :string, required: true, doc: "The cursor of the next page back, or `nil`."
-  attr :cursors, :list, required: true, doc: "The cursors of the pages that the reader opened."
-
-  defp pager(assigns) do
-    ~H"""
-    <div :if={@cursors != [] or @older} class="pager">
-      <button :if={@cursors != []} class="btn" phx-click={turn_page("page-newer", %{})}>
-        Show newer
-      </button>
-      <button :if={@older} class="btn" phx-click={turn_page("page-older", %{"cursor" => @older})}>
-        Show older
-      </button>
-    </div>
-    """
-  end
-
-  defp turn_page(event, value) do
-    event
-    |> JS.push(value: value)
-    |> JS.focus_first(to: "#agent-page")
   end
 
   attr :activity, :map, required: true
@@ -802,7 +771,7 @@ defmodule WardrikWeb.AgentLive do
       </table>
       <div :if={@runs == []} class="empty">No runs yet.</div>
     </div>
-    <.pager older={@older} cursors={@cursors} />
+    <Pager.pager list="agent-page" older={@older} cursors={@cursors} />
     <div :if={@run} class="timeline" id="run">
       <Timeline.item id={@run["id"]} item={@run} chat={false} />
     </div>
@@ -847,7 +816,7 @@ defmodule WardrikWeb.AgentLive do
         No conversations. Everything it does is in its own history.
       </div>
     </div>
-    <.pager older={@older} cursors={@cursors} />
+    <Pager.pager list="agent-page" older={@older} cursors={@cursors} />
     """
   end
 

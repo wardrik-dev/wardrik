@@ -8,7 +8,8 @@
 - An agent's Events, Runs and Conversations tabs show 100 entries on a page, and the buttons "Show older"
   and "Show newer" move between the pages. The Events tab showed only the newest 100 events, the
   Conversations tab showed only the latest 500 conversations, and the Runs tab showed every run at once.
-- The Audit page leaves space between the last entry and the button "Show older".
+- The Audit page moves between pages of 100 entries with the same buttons. "Show older" added the older
+  entries below the others.
 
 ## 0.1.36 (2026-12-29)
 
