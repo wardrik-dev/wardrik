@@ -18,6 +18,8 @@ defmodule WardrikWeb.NodesLive do
   # Five minutes of samples, one every five seconds.
   @kept 60
 
+  @system_paths ["/dev/", "/proc/", "/run/", "/sys/", "/."]
+
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: :timer.send_interval(@every, :refresh)
@@ -138,14 +140,16 @@ defmodule WardrikWeb.NodesLive do
   end
 
   # Mounts of the same disk report the same size and use, so show it once, at its shortest path.
-  # Disks under 1 GB are system mounts, not storage.
   defp disks(node) do
     (node["os"]["disks"] || [])
-    |> Enum.filter(&(&1["total_bytes"] >= 1024 ** 3))
+    |> Enum.reject(&small_system_mount?/1)
     |> Enum.sort_by(&String.length(&1["path"]))
     |> Enum.uniq_by(&{&1["total_bytes"], &1["used_percent"]})
     |> Enum.sort_by(& &1["used_percent"], :desc)
   end
+
+  defp small_system_mount?(%{"path" => path, "total_bytes" => total}),
+    do: total < 1024 ** 3 and String.starts_with?(path <> "/", @system_paths)
 
   defp describe_chat(%{assigns: assigns}) do
     [

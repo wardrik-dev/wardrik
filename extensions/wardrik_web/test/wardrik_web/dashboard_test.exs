@@ -573,6 +573,8 @@ defmodule WardrikWeb.DashboardTest do
     assert html =~ "94 MB"
     assert html =~ "Agents by memory"
     assert html =~ "Disk /"
+    assert html =~ "Disk /data"
+    refute html =~ "Disk /dev/shm"
     assert html =~ "BEAM memory"
     assert html =~ "156 MB in the OS"
     assert html =~ "Persistent terms"

@@ -89,7 +89,11 @@ defmodule WardrikWeb.Test.Server do
           "load_15" => 0.3,
           "memory_total_bytes" => 16_777_216_000,
           "memory_available_bytes" => 9_663_676_416,
-          "disks" => [%{"path" => "/", "total_bytes" => 256_000_000_000, "used_percent" => 41}]
+          "disks" => [
+            %{"path" => "/", "total_bytes" => 256_000_000_000, "used_percent" => 41},
+            %{"path" => "/dev/shm", "total_bytes" => 505_778_176, "used_percent" => 0},
+            %{"path" => "/data", "total_bytes" => 1_021_005_824, "used_percent" => 100}
+          ]
         }
       }
     ],
