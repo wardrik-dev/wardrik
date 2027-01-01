@@ -36,7 +36,12 @@ defmodule WardrikWeb.MixProject do
             WardrikWeb.SectionCard,
             WardrikWeb.AgentTabs
           ],
-          "Draw an agent's UI": [WardrikWeb.Surface, WardrikWeb.Catalog, WardrikWeb.Chart],
+          "Draw an agent's UI": [
+            WardrikWeb.Surface,
+            WardrikWeb.Catalog,
+            WardrikWeb.Chart,
+            WardrikWeb.SecretForm
+          ],
           "How WardrikWeb works inside": [~r/^/]
         ]
       ],

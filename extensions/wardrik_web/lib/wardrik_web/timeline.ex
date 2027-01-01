@@ -54,6 +54,7 @@ defmodule WardrikWeb.Timeline do
   import WardrikWeb.Components
 
   alias Phoenix.LiveView.JS
+  alias WardrikWeb.SecretForm
   alias WardrikWeb.Timeline.Chunk
   alias WardrikWeb.Timeline.Surfaces
 
@@ -78,29 +79,42 @@ defmodule WardrikWeb.Timeline do
     |> attach_hook(:draw_drafts, :handle_info, &draw_drafts/2)
     |> attach_hook(:settle_async, :handle_async, &settle_async/3)
     |> attach_hook(:surface_actions, :handle_info, &send_action/2)
+    |> attach_hook(:secret_forms, :handle_info, &save_secret/2)
   end
 
-  defp send_action({WardrikWeb.Surface, %{"action" => action}, data}, socket) do
+  defp send_action({WardrikWeb.Surface, %{"action" => action}, data}, socket),
+    do: {:halt, click(socket, action, data)}
+
+  defp send_action(_message, socket), do: {:cont, socket}
+
+  defp save_secret({SecretForm, form, secret, value}, socket) do
+    scope = socket.assigns.scope
+    input = Map.put(secret, "value", value)
+
+    {:halt,
+     start_async(socket, {__MODULE__, {:save_secret, form, secret}}, fn ->
+       Wardrik.Scope.run(scope, "secrets.put", input)
+     end)}
+  end
+
+  defp save_secret(_message, socket), do: {:cont, socket}
+
+  defp click(socket, action, data) do
     message = name_message()
     id = "msg-" <> message
 
     asked = %{"id" => message, "action" => action}
     input = put_present(asked, "data_model", data)
 
-    socket =
-      socket
-      |> stream_insert(:items, %{
-        "id" => id,
-        "kind" => "user",
-        "text" => describe_action(action),
-        "sending" => true
-      })
-      |> run_async({:click, id}, "agent.ask", input)
-
-    {:halt, socket}
+    socket
+    |> stream_insert(:items, %{
+      "id" => id,
+      "kind" => "user",
+      "text" => describe_action(action),
+      "sending" => true
+    })
+    |> run_async({:click, id}, "agent.ask", input)
   end
-
-  defp send_action(_message, socket), do: {:cont, socket}
 
   defp describe_action(%{"userMessage" => message}) when is_binary(message), do: message
   defp describe_action(%{"name" => name}), do: "Clicked #{name}"
@@ -220,11 +234,52 @@ defmodule WardrikWeb.Timeline do
       send_update(WardrikWeb.Surface, id: id, messages: messages)
     end)
 
-    linked = Enum.map(marked, &link_sign_ins(socket, &1))
+    linked =
+      marked
+      |> Enum.map(&link_sign_ins(socket, &1))
+      |> mark_sealed(socket)
 
     socket
     |> assign(:surfaces, surfaces)
     |> stream(:items, linked, opts)
+  end
+
+  defp mark_sealed(items, socket) do
+    owners =
+      for %{"steps" => steps} <- items,
+          step <- steps,
+          %{"owner" => owner} <- [read_secret(step)],
+          uniq: true,
+          do: owner
+
+    sealed = Enum.flat_map(owners, &list_sealed(socket.assigns.scope, &1))
+    Enum.map(items, &mark_steps(&1, sealed))
+  end
+
+  defp list_sealed(scope, owner) do
+    case Wardrik.Scope.run(scope, "secrets.list", %{"owner" => owner}) do
+      {:ok, %{"secrets" => secrets}} -> Enum.map(secrets, &Map.put(&1, "owner", owner))
+      {:error, _error} -> []
+    end
+  end
+
+  defp mark_steps(item, []), do: item
+
+  defp mark_steps(%{"steps" => steps} = item, sealed),
+    do: %{item | "steps" => Enum.map(steps, &mark_step(&1, sealed))}
+
+  defp mark_steps(item, _sealed), do: item
+
+  defp mark_step(step, sealed) do
+    case read_secret(step) do
+      nil -> step
+      secret -> Map.put(step, "sealed", Enum.any?(sealed, &same_secret?(&1, secret)))
+    end
+  end
+
+  defp same_secret?(one, other) do
+    fields = ["name", "purpose", "owner"]
+    Map.take(one, fields) == Map.take(other, fields)
   end
 
   defp choose_surfaces(socket, opts) do
@@ -388,11 +443,30 @@ defmodule WardrikWeb.Timeline do
 
   defp settle(socket, action, {:ok, {:error, error}}), do: undo(socket, action, error.message)
 
+  defp settle(socket, {:save_secret, _form, _secret} = action, {:exit, _reason}),
+    do: undo(socket, action, "Saving the secret failed. Try again.")
+
   defp settle(socket, action, {:exit, _reason}),
     do: undo(socket, action, "Sending to the agent failed. Try again.")
 
   defp confirm(socket, {:ask, _id, _content}), do: socket
   defp confirm(socket, {:click, _id}), do: socket
+
+  defp confirm(socket, {:save_secret, form, secret}) do
+    SecretForm.confirm(form)
+
+    action = %{
+      "name" => "secret_saved",
+      "surfaceId" => form,
+      "sourceComponentId" => "save",
+      "timestamp" => DateTime.to_iso8601(DateTime.utc_now()),
+      "context" => secret,
+      "userMessage" => "Saved #{secret["name"]}."
+    }
+
+    click(socket, action, nil)
+  end
+
   defp confirm(socket, {:approve, _interrupt}), do: put_flash(socket, :info, "Approved.")
   defp confirm(socket, {:deny, _interrupt}), do: put_flash(socket, :info, "Rejected.")
 
@@ -407,6 +481,11 @@ defmodule WardrikWeb.Timeline do
     socket
     |> stream_delete(:items, %{"id" => id})
     |> put_flash(:error, why)
+  end
+
+  defp undo(socket, {:save_secret, form, _secret}, why) do
+    SecretForm.refuse(form, why)
+    socket
   end
 
   defp undo(socket, {_decision, interrupt}, why) do
@@ -854,7 +933,10 @@ defmodule WardrikWeb.Timeline do
   # What a step shows the person whether or not its details are open.
   defp extras(assigns) do
     assigns =
-      assign(assigns, :sign_in, describe_sign_in_surface(assigns.id, assigns.step["result"]))
+      assign(assigns,
+        sign_in: describe_sign_in_surface(assigns.id, assigns.step["result"]),
+        secret: read_secret(assigns.step)
+      )
 
     ~H"""
     <div :if={@step["error"]} class="sub">{@step["error"]}</div>
@@ -863,6 +945,13 @@ defmodule WardrikWeb.Timeline do
       module={WardrikWeb.Surface}
       id={"#{@id}-sign-in"}
       messages={@sign_in}
+    />
+    <.live_component
+      :if={@secret}
+      module={SecretForm}
+      id={"#{@id}-secret"}
+      secret={@secret}
+      sealed={@step["sealed"] == true}
     />
     <.live_component
       :for={drawn <- Map.get(@step, "drawn", [])}
@@ -976,6 +1065,9 @@ defmodule WardrikWeb.Timeline do
   end
 
   defp describe_sign_in_surface(_id, _result), do: nil
+
+  defp read_secret(%{"name" => "secret_request", "result" => %{"secret" => secret}}), do: secret
+  defp read_secret(_step), do: nil
 
   defp name_account(%{"server" => server}) when is_binary(server), do: server
   defp name_account(%{"provider" => provider}) when is_binary(provider), do: provider

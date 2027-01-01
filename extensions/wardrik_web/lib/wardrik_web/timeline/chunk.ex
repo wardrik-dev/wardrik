@@ -7,7 +7,7 @@ defmodule WardrikWeb.Timeline.Chunk do
 
     * a piece of the answer
     * a call or a task that failed or was denied
-    * a call that shows something to the person, such as a surface or a sign-in
+    * a call that shows something to the person, such as a surface, a sign-in or the form for a secret
     * a decision that rejected a call
   """
 
@@ -40,6 +40,7 @@ defmodule WardrikWeb.Timeline.Chunk do
   defp folds?(%{"type" => "decision", "decision" => decision}), do: decision == "approved"
   defp folds?(%{"drawn" => [_ | _]}), do: false
   defp folds?(%{"result" => %{"authorization" => %{"url" => _url}}}), do: false
+  defp folds?(%{"name" => "secret_request", "result" => %{"secret" => _secret}}), do: false
   defp folds?(%{"status" => status}), do: status not in ["error", "denied"]
   defp folds?(_thinking), do: true
 

@@ -38,9 +38,21 @@ defmodule WardrikWeb.Timeline.ChunkTest do
       |> call("ok")
       |> Map.put("result", %{"authorization" => %{"url" => "https://a.b"}})
 
+    secret =
+      "secret_request"
+      |> call("ok")
+      |> Map.put("result", %{"secret" => %{"name" => "TOKEN"}})
+
     rejected = %{"type" => "decision", "decision" => "rejected", "name" => "save", "by" => nil}
 
-    for alone <- [call("search", "error"), call("search", "denied"), drawn, sign_in, rejected] do
+    for alone <- [
+          call("search", "error"),
+          call("search", "denied"),
+          drawn,
+          sign_in,
+          secret,
+          rejected
+        ] do
       assert [[_before], [{^alone, 1}], [_after]] =
                Chunk.list([call("a", "ok"), alone, call("b", "ok")])
     end

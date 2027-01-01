@@ -12,7 +12,7 @@ defmodule WardrikDaemon.SettingsTools do
   | `server_remove`, `notify_target_remove`, `oauth_app_remove`, `computer_remove`, `api_remove`, `channel_remove` | Removes the owner's one with the name. It asks a person unless the policy allows it. |
   | `config_read` | Reads the deployment's settings, such as limits, the time zone, model endpoints, the defaults for agents, orgs, shared workspaces and `media`. |
   | `config_save` | Saves the deployment's settings in place of those saved before. It asks a person unless the policy allows it. |
-  | `secret_request` | Answers where a person seals a secret: the dashboard's Secrets page, and the `wardrik vault put` command. |
+  | `secret_request` | Asks a person to seal a secret. The dashboard's chat shows a form for the value, and the answer has the Secrets page and the `wardrik vault put` command for people who write from somewhere else. |
 
     * Each acts for the agent's principal, with actor `{:agent, id}`, and is checked as the HTTP
       API checks it. See `WardrikDaemon.Settings`.
@@ -201,7 +201,7 @@ defmodule WardrikDaemon.SettingsTools do
       name: "secret_request",
       group: @group,
       description:
-        "Answer where a person seals a secret, such as an API key: a link to the dashboard's Secrets page and the command to run. Give both to the person. You never see or set the value.",
+        "Ask the person to seal a secret, such as an API key. In the dashboard's chat, this shows them a form for the value, and you get a message once they save it. Say what the secret is for and where to get it, and don't repeat the form in words. If they write from a chat app or a terminal, which don't show the form, give them the url and the command in the answer. You never see or set the value, so never ask for it in the chat.",
       schema: %{
         "type" => "object",
         "required" => ["name", "purpose"],
@@ -245,14 +245,13 @@ defmodule WardrikDaemon.SettingsTools do
     with {:ok, items} <- Settings.list(operations, kind, owner), do: {:ok, %{kind => items}}
   end
 
-  # The agent can't seal a secret, so it hands a person the page and the command.
   defp where(%Operations{daemon: daemon, scope: scope}, owner, %{
          "name" => name,
          "purpose" => purpose
        }) do
     with :ok <- Allowed.check_owned(daemon, scope, owner, {"secret.read", :secret}) do
       {:ok,
-       %{}
+       %{"secret" => %{"name" => name, "purpose" => purpose, "owner" => owner}}
        |> put("url", page(daemon, owner))
        |> put("command", command(daemon.config, owner, name, purpose))}
     end

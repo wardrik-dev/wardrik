@@ -295,6 +295,9 @@ details[open] > summary { margin-bottom: 6px; }
 .ask.deciding form, .ask.deciding .actions { display: none; }
 .ask .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
 .ask.sign-in .sub + .sub { margin-top: 6px; }
+.ask.secret form { margin: 0 0 8px; }
+.ask.secret.saved { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: none; border-color: var(--line); }
+.ask.secret.saved .why { margin: 0; }
 .msg.user.sending { opacity: .7; }
 .btn.borderless { border-color: transparent; background: transparent; }
 .surface { margin-top: 8px; }

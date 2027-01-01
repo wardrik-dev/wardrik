@@ -119,6 +119,7 @@ defmodule WardrikDaemon.OperatorToolsTest do
     sent = results()
     assert sent =~ "notify_targets"
     assert sent =~ "/web/secrets?owner=acme"
+    assert sent =~ ~s("secret")
     assert sent =~ "wardrik vault put GITHUB_TOKEN --for api_key --org acme"
     assert sent =~ "runs"
     assert sent =~ ~s("asleep")
