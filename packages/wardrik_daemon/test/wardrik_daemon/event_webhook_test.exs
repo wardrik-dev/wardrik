@@ -142,7 +142,14 @@ defmodule WardrikDaemon.EventWebhookTest do
   test "signs each request with the deployment's secret as it is then, and waits for one",
        context do
     secrets = start_supervised!(Supervisor.child_spec({Agent, fn -> %{} end}, id: :secrets))
-    vault = fn name -> Agent.get(secrets, &Map.fetch(&1, name)) end
+    test = self()
+
+    vault = fn name ->
+      read = Agent.get(secrets, &Map.fetch(&1, name))
+      send(test, {:read, read})
+      read
+    end
+
     url = receive_events()
     opts = [name: :"webhook #{context.test}", url: url, vault: vault, types: [@completed]]
     start_supervised!({EventWebhook, opts})
@@ -150,10 +157,11 @@ defmodule WardrikDaemon.EventWebhookTest do
     log =
       capture_log(fn ->
         send_event(opts, 1)
-        refute_receive {:request, _status, _body, _headers}, 1_500
+        assert_receive {:read, :error}, 5_000
         Agent.update(secrets, &Map.put(&1, "EVENTS_SECRET", "first"))
         assert_receive {:request, 204, body, headers}, 5_000
         assert headers["x-wardrik-signature"] == Webhook.sign("first", body)
+        refute_received {:request, _status, _body, _headers}
       end)
 
     assert log =~ "the deployment holds no secret EVENTS_SECRET to sign them with. Trying again."
@@ -170,6 +178,7 @@ defmodule WardrikDaemon.EventWebhookTest do
     poster = Module.concat(opts[:name], "Poster")
     tasks = Module.concat(opts[:name], "Tasks")
     ref = Process.monitor(tasks)
+    _state = :sys.get_state(tasks)
 
     poster
     |> GenServer.whereis()
