@@ -16,7 +16,7 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
       * With `:repo`, create the table with `Wardrik.Store.Ecto.Migration`. A missing table logs an
         error, but your app still boots.
       * With `:url`, it starts `Wardrik.Store.Ecto.Repo` and creates the table itself. It then builds
-        `Wardrik.Store.Ecto.AwakeIndex` in the background.
+        the indexes of `Wardrik.Store.Ecto.AwakeIndex` in the background.
       * `?ssl=true` connects over TLS, verified against the system's certificates.
 
     Each connection prepares a statement once and runs it again by name, so Postgres doesn't plan
@@ -284,26 +284,20 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
       for [key, vsn] <- rows, do: {key, vsn}
     end
 
-    @doc "Reads `Wardrik.Store.Ecto.AwakeIndex` where it's built, and does what `versions/2` does where it isn't."
+    @doc """
+    Reads the `Wardrik.Store.Ecto.AwakeIndex` that holds the agents under `prefix`. Where that index
+    isn't built, it does what `versions/2` does.
+    """
     @impl Wardrik.Store.Adapter
     def awake_versions(%Own{}, prefix), do: awake_versions(Wardrik.Store.Ecto.Repo, prefix)
 
-    def awake_versions(repo, "durable:" <> _rest = prefix) do
-      repo
-      |> AwakeIndex.built?()
-      |> read_awake(repo, prefix)
-    end
-
-    def awake_versions(repo, prefix), do: versions(repo, prefix)
-
-    defp read_awake(false, repo, prefix), do: versions(repo, prefix)
-
-    defp read_awake(true, repo, prefix) do
-      statement =
-        "SELECT key, vsn FROM #{@table} WHERE #{AwakeIndex.condition()} AND key >= $1 AND key < $2 ORDER BY key"
-
-      %{rows: rows} = query!(repo, "awake_versions", statement, [prefix, past(prefix)])
-      for [key, vsn] <- rows, do: {key, vsn}
+    def awake_versions(repo, prefix) do
+      with %AwakeIndex{} = index <- AwakeIndex.find(prefix),
+           true <- AwakeIndex.built?(index, repo) do
+        AwakeIndex.list_versions(index, repo, from: prefix, to: past(prefix))
+      else
+        _no_index -> versions(repo, prefix)
+      end
     end
 
     @doc """

@@ -48,6 +48,7 @@ defmodule Wardrik.MixProject do
       Wardrik.Store.TestRepo,
       Wardrik.Store.TestMigration,
       Wardrik.Store.TestIndexMigration,
+      Wardrik.Store.TestScopedIndexMigration,
       Wardrik.Test.AwakeStore,
       Wardrik.Store.Test.S3Bucket,
       Wardrik.Store.Ecto.Repo.V1,
