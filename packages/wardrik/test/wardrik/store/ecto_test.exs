@@ -24,7 +24,13 @@ if System.get_env("DATABASE_URL") do
       )
 
       SQL.query!(TestRepo, "CREATE SCHEMA IF NOT EXISTS wardrik_ecto_test")
-      migrations = [{1, Wardrik.Store.TestMigration}, {2, Wardrik.Store.TestIndexMigration}]
+
+      migrations = [
+        {1, Wardrik.Store.TestMigration},
+        {2, Wardrik.Store.TestIndexMigration},
+        {3, Wardrik.Store.TestScopedIndexMigration}
+      ]
+
       Ecto.Migrator.run(TestRepo, migrations, :down, all: true, log: false)
 
       {:ignore, missing} =
@@ -96,8 +102,8 @@ if System.get_env("DATABASE_URL") do
     end
 
     test "has no migration past the versions it knows" do
-      assert_raise ArgumentError, ~r/no version 4/, fn ->
-        Store.Ecto.Migration.up(version: 4)
+      assert_raise ArgumentError, ~r/no version 5/, fn ->
+        Store.Ecto.Migration.up(version: 5)
       end
     end
 
@@ -160,16 +166,43 @@ if System.get_env("DATABASE_URL") do
           SQL.query!(TestRepo, "SET plan_cache_mode = force_generic_plan")
           SQL.query!(TestRepo, "SET enable_seqscan = off")
           Store.Ecto.awake_versions(TestRepo, "durable:plans/")
-
-          %{rows: lines} =
-            SQL.query!(
-              TestRepo,
-              "EXPLAIN EXECUTE wardrik_store_awake_versions('durable:a', 'durable:b')"
-            )
-
+          Store.Ecto.awake_versions(TestRepo, "support/durable:plans/")
+          unscoped = explain("wardrik_store_awake_versions('durable:a', 'durable:b')")
+          scoped = explain("wardrik_store_scoped_awake_versions('s/durable:a', 's/durable:b')")
           SQL.query!(TestRepo, "RESET ALL")
-          assert Enum.join(lines, "\n") =~ "Scan on wardrik_store_awake"
+
+          assert unscoped =~ ~r/(on|using) wardrik_store_awake/
+          assert scoped =~ ~r/(on|using) wardrik_store_scoped_awake/
         end)
+      end
+
+      test "leaves out a scope's sleeping agents, and lists no other scope's", %{store: store} do
+        scopes = [
+          Wardrik.Store.scope(store, "support"),
+          Wardrik.Store.scope(store, "ops"),
+          store
+          |> Wardrik.Store.scope("ops")
+          |> Wardrik.Store.scope("night")
+        ]
+
+        backends =
+          for scope <- scopes do
+            {:ok, %{state: backend}} = Durable.init_backend(store: scope)
+            backend
+          end
+
+        for {backend, n} <- Enum.with_index(backends) do
+          save(backend, "scoped/asleep", Meta.put_status(%Meta{}, :stopped_permanent))
+          save(backend, "scoped/awake#{n}", Meta.put_status(%Meta{}, :running))
+        end
+
+        assert Enum.map(backends, &list_awake(&1, "scoped/")) ==
+                 [["scoped/awake0"], ["scoped/awake1"], ["scoped/awake2"]]
+      end
+
+      defp explain(call) do
+        %{rows: lines} = SQL.query!(TestRepo, "EXPLAIN EXECUTE #{call}")
+        Enum.join(lines, "\n")
       end
 
       defp save(backend, key, meta) do

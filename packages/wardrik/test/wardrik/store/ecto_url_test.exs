@@ -29,27 +29,34 @@ if System.get_env("DATABASE_URL") do
       refute inspect(store) =~ url
     end
 
-    test "lists every agent until the index is built, and builds an interrupted one again",
-         %{store: store} do
-      assert AwakeIndex.build(Repo) == :ok
-      SQL.query!(Repo, "DROP INDEX wardrik_store_awake")
-      SQL.query!(Repo, "CREATE INDEX wardrik_store_awake ON wardrik_store (vsn)")
+    for {define, scope} <- [define_unscoped: "durable", define_scoped: "support/durable"] do
+      test "lists every agent until the index of #{scope} is built, and builds an interrupted one again",
+           %{store: store} do
+        index = AwakeIndex.unquote(define)()
+        prefix = unquote(scope) <> ":nap/"
+        assert AwakeIndex.build(Repo) == :ok
+        interrupt_build(index.name)
+        refute AwakeIndex.built?(index, Repo)
+
+        asleep = Base.encode64(<<119, 6, "status", 119, 17, "stopped_permanent">>)
+        durable = %{store | scope: unquote(scope)}
+        {:ok, vsn} = Wardrik.Store.put(durable, "nap/a", %{"meta" => asleep})
+
+        assert Store.Ecto.awake_versions(Repo, prefix) == [{prefix <> "a", vsn}]
+        assert AwakeIndex.build(Repo) == :ok
+        assert AwakeIndex.built?(index, Repo)
+        assert Store.Ecto.awake_versions(Repo, prefix) == []
+      end
+    end
+
+    defp interrupt_build(name) do
+      SQL.query!(Repo, "DROP INDEX #{name}")
+      SQL.query!(Repo, "CREATE INDEX #{name} ON wardrik_store (vsn)")
 
       SQL.query!(
         Repo,
-        "UPDATE pg_index SET indisvalid = false WHERE indexrelid = to_regclass('wardrik_store_awake')"
+        "UPDATE pg_index SET indisvalid = false WHERE indexrelid = to_regclass('#{name}')"
       )
-
-      refute AwakeIndex.built?(Repo)
-      asleep = Base.encode64(<<119, 6, "status", 119, 17, "stopped_permanent">>)
-
-      durable = Wardrik.Store.scope(store, "durable")
-      {:ok, vsn} = Wardrik.Store.put(durable, "nap/a", %{"meta" => asleep})
-
-      assert Store.Ecto.awake_versions(Repo, "durable:nap/") == [{"durable:nap/a", vsn}]
-      assert AwakeIndex.build(Repo) == :ok
-      assert AwakeIndex.built?(Repo)
-      assert Store.Ecto.awake_versions(Repo, "durable:nap/") == []
     end
 
     test "connects over TLS where the url says so" do

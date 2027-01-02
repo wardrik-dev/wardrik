@@ -10,6 +10,11 @@
   starts. Before, it used the first store's database without saying so. Give each store a `:repo` of
   your app instead.
 - Two runtimes that renew the same person's sign-in at the same time no longer wait for each other.
+- With Postgres, a runtime whose store comes from `Wardrik.Store.scope/3` also finds the agents to
+  start again in as long as it has agents awake. Before, it listed every saved agent in its scope
+  every 30 seconds. A store with a `:url` builds the index for this in the background when it starts.
+  If you give a runtime a scoped store over your app's `:repo`, add a migration that runs version 4 of
+  `Wardrik.Store.Ecto.Migration`. Without it, the store works as before.
 
 ## 0.1.41 (2027-01-01)
 
