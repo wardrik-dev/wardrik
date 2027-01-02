@@ -24,4 +24,5 @@ Mimic.copy(DurableServer.Supervisor)
   )
 
 Wardrik.Test.Store.start()
+:ok = Wardrik.Test.Modules.load_started()
 ExUnit.start(exclude: [:corpus], assert_receive_timeout: 5_000)

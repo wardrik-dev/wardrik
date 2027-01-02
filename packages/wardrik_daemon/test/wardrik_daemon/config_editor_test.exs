@@ -11,6 +11,8 @@ defmodule WardrikDaemon.ConfigEditorTest do
   alias WardrikDaemon.SavedConfig
   alias WardrikDaemon.Tokens
 
+  @moduletag shutdown_timeout: 5_000
+
   @endpoint WardrikDaemon.Web.Endpoint
 
   setup context do

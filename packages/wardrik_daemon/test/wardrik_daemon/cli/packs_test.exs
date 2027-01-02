@@ -3,6 +3,8 @@ defmodule WardrikDaemon.CLI.PacksTest do
 
   alias WardrikDaemon.CLI.Packs
 
+  @moduletag shutdown_timeout: 5_000
+
   @moduletag :capture_log
 
   setup :start_daemon
