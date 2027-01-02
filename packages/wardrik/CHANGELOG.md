@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Breaking: Two runtimes in one VM can't use the same store and scope. The second one raises
+  `ArgumentError` when it starts. Before, both started, and each took the other's agents and triggers.
+  Give each runtime its own scope with `Wardrik.Store.scope/3`. The new guide
+  "Run several runtimes" shows how.
+- Breaking: A second `Wardrik.Store.Ecto` store with a different `:url` raises `ArgumentError` when it
+  starts. Before, it used the first store's database without saying so. Give each store a `:repo` of
+  your app instead.
+- Two runtimes that renew the same person's sign-in at the same time no longer wait for each other.
+
 ## 0.1.41 (2027-01-01)
 
 - The tool `suggest` tells agents to use `agents.create` for a new agent. Before, its description named

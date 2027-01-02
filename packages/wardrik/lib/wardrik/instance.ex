@@ -14,10 +14,53 @@ defmodule Wardrik.Instance do
   hold hundreds of kilobytes of copies until it went idle. The key includes the instance's name, so
   several instances on one node keep apart. The struct leaves `:persistent_term` when the instance
   stops.
+
+  Raises `ArgumentError` if another instance on this node keeps its data in the same store and scope.
+  Two such instances would take each other's agents and triggers. Instances on other nodes of a
+  cluster share a store on purpose, and have the same name.
   """
   @spec start_link(Wardrik.t()) :: GenServer.on_start()
-  def start_link(%Wardrik{name: name} = wardrik),
-    do: GenServer.start_link(__MODULE__, wardrik, name: process(name))
+  def start_link(%Wardrik{name: name} = wardrik) do
+    wardrik
+    |> find_sharing()
+    |> refuse_sharing(name)
+
+    GenServer.start_link(__MODULE__, wardrik, name: process(name))
+  end
+
+  defp find_sharing(%Wardrik{name: name, store: store}) do
+    place = read_place(store)
+
+    Enum.find_value(:persistent_term.get(), fn
+      {{__MODULE__, other}, %Wardrik{store: kept}} when other != name ->
+        if read_place(kept) == place and running?(other), do: other
+
+      _another_term ->
+        nil
+    end)
+  end
+
+  defp read_place(%Wardrik.Store{adapter: adapter, config: config, scope: scope}),
+    do: {adapter, config, scope}
+
+  defp running?(instance) do
+    pid =
+      instance
+      |> process()
+      |> Process.whereis()
+
+    pid != nil
+  end
+
+  defp refuse_sharing(nil, _name), do: :ok
+
+  defp refuse_sharing(other, name) do
+    raise ArgumentError,
+          "#{inspect(name)} can't use the same store as #{inspect(other)}, because each would take " <>
+            "the other's agents and triggers. Give each its own scope, such as " <>
+            "`store: Wardrik.Store.scope(store, \"support\")`. A scope hides what was stored " <>
+            "without it, so leave the store of the one that already has data as it is."
+  end
 
   @doc """
   Replaces the model settings of the running `instance` with those in `settings`. Returns `:changed`,

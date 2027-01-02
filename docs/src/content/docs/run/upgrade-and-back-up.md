@@ -61,6 +61,23 @@ Wardrik is at 0.1. A release can still change `config.yaml`, agent files, the CL
 
 Some upgrades need a step of their own. Follow each one between your release and the new one.
 
+### To the Elixir package `wardrik` 0.1.42: each runtime in an app needs its own scope
+
+This step is only for Elixir apps that run more than one runtime in one VM. The daemon runs one runtime,
+so you need no step for the daemon.
+
+Two runtimes in one VM can no longer use the same store and scope. Before, both started, and each took
+the other's agents and triggers. Now the second one raises `ArgumentError` when it starts. A second
+`Wardrik.Store.Ecto` store with a different `:url` raises `ArgumentError` too. Before, it used the first
+store's database.
+
+1. Choose the runtime that keeps the stored data, and leave its store as it is. A scope hides what was
+   stored without it.
+2. Give every other runtime a scope of the same store, such as
+   `store: Wardrik.Store.scope(store, "ops")`. Define the agents of that runtime again.
+3. If your runtimes had different `:url`s, give each store a `:repo` of your app instead. The data of
+   every runtime is in the database of the runtime that started first.
+
 ### To 0.1.56: digests of private conversations stay private
 
 The [digest](/concepts/files-and-memory/#digests) of a private conversation is now found only in the

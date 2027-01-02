@@ -71,7 +71,7 @@ To click through the same ideas in Livebook, open [Wardrik in ten minutes](noteb
 | Build agents | [Talk to agents](pages/talking.md), [Define agents](pages/definitions.md), [Agent files](pages/files.md), [Triggers](pages/triggers.md), [Workflows](pages/workflows.md) |
 | Control agents | [Policies](pages/policies.md), [Approvals](pages/approvals.md), [Who may do what](pages/access.md), [Events](pages/events.md) |
 | Connect services | [MCP servers](pages/servers.md), [Credentials](pages/credentials.md), [Chat apps](pages/chat.md), [HTTP](pages/http.md), [Operations](pages/operations.md) |
-| Run in production | [Run Wardrik](pages/running-wardrik.md), [Storage](pages/storage.md), [Tuning](pages/tuning.md), [Testing](pages/testing.md) |
+| Run in production | [Run Wardrik](pages/running-wardrik.md), [Run several runtimes](pages/several-runtimes.md), [Storage](pages/storage.md), [Tuning](pages/tuning.md), [Testing](pages/testing.md) |
 
 ## Related
 

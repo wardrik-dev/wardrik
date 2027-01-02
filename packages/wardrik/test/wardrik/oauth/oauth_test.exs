@@ -2,8 +2,10 @@ defmodule Wardrik.OAuthTest do
   use ExUnit.Case, async: false
 
   alias Wardrik.OAuth.GitHub
+  alias Wardrik.OAuth.Test.Fixed
   alias Wardrik.OAuth.Token
   alias Wardrik.Principal
+  alias Wardrik.Store.ETS
   alias Wardrik.Vault.Secret
 
   defp credential(name, principal),
@@ -30,7 +32,7 @@ defmodule Wardrik.OAuthTest do
 
     on_exit(fn -> :telemetry.detach(context.test) end)
 
-    store = Wardrik.Store.ETS.new(name: :"store #{context.test}")
+    store = ETS.new(name: :"store #{context.test}")
     vault = :"vault #{context.test}"
     oauth = :"oauth #{context.test}"
 
@@ -53,7 +55,7 @@ defmodule Wardrik.OAuthTest do
        on_granted: {Wardrik.OAuth.TestHook, :notify_granted, [test]},
        req_options: [plug: {Req.Test, GitHub}],
        resolver:
-         {Wardrik.OAuth.Test.Fixed,
+         {Fixed,
           [
             github: [
               issuer: GitHub.issuer(),
@@ -224,7 +226,7 @@ defmodule Wardrik.OAuthTest do
 
     test "registers itself where its pages aren't served where a service could read them",
          %{vault: vault} do
-      store = Wardrik.Store.ETS.new(name: :local_store)
+      store = ETS.new(name: :local_store)
       start_supervised!({Wardrik.Store, store}, id: :local_store)
 
       start_supervised!(
@@ -233,7 +235,7 @@ defmodule Wardrik.OAuthTest do
          vault: vault,
          store: store,
          page: "http://localhost:4747/oauth",
-         resolver: {Wardrik.OAuth.Test.Fixed, [documents: [issuer: "https://documents.test"]]},
+         resolver: {Fixed, [documents: [issuer: "https://documents.test"]]},
          req_options: [plug: {Req.Test, GitHub}]},
         id: :local_oauth
       )
@@ -561,6 +563,23 @@ defmodule Wardrik.OAuthTest do
       assert Wardrik.Vault.resolve(github, vault) == {:ok, "fresh"}
     end
 
+    test "doesn't wait for another vault that renews the same person's grant", %{vault: vault} do
+      test = self()
+      other = start_other_vault(fn conn -> hold_refresh(conn, test) end)
+      expired = token(access_token: "old", refresh_token: "rt", expires_at: 0)
+      {:ok, _vsn} = keep(vault, expired)
+      {:ok, _vsn} = keep(other, expired)
+
+      held = Task.async(fn -> Wardrik.Vault.resolve(credential("github", @jon), other) end)
+      assert_receive {:holding, refresh}
+
+      free = Task.async(fn -> Wardrik.Vault.resolve(credential("github", @jon), vault) end)
+      assert Task.yield(free, 2_000) == {:ok, {:ok, "fresh"}}
+
+      send(refresh, :answer)
+      assert Task.await(held) == {:ok, "late"}
+    end
+
     test "asks again for a grant it can't read", %{vault: vault} do
       github = credential("github", @jon)
 
@@ -596,6 +615,47 @@ defmodule Wardrik.OAuthTest do
 
       assert {:authorize, _url} =
                Wardrik.Vault.resolve(github_web, vault)
+    end
+  end
+
+  defp start_other_vault(plug) do
+    store = ETS.new(name: :other_oauth_store)
+    start_supervised!(Supervisor.child_spec({Wardrik.Store, store}, id: :other_store))
+
+    vault = [
+      name: :other_vault,
+      store: store,
+      keys: [Wardrik.Vault.generate_key()],
+      grants: {Wardrik.OAuth, :other_oauth}
+    ]
+
+    start_supervised!(Supervisor.child_spec({Wardrik.Vault, vault}, id: :other_vault))
+
+    github = [
+      authorization_endpoint: "https://github.test/login/oauth/authorize",
+      token_endpoint: "https://github.test/login/oauth/access_token",
+      client_id: "client",
+      client_secret: "secret"
+    ]
+
+    oauth = [
+      name: :other_oauth,
+      vault: :other_vault,
+      store: store,
+      page: "https://agents.test/oauth/",
+      req_options: [plug: plug],
+      resolver: {Fixed, [github: github]}
+    ]
+
+    start_supervised!(Supervisor.child_spec({Wardrik.OAuth, oauth}, id: :other_oauth))
+    :other_vault
+  end
+
+  defp hold_refresh(conn, test) do
+    send(test, {:holding, self()})
+
+    receive do
+      :answer -> Req.Test.json(conn, %{"access_token" => "late", "expires_in" => 3600})
     end
   end
 

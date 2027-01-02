@@ -94,6 +94,7 @@ defmodule Wardrik.MixProject do
         "pages/http.md",
         "pages/operations.md",
         "pages/running-wardrik.md",
+        "pages/several-runtimes.md",
         "pages/storage.md",
         "pages/tuning.md",
         "pages/testing.md",
@@ -308,7 +309,7 @@ defmodule Wardrik.MixProject do
         "Connect services":
           ~w(pages/servers.md pages/credentials.md pages/chat.md pages/http.md pages/operations.md),
         "Run in production":
-          ~w(pages/running-wardrik.md pages/storage.md pages/tuning.md pages/testing.md),
+          ~w(pages/running-wardrik.md pages/several-runtimes.md pages/storage.md pages/tuning.md pages/testing.md),
         Livebooks: ~r"notebooks/",
         Changes: ["CHANGELOG.md"]
       ]

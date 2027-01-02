@@ -100,4 +100,5 @@ In IEx, `move` returns `invalid_request`: there's no `wardrik@box2`.
 
 ## Next
 
-[Storage](storage.md) compares the stores in detail.
+- [Run several runtimes](several-runtimes.md) keeps parts of your app apart in one VM.
+- [Storage](storage.md) compares the stores in detail.
