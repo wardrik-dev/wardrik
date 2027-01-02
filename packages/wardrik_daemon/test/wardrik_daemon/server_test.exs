@@ -239,6 +239,7 @@ defmodule WardrikDaemon.ServerTest do
              Wardrik.Agent.forget(context.admin, id(context, "acme", "triage"))
   end
 
+  @tag shutdown_timeout: 5_000
   test "restarts to read config.yaml as it is when a reload finds it changed", context do
     context = start_daemon(context)
     path = Path.join(context.env["WARDRIK_CONFIG_DIR"], "config.yaml")

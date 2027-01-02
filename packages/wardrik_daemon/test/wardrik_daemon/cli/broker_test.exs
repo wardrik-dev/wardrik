@@ -3,6 +3,8 @@ defmodule WardrikDaemon.CLI.BrokerTest do
 
   alias WardrikDaemon.Test.Link
 
+  @moduletag shutdown_timeout: 5_000
+
   @moduletag :capture_log
 
   setup :start_daemon

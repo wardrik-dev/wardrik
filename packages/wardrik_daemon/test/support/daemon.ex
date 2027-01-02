@@ -209,6 +209,13 @@ defmodule WardrikDaemon.Test do
     %WardrikDaemon.Docs{url: url, req_options: [plug: &WardrikDaemon.Test.DocsSite.call/1]}
   end
 
+  @doc """
+  Starts a daemon for the test.
+
+  The daemon waits 100 ms for open requests as it stops, which keeps tests with open streams short.
+  A test whose own request restarts the daemon needs the answer to that request, so the test sets a
+  longer `:shutdown_timeout` with a tag.
+  """
   def start_daemon(context) do
     name = :"wardrik #{context.test}"
     store = Map.get_lazy(context, :store, fn -> store(context) end)
@@ -225,7 +232,7 @@ defmodule WardrikDaemon.Test do
              store: store,
              capabilities: [echo: WardrikDaemon.Test.Tools],
              docs: docs,
-             shutdown_timeout: 100}
+             shutdown_timeout: Map.get(context, :shutdown_timeout, 100)}
           )
 
         # Daemons of other tests start too.

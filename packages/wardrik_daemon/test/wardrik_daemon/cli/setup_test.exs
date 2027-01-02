@@ -1,6 +1,8 @@
 defmodule WardrikDaemon.CLI.SetupTest do
   use WardrikDaemon.CLICase, async: true
 
+  @moduletag shutdown_timeout: 5_000
+
   test "writes a first config and agent, keeps what's there, and starts the daemon", context do
     {context, log} = script(context)
     config = Path.join(context.env["WARDRIK_CONFIG_DIR"], "config.yaml")

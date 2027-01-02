@@ -1,6 +1,8 @@
 defmodule WardrikDaemon.CLI.SettingsTest do
   use WardrikDaemon.CLICase, async: true
 
+  @moduletag shutdown_timeout: 5_000
+
   setup :start_daemon
 
   defp write_settings(context, text) do
