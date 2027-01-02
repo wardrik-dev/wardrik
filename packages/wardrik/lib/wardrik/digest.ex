@@ -25,8 +25,9 @@ defmodule Wardrik.Digest do
     * Clearing or forgetting a conversation deletes its digest.
     * The agent's own model writes it through its middleware, in a step named `digest`. Policy and
       budgets apply.
-    * Only the messages after `through` are read, with the digest so far. Without a new message
-      from a person or trigger, nothing is written.
+    * The model call sends the agent's instructions, tools and conversation unchanged, and asks for
+      the digest last. Providers that cache prompts can then reuse the cached start of the
+      conversation's last call. Without a new message from a person or trigger, nothing is written.
     * The file keeps the labels of what it summarizes, such as `"outside"`.
     * Recorded as `wardrik.file.written`, by the agent.
     * `move_files/1` moves the digests that earlier releases kept in agents' workspaces.
@@ -51,8 +52,8 @@ defmodule Wardrik.Digest do
   @instructions """
   Write a digest of this conversation, for a later conversation of yours to read. Keep who asked \
   for what, what was decided and done, the names, numbers and paths that matter, and what is left \
-  open. If a digest so far is given, fold the newer messages into it. Write only the digest, in \
-  Markdown, in under 300 words.\
+  open. If a digest so far is given, fold the newer messages into it. Don't call any tools. Write \
+  only the digest, in Markdown, in under 300 words.\
   """
 
   @doc "Writes the digest of the conversation `key` before it sleeps. See `WardrikCore.Sleep`."
@@ -228,11 +229,12 @@ defmodule Wardrik.Digest do
   defp name(conversation), do: URI.encode_www_form(conversation) <> ".md"
 
   defp handle_write(wardrik, context, key, {place, version}, prior, newer) do
-    messages = so_far(prior) ++ newer
-    summarizing = %{context | instructions: @instructions, messages: messages, tools: []}
+    messages = context.messages ++ [build_request(prior)]
+    summarizing = Context.load_tools(%{context | messages: messages})
 
     with {:ok, summarized} <-
            Context.run(summarizing, {:step, "digest"}, &WardrikCore.generate/1),
+         :ok <- check_text(summarized),
          file = file(context, key, newer, messages, summarized),
          {:ok, version} <- Files.write(wardrik.store, [file: file, version: version] ++ place) do
       record(wardrik, context, key, version)
@@ -300,14 +302,18 @@ defmodule Wardrik.Digest do
     end)
   end
 
-  defp so_far(%{body: body, labels: labels}),
-    do: [
-      ReqLLM.Context.user("Your digest of this conversation so far:\n\n" <> body, %{
-        labels: labels
-      })
-    ]
+  defp build_request(%{body: body, labels: labels}) do
+    so_far = "Your digest of this conversation so far:\n\n" <> body
+    ReqLLM.Context.user(@instructions <> "\n\n" <> so_far, %{labels: labels})
+  end
 
-  defp so_far(_none), do: []
+  defp build_request(_none), do: ReqLLM.Context.user(@instructions)
+
+  defp check_text(summarized) do
+    if ReqLLM.Response.text(summarized.response) in [nil, ""],
+      do: {:error, :no_digest},
+      else: :ok
+  end
 
   # From the first message with an ID after `through`, or all of them if it isn't in the
   # history. The replies to `through` came before the last digest.

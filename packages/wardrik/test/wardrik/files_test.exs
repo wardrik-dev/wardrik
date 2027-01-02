@@ -59,8 +59,10 @@ defmodule Wardrik.FilesTest do
     end)
 
     run!(scope, "agent.ask", %{"agent" => @agent, "content" => "What do I like?"})
-    assert_receive {:prompted, [%{role: :system, content: [%{text: system}]} | _rest]}, 5_000
-    assert system =~ ~r/<file path="MEMORY.md" version="[^"]+">\nLikes tea.\n<\/file>/
+    assert_receive {:prompted, [%{role: :user, content: content}]}, 5_000
+
+    assert Enum.map_join(content, & &1.text) =~
+             ~r/<file path="MEMORY.md" version="[^"]+">\nLikes tea.\n<\/file>/
   end
 
   test "searches the agent's memory in plain words, best first", %{scope: scope} do

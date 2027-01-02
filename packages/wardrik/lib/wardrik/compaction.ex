@@ -302,7 +302,7 @@ defmodule Wardrik.Compaction do
 
     ReqLLM.Context.user(
       "A summary of the earlier conversation and the work done so far:\n\n" <> text,
-      %{labels: labels}
+      %{labels: labels, notes: Context.read_notes(older)}
     )
   end
 
@@ -346,6 +346,8 @@ defmodule Wardrik.Compaction do
       for call <- message.tool_calls || [],
           do: byte_size(call.function.arguments || "") + byte_size(call.function.name)
 
-    Enum.sum(text) + Enum.sum(calls)
+    notes = for {_name, text} <- message.metadata[:notes] || %{}, do: byte_size(text)
+
+    Enum.sum(text) + Enum.sum(calls) + Enum.sum(notes)
   end
 end

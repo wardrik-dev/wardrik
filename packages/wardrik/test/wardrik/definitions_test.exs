@@ -56,9 +56,7 @@ defmodule Wardrik.DefinitionsTest do
 
   defp system(messages) do
     assert [%{role: :system, content: [%{text: text}]} | _rest] = messages
-    [instructions, today] = String.split(text, "\n\nToday is ")
-    assert today =~ ~r/^\w+day, \w+ \d+, \d{4}, in the .+ time zone \(.+\)\.$/
-    instructions
+    text
   end
 
   setup do
@@ -92,8 +90,11 @@ defmodule Wardrik.DefinitionsTest do
       })
 
       run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Hi"})
-      assert_receive {:prompted, [%{role: :system, content: [%{text: text}]} | _rest]}
-      assert text =~ "in the America/Los_Angeles time zone (P"
+      assert_receive {:prompted, [_system, %{role: :user, content: [_hi, _sent, %{text: today}]}]}
+
+      assert today =~
+               ~r/Today is \w+day, \w+ \d+, \d{4}, in the America\/Los_Angeles time zone \(P\w+\)\.$/
+
       until("wardrik.run.completed")
     end
 
@@ -997,7 +998,7 @@ defmodule Wardrik.DefinitionsTest do
       prompt = Enum.reject(messages, &(&1.role == :system))
 
       assert [
-               %{content: [%{text: "A summary of the earlier conversation" <> _rest}]},
+               %{content: [%{text: "A summary of the earlier conversation" <> _rest} | _notes]},
                %{role: :assistant},
                %{role: :user}
              ] = prompt
@@ -1155,7 +1156,7 @@ defmodule Wardrik.DefinitionsTest do
 
       assert_receive {:prompted, messages}
 
-      assert %{role: :user, content: [%{text: "Post it."}, %{text: "(Sent " <> _sent}]} =
+      assert %{role: :user, content: [%{text: "Post it."}, %{text: "(Sent " <> _sent}, _today]} =
                List.last(messages)
 
       triggers = Wardrik.triggers(wardrik)

@@ -54,9 +54,9 @@ defmodule Wardrik.DigestTest do
     test = self()
 
     Wardrik.Testing.Model.answer(fake, fn request ->
-      [%{content: [%{text: system} | _]} | _] = messages = Wardrik.Testing.Model.messages(request)
+      messages = Wardrik.Testing.Model.messages(request)
 
-      if String.starts_with?(system, "Write a digest") do
+      if digest?(messages) do
         send(test, {:digesting, messages})
         put_usage(answer("Asked about tea."))
       else
@@ -65,6 +65,13 @@ defmodule Wardrik.DigestTest do
     end)
 
     %{wardrik: wardrik, scope: owner(wardrik), fake: fake}
+  end
+
+  defp digest?(messages), do: read_last(messages) =~ ~r/\AWrite a digest/
+
+  defp read_last(messages) do
+    %{content: [%{text: text} | _rest]} = List.last(messages)
+    text
   end
 
   defp put_usage(response), do: %{response | usage: %{input_tokens: 40, output_tokens: 10}}
@@ -108,7 +115,7 @@ defmodule Wardrik.DigestTest do
     assert digest(wardrik) == nil
 
     ask(cx, "Which tea?")
-    assert_received {:digesting, [_system, %{role: :user}, %{role: :assistant}]}
+    assert_received {:digesting, [%{role: :user}, %{role: :assistant}, %{role: :user}]}
     assert labels(wardrik) == {@agent, ["outside"]}
 
     assert digest(wardrik) =~
@@ -129,12 +136,12 @@ defmodule Wardrik.DigestTest do
     assert_received {:digesting, _messages}
 
     ask(cx, "And milk?")
-    assert_received {:digesting, [_system, so_far, %{role: :user} = asked, %{role: :assistant}]}
-
-    assert [%{text: "Your digest of this conversation so far:\n\nAsked about tea."}] =
-             so_far.content
-
+    assert_received {:digesting, messages}
+    assert [_tea, _answer, asked, %{role: :assistant}, _request] = messages
     assert [%{text: "And milk?"} | _sent] = asked.content
+
+    assert read_last(messages) =~
+             "\n\nYour digest of this conversation so far:\n\nAsked about tea."
 
     run!(scope, "agent.spawn", %{"agent" => @agent})
     asleep(cx)
@@ -146,8 +153,8 @@ defmodule Wardrik.DigestTest do
     define(cx, %{"tools" => ["files"]})
 
     Wardrik.Testing.Model.answer(cx.fake, fn request ->
-      [%{content: [%{text: system} | _]} | _] = Wardrik.Testing.Model.messages(request)
-      if String.starts_with?(system, "Write a digest"), do: {:status, 400}, else: answer("Tea.")
+      messages = Wardrik.Testing.Model.messages(request)
+      if digest?(messages), do: {:status, 400}, else: answer("Tea.")
     end)
 
     ask(cx, "Which tea?")

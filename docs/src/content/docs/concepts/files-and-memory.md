@@ -80,6 +80,7 @@ context:
 ```
 
 - Files are loaded at the start of each turn. Limits are in [`context`](/reference/agent-files/#context).
+- The agent sees the files with the newest message, and sees them again only when a file changed.
 - A file over the limit is truncated, and the agent is asked to shorten it.
 - The agent also receives the names of the other top-level files in its workspace.
 

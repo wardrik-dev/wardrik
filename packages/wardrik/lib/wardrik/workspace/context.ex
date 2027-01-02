@@ -1,13 +1,14 @@
 defmodule Wardrik.Workspace.Context do
   @moduledoc """
-  Middleware that reads workspace files into the agent's instructions each turn.
+  Middleware that shows the agent its workspace files when a turn begins.
 
   [Agent files](files.md) introduces workspaces.
 
       middleware: [{Wardrik.Workspace.Context, store: store, tree: tree, files: ["MEMORY.md"]}]
 
-    * Adds a `# Your workspace` section: each of `:files`, then the other top-level files and
-      the shared trees.
+    * Shows a `# Your workspace` section with the newest message: each of `:files`, then the other
+      top-level files and the shared trees. The agent sees the section again only when something in it
+      changed. See `Wardrik.Context.put_note/3`.
     * A file over its share of `:max_bytes` is cut to its start and end. The agent is asked to
       shorten it.
     * The files' labels, such as `"outside"`, are added to the turn.
@@ -31,7 +32,7 @@ defmodule Wardrik.Workspace.Context do
   @heading "# Your workspace\n\nRead as this turn began. read_file reads a file again, and write_file and edit_file change one over the version it shows."
 
   @impl Wardrik.Middleware
-  def call(%Context{step: :turn, instructions: instructions} = context, next, opts) do
+  def call(%Context{step: :turn} = context, next, opts) do
     spec =
       opts
       |> Spec.new()
@@ -39,13 +40,13 @@ defmodule Wardrik.Workspace.Context do
 
     files = Keyword.get(opts, :files, [])
     read = read(spec, files, Keyword.get(opts, :max_bytes, 16_384))
-    context = label(context, Enum.flat_map(read, &Map.get(&1, :labels, [])))
+    labels = Enum.flat_map(read, &Map.get(&1, :labels, []))
+    section = tell(spec, files, read)
 
-    case next.(%{context | instructions: join(instructions, tell(spec, files, read))}) do
-      {:ok, context} -> {:ok, %{context | instructions: instructions}}
-      {:park, reason, context} -> {:park, reason, %{context | instructions: instructions}}
-      {:error, reason} -> {:error, reason}
-    end
+    context
+    |> label(labels)
+    |> Context.put_note("workspace", section)
+    |> next.()
   end
 
   def call(context, next, _opts), do: next.(context)
@@ -65,9 +66,6 @@ defmodule Wardrik.Workspace.Context do
     metadata = Map.put(last.metadata, :labels, Enum.sort(Enum.uniq(held ++ labels)))
     earlier ++ [%{last | metadata: metadata}]
   end
-
-  defp join(nil, text), do: text
-  defp join(instructions, text), do: instructions <> "\n\n" <> text
 
   @doc "Returns the workspace section, reading `files` within `budget` bytes."
   @spec text(Spec.t(), [String.t()], pos_integer()) :: String.t()

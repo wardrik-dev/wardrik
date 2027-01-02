@@ -7,6 +7,7 @@ defmodule WardrikCore.Turn do
   alias Wardrik.ToolGroups
   alias WardrikCore.Event
   alias WardrikCore.InDoubt
+  alias WardrikCore.Notes
   alias WardrikCore.Reasoning
   alias WardrikCore.Retry
   alias WardrikCore.ToolRunner
@@ -26,7 +27,7 @@ defmodule WardrikCore.Turn do
   @spec run(Context.t()) :: Wardrik.Middleware.result()
   def run(%Context{} = context) do
     context
-    |> ToolRunner.load_tools()
+    |> Context.load_tools()
     |> Context.run(:turn, fn context -> loop(context, context.max_rounds) end)
   end
 
@@ -35,7 +36,7 @@ defmodule WardrikCore.Turn do
   """
   @spec resume(Context.t(), Resume.t()) :: Wardrik.Middleware.result()
   def resume(%Context{} = context, %Resume{} = resume) do
-    loaded = ToolRunner.load_tools(context)
+    loaded = Context.load_tools(context)
     context = %{loaded | resume: resume}
     Context.run(context, :turn, fn context -> reenter(context, resume) end)
   end
@@ -103,7 +104,7 @@ defmodule WardrikCore.Turn do
     }
 
   defp restore(context, checkpoint) do
-    loaded = ToolRunner.load_tools(context)
+    loaded = Context.load_tools(context)
 
     %{
       loaded
@@ -270,7 +271,7 @@ defmodule WardrikCore.Turn do
   end
 
   defp carry_on(context, results, rounds) do
-    loaded = ToolRunner.load_tools(context)
+    loaded = Context.load_tools(context)
     messages = ToolRunner.messages(results, context.tools ++ loaded.tools)
     answered = append_messages(loaded, messages)
 
@@ -318,21 +319,21 @@ defmodule WardrikCore.Turn do
   defp stream(_context, _chunk), do: :ok
 
   defp prompt(%Context{instructions: nil, messages: messages}),
-    do: Enum.map(messages, &add_notes/1)
+    do: Enum.map(messages, &describe/1)
 
   defp prompt(%Context{instructions: instructions, messages: messages}),
-    do: [ReqLLM.Context.system(instructions) | Enum.map(messages, &add_notes/1)]
+    do: [ReqLLM.Context.system(instructions) | Enum.map(messages, &describe/1)]
 
-  defp add_notes(%ReqLLM.Message{role: :user, metadata: metadata} = message) do
-    notes =
+  defp describe(%ReqLLM.Message{role: :user, metadata: metadata} = message) do
+    about =
       [describe_context(metadata[:context]), describe_sent(metadata[:sent_at])]
       |> Enum.reject(&is_nil/1)
       |> Enum.map(&ReqLLM.Message.ContentPart.text/1)
 
-    %{message | content: message.content ++ notes}
+    %{message | content: message.content ++ about ++ Notes.describe(message)}
   end
 
-  defp add_notes(message), do: message
+  defp describe(message), do: message
 
   defp describe_context(context) when is_binary(context),
     do: "(From the app the person writes in, not from the person: #{context})"

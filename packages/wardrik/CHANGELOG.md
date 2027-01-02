@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The files in an agent's `context`, the names of its other files and today's date come with the newest
+  message, and come again only when they change. Before, they were part of the instructions, so each
+  change made the model provider read the whole conversation again at the full price.
+- The model call that writes a digest sends the conversation as the agent's last call sent it, and asks
+  for the digest last, so the provider can reuse its cache. Before, the call had instructions of its own.
+
 ## 0.1.41 (2027-01-01)
 
 - The tool `suggest` tells agents to use `agents.create` for a new agent. Before, its description named

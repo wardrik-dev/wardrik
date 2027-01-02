@@ -90,32 +90,19 @@ defmodule Wardrik.Workspace.ContextTest do
     refute Map.has_key?(metadata, :labels)
   end
 
-  test "adds itself to a turn's instructions, and leaves them as they were after", %{opts: opts} do
+  test "shows itself as a note on the newest message, and leaves the instructions as they are",
+       %{opts: opts} do
     context = Wardrik.Context.new(agent_id: "a")
-    turn = %{context | step: :turn, instructions: "Be brief."}
+    messages = [ReqLLM.Context.user("Go.")]
+    turn = %{context | step: :turn, instructions: "Be brief.", messages: messages}
 
-    next = fn context ->
-      send(self(), {:instructions, context.instructions})
-      {:ok, context}
-    end
+    assert {:ok, %{instructions: "Be brief.", messages: [asked]}} =
+             Context.call(turn, &{:ok, &1}, opts ++ [files: ["MEMORY.md"]])
 
-    assert {:ok, %{instructions: "Be brief."}} =
-             Context.call(turn, next, opts ++ [files: ["MEMORY.md"]])
-
-    assert_received {:instructions, "Be brief.\n\n# Your workspace" <> _rest}
-
-    parking = fn context -> {:park, :waiting, context} end
-    assert {:park, :waiting, %{instructions: "Be brief."}} = Context.call(turn, parking, opts)
+    assert %{notes: %{"workspace" => "# Your workspace" <> _rest}} = asked.metadata
     assert {:error, :boom} = Context.call(turn, fn _context -> {:error, :boom} end, opts)
 
-    bare = %{turn | instructions: nil}
-    assert {:ok, %{messages: []}} = Context.call(bare, next, opts ++ [files: ["MEMORY.md"]])
-    assert_received {:instructions, _text}
-    bare = %{turn | instructions: nil}
-    assert {:ok, %{instructions: nil}} = Context.call(bare, next, opts)
-    assert_received {:instructions, "# Your workspace" <> _rest}
-
     other = %{turn | step: :generate}
-    assert {:ok, %{instructions: "Be brief."}} = Context.call(other, next, opts)
+    assert {:ok, %{messages: ^messages}} = Context.call(other, &{:ok, &1}, opts)
   end
 end
