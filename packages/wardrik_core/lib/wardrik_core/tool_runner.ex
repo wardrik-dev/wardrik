@@ -19,20 +19,6 @@ defmodule WardrikCore.ToolRunner do
   @type outcome :: {:ok, term()} | {:error, term()} | {:park, term()}
 
   @doc """
-  Puts the tools of the context's capabilities in the context.
-  """
-  @spec load_tools(Context.t()) :: Context.t()
-  def load_tools(%Context{} = context) do
-    tools =
-      Enum.flat_map(context.capabilities, fn entry ->
-        {module, opts} = Context.entry(entry)
-        module.tools(context, opts)
-      end)
-
-    %{context | tools: tools}
-  end
-
-  @doc """
   Runs `calls` and answers each, in order. Adds what they measured to the context.
 
   As each call finishes, its answer goes to the context's `on_call`, which saves it. A call that
@@ -312,7 +298,7 @@ defmodule WardrikCore.ToolRunner do
     case Context.tool(context, call) do
       nil ->
         context
-        |> load_tools()
+        |> Context.load_tools()
         |> require_tool(call)
 
       _tool ->

@@ -46,6 +46,11 @@ defmodule Wardrik.Workspace.AgentsTest do
     text
   end
 
+  defp notes(messages) do
+    %{role: :user, content: [_asked | notes]} = List.last(messages)
+    Enum.map_join(notes, "\n", & &1.text)
+  end
+
   defp define(scope, id, definition),
     do: Wardrik.run(scope, "agent.define", Map.put(definition, "agent", id))
 
@@ -71,8 +76,9 @@ defmodule Wardrik.Workspace.AgentsTest do
 
     run!(scope, "agent.ask", %{"agent" => "acme/triage", "content" => "Remember I like tea."})
     assert_receive {:prompted, first}
-    assert system(first) =~ "Be brief.\n\n# Your workspace"
-    assert system(first) =~ "Not written yet: MEMORY.md."
+    assert system(first) == "Be brief."
+    assert notes(first) =~ "# Your workspace"
+    assert notes(first) =~ "Not written yet: MEMORY.md."
     until("wardrik.run.completed")
 
     run!(scope, "agent.ask", %{
@@ -83,7 +89,8 @@ defmodule Wardrik.Workspace.AgentsTest do
 
     assert_receive {:prompted, _second}
     assert_receive {:prompted, third}
-    assert system(third) =~ ~r/<file path="MEMORY.md" version="[^"]+">\nLikes tea.\n<\/file>/
+    assert system(third) == "Be brief."
+    assert notes(third) =~ ~r/<file path="MEMORY.md" version="[^"]+">\nLikes tea.\n<\/file>/
   end
 
   test "mounts only the workspaces the resolver shares, with only the access given", %{

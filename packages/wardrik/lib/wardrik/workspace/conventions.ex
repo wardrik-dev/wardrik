@@ -10,6 +10,9 @@ defmodule Wardrik.Workspace.Conventions do
   It lists the shared documents once a turn, and passes the list to `Wardrik.Workspace.Knowledge`
   for the rest of the turn, so an agent's later steps in the turn don't list them again.
 
+  It does the same for the step that writes a `Wardrik.Digest`, so that the digest's model call starts
+  with the same instructions as the conversation's calls, and the provider can use its cache.
+
   It takes the same options as `Wardrik.Workspace.Knowledge`.
   """
 
@@ -19,8 +22,10 @@ defmodule Wardrik.Workspace.Conventions do
   alias Wardrik.Workspace.File
   alias Wardrik.Workspace.Knowledge
 
+  @steps [:turn, {:step, "digest"}]
+
   @impl Wardrik.Middleware
-  def call(%Context{step: :turn} = context, next, opts) do
+  def call(%Context{step: step} = context, next, opts) when step in @steps do
     files = read_conventions(opts)
     documents = Knowledge.list_documents(opts)
 

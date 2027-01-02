@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `Wardrik.Context.put_note/3` shows the model text with the newest message, such as the date. Use a note
+  for what can change between turns. A change to `instructions` makes the provider read the whole
+  conversation again at the full price, and a note doesn't.
+- `Wardrik.Context.read_notes/1` returns the notes that messages show, for code that replaces messages.
+- `Wardrik.Context.load_tools/1` puts the tools of a context's capabilities in `tools`.
+
 ## 0.1.21 (2026-12-30)
 
 - An agent saves the result of each tool call as the call finishes, unless the tool is `read_only`. After

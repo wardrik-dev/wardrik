@@ -9,6 +9,8 @@ defmodule Wardrik.Context do
   """
   use WardrikCore.Private
 
+  alias WardrikCore.Notes
+
   @type step ::
           :turn
           | :generate
@@ -199,6 +201,49 @@ defmodule Wardrik.Context do
   @spec attribute(t(), String.t() | atom(), term()) :: t()
   def attribute(%__MODULE__{attributes: attributes} = context, key, value),
     do: %{context | attributes: Map.put(attributes, key, value)}
+
+  @doc """
+  Shows the model `text` with the newest message, under `name`.
+
+      Context.put_note(context, "weather", "It rains in Lisbon.")
+
+  Use a note for what can change between turns, and `instructions` for what stays the same. The
+  instructions come before the conversation, so a change to them makes the provider read the whole
+  conversation again at the full price. A note comes after it. The model sees a note once, and again
+  only when its text changes.
+
+  Middleware puts notes in the `:turn` step. They stay with the messages that showed them, in the
+  message's metadata under `:notes`, and aren't part of what the person wrote.
+  """
+  @spec put_note(t(), String.t(), String.t()) :: t()
+  def put_note(%__MODULE__{messages: messages} = context, name, text),
+    do: %{context | messages: Notes.place(messages, name, text)}
+
+  @doc """
+  Returns the newest text of each note that `messages` show, by name.
+
+  Code that replaces messages, such as compaction, puts these in the `:notes` metadata of the message
+  that stands for them, so that the model still has them.
+  """
+  @spec read_notes([ReqLLM.Message.t()]) :: %{optional(String.t()) => String.t()}
+  def read_notes(messages), do: Notes.read(messages)
+
+  @doc """
+  Puts the tools of the context's capabilities in `tools`.
+
+  A turn does this before its first model call. A context from `WardrikCore.context/1` has no tools
+  until you do it.
+  """
+  @spec load_tools(t()) :: t()
+  def load_tools(%__MODULE__{capabilities: capabilities} = context) do
+    tools =
+      Enum.flat_map(capabilities, fn capability ->
+        {module, opts} = entry(capability)
+        module.tools(context, opts)
+      end)
+
+    %{context | tools: tools}
+  end
 
   @doc """
   Adds `amount` to the measurement `key`, such as tokens or dollars spent.

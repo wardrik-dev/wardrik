@@ -87,6 +87,17 @@ defmodule Wardrik.CompactionTest do
     assert counts.tokens_before > counts.tokens_after
   end
 
+  test "keeps the newest of the notes that the summarised messages showed" do
+    expect(ReqLLM, :stream_text, fn _model, _messages, _opts -> {:ok, answer("They talked.")} end)
+    [first, reply, second | latest] = build_history()
+    first = put_in(first.metadata[:notes], %{"today" => "Monday", "workspace" => "MEMORY.md"})
+    second = put_in(second.metadata[:notes], %{"today" => "Tuesday"})
+
+    context = build_context([first, reply, second | latest])
+    assert {:ok, %{messages: [summary | _kept]}} = run(context, window: 200)
+    assert summary.metadata.notes == %{"today" => "Tuesday", "workspace" => "MEMORY.md"}
+  end
+
   test "compacts partway through a turn, cutting after a tool's result and keeping the request" do
     expect(ReqLLM, :stream_text, fn _model, messages, _opts ->
       assert [%{role: :user}, %{role: :assistant}, %{role: :tool}, %{role: :user}] = messages

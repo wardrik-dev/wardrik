@@ -369,7 +369,8 @@ defmodule WardrikCore.Agent.StateTest do
           sent_at: ~U[2026-11-13 12:00:00Z],
           principal: principal,
           labels: ["outside"],
-          context: "On the MCP servers page."
+          context: "On the MCP servers page.",
+          notes: %{"today" => "Today is Friday."}
         }),
         %ReqLLM.Message{
           role: :assistant,

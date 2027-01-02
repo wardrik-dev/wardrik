@@ -150,7 +150,7 @@ defmodule WardrikCore.Stored.Message do
 
   # A message's own fields, and what a tool answered, are stored by name. Whatever a provider or
   # your app adds to the metadata is stored under "other" with `WardrikCore.Stored.Term`.
-  @fields_stored_by_name [:id, :sent_at, :principal, :labels, :tool_output, :context]
+  @fields_stored_by_name [:id, :sent_at, :principal, :labels, :tool_output, :context, :notes]
 
   defp put_metadata(json, metadata) when metadata == %{}, do: json
 
@@ -168,6 +168,7 @@ defmodule WardrikCore.Stored.Message do
       |> put("labels", message_fields[:labels])
       |> put("tool_output", tool_output)
       |> put("context", message_fields[:context])
+      |> put("notes", message_fields[:notes])
       |> put_map("other", added_fields)
 
     Map.put(json, "metadata", stored_metadata)
@@ -190,7 +191,8 @@ defmodule WardrikCore.Stored.Message do
         principal: principal,
         labels: stored_metadata["labels"],
         tool_output: tool_output,
-        context: stored_metadata["context"]
+        context: stored_metadata["context"],
+        notes: stored_metadata["notes"]
       ]
       |> Enum.reject(fn {_key, value} -> is_nil(value) end)
       |> Map.new()
