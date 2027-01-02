@@ -43,9 +43,67 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
 
     defmodule Own do
       @moduledoc false
+      use Supervisor
+
+      alias Wardrik.Store.Ecto.AwakeIndex
+      alias Wardrik.Store.Ecto.Repo
+
       @derive {Inspect, only: []}
       @enforce_keys [:url]
       defstruct [:url]
+
+      @type t() :: %__MODULE__{url: String.t()}
+
+      @name Wardrik.Store.Ecto.Supervisor
+
+      @doc """
+      Starts the repo, and returns `{:error, {:already_started, pid}}` if it runs with the same url.
+      Raises `ArgumentError` if it runs with another one.
+      """
+      @spec start_link(t()) :: Supervisor.on_start()
+      def start_link(%__MODULE__{url: url}) do
+        options = Repo.options(url)
+
+        case Supervisor.start_link(__MODULE__, options, name: @name) do
+          {:error, {:already_started, supervisor}} ->
+            supervisor
+            |> read_running_url()
+            |> check_same_url(options[:url])
+
+            {:error, {:already_started, supervisor}}
+
+          started ->
+            started
+        end
+      end
+
+      @impl Supervisor
+      def init(options) do
+        children = [
+          {Repo, options},
+          %{id: :migrated, start: {Repo, :migrate, []}},
+          {AwakeIndex, Repo}
+        ]
+
+        Supervisor.init(children, strategy: :rest_for_one)
+      end
+
+      defp read_running_url(supervisor) do
+        {:ok, %{start: {_module, _function, [options]}}} =
+          :supervisor.get_childspec(supervisor, Repo)
+
+        options[:url]
+      end
+
+      defp check_same_url(url, url), do: :ok
+
+      defp check_same_url(_running, _url) do
+        raise ArgumentError,
+              "A Wardrik.Store.Ecto store with another :url already runs in this VM, and a VM runs " <>
+                "at most one. Give each store a :repo of your app instead, such as " <>
+                "`repo: MyApp.OpsRepo`. To keep both in one database, give them the same :url and " <>
+                "use Wardrik.Store.scope/3."
+      end
     end
 
     @doc """
@@ -56,7 +114,8 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     Give one of:
 
       * `:repo` - your app's repo. Point it at the primary, not a replica.
-      * `:url` - a Postgres URL for a repo of its own.
+      * `:url` - a Postgres URL for a repo of its own. A VM runs at most one such repo, so a second
+        store with a different `:url` raises `ArgumentError` when it starts.
 
     Raises `ArgumentError` if given both or neither.
     """
@@ -87,21 +146,8 @@ if Code.ensure_loaded?(Ecto.Adapters.SQL) do
     end
 
     @impl Wardrik.Store.Adapter
-    def child_spec(%Own{url: url}) do
-      children = [
-        {Wardrik.Store.Ecto.Repo, Wardrik.Store.Ecto.Repo.options(url)},
-        %{id: :migrated, start: {Wardrik.Store.Ecto.Repo, :migrate, []}},
-        {AwakeIndex, Wardrik.Store.Ecto.Repo}
-      ]
-
-      %{
-        id: __MODULE__,
-        start:
-          {Supervisor, :start_link,
-           [children, [strategy: :rest_for_one, name: Module.concat(__MODULE__, Supervisor)]]},
-        type: :supervisor
-      }
-    end
+    def child_spec(%Own{} = own),
+      do: %{id: __MODULE__, start: {Own, :start_link, [own]}, type: :supervisor}
 
     def child_spec(repo), do: %{id: __MODULE__, start: {__MODULE__, :start_link, [repo]}}
 

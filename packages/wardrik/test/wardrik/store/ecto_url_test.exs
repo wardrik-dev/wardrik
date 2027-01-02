@@ -4,22 +4,13 @@ if System.get_env("DATABASE_URL") do
     use Wardrik.Store.Conformance
     use Wardrik.Store.LastConformance
 
-    alias Ecto.Adapters.Postgres
     alias Ecto.Adapters.SQL
     alias Wardrik.Store
     alias Wardrik.Store.Ecto.AwakeIndex
     alias Wardrik.Store.Ecto.Repo
 
     setup_all do
-      url =
-        "DATABASE_URL"
-        |> System.fetch_env!()
-        |> String.replace(~r{/[^/?]+(\?|$)}, "/wardrik_store_url\\1", global: false)
-
-      database = Ecto.Repo.Supervisor.parse_url(url)
-      _dropped = Postgres.storage_down(database)
-      :ok = Postgres.storage_up(database)
-
+      url = System.fetch_env!("DATABASE_URL")
       store = Store.Ecto.new(url: url)
       start_supervised!({Wardrik.Store, store})
       %{store: store, url: url}
@@ -87,6 +78,24 @@ if System.get_env("DATABASE_URL") do
       assert_raise ArgumentError, fn ->
         Repo.options("postgres://u:p@localhost/w?queue_target=x")
       end
+    end
+
+    test "refuses a second store with another url, and shares one with the same url", %{url: url} do
+      assert start_store(url, :same) == {:ok, :undefined}
+
+      assert {:error, {{:EXIT, {%ArgumentError{message: message}, _stack}}, _child} = reason} =
+               start_store("postgres://u:hidden@localhost/other", :other)
+
+      assert message =~ "another :url already runs"
+      refute inspect(reason, limit: :infinity, printable_limit: :infinity) =~ "hidden"
+    end
+
+    defp start_store(url, id) do
+      store = Store.Ecto.new(url: url)
+
+      {Wardrik.Store, store}
+      |> Supervisor.child_spec(id: id)
+      |> start_supervised()
     end
 
     test "takes a repo or a url, not both" do
