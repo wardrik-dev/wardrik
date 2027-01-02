@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The tool `tools_open` names the tools of each group that has up to 300. Before, it named them for groups
+  of up to 20, so models often didn't find a tool in a larger group.
+
 ## 0.1.21 (2026-12-30)
 
 - An agent saves the result of each tool call as the call finishes, unless the tool is `read_only`. After

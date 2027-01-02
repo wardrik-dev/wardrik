@@ -18,7 +18,8 @@ defmodule Wardrik.ToolGroups do
     * A group's tools wait to be opened if their definitions are larger than 4 KB together. Smaller
       groups are always sent.
     * If any tools wait, the model also gets the tool `tools_open`. Its description lists each waiting
-      group, with the names of its tools if it has 20 or fewer.
+      group, with the names of its tools if it has 300 or fewer. A name costs about 5 tokens in every
+      model call. Without the names, models often don't find a tool whose group has an unclear name.
     * The model opens tools by name. It can open a whole group that has 10 tools or fewer. For a
       larger group, `tools_open` answers with a list of what each tool does. It can also search the
       waiting tools.
@@ -38,7 +39,7 @@ defmodule Wardrik.ToolGroups do
 
   @open "tools_open"
   @always_sent_bytes 4_096
-  @most_named 20
+  @most_named 300
   @most_opened_together 10
   @most_listed 50
   @most_sent 128
