@@ -66,13 +66,17 @@ defmodule Wardrik.ToolGroupsTest do
   end
 
   test "a large group waits, and tools_open describes it" do
-    tools = build_group("crm", 5, summary: "Look up customers.") ++ build_group("erp", 21)
+    tools =
+      build_group("crm", 5, summary: "Look up customers.") ++
+        build_group("erp", 300) ++ build_group("hr", 301)
+
     context = build_context([build_tool("read_file") | tools])
 
     assert list_sent(context) == ["read_file", "tools_open"]
     description = describe_open(context)
     assert description =~ "- crm (5 tools). Look up customers. Tools: crm__t1, crm__t2"
-    assert description =~ ~r/- erp \(21 tools\)\.$/
+    assert description =~ ~r/- erp \(300 tools\)\. Tools: erp__t1, .+, erp__t300$/m
+    assert description =~ ~r/- hr \(301 tools\)\.$/
   end
 
   test "opened tools come last, in the order they were opened" do

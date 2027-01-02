@@ -46,7 +46,7 @@ tokens. If a server's tool definitions are larger than 4 KB together, the agent 
 needs them:
 
 1. The model sees the tool `tools_open`, which lists each of these servers. It shows the tools' names if
-   the server has 20 or fewer.
+   the server has 300 or fewer.
 2. The agent opens the tools it needs by name. It can open a whole server that has 10 tools or fewer.
    For a larger server, it can list what each tool does, or search the tools.
 3. Opened tools stay open for the rest of the conversation. If Wardrik summarizes the part of the

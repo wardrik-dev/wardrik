@@ -16,7 +16,7 @@ defmodule Wardrik.Tool.Group do
 
   Put a tool in a group if the agent doesn't need it in every conversation. An agent with the
   `Wardrik.ToolGroups` capability can then open the group's tools when it needs them. Until then, the
-  model sees only the group's name and summary.
+  model sees only the group's name and summary, and the names of its tools if it has 300 or fewer.
 
   The model uses the summary to decide when to open the group. Keep it to one sentence, and put the
   details in each tool's own description.
